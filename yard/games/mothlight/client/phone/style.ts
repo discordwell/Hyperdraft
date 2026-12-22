@@ -1,0 +1,125 @@
+// How a phone's pages look. The box is drawn at one px to a px but on the narrowest phones, where it is drawn a little
+// smaller (layout/screens.ts): --k makes up for that, so nothing pressed is under 44 px of the glass and no words are
+// under 12.
+
+import type { CSSProperties } from "react";
+import type { DesignBox } from "../../../../packages/shell/src/game.ts";
+import { LIFT } from "./layout.ts";
+
+export const scaled = (box: DesignBox): CSSProperties => ({ "--k": 1 / Math.min(1, box.scale) }) as CSSProperties;
+
+const SMALL = "calc(12px * var(--k))", TAP = "calc(44px * var(--k))";
+const NIGHT = "7, 13, 34";
+const LAMP = "255, 207, 120";
+const MOON = "214, 236, 246";
+/** Dark round a word's letters, so it reads over the sky, the moon and the lantern alike. */
+const RIM = `text-shadow: 0 0 3px rgb(${NIGHT}), 0 0 6px rgb(${NIGHT}), 0 1px 2px rgb(${NIGHT});`;
+
+const CSS = `
+.ph { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ph button { text-transform: none; }
+.ph-shade { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.62) 30px, rgba(${NIGHT}, 0.86)); }
+
+/* The strip */
+.ph-strip { position: absolute; left: 0; right: 0; top: 0; height: ${TAP}; padding: 0 4px; display: flex; align-items: center; gap: 2px; font-size: 15px; color: var(--paper); z-index: var(--z-live); pointer-events: none; ${RIM} }
+.ph-strip > * { pointer-events: auto; min-height: ${TAP} !important; min-width: ${TAP} !important; }
+.ph-strip svg { filter: drop-shadow(0 0 2px rgb(${NIGHT})); }
+.ph-strip > button, .ph-bare { background: none !important; border: none !important; padding: 0 8px; min-width: ${TAP}; min-height: ${TAP}; display: inline-grid; grid-auto-flow: column; place-content: center; place-items: center; gap: 5px; color: inherit; }
+.ph-strip > .ph-middle { flex: 1; min-width: 0 !important; min-height: 0 !important; padding-left: 8px; font-size: 14px; color: var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none !important; }
+.ph-says { color: rgb(${LAMP}); font-size: 16px; }
+.ph-relics { display: inline-flex; align-items: center; gap: 3px; min-width: ${TAP}; height: ${TAP}; padding: 0 6px; justify-content: center; }
+.ph-relics > span { width: 26px; height: 26px; }
+.ph-relics b { font-weight: 400; font-size: 13px; }
+
+/* A figure's numbers */
+.ph-plate { display: flex; flex-direction: column; gap: 2px; justify-content: flex-start; pointer-events: none; z-index: var(--z-live); }
+.ph-health { display: flex; align-items: center; gap: 4px; height: 20px; }
+.ph-health > .display:not(.ph-block) { background: rgba(${NIGHT}, 0.72) !important; font-size: 16px !important; padding: 1px 5px !important; }
+.ph-block { position: relative; flex: none; width: 24px; height: 25px; display: grid; place-items: center; font-size: 14px; line-height: 1; color: #06182c; font-weight: 700; }
+.ph-block[data-long] { width: 32px; }
+.ph-block svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ph-block path { fill: #bfe3ee; stroke: rgb(${NIGHT}); stroke-width: 1.5; }
+.ph-block > span { position: relative; }
+.ph-chips { display: flex; flex-wrap: nowrap; gap: 3px; height: 20px; align-items: center; font-size: 14px; line-height: 1; }
+.ph-chips > span { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 4px; border-radius: 6px; background: rgba(${NIGHT}, 0.78); color: var(--paper); }
+.ph-chips[data-tight] { gap: 1px; font-size: 13px; }
+.ph-chips[data-tight] > span { padding: 0 2px; gap: 1px; }
+.ph-chips[data-tight] svg { width: 13px; height: 13px; }
+.ph-plate [data-hp-bar] { min-width: 0 !important; }
+.ph-chips [data-status="grit"] svg, .ph-chips [data-status="grit"] { color: rgb(${LAMP}); }
+.ph-chips [data-status="bleeding"] svg { color: #ff8a96; }
+.ph-column { touch-action: manipulation; }
+.ph-ringed { border: 2px dashed rgb(${LAMP}) !important; border-radius: 14px; background: rgba(${LAMP}, 0.07) !important; }
+.ph-away { touch-action: manipulation; }
+
+/* The hand */
+.ph-slot { position: absolute; transition: transform 120ms ease-out; }
+.ph-slot[data-lifted] { transform: translateY(-${LIFT}px); }
+.ph-slot[data-lifted] .card { filter: drop-shadow(0 0 6px rgba(${LAMP}, 0.9)); }
+.ph-rest { position: absolute; left: 0; top: 0; bottom: 0; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 1px; color: var(--on-card); pointer-events: none; overflow: hidden; }
+.ph-slot .card > svg path + path { display: none; }
+.ph-cost { position: absolute; left: 3px; top: 3px; z-index: 1; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 11px; display: grid; place-items: center; font-size: 16px; line-height: 1; background: #1c3f66; color: var(--paper); box-shadow: 0 0 0 2px var(--card); }
+.ph-cost:not([data-live]) { background: #6d7680; color: #d8dde0; }
+.ph-art { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 5px 5px 3px 3px; }
+.ph-art img { object-position: 50% 40%; }
+.ph-marks { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 5px; font-size: 15px; line-height: 17px; min-height: 17px; flex: none; }
+.ph-marks > span { display: inline-flex; align-items: center; gap: 2px; }
+.ph-marks svg { color: #44607c; }
+.ph-marks [data-mark="hit"] svg { color: #b03a48; }
+.ph-marks [data-mark="guard"] svg { color: #2b72a8; }
+.ph-marks [data-mark="grit"] svg { color: #c06a12; }
+.ph-marks [data-mark="bleeding"] svg { color: #b3254a; }
+.ph-name { flex: none; display: block; font-size: ${SMALL}; line-height: 1.08; max-height: 3.3em; text-align: center; transform-origin: 0 0; hyphens: manual; }
+.ph [data-card-zone="hand"] .card-cost { box-shadow: 0 0 0 2px var(--card); }
+.ph [data-card-zone="hand"] .gem { display: none; }
+
+/* The card held */
+.ph-held { pointer-events: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7)); animation: ph-held 110ms ease-out; }
+@keyframes ph-held { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+.ph-up { pointer-events: auto; border-radius: 50%; background: rgba(${NIGHT}, 0.7) !important; border: 1.5px solid rgba(${MOON}, 0.4) !important; color: var(--paper); }
+.ph-up[data-on] { background: rgb(${LAMP}) !important; color: #1a1c33; }
+
+/* Under the left thumb */
+.ph-energy { display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; font-size: 32px; line-height: 1; background: rgba(${NIGHT}, 0.6); color: var(--paper); }
+.ph-energy svg { color: #8fd8ea; }
+.ph-energy[data-lit] { color: rgb(${LAMP}); box-shadow: 0 0 0 1.5px rgba(${LAMP}, 0.7), 0 0 18px rgba(${LAMP}, 0.35); }
+.ph-energy[data-lit] svg { color: rgb(${LAMP}); }
+.ph-piles { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 6px; row-gap: 2px; font-size: 14px; line-height: 18px; color: var(--line); }
+.ph-piles > span { display: inline-flex; align-items: center; gap: 2px; }
+
+/* Under the right thumb */
+.ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL}; }
+.ph [data-control="undo"]:disabled { opacity: 0.45; }
+.ph-stake { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: ${SMALL}; line-height: 1.15; white-space: nowrap; color: var(--line); }
+.ph-stake[data-lit] { color: rgb(${LAMP}); }
+.ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
+.ph-end b { font-weight: 400; font-size: 19px; }
+.ph-end span { font-size: 14px; }
+.ph-end small { font: 500 ${SMALL} var(--font-body); white-space: nowrap; color: var(--line); }
+.ph-end[data-tight] { gap: 0; line-height: 1; }
+.ph-end[data-tight] b { font-size: 16px; }
+.ph-end[data-tight] span { font-size: 13px; }
+.ph-end small[data-lit] { color: rgb(${LAMP}); }
+.ph-end [data-falls] { color: #ff9aa4; }
+.ph .ph-warm { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
+.ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
+
+/* What a press says */
+.ph-rows { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; line-height: 1.3; }
+.ph-rows li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; }
+[data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
+[data-form="phone"] .tip .display { font-size: 17px !important; }
+/* A blow's number, in proportion to a smaller sea. */
+[data-form="phone"] [data-region="fx"] [data-fx="pop"] span { font-size: 27px !important; -webkit-text-stroke-width: 7px !important; }
+`;
+
+let installed = false;
+
+export function installPhoneCss(doc: Document | undefined = globalThis.document): void {
+  if (installed || doc === undefined) return;
+  installed = true;
+  const el = doc.createElement("style");
+  el.id = "mothlight-phone";
+  el.textContent = CSS;
+  doc.head.appendChild(el);
+}

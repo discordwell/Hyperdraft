@@ -35,6 +35,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
   fillsWindow: true,
+  forms: ["desk", "phone"],
   words: {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
@@ -66,6 +67,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    // On a phone a card asked for is lifted first, and then goes at the page's own button.
+    if (a.t === "chooseCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [`[data-card-uid="${a.card}"][data-card-zone="hand"]`] };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,

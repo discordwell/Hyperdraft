@@ -22,6 +22,8 @@ import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { BehindItem, Crossings, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { LanternItem } from "./lantern.tsx";
 import { Deck } from "./pages/deck.tsx";
+import { PhoneFightPage } from "./phone/fight.tsx";
+import { phoneFight } from "./phone/layout.ts";
 import { Deal, OnButton, Reward, Study, fitCards, keyOf, roomOf } from "./pages/offers.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { Shore, unitOf } from "./shore.tsx";
@@ -235,7 +237,8 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
+  const uids = enemies.map((e) => e.uid);
+  const l = box.form === "phone" ? phoneFight(box, uids) : layoutOf(box, uids, framedOf(dress, box, o));
   // The sea runs under the hand and the bar to every edge of the window: the page's own parts lie over it.
   const { w, h } = box.size;
   return {
@@ -259,7 +262,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     newRun: NewRun,
     run: at(Run),
     layer: layerOf,
-    fight: at(Fight),
+    fight: at((p) => (p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />)),
     reward: at((p) => <Reward {...p} bar={<Bar {...p} />} />),
     rest: at(Rest),
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },

@@ -64,7 +64,7 @@ export function playAt(plays: readonly { readonly key: ActionKey; readonly targe
 export const AIMED_LOOK = { outline: "3px solid var(--focus)", outlineOffset: 2 } as const;
 
 /** The hand card being dragged now, or null: read as its uid alone, so a move of the pointer draws nothing again. */
-function draggedFromHand(): number | null {
+export function draggedFromHand(): number | null {
   const d = drags.get();
   return d !== null && d.from === "hand" ? d.uid : null;
 }
@@ -123,7 +123,7 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
 }
 
 /** The health ending the turn now costs, on the button that ends it. */
-function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
+export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
   const lost = end.hits + end.bleeds;
   const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";

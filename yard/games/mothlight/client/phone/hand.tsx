@@ -1,0 +1,109 @@
+// A card of the hand on a phone. At rest it is its picture, its numbers and its name, which ten cards side by side have
+// room for; its whole rule is on the large card a tap brings (held.tsx).
+
+import type { PointerEvent } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { cardLabel } from "../../../../packages/core/src/index.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import type { CardFace } from "../../../../packages/shell/src/game.ts";
+import type { Says } from "../../../../packages/shell/src/page.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { HandCard } from "../table.tsx";
+import { faceOf } from "../table.tsx";
+import { marksOf } from "./marks.ts";
+
+const faces = new WeakMap<HandCard, CardFace>();
+/** The card's face with none of the frame's own marks on it: what stands on it at rest is drawn here. */
+function restFace(card: HandCard): CardFace {
+  let face = faces.get(card);
+  if (face === undefined) faces.set(card, (face = Object.assign(faceOf(card), { glyph: null })));
+  return face;
+}
+
+/** How narrow a name may be pressed before its letters are too thin to read, and about how wide one of them is. */
+const NARROWEST = 0.7, LETTER = 6.1;
+
+const VOWEL = /[aeiouy]/i;
+/** Two letters a syllable opens with, and two that close one: no line ends between them. */
+const OPENS = /^([bcdfgkpt][lr]|s[chklmnptw]|[cpstw]h|tw)$/i, CLOSES = /^(ng|ck|gh)$/i;
+
+/** A word broken once, as near its middle as it is said in two: Search-light, Tinder-box. */
+export function halved(word: string): string {
+  let best = 0, off = Infinity;
+  for (let i = 3; i <= word.length - 3; i++) {
+    const [a, b, c] = [word[i - 1]!, word[i]!, word[i + 1]!];
+    if (VOWEL.test(b) || OPENS.test(a + b) || CLOSES.test(a + b)) continue;
+    const open = VOWEL.test(a);
+    if (open && !VOWEL.test(c) && !OPENS.test(b + c)) continue;
+    const away = Math.abs(i - word.length / 2) + (open ? 1 : 0);
+    if (away < off) [best, off] = [i, away];
+  }
+  return best === 0 ? word : `${word.slice(0, best)}\u00ad${word.slice(best)}`;
+}
+
+function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
+  const fx = useStore().fx;
+  const flying = () => fx.flying(card.uid);
+  const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
+  const title = cardLabel(card);
+  const name = useRef<HTMLSpanElement>(null);
+  const room = width - 8;
+  useLayoutEffect(() => {
+    const el = name.current;
+    if (el === null) return;
+    el.style.transform = "";
+    if (el.scrollWidth > room) el.style.transform = `scaleX(${Math.max(NARROWEST, room / el.scrollWidth)})`;
+  }, [title, room]);
+  const marks = marksOf(card.text);
+  return (
+    <span aria-hidden="true" className="ph-rest" data-spine-marks="" style={{ width, visibility: hidden ? "hidden" : "visible" }}>
+      {card.cost !== null && <span className="ph-cost display" data-live={live ? "" : undefined}>{card.cost}</span>}
+      <span className="ph-art">
+        <Art artKey={`card/${card.card}`} w={96} h={64} />
+      </span>
+      <span className="ph-marks display">
+        {marks.length === 0 ? (
+          <Glyph name={card.type === "habit" ? "habit" : card.type === "junk" ? "junk" : "later"} size={16} />
+        ) : (
+          marks.slice(0, width < 66 ? 2 : 3).map((m) => (
+            <span key={m.glyph} data-mark={m.glyph} style={m.n.length > 4 ? { fontSize: 13, letterSpacing: "-0.03em" } : undefined}>
+              <Glyph name={m.glyph} size={13} />
+              {m.n}
+            </span>
+          ))
+        )}
+      </span>
+      <span ref={name} data-spine-name="" className="display ph-name">
+        {title.split(" ").map((word) => (word.length * LETTER * NARROWEST > room ? halved(word) : word)).join(" ")}
+      </span>
+    </span>
+  );
+}
+
+export function HandCardButton(props: {
+  readonly card: HandCard;
+  readonly slot: HandSlot;
+  readonly z: number;
+  readonly lifted: boolean;
+  /** It can be played or chosen now. */
+  readonly live: boolean;
+  readonly says: Says | null;
+  readonly onPick: () => void;
+  readonly onDrag: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
+}) {
+  const { card, slot: r } = props;
+  const tip = useTip({ title: cardLabel(card), line: card.text });
+  return (
+    <div className="ph-slot" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
+      <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} tip={tip} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
+        <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
+      </UiButton>
+      <Rest card={card} width={r.inSight} live={props.live} />
+    </div>
+  );
+}
