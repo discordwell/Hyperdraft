@@ -3,7 +3,7 @@
 // The eaters eat; the strikers set out, each gulping and doing what it does as it strikes; the kin choose whom to block;
 // then the strikes land one after another in the order the strikers joined, each finished with all it set off before the
 // next, so one that sinks before its strike does not strike, and its numbers are read as it lands. Then what says "as your
-// turn ends", those that rise, the mana and the hand; and the hunt's turn begins with its Sting.
+// turn ends", the mana and the hand; and the hunt's turn begins with its Sting.
 //
 // The orders stand in `s.orders` from the press until her next turn starts: the strikers are read from them, so one that
 // joins the strike (Lantern Shark's fry) is one more order, and one that only joins the floor does not strike.
@@ -16,20 +16,18 @@ import { FIRST, blocksNow, blowHeard, goesThrough, guardsSet, hitsKin, setsForth
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
 import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
-import { ROSE } from "./ledger.ts";
 import { loseMana } from "./mana.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { gulp } from "./verbs/food.ts";
 import { LAST_BLOW } from "./verbs/index.ts";
-import { lift } from "./verbs/join.ts";
 import { sting } from "./verbs/mark.ts";
 
 const byJoined = (a: Follower, b: Follower): number => a.joined - b.joined;
 
 /** The followers with an order of this kind that still stand, in the order they joined. */
-const ordered = (s: FallState, kind: "s" | "e" | "g" | "r"): readonly Follower[] => {
+const ordered = (s: FallState, kind: "s" | "e" | "g"): readonly Follower[] => {
   const ids = new Set(s.orders.filter((o) => o.kind === kind).map((o) => o.follower));
   return s.followers.filter((f) => ids.has(f.id)).sort(byJoined);
 };
@@ -121,18 +119,6 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
   return lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
 }
 
-/** It goes up to her hand by its Rise. */
-export function rises(es: EncSim, s: FallState, f: Follower): void {
-  tell(es, s, FALL_EV.rise, f.id, { who: { f: f.id }, cause: ruleCause("rise") });
-  if (fallTuning(es.game).likes.rise !== 0) s.flags[ROSE] = (s.flags[ROSE] ?? 0) + 1;
-  if (f.card !== null) {
-    const memo = (s.memo[String(f.card)] ??= {});
-    memo.rose = (memo.rose ?? 0) + 1;
-    s.flags[`turn.rose ${f.card}`] = 1;
-  }
-  oneThing(es, s, () => lift(es, s, f, ruleCause("rise")));
-}
-
 // ---- the round ---------------------------------------------------------------------------------------------------------------
 
 const STRIKE = ruleCause("strike");
@@ -199,15 +185,10 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   if (es.enc.outcome !== null) return;
 
   happen(es, s, { what: "ends", who: null, n: 0, cause: ruleCause("ends") });
-  const stood = s.followers.map((f) => f.card);
-  for (const f of ordered(s, "r")) {
-    if (!fit(es, s, f)) continue;
-    rises(es, s, f);
-  }
   if (es.enc.outcome !== null) return;
 
   loseMana(es, s);
-  spendExtra(es, s, p.spend, es.enc.piles.hand.map((h) => h.uid as number).filter((uid) => stood.includes(uid)));
+  spendExtra(es, s, p.spend);
   guardsSet(es, s);
   huntBegins(es, s);
 }

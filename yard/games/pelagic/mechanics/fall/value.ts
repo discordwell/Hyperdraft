@@ -16,7 +16,7 @@ import { allMine, foeRead, has, hunterOf, kinOf, kinPower, powerOf, toughnessOf 
 import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
-import { costNow, offNow } from "./mana.ts";
+import { costNow, eachRise, offNow } from "./mana.ts";
 import { EATEN, ringPlaces, strikesLeft } from "./own.ts";
 import { deedDone } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -80,8 +80,6 @@ type Body = {
   busy: boolean;
   /** What it costs to cast again after its next rise; null for one with no Rise. */
   up: number | null;
-  /** TRIAL: it went up as the last turn ended. */
-  went?: boolean;
 };
 type Kin = { power: number; health: number; readonly pattern: Pattern; taken: number; tapped: boolean; readonly shell: number };
 /** A card of her hand, as the rough fight casts it. */
@@ -113,11 +111,12 @@ type Ahead = {
   readonly arms: Yield | null;
   /** What the tricks in her arms do as a follower joins. */
   readonly heard: Yield;
+  /** How much less a card costs each time it rises. */
+  readonly cheaper: number;
   /** Places on her floor in every other hunt, and how many kin stand at most. */
   readonly floor: number;
   readonly draws: number;
 };
-
 
 function bodyOf(es: EncSim, s: FallState, f: Follower, kin: With): Body {
   const whole = f.young === null ? null : (faceAt(cardOf(es.game, f.key)!, f.tier).body ?? null);
@@ -125,7 +124,7 @@ function bodyOf(es: EncSim, s: FallState, f: Follower, kin: With): Body {
   return {
     power: Math.max(0, powerOf(es, s, f) - f.pump.power - s.floorPump.power), toughness: Math.max(1, toughnessOf(es, s, f) - f.pump.toughness - s.floorPump.toughness),
     young: f.young ?? 0, whole, printed: f.power, deeds: known ? deedsOf(es.game, f.key, f.tier, kin) : null, stung: f.stung, fresh: false, busy: false,
-    up: f.card !== null && f.young === null && has(es, s, f, "rise") ? Math.max(0, wholeCost(costNow(es, s, f.card)) - fallTuning(es.game).rise.off) : null,
+    up: f.card !== null && f.young === null && has(es, s, f, "rise") ? Math.max(0, wholeCost(costNow(es, s, f.card)) - eachRise(es, s)) : null,
   };
 }
 
@@ -136,9 +135,9 @@ function heldOf(es: EncSim, s: FallState, uid: number, kin: With): Held | null {
   const deeds = deedsOf(es.game, card.key, card.tier, kin);
   const grown = s.memo[String(uid)]?.growth ?? 0;
   const pips = Object.values(face.cost.pips).reduce((n, k) => n + k, 0);
-  const cost = Math.max(pips, face.cost.generic + pips - offNow(es, s, uid));
+  const cost = Math.max(0, face.cost.generic + pips - offNow(es, s, uid));
   const body: Body | null = face.body === undefined ? null
-    : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - fallTuning(es.game).rise.off) : null };
+    : { power: face.body.power + grown, toughness: face.body.toughness + grown, young: 0, whole: null, printed: face.body.power, deeds, stung: 0, fresh: true, busy: false, up: card.data.kind === "follower" && face.keywords.some((k) => k.kw === "rise") ? Math.max(0, cost - eachRise(es, s)) : null };
   return { cost, pips: face.cost.pips, body, deeds, worth: worthOf(face.body === undefined ? null : body, deeds) };
 }
 /** What a card does for her over a few rounds, in health. */
@@ -241,7 +240,7 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     kin: kinOf(es).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
     mine: allMine(s).map((f) => bodyOf(es, s, f, kin)),
-    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, hand, mean, arms, heard, floor: tuning.floor, draws: tuning.draw.perTurn,
+    food: s.fall, mana: s.sources.length + s.stones.n, colours, sources, most: s.sources.length + s.stones.n + sources + mean.left, inks: s.ledger.fight.inks, hand, mean, arms, heard, cheaper: eachRise(es, s), floor: tuning.floor, draws: tuning.draw.perTurn,
   };
 }
 
@@ -349,7 +348,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
   };
   let spare = 0;
   let kept = 0;
-  const tuning = fallTuning(es.game);
+  /** What one going up and coming down again gives, in health. */
   const risingWorth = (b: Body): number => {
     let v = priceOf(b.deeds!.again) + (a.heard === NOTHING ? 0 : priceOf(a.heard));
     for (const x of mine) if (x !== b && x.deeds !== null && x.deeds.joined !== NOTHING) v += priceOf(x.deeds.joined);
@@ -400,12 +399,10 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
     }
     // Those with Rise go up and come down again, where that is worth more than their strike and the mana.
     for (const b of [...mine]) {
-      if (b.up === null || b.fresh || b.up > left || !mine.includes(b) || (!tuning.rise.mine && b.went !== true)) continue;
-      b.went = false;
-      const v = risingWorth(b);
-      if (v <= strikeOf(b) * price * (tuning.rise.mine ? 1 : 0) + 0.6 * (b.up - tuning.rise.off)) continue;
+      if (b.up === null || b.fresh || b.up > left || !mine.includes(b)) continue;
+      if (risingWorth(b) <= strikeOf(b) * price + 0.6 * (b.up - a.cheaper)) continue;
       left -= b.up;
-      b.up = Math.max(0, b.up - tuning.rise.off);
+      b.up = Math.max(0, b.up - a.cheaper);
       b.fresh = true;
       gives(b.deeds!.again, 1, null);
       if (a.heard !== NOTHING) gives(a.heard, 1, null);
@@ -481,7 +478,6 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot): Outlook {
         b.busy = true;
       }
     }
-    if (!tuning.rise.mine) for (const b of mine) if (b.up !== null && !b.busy && b.up <= mana && risingWorth(b) > (b.fresh ? 0 : strikeOf(b) * price) + 0.6 * (b.up - tuning.rise.off)) b.busy = b.went = true;
     // Guards: against each strike, the one it costs least to send, where that is less than the strike.
     let through = 0;
     for (const x of strikes) {

@@ -79,7 +79,7 @@ const VERB: Readonly<Record<string, readonly RoleOf[]>> = {
   freejoin: [makes(TERM.join)],
   again_joins: [reads(TERM.join)],
   again_newest: [reads(TERM.join)],
-  riseturn: [makes(TERM.rise)],
+  rise: [makes(TERM.rise)],
   stone: [makes(TERM.stones)],
 };
 /** What a line reads by waiting for it. A follower's own joining is every follower's, so it says nothing of the card. */

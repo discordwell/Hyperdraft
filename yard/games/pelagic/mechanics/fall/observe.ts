@@ -573,7 +573,7 @@ export function fallObserve(es: EncSim, s: FallState): Json {
 
 // ---- the text game's lines ---------------------------------------------------------------------------------------------------
 
-const ORDER_WORD: Readonly<Record<OrderKind, string>> = { s: "strikes", g: "guards", e: "eats", r: "rises", w: "waits" };
+const ORDER_WORD: Readonly<Record<OrderKind, string>> = { s: "strikes", g: "guards", e: "eats", w: "waits" };
 
 /** "2 Glow, 1 Heat", "1 Glow or Drift", "1 of any colour", or "none". */
 function manaWords(v: FallView): string {

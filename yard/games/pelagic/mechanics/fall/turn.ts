@@ -31,7 +31,6 @@ function rests(s: FallState): void {
     f.more = 0;
     f.clear = false;
     f.wake = false;
-    f.rise = false;
   }
 }
 

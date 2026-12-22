@@ -447,8 +447,6 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return `${who} strikes ${n === 1 ? "once" : `${n} times`} more this turn`;
     case "guards":
       return `${who === "" ? "your followers" : who} can strike and still guard this turn`;
-    case "rise":
-      return `${who} has Rise this turn`;
     case "allrise":
       return `${andList(s.followers.filter((f) => has(es, s, f, "rise")).map((f) => followerSaid(es, s, f.id)))} can rise now`;
     case "next":

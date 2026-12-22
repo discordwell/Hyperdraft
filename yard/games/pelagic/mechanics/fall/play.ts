@@ -20,14 +20,13 @@ import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
-import { rises } from "./round.ts";
 import { castOnce } from "./run.ts";
 import { actWords, playWords } from "./say.ts";
 import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
 import { PLAYED } from "./verbs/index.ts";
 import { lay } from "./verbs/ground.ts";
 import { NEXT_FREE, SAILS } from "./verbs/index.ts";
-import { cheaper, copy, join } from "./verbs/join.ts";
+import { ROSE_NOW, cheaper, copy, join, rise } from "./verbs/join.ts";
 import { dazzle } from "./verbs/mark.ts";
 import { hit } from "./verbs/strike.ts";
 import { fallTuning } from "./tuning.ts";
@@ -470,7 +469,7 @@ export function riseProblem(es: EncSim, s: FallState, id: number): string | null
   if (!has(es, s, f, "rise")) return "it has no Rise, or no card to rise as";
   if (f.tapped) return "it has acted this turn";
   if (!ready(es, s, f)) return "it is new: it can rise from your next turn";
-  return s.flags[`turn.rose ${f.card}`] === 1 ? "it has risen this turn" : null;
+  return s.flags[`${ROSE_NOW}${f.card}`] === 1 ? "it has risen this turn" : null;
 }
 function stonesProblem(s: FallState, colours: readonly Colour[]): string | null {
   if (!waits(s)) return "your stones have their colours";
@@ -596,7 +595,7 @@ export const fallActs: Acts<FallState> = {
         const { actAsk } = w.face!;
         for (const p of picks(es, s, actAsk, f, true)) out.push(actText({ act: "act", follower: f.id, target: p.target, things: p.things }));
       }
-    if (fallTuning(es.game).rise.mine) for (const f of bySize(es, s)) if (riseProblem(es, s, f.id) === null) out.push(actText({ act: "rise", follower: f.id }));
+    for (const f of bySize(es, s)) if (riseProblem(es, s, f.id) === null) out.push(actText({ act: "rise", follower: f.id }));
     return [...out, ...inks(es, s)];
   },
   problem: (es, s, payload) => {
@@ -604,7 +603,7 @@ export const fallActs: Acts<FallState> = {
     if (isRefused(a)) return a.refused;
     if (a.act === "stones") return stonesProblem(s, a.colours);
     if (waits(s)) return WAITS;
-    if (a.act === "rise") return fallTuning(es.game).rise.mine ? riseProblem(es, s, a.follower) : "it rises as your turn ends";
+    if (a.act === "rise") return riseProblem(es, s, a.follower);
     return a.act === "ink" ? inkProblem(es, s, a) : actProblem(es, s, a);
   },
   name: (es, s, payload) => actWords(es, s, payload),
@@ -618,7 +617,11 @@ export const fallActs: Acts<FallState> = {
       return;
     }
     if (a.act === "ink") ink(es, s, a);
-    else if (a.act === "rise") rises(es, s, byId(s, a.follower)!);
+    else if (a.act === "rise") {
+      const f = byId(s, a.follower)!;
+      s.flags[`${ROSE_NOW}${f.card}`] = 1;
+      oneThing(es, s, () => rise(es, s, f, { by: "rule", key: "rise" }));
+    }
     else {
       const f = byId(s, a.follower)!;
       const named = namedOf(es, s, a);

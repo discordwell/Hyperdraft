@@ -49,11 +49,15 @@ export const manaNow = (s: FallState): number => s.mana.glow + s.mana.drift + s.
 /** The flags of a fight that a follower and a trick have been cast: the first of each may cost less. */
 export const CAST = { follower: "cast a follower", trick: "cast a trick" } as const;
 
-/** What was taken off this card for a time, as far as it holds this turn. */
+/** How much less a card costs for each time it rose: the word's own, and what The Night Rise adds to it. */
+export const eachRise = (es: EncSim, s: FallState): number => fallTuning(es.game).rise + (s.kept.length > 0 ? keptStatic(es, s, "risesoff") : 0);
+/** What was taken off this card for a time, as far as it holds this turn, and for each time it rose. */
 export function offNow(es: EncSim, s: FallState, uid: number): number {
   const { turn } = es.enc;
   const memo = s.memo[String(uid)];
-  return (memo?.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), (memo?.rose ?? 0) * fallTuning(es.game).rise.off);
+  if (memo === undefined) return 0;
+  const rose = memo.rose === undefined ? 0 : memo.rose * eachRise(es, s);
+  return (memo.off ?? []).reduce((n, x) => (x.from <= turn && (x.until === null || x.until >= turn) ? n + x.n : n), rose);
 }
 /** Which trick alone costs nothing: the next she plays (`any`), or the next that costs mana (`paid`); null for none. */
 export type NextFree = "any" | "paid" | null;
@@ -72,7 +76,6 @@ function off(es: EncSim, s: FallState, uid: number): number {
   }
   n += offNow(es, s, uid);
   if (card.data.kind === "follower") {
-    if (s.kept.length > 0) n += keptStatic(es, s, "nightrise") * (s.ledger.timesjoined[String(uid)] ?? 0);
     if (s.flags[CAST.follower] === undefined) n += keepsakeStatic(es, s, "first_less");
   } else if (card.data.kind === "trick") {
     if (s.ledger.turn.tricks === 0) n += keepsakeStatic(es, s, "trick_less");

@@ -145,7 +145,7 @@ export class Water {
     s.followers = floor.map((f, i): Follower => {
       const face = f.card === null ? null : faceAt(cardOf(this.game, idOf(f.key))!, f.tier);
       const [power, toughness] = face?.body === undefined ? TOKEN[f.key]! : [face.body.power, face.body.toughness];
-      return { id: 100 + i, card: f.card, key: idOf(f.key), tier: f.tier, joined: i + 1, power, toughness, growth: f.growth, damage: 0, pump: { power: 0, toughness: 0 }, isNew: false, tapped: false, quick: false, stood: 1, stung: 0, young: null, guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null, rise: false };
+      return { id: 100 + i, card: f.card, key: idOf(f.key), tier: f.tier, joined: i + 1, power, toughness, growth: f.growth, damage: 0, pump: { power: 0, toughness: 0 }, isNew: false, tapped: false, quick: false, stood: 1, stung: 0, young: null, guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null };
     });
     s.nextId = 200;
     s.joins = 50;

@@ -186,8 +186,6 @@ export type Follower = {
   wake: boolean;
   /** Leaves as this turn of hers ends (a copy in the ink, what Firefly Squid raised). */
   until: number | null;
-  /** Rise given for this turn alone. */
-  rise: boolean;
 };
 
 /** What the module keeps of a foe, by its uid; its health is the chassis's. A kin is a creature: `power` is printed on its data. */
@@ -199,7 +197,7 @@ export type Source = { readonly card: number; readonly colours: readonly Colour[
 export type Kept = { readonly card: number; readonly key: string; readonly tier: number; num: number };
 /** Mana off a card, from this turn of the fight to that one, both counted; `until` null: until it is cast. */
 export type Off = { readonly n: number; readonly from: number; readonly until: number | null };
-/** What the module remembers of a card while it lies in a pile or the hand, by its uid: growth it keeps, mana off it. */
+/** What the module remembers of a card while it lies in a pile or the hand, by its uid: growth it keeps, mana off it, how often it rose this fight. */
 export type Memo = { growth?: number; off?: Off[]; rose?: number };
 /** A look at the top of the deck that waits for its turn to be asked: the queue is empty first. */
 export type Look = { readonly n: number; readonly spend: boolean; readonly grow: number | null; readonly cause: Cause };
@@ -242,9 +240,9 @@ export type FallState = {
 
 // ---- the end of the turn: the payload ---------------------------------------------------------------------------------
 
-/** What a follower does this round: strike, guard one shown strike, eat, rise to her hand, wait. One not named waits. */
-export type OrderKind = "s" | "g" | "e" | "r" | "w";
-export const ORDER_KINDS: readonly OrderKind[] = ["s", "g", "e", "r", "w"];
+/** What a follower does this round: strike, guard one shown strike, eat, wait. One not named waits. */
+export type OrderKind = "s" | "g" | "e" | "w";
+export const ORDER_KINDS: readonly OrderKind[] = ["s", "g", "e", "w"];
 /** A shown strike a guard stands against: the hunter's (`h`; its second of the round is `h2`, and so on) or a kin's, by its uid. */
 export type StrikeRef = "h" | `h${number}` | number;
 /** `guards` beside `s` or `e`: one that can strike and still guard names the strike it goes back to. */
@@ -252,7 +250,7 @@ export type Order = { readonly follower: number; readonly kind: OrderKind; reado
 /** Why a kin blocks a striker, in the order it looks: it kills and lives; it lives; both die; it saves the hunter. */
 export type BlockWhy = "kills" | "lives" | "trades" | "saves";
 export type KinBlock = { readonly kin: number; readonly striker: number; readonly why: BlockWhy };
-/** `<id>:<s|g|e|r|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
+/** `<id>:<s|g|e|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
 export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
 
 /** The payload as a string, in the one order `parsePayload` reads: orders by follower id, then the cards given up. */
@@ -269,10 +267,10 @@ export function parsePayload(s: string): FallPayload | { readonly refused: strin
   const [head = "", ...flags] = s.trim().split(";");
   const orders: Order[] = [];
   for (const part of head.split(",").map((x) => x.trim()).filter((x) => x !== "")) {
-    const m = /^(\d+):([sgerw])(?:>(h\d*|\d+))?$/.exec(part);
-    if (m === null) return { refused: `"${part}" is not an order: a follower's number, a colon, and s, g, e, r or w` };
+    const m = /^(\d+):([sgew])(?:>(h\d*|\d+))?$/.exec(part);
+    if (m === null) return { refused: `"${part}" is not an order: a follower's number, a colon, and s, g, e or w` };
     const kind = m[2] as OrderKind;
-    if (m[3] !== undefined && (kind === "r" || kind === "w")) return { refused: `"${part}": one that rises or waits guards nothing` };
+    if (m[3] !== undefined && kind === "w") return { refused: `"${part}": one that waits guards nothing` };
     if (orders.some((o) => o.follower === Number(m[1]))) return { refused: `follower ${m[1]} has two orders` };
     const guards = m[3] === undefined ? undefined : m[3].startsWith("h") ? (m[3] as StrikeRef) : Number(m[3]);
     orders.push({ follower: Number(m[1]), kind, ...(guards === undefined ? {} : { guards }) });
@@ -444,7 +442,7 @@ export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: C
  * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
  * A card in her hand: another cost, `n` mana in all; one whose follower stands as a fight is won: growth for the rest of the run, or for the next fight it joins. A foe: its Sting off its strikes.
  */
-export type Gives = "strikes" | "guards" | "rise" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next";
+export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next";
 
 // ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 
@@ -505,8 +503,8 @@ export type FallTuning = {
   readonly deedPays: number;
   /** What the searching bot likes beyond what its value sees, in health for each follower that rises. 0 in the game; a measure sets it (`--tuning mech.fall.likes.rise=3`). */
   readonly likes: { readonly rise: number };
-  /** TRIAL: when one rises, and how much less it costs from then on. */
-  readonly rise: { readonly mine: boolean; readonly off: number };
+  /** How much less a card costs from then on, each time it rises. */
+  readonly rise: number;
   readonly unknown: { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
 };
 export type PelagicTuning = Tuning & { readonly mech: { readonly [FALL]: FallTuning } };
