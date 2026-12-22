@@ -18,7 +18,8 @@ describe("callers in Act 2", () => {
   it("one is there on the first morning, and each has a price or a gift for every answer", () => {
     for (const c of list.filter((x) => x.act === 2 && x.on?.answered === undefined)) {
       const s = morning(c.id, { hp: 20 });
-      s.run.deck[Object.values(s.run.deck)[0]!.uid]!.card = CLEAR;
+      const first = Object.values(s.run.deck)[0]!;
+      s.run.deck[first.uid] = { ...first, card: CLEAR };
       const o = observe(noir, s).screen;
       const at = o.view === "board" ? o.caller : undefined;
       expect(at?.name).toBe(c.name);
@@ -53,7 +54,7 @@ describe("callers in Act 2", () => {
   it("Miss Toole names your best card and takes it; cutting for it takes any", () => {
     const s = morning("miss_toole_trades");
     const uid = Object.values(s.run.deck)[0]!.uid;
-    s.run.deck[uid]!.card = CLEAR;
+    s.run.deck[uid] = { ...s.run.deck[uid]!, card: CLEAR };
     const o = observe(noir, s).screen;
     expect(o.view === "board" && o.caller!.ways[0]!.pays).toBe(`your ${cardDef(noir.content, CLEAR).name}`);
     expect(act(s, ":give").run.deck[uid]).toBeUndefined();
