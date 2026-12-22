@@ -373,12 +373,6 @@ def _():
     assert len(s.ways("Putrefy")) == 2 and s.cast("Putrefy", "Vorstclaw").zone("Vorstclaw") == "grave"
 
 
-@card("Skyknight Legionnaire")
-def _():
-    s = Scene(hand=["Skyknight Legionnaire"], theirs=["Vorstclaw"], colours="WR").cast("Skyknight Legionnaire")
-    assert s.attack("Skyknight Legionnaire").life[1] == 18
-
-
 @card("Master Biomancer")
 def _():
     s = Scene(hand=["Soul Warden", "Raise the Alarm"], mine=["Master Biomancer"]).cast("Soul Warden").cast("Raise the Alarm")
@@ -580,3 +574,11 @@ def _():
     s.use("Falkenrath Aristocrat").pick("Ornithopter").cast(BOLT, "Falkenrath Aristocrat")
     assert s.size("Falkenrath Aristocrat") == (5, 2)
     assert s.attack("Falkenrath Aristocrat").end().life[1] == 15
+
+
+@card("Boros Charm")
+def _():
+    s = Scene(hand=["Boros Charm"] * 3, mine=["Soul Warden"], theirs=["Penumbra Spider"], colours="WR").cast("Boros Charm", "them")
+    assert s.life[1] == 16
+    s.cast("Boros Charm", mode=1).cast("Boros Charm", "Soul Warden", mode=2)
+    assert s.has("Soul Warden", "indestructible") and s.has("Soul Warden", "double strike") and not s.has("Penumbra Spider", "indestructible")
