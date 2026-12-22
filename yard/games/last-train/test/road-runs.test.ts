@@ -153,6 +153,16 @@ describe("what stands at the Unknown stops of a chart", () => {
   });
 });
 
+// The one the train had come to was taken for one behind it, so the Wreck of the 602 stood twice on a line that dealt it twice.
+describe("nothing comes twice in a run", () => {
+  it("a stop dealt what she has met already is another, as the train stands at it", () => {
+    for (const key of EVENT_KEYS.filter((k) => EVENTS[k].after === undefined)) {
+      const s = standing("unknown", { act: EVENTS[key].act, stands: key, train: { road: { met: [`${key}/on`] } } });
+      expect([key, stopNow(game, s.run)?.key]).not.toEqual([key, key]);
+    }
+  });
+});
+
 describe("no line is said that a run has made false", () => {
   const linesOf = (id: string): string => JSON.stringify(STOP_SCENES[id] ?? []);
 

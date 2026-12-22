@@ -79,6 +79,9 @@ export function dealt(run: RunState, r: TrainRun | null): Record<string, Standin
 /** Whether a stop has been answered, however it was. */
 export const hasMet = (r: TrainRun | null, key: string): boolean => (roadOf(r).met ?? []).some((m) => m.startsWith(`${key}/`));
 
+/** A stop as the run keeps the last one it answered. */
+export const stopKey = (run: RunState, stop: MapStop): string => `${run.act}:${stop.id}`;
+
 /** What stands at an Unknown stop for this run now: what it was dealt, but for one that follows another and comes at the next stop it can. */
 export function standsAt(run: RunState, r: TrainRun | null, stop: MapStop): Standing | null {
   if (stop.kind !== "unknown") return null;
@@ -90,7 +93,9 @@ export function standsAt(run: RunState, r: TrainRun | null, stop: MapStop): Stan
   const road = roadOf(r);
   const stands = road.act === run.act ? road.stands : undefined;
   const key = ((stands ?? dealt(run, r))[stop.id] as Standing | undefined) ?? null;
-  if (key === null || key === "deal" || !hasMet(r, key) || run.map?.taken.includes(stop.id) === true) return key;
+  // One behind the train keeps what stood there: the one it stands at is behind it once it is answered.
+  const behind = run.map?.at === stop.id ? road.answered === stopKey(run, stop) : run.map?.taken.includes(stop.id) === true;
+  if (key === null || key === "deal" || !hasMet(r, key) || behind) return key;
   // None comes twice in a run: another of the act's that has not been met stands here.
   return EVENT_KEYS.find((k) => EVENTS[k].act === run.act && EVENTS[k].after === undefined && !hasMet(r, k) && (k === JUMPS ? fits(k, stop) : true)) ?? null;
 }

@@ -20,7 +20,7 @@ import { ASK_ROWS } from "./ask.ts";
 import type { Bill } from "./bills.ts";
 import { rehang } from "./bills.ts";
 import type { Standing } from "./chart.ts";
-import { standsAt } from "./chart.ts";
+import { standsAt, stopKey } from "./chart.ts";
 import { offersAt } from "./offers.ts";
 import { leaveOthers, riderChoice, standing, stoodBefore } from "./riders.ts";
 import type { At } from "./steps.ts";
@@ -53,7 +53,6 @@ function openStop(game: Game, run: RunState, r: TrainRun | null): MapStop | null
   const stop = eventAt(game, run)?.stop ?? null;
   return stop === null || roadOf(r).answered === stopKey(run, stop) ? null : stop;
 }
-const stopKey = (run: RunState, stop: MapStop): string => `${run.act}:${stop.id}`;
 
 /** Whether the run has done this, for a choice's `was` and `not`. */
 const did = (r: TrainRun | null, what: string): boolean => (what.startsWith("left/") ? (roadOf(r).left ?? []).includes(what.slice(5)) : (roadOf(r).met ?? []).includes(what));
