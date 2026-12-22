@@ -176,14 +176,29 @@ def gift(obj: Any, state: Any) -> float:
         return LOOT + UNSEEN * engines
     if obj.name == "Restless Reef":
         foe = next(p for p in state.players if p != obj.controller)
-        left = len(state.zones[f"library_{foe}"].objects)
-        return running_out(max(0, left - 4)) - running_out(left)
+        now, then = running_out(state), running_out(state, {foe: 4})
+        return then[foe] - now[foe] - then[obj.controller] + now[obj.controller]
     return ATTACKS_FOR.get(obj.name, 0.0)
 
 
-def running_out(left: int) -> float:
-    """What it costs a player to have this few cards in the library."""
-    return 1.5 * max(0, 5 - left) + (12.0 if left == 0 else 0.0)
+DRAWS_EACH_TURN = {"Doomsday Excruciator", "Unholy Annex"}
+
+
+def running_out(state: Any, milled: Optional[dict[str, int]] = None) -> dict[str, float]:
+    """What each player's library costs them. Whoever is first to draw from an empty one loses, so the libraries are a
+    race: each is out at its own draw so many turns from now, and being out first is what costs. ``milled``: cards that
+    go before that."""
+    left = {p: max(0, len(state.zones[f"library_{p}"].objects) - (milled or {}).get(p, 0)) for p in state.players}
+    few = {p: 0.01 * max(0, 60 - n) + 1.5 * max(0, 5 - n) for p, n in left.items()}     # milling yourself is no gain
+    if min(left.values()) > 16:
+        return few
+    rate = dict.fromkeys(left, 1)
+    for oid in state.zones["battlefield"].objects:
+        if (obj := state.objects[oid]).name in DRAWS_EACH_TURN:
+            rate[obj.controller] += 1
+    out = {p: 2 * (left[p] // rate[p]) + (p == state.active_player) for p in left}
+    first = min(out.values())
+    return {p: few[p] + 14.0 * 0.85 ** out[p] * (1.0 if out[p] == first else 0.25) for p in left}
 
 
 def printed_body(obj: Any) -> float:
@@ -326,6 +341,7 @@ def _standing(game: Any, seat: str) -> dict[str, float]:
             worth[pid] += note(obj.name).stays or 0.0
         elif not is_creature(obj, state):
             worth[pid] += in_play(obj)
+    empty = running_out(state)
     for pid in worth:
         n = lands[pid]
         worth[pid] += sum(LAND_AT[min(i, len(LAND_AT) - 1)] for i in range(n))
@@ -333,8 +349,7 @@ def _standing(game: Any, seat: str) -> dict[str, float]:
             worth[pid] += 1.6 if n + i < 5 else 0.8 if n + i < 7 else 0.2
         for oid in state.zones[f"graveyard_{pid}"].objects:
             worth[pid] += FLASHED_BACK.get(state.objects[oid].name, 0.0)
-        left = len(state.zones[f"library_{pid}"].objects)
-        worth[pid] -= running_out(left)
+        worth[pid] -= empty[pid]
     return worth | {"lands": lands, "makers": makers, "bodies": bodies}
 
 
@@ -402,8 +417,11 @@ def open_mana(game: Any, eye: Eye) -> float:
 # The fight
 # ---------------------------------------------------------------------------
 
+@dataclass(frozen=True)
 class Score:
-    """A combat's ``Outcome`` in this file's currency: zero-sum and monotone, as the solvers' pruning needs."""
+    """A combat's ``Outcome`` in this file's currency: zero-sum and monotone, as the solvers' pruning needs.
+    ``strikes_back``: whether it looks on to what the other side's next attack does to whoever attacks now."""
+    strikes_back: bool = True
 
     def __call__(self, outcome: Any, seat: str) -> float:
         snapshot = outcome.snapshot
@@ -424,6 +442,7 @@ class Score:
 
 
 SCORE = Score()
+NEAR = Score(strikes_back=False)
 GROWS = "Ouroboroid"        # at its controller's combat, +X/+X in counters on each of their creatures, X its power
 
 
@@ -456,7 +475,7 @@ def grown(snapshot: Any, state: Any, now: bool) -> Any:
     return replace(snapshot, units=tuple(units))
 
 
-def fight(game: Any, work: int = 400) -> tuple[float, Any]:
+def fight(game: Any, work: int = 400, score: Score = SCORE) -> tuple[float, Any]:
     """(what the coming fights leave the active player, the attack plan when one is still to be made)."""
     from src.ai.mtg import combat as C
 
@@ -470,11 +489,11 @@ def fight(game: Any, work: int = 400) -> tuple[float, Any]:
     snapshot = grown(C.snapshot_of(game, active), state, tm.phase in (Phase.BEGINNING, Phase.PRECOMBAT_MAIN))
     declared = [(a, t) for a, t in declared if a in snapshot.by_id]    # an earthbent land that came back is no attacker
     if before:
-        return _solve(snapshot, True, work)
+        return _solve(snapshot, True, work, score)
     if tm.phase != Phase.COMBAT or not declared or struck:
-        return _solve(snapshot, False, work)
+        return _solve(snapshot, False, work, score)
     if tm.step == Step.DECLARE_ATTACKERS:
-        outcome = C.plan_blocks(snapshot, tuple(declared), SCORE).outcome
+        outcome = C.plan_blocks(snapshot, tuple(declared), score).outcome
     else:
         blocked = cm.combat_state.blocked_attackers | {b.blocking_attacker_id for b in cm.combat_state.blockers}
         blocks = tuple((b.blocker_id, b.blocking_attacker_id) for b in cm.combat_state.blockers
@@ -486,32 +505,32 @@ def fight(game: Any, work: int = 400) -> tuple[float, Any]:
             snapshot = replace(snapshot, units=tuple(
                 replace(u, power=0) if "first_strike" in u.keywords else u for u in snapshot.units))
         outcome = C.resolve(snapshot, tuple(declared), blocks)
-    return _after(snapshot, tuple(declared), outcome, work), None
+    return _after(snapshot, tuple(declared), outcome, score), None
 
 
-def _solve(snapshot: Any, attack: bool, work: int) -> tuple[float, Any]:
+def _solve(snapshot: Any, attack: bool, work: int, score: Score) -> tuple[float, Any]:
     from src.ai.mtg import combat as C
 
     if not attack:
         snapshot = replace(snapshot, units=tuple(replace(u, can_attack=False) if u.can_attack else u for u in snapshot.units))
-    plan = _planned(snapshot, work)
+    plan = _planned(snapshot, work, score)
     return plan.value, plan
 
 
 @lru_cache(maxsize=4096)
-def _planned(snapshot: Any, work: int) -> Any:
+def _planned(snapshot: Any, work: int, score: Score) -> Any:
     from src.ai.mtg import combat as C
 
-    return C.plan_attack(snapshot, SCORE, work)
+    return C.plan_attack(snapshot, score, work)
 
 
-def _after(snapshot: Any, attacks: tuple, outcome: Any, work: int) -> float:
+def _after(snapshot: Any, attacks: tuple, outcome: Any, score: Score) -> float:
     from src.ai.mtg import combat as C
 
-    value = SCORE(outcome, snapshot.attacker)
+    value = score(outcome, snapshot.attacker)
     if outcome.lost:
         return value
-    back = C._crack_back(C._next_turn(snapshot, attacks, outcome), SCORE, None, value, None)
+    back = C._crack_back(C._next_turn(snapshot, attacks, outcome), score, None, value, None)
     return back[0] if back is not None else value
 
 
@@ -519,20 +538,20 @@ def _after(snapshot: Any, attacks: tuple, outcome: Any, work: int) -> float:
 # The whole position
 # ---------------------------------------------------------------------------
 
-def value(game: Any, eye: Eye, work: int = 400) -> float:
+def value(game: Any, eye: Eye, work: int = 400, score: Score = SCORE) -> float:
     if game.is_game_over():
         winner = game.get_winner()
         return 0.0 if winner is None else 2 * WIN if winner == eye.seat else -2 * WIN
     with steady(game.state):
-        return _worth(game, eye, work)
+        return _worth(game, eye, work, score)
 
 
-def _worth(game: Any, eye: Eye, work: int) -> float:
+def _worth(game: Any, eye: Eye, work: int, score: Score) -> float:
     state, seat = game.state, eye.seat
     foe = next(p for p in state.players if p != seat)
     standing = _standing(game, seat)
     own = game.turn_manager.active_player == seat
-    fought, _plan = fight(game, work)
+    fought, _plan = fight(game, work, score)
     total = fought if own else -fought
     total += standing[seat] - standing[foe]
     lands, makers = standing["lands"], standing["makers"]

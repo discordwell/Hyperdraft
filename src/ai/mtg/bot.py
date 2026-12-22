@@ -45,13 +45,13 @@ class Tier:
     aims: int           # targets tried for each thing that has some
     picks: int          # selections tried for each choice
     attack: int         # the attack search's budget (``combat._Work``)
-    blur: float         # how far off it judges a line (a standard deviation, in ``worth``'s currency)
+    score: W.Score      # how far it looks when it weighs a fight
     seconds: float      # one decision at most, when the table's clock runs
 
 
 TIERS = {
-    "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, blur=0.0, seconds=4.0),
-    "regular": Tier(nodes=16, width=1, depth=4, aims=1, picks=6, attack=800, blur=2.5, seconds=2.0),
+    "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, score=W.SCORE, seconds=4.0),
+    "regular": Tier(nodes=8, width=1, depth=3, aims=1, picks=4, attack=800, score=W.NEAR, seconds=2.0),
 }
 WORTHWHILE = 0.15       # what one more action must add
 PER_MANA = 1.2          # what a mana put to use this turn is worth
@@ -119,8 +119,7 @@ class Bot:
 
     def _value(self, world: Any, eye: W.Eye) -> float:
         self.spent += 1
-        value = W.value(world, eye)
-        return value + self.rng.gauss(0.0, self.tier.blur) if self.tier.blur else value
+        return W.value(world, eye, score=self.tier.score)
 
     # -- its own turn --------------------------------------------------------
 
@@ -159,7 +158,7 @@ class Bot:
         if step.kind != "cast" or not _only_arrives(game, step):
             return False
         snapshot = W.grown(combat.snapshot_of(best.world, self.seat), best.world.state, True)
-        if not W._planned(snapshot, 400).attacks:
+        if not W._planned(snapshot, 400, self.tier.score).attacks:
             return False
         self.coming += tuple(replace(u, can_attack=False, can_block=True) for u in snapshot.units if u.id == step.source)
         return True
@@ -235,7 +234,7 @@ class Bot:
                 child = mold.cast()
                 if not P.PORT.apply(child, option).ok:
                     continue
-                worth = W.value(child, eye) if P.PORT.decision(child) is None or world.state.pending_choice is not None else 0.0
+                worth = W.value(child, eye, score=self.tier.score) if P.PORT.decision(child) is None or world.state.pending_choice is not None else 0.0
                 self.spent += 1
                 if best is None or worth > best[0] + 1e-6:
                     best = (worth, child)
@@ -356,7 +355,7 @@ class Bot:
         return Action("block:" + ",".join(f"{b}>{a}" for b, a in blocks), label, "block", blocks=tuple(blocks))
 
     def _score(self) -> Any:
-        return W.SCORE
+        return self.tier.score
 
     # -- answers -------------------------------------------------------------
 
