@@ -183,6 +183,9 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 .tip { background: var(--tip); color: var(--on-tip); }
 .paper, .ink, .plate, .tip { border-radius: var(--radius); }
 .small { font-size: var(--fs-xs); }
+/* A run bar whose game reckons its row (ui/RunBar.tsx \`gap\`): no item is squeezed; the unsaved line stands in two rows. */
+[data-bar-whole] > * { flex: none; }
+[data-bar-whole] > .small { width: 190px; line-height: 1.2; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }

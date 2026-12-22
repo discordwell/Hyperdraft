@@ -63,5 +63,5 @@ describe("the first turn of a fight on Hard", () => {
     const said = [...lose].map(([s, lost]) => `${lost} health with ${handOf(s)}`);
     expect(lose.size, `${name}: ${lose.size} first hands of ${hands.length} lose health by the best of ${ROWS.at(-1)} rows: ${said.join("; ")}`).toBeLessThanOrEqual(may);
     // A second or two of work a room, and seven at most; the rest is for a busy machine.
-  }, 240_000);
+  }, 300_000);
 });

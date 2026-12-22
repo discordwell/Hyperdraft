@@ -103,7 +103,7 @@ function makeWeather(first: Mood) {
       if (pose.startsWith("later:")) come = true;
     },
     lights(t: number, time: number): Lights {
-      const beacon = beaconFrom === NEVER ? { lamp: 0, beam: 0, fog: 1, turn: 0 } : beaconAt(t - beaconFrom);
+      const beacon = beaconFrom === NEVER ? beaconAt(0) : beaconAt(t - beaconFrom);
       const gutter = alive.still(t) ? 1 : 0.55 + 0.45 * Math.sin(t * 0.09) * Math.sin(t * 0.031);
       return {
         time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
