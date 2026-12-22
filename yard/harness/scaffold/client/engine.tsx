@@ -8,7 +8,7 @@
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -178,7 +178,7 @@ export const engine: Engine<Shape> = {
       return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
-    started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
+    started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),
     afterRun: (profile, state) => profileAfterRun(profile, state),
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is

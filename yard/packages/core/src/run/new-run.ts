@@ -29,7 +29,7 @@ import { runTuning, withNamedTuning } from "../tunings.ts";
 export type Profile = {
   /** Runs finished, won or lost. */
   readonly runsPlayed: number;
-  /** Act 1's cold-open variants this player has started. */
+  /** Act 1's cold-open variants this player has started, the one started last at the end. */
   readonly coldOpensSeen: readonly CaseId[];
   /** What the player has done with the game's deals (deals.ts). Absent for one who has none to their name, and in a profile from before deals. */
   readonly deals?: DealBook;
@@ -40,14 +40,18 @@ export type Profile = {
 /** A player who has never played. */
 export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
 
+/** The profile once a run has started on this cold open, played to its end or not: it is the last of those seen. */
+export function withOpenStarted<P extends Profile>(profile: P, open: CaseId): P {
+  return profile.coldOpensSeen.at(-1) === open ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen.filter((c) => c !== open), open] };
+}
+
 /**
  * The profile once this run has ended (rule 150): one more run finished, its cold open seen, and the cases it met; for a
  * game with deals (`game` given), the player's book of them with this run in it.
  */
 export function profileAfterRun(profile: Profile, state: GameState, game?: Game): Profile {
-  const seen = profile.coldOpensSeen.includes(state.run.coldOpen) ? profile.coldOpensSeen : [...profile.coldOpensSeen, state.run.coldOpen];
   const runsPlayed = profile.runsPlayed + 1;
-  const next: Profile = { ...profile, runsPlayed, coldOpensSeen: seen, met: { ...profile.met, ...Object.fromEntries(casesMet(state).map((c) => [c, runsPlayed])) } };
+  const next: Profile = { ...withOpenStarted(profile, state.run.coldOpen), runsPlayed, met: { ...profile.met, ...Object.fromEntries(casesMet(state).map((c) => [c, runsPlayed])) } };
   const deals = game === undefined ? [] : dealsOf(game);
   if (deals.length === 0) return next;
   const won = state.screen.screen === "over" && state.screen.result === "won";
@@ -88,7 +92,7 @@ function lifetimeOf(def: CardDef): CardLifetime {
 /**
  * Act 1's cold-open variant (rules 150, 161): the one a seeded replay names;
  * else, for a player who has started no run, the act's `firstRun` where it has one; else, with a profile, the first listed that the player has not seen, and
- * once all are seen, the next in turn by runs played; else a roll on the
+ * once all are seen, the one started longest ago, so none is played twice running, a run given up included; else a roll on the
  * seed, which a forced `index` can state. A single variant needs no roll.
  */
 export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "coldOpen" | "profile" | "forced">): CaseId {
@@ -98,7 +102,7 @@ export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "coldOpen
   const first = game.content.acts[0].firstRun;
   if (first !== undefined && profile !== undefined && profile.runsPlayed === 0 && profile.coldOpensSeen.length === 0) return first;
   if (opens.length === 1) return opens[0];
-  if (profile !== undefined) return opens.find((c) => !profile.coldOpensSeen.includes(c)) ?? opens[profile.runsPlayed % opens.length]!;
+  if (profile !== undefined) return opens.find((c) => !profile.coldOpensSeen.includes(c)) ?? profile.coldOpensSeen.find((c) => opens.includes(c))!;
   const forced = setup.forced?.[rngKeys.coldOpen()];
   if (forced !== undefined && forced.forced !== "index") throw new Error(`forced roll ${rngKeys.coldOpen()} is a ${forced.forced}, not an index`);
   const at = forced?.forced === "index" ? forced.index : rollBelow(setup.seed, rngKeys.coldOpen(), 0, opens.length);

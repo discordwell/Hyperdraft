@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, BoardView, CardUid, CaseId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, TuningName, View } from "@yard/core";
 
-import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern } from "@yard/core";
+import { actionKey, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -248,8 +248,7 @@ export class Session {
       ...(setup.tuning === undefined ? {} : { tuning: setup.tuning }),
     });
     // Rule 150: a cold open counts as seen once started, so abandoning the run for a new one does not deal it again.
-    const seen = init.profile.coldOpensSeen;
-    const profile = init.mode !== "run" || seen.includes(state.run.coldOpen) ? init.profile : { ...init.profile, coldOpensSeen: [...seen, state.run.coldOpen] };
+    const profile = init.mode === "run" ? withOpenStarted(init.profile, state.run.coldOpen) : init.profile;
     // A run started while RECORD RUNS is off is never recorded, though it be switched on later.
     const s = new Session(game, state, { ...init, profile, rec: null });
     const box = s.box;
