@@ -34,9 +34,9 @@ const tokensOf = (s: string): string[] => [...new Set((s.toLowerCase().match(/[\
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const whole = (s: string): RegExp => new RegExp(`(?<![\\p{L}\\p{N}])${escape(s)}(?![\\p{L}\\p{N}])`, "iu");
 
-/** Whether a question says a page's whole title, in any case; a foe's without its "The" too, one or several ("the heelers"). */
-const saysTitle = (q: string, p: AskPage): boolean =>
-  p.kind === "foe" ? new RegExp(`(?<![\\p{L}\\p{N}])${escape(p.title.replace(/^The /u, ""))}s?(?![\\p{L}\\p{N}])`, "iu").test(q) : whole(p.title).test(q);
+/** A page's whole title as a question says it, in any case; a foe's without its "The" too, one or several ("the heelers"). */
+const titleSaid = (p: AskPage): RegExp => (p.kind === "foe" ? new RegExp(`(?<![\\p{L}\\p{N}])${escape(p.title.replace(/^The /u, ""))}s?(?![\\p{L}\\p{N}])`, "iu") : whole(p.title));
+const saysTitle = (q: string, p: AskPage): boolean => titleSaid(p).test(q);
 
 /** How a term is found in a question: its forms as the registry reads them, in any case; or its title, plural or not. */
 function termFinders(p: AskPage, terms: CompiledTerms | null): RegExp[] {
@@ -137,10 +137,13 @@ function withoutWorks(q: string, named: readonly Span[]): string {
   return `${q.slice(0, verb)}${" ".repeat(end - verb)}${q.slice(end)}`;
 }
 
+/** "The rest of my hand": what is left, no stop of a map ("What happens to the rest of my hand?" asks of no Rest). */
+const LEFT_OVER = /(?<=(?<![\p{L}\p{N}])the\s+)rest(?=\s+of(?![\p{L}\p{N}]))/giu;
+
 /** The pages ranked for a question, best first, each with its score; none that match nothing. */
 function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): { readonly p: AskPage; readonly s: number }[] {
   const named = namedSpans(question, pages, terms);
-  const q = withoutWorks(question, named);
+  const q = withoutWorks(question, named).replace(LEFT_OVER, "    ");
   const qTokens = tokensOf(q);
   return pages
     .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
@@ -223,8 +226,8 @@ function meaningOf(p: AskPage): string {
 /** The first sentence-line of a page's text that is not its short again. */
 const firstLine = (p: AskPage): string => p.short ?? p.text.split("\n").find((l) => l.trim() !== "")?.trim() ?? p.title;
 
-/** The most words of a foe's page an answer says. */
-const MOST_FOE = 70;
+/** The most words of a foe's page an answer says: three moves, each with its numbers on Hard. */
+const MOST_FOE = 110;
 
 /**
  * What an answer says of a foe: its page's lines from the top, each whole, within `MOST_FOE` words: its health, how it
@@ -401,26 +404,37 @@ export function answerLinks(answer: Answer, pages: readonly AskPage[], terms: Co
 }
 
 /**
- * The one foe a question names, by its name or a player's word for it, and asks a figure of that its page opens with
- * ("Health 18."), or null: the figure's word names a term's page too, which says what health is and not how much it has.
+ * The foes a question names, by their names or a player's words for them, in the pages' order. A name inside a longer one
+ * it says is not said: "the tax clerk" is not the Clerk.
  */
-function figureAsked(q: string, pages: readonly AskPage[]): AskPage | null {
-  const said = pages.filter((p) => p.kind === "foe" && (saysTitle(q, p) || (p.asks ?? []).some((n) => whole(n).test(q))));
-  const figure = said.length !== 1 ? undefined : /^\p{L}+(?= \d)/u.exec(firstLine(said[0]!))?.[0];
-  return figure !== undefined && whole(figure).test(q) ? said[0]! : null;
+function foesAsked<P extends AskPage>(q: string, pages: readonly P[]): P[] {
+  const said = pages
+    .filter((p) => p.kind === "foe")
+    .map((p) => ({ p, at: [titleSaid(p), ...(p.asks ?? []).map(whole)].flatMap((re) => [...q.matchAll(anyCase(re, "giu"))].map((m): Span => ({ start: m.index, end: m.index + m[0].length }))) }));
+  const inside = (s: Span): boolean => said.some((x) => x.at.some((o) => o.start <= s.start && s.end <= o.end && o.end - o.start > s.end - s.start));
+  // A page's own name and a player's word inside it are one saying: the longer stands.
+  return said.filter((x) => x.at.some((s) => !inside(s))).map((x) => x.p);
+}
+
+/**
+ * The one foe a question names and asks a figure of that its page opens with ("Health 18."), or null: the figure's word
+ * names a term's page too, which says what health is and not how much it has. Of several pages of one name it is the first.
+ */
+function figureAsked(q: string, foes: readonly AskPage[]): AskPage | null {
+  const [foe] = foes;
+  if (foe === undefined || foes.some((p) => p.title !== foe.title)) return null;
+  const figure = /^\p{L}+(?= \d)/u.exec(firstLine(foe))?.[0];
+  return figure !== undefined && whole(figure).test(q) ? foe : null;
 }
 
 /** The most pages a guess links. */
 const MOST_GUESSED = 3;
 
-/** The page still held back that a question names (registry.ts `LaterPage`): the longest name it says, "the" or not. */
-function heldAsked(q: string, held: readonly LaterPage[]): LaterPage | null {
-  return held.filter((p) => saysTitle(q, p) || (p.asks ?? []).some((n) => whole(n).test(q))).sort((a, b) => b.title.length - a.title.length)[0] ?? null;
-}
-
 /**
  * What the wiki says to a question, with no model: its best page's words and the pages they rest on. A question that
  * names no open page and one held back is told where that one waits, and no more: Panel.tsx has the press that opens it.
+ * Regression (2026-12-22): "how much HP does Alderman Ashworth have" was told what HP is, and "what does the drowned
+ * miner do" what the Miner does.
  */
 export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms): Answer {
   const pages = file?.pages ?? (termsGiven === undefined ? [] : termPages(termsGiven));
@@ -428,12 +442,15 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
     const own = questionAsked(q, pages, terms);
     if (own !== null) return { answer: own.question.a, pages: [own.page], asked: own.question.q, named: true };
   }
-  const near = ranked(q, pages, terms);
+  const held = (file?.later ?? []).filter((p) => p.unsaid !== true);
+  const foes = foesAsked(q, [...pages, ...held]);
+  const waits = held.find((p) => foes.includes(p));
+  const figure = figureAsked(q, foes);
+  const near = ranked(q, pages, terms).filter(({ p }) => p.kind !== "foe" || waits === undefined || foes.includes(p));
   const best = near[0];
-  const page = figureAsked(q, pages) ?? (best !== undefined && best.s >= WORTH.asked ? best.p : null);
-  if (page !== null) return { ...answerOf(q, page, pages, terms), named: true };
-  const waits = heldAsked(q, file?.later ?? []);
-  if (waits !== null) return { answer: `${waits.title} waits in Act ${waits.act}. The page opens when you get there.`, pages: [], named: true, held: waits.id };
+  const page = figure ?? (best !== undefined && best.s >= WORTH.asked ? best.p : null);
+  if (page !== null && page !== waits) return { ...answerOf(q, page, pages, terms), named: true };
+  if (waits !== undefined) return { answer: `${waits.title} waits in Act ${waits.act}. The page opens when you get there.`, pages: [], named: true, held: waits.id };
   if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
   // Regression (2026-12-22, 199 questions in players' words, three games): of 15 answered from a page that only shares
   // words with them, 2 were answered right and the rest told something else as the answer ("how do I win" with what the

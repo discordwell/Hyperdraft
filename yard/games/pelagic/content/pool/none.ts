@@ -43,7 +43,7 @@ export const NONE: Cards = {
       ask: one("kin"),
     },
     practised: {
-      text: "Hold a kin still: each follower that has grown strikes it, and none is struck back.",
+      text: "Hold a kin still: your biggest follower and each that has grown strike it, and none is struck back.",
       rule: ["cast: fight_grown(aim)"],
       ask: one("kin"),
     },
@@ -73,7 +73,7 @@ export const NONE: Cards = {
     },
     practised: {
       text: "It holds all the mana you leave unspent, turn after turn, until you want it.",
-      rule: ["static hold: 99"],
+      rule: ["static hold: all"],
     },
     fact: "Fills its gills with water, swells up, and holds it for minutes.",
   }),
@@ -112,12 +112,12 @@ export const NONE: Cards = {
     cost: cost(1),
     plain: {
       text: "Take two of your sources back to your hand. You can lay two more this turn.",
-      rule: ["cast: carry(2)"],
+      rule: ["cast: carry(2); morelay(2)"],
       ask: some("sources", 1, 2),
     },
     practised: {
       text: "Take any number of your sources back to your hand. You can lay that many more this turn.",
-      rule: ["cast: carry(99)"],
+      rule: ["cast: k=carry(all); morelay(k)"],
       ask: anyOf("sources"),
     },
     fact: "Octopuses build dens out of stones, and carry shells about to hide in.",
@@ -261,7 +261,7 @@ export const NONE: Cards = {
     },
     practised: {
       text: "Any number of followers become one: one place, all their bodies, all they do.",
-      rule: ["cast: fuse(99)"],
+      rule: ["cast: fuse(all)"],
       ask: some("mine", 2, "any"),
     },
   }),

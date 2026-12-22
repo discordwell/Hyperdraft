@@ -182,22 +182,18 @@ export const UNKNOWN_SAYS = "you see what it is when you get there";
  * stop's words with the money said plainly (T7 r1's cold read: a control says money, never the trade's word).
  */
 export function chartWords(map: MapFacts, act: number | null = null): MapFacts {
-  // The last stop is named by who waits there. Regression (a player's look, 2026-12-21): it said "End of the line" on
-  // the Devil's own chart, even when pointed at.
+  // The last stop says who waits there, under its kind, which the chart's key explains. Regression (a player's look,
+  // 2026-12-21): it said "End of the line" alone on the Devil's own chart, even when pointed at.
   const boss = act === null ? undefined : bossName(act);
   return {
     ...map,
-    ...(boss === undefined ? {} : { kinds: { ...map.kinds, [LAST_STOP]: boss } }),
     stops: map.stops.map((s) => {
       const more = ((s as { readonly modules?: readonly { readonly words: string }[] }).modules ?? []).map((m) => m.words);
       const says = s.kind === UNKNOWN_STOP ? UNKNOWN_SAYS : s.pays === undefined ? (s.says ?? "").replace(MONEY, "money") : (paysLine(s.pays, more, goldOfStop(s.kind)) ?? "");
-      return { ...s, says };
+      return { ...s, says, ...(s.kind === LAST_STOP && boss !== undefined ? { name: boss } : {}) };
     }),
   };
 }
-
-/** The page behind the last stop in the chart's key, whose word is the name of who waits there. */
-const KEY_PAGES = { [LAST_STOP]: "t:boss" };
 
 /** Who waits at the end of an act's line, by the name of his fight ("The Devil Himself"). */
 export function bossName(act: number): string | undefined {
@@ -693,7 +689,7 @@ export function ChartSheet(props: { readonly act: number; readonly map: MapFacts
   const inset = 8;
   return (
     <div data-region="chart" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, borderRadius: 6, background: PAPER, color: INK, boxShadow: `0 0 0 2px ${INK}, 0 0 0 6px ${CAB_WALL}, 0 0 0 8px ${DEVIL}` }}>
-      <RunMap map={chartWords(props.map, props.act)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} keyPages={KEY_PAGES} direction="across" under={underOf(props.map, props.act)} style={{ position: "absolute", left: inset, top: inset }} />
+      <RunMap map={chartWords(props.map, props.act)} open={props.open} w={Math.max(0, props.w - 2 * inset)} h={Math.max(0, props.h - 2 * inset)} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} direction="across" under={underOf(props.map, props.act)} style={{ position: "absolute", left: inset, top: inset }} />
     </div>
   );
 }

@@ -25,7 +25,7 @@ import { bailiffDefs } from "./gods.ts";
 import { INTRO } from "./intro.ts";
 import type { CardKey } from "./keys.ts";
 import { STARTER, card } from "./keys.ts";
-import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES } from "./map.ts";
+import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES, healsInto } from "./map.ts";
 import { act4 } from "./park.ts";
 import { RELICS, RUN_PARTS } from "./parts.ts";
 
@@ -56,7 +56,7 @@ const CARDS: readonly CardDef[] = [...CARD_DEFS.map((d) => (SHOP_ONLY.map(card).
 const ACTS = [act1(), act2(), act3(), act4()] as const;
 
 /** An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). */
-const withSeams = (a: ActDef): ActDef => ({ ...a, ...SEAM_SCENES[a.act] });
+const withSeams = (a: ActDef): ActDef => ({ ...a, ...SEAM_SCENES[a.act], ...healsInto(a.act) });
 
 /** The board parts the run's first selection draws three of (LN545): the ones that change a run (content/parts.ts). */
 // With fewer than three of those, any part but a boss's and a shop's.
@@ -77,7 +77,7 @@ const economy: Economy = {
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
   // Health carries from fight to fight: a Rest heals three tenths, and between acts what the story's seams ask, full on
-  // Regular and nine tenths of what is missing on Hard (content/map.ts `SEAM_HEAL`).
+  // Regular and nine tenths of what is missing on Hard, and half of it into Act 4 (content/map.ts `SEAM_HEAL`, `healsInto`).
   healAfterCase: { regular: 0, hard: 0 },
   bossHealMissing: SEAM_HEAL,
   restHeal: 3000,

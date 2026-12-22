@@ -1,5 +1,5 @@
-// The slow player (synthesis 9 and 16.4; sim.py `turnSlow`; LN179, LN180): the safest slow line, as the owner played
-// v0.5. Every quiet card first (bars, Block, Hype); a loud or aimed card only while the bars would hold every thing in
+// The slow player (synthesis 9 and 16.4; sim.py `turnSlow`; LN179, LN180): the safest slow line.
+// Every quiet card first (bars, Block, Hype); a loud or aimed card only while the bars would hold every thing in
 // the room at once; never a card that leaves the cage short; and the turn's end is always the door pressed, never held.
 // Fork `left` reads what such a line pays a turn in an ordinary room, by the turns it has taken.
 //
@@ -13,7 +13,8 @@ import { faceOf } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import { applyInPlace, simOf } from "../../../packages/sim/src/index.ts";
 import type { EncSim, GameState } from "../../../packages/core/src/index.ts";
-import { cageOf, ruleCtx } from "../mechanics/cage/index.ts";
+import { ruleCtx } from "../mechanics/cage/data.ts";
+import { cageOf } from "../mechanics/cage/index.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { short } from "../mechanics/cage/rules.ts";
 import { CAGE } from "../mechanics/types.ts";

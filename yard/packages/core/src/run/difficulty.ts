@@ -2,13 +2,13 @@
 // 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
+import type { ActDef, CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
-import { caseDef } from "../engine/lookup.ts";
+import { cardDef, caseDef } from "../engine/lookup.ts";
 import { caseSteps } from "../query.ts";
 import type { Bps } from "../math.ts";
-import { mulBps, mulBpsCeil } from "../math.ts";
+import { idiv, mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
@@ -54,14 +54,15 @@ export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
  * The case as played: every wave's turn 1 earlier on Hard (134) and 1 earlier
  * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; and
  * the largest symbol step +1 on Hard in Acts 2 and 3 (136) and when soured
- * (148), the two adding up. "Largest" ties go to the earliest step.
+ * (148), and at the last boss by what the deck's papers say (readOut), all adding up. "Largest" ties go to the earliest
+ * step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
   const def = caseDef(game.content, caseId);
   const { economy, tuning } = game.content;
   const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
   const moved = later === 0 ? def : { ...def, waves: def.waves.map((w) => ({ ...w, turn: shiftedTurn(w.turn, later) })) };
-  const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0);
+  const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0) + (def.tier === "boss" && run.act === game.content.acts[game.content.acts.length - 1]!.act ? readOut(game, run) : 0);
   // A case with no step (X4b) has no step to grow.
   if (extra === 0 || moved.beats.length === 0) return moved;
   const largest = caseSteps(moved)[largestSymbolStep(caseSteps(moved))]?.key;
@@ -70,28 +71,39 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   return { ...moved, beats: [first!, ...rest] };
 }
 
+/** What the papers still in the deck make the last boss's largest step ask on top (content `JunkCardDef.lastBossAsks`). */
+export function readOut(game: Game, run: RunState): number {
+  return Object.values(run.deck).reduce((n, c) => {
+    const def = cardDef(game.content, c.card);
+    return n + (def.type === "junk" ? (def.lastBossAsks ?? 0) : 0);
+  }, 0);
+}
+
 /** What `enemyMaxHp` asks of a game: how much Hard adds. */
 type HardHealth = { readonly content: { readonly economy: Pick<Economy, "hard"> } };
 
 /**
  * Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case
  * keeps its HP. In a fight that gets ready while it is left alone (`kase`, content `CaseDef.grows`), everybody has the
- * day's part of it; in an elite's or a boss's, he alone, since his boys are as they are anywhere.
+ * day's part of it; in an elite's or a boss's, he alone, since his boys are as they are anywhere. Whoever lives on other people
+ * has their health too.
  */
 export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty">, enemy: EnemyDef): number;
-export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty" | "day">, enemy: EnemyDef, kase: Pick<CaseDef, "grows" | "tier"> | undefined): number;
-export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty"> & Partial<Pick<RunState, "day">>, enemy: EnemyDef, kase?: Pick<CaseDef, "grows" | "tier">): number {
+export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty" | "day">, enemy: EnemyDef, kase: Pick<CaseDef, "grows" | "tier" | "beats"> | undefined): number;
+export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty"> & Partial<Pick<RunState, "day">>, enemy: EnemyDef, kase?: Pick<CaseDef, "grows" | "tier" | "beats">): number {
   const hard = run.difficulty === "hard";
   const base = hard ? (enemy.hardBaseHp ?? enemy.hp) : enemy.hp;
   const hp = hard && (enemy.role === "elite" || enemy.role === "boss") ? mulBpsCeil(base, game.content.economy.hard.eliteBossHp) : base;
-  return kase?.grows === undefined || (kase.tier !== "normal" && enemy.role !== "elite" && enemy.role !== "boss") ? hp : mulBpsCeil(hp, grownBy(kase.grows, run.day!));
+  const own = kase?.grows === undefined || (kase.tier !== "normal" && enemy.role !== "elite" && enemy.role !== "boss") ? hp : mulBpsCeil(hp, grownBy(kase.grows, run.day!));
+  // The people he lives on are on top of his own, and no difficulty makes one of them worth more (StepDef `life`).
+  return own + (kase?.beats ?? []).flatMap((b) => b.steps).reduce((n, s) => n + (s.life?.enemy === enemy.id ? s.life.each : 0), 0);
 }
 
 /** The part of its people's health a fight that gets ready has on `day` (content `Growth`). */
 export function grownBy(g: Growth, day: number): Bps {
   const [from, to] = g.days;
   const [least, most] = g.healthBps;
-  return day >= to ? most : day <= from ? least : least + Math.floor(((most - least) * (day - from)) / (to - from));
+  return day >= to ? most : day <= from ? least : least + idiv((most - least) * (day - from), to - from);
 }
 
 /** Rule 131, after the owned relics' leadLifespan changes (V32), which come before Hard's -1. */
@@ -114,7 +126,7 @@ export function healAfterCase(game: Game, run: RunState): number {
   return economyValue(game, run, "healAfterCase");
 }
 
-/** Rules 133 and 186: the heal between acts, after an Act 1 or Act 2 boss's rewards (a share of missing HP, rounded down). */
-export function healBetweenActs(game: Game, run: RunState): number {
-  return mulBps(run.maxHp - run.hp, game.content.economy.bossHealMissing[run.difficulty]);
+/** Rules 133 and 186: the heal between acts, after a boss's rewards and into the act `into` (a share of missing HP, rounded down). */
+export function healBetweenActs(game: Game, run: RunState, into?: ActDef): number {
+  return mulBps(run.maxHp - run.hp, (into?.healsIn ?? game.content.economy.bossHealMissing)[run.difficulty]);
 }

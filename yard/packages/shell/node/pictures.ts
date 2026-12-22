@@ -61,8 +61,14 @@ export function measuredBy(file: string): string {
   return idle ?? file;
 }
 
-const run = (cmd: string, args: readonly string[]): Promise<Buffer> =>
-  new Promise((ok, no) => execFile(cmd, [...args], { encoding: "buffer", maxBuffer: 1 << 26 }, (e, out) => (e === null ? ok(out) : no(e))));
+const run = (cmd: string, args: readonly string[], fed?: Uint8Array): Promise<Buffer> =>
+  new Promise((ok, no) => {
+    const child = execFile(cmd, [...args], { encoding: "buffer", maxBuffer: 1 << 26 }, (e, out) => (e === null ? ok(out) : no(e)));
+    if (fed === undefined) return;
+    // One that ends before it has read them all says why by its exit.
+    child.stdin?.on("error", () => {});
+    child.stdin?.end(fed);
+  });
 
 /** How tall what is painted stands in a picture, as a share of its height: its rows that are not clear. */
 async function painted(file: string, size: Size): Promise<number> {
@@ -107,6 +113,9 @@ function pool(n: number): <T>(job: () => Promise<T>) => Promise<T> {
   };
 }
 
+/** How many copies this build has begun: each is made under a name of its own, for two paintings may be the same picture. */
+let begun = 0;
+
 /** The copy of a painting the page is sent, made if it is not kept yet; the painting itself where it is no picture, or a copy would weigh about as much. */
 export async function sentCopy(file: string, table: SentTable, cache: string): Promise<string> {
   const size = sizeOf(file);
@@ -120,20 +129,50 @@ export async function sentCopy(file: string, table: SentTable, cache: string): P
   if (existsSync(copy)) return copy;
   if (existsSync(asPainted)) return file;
   mkdirSync(dir, { recursive: true });
-  const making = join(dir, `making-${process.pid}`);
+  const making = join(dir, `making-${process.pid}-${++begun}`);
   await run("ffmpeg", ["-v", "error", "-y", "-i", file, ...(share < 1 ? ["-vf", `scale=${w}:${h}:flags=lanczos`] : []), "-c:v", "libwebp", "-quality", String(QUALITY), "-compression_level", "6", "-f", "webp", making]);
   const worth = statSync(making).size < statSync(file).size * (share < 1 ? 1 : WORTH);
   renameSync(making, worth ? copy : asPainted);
   return worth ? copy : file;
 }
 
+/** How many pixels a still has, at most, and its WebP quality: a hall of 1728 by 934 is 2 KB, its hero 10. */
+const STILL_PIXELS = 100_000;
+const STILL_QUALITY = 45;
+
+/**
+ * A picture's still: itself once more, very small, as an address of its own (src/art/coming.ts `stillOf`), for the title
+ * that stands before the script (node/early.ts). `across`: how wide it is drawn there. Null for a file that is no picture,
+ * and on a machine with no ffmpeg: its drawing stands in for it, as before.
+ */
+export async function stillFrom(file: string, across: number): Promise<string | null> {
+  const size = existsSync(file) ? sizeOf(file) : null;
+  if (size === null) return null;
+  const share = Math.min(1, across / size.w, Math.sqrt(STILL_PIXELS / (size.w * size.h)));
+  const [w, h] = [size.w, size.h].map((x) => Math.max(1, Math.round(x * share)));
+  return webpAddress(["-i", file, "-vf", `scale=${w}:${h}:flags=area`], ["-quality", String(STILL_QUALITY)]);
+}
+
+/** The same of a scene painted in code (src/art/use-coming.ts `useEarlyPainting`): every pixel as it is, for its page draws it with hard edges. */
+export function stillOfPainting(p: { readonly w: number; readonly h: number; readonly rgb: Uint8Array }): Promise<string | null> {
+  return webpAddress(["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", `${p.w}x${p.h}`, "-i", "-"], ["-lossless", "1", "-quality", "100"], p.rgb);
+}
+
+/** One picture through ffmpeg into a WebP's address, or null where it writes none. */
+async function webpAddress(from: readonly string[], as: readonly string[], fed?: Uint8Array): Promise<string | null> {
+  const made = await run("ffmpeg", ["-v", "error", ...from, "-frames:v", "1", "-c:v", "libwebp", ...as, "-compression_level", "6", "-f", "image2pipe", "-"], fed).catch(() => null);
+  return made === null || made.length === 0 ? null : `data:image/webp;base64,${made.toString("base64")}`;
+}
+
 /** A module's import of a painting by its address or whole (`?url`, `?inline`). */
 const PAINTING = /\/art-runs\/.*\.(webp|png)\?(url|inline)$/;
 
+/** The copies a build has made, by the painting each was made of. */
+export type Copies = Map<string, Promise<string>>;
+
 /** The build's part: every painting the game's client imports out of `art-runs/` is the copy the page is sent. */
-export function yardPictures(tableOf: () => Promise<SentTable>, cache: string): Plugin {
+export function yardPictures(tableOf: () => Promise<SentTable>, cache: string, made: Copies = new Map()): Plugin {
   const slot = pool(availableParallelism());
-  const made = new Map<string, Promise<string>>();
   let table: SentTable = SENT;
   let able = true;
   return {
