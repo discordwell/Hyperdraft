@@ -403,7 +403,7 @@ export const jackInTheBox = part({
     on: { lying: (c, card, _n, m) => m.t === "broke" && m.what.kind === "crate" && c.fetch(card, c.foe(m.what.by)?.id) !== undefined },
   },
   metal: {
-    name: "Any Shell", grip: 5, text: "Out of a foe that breaks, too.",
+    name: "Any Hull", grip: 5, text: "Out of a foe that breaks, too.",
     on: { lying: (c, card, _n, m) => m.t === "broke" && (m.what.kind === "crate" || m.what.kind === "foe") && c.fetch(card) !== undefined },
   },
 });
