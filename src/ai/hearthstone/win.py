@@ -17,13 +17,15 @@ from src.engine.hearthstone_core import (CARDS, CHARGE, DRAWS, END, MINION, SHIE
 Line = tuple[Move, ...]
 Traps = tuple[str, ...]
 
+ARMOR_STRIKES = "shield_rush"  # whoever holds this strikes with the Armor it has, so what gives Armor counts as a blow
 BLANK = "ember_mountain"  # what stands for a card nobody knows: where a card hurts by its printed cost, this is the dearest
 HEAVY = -99  # and it costs so much more that nobody can play it
 #: What these do with a card depends on which it is, so they are not tried on a blank.
 CHOOSY = frozenset({"smelt", "anvil_brute", "awaken", "pour", "feed_the_fire", "demon_gate", "call_back"})
 THROWS = tuple(0x9E3779B97F4A7C15 * n & (1 << 64) - 1 for n in range(1, 24))  # where the dice stand, one after another
-HOPELESS = 12  # with so much more life than ``reach`` sees a short look is enough
-GLANCE = 120
+HOPELESS = 8  # with so much more life than ``reach`` sees no win was found in 2,300 turns, and three in the 240 just below 12
+GLANCE = 200  # so a short look is enough
+DEEP, WIDE = 1.0, 3  # how much a line gains by being long already, and which one in how many is taken from the others
 
 
 class Sight:
@@ -92,7 +94,9 @@ class Search:
 
     def __init__(self, me: int, traps: tuple[Traps, Traps], nodes: int, late: Optional[Callable[[], bool]] = None):
         self.me, self.traps, self.nodes, self.late = me, traps, nodes, late
-        self.punch: dict[tuple[str, bool], int] = {}
+        self.looked = 0
+        self.punch: dict[tuple[str, bool, bool], int] = {}
+        self.rush = False
 
     def sight(self, g: Game) -> Sight:
         """``g``, whose blanks are in place, as the side to move meets it."""
@@ -103,16 +107,22 @@ class Search:
     def line(self, start: Sight) -> Optional[Line]:
         """How ``me`` wins from here, up to the first point from which it goes on in more than one way."""
         lack = self.far(start.game)
-        if lack > HOPELESS:
-            self.nodes = min(self.nodes, GLANCE)
-        waiting: list[tuple[float, int, Sight, Line]] = [(float(lack), 0, start, ())]
-        met, n = {(look(start.game), start.may)}, 0
-        while waiting:
-            _, _, here, line = heappop(waiting)
+        floor = max(0, self.nodes - GLANCE) if lack > HOPELESS else 0
+        # Two orders take turns: one goes on with the line it is at, one goes back to what was left lying.
+        ahead: list[tuple[float, int, Sight, Line]] = [(float(lack), 0, start, ())]
+        wide = ahead[:]
+        met, taken, n, lacks = {(look(start.game), start.may)}, set(), 0, [lack]
+        while len(taken) <= n:
+            queue = wide if WIDE and len(taken) % WIDE == WIDE - 1 else ahead
+            _, i, here, line = heappop(queue)
+            if i in taken:
+                continue
+            taken.add(i)
             if self._by_the_end(here.game):
                 return (*line, END)
+            far_here = lacks[i]
             for m in ways(here.game):
-                if self.nodes <= 0:
+                if self.nodes <= floor:
                     return None
                 after = self.after(here, m)
                 if after is None:
@@ -128,9 +138,15 @@ class Search:
                 if seen not in met:
                     met.add(seen)
                     n += 1
-                    heappush(waiting, (self.far(then.game) + 0.3 * len(line), n, then, (*line, m)))
+                    if then.game.ask is None:  # a card that waits for an answer has done nothing yet
+                        lack = self.far(then.game)
+                    else:
+                        lack = far_here
+                    lacks.append(lack)
+                    heappush(ahead, (lack - DEEP * len(line), n, then, (*line, m)))
+                    heappush(wide, (lack + 0.3 * len(line), n, then, (*line, m)))
             if self.late is not None and self.late():
-                self.nodes = 0
+                break
         return None
 
     def _each(self, after: list[Sight]) -> bool:
@@ -145,13 +161,17 @@ class Search:
                 return False
         return True
 
+    def _copy(self, g: Game) -> Game:
+        self.nodes -= 1
+        self.looked += 1
+        return g.clone()
+
     def _by_the_end(self, g: Game) -> bool:
         """Whether ending the turn wins: the other side has nothing left to draw, and that kills it."""
         foe = g.sides[1 - self.me]
         if g.ask is not None or len(foe.deck) + len(foe.hearth) >= DRAWS:
             return False
-        self.nodes -= 1
-        n = g.clone()
+        n = self._copy(g)
         n.do(END)
         return n.over and n.winner == self.me
 
@@ -163,8 +183,7 @@ class Search:
         for traps in here.may if springs else ((),):
             for order in ((traps, traps[::-1]) if traps != traps[::-1] else (traps,)):
                 for throw in (0, *THROWS):
-                    self.nodes -= 1
-                    n = g.clone()
+                    n = self._copy(g)
                     if throw:
                         n.rng = throw
                     if springs:
@@ -242,6 +261,7 @@ class Search:
 
     def reach(self, g: Game, s: Side, foe: Side) -> int:
         blows, wall = 0, 0
+        self.rush = any([c.key == ARMOR_STRIKES for c in s.hand]) or not s.tended and any([x.card.key == ARMOR_STRIKES for x in s.hearth])
         for m in s.board:
             if not m.frozen and not (m.sick and not m.kw & CHARGE) and not g.still(m):
                 times = (2 if m.kw & WINDFURY else 1) - m.swings
@@ -255,7 +275,7 @@ class Search:
         # what the cards at hand add, the best for their mana first
         loose = []
         for c in s.hand:
-            if not _unknown(c) and (n := self._punch(g, c, False)):
+            if not _unknown(c) and (n := s.armor if c.key == ARMOR_STRIKES else self._punch(g, c, False)):
                 loose.append((g.cost(self.me, c), n))
         if not s.power_used and (n := self._punch(g, None, False)):
             loose.append((g.power_cost(self.me), n))
@@ -272,7 +292,7 @@ class Search:
         if not s.tended:
             best = 0
             for x in s.hearth:
-                if not _unknown(x.card) and (n := self._punch(g, x.card, False)) > best and g.cost(self.me, x.card) <= s.mana:
+                if not _unknown(x.card) and (n := s.armor if x.card.key == ARMOR_STRIKES else self._punch(g, x.card, False)) > best and g.cost(self.me, x.card) <= s.mana:
                     best = n
             blows += best
         loose.sort(key=lambda x: (x[0] / x[1], x[0]))
@@ -285,7 +305,7 @@ class Search:
     def _punch(self, g: Game, c: Optional[Card], ember: bool) -> int:
         """What the card, or the power, does to the other hero by itself, counting one that can strike at once; as a card was when it was
         first met, for all like it."""
-        key = (c.key if c is not None else "", ember)
+        key = (c.key if c is not None else "", ember, self.rush)
         known = self.punch.get(key)
         if known is not None:
             return known
@@ -317,8 +337,7 @@ class Search:
         for m in moves:
             if m.target and m.target != foe.hero_id and any([o.target == foe.hero_id for o in moves]):
                 continue
-            self.nodes -= 1
-            n = w.clone()
+            n = self._copy(w)
             n.do(m)
             t, had = n.sides[1 - self.me], {x.id for x in s.board}
             did = foe.life + foe.armor - t.life - t.armor
@@ -326,6 +345,7 @@ class Search:
                 if x.id not in had and x.kw & CHARGE:
                     did += n.attack_of(self.me, x) * (2 if x.kw & WINDFURY else 1)
             did += n.hero_attack(self.me) - w.hero_attack(self.me) if not s.swings else 0
+            did += max(0, n.sides[self.me].armor - s.armor) if self.rush else 0
             if n.ask is not None and n.ask.source == "pour":
                 did = max([CARDS[x.key].cost for x in n.ask.cards], default=0) if m.target == foe.hero_id else 0
             if did > best:
@@ -419,11 +439,11 @@ class Eyes:
         search = Search(self.me, self.traps, nodes, self.late)
         start = search.sight(self.world)
         line = search.line(start)
-        self.looked += nodes - max(0, search.nodes)
-        if line is None:
-            return None
-        search.nodes = nodes
-        return search.bare(start, line)
+        if line is not None:
+            search.nodes = nodes
+            line = search.bare(start, line)
+        self.looked += search.looked
+        return line
 
     def dies(self, g: Game, nodes: int) -> bool:
         """Whether the other side surely wins in its next turn with what lies open if this turn ends in ``g``."""
@@ -433,9 +453,9 @@ class Eyes:
         if n.over:
             return n.winner != self.me
         search = self.theirs
-        search.nodes = nodes
+        search.nodes, search.looked = nodes, 0
         found = search.line(search.sight(n)) is not None
-        self.looked += nodes - max(0, search.nodes)
+        self.looked += search.looked
         return found
 
     def holds(self, line: Line, nodes: int) -> bool:
@@ -467,7 +487,7 @@ class Eyes:
         met, n, found = {look(start)}, 0, []
         while waiting and self.looked < until and len(found) < most:
             _, _, here, line = heappop(waiting)
-            if here.ask is None and line and not self.dies(here, max(1, min(nodes // 4, until - self.looked))):
+            if here.ask is None and not self.dies(here, max(1, min(nodes // 4, until - self.looked))):
                 found.append((*line, END))
             for m in ways(here):
                 then = here.clone()
