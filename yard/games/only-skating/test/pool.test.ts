@@ -3,16 +3,20 @@
 // number alone and sees each one caught.
 
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, CardFace, Op } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CardFace, Op, PlayableCardDef } from "../../../packages/core/src/index.ts";
 import { CARD_KEYS, PART_KEYS, STARTER, type CardKey, card, part } from "../content/keys.ts";
 import { PARTS, RELICS, partDefOf } from "../content/parts.ts";
 import { CARD_DEFS, POOL, cardDefOf, lineDataOf } from "../mechanics/line/cards.ts";
-import { type CardLine, type Kind, type Symbols, KINDS, LINE } from "../mechanics/types.ts";
+import { cardFxOf } from "../mechanics/line/data.ts";
+import { type CardLine, type Clause, type Kind, type Symbols, KINDS, LINE } from "../mechanics/types.ts";
 
-/** What a fix changes (promise 36): the cost, the symbols, the clause (an operation or keyword added or gone), or a number. */
-type Fix = "cost" | "symbols" | "clause" | "number";
+/** What a fix changes (promise 36): the cost, the symbols, the clause (an operation, a keyword or a clause added, gone or changed), what a clause grows by (each thing it counts, a symbol it puts, a multiplier), or a number alone. */
+type Fix = "cost" | "symbols" | "clause" | "scale" | "number";
 
-const lineOf = (def: ActionCardDef): CardLine | null => (def.mech?.[LINE] as unknown as CardLine | undefined) ?? null;
+const lineOf = (def: PlayableCardDef): CardLine | null => {
+  const d = def.mech?.[LINE] as unknown as CardLine | undefined;
+  return d?.points === undefined ? null : d;
+};
 
 /** An operation's shape: what it is, never how much. */
 function shapeOf(op: Op): string {
@@ -21,30 +25,39 @@ function shapeOf(op: Op): string {
   return op.op;
 }
 const faceShape = (f: CardFace): string => [[...f.keywords].sort().join("+"), ...f.effect.map(shapeOf)].join("|");
+/** A card's clauses at a tier without their numbers, and with only the numbers that scale. */
+const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null])]));
+const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || c.on === "while" ? d.n : null))));
 const sameSymbols = (a: Symbols, b: Symbols): boolean => KINDS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 
 /** What a card's fix changes, from its two faces and its line data. */
-function fixOf(def: ActionCardDef): ReadonlySet<Fix> {
+function fixOf(def: PlayableCardDef): ReadonlySet<Fix> {
   const out = new Set<Fix>();
   const d = lineOf(def);
   if (def.base.cost !== def.upgraded.cost) out.add("cost");
   if (d !== null && !sameSymbols(d.symbols[0], d.symbols[1])) out.add("symbols");
   if (faceShape(def.base) !== faceShape(def.upgraded)) out.add("clause");
   else if (JSON.stringify(def.base.effect) !== JSON.stringify(def.upgraded.effect)) out.add("number");
+  const fx = cardFxOf(def)?.fx;
+  if (fx !== undefined) {
+    if (fxShape(fx[0]) !== fxShape(fx[1])) out.add("clause");
+    else if (fxScale(fx[0]) !== fxScale(fx[1])) out.add("scale");
+    else if (JSON.stringify(fx[0]) !== JSON.stringify(fx[1])) out.add("number");
+  }
   if (d !== null && (d.points[0] !== d.points[1] || (d.reader !== undefined && d.reader.per[0] !== d.reader.per[1]))) out.add("number");
   return out;
 }
 
 /** The cards whose fix changes no cost, no symbol and no clause: a number alone, or nothing. */
-function numberAloneFixes(defs: readonly ActionCardDef[]): string[] {
-  return defs.filter((d) => !["cost", "symbols", "clause"].some((f) => fixOf(d).has(f as Fix))).map((d) => d.id);
+function numberAloneFixes(defs: readonly PlayableCardDef[]): string[] {
+  return defs.filter((d) => !["cost", "symbols", "clause", "scale"].some((f) => fixOf(d).has(f as Fix))).map((d) => d.id);
 }
 
-const defOf = (key: CardKey): ActionCardDef => CARD_DEFS.find((d) => d.id === card(key))!;
+const defOf = (key: CardKey): PlayableCardDef => CARD_DEFS.find((d) => d.id === card(key))!;
 
 /** A card with its fixed face made its dealt face with one change, and its line data's fix undone but for `line`. */
 function planted(key: CardKey, upgraded: (base: CardFace) => CardFace, line: (d: CardLine) => Partial<CardLine> = () => ({})): ActionCardDef {
-  const def = defOf(key);
+  const def = defOf(key) as ActionCardDef;
   const d = lineOf(def);
   const undone = d === null ? null : { ...d, symbols: [d.symbols[0], d.symbols[0]] as const, ...line(d) };
   return { ...def, upgraded: upgraded(def.base), ...(undone === null ? {} : { mech: { [LINE]: undone } }) };
@@ -65,7 +78,7 @@ describe("the pool", () => {
       const d = lineDataOf(key);
       for (const face of [def.base, def.upgraded]) expect(face.effect.some((op) => op.op === "mech" && op.ev === "trick")).toBe(d !== null);
       if (d === null) {
-        expect([key, def.type, def.mech]).toEqual([key, "skill", undefined]);
+        expect([key, def.type, cardFxOf(def)?.fx]).toEqual([key, POOL[key].style === true ? "habit" : "skill", POOL[key].fx]);
         continue;
       }
       expect(lineOf(def)).toEqual(d);
@@ -84,8 +97,10 @@ describe("the pool", () => {
     }
   });
 
-  it("promise 18: the starter prints no symbol as dealt", () => {
-    for (const key of new Set(STARTER)) expect([key, lineDataOf(key)?.symbols[0] ?? {}]).toEqual([key, {}]);
+  it("promise 18 (LN661): the starter holds one weak trick of each kind as dealt, one symbol each, of rarity starter", () => {
+    const tricks = STARTER.filter((key) => Object.values(lineDataOf(key)?.symbols[0] ?? {}).some((n) => (n ?? 0) > 0));
+    expect(tricks.map((key) => lineDataOf(key)!.symbols[0])).toEqual([{ spin: 1 }, { flip: 1 }, { grind: 1 }, { hands: 1 }]);
+    for (const key of tricks) expect([key, POOL[key].rarity]).toEqual([key, "starter"]);
   });
 
   it("gives Block on every card that prints a grind, at every tier it prints one (LN607)", () => {
@@ -95,7 +110,7 @@ describe("the pool", () => {
       if (d === null) continue;
       [def.base, def.upgraded].forEach((face, tier) => {
         const grinds = (d.symbols[tier]!.grind ?? 0) > 0;
-        const blocks = face.effect.some((op) => op.op === "block") || d.reader?.pays === "block";
+        const blocks = face.effect.some((op) => op.op === "block") || d.reader?.pays === "block" || (d.fx?.[tier] ?? []).some((c) => c.on === "play" && c.do.some((x) => x.act === "block"));
         if (grinds && !blocks) bare.push(`${def.id}@${tier}`);
       });
     }
@@ -110,7 +125,7 @@ describe("the pool", () => {
     }
   });
 
-  it("holds 11.7's ten scalers, each a reader, and no other card reads", () => {
+  it("holds ten readers, the cards that count the bar without their own print", () => {
     const readers = CARD_KEYS.filter((key) => POOL[key].reader !== undefined).sort();
     expect(readers).toEqual(["carve", "darkslide", "dig_in", "hold_tight", "late_grab", "lean_on_it", "long_way_round", "owe_it", "pay_them_back", "showboat"]);
   });
@@ -187,6 +202,19 @@ describe("the parts", () => {
     for (const r of RELICS) {
       const def = game.content.relics[r.id]!;
       expect([r.id, relicText({ game, combat: null }, def).length > 0]).toEqual([r.id, true]);
+    }
+  });
+});
+
+describe("the six kinds of deck", () => {
+  it("each hold enough of the offers to be drafted on purpose, and only cards an offer deals", async () => {
+    const { game } = await import("../content/index.ts");
+    const { deckKindsOf } = await import("../../../packages/core/src/index.ts");
+    const kinds = deckKindsOf(game);
+    expect(kinds.map((k) => k.id)).toEqual(["spin", "grind", "hands", "flip", "ride", "groove"]);
+    for (const k of kinds) {
+      expect([k.id, k.cards.length >= 8]).toEqual([k.id, true]);
+      expect(k.cards.filter((c) => ["starter", "special"].includes(game.content.cards[c]!.rarity))).toEqual([]);
     }
   });
 });

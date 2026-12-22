@@ -1,181 +1,54 @@
 /**
- * SCPGameView — SCP: SECURE / CONTAIN / SUBVERT (asymmetric Foundation vs Chaos Insurgency).
+ * SCPGameView — SCP: SECURE / CONTAIN / SUBVERT (asymmetric Foundation vs Chaos Insurgency), on the
+ * Draft-door kit: the turn banner with the pending prompt, the log of both seats, refusals at the
+ * controls, the Inspector and the end screen. The table is SCPParts.tsx, which the read-only SCPBoard
+ * draws too.
  *
- * Functional fog-of-war board. The Foundation builds containment cells (face-down anomalies
- * advanced "in the open" — token count public, identity not — behind layer stacks); the Chaos
- * Insurgency builds a rig of breakers and infiltrates. Dossier aesthetic: dark slate, monospace
- * stat lines, [CLASSIFIED] / [FACE-DOWN] bars for anything the viewer can't see.
+ * Every control is an offer of the state's `legal` list, sent as the server wrote it: enabled when the
+ * offer has no reason, disabled with its reason on hover when it has one, absent when there is none.
+ * Selecting a hand card lights the places its play offers name; a lit place plays it there.
  *
  * Self-bootstraps from the route (mirrors GameView's spectator join) so a direct
  * /game/:matchId/scp link works; reads the viewer-redacted state via useSCPGame.
  */
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useGameStore } from '../stores/gameStore';
 import { matchAPI } from '../services/api';
+import { useSCPGame, type SCPOffer, type SCPState } from '../hooks/useSCPGame';
+import { usePageRulesSheet } from '../components/lab/RulesSheet';
+import { getMode } from '../components/brand/modes';
+import { ActionLog, EndScreen, Inspector, RefusalNote, TurnBanner, useInspector } from '../components/draft';
+import type { LogEntry, Outcome } from '../components/draft';
 import {
-  useSCPGame,
-  type SCPCard,
-  type SCPCell,
-  type SCPSeat,
-} from '../hooks/useSCPGame';
+  Glyph, OfferButton, SCPFace, SCPSeatArea, SCPTracks, cardFace, seatsOf,
+  type FaceControl, type SCPControls,
+} from '../components/game/SCPParts';
+import { SCP_ICONS, SCP_LOG_ICONS, causeOf } from '../components/game/SCPTerms';
 import { DRAFT } from '../routes';
 
-const ACCENT = { foundation: '#a78bfa', insurgency: '#f87171' } as const;
-
-function Bar({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
-  const pct = Math.min(100, Math.round((value / Math.max(1, target)) * 100));
-  return (
-    <div className="flex flex-col gap-1 min-w-[140px]">
-      <div className="flex justify-between text-[11px] uppercase tracking-widest text-slate-400">
-        <span>{label}</span>
-        <span className="font-mono text-slate-200">{value}/{target}</span>
-      </div>
-      <div className="h-2 rounded bg-slate-800 overflow-hidden">
-        <div className="h-full rounded transition-all" style={{ width: `${pct}%`, background: color }} />
-      </div>
-    </div>
-  );
+/** The layer a run is at, on the Foundation's board: the viewer's own at a rez, the opponent's at a break. */
+function runLayer(state: SCPState, seat: SCPState['me']) {
+  const layers = seat ? [...seat.cells.flatMap((c) => c.layers), ...Object.values(seat.centrals).flat()] : [];
+  const layer = layers.find((l) => l.id === state.run?.layer);
+  return layer && !layer.hidden ? layer : null;
 }
 
-function CardChip({ card, onClick, selected }: { card: SCPCard; onClick?: () => void; selected?: boolean }) {
-  if (card.hidden) {
-    return (
-      <div className="px-2 py-1 rounded border border-slate-700 bg-slate-900/80 text-[11px] font-mono tracking-widest text-slate-500 select-none">
-        ▮▮ CLASSIFIED
-      </div>
-    );
+/** The prompt for a decision of the viewer's that is not its main one (at most 8 words), or null. */
+function promptOf(state: SCPState): string | null {
+  const kinds = new Set(state.legal.map((o) => o.kind));
+  if (kinds.has('rez')) {
+    const layer = runLayer(state, state.me);
+    return layer ? `Rez ${layer.name}?` : 'Rez this layer?';
   }
-  const stat =
-    card.kind === 'SCP_ANOMALY' ? `${card.trap ? 'TRAP ' : ''}${card.threshold}/${card.value}`
-    : card.kind === 'SCP_LAYER' ? `${card.ltype?.[0]?.toUpperCase()} ${card.strength}/${card.rez}`
-    : card.kind === 'SCP_OPERATIVE' ? `${card.breaks?.[0]?.toUpperCase()} p${card.power}+${card.boost}`
-    : card.cost != null ? `⌑${card.cost}` : '';
-  return (
-    <button
-      onClick={onClick}
-      disabled={!onClick}
-      title={card.text || ''}
-      className={[
-        'px-2 py-1 rounded border text-left transition-colors',
-        selected ? 'border-violet-400 bg-violet-950/60' : 'border-slate-700 bg-slate-900 hover:bg-slate-800',
-        onClick ? 'cursor-pointer' : 'cursor-default',
-      ].join(' ')}
-    >
-      <div className="text-[12px] text-slate-100 leading-tight max-w-[150px] truncate">{card.name}</div>
-      <div className="text-[10px] font-mono text-slate-400">{stat}</div>
-    </button>
-  );
-}
-
-function CellView({
-  cell, mine, canAct, onAdvance, onContain, onInfiltrate,
-}: {
-  cell: SCPCell; mine: boolean; canAct: boolean;
-  onAdvance?: (anomalyId: string) => void;
-  onContain?: (anomalyId: string) => void;
-  onInfiltrate?: (cellId: number) => void;
-}) {
-  const a = cell.anomaly;
-  return (
-    <div className="flex flex-col gap-1 p-2 rounded-lg border border-slate-700 bg-slate-900/60 min-w-[150px]">
-      <div className="text-[10px] uppercase tracking-widest text-slate-500">Cell {cell.id}</div>
-      {a ? (
-        <div className="flex flex-col gap-1">
-          <div className="text-[12px] text-slate-100 truncate">
-            {a.hidden ? <span className="font-mono text-slate-500">▮▮ FACE-DOWN</span> : a.name}
-          </div>
-          <div className="flex items-center gap-1" title="advancement (public)">
-            {Array.from({ length: Math.max(a.advancement, 0) }).map((_, i) => (
-              <span key={i} className="w-2 h-2 rounded-full" style={{ background: ACCENT.foundation }} />
-            ))}
-            <span className="text-[10px] font-mono text-slate-400 ml-1">heat {a.advancement}</span>
-          </div>
-        </div>
-      ) : (
-        <div className="text-[11px] text-slate-600 italic">empty</div>
-      )}
-      <div className="flex flex-wrap gap-1 mt-1">
-        {cell.layers.length === 0 && <span className="text-[10px] text-slate-600">no layers</span>}
-        {cell.layers.map((l) => (
-          <span key={l.id} className={[
-            'px-1.5 py-0.5 rounded text-[10px] font-mono border',
-            l.rezzed ? 'border-amber-500/60 text-amber-300 bg-amber-950/30' : 'border-slate-700 text-slate-500 bg-slate-900',
-          ].join(' ')}>
-            {l.hidden ? '▮ ICE' : l.name}{l.rezzed ? ' ⚡' : ''}
-          </span>
-        ))}
-      </div>
-      <div className="flex gap-1 mt-1">
-        {mine && canAct && a && onAdvance && (
-          <button onClick={() => onAdvance(a.id)} className="text-[10px] px-1.5 py-0.5 rounded bg-violet-900/70 hover:bg-violet-800 text-violet-100">advance</button>
-        )}
-        {mine && canAct && a && onContain && (
-          <button onClick={() => onContain(a.id)} className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/70 hover:bg-emerald-800 text-emerald-100">contain</button>
-        )}
-        {!mine && canAct && onInfiltrate && (
-          <button onClick={() => onInfiltrate(cell.id)} className="text-[10px] px-1.5 py-0.5 rounded bg-rose-900/70 hover:bg-rose-800 text-rose-100">infiltrate ▸</button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function SeatHeader({ seat, label }: { seat: SCPSeat; label: string }) {
-  const accent = ACCENT[seat.faction];
-  return (
-    <div className="flex items-center gap-4 flex-wrap">
-      <div className="flex items-center gap-2">
-        <span className="w-2.5 h-2.5 rounded-full" style={{ background: accent }} />
-        <span className="text-sm font-semibold text-slate-100">{label}</span>
-        <span className="text-[11px] uppercase tracking-widest" style={{ color: accent }}>{seat.faction}</span>
-        {seat.identity && <span className="text-[11px] text-slate-500">· {seat.identity}</span>}
-      </div>
-      <div className="flex gap-3 text-[12px] font-mono text-slate-300">
-        <span title="credits">⌑ {seat.credits}</span>
-        <span title="actions">◇ {seat.ap}</span>
-        <span title="hand">✋ {seat.hand_count}</span>
-        <span title="deck">⛁ {seat.deck_count}</span>
-        {seat.exposed > 0 && <span className="text-rose-400" title="exposed">⊘ {seat.exposed}</span>}
-      </div>
-    </div>
-  );
-}
-
-function SeatBoard({
-  seat, mine, canAct, onAdvance, onContain, onInfiltrate,
-}: {
-  seat: SCPSeat; mine: boolean; canAct: boolean;
-  onAdvance?: (anomalyId: string) => void;
-  onContain?: (anomalyId: string) => void;
-  onInfiltrate?: (cellId: number) => void;
-}) {
-  const isFoundation = seat.faction === 'foundation';
-  return (
-    <div className="flex flex-col gap-2">
-      {isFoundation ? (
-        <div className="flex flex-wrap gap-2">
-          {seat.cells.length === 0 && <span className="text-[11px] text-slate-600 italic">no containment cells yet</span>}
-          {seat.cells.map((cell) => (
-            <CellView key={cell.id} cell={cell} mine={mine} canAct={canAct}
-              onAdvance={onAdvance} onContain={onContain} onInfiltrate={onInfiltrate} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <span className="text-[10px] uppercase tracking-widest text-slate-500 w-full">Rig</span>
-          {seat.rig.length === 0 && <span className="text-[11px] text-slate-600 italic">no operatives/tools</span>}
-          {seat.rig.map((c) => <CardChip key={c.id} card={c} />)}
-        </div>
-      )}
-      {seat.assets.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          <span className="text-[10px] uppercase tracking-widest text-slate-500 w-full">Assets</span>
-          {seat.assets.map((c) => <CardChip key={c.id} card={c} />)}
-        </div>
-      )}
-    </div>
-  );
+  if (kinds.has('break')) {
+    const layer = runLayer(state, state.opponent);
+    return layer ? `Break ${layer.name}?` : 'Break this layer?';
+  }
+  if (kinds.has('neutralize')) return 'Choose a breaker to trash';
+  if (kinds.has('discard')) return `Discard down to ${state.me?.hand_limit ?? ''}`;
+  return null;
 }
 
 export function SCPGameView() {
@@ -183,30 +56,84 @@ export function SCPGameView() {
   const navigate = useNavigate();
   const storeMatchId = useGameStore((s) => s.matchId);
   const storePlayerId = useGameStore((s) => s.playerId);
+  const storeGameState = useGameStore((s) => s.gameState);
   const setConnection = useGameStore((s) => s.setConnection);
   const setGameState = useGameStore((s) => s.setGameState);
+  // The match this page shows: the route's, else the one the store names.
+  const shownMatch = matchId ?? storeMatchId;
+  // A match id the server answered it does not have.
+  const [missingMatch, setMissingMatch] = useState<string | null>(null);
+  usePageRulesSheet('scp');
 
   useEffect(() => {
-    if (!matchId || storeMatchId === matchId) return;
+    if (!shownMatch) return;
+    const gone = () => setMissingMatch(shownMatch);
+    if (storeMatchId === shownMatch) {
+      // The store names this match already (set by Draft, or restored after a reload), and the
+      // socket brings its state. Ask the server only whether it still has the match.
+      if (!useGameStore.getState().gameState) matchAPI.getState(shownMatch).catch(gone);
+      return;
+    }
     (async () => {
       try {
-        const initial = await matchAPI.getState(matchId);
+        const initial = await matchAPI.getState(shownMatch);
         const pids = Object.keys((initial.players as Record<string, unknown>) || {});
         const me = pids[0];
         if (!me) return;
-        setConnection(matchId, me, false);
-        const full = await matchAPI.getState(matchId, me);
+        setConnection(shownMatch, me, false);
+        const full = await matchAPI.getState(shownMatch, me);
         setGameState(full);
       } catch {
-        /* board shows "connecting" */
+        gone();
       }
     })();
-  }, [matchId, storeMatchId, setConnection, setGameState]);
+  }, [shownMatch, storeMatchId, setConnection, setGameState]);
 
-  const { state, dispatch, isConnected } = useSCPGame();
+  const { state, dispatch, refusal, busy, error } = useSCPGame();
+  const inspector = useInspector();
   const [selected, setSelected] = useState<string | null>(null);
 
+  const offers = useMemo(() => new Map((state?.legal ?? []).map((o) => [o.id, o])), [state]);
+  // A card's play offers: `play:<card>` for a card that takes no place, `play:<card>:<place>` for one that does.
+  const playsOf = useCallback(
+    (cardId: string) => (state?.legal ?? []).filter(
+      (o) => o.kind === 'play' && (o.id === `play:${cardId}` || o.id.startsWith(`play:${cardId}:`)),
+    ),
+    [state],
+  );
+  // A selection the state no longer offers a play for is dropped.
+  const selection = selected && playsOf(selected).length > 0 ? selected : null;
+
+  useEffect(() => {
+    if (!selection) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selection]);
+
+  const matchConfig = storeGameState?.match_config;
+  const rematch = useCallback(async () => {
+    if (!matchConfig) return;
+    const created = await matchAPI.create(matchConfig);
+    await matchAPI.start(created.match_id);
+    const next = await matchAPI.getState(created.match_id, created.player_id);
+    // One render for the store and the URL, so the page never sees two match ids.
+    flushSync(() => {
+      setConnection(created.match_id, created.player_id, false);
+      setGameState(next);
+      navigate(`/game/${created.match_id}${getMode('scp')?.gameViewSuffix ?? ''}`);
+    });
+  }, [matchConfig, setConnection, setGameState, navigate]);
+
   if (!state || !state.me) {
+    const missing = shownMatch != null && missingMatch === shownMatch;
+    const noMatch = !matchId
+      && (!storeMatchId || missing || (storeGameState != null && storeGameState.game_mode !== 'scp'));
+    const lost = matchId && missing ? 'Match not found.'
+      : noMatch ? 'No match open.'
+      : null;
     return (
       <div className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center relative">
         <button
@@ -216,8 +143,12 @@ export function SCPGameView() {
         >
           ← Home
         </button>
-        <div className="text-sm tracking-widest uppercase text-slate-500">
-          {isConnected ? 'Loading containment site…' : 'Connecting…'}
+        <div className="flex flex-col items-center gap-3">
+          <div className="text-sm tracking-widest uppercase text-slate-500">{lost ?? 'Connecting…'}</div>
+          {lost && (
+            <button onClick={() => navigate(DRAFT)}
+              className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-sm text-slate-200">Back to Draft</button>
+          )}
         </div>
       </div>
     );
@@ -225,129 +156,128 @@ export function SCPGameView() {
 
   const me = state.me;
   const opp = state.opponent;
-  const foundationSeat = me.faction === 'foundation' ? me : opp;
-  const insurgencySeat = me.faction === 'insurgency' ? me : opp;
-  const selectedCard = me.hand?.find((c) => c.id === selected) || null;
-  const canAct = state.yourTurn && !state.gameOver;
-  const iWon = state.winner != null && state.winner === storePlayerId;
-
-  const playSelected = () => {
-    if (!selectedCard) return;
-    dispatch({ type: 'PLAY', cardId: selectedCard.id });
+  const targets = state.targets;
+  const send = (offer: SCPOffer) => {
     setSelected(null);
+    dispatch(offer);
   };
-  const infiltrateCell = (cellId: number) => dispatch({ type: 'INFILTRATE', target: ['cell', String(cellId)] });
+  const selectedPlays = selection ? playsOf(selection) : [];
+  const places = new Map(
+    selectedPlays.filter((o) => o.id !== `play:${selection}`).map((o) => [o.id.slice(`play:${selection}:`.length), o]),
+  );
+  const controls: SCPControls = { offer: (id) => offers.get(id), send, busy, places };
+  const prompt = promptOf(state);
+  const promptOffers = state.legal.filter((o) => ['rez', 'break', 'decline', 'neutralize'].includes(o.kind));
+  const opponentId = opp?.faction === 'foundation' ? state.foundationId : state.insurgencyId;
+  const opponentName = (opponentId && storeGameState?.players?.[opponentId]?.name) || 'Bot';
+  const outcome: Outcome = state.winner == null ? 'none' : state.winner === storePlayerId ? 'win' : 'loss';
+  const { foundation, insurgency } = seatsOf(state);
+  const money = me.faction === 'foundation' ? 'Funding' : 'Cells';
+  const playOffer = selection ? offers.get(`play:${selection}`) : undefined;
+  const gain = offers.get('gain');
+  const draw = offers.get('draw');
+  const endTurn = offers.get('end_turn');
+  const reach = state.foundationReachable;
+  const pressure = !state.gameOver && reach != null && reach <= targets.containment + 6 ? reach - targets.containment : null;
+
+  const handControl = (cardId: string, name: string): FaceControl => {
+    const discard = offers.get(`discard:${cardId}`);
+    if (discard) return { label: discard.label, onClick: () => send(discard), disabledReason: discard.disabledReason, busy };
+    const plays = playsOf(cardId);
+    const enabled = plays.some((o) => !o.disabledReason);
+    const reason = plays.length === 0 ? (state.yourTurn ? 'Not playable now' : 'Not your turn')
+      : enabled ? null : plays[0].disabledReason;
+    return {
+      label: name,
+      onClick: () => setSelected(selection === cardId ? null : cardId),
+      disabledReason: reason,
+      pressed: selection === cardId,
+      busy,
+    };
+  };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 p-4 flex flex-col gap-3">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3 border-b border-slate-800 pb-3">
-        <div>
-          <button
-            onClick={() => navigate(DRAFT)}
-            className="mb-1 text-[11px] uppercase tracking-widest text-slate-500 hover:text-slate-200 transition-colors"
-            aria-label="Back to HYPERDRAFT main"
-          >
-            ← Home
-          </button>
-          <div className="text-lg font-semibold tracking-tight">SCP — SECURE / CONTAIN / SUBVERT</div>
-          <div className="text-[11px] uppercase tracking-widest text-slate-500">
-            {state.gameOver ? `GAME OVER · ${state.winReason ?? ''}` : state.yourTurn ? 'YOUR TURN' : "OPPONENT'S TURN"}
-          </div>
-        </div>
-        <div className="flex gap-4 flex-wrap">
-          <Bar label="Containment" value={foundationSeat?.containment_points ?? 0} target={state.targets.containment} color="#34d399" />
-          <Bar label="Liberation" value={insurgencySeat?.liberation_points ?? 0} target={state.targets.liberation} color="#f87171" />
-          <Bar label="Total Breach" value={foundationSeat?.total_breach ?? 0} target={state.targets.breach} color="#fbbf24" />
-        </div>
-      </div>
+    <div className="min-h-screen bg-slate-950 text-slate-200 p-3 flex flex-col gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-2">
+        <button
+          onClick={() => navigate(DRAFT)}
+          className="text-[11px] uppercase tracking-widest text-slate-500 hover:text-slate-200 transition-colors"
+          aria-label="Back to HYPERDRAFT main"
+        >
+          ← Home
+        </button>
+        <SCPTracks state={state} />
+        {pressure != null && (
+          <Glyph
+            term="collapse"
+            targets={targets}
+            className={pressure <= 1 ? 'text-rose-300' : pressure <= 3 ? 'text-amber-300' : 'text-slate-300'}
+            icon={SCP_ICONS.collapse}
+            value={` reachable ${reach}/${targets.containment}`}
+            note={`You can still reach ${reach} Containment.`}
+          />
+        )}
+      </header>
 
-      {/* Collapse telegraph — Foundation-only (null for Insurgency: it counts hidden cards). Shows
-          when reachable Containment nears the target so a collapse loss is a visible, escalating
-          clock instead of a sudden anticlimax. Hidden until at-risk to avoid clutter. */}
-      {!state.gameOver && state.foundationReachable != null &&
-        state.foundationReachable <= state.targets.containment + 6 && (() => {
-          const reach = state.foundationReachable;
-          const target = state.targets.containment;
-          const margin = reach - target;
-          const tone = margin <= 1
-            ? 'border-rose-600/60 bg-rose-950/40 text-rose-200'
-            : margin <= 3
-              ? 'border-amber-600/50 bg-amber-950/30 text-amber-200'
-              : 'border-slate-700 bg-slate-900/40 text-slate-300';
-          const lead = margin <= 1 ? 'Collapse imminent' : margin <= 3 ? 'Containment at risk' : 'Containment pressure';
-          return (
-            <div className={['rounded-lg border px-4 py-2 text-sm flex items-center gap-3 flex-wrap', tone].join(' ')}>
-              <span className="font-semibold uppercase tracking-widest text-[11px]">{lead}</span>
-              <span className="font-mono">reachable {reach} / {target}</span>
-              <span className="text-[12px] opacity-80">
-                — the Insurgency is denying your anomalies; if your reachable Containment falls below {target} you lose by collapse.
-              </span>
-            </div>
-          );
-        })()}
-
-      {state.gameOver && (
-        <div className={[
-          'rounded-lg border px-4 py-2 text-sm',
-          iWon ? 'border-emerald-600/50 bg-emerald-950/30 text-emerald-200' : 'border-rose-600/50 bg-rose-950/30 text-rose-200',
-        ].join(' ')}>
-          {iWon ? 'You win' : 'You lose'} — {state.winReason}
+      <TurnBanner turn={state.gameOver ? 'over' : state.yourTurn ? 'mine' : 'theirs'} opponent={opponentName} prompt={prompt} />
+      {promptOffers.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {promptOffers.map((o) => (
+            <OfferButton key={o.id} offer={o} controls={controls} primary
+              className={o.kind === 'rez' || o.kind === 'break' ? 'bg-amber-700 text-amber-50 hover:bg-amber-600' : 'bg-slate-700 text-slate-100 hover:bg-slate-600'}>
+              {o.label}
+            </OfferButton>
+          ))}
         </div>
       )}
 
-      {/* Opponent */}
-      {opp && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3 flex flex-col gap-2">
-          <SeatHeader seat={opp} label="Opponent" />
-          <SeatBoard seat={opp} mine={false} canAct={canAct && me.faction === 'insurgency'} onInfiltrate={infiltrateCell} />
-          {me.faction === 'insurgency' && canAct && (
-            <div className="flex gap-2">
-              {(['hq', 'research', 'archives'] as const).map((c) => (
-                <button key={c} onClick={() => dispatch({ type: 'INFILTRATE', target: ['central', c] })}
-                  className="text-[11px] px-2 py-1 rounded bg-rose-900/60 hover:bg-rose-800 text-rose-100 uppercase tracking-widest">
-                  raid {c} ▸
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <div className="flex flex-col gap-3 lg:flex-row">
+        <main className="flex min-w-0 flex-1 flex-col gap-2">
+          {opp && <SCPSeatArea seat={opp} targets={targets} controls={controls} run={state.run} inspect={inspector.bind} />}
+          <SCPSeatArea seat={me} targets={targets} controls={controls} run={state.run} inspect={inspector.bind} />
 
-      {/* Me */}
-      <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-3 flex flex-col gap-3">
-        <SeatHeader seat={me} label="You" />
-        <SeatBoard seat={me} mine canAct={canAct}
-          onAdvance={(id) => dispatch({ type: 'ADVANCE', anomalyId: id })}
-          onContain={(id) => dispatch({ type: 'CONTAIN', anomalyId: id })} />
-
-        {/* Hand */}
-        <div className="flex flex-col gap-1">
-          <span className="text-[10px] uppercase tracking-widest text-slate-500">Hand</span>
-          <div className="flex flex-wrap gap-2">
-            {(me.hand ?? []).map((c) => (
-              <CardChip key={c.id} card={c} selected={selected === c.id}
-                onClick={canAct ? () => setSelected(selected === c.id ? null : c.id) : undefined} />
+          <section aria-label="Hand" className="flex flex-wrap gap-1">
+            {(me.hand ?? []).map((card) => (
+              <SCPFace key={card.id} face={cardFace(card, money, true)} targets={targets}
+                control={handControl(card.id, card.name)} inspect={inspector.bind} />
             ))}
-            {(me.hand ?? []).length === 0 && <span className="text-[11px] text-slate-600 italic">empty</span>}
-          </div>
-        </div>
+          </section>
 
-        {/* Action bar */}
-        <div className="flex items-center gap-2 flex-wrap border-t border-slate-800 pt-3">
-          <button disabled={!canAct} onClick={() => dispatch({ type: 'GAIN' })}
-            className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm">Gain ⌑+2</button>
-          <button disabled={!canAct} onClick={() => dispatch({ type: 'DRAW' })}
-            className="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-sm">Draw</button>
-          <button disabled={!canAct || !selectedCard} onClick={playSelected}
-            className="px-3 py-1.5 rounded bg-violet-800 hover:bg-violet-700 disabled:opacity-40 text-sm">
-            Play{selectedCard ? ` ${selectedCard.name}` : ''}
-          </button>
-          <div className="flex-1" />
-          <button disabled={!canAct} onClick={() => { setSelected(null); dispatch({ type: 'END_TURN' }); }}
-            className="px-4 py-1.5 rounded bg-emerald-800 hover:bg-emerald-700 disabled:opacity-40 text-sm font-semibold">End Turn ▸</button>
-        </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-2">
+            {gain && <OfferButton offer={gain} controls={controls} primary className="bg-slate-800 hover:bg-slate-700">Gain</OfferButton>}
+            {draw && <OfferButton offer={draw} controls={controls} primary className="bg-slate-800 hover:bg-slate-700">Draw</OfferButton>}
+            {playOffer && (
+              <OfferButton offer={playOffer} controls={controls} primary label={playOffer.label}
+                className="bg-violet-800 hover:bg-violet-700">Play</OfferButton>
+            )}
+            <div className="flex-1" />
+            {endTurn && (
+              <OfferButton offer={endTurn} controls={controls} primary className="bg-emerald-800 px-3 hover:bg-emerald-700">
+                End turn
+              </OfferButton>
+            )}
+            <RefusalNote reason={refusal ?? error} className="w-full" />
+          </div>
+        </main>
+        <aside className="lg:w-72">
+          <ActionLog entries={(storeGameState?.game_log ?? []) as LogEntry[]} viewer={storePlayerId} icons={SCP_LOG_ICONS} />
+        </aside>
       </div>
+
+      <Inspector target={inspector.target} onClose={inspector.close} game="scp" />
+      {state.gameOver && (
+        <EndScreen
+          outcome={outcome}
+          cause={causeOf(state.winReason, targets)}
+          numbers={[
+            { label: 'Containment', value: `${foundation?.containment_points ?? 0}/${targets.containment}` },
+            { label: 'Liberation', value: `${insurgency?.liberation_points ?? 0}/${targets.liberation}` },
+            { label: 'Total Breach', value: `${foundation?.total_breach ?? 0}/${targets.breach}` },
+          ]}
+          onRematch={matchConfig ? rematch : null}
+          onBack={() => navigate(DRAFT)}
+        />
+      )}
     </div>
   );
 }

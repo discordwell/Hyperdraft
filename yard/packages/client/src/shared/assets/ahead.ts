@@ -1,0 +1,132 @@
+// What the page fetches before it is asked for (what comes next is next.ts's to say): a few files at a time, at the
+// lowest priority, nearest first, and none while anything the page itself shows is still on its way. On a slow line the
+// first scene stood empty for 15 seconds behind 136 sounds and forty paintings nobody was looking at.
+//
+// A picture is held once it has come, so the browser keeps it and the screen that wants it draws it at once.
+
+/** One thing to fetch: a name it is asked for once by, and how. */
+export type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
+
+/** How many are fetched at a time. */
+export const AT_ONCE = 3;
+/** The page's own pictures are looked at again this often while they hold the line (ms). */
+const LOOK_MS = 120;
+/** Longest a bed of music waits for the scene it plays under (ms). */
+const PATIENCE_MS = 8000;
+
+export class Ahead {
+  private near: readonly Errand[] = [];
+  private far: readonly Errand[] = [];
+  private sounds: readonly Errand[] = [];
+  private moreSounds: readonly Errand[] = [];
+  private readonly asked = new Set<string>();
+  private running = 0;
+  private nearRunning = 0;
+  private own = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private waiting: (() => void)[] = [];
+  private readonly shows: () => boolean;
+
+  /** `shows`: whether the page still waits for a picture on screen. */
+  constructor(shows: () => boolean) {
+    this.shows = shows;
+  }
+
+  /** What is wanted next, in place of what was: `near` before any sound, `far` between the first sounds and the rest. */
+  want(near: readonly Errand[], far: readonly Errand[]): void {
+    this.near = near;
+    this.far = far;
+    this.pump();
+  }
+
+  /** The sounds to have ready: one take of each, then the others. */
+  wantSounds(first: readonly Errand[], rest: readonly Errand[]): void {
+    this.sounds = first;
+    this.moreSounds = rest;
+    this.pump();
+  }
+
+  /** A load the page itself asks for (the stage's): nothing new is fetched ahead until it ends. */
+  hold<T>(p: Promise<T>): Promise<T> {
+    this.own++;
+    const done = () => {
+      this.own--;
+      this.pump();
+    };
+    p.then(done, done);
+    return p;
+  }
+
+  /** Resolves once the page's own pictures and the near ones have come, or after a few seconds: what music waits for. */
+  settled(): Promise<void> {
+    this.pump();
+    if (this.quiet()) return Promise.resolve();
+    return new Promise((r) => {
+      this.waiting.push(r);
+      setTimeout(r, PATIENCE_MS);
+    });
+  }
+
+  private busy(): boolean {
+    return this.own > 0 || this.shows();
+  }
+
+  private quiet(): boolean {
+    return !this.busy() && this.nearRunning === 0 && this.near.every((e) => this.asked.has(e.name));
+  }
+
+  private next(): { readonly errand: Errand; readonly near: boolean } | null {
+    for (const list of [this.near, this.sounds, this.far, this.moreSounds]) for (const e of list) if (!this.asked.has(e.name)) return { errand: e, near: list === this.near };
+    return null;
+  }
+
+  private pump(): void {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    const busy = this.busy();
+    while (!busy && this.running < AT_ONCE) {
+      const n = this.next();
+      if (n === null) break;
+      this.asked.add(n.errand.name);
+      this.running++;
+      if (n.near) this.nearRunning++;
+      const done = () => {
+        this.running--;
+        if (n.near) this.nearRunning--;
+        this.pump();
+      };
+      n.errand.go().then(done, done);
+    }
+    if (this.waiting.length > 0 && this.quiet()) for (const r of this.waiting.splice(0)) r();
+    if (busy && (this.waiting.length > 0 || this.next() !== null)) this.timer = setTimeout(() => this.pump(), LOOK_MS);
+  }
+}
+
+/** Whether a picture on the page is still on its way. */
+const onScreen = (): boolean => typeof document !== "undefined" && [...document.images].some((i) => !i.complete);
+
+/** The page's one line of errands. */
+export const ahead = new Ahead(onScreen);
+
+const held = new Map<string, HTMLImageElement>();
+
+/** A picture to fetch ahead, held once it has come. */
+export function pictureErrand(url: string): Errand {
+  return {
+    name: url,
+    go: () =>
+      new Promise<void>((done) => {
+        const img = new Image();
+        held.set(url, img);
+        img.fetchPriority = "low";
+        img.onload = () => done();
+        img.onerror = () => {
+          held.delete(url);
+          done();
+        };
+        img.src = url;
+      }),
+  };
+}

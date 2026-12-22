@@ -10,7 +10,8 @@
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
 import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
-import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
+import { looks } from "../../assets/acts/index.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 import { HUB_ART } from "./draw/hub.ts";
@@ -78,13 +79,8 @@ export const OVERLAYS = [
   { key: "scene/landlord", kind: "scene", id: "landlord" },
 ] as const;
 
-/**
- * An enemy whose art is painted under another id (Her Mark 4b, the split's rulings 1 and 4): Act 2's Mayor Hale and
- * Pale Crawler, with their own numbers, are drawn as the figures painted for them (`char.hale.*`, `char.pale_crawler.*`).
- * Act 3's (Her Mark 4c, rulings 11 and 12): Graves is Act 1's butler, the same man (`char.butler.*`), and Ashworth's
- * Reflection is Ashworth's own poses, silvered by the stage (stage/figure-shade.ts).
- */
-export const ART_OF: Readonly<Record<string, string>> = { mayor_hale: "hale", pale_crawler_act2: "pale_crawler", graves: "butler", ashworths_reflection: "ashworth" };
+/** An enemy drawn in another's paintings: each act says whose, in its own file (assets/acts/). */
+export const ART_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.paintedAs));
 
 /**
  * A boss's pose painted under another pose's name (Her Mark 4c, C10): Ashworth was painted as an elite, his first blow
@@ -261,6 +257,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   // A person who falls back on an enemy's idle at bystander scale (Benny at the Bell's door): their own figure first,
   // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
   for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: `char/${enemy}/idle`, standin: null, facing: DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
+  for (const [p, worn] of Object.entries(WEARS)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${worn}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
@@ -430,8 +427,6 @@ export type ShareBox = readonly [x: number, y: number, w: number, h: number];
 /** The painted map's measurements (`hub["map/harrow"]`): every polygon a share of the map picture. */
 export type HubMap = {
   readonly districts: Readonly<Record<string, Polygon>>;
-  /** A closed district's open corner by name (`act1_crown_hill_gate`). */
-  readonly partial: Readonly<Record<string, Polygon>>;
   /** The days off's buildings, each its painted sign or front. */
   readonly buildings: Readonly<Record<string, Polygon>>;
   /** Cases' pins the art moved onto their painted landmarks. */
@@ -548,7 +543,7 @@ function hubOf(v: unknown): HubManifest {
     const spot = pt(e?.["spot"]);
     if (e !== null && typeof e["district"] === "string" && spot !== null) where[c] = { district: e["district"], spot };
   }
-  const map: HubMap | null = m === null ? null : { districts: polys(m["districts"]), partial: polys(m["partial"]), buildings: polys(m["buildings"]), where };
+  const map: HubMap | null = m === null ? null : { districts: polys(m["districts"]), buildings: polys(m["buildings"]), where };
   const o = obj(h["office/base"]);
   const win = shareBox(o?.["window"]);
   const glass = shareBox(o?.["doorGlass"]);

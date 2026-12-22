@@ -43,7 +43,6 @@ the body of :func:`_resolve_lander_search` with a delegated call.
 
 from __future__ import annotations
 
-import random
 from typing import TYPE_CHECKING, Optional
 
 from .types import (
@@ -59,6 +58,7 @@ from .types import (
     ZoneType,
     new_id,
 )
+from .turn_state import _get_rng
 
 if TYPE_CHECKING:
     from .game import Game
@@ -360,7 +360,7 @@ def _resolve_lander_search(event: Event, state: GameState) -> InterceptorResult:
 
     # Shuffle the library regardless (matches printed text "then shuffle").
     if library.objects:
-        random.shuffle(library.objects)
+        _get_rng(state).shuffle(library.objects)
 
     return InterceptorResult(action=InterceptorAction.PASS)
 

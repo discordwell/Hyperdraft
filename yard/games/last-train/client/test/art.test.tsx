@@ -14,21 +14,23 @@ import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
 import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
-import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
+import { backdropSource } from "../../../../packages/shell/src/stage/place.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
 import { artPaths, catalogFor, loadGame } from "../../../../tools/art/catalog.ts";
+import { isSkip, skipAs } from "../../../../tools/art/jobs.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
 import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
-import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, paintedId, stage, standInKind } from "../art.tsx";
+import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, paintedId, stage, standInKind } from "../art.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
@@ -323,18 +325,20 @@ describe("the stand-ins", () => {
 
   // Regression (G1 r1, art.screens): the intro's second picture, unpainted, stood in as a flat desk on a flat ground
   // drawn in code, and every new run's second screen held 2.09 to 2.23 hues, under the style's own scenes' least 2.40.
-  it("stands in for the Devil's desk with the style's own painted place, Devil, Daisy and herd, each held whole in the drawing", () => {
+  it("stands in for the Devil's desk with the style's own painted place, Devil, Daisy and herd, each named by its file for the shell to write in", () => {
     expect(art.picture("panel/devil_desk")).toBeNull();
     const svg = art.standIn("panel/devil_desk")({ w: 1000, h: 560 });
-    const held = [...svg.matchAll(/<image href="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/g)].map((m) => Buffer.from(m[1]!, "base64"));
-    const files = ["bg.low_country.line", "char.herd.idle", "char.villain.idle", "char.player.idle"].map((f) => readFileSync(join(FINALS_DIR, `${f}.webp`)));
     // the plate first, then the herd behind, the Devil, and Daisy in front of his desk
-    expect(held.map((b) => files.findIndex((f) => f.equals(b)))).toEqual([0, 1, 2, 3]);
-    // nothing loaded from outside the drawing, every drawn ink the skin's
-    expect(svg).not.toMatch(/href="(?!data:)/);
+    const files = [...svg.matchAll(/<image href="([^"]+)"/g)].map((m) => m[1]!);
+    expect(files).toEqual(["bg.low_country.line", "char.herd.idle", "char.villain.idle", "char.player.idle"].map((f) => finalUrl(f)));
+    // Regression (ADDENDUM-24, 2026-12-22): held in the script, the four were 195 KB of the first page, two seconds and a
+    // half of the owner's line before the title could show. The shell reads them as the page nears them (art/held.ts).
+    expect(files.filter((f) => f.startsWith("data:"))).toEqual([]);
+    // the place in code under the plate, for as long as the plate is on its way; every drawn ink the skin's
+    expect(svg.indexOf("<image")).toBeGreaterThan(svg.indexOf("<path"));
     expect(coloursIn(svg).filter((c) => !ALL_INKS.has(c))).toEqual([]);
     // Daisy faces the Devil across the desk: she stands right of him, both on the ground under the rail
-    const xs = [...svg.matchAll(/<image href="data:[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), w: Number(m[3]), y: Number(m[2]), h: Number(m[4]) }));
+    const xs = [...svg.matchAll(/<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), w: Number(m[3]), y: Number(m[2]), h: Number(m[4]) }));
     const [, , devil, daisy] = xs;
     expect(daisy!.x + daisy!.w / 2).toBeGreaterThan(devil!.x + devil!.w / 2);
     expect(art.standIn("panel/devil_desk")({ w: 1000, h: 560 })).toBe(svg);
@@ -459,7 +463,7 @@ describe("the skin", () => {
 
 describe("the title page", () => {
   const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
-    const store = { game: { art, words: { title: "Last Train", credits } } } as unknown as Store<GameShape>;
+    const store = { game: { art, words: { title: "Last Train", credits } }, past: NO_PAST } as unknown as Store<GameShape>;
     const box = boxFor({ w: 1440, h: 900 });
     if (!box.ok) throw new Error("no box");
     const model = { shell: { save } } as unknown as Model;
@@ -596,12 +600,20 @@ describe("a car with no picture of its own (verifier r2 finding 8)", () => {
 describe("the seams' people, as the painter gets them (G1 r3)", () => {
   // G1 r3 (2026-12-20): the art tables had no words for Buck and Clinker, so `bust.ox` and `bust.stoker` waited for words
   // in every handoff and the art check's coverage failed on both each round.
-  it("gives every person of the pack a bust to paint, and paints Clinker's from his figure", async () => {
+  // A person the rules add (Bright, who speaks in the row scene a2-late) gets words only from the art tables, which the
+  // gameplay lane cannot write: until the graphics lane writes them he waits for words, the art handoff lists him, and
+  // the art check's coverage (`art.coverage`, a gate at G3, J1 and F1) holds his picture (A1 r3, ask A1-bright-bust).
+  it("gives Buck and Clinker a bust to paint, Clinker's from his figure, and every other person of the pack a bust or a wait for words", async () => {
     const style = MANIFEST.art!.style!;
-    const { cat } = catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style));
+    const { cat, tables } = catalogFor(await loadGame(MANIFEST), style, artPaths(MANIFEST, style));
+    const hasBust = (id: string): boolean => cat.jobs.some((j) => j.file === `bust.${id}.png`);
     const people = Object.keys(game.content.people);
-    expect(people.length).toBeGreaterThan(0);
-    for (const id of people) expect(cat.jobs.some((j) => j.file === `bust.${id}.png`), id).toBe(true);
+    expect(people).toEqual(expect.arrayContaining(["ox", "stoker"]));
+    for (const id of ["ox", "stoker"]) expect(hasBust(id), id).toBe(true);
+    for (const id of people.filter((p) => !hasBust(p))) {
+      const wait = tables.pictures.find((p) => p.key === `bust/${id}`);
+      expect(wait !== undefined && isSkip(wait) && skipAs(wait) === "waiting", id).toBe(true);
+    }
     expect(cat.jobs.find((j) => j.file === "bust.stoker.png")?.refs?.some((r) => r.endsWith("char.stoker.idle.png"))).toBe(true);
   });
 });

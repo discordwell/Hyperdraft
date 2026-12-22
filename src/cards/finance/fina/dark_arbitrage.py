@@ -14,7 +14,6 @@ from __future__ import annotations
 from src.engine.types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -27,213 +26,17 @@ from src.engine.types import (
     new_id,
 )
 from src.cards.interceptor_helpers import make_etb_trigger, make_attack_trigger
-from src.engine.finance import get_dark_pool, set_dark_pool
-
-
-# =============================================================================
-# Finance card factory helpers
-# =============================================================================
-
-def _parse_cost(cost_str: str) -> int:
-    """Return integer Liquidity cost from '{N}' strings."""
-    if not cost_str:
-        return 0
-    s = cost_str.strip("{}")
-    try:
-        return int(s)
-    except ValueError:
-        return 0
-
-
-def make_trader(
-    name: str,
-    mana_cost: str,
-    power: int,
-    toughness: int,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    """Factory for FIN_TRADER cards."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_TRADER},
-            power=power,
-            toughness=toughness,
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_order(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    dark_pool: bool = False,
-    dark_pool_consumer: bool = False,
-    setup_interceptors=None,
-    resolve=None,
-) -> CardDefinition:
-    """Factory for FIN_ORDER cards (instant-speed).
-
-    If dark_pool_consumer=True (bug #13), the card refuses to cast unless
-    the Dark Pool slot is already populated.
-    """
-    cd = CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_ORDER},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-        resolve=resolve,
-    )
-    # Tag dark pool status for the engine's dark pool handler
-    cd._dark_pool = dark_pool
-    cd._dark_pool_consumer = dark_pool_consumer
-    return cd
-
-
-def make_strategy(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-    resolve=None,
-) -> CardDefinition:
-    """Factory for FIN_STRATEGY cards (sorcery-speed)."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_STRATEGY},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-        resolve=resolve,
-    )
-
-
-def make_asset(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    """Factory for FIN_ASSET cards (permanent, passive/activated)."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_ASSET},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_structure(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    """Factory for FIN_STRUCTURE cards (building, max 3 per player)."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_STRUCTURE},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-    )
-
-
-def make_derivative(
-    name: str,
-    mana_cost: str,
-    *,
-    text: str = "",
-    rarity: str = "common",
-    setup_interceptors=None,
-) -> CardDefinition:
-    """Factory for FIN_DERIVATIVE cards (enchantment-on-Trader)."""
-    return CardDefinition(
-        name=name,
-        mana_cost=mana_cost,
-        domain="FINA",
-        text=text,
-        rarity=rarity,
-        characteristics=Characteristics(
-            types={CardType.FIN_DERIVATIVE},
-            mana_cost=mana_cost,
-        ),
-        setup_interceptors=setup_interceptors,
-    )
-
-
-# =============================================================================
-# Shared helper — Dark Pool trigger registration
-# =============================================================================
-
-def dark_pool_setup(obj: GameObject, state: GameState, dark_effect_fn) -> list[Interceptor]:
-    """Register the Dark Pool trigger interceptor for an Order.
-
-    The global system interceptor in finance.py fires FIN_MARKET_EVENT when
-    the Dark Pool Order's turn comes.  This card-level interceptor reacts to
-    that event and runs the actual effect.
-    """
-    def _filter(event: Event, state: GameState) -> bool:
-        try:
-            return (
-                event.type == EventType.FIN_MARKET_EVENT
-                and event.payload.get("obj_id") == obj.id
-            )
-        except Exception:
-            return False
-
-    def _effect(event: Event, state: GameState) -> InterceptorResult:
-        new_events = dark_effect_fn(event, state)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=new_events)
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=_filter,
-        handler=_effect,
-        duration="until_leaves",
-    )]
+from src.engine.finance import get_dark_pool, set_dark_pool, stage_dark_pool_order
+from src.cards.finance.fina.rules import alpha_strike_bonus, arbitrage, gain_liquidity_this_turn
+from src.cards.finance.fina.factories import (
+    dark_pool_setup,
+    make_asset,
+    make_derivative,
+    make_order,
+    make_strategy,
+    make_structure,
+    make_trader,
+)
 
 
 # =============================================================================
@@ -290,120 +93,14 @@ def _make_leverage_power_query(obj: GameObject) -> Interceptor:
 def _make_arbitrage_etb(obj: GameObject, n: int) -> Interceptor:
     """ETB trigger: if controller controls more Traders than opponent, gain N Liquidity."""
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        bf = state.zones.get("battlefield")
-        if not bf:
-            return []
-        my_t = sum(
-            1 for oid in bf.objects
-            if (o := state.objects.get(oid))
-            and CardType.FIN_TRADER in o.characteristics.types
-            and o.controller == obj.controller
-        )
-        opp_t = sum(
-            1 for oid in bf.objects
-            if (o := state.objects.get(oid))
-            and CardType.FIN_TRADER in o.characteristics.types
-            and o.controller != obj.controller
-        )
-        if my_t > opp_t:
-            player = state.players.get(obj.controller)
-            if player:
-                player.mana_crystals_available = min(
-                    player.mana_crystals_available + n,
-                    player.mana_crystals,
-                )
+        arbitrage(state, obj.controller, n)
         return []
     return make_etb_trigger(obj, etb_fn)
 
 
-def _make_alpha_strike(obj: GameObject) -> Interceptor:
-    """ATTACK trigger: if attacking alone (+3/+0 or archetype variant), grant PT bonus.
-
-    Bug #2/#18 fix: relies on finance_combat.declare_attackers() marking ALL
-    attackers as attacking BEFORE emitting per-attacker ATTACK_DECLARED events
-    so the count below reflects the final attacker set.
-
-    Bug #4 fix: Direct Market Access upgrade flag bumps the bonus by +1.
-    Bug #6 fix: solo-alpha attack sets fin_alpha_struck_alone_<controller>.
-    Bug #2 sequential-call fix: emitted PT_MOD carries ``_tag='alpha_strike'``
-    so finance_combat can revoke it if a later declare_attackers call raises
-    the attacker count past 1.
-    """
-    def atk_fn(event: Event, state: GameState) -> list[Event]:
-        bf = state.zones.get("battlefield")
-        if not bf:
-            return []
-        attacking_count = sum(
-            1 for oid in bf.objects
-            if (o := state.objects.get(oid))
-            and o.controller == obj.controller
-            and getattr(o.state, "attacking", False)
-            and CardType.FIN_TRADER in o.characteristics.types
-        )
-        if attacking_count == 1:
-            # Bug #6: mark that an alpha-striker attacked alone this turn.
-            state.turn_data[f"fin_alpha_struck_alone_{obj.controller}"] = True
-            # Bug #4: Direct Market Access upgrades the bonus by +1.
-            upgrade_key = f"fin_alpha_strike_upgrade_{obj.controller}"
-            bonus = 3 + (1 if state.turn_data.get(upgrade_key) else 0)
-            return [Event(
-                type=EventType.PT_MODIFICATION,
-                payload={
-                    "object_id": obj.id,
-                    "power_mod": bonus,
-                    "toughness_mod": 0,
-                    "duration": "end_of_turn",
-                    "_tag": "alpha_strike",
-                },
-                source=obj.id,
-            )]
-        return []
-    return make_attack_trigger(obj, atk_fn)
-
-
-def _make_alpha_strike_plus4(obj: GameObject) -> Interceptor:
-    """ATTACK trigger: Alpha Strike with +4/+0 bonus (variant for special cards).
-
-    Bug #2/#18 fix: relies on finance_combat.declare_attackers() marking ALL
-    attackers as attacking BEFORE emitting per-attacker ATTACK_DECLARED events.
-    Multi-attack now correctly fails the count==1 check for ALL attackers
-    (not just the first declared).
-
-    Bug #4 fix: Direct Market Access upgrade flag bumps the bonus by +1.
-    Bug #6 fix: solo-alpha attack sets fin_alpha_struck_alone_<controller>.
-    Bug #2 sequential-call fix: emitted PT_MOD carries ``_tag='alpha_strike'``
-    so finance_combat can revoke it (see ``_make_alpha_strike`` above).
-    """
-    def atk_fn(event: Event, state: GameState) -> list[Event]:
-        bf = state.zones.get("battlefield")
-        if not bf:
-            return []
-        attacking_count = sum(
-            1 for oid in bf.objects
-            if (o := state.objects.get(oid))
-            and o.controller == obj.controller
-            and getattr(o.state, "attacking", False)
-            and CardType.FIN_TRADER in o.characteristics.types
-        )
-        if attacking_count == 1:
-            # Bug #6: mark that an alpha-striker attacked alone this turn.
-            state.turn_data[f"fin_alpha_struck_alone_{obj.controller}"] = True
-            # Bug #4: Direct Market Access upgrades the bonus by +1.
-            upgrade_key = f"fin_alpha_strike_upgrade_{obj.controller}"
-            bonus = 4 + (1 if state.turn_data.get(upgrade_key) else 0)
-            return [Event(
-                type=EventType.PT_MODIFICATION,
-                payload={
-                    "object_id": obj.id,
-                    "power_mod": bonus,
-                    "toughness_mod": 0,
-                    "duration": "end_of_turn",
-                    "_tag": "alpha_strike",
-                },
-                source=obj.id,
-            )]
-        return []
-    return make_attack_trigger(obj, atk_fn)
+def _make_alpha_strike(obj: GameObject, printed: int = 3) -> Interceptor:
+    """Alpha Strike: +``printed``/+0 when this attacks alone (``rules.alpha_strike_bonus``)."""
+    return make_attack_trigger(obj, lambda event, state: alpha_strike_bonus(obj, state, printed=printed))
 
 
 def _count_dark_pool_played(state: GameState, controller: str) -> int:
@@ -473,6 +170,7 @@ HIDDEN_ACCUMULATOR = make_trader(
     "Hidden Accumulator", "{2}", 2, 2,
     text="When you play a Dark Pool Order, this Trader gets +1/+1 until Market Close.",
     setup_interceptors=_hidden_accumulator_setup,
+    rarity="common",
 )
 
 
@@ -517,6 +215,7 @@ STEALTH_POSITION_BUILDER = make_trader(
     "Stealth Position Builder", "{3}", 2, 4,
     text="When a Dark Pool Order you staged triggers, draw a card.",
     setup_interceptors=_stealth_position_builder_setup,
+    rarity="common",
 )
 
 
@@ -532,62 +231,74 @@ OFF_EXCHANGE_OPERATIVE = make_trader(
     "Off-Exchange Operative", "{3}", 3, 4,  # rebalance: dead-card repair toughness 3 → 4 (Lev1+Arb1 self-tax punishes 3/3 too much)
     text="Leverage 1. Arbitrage 1.",
     setup_interceptors=_off_exchange_operative_setup,
+    rarity="common",
 )
 
 
 # Dark Flow Aggregator {3} 3/2
 # When this enters, place a Dark Pool Order from your hand into the Dark Pool zone (bypassing cost).
+def _stage_dark_pool_order_from_hand(obj: GameObject, state: GameState, *, optional: bool) -> list[Event]:
+    """Stage a Dark Pool Order from ``obj``'s controller's hand, at no cost.
+
+    Its controller chooses which, one option per Dark Pool Order name in
+    hand (the first card of each), and with ``optional`` ("you may") also
+    "None". With no Dark Pool Order in hand nothing is asked; with one name
+    and no "None", that card is staged without asking. A bot stages the
+    first one in hand. The card it pushes out of the slot goes to its
+    owner's graveyard (``stage_dark_pool_order``)."""
+    hand = state.zones.get(f"hand_{obj.controller}")
+    by_name: dict[str, str] = {}
+    for oid in list(hand.objects) if hand else []:
+        candidate = state.objects.get(oid)
+        if candidate is not None and getattr(candidate.card_def, "_dark_pool", False):
+            by_name.setdefault(candidate.name, oid)
+    if not by_name:
+        return []
+    first = next(iter(by_name.values()))
+    if len(by_name) == 1 and not optional:
+        return stage_dark_pool_order(state, first)
+
+    def answer(choice, selected, st):
+        pick = selected[0] if selected else None
+        pick = pick.get("id") if isinstance(pick, dict) else pick
+        card = st.objects.get(pick) if pick in by_name.values() else None
+        if card is None or card.zone != ZoneType.HAND:
+            return []
+        return stage_dark_pool_order(st, pick)
+
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    options = [{"id": oid, "label": name} for name, oid in by_name.items()]
+    if optional:
+        options.append({"id": "none", "label": "None"})
+    return create_choice_and_resolve(
+        state,
+        choice_type="modal",
+        player_id=obj.controller,
+        prompt=f"{obj.name}: stage a Dark Pool Order from your hand at no cost",
+        options=options,
+        source_id=obj.id,
+        handler=answer,
+        heuristic_pick=first,
+    )
+
+
 def _dark_flow_aggregator_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        # Simplified: find the first Dark Pool Order in the controller's hand
-        # and move it to the Dark Pool slot (for free).
-        # Full implementation would open a PendingChoice; this picks the first available.
-        hand_zone = None
-        for zone_key, zone in state.zones.items():
-            if zone.owner == obj.controller and zone.type == ZoneType.HAND:
-                hand_zone = zone
-                break
-        if not hand_zone:
-            return []
-        for oid in list(hand_zone.objects):
-            candidate = state.objects.get(oid)
-            if candidate is None:
-                continue
-            cd = candidate.card_def
-            if cd is None:
-                continue
-            if not getattr(cd, "_dark_pool", False):
-                continue
-            # Place the Dark Pool Order into the Dark Pool slot
-            if get_dark_pool(state) is not None:
-                set_dark_pool(state, None)  # replace existing
-            set_dark_pool(state, oid)
-            # Remove from hand (zone-change to a "dark pool" holding; we use EXILE
-            # as a proxy since Dark Pool is modelled in turn_data, not a real ZoneType).
-            hand_zone.objects.remove(oid)
-            candidate.zone = ZoneType.EXILE  # hidden staging
-            # Track play count
-            key = f"fin_dp_played_{obj.controller}"
-            state.turn_data[key] = state.turn_data.get(key, 0) + 1
-            break
-        return []
+        return _stage_dark_pool_order_from_hand(obj, state, optional=False)
     return [make_etb_trigger(obj, etb_fn)]
 
 DARK_FLOW_AGGREGATOR = make_trader(
     "Dark Flow Aggregator", "{3}", 3, 2,
     text="When this enters, place a Dark Pool Order from your hand into the Dark Pool zone (bypassing cost).",
     setup_interceptors=_dark_flow_aggregator_setup,
+    rarity="common",
 )
 
 
 # Institutional Block Trader {4} 3/4 — Leverage 2. Arbitrage 1. When this enters, gain 2 Liquidity this turn.
 def _institutional_block_trader_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_gain(event: Event, state: GameState) -> list[Event]:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals_available + 2, player.mana_crystals
-            )
+        gain_liquidity_this_turn(state, obj.controller, 2)
         return []
     return [
         _add_leverage_etb(obj, 2),
@@ -633,32 +344,7 @@ PRINCIPAL_CROSSINGS_DESK = make_trader(
 # When this enters, you may play a Dark Pool Order from your hand at no cost.
 def _dark_pool_architect_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        # Simplified: auto-stage the first Dark Pool Order in hand at no cost.
-        hand_zone = None
-        for zone_key, zone in state.zones.items():
-            if zone.owner == obj.controller and zone.type == ZoneType.HAND:
-                hand_zone = zone
-                break
-        if not hand_zone:
-            return []
-        for oid in list(hand_zone.objects):
-            candidate = state.objects.get(oid)
-            if candidate is None:
-                continue
-            cd = candidate.card_def
-            if cd is None:
-                continue
-            if not getattr(cd, "_dark_pool", False):
-                continue
-            if get_dark_pool(state) is not None:
-                set_dark_pool(state, None)
-            set_dark_pool(state, oid)
-            hand_zone.objects.remove(oid)
-            candidate.zone = ZoneType.EXILE
-            key = f"fin_dp_played_{obj.controller}"
-            state.turn_data[key] = state.turn_data.get(key, 0) + 1
-            break
-        return []
+        return _stage_dark_pool_order_from_hand(obj, state, optional=True)
     return [
         _add_leverage_etb(obj, 2),
         _make_leverage_power_query(obj),
@@ -706,9 +392,10 @@ def _otc_behemoth_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
             and CardType.FIN_TRADER in o.characteristics.types
         )
         if attacking_count == 1:
-            # Mark opponents as order-locked this turn
+            # The turn manager refuses the opponent's Orders this turn
+            # (FinanceTurnManager._order_refusal).
             for opp_id in _get_opponent_ids(obj, state):
-                state.turn_data[f"fin_order_locked_{opp_id}"] = True
+                state.turn_data[f"fin_orders_locked_{opp_id}"] = obj.name
         return []
 
     return [
@@ -769,6 +456,7 @@ SHADOW_ACCUMULATION_DESK = make_trader(
     "Shadow Accumulation Desk", "{4}", 3, 4,
     text="Arbitrage 2. When this enters, look at opponent's hand.",
     setup_interceptors=_shadow_accumulation_desk_setup,
+    rarity="common",
 )
 
 
@@ -777,6 +465,10 @@ SHADOW_ACCUMULATION_DESK = make_trader(
 def _dark_inventory_position_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
         # Emit a SEARCH_LIBRARY event — the engine resolves it as a tutor for the player.
+        # A bot takes the first Dark Pool Order in its Book.
+        library = state.zones.get(f"library_{obj.controller}")
+        orders = [cid for cid in (library.objects if library else [])
+                  if getattr(getattr(state.objects.get(cid), "card_def", None), "_dark_pool", False)]
         return [Event(
             type=EventType.SEARCH_LIBRARY,
             payload={
@@ -784,6 +476,7 @@ def _dark_inventory_position_setup(obj: GameObject, state: GameState) -> list[In
                 "filter": "dark_pool_order",
                 "destination": "hand",
                 "count": 1,
+                "heuristic_pick": orders[:1],
             },
             source=obj.id,
         )]
@@ -793,6 +486,7 @@ DARK_INVENTORY_POSITION = make_trader(
     "Dark Inventory Position", "{3}", 2, 3,
     text="When this enters, search your Book for a Dark Pool Order and put it into your hand.",
     setup_interceptors=_dark_inventory_position_setup,
+    rarity="common",
 )
 
 
@@ -906,7 +600,7 @@ def _off_exchange_finisher_setup(obj: GameObject, state: GameState) -> list[Inte
         _add_leverage_etb(obj, 2),
         _make_leverage_power_query(obj),
         _make_arbitrage_etb(obj, 2),
-        _make_alpha_strike_plus4(obj),
+        _make_alpha_strike(obj, printed=4),
     ]
 
 OFF_EXCHANGE_FINISHER = make_trader(
@@ -1023,6 +717,7 @@ ICEBERG_ORDER = make_order(
     text="Dark Pool. When this triggers, deal 1 damage to target Trader and draw a card.",
     dark_pool=True,
     setup_interceptors=_iceberg_order_setup,
+    rarity="common",
 )
 
 
@@ -1096,6 +791,7 @@ OFF_EXCHANGE_POSITION = make_order(
     dark_pool=True,
     dark_pool_consumer=True,  # bug #13: refuse cast without DP slot already populated
     setup_interceptors=_off_exchange_position_setup,
+    rarity="common",
 )
 
 
@@ -1470,6 +1166,7 @@ CROSSED_MARKET = make_order(
     text="Dark Pool. When this triggers, target Trader cannot attack or block this turn.",
     dark_pool=True,
     setup_interceptors=_crossed_market_setup,
+    rarity="common",
 )
 
 
@@ -1541,6 +1238,7 @@ HIDDEN_AGGRESSION = make_order(
     text="Dark Pool. When this triggers, target Trader you control gets +2/+0 until Market Close.",  # bug #12: text was +4/+0 but code applies +2/+0 (cyc3 nerf)
     dark_pool=True,
     setup_interceptors=_hidden_aggression_setup,
+    rarity="common",
 )
 
 
@@ -1549,7 +1247,8 @@ def _lit_market_decoy_resolve(event: Event, state: GameState) -> list[Event]:
     controller = event.payload.get("controller") or event.controller
     if not controller:
         return []
-    # Grant permission to play one Dark Pool Order for free this turn
+    # One Dark Pool Order staged this turn costs 0
+    # (FinanceTurnManager._price); staging it clears the flag.
     state.turn_data[f"fin_free_dark_pool_{controller}"] = True
     return [Event(
         type=EventType.DRAW,
@@ -1561,6 +1260,7 @@ LIT_MARKET_DECOY = make_order(
     "Lit-Market Decoy", "{1}",
     text="Draw a card. You may play a Dark Pool Order from your hand this turn without paying its cost.",
     resolve=_lit_market_decoy_resolve,
+    rarity="common",
 )
 
 
@@ -1669,12 +1369,7 @@ def _payment_for_order_flow_setup(obj: GameObject, state: GameState) -> list[Int
         if active_player and active_player != obj.controller:
             set_dark_pool(state, obj.id)
             return []
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals_available + 1,  # cyc3: 3→1 Liquidity (free ramp was too strong)
-                player.mana_crystals,
-            )
+        gain_liquidity_this_turn(state, obj.controller, 3)
         key = f"fin_dp_triggered_{obj.controller}"
         state.turn_data[key] = state.turn_data.get(key, 0) + 1
         return []
@@ -1685,6 +1380,7 @@ PAYMENT_FOR_ORDER_FLOW = make_order(
     text="Dark Pool. When this triggers, gain 3 Liquidity this turn.",
     dark_pool=True,
     setup_interceptors=_payment_for_order_flow_setup,
+    rarity="common",
 )
 
 
@@ -1724,12 +1420,7 @@ def _liquidity_event_resolve(event: Event, state: GameState) -> list[Event]:
     count = min(5, _count_dark_pool_played(state, controller))
     if count <= 0:
         return []
-    player = state.players.get(controller)
-    if player:
-        player.mana_crystals_available = min(
-            player.mana_crystals_available + count,
-            player.mana_crystals,
-        )
+    gain_liquidity_this_turn(state, controller, count)
     return []
 
 LIQUIDITY_EVENT = make_strategy(
@@ -1776,12 +1467,7 @@ def _dark_liquidity_surge_resolve(event: Event, state: GameState) -> list[Event]
     count = min(6, _count_dark_pool_triggered(state, controller) * 2)
     if count <= 0:
         return []
-    player = state.players.get(controller)
-    if player:
-        player.mana_crystals_available = min(
-            player.mana_crystals_available + count,
-            player.mana_crystals,
-        )
+    gain_liquidity_this_turn(state, controller, count)
     return []
 
 DARK_LIQUIDITY_SURGE = make_strategy(
@@ -1793,7 +1479,6 @@ DARK_LIQUIDITY_SURGE = make_strategy(
 
 
 # Capital Structure Arb {5} — Place 3 Leverage counters on target Trader you control.
-# It also gets Arbitrage 2 until Market Close.
 #
 # Phase 4 migration: humans pick the Trader; AI keeps the old "highest
 # (power+leverage)" pick via ``heuristic_pick``.
@@ -1843,15 +1528,13 @@ def _capital_structure_arb_resolve(event: Event, state: GameState) -> list[Event
             target_obj = best
             tid = best.id
         target_obj.state.counters["leverage"] = target_obj.state.counters.get("leverage", 0) + 3
-        # Grant Arbitrage 2 until Market Close — stored in turn_data as a temporary buff
-        st.turn_data[f"fin_arb_buff_{tid}"] = 2
         return []
 
     return create_choice_and_resolve(
         state,
         choice_type="target",
         player_id=controller,
-        prompt="Choose one of your Traders to place 3 Leverage counters on (and gain Arbitrage 2)",
+        prompt="Choose one of your Traders to place 3 Leverage counters on",
         options=options,
         source_id=source_id,
         handler=_resolve_handler,
@@ -1860,7 +1543,9 @@ def _capital_structure_arb_resolve(event: Event, state: GameState) -> list[Event
 
 CAPITAL_STRUCTURE_ARB = make_strategy(
     "Capital Structure Arb", "{5}",
-    text="Place 3 Leverage counters on target Trader you control. It also gets Arbitrage 2 until Market Close.",
+    # FIN-6: "It also gets Arbitrage 2 until Market Close." cut: Arbitrage acts
+    # only as a Trader enters, so a Trader already in play never used it.
+    text="Place 3 Leverage counters on target Trader you control.",
     rarity="rare",
     resolve=_capital_structure_arb_resolve,
 )
@@ -2004,8 +1689,7 @@ def _dark_flow_engine_setup(obj: GameObject, state: GameState) -> list[Intercept
         if not card_obj or card_obj.controller != obj.controller:
             return False
         cd = card_obj.card_def
-        # bug #28: attribute is `dark_pool`, not `_dark_pool`.
-        return cd is not None and getattr(cd, "dark_pool", False)
+        return cd is not None and getattr(cd, "_dark_pool", False)
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
         me = state.objects.get(obj.id)
@@ -2053,12 +1737,7 @@ def _order_flow_analytics_setup(obj: GameObject, state: GameState) -> list[Inter
         if not me or me.zone != ZoneType.BATTLEFIELD:
             return InterceptorResult(action=InterceptorAction.PASS)
         if _dark_pool_is_occupied(state):
-            player = state.players.get(obj.controller)
-            if player:
-                player.mana_crystals_available = min(
-                    player.mana_crystals_available + 2,
-                    player.mana_crystals,
-                )
+            gain_liquidity_this_turn(state, obj.controller, 2)
         return InterceptorResult(action=InterceptorAction.PASS)
 
     return [Interceptor(
@@ -2075,6 +1754,7 @@ ORDER_FLOW_ANALYTICS = make_asset(
     "Order Flow Analytics", "{3}",
     text="At the start of your Pre-Market, if the Dark Pool slot is occupied, gain 2 Liquidity this turn.",
     setup_interceptors=_order_flow_analytics_setup,
+    rarity="common",
 )
 
 
@@ -2154,7 +1834,7 @@ OFF_EXCHANGE_YIELD = make_asset(
 # Rho Leverage Amplifier {3} — Attach to a Trader: it gets +1/+1 for each Dark Pool Order that has triggered this game (max +4/+4).
 def _rho_leverage_amplifier_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def _power_filter(event: Event, state: GameState) -> bool:
-        host_id = state.turn_data.get(f"fin_deriv_host_{obj.id}")
+        host_id = obj.state.attached_to
         return (
             event.type == EventType.QUERY_POWER
             and host_id is not None
@@ -2177,7 +1857,7 @@ def _rho_leverage_amplifier_setup(obj: GameObject, state: GameState) -> list[Int
         )
 
     def _tough_filter(event: Event, state: GameState) -> bool:
-        host_id = state.turn_data.get(f"fin_deriv_host_{obj.id}")
+        host_id = obj.state.attached_to
         return (
             event.type == EventType.QUERY_TOUGHNESS
             and host_id is not None
@@ -2242,8 +1922,7 @@ def _shadow_protocol_module_setup(obj: GameObject, state: GameState) -> list[Int
         if not card_obj or card_obj.controller != obj.controller:
             return False
         cd = card_obj.card_def
-        # priority class: attribute is `dark_pool`, not `_dark_pool`.
-        return cd is not None and getattr(cd, "dark_pool", False)
+        return cd is not None and getattr(cd, "_dark_pool", False)
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
         me = state.objects.get(obj.id)
@@ -2278,6 +1957,7 @@ SHADOW_PROTOCOL_MODULE = make_derivative(
     "Shadow Protocol Module", "{2}",
     text="Attach to a Trader: Dark Pool Orders you stage while this Trader is on the field cost {1} less.",
     setup_interceptors=_shadow_protocol_module_setup,
+    rarity="common",
 )
 
 
@@ -2337,12 +2017,7 @@ OFF_EXCHANGE_BOOST_RIG = make_derivative(
 # Market Maker {2} 2/2 — When this enters, gain 1 Liquidity this turn.
 def _market_maker_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     def etb_fn(event: Event, state: GameState) -> list[Event]:
-        player = state.players.get(obj.controller)
-        if player:
-            player.mana_crystals_available = min(
-                player.mana_crystals_available + 1,
-                player.mana_crystals,
-            )
+        gain_liquidity_this_turn(state, obj.controller, 1)
         return []
     return [make_etb_trigger(obj, etb_fn)]
 
@@ -2350,6 +2025,7 @@ MARKET_MAKER = make_trader(
     "Market Maker", "{2}", 2, 2,
     text="When this enters, gain 1 Liquidity this turn.",
     setup_interceptors=_market_maker_setup,
+    rarity="common",
 )
 
 
@@ -2368,6 +2044,7 @@ CAPITAL_INJECTION = make_strategy(
     "Capital Injection", "{3}",
     text="Gain 5 Capital Reserve.",
     resolve=_capital_injection_resolve,
+    rarity="common",
 )
 
 
@@ -2385,6 +2062,7 @@ BOOK_BUILDING = make_order(
     "Book Building", "{2}",
     text="Draw 2 cards. Discard 1 card.",
     resolve=_book_building_resolve,
+    rarity="common",
 )
 
 
@@ -2422,8 +2100,7 @@ def _phantom_pool_operator_setup(obj: GameObject, state: GameState) -> list[Inte
         played = state.objects.get(played_id)
         if played is None or played.card_def is None:
             return False
-        return bool(getattr(played.card_def, "_dark_pool", False)
-                    or getattr(played.card_def, "dark_pool", False))
+        return bool(getattr(played.card_def, "_dark_pool", False))
 
     def dp_handler(event: Event, state: GameState) -> InterceptorResult:
         me = state.objects.get(obj.id)
@@ -2555,10 +2232,7 @@ def _floor_captain_caro_setup(obj: GameObject, state: GameState) -> list[Interce
         # gain 1 Liquidity this turn.
         player = state.players.get(obj.controller)
         if player is not None:
-            player.mana_crystals_available = min(
-                player.mana_crystals_available + 1,
-                player.mana_crystals,
-            )
+            gain_liquidity_this_turn(state, player.id, 1)
         return events
     return [make_etb_trigger(obj, etb_fn)]
 

@@ -5,7 +5,7 @@
 //
 // A kit file imports other kit files ("./x.ts"), `node:` modules, `@yard/core`, and the build's own sim ("../src/x.ts",
 // which from this folder is this folder). A name some build lacks is read off the whole module and looked for first.
-// Types may come from anywhere: they are gone when the file runs. test/kit.test.ts holds the files to it.
+// Types may come from anywhere: they are gone when the file runs. test/build-kit.test.ts holds the files to it.
 
 import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";

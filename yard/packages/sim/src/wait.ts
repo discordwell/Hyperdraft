@@ -2,7 +2,8 @@
 // pen with the door unshut, behind enough bars and a little Block, and "took his time", because a thing behind a held
 // door makes no move. A state that stops the foes' threat without ending the fight must cost more the longer it is held.
 //
-// The waiter: for its first `turns` turns of a fight it takes no step that ends anything. It plays what defends or holds,
+// The waiter: for its first `turns` turns of a fight (from the first a creature of the player's could strike, where the
+// game states it: `measures.strikesFrom`) it takes no step that ends anything. It plays what defends or holds,
 // and never a play or a turn's end that takes a foe out of the fight (killed, fled, caged), wins it, fills a step of the
 // case, or raises a module's progress (core `Mechanic.progress`); where no module states its progress, a foe's health
 // lowered is progress too. Where one does, lowering a foe's health is allowed: it may be what holds (a thing frightened
@@ -14,7 +15,7 @@
 // waited.
 
 import type { Action, Game, GameEvent, GameState, LegalAction, Observation } from "@yard/core";
-import { actionKey, cloneState, legalAction, mechState, modulesOf, observe, step } from "@yard/core";
+import { actDef, actionKey, cloneState, legalAction, mechState, modulesOf, observe, step } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import { planActions } from "./bots.ts";
 import type { T2Params } from "./turn-search.ts";
@@ -49,6 +50,12 @@ export function advances(game: Game, before: GameState, after: GameState, events
 /** The leaf value of a fight state (a won fight its own). */
 const leaf = (game: Game, s: GameState): number => (s.screen.screen === "encounter" ? evaluate(simIn(game, s)) : s.run.lastEncounter?.result === "victory" ? 1e6 : -1e6);
 
+/**
+ * The first turn the waiter holds back: where the game states it, the first a creature of the player's could strike
+ * (`measures.strikesFrom`; ask T3-wait-first-strike: one cannot strike the turn it joins), else the fight's first.
+ */
+const waitsFrom = (game: Game): number => game.rules.mechanics.defining.measures?.strikesFrom ?? 1;
+
 /** How the waiter waits: the best turn of the search that ends nothing, or safety first (the least hit past his Block). */
 export type WaitMode = "search" | "safe";
 
@@ -62,6 +69,8 @@ export class Waiter implements Bot {
   private readonly game: Game;
   private readonly plain: Bot;
   private readonly turns: number;
+  /** The first turn it holds back (`waitsFrom`). */
+  private readonly from: number;
   private readonly params: T2Params;
   private rest: Action[] = [];
   /** What it played while it waited, by name: card names and the turn's ends. */
@@ -71,6 +80,7 @@ export class Waiter implements Bot {
     this.game = game;
     this.plain = plain;
     this.turns = turns;
+    this.from = waitsFrom(game);
     this.mode = mode;
     this.params = params;
     this.name = `waiter (${turns} turns, ${mode})`;
@@ -83,7 +93,7 @@ export class Waiter implements Bot {
 
   decide(obs: Observation, model: PublicModel): Decision {
     const screen = obs.screen;
-    if (screen.view !== "encounter" || screen.pending !== null || screen.turn > this.turns) {
+    if (screen.view !== "encounter" || screen.pending !== null || screen.turn < this.from || screen.turn >= this.from + this.turns) {
       this.rest = [];
       return this.plain.decide(obs, model);
     }
@@ -221,14 +231,15 @@ export type WaitReading = {
   readonly contentHash: string;
   readonly arm: string;
   readonly turns: number;
+  /** The first turn the waiter held back, where the game moved it past the first (`measures.strikesFrom`). */
+  readonly from?: number;
   readonly runs: number;
   readonly tiers: readonly WaitTier[];
 };
 
 /** The act's boss fought from `from`'s run as it stands (its deck and relics), at full health; none where the act names no boss. */
 function bossStart(game: Game, from: GameState, difficulty: "hard" | "regular", runSeed: number): GameState[] {
-  const act = game.content.acts.find((a) => a.act === from.run.act);
-  const caseId = act?.boss.fallback;
+  const caseId = actDef(game, from.run).boss.fallback;
   if (caseId === undefined || game.content.cases[caseId] === undefined) return [];
   const deck = Object.values(from.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0, tier: c.tier }));
   const s = encounterState(game, { caseId, difficulty, soured: false, deck, relics: [...from.run.relics], flags: [], hp: from.run.maxHp }, runSeed);
@@ -311,5 +322,6 @@ export function readWait(game: Game, makePlain: () => Bot, arm: string, o: { rea
   });
   const order = ["normal", "elite", "boss"];
   tiers.sort((a, b) => (order.indexOf(a.tier) + 9) % 9 - (order.indexOf(b.tier) + 9) % 9);
-  return { tool: "wait", contentHash: o.contentHash, arm, turns: o.turns, runs: o.seeds.length, tiers };
+  const from = waitsFrom(game);
+  return { tool: "wait", contentHash: o.contentHash, arm, turns: o.turns, ...(from === 1 ? {} : { from }), runs: o.seeds.length, tiers };
 }

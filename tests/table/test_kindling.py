@@ -1,0 +1,117 @@
+"""Kindling's rules, played: what a person must be able to rely on at the table."""
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from src.ai.kindling.port import PORT, THINKING, KindlingGame, new_game
+from src.cards.kindling import BOOK, DECKS
+from src.engine import kindling_core as C
+from src.table.game import table_game
+
+
+def scene(mine: str, theirs: str, *, hand=(), bench=(), foe_bench=(), lights=(), foe_lights=(), turn=5) -> C.State:
+    """Side 0 to move, in the middle of a match, with these creatures out for a while."""
+    st = C.new_state(BOOK, (DECKS["storm"].cards, DECKS["storm"].cards), 1)
+    st.phase, st.turn, st.active = "main", turn, 0
+    for i, (front, others, held) in enumerate(((mine, bench, lights), (theirs, foe_bench, foe_lights))):
+        side = st.sides[i]
+        side.hand = []
+        side.front = _being(f"x{i}", front)
+        side.front.lights = tuple(held)
+        side.bench = [_being(f"y{i}{n}", c) for n, c in enumerate(others)]
+    st.sides[0].hand = [(f"h{n}", BOOK.cards[c]) for n, c in enumerate(hand)]
+    return st
+
+
+def _being(id: str, form: str) -> C.Being:
+    b, card = C.Being(id, BOOK.cards[form], 0), BOOK.cards[form]
+    while card.after:
+        card = BOOK.cards[card.after[0]]
+        b.past = (card, *b.past)
+    b.seed = card
+    return b
+
+
+def moves(st: C.State, kind: str) -> list[C.Move]:
+    return [m for m in C.moves(st) if m.kind == kind]
+
+
+def test_what_it_is_fed_decides_what_it_becomes():
+    for food, form in (("firecracker", "skyfork"), ("deepbreath", "stormchaser")):
+        st = scene("sizzle", "acornguard", hand=[food], lights=["ember"])
+        assert not moves(st, "grow")
+        C.do(st, C.Move("feed", "h0", ("x0",)))
+        assert [m.form for m in moves(st, "grow")] == [form]
+        C.do(st, moves(st, "grow")[0])
+        assert st.sides[0].front.form.id == form and not moves(st, "feed")
+
+
+@pytest.mark.parametrize("form, out", [("sizzle", 1), ("skyfork", 2), ("furnace", 3)])
+def test_a_fallen_creature_puts_out_a_candle_for_each_size_and_leaves_its_ghost(form, out):
+    st = scene("furnace", form, foe_bench=["bookdrop"], lights=["ember"] * 4)
+    st.sides[1].front.hurt = BOOK.cards[form].health - 1
+    C.do(st, C.Move("attack", "x0", n=1))
+    assert st.sides[1].candles == C.CANDLES - out
+    assert [g[1].id for g in st.sides[1].ghosts] == [form]
+    assert C.to_move(st) == (1, "promote")
+    C.do(st, C.Move("promote", "y10"))
+    assert C.to_move(st) == (1, "main")
+    held = len(st.sides[1].front.lights)
+    C.do(st, C.Move("feed", "x1", ("y10",)))
+    assert len(st.sides[1].front.lights) == held + out and st.sides[1].front.gifts and not st.sides[1].ghosts
+
+
+def test_an_attack_on_nobody_puts_out_one_candle():
+    st = scene("sizzle", "bookdrop", lights=["ember"])
+    st.sides[1].front = None
+    C.do(st, C.Move("attack", "x0", n=0))
+    assert st.sides[1].candles == C.CANDLES - 1
+
+
+def test_every_move_offered_can_be_made_and_every_card_gets_played():
+    """Random hands on both sides: no move raises, and each card and form is met somewhere."""
+    rng, met = random.Random(9), set()
+    for seed in range(72):
+        decks = list(DECKS)
+        game = new_game((decks[seed % 6], decks[seed // 6 % 6]), seed)
+        while (d := THINKING.decision(game)) is not None and game.st.turn < 90:
+            THINKING.apply(game, rng.choice(THINKING.legal(game, d)))
+            met.update(b.form.id for s in game.st.sides for b in s.beings())
+            met.update(c.id for s in game.st.sides for _, c in s.pile)
+            if game.st.place:
+                met.add(game.st.place[1].id)
+    in_decks = {c for d in DECKS.values() for c in d.cards}
+    grown = {f.id for c in in_decks for f in BOOK.grows.get(c, ())}
+    assert in_decks | grown <= met
+
+
+def test_a_seat_is_shown_nothing_of_the_other_hand_or_of_either_deck():
+    game = new_game(("storm", "thieves"), 4)
+    rng, rules = random.Random(1), table_game("kindling")
+    for _ in range(120):
+        d = PORT.decision(game)
+        if d is None:
+            break
+        for me, seat in enumerate(("p1", "p2")):
+            shown = set(rules.board(game, seat)["cards"])
+            foe = game.st.sides[1 - me]
+            hidden = {h[0] for h in foe.hand} | {h[0] for s in game.st.sides for h in s.deck}
+            if C.to_move(game.st) == (1 - me, "take"):
+                hidden |= {h[0] for h in game.st.looking}
+            assert not shown & hidden
+        PORT.apply(game, rng.choice([a for a in PORT.legal(game, d) if not a.disabled_reason]))
+
+
+def test_a_deal_of_what_is_hidden_leaves_the_same_moves():
+    game, rng = new_game(("dawn", "fen"), 6), random.Random(2)
+    for _ in range(150):
+        d = PORT.decision(game)
+        if d is None:
+            break
+        world = KindlingGame(game.st.copy())
+        PORT.redeal(world, d.seat, rng)
+        moves_here = PORT.legal(game, d)
+        assert [(a.id, a.label) for a in PORT.legal(world, d)] == [(a.id, a.label) for a in moves_here]
+        PORT.apply(game, rng.choice([a for a in moves_here if not a.disabled_reason]))

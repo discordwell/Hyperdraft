@@ -9,6 +9,7 @@ import { noirCity } from "@yard/content-noir";
 import { useStore } from "../../shared/app/context.tsx";
 import { catalogRow, isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { Portrait } from "../../shared/ui/Face.tsx";
 import { boxOf, officeNow } from "./city.ts";
 import { italicRuns } from "./places.ts";
 
@@ -111,7 +112,7 @@ export function useEscape(active: boolean, close: () => void): void {
 export function Face(props: { readonly art: string; readonly act: number; readonly className?: string }) {
   return (
     <span className={props.className ?? "face"} aria-hidden="true">
-      <Art assetKey={props.art} act={props.act} fit="cover" />
+      <Portrait art={props.art} act={props.act} />
     </span>
   );
 }

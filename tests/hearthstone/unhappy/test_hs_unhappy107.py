@@ -33,7 +33,7 @@ from src.cards.hearthstone.rogue import SAP, VANISH, BETRAYAL
 from src.cards.interceptor_helpers import get_adjacent_minions
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

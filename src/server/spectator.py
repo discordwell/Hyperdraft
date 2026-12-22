@@ -27,7 +27,7 @@ from typing import Optional
 
 from fastapi import BackgroundTasks
 
-from . import ultra_telemetry
+from . import agents, ultra_telemetry
 from .models import CreateMatchRequest
 
 log = logging.getLogger(__name__)
@@ -138,6 +138,8 @@ async def request_start(game_mode: Optional[str] = None, *, single_shot: bool = 
       * 429 if the cooldown hasn't elapsed since the last toggle
       * 400 if game_mode isn't in SUPPORTED_GAME_MODES
     """
+    if not agents.allowed():
+        raise ToggleRejected(403, agents.REFUSED)
     async with _state_lock:
         state = _read_state()
         now = time.time()

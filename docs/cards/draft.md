@@ -1,0 +1,72 @@
+# Magic: the draft
+
+Open packs with three others, build a deck out of what you took, and play the three. It ends with a record: 3-0, 2-1, 1-2 or 0-3. No two drafts are alike.
+
+## The rules of a run
+
+**The cube.** 240 real Magic cards, each only once: 36 of every colour, four for every pair of colours, 20 without a colour. A draft deals 168 of them.
+
+**The packs.** Four at the table, three packs each, 14 cards a pack. Everybody takes **two** cards and passes the rest on: to the left, to the right, to the left. The first pack you open comes back to you with six cards left. After 21 picks you have 42 cards.
+
+**The deck.** At least 40 cards, basic lands for nothing. The best 23 of your cards are laid out with 17 lands to begin with; every one is yours to change, before the first match and between matches.
+
+**The run.** You play each of the other three once. They play each other at the same time. After the first round, winners meet winners.
+
+**The spoils.** Whoever wins a match looks through the deck they beat and takes one card out of it for the rest of the run. It is a copy: the loser keeps theirs. After the third match there is nothing left to take.
+
+A run can be left at any point, in the middle of a pack too, and taken up again.
+
+## The rules of a match
+
+Magic's own, one game, 20 life. What the table does for you:
+
+- Mana is paid by itself, the lands your other cards need last.
+- You put attackers and blockers forward one at a time and see what the fight comes to before you confirm it.
+- You are asked for an answer when something of theirs is on its way, when they attack, after blocks and at the end of their turn, and only if you hold something for that moment.
+- The first hand may be sent back for a new one, one card smaller each time.
+
+Ready decks, one for each pair of colours, are there for a match without a draft.
+
+## What a turn asks of you
+
+*In the draft:* these two cards, or the colour they would pull you into? What will still be there when this pack comes back? Is there already a card in my pile that this one was made for?
+
+*In a match:* who can attack without being missed at home, what is worth holding mana for, and what do I give up for the card they just played?
+
+## The ten pairs
+
+Each pair has a plan, four cards of both colours that say so, and commons in both that serve it.
+
+| | Plan | What it does |
+|---|---|---|
+| White blue | **Blink** | Creatures that do something when they enter, sent away and brought back to do it again. |
+| Blue black | **Ninjas** | Small creatures nobody can block carry ninjas past the blockers. |
+| Black red | **Sacrifice** | Your own creatures are the price, and every death hurts them. |
+| Red green | **Heavyweights** | Creatures with power 4 or more, and cards that pay for having one. |
+| Green white | **Counters** | Many small creatures, each a +1/+1 counter larger every time you look. |
+| White black | **Life** | A little life every turn, and something paid for each drop of it. |
+| Blue red | **Spells** | Cheap instants and sorceries, and creatures that grow with each one cast. |
+| Black green | **Graveyard** | Fill the graveyard, then use what lies in it. |
+| Red white | **All out** | A full table fast, then one card that makes everybody bigger. |
+| Green blue | **Evolve** | Small creatures that grow each time a larger one arrives. |
+
+Removal is cheap where it is narrow (only small ones, only nonblack, only attackers) and dear where it takes anything. Every rarity holds cards to build a deck around.
+
+## What the screen must show
+
+*In the draft*
+- The pack, large enough to read; which cards are chosen for this pick, taken back with a tap until the pick is confirmed.
+- Your cards beside it, by cost and by colour, and the plan they are drifting towards.
+- Which pack, which pick, which way the packs go.
+
+*At the deck*
+- The 23 and the rest, a tap moving a card between them; the curve; lands by colour with plus and minus; the count against 40.
+
+*Between matches*
+- The table of four: wins and losses, who is next and in which colours.
+- After a win, the whole beaten deck laid out to take one card from; then the card it would best replace.
+- At the end, the record and all four decks.
+
+*In a match*
+- Everything any Magic board shows: life, hands, libraries, graveyards, lands and what they can still make, the stack from the top, each creature's power and toughness as they are now with counters, damage and words.
+- In combat, what each lane comes to (who dies, what gets through) and both life totals after it.

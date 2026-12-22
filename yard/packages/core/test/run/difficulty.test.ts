@@ -200,8 +200,8 @@ describe("a new run (rules 98, 128, 130, 150)", () => {
     it("after a run, the profile counts it and has seen its cold open, once", () => {
       const state = newRun(g, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE });
       const after = profileAfterRun(NEW_PROFILE, state);
-      expect(after).toEqual({ runsPlayed: 1, coldOpensSeen: ["cold"] });
-      expect(profileAfterRun(after, state)).toEqual({ runsPlayed: 2, coldOpensSeen: ["cold"] });
+      expect(after).toEqual({ runsPlayed: 1, coldOpensSeen: ["cold"], met: { cold: 1 } });
+      expect(profileAfterRun(after, state)).toEqual({ runsPlayed: 2, coldOpensSeen: ["cold"], met: { cold: 2 } });
       expect(open({ profile: after })).toBe("cold_b");
     });
   });
