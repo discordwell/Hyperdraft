@@ -29,6 +29,8 @@ const SI = Math.sin((eye.tilt * Math.PI) / 180);
 const CO = Math.cos((eye.tilt * Math.PI) / 180);
 const FAR = eye.far;
 const SLOTS = 5;
+/** The column of each slot: the engine fills them in order, the court from its middle. */
+const FROM_MIDDLE = [2, 1, 3, 0, 4];
 
 export interface Court {
   phone: boolean;
@@ -75,7 +77,7 @@ const height = (stands: string, atk: number) => (stands === 'atk' ? 26 + Math.mi
 function desk(W: number, H: number): Court {
   const s = Math.min(W / 1728, H / 894), spare = H - 894 * s, cx = W / 2, cy = 376 * s + spare * 0.42;
   const { project, zAt, xAt } = eyeAt(cx, cy, s);
-  const pitch = 238, col = (i: number) => (i - (SLOTS - 1) / 2) * pitch;
+  const pitch = 238, col = (slot: number) => (FROM_MIDDLE[slot] - (SLOTS - 1) / 2) * pitch;
   const ROW = { foe: -255, you: 229 }, BACK = { foe: -92, you: 62 };
   const px = (x: number, y: number, w: number, h: number, low = false): Rect => ({ left: cx + (x - 864) * s, top: low ? H - (894 - y) * s : cy + (y - 396) * s, width: w * s, height: h * s });
   const painted = (x: number, y: number, w: number, d: number): Block => {
@@ -89,7 +91,7 @@ function desk(W: number, H: number): Court {
     back: (side, slot, _row, live) => ({ x: col(slot), y: live ? -6 : 0, z: BACK[side], w: 150, d: 106, h: live ? 12 : 22 }),
     pits: (side, row) => Array.from({ length: SLOTS }, (_, i) => (row === 'monsters'
       ? { x: col(i), y: 0, z: ROW[side], w: 200, h: 0, d: 204 } : { x: col(i), y: 0, z: BACK[side], w: 156, h: 0, d: 112 })),
-    life: { foe: painted(144, 166, 262, 116), you: painted(132, 590, 236, 112) },
+    life: { foe: painted(144, 166, 262, 116), you: painted(122, 590, 220, 112) },
     deck: { foe: px(1484, 124, 92, 104), you: px(1478, 446, 98, 112) },
     grave: { foe: px(1598, 124, 92, 104), you: px(1600, 446, 98, 112) },
     gone: { foe: px(1598, 254, 62, 60), you: px(1600, 584, 66, 64) },

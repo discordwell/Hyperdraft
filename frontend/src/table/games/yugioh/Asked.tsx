@@ -46,10 +46,10 @@ export function Question({ answers }: { answers: string[] }) {
     if (pass && !aimed && !hold) rest(pass);
   }, [pass, aimed, hold, rest]);
   useEffect(() => () => rest(null), [rest]);
-  const reads = looking && answers.includes(looking.id) ? card(looking.id) : undefined;
+  const touched = [hold?.source, looking?.id].find((id) => id && answers.includes(id)), reads = touched ? card(touched) : undefined;
   return (
     <div className="yg-question" style={{ '--n': answers.length + 1 } as CSSProperties} data-many={answers.length > 3 ? '' : undefined}>
-      <p className="yg-says" data-reads={reads ? '' : undefined}>{reads ? reads.text : said(board.moment!, board)}</p>
+      <p className="yg-says" data-reads={reads ? '' : undefined}>{reads ? <><b>{reads.name}</b> {reads.text}</> : said(board.moment!, board)}</p>
       <div className="yg-answers" data-hand="">
         {answers.map((id) => {
           const one = only(id);
@@ -59,7 +59,6 @@ export function Question({ answers }: { answers: string[] }) {
               onPointerEnter={(e) => e.pointerType === 'mouse' && one && !hold && rest(one)} onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null)} onPointerDown={() => rest(null)}
             >
               <Face id={id} card={card(id)} size={court.phone ? 'hand' : 'unit'} />
-              <span className="yg-answer-name">{card(id)?.name}</span>
             </Thing>
           );
         })}

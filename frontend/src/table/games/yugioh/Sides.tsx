@@ -80,13 +80,16 @@ function Unknown({ cards }: { cards: Unseen[] }) {
 }
 
 function Lying({ side, of, at, label }: { side: Side; of: 'grave' | 'banished' | 'extra'; at: Rect; label: string }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>(), zone = board[side][of], n = Array.isArray(zone) ? zone.length : 0;
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), zone = board[side][of], n = Array.isArray(zone) ? zone.length : 0;
   const top = Array.isArray(zone) ? zone[zone.length - 1] : undefined, s = solid(court, blockAt(court, at, 0)), card = top ? board.cards[top] : undefined;
+  // One that can come out of there by itself stands up on the pile.
+  const rises = !Array.isArray(zone) || side === 'foe' ? [] : [...new Set(table.moves.filter((m) => m.why_not === null && m.source && zone.includes(m.source)).map((m) => m.source!))];
   return (
     <div className="yg-pile" data-of={of} data-side={side} data-none={n ? undefined : ''} style={boxStyle(s)}>
       <Pile of={`${side}.${of}`} label={label}>
         <span className="yg-lying" data-tone={card && card.kind !== 'monster' ? card.kind : side} style={{ width: s.size[0], height: s.size[1], transform: s.lay }}>{card ? <Top card={card} width={s.size[0]} /> : <Sign name={of === 'grave' ? 'broken' : of === 'extra' ? 'deck' : 'no'} />}</span>
       </Pile>
+      {rises.map((id, i) => <Thing key={id} id={id} className="yg-rises" style={{ left: `${i * 22}%` }}><Face id={id} card={board.cards[id]} size="tiny" /></Thing>)}
     </div>
   );
 }

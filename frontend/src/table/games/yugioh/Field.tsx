@@ -35,6 +35,14 @@ export function useRow(side: Side, row: 'monsters' | 'backs'): { id: string; gho
   });
 }
 
+/** A card of the field; a newcomer that is only looked at, as it would come to stand there. */
+function useCard(id: string, ghost: boolean): Card | undefined {
+  const { card, preview, aimed } = usePlay<DuelBoard>(), now = card(id);
+  if (!ghost || !now) return now;
+  const stands = aimed?.placement as Card['stands'];
+  return { ...now, ...(stands ? { stands } : {}), ...(preview?.board as DuelBoard | undefined)?.cards[id] };
+}
+
 export function useBlock(): (id: string) => Block | null {
   const court = useCourt(), { board, card } = usePlay<DuelBoard>();
   return (id) => {
@@ -43,10 +51,15 @@ export function useBlock(): (id: string) => Block | null {
   };
 }
 
+const NOBODY = [null, null, null, null, null];
+
 /** How far the attacker goes from its place, in pixels, to stand before what it attacks. */
 export function reach(court: ReturnType<typeof useCourt>, from: Block, to: Block | null, side: Side): [number, number] {
   const a = flat(court, from, from.h), [x, top, bottom] = [(a[0][0] + a[1][0] + a[2][0] + a[3][0]) / 4, a[0][1], a[2][1]];
-  if (!to) return [(court.W / 2 - x) * 0.4, side === 'you' ? court.project(0, 0, court.monster('foe', 2, [null, null, null, null, null], 'atk', 0).z)[1] - (top + bottom) / 2 : court.project(0, 0, court.monster('you', 2, [null, null, null, null, null], 'atk', 0).z)[1] - (top + bottom) / 2];
+  if (!to) { // before the player: past the empty row of theirs, or up to your cards that lie
+    const z = side === 'you' ? court.monster('foe', 0, NOBODY, 'atk', 0).z : court.back('you', 0, NOBODY, true).z;
+    return [(court.W / 2 - x) * 0.4, court.project(0, 0, z)[1] - (top + bottom) / 2];
+  }
   const t = flat(court, to, to.h), gap = 12 * court.s;
   return [(t[0][0] + t[1][0] + t[2][0] + t[3][0]) / 4 - x, side === 'you' ? t[2][1] + gap - top : t[0][1] - gap - bottom];
 }
@@ -85,7 +98,7 @@ function useCarry(id: string, block: Block, side: Side, fight: Fight | null, gho
 }
 
 function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean; fight: Fight | null }) {
-  const court = useCourt(), { card: find, board, table } = usePlay<DuelBoard>(), card = find(id);
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost);
   const block = court.monster(side, slot, row, card?.stands ?? 'atk', typeof card?.atk === 'number' ? card.atk : 0), s = useSolid(block);
   const { own, held, goes } = useCarry(id, block, side, ghost ? null : fight, ghost);
   if (!card) return null;
@@ -109,7 +122,7 @@ function Monster({ id, side, slot, row, ghost, fight }: { id: string; side: Side
 }
 
 export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side; slot: number; row: (string | null)[]; ghost: boolean }) {
-  const court = useCourt(), { card: find, board, table } = usePlay<DuelBoard>(), card = find(id);
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), card = useCard(id, ghost);
   const up = !!card?.up, live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   if (!card) return null;
   const guess = side === 'foe' && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
@@ -145,23 +158,23 @@ function usePads(): { ways: ('atk' | 'set')[]; slots: number[] | null } {
 /** Where the monster in your hand can be put down: standing, to strike, or lying face-down. */
 function Pads({ card }: { card: Card }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>(), { ways, slots } = usePads();
-  const mid = court.monster('you', 2, [null, null, null, null, null], 'atk', 0);
+  const mid = court.monster('you', 0, NOBODY, 'atk', 0);
   return (
     <>
       {ways.map((way, i) => {
-        const wide = court.phone ? 176 : 222, Pad = way === 'set' ? Place : 'div'; // the rest of the row is the other one
+        const wide = court.phone ? 176 : 222;
         const at: Block = slots ? court.pits('you', 'monsters', board.you.monsters)[slots[i]]
           : { x: (i - (ways.length - 1) / 2) * (court.phone ? 340 : 480), y: 0, z: mid.z, w: court.phone ? 320 : 440, h: 0, d: court.phone ? mid.d : 226 };
         const quad = flat(court, at, 4), box = { left: Math.min(quad[0][0], quad[3][0]), top: quad[0][1] };
         const size: [number, number] = [at.w * court.s, at.d * 0.91 * court.s];
         return (
-          <Pad key={way} {...(way === 'set' ? { name: way, label: 'Face-down in defence' } : {})} className="yg-pad" data-way={way}
+          <Place key={way} name={way} label={way === 'set' ? 'Face-down in defence' : 'Standing in attack'} className="yg-pad" data-way={way}
             style={{ left: box.left, top: box.top, width: Math.max(quad[1][0], quad[2][0]) - box.left, height: quad[2][1] - box.top }}>
             <span className="yg-pad-top" style={{ width: size[0], height: size[1], transform: laid(size[0], size[1], quad.map(([x, y]) => [x - box.left, y - box.top])), fontSize: `${Math.min(wide * court.s * 0.26, 52)}px` }}>
               <span data-tone={way === 'atk' ? 'attack' : 'guard'}><Sign name={way === 'atk' ? 'blade' : 'shield'} />{way === 'atk' ? card.atk : card.def}</span>
               <small>{way === 'atk' ? 'Attack' : 'Face-down'}</small>
             </span>
-          </Pad>
+          </Place>
         );
       })}
     </>
@@ -200,7 +213,7 @@ export function Field({ risen }: { risen: readonly string[] }) {
   };
   /** A row of yours as one place, with what stands in it: wherever in the row a card is let go, it goes there. */
   const lane = (row: 'monsters' | 'backs') => {
-    const all = court.pits('you', row, ids(rows.you[row])), a = flat(court, all[0]), b = flat(court, all[all.length - 1]), s = court.s;
+    const all = court.pits('you', row, ids(rows.you[row])).sort((p, q) => p.x - q.x), a = flat(court, all[0]), b = flat(court, all[all.length - 1]), s = court.s;
     const left = Math.min(a[0][0], a[3][0]) - 14 * s, top = a[0][1] - 8 * s;
     return { left, top, width: Math.max(b[1][0], b[2][0]) - left + 14 * s, height: a[2][1] - top + 8 * s };
   };
@@ -214,12 +227,13 @@ export function Field({ risen }: { risen: readonly string[] }) {
       <Cords block={block} />
       {stands('foe')}
       {lies('foe')}
-      <Place name={monster ? undefined : 'set'} className="yg-lane" style={mine.backs} label="Your set cards">
+      {/* A monster in hand has its own two places; the rows around them mean the same, for a hand that lets go beside one. */}
+      <div className="yg-around" data-place={monster ? 'set' : undefined}><Place name={monster ? undefined : 'set'} className="yg-lane" style={mine.backs} label="Your set cards">
         <div className="yg-home" style={{ left: -mine.backs.left, top: -mine.backs.top }}>{lies('you')}</div>
-      </Place>
-      <Place name={monster ? 'atk' : undefined} className="yg-lane" data-quiet="" style={mine.monsters} label="Your monsters">
+      </Place></div>
+      <div className="yg-around" data-place={monster ? 'atk' : undefined}><Place name={monster ? undefined : 'atk'} className="yg-lane" data-quiet="" style={mine.monsters} label="Your monsters">
         <div className="yg-home" style={{ left: -mine.monsters.left, top: -mine.monsters.top }}>{monster && <Pads card={monster} />}{stands('you')}</div>
-      </Place>
+      </Place></div>
     </>
   );
 }

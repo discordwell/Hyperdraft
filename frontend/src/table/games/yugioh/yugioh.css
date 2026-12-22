@@ -53,7 +53,7 @@
 .yg-block[data-can=use]:hover .yg-body:not([data-held], [data-goes]) { transform: translateY(calc(-7 * var(--s))); }
 .yg-block[data-struck] .yg-top::after { content: ''; position: absolute; inset: 0; background: #fff; animation: yg-struck .42s both; }
 .yg-block[data-ghost] { opacity: .92; }
-.yg-court[data-lands] .yg-pad[data-aimed] .yg-pad-top > *, .yg-court[data-lands] .yg-lane[data-aimed] .yg-pad[data-way=atk] .yg-pad-top > * { opacity: 0; }
+.yg-court[data-lands] .yg-pad[data-aimed] .yg-pad-top > * { opacity: 0; }
 .t-table:has(.yg-court[data-lands]) .t-held { opacity: 0; } /* it is seen where it will stand */
 .yg-mon[data-done] .yg-top .yg-paint { filter: brightness(.72) saturate(.7); }
 .yg-block[data-new] .yg-body { animation: yg-land .34s cubic-bezier(.5, 0, .8, .4) both; }
@@ -102,6 +102,7 @@
 .yg-lane.t-place[data-can=spot]::after { inset: 0; border-radius: 0; box-shadow: inset 0 0 0 calc(3 * var(--s)) var(--yg-gold); opacity: .9; background: rgb(255 208 98 / .16); }
 .yg-lane.t-place[data-aimed]::after { box-shadow: inset 0 0 0 calc(5 * var(--s)) var(--yg-gold), 0 0 calc(24 * var(--s)) rgb(255 208 98 / .8); background: rgb(255 208 98 / .28); }
 .yg-lane[data-quiet].t-place::after { display: none; }
+.yg-around { display: contents; }
 .yg-home { position: absolute; width: 0; height: 0; }
 .yg-pad { position: absolute !important; }
 .yg-pad.t-place::after { display: none; }
@@ -111,7 +112,7 @@
 .yg-pad-top span[data-tone=guard] { color: var(--yg-blue); }
 .yg-pad-top .yg-sign { width: .6em; height: .6em; }
 .yg-pad-top small { font: 600 max(13px, .36em)/1.2 var(--t-font); color: var(--yg-ink); }
-.yg-pad[data-aimed] .yg-pad-top, .yg-lane[data-aimed] .yg-pad[data-way=atk] .yg-pad-top { background: rgb(255 208 98 / .72); }
+.yg-pad[data-aimed] .yg-pad-top { background: rgb(255 208 98 / .72); }
 
 /* ---- life, painted on the floor */
 .yg-life { position: absolute; z-index: -1; pointer-events: none; }
@@ -140,6 +141,10 @@
 .yg-lying { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: grid; place-items: center; background: rgb(24 28 52 / .3); box-shadow: inset 0 calc(5 * var(--s)) 0 rgb(24 28 52 / .35); overflow: hidden; }
 .yg-lying > .yg-sign { width: 46%; height: 46%; color: rgb(24 28 52 / .4); }
 .yg-lying .yg-paint { margin: calc(4 * var(--s)); filter: saturate(.55) brightness(.86); }
+
+.yg-rises { position: absolute !important; bottom: 34%; width: 100%; border-radius: 0; animation: yg-rise .4s; }
+.yg-rises::after { display: none; }
+.yg-rises .yg-face { box-shadow: 0 0 0 3px var(--yg-gold), 0 5px 0 3px var(--front), 0 0 18px rgb(255 205 92 / .7); }
 
 /* ---- their hand */
 .yg-theirs { position: absolute; }
@@ -201,21 +206,22 @@
 .t-table:has(.yg-court[data-carry]) .t-line { display: none; }
 
 /* ---- the question */
-.yg-question { position: absolute; inset: auto 0 calc(20 * var(--s)); z-index: 14; display: grid; justify-items: center; gap: calc(12 * var(--s)); pointer-events: none; }
+.yg-question { position: absolute; inset: auto calc(24 * var(--s)) calc(34 * var(--s)) auto; z-index: 14; display: grid; justify-items: end; gap: calc(16 * var(--s)); pointer-events: none; }
 .yg-question > * { pointer-events: auto; }
+.yg-question .yg-says { max-width: calc(760 * var(--s)); }
 .yg .yg-says { padding: .34em .8em .4em; background: rgb(28 33 64 / .92); color: #fff6e2; font-weight: 600; font-size: max(15px, calc(23 * var(--s))); }
 .yg-says[data-reads] { background: #f7f1e3; color: #1c2140; }
 .t-table:has(.yg-court[data-reads]) .t-inspect:not([data-pinned]) { display: none; } /* its words stand over it */
 .yg-answer .t-fate { display: none; }
 .yg-answers { display: flex; align-items: flex-end; justify-content: center; gap: calc(26 * var(--s)); }
-.yg-answer { width: calc(168 * var(--s)); border-radius: 0; animation: yg-rise .34s cubic-bezier(.2, .8, .25, 1.1) both; transition: transform .16s; }
+.yg-answer { width: calc(150 * var(--s)); border-radius: 0; animation: yg-rise .34s cubic-bezier(.2, .8, .25, 1.1) both; transition: transform .16s; }
 .yg-answer::after { display: none; }
 .yg-answer .yg-face { box-shadow: 0 0 0 calc(5 * var(--s)) var(--yg-gold), 0 calc(14 * var(--s)) 0 calc(5 * var(--s)) var(--front), 0 calc(28 * var(--s)) calc(24 * var(--s)) rgb(20 20 50 / .55); }
 .yg-answer:is(:hover, [data-held]) { transform: translateY(calc(-14 * var(--s))); }
 .yg-answer-name { display: block; margin-top: calc(18 * var(--s)); padding: 2px 6px 3px; background: rgb(28 33 64 / .9); color: #fff6e2; font-weight: 600; font-size: max(13px, calc(18 * var(--s))); line-height: 1.15; text-align: center; text-wrap: balance; }
 .yg-question .t-undo[aria-disabled=true] { display: none; }
-.yg-question .yg-controls { margin-bottom: calc(24 * var(--s)); flex-direction: row-reverse; align-items: flex-end; animation: yg-rise .34s cubic-bezier(.2, .8, .25, 1.1) both; }
-.yg-question .yg-controls .t-end { width: calc(224 * var(--s)); height: calc(196 * var(--s)); font-size: calc(44 * var(--s)); }
+.yg-question .yg-controls { flex-direction: row-reverse; align-items: flex-end; animation: yg-rise .34s cubic-bezier(.2, .8, .25, 1.1) both; }
+.yg-question .yg-controls .t-end { width: calc(230 * var(--s)); height: calc(198 * var(--s)); font-size: calc(44 * var(--s)); }
 
 /* ---- the chain: what is being played */
 .yg-chain { position: absolute; left: calc(71vw + 14px); top: 44%; z-index: 13; width: min(210px, 34vw); }
@@ -297,13 +303,14 @@
 @media (prefers-reduced-motion: reduce) { .yg-dusk, .yg-shade path { transition: none; } }
 
 /* ---- a phone */
-.yg[data-phone] .yg-question { inset: auto 0 10px; padding: 0 8px; }
+.yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
+.yg[data-phone] .yg-question .yg-says { max-width: 100%; }
 .yg[data-phone] .yg-answers { gap: 12px; max-width: 100%; }
 .yg[data-phone] .yg-answer { width: 104px; }
 .yg[data-phone] .yg-question[data-many] .yg-answer { width: 78px; }
 .yg[data-phone] .yg-question .t-undo[aria-disabled=true] { display: none; }
 .yg-question .yg-controls { margin-bottom: 22px; flex-direction: column; align-items: stretch; }
-.yg[data-phone] .yg-question .yg-controls .t-end { width: 108px; height: 92px; font-size: 21px; }
+.yg[data-phone] .yg-question .yg-controls .t-end { width: 108px; height: 137px; font-size: 22px; }
 .yg[data-phone] .yg-question .t-undo { width: auto; }
 .yg[data-phone] .yg-controls .t-end { width: 92px; height: 100%; padding: 0 6px; font-size: 18px; box-shadow: 0 6px 0 #131f52, 0 10px 10px rgb(20 20 50 / .4); }
 .yg[data-phone] .yg-controls .t-end[data-quiet] { box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
@@ -360,3 +367,4 @@
 @keyframes yg-pic-falls { 0%, 62% { opacity: 1; transform: none; } 72%, 92% { opacity: 0; transform: translateY(calc(40 * var(--s))) scale(.94); } 93% { transform: none; opacity: 0; } 100% { opacity: 1; } }
 @keyframes yg-pic-crack2 { 0%, 34% { opacity: 0; } 37%, 100% { opacity: 1; } }
 @keyframes yg-pic-numbers { 0%, 24% { opacity: 0; } 32%, 74% { opacity: 1; } 82%, 100% { opacity: 0; } }
+@media (max-width: 700px) { .yg-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -9%) scale(1.16); } }
