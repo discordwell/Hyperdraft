@@ -77,7 +77,7 @@ const TWIN_TAIL: readonly Clause[] = [{ on: "third", do: [{ act: "twice", n: 1 }
 const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 5 }] }];
 
 /** The lap starts the mix. */
-const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: [{ act: "fill", n: 1 }] }];
+const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: KINDS.map((kind) => ({ act: "put", n: 1, kind })) }];
 
 export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bell_metal_bearings: {
@@ -89,10 +89,10 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["trick"],
   },
   folded_deck: {
-    says: (p) => `Each flip saves ${numberWord(p.foldedDeck)} more symbol${p.foldedDeck === 1 ? "" : "s"} from decay.`,
-    did: () => "Saved",
-    worth: (w, p) => w.rides * p.foldedDeck * w.symbol("spin"),
-    reads: ["flip", "decay"],
+    says: () => "When you ride on, nothing comes off the bar.",
+    did: () => "All still there",
+    worth: (w) => w.rides * 1.5 * w.symbol("spin"),
+    reads: ["bar", "decay"],
   },
   slate_tape: {
     says: (p) => `Start each fight with ${p.slateTape} Grip.`,
@@ -395,8 +395,8 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   worn_in_deck: {
     says: (_p, t) => fxSays(WORN_IN, t),
     did: () => "One of each",
-    // About one lap a fight, onto a bar with two kinds missing: the symbols and the step the kinds make.
-    worth: (w) => 2 * w.symbol("spin") + 0.5 * w.line * w.foe,
+    // A lap in most fights of the small deck it is offered to: the four, and the step the kinds make.
+    worth: (w) => 0.7 * (KINDS.reduce((n, k) => n + w.symbol(k), 0) + 0.5 * w.line * w.foe),
     makes: ["bar"],
     fx: WORN_IN,
   },

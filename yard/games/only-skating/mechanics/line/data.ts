@@ -138,6 +138,8 @@ const WANTS: Readonly<Partial<Record<PartKey, (game: Game, run: RunState) => boo
   // A blessing, whose debt may still be paid.
   cracked_deck: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
   gods_wheels: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
+  // A deck small enough to go round in a fight.
+  worn_in_deck: (_game, run) => Object.keys(run.deck).length <= 15,
   // A card that speaks of the trick before it.
   best_trick_medal: (game, run) => Object.values(run.deck).some((c) => (cardFxOf(game.content.cards[c.card]!)?.fx[c.tier > 0 ? 1 : 0] ?? []).some(readsBefore)),
 };

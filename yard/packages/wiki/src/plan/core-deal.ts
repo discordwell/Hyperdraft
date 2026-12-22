@@ -24,6 +24,7 @@ import {
   stopAt,
   stopId,
   studyAction,
+  studyActions,
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
@@ -133,9 +134,13 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
           lay({ sale: [...cardsForSale(screen.stock).map((c) => `c:${c.slot.offer.card}`), ...screen.stock.relics.map((x) => `r:${x.relic}`)] });
           fenceAction(sim, { t: "leaveFence" });
           break;
-        case "study":
-          studyAction(sim, { t: "finishStudy" });
+        case "study": {
+          // While finishing goes back to the stop's choices (`StudyScreen.back`) he makes a card better first, or a stop
+          // where nobody can rest would be gone round for ever.
+          const better = screen.back === true ? studyActions(game, state).find((a) => a.t === "upgrade") : undefined;
+          studyAction(sim, better ?? { t: "finishStudy" });
           break;
+        }
         case "board": {
           if (!mapped) {
             followAny(sim, route[act]![run.day - 1]!, pick);
