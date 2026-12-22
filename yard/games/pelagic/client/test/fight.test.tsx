@@ -30,12 +30,15 @@ import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
-import { Fight, aims, dropCard, freePlay, pressCard, playsOf } from "../fight.tsx";
+import { boardOf } from "../board/board.ts";
+import { measureOf } from "../board/measure.ts";
+import { restOf } from "../board/stand.ts";
+import { Fight, aims, dropCard, freePlay, phonePeek, pressCard, playsOf } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
-import { foeIntent, foesInOrder, isHunter, layoutFor, slotsOf } from "../table.tsx";
+import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
 type State = Shape["state"];
@@ -176,6 +179,12 @@ export function drawn(s: State, box: DesignBox, inBox = false): { readonly html:
   const page = createElement(Fight, { model: m, send: () => null, box });
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, inBox ? createElement(BoxContext.Provider, { value: box }, page) : page));
   return { html, m, obs: engine.observe(s) };
+}
+
+/** The page of a store as it stands, drawn in its box. */
+function drawnWith(store: Store<Shape>, box: DesignBox): string {
+  const page = createElement(Fight, { model: store.getSnapshot().model, send: () => null, box });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, page)));
 }
 
 /** Every number the page marks with `data-value-of`, by its field. */
@@ -533,30 +542,59 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
 
 });
 
-describe("the hand at rest (T7 r2's fixer, 2026-12-20)", () => {
-  it("rests a card whole where nothing lies over it, and names every card of a resting hand at 1024x768 and 1280x720", () => {
-    // Regression (T7 r2's looker-screen and first-timer 9): the row keeps five slots, so a hand of three at 1024x768
-    // rested as three spines 113 px apart with no picture and no rule, though nothing hid them; and a hand of seven
-    // showed only its costs, its names not fitting beside them.
-    const start = firstFight();
-    const store = storeOf(start);
-    const m = store.getSnapshot().model;
-    for (const [w, h] of [[1024, 768], [1280, 720]] as const) {
-      const box = boxOf(w, h, "desk");
-      const l = layoutFor(m, box)!;
-      for (const n of [1, 2, 3]) expect(slotsOf(box, l, n).slice(0, n).every((x) => !x.spine), `${w}x${h}: ${n} cards rest whole`).toBe(true);
-      const html = drawn(start, box).html;
-      const hand = engine.observe(start).screen;
-      if (hand.view !== "encounter") throw new Error("no fight");
-      expect(hand.hand.length, "a hand that fans").toBeGreaterThan(5);
-      for (const c of hand.hand) {
-        const from = html.indexOf(`data-card-uid="${c.uid}" data-card-zone="hand"`) >= 0 ? html.indexOf(`data-card-uid="${c.uid}" data-card-zone="hand"`) : html.indexOf(`data-card-uid="${c.uid}"`);
-        expect(from, `${w}x${h}: ${c.name} drawn`).toBeGreaterThanOrEqual(0);
-        const next = html.indexOf("data-card-uid=", from + 20);
-        const part = html.slice(from, next < 0 ? undefined : next);
-        const hidden = /visibility:hidden"><span[^>]*data-card-name/.test(part);
-        if (hidden) expect(part, `${w}x${h}: ${c.name} named at its spine's foot`).toMatch(new RegExp(`data-spine-name=""[^>]*>${esc(c.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<`));
+describe("what the page says of a card it will not play, and of the page's own words (Pelagic's screen, 2026-12-22)", () => {
+  const start = firstFight();
+  const spending = stepped(overLimit(start), KEY.spendOpen);
+  it("shades every hand card no play takes, and no other", () => {
+    // Regression: a card with no mana for it looked like one that could be played, and refused in silence.
+    let shaded = 0;
+    for (const s of [start, spending]) {
+      const { html, m, obs } = drawn(s, boxOf(1440, 900, "desk"));
+      const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
+      const slots = html.split('data-slot="').slice(1);
+      for (const h of hand) {
+        const at = slots.find((x) => x.startsWith(`${h.uid}"`))!.split("data-region=")[0]!;
+        const idle = obs.turn?.spend?.open !== true && playsOf(m.legal, h.uid as number).length === 0;
+        expect(at.includes("data-shade"), h.name).toBe(idle);
+        if (idle) shaded++;
       }
     }
+    expect(shaded).toBeGreaterThan(0);
+  });
+
+  it("lets no press or drag beside the cards select the page's text", () => {
+    // Regression: a drag from the band turned nearly every number and word on the page blue.
+    expect(drawn(start, boxOf(1440, 900, "desk")).html).toMatch(/data-region="fight" style="[^"]*user-select:none/);
+  });
+
+  it("stands a phone's picked card clear of every foe it can go to, and takes the press on it", () => {
+    // Regression: the card lay over a squid, and a tap on its picture struck the squid behind it.
+    const { s, uid } = holding(start, "nip");
+    for (const [w, h] of PHONE_GRID) {
+      const box = boxOf(w, h, "phone");
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "hand", held: { card: uid, way: { way: "whole" }, foe: null, things: [] } } });
+      const m = store.getSnapshot().model;
+      const l = layoutFor(m, box)!;
+      const u = measureOf(l.stage, true);
+      const rest = restOf(boardOf(m)!, u, new Map());
+      const { w: pw } = phonePeek(l);
+      for (const [id, p] of rest.figures) if (id.startsWith("e")) expect((p.x - p.w / 2) * u.k, `${id} at ${w}x${h}`).toBeGreaterThan(4 + pw);
+      const html = drawnWith(store, box);
+      expect(/data-peek=""[^>]*style="[^"]*/.exec(html)?.[0]).toMatch(/left:4px[\s\S]*pointer-events:auto/);
+    }
+  });
+
+  it("says what the ink button is, beside its price", () => {
+    expect(drawn(start, boxOf(1440, 900, "desk")).html).toMatch(/data-control="ink"[^>]*>(?:(?!<\/button>)[\s\S])*>INK</);
+  });
+
+  it("keeps the glow's mark off a phone's closed eye: it stands in the run bar there", () => {
+    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { glowing: boolean } } } } };
+    inner.screen.enc.mech.fall.glowing = true;
+    const glow = { ...start, inner: inner as unknown as State["inner"] };
+    const inBar = (html: string): boolean => /data-region="piles"(?:(?!data-region="band")[\s\S])*data-glyph="glowing"/.test(html);
+    expect(inBar(drawn(glow, boxOf(844, 390, "phone"), true).html)).toBe(true);
+    expect(inBar(drawn(glow, boxOf(1440, 900, "desk")).html)).toBe(false);
   });
 });

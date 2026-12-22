@@ -243,9 +243,10 @@ describe("the numbers on the board before END TURN", () => {
         const a = o.after;
         const hunter = theHunter(quiet(at.inner)) as number | null;
         const always = new Map<string, string>();
-        if (a.hp !== at.inner.run.hp || a.hidden) always.set(VALUE.hpAfter, String(a.hp));
+        // What a dark strike may add is a question beside it, never the number it already is (2026-12-22).
+        if (a.hp !== at.inner.run.hp) always.set(VALUE.hpAfter, String(a.hp));
         const fallNow = fallOf(quiet(at.inner))?.fall ?? 0;
-        if (a.fall !== fallNow || a.hidden) always.set(VALUE.fallAfter, String(a.fall));
+        if (a.fall !== fallNow) always.set(VALUE.fallAfter, String(a.fall));
         for (const [uid, f] of Object.entries(a.foes)) {
           const e = at.inner.screen.screen === "encounter" ? at.inner.screen.enc.enemies.find((x) => (x.uid as number) === Number(uid)) : undefined;
           if (Number(uid) === hunter && f.hp !== e?.hp) always.set(VALUE.foeAfter(Number(uid)), String(f.hp));
@@ -272,6 +273,7 @@ describe("the numbers on the board before END TURN", () => {
           const html = pageOf(at, box);
           const where = `${payloadText(d)} at ${box.size.w}x${box.size.h}${on ? " with MATH" : ""}`;
           expect(sorted(valuesIn(html)), where).toEqual(sorted(want));
+          for (const way of ["−", "+"]) expect(html.includes(`data-doubt="${way}"`), `${where}: ${way}?`).toBe(a.hidden);
           // Who dies is seen on the creature itself, on both sides, and nobody else.
           const doomed = [...html.matchAll(/data-plate-of="([^"]+)"[^>]*data-dies=""/g)].map((x) => x[1]!).sort();
           expect(doomed, where).toEqual([...Object.entries(a.followers).flatMap(([id, f]) => (f.dies === null ? [] : [`f${id}`])), ...Object.entries(a.foes).flatMap(([uid, f]) => (f.dies === null || Number(uid) === hunter ? [] : [`e${uid}`]))].sort());
