@@ -136,8 +136,6 @@ class Words:
                 return f"Put {self.name(option[1])} into the graveyard"
             if head == "colour":
                 return f"Protection from {COLOUR[option[1]]}"
-            if head == "riot":
-                return f"{source} gets " + ("a +1/+1 counter" if option[1] == "counter" else "haste")
             return f"{source}: {option[-1]}"
         if a.window == "order":
             return f"{self.yours(a.source)} hits {self.thing(option)}"

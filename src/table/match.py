@@ -83,6 +83,7 @@ class Match:
         self.log: list[str] = []  # what to do to have every step again: the moves, "undo", "fault:..." and "concede:<seat>"
         self.faults: list[dict[str, str]] = []
         self.ended: Optional[Outcome] = None
+        self.broke = False  # it ended because the game itself could not go on
         self.turned_up = False  # whether the last move showed its mover something hidden
         self._moved = False  # whether anybody but a bot has made a move
         self._past: list[_Past] = []
@@ -135,6 +136,7 @@ class Match:
         """This move broke here: nobody is offered it again, and with nothing else to do the match is broken off."""
         self._barred.add((tuple(self.moves), move_id))
         if not [a for a in self._legal() if not a.disabled_reason]:
+            self.broke = True
             self._end(Outcome(None, "The game broke and cannot go on. Nobody lost.", 0))
 
     def legal(self, seat: Optional[str] = None) -> list[Action]:
