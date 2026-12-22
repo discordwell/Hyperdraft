@@ -14,7 +14,7 @@ import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Colour } from "../mechanics/types.ts";
 import type { Room, Scene } from "../skin/title.ts";
-import { p } from "../skin/palette.ts";
+import { p, water } from "../skin/palette.ts";
 import { DEEP, drawing } from "./later.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART } from "./shape.tsx";
@@ -71,7 +71,7 @@ const NAME: readonly (readonly [x: number, ...Stroke[]])[] = [
 const NAME_BOX = { x: -12, y: -42, w: 1480, h: 384 } as const;
 const name = (): string => {
   const d = NAME.map(([x, ...strokes]) => strokes.map((s) => stroke(s, x)).join("")).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${Object.values(NAME_BOX).join(" ")}"><linearGradient id="n" x2="0" y2="1"><stop stop-color="${p.foam}"/><stop offset=".55" stop-color="${p.paper}"/><stop offset="1" stop-color="#cfe6a4"/></linearGradient><path d="${d}" fill="url(#n)" stroke="${p.ink}" stroke-width="22" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${Object.values(NAME_BOX).join(" ")}"><linearGradient id="n" x2="0" y2="1"><stop stop-color="${p.foam}"/><stop offset=".55" stop-color="${p.paper}"/><stop offset="1" stop-color="${p.glow}"/></linearGradient><path d="${d}" fill="url(#n)" stroke="${p.ink}" stroke-width="22" stroke-linejoin="round" paint-order="stroke"/></svg>`;
 };
 
 // ---- the page ------------------------------------------------------------------------------------------------------------
@@ -85,7 +85,7 @@ const PLACES = {
 /** The inks she turns, one after another, each time NEW RUN is under the pointer. */
 const INKS: readonly Colour[] = ["glow", "heat", "drift"];
 
-const WATER = "linear-gradient(#6fae74 0%, #2f7f69 34%, #1a4f4b 68%, #1a2238 100%)";
+const WATER = `linear-gradient(${water.blue.high} 0%, ${water.blue.mid} 34%, ${water.blue.low} 68%, ${p.pupil} 100%)`;
 
 /** The drawn name, handed to the dress as a value: the page before the script keeps a drawing that stands in an attribute, not one in a style's text. */
 const DRAWN_NAME = { "--name": `url("data:image/svg+xml,${encodeURIComponent(name()).replace(/'/g, "%27")}")` };
