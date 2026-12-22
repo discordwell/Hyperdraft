@@ -19,7 +19,7 @@ import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { game } from "../content/index.ts";
-import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
+import { audio, heard } from "./audio.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
 import { skins } from "./skin.tsx";
@@ -71,7 +71,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   slice,
-  cues,
+  cues: heard(cues),
   stage,
   // A card is dragged onto its target, or onto the stage where it has none (a deliberate drop: no press or touch alone
   // plays a card); END TURN and every other action clicked.
@@ -87,8 +87,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   },
   frames,
   facts,
-  // The shell's nine sounds, by the page's beats, and no track yet: a game gives its own track's built files.
-  audio: sharedAudio<Shape>({}),
+  audio,
   hooks: null,
 };
 
