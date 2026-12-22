@@ -241,7 +241,7 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
     .map((lane) => {
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
       // On a phone a little higher: its number is written as large there, and stands clear of his life.
-      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = p === undefined || p === null ? { x: throwsFrom(m, hunter), y: m.hunter.y + (m.phone ? 66 : 92) + (m.phone ? 54 : 44) * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);
@@ -260,12 +260,21 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
 }
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
-export function hunterTag(b: Pick<Board, "hunter">, m: Measure): number {
+export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure): number {
   const first = m.phone ? 104 : 46;
   if (b.hunter === null) return first;
   const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) });
-  return first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - lifeLeft(m, m.hunterBar.x, box, false)) / m.k;
+  const left = lifeLeft(m, m.hunterBar.x, box, false);
+  const wide = first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - left) / m.k;
+  // A narrow hunter throws from over its own life, and one that strikes twice from level with it: all its numbers stand
+  // side by side with it, none on its heart (Pelagic's screen, 2026-12-22: the second strike's number stood on it).
+  const marks = Math.max(0, ...b.lanes.filter((l) => byHunter(l.ref)).map((l) => l.flags.length));
+  const half = (letter(m, 20, 13) * 1.16 * (2 + (m.phone ? 0 : marks))) / 2;
+  return Math.max(wide, throwsFrom(m, hunterSize(b)) + (half + 8 - left) / m.k);
 }
+
+/** Where the hunter's strikes leave it, across the water. */
+const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(176, hunter.w * 0.48);
 
 /** How many statuses stand on a life. */
 export const statusesOn = (e: { readonly statuses: object }): number => Object.values(e.statuses).filter((n) => typeof n === "number" && n > 0).length;
@@ -313,7 +322,7 @@ export type Rest = {
   readonly table: ReadonlyMap<number, Pt & { readonly side: 1 | -1 }>;
 };
 
-export const hunterSize = (b: Board): Size => (b.hunter === null ? { w: 300, h: 180 } : sizeOf(b.hunter.art, b.hunter.boss ? "boss" : "hunter"));
+export const hunterSize = (b: Pick<Board, "hunter">): Size => (b.hunter === null ? { w: 300, h: 180 } : sizeOf(b.hunter.art, b.hunter.boss ? "boss" : "hunter"));
 export const MAREN = (): Size => sizeOf("maren", "maren");
 
 export function restOf(b: Board, m: Measure, spots: Spots, held: number | null = null): Rest {
