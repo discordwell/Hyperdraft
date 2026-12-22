@@ -121,9 +121,10 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   masked: { name: "Masked Man", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Torch", "flame", 5, 2), cuts("Burn the Bars", "flame", 6, 3)] },
   // The thing at the head of the table calls one more to the meeting, then minutes it and tables it.
   head: { name: "Head of the Table", role: "regular", nerve: 24, push: 9, cls: "euclid", opener: [calls("Any Other Business", 0)], moves: [hit("Minute That", "club", 7), hit("Table It", "club", 11)] },
-  // The last one from Lab Four, still growing: each move bigger than the last, then full grown.
+  // The last one from Lab Four, still growing: each move bigger than the last, then full grown. Every card that frightens
+  // it adds to its push (mechanics/cage/foes/vents.ts), so its own is 12, from 14 (2026-12-22).
   vents: {
-    name: "The One from the Vents", role: "regular", nerve: 40, push: 14, cls: "euclid",
+    name: "The One from the Vents", role: "regular", nerve: 40, push: 12, cls: "euclid",
     opener: [hit("Creep Out", "reach", 5), hit("Lunge", "bite", 8), hit("Bigger Bite", "bite", 11)],
     moves: [hit("Full Grown", "bite", 14)],
   },
@@ -142,8 +143,10 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [calls("1:1", 0)],
     moves: [hit("Fine", "knife", 3, 3), hit("Very Fine", "knife", 12), hit("Rough", "club", 8), cuts("Coarse", "club", 4, 3), { name: "1:1", how: null, hit: 0, times: 1, mend: 8 }],
   },
-  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong.
-  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4, 2), hit("Wrong Prize", "fist", 9)] },
+  // A wrong copy of the Beast, out of SCP-914: it has his catchphrase wrong and his prize wrong. Either hits with half of
+  // his biggest scare of the turn (mechanics/cage/foes/copy.ts), so 4, the least it does, is all that is written here
+  // (2026-12-22; 4 twice and 9 before).
+  copy: { name: "Wrong Copy", role: "regular", nerve: 15, push: 6, cls: "euclid", moves: [hit("Subscribe and Like!", "fist", 4), hit("Wrong Prize", "fist", 4)] },
   // SCP-049 (LN703): he diagnoses the Pestilence, cures one more of the staff (a call: the cured one gets up as his
   // patient and joins the fight), then his touch and his bone saw, round and round. 5, nothing, then 12 and 6.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 46/17 to 160/24.
@@ -154,8 +157,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
     moves: [hit("His Touch", "reach", 12), hit("Bone Saw", "knife", 3, 2)],
   },
-  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8.
-  patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 7, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
+  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. In the cage it lies down and
+  // pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
+  patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
   // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.

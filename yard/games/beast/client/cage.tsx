@@ -267,7 +267,10 @@ export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["pr
 function pushLine(cage: CagePlateProps["cage"]): string {
   const inside = cage.things.filter((x) => x.inCage);
   const own = inside.length > 0 && cage.own > 0 ? ` ${cage.own} of the push is the cage's own panic.` : "";
-  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${own}`} ${says("push")}${cage.door.then === undefined ? "" : ` As your turn ends it will be ${cage.door.then.push}.`}`;
+  // What leans on the bars from outside is in the number too (`CageThing.leans`; 2026-12-22).
+  const outside = cage.things.filter((x) => x.leans === true);
+  const lean = outside.length === 0 ? "" : ` ${outside.reduce((n, x) => n + x.push, 0)} of the push is from outside: ${namesOf(outside.map((x) => x.name))}.`;
+  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${own}${lean}`} ${says("push")}${cage.door.then === undefined ? "" : ` As your turn ends it will be ${cage.door.then.push}.`}`;
 }
 
 /** The bars' hover: the count's sentence, and The Old Padlock in its own words while it is in force (`CageView.padlock`). */
