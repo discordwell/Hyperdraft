@@ -1277,6 +1277,11 @@ export function Fight(props: Props) {
   const signs = signsOn(signsOf(m));
   const signNames = namesOn(m);
   const asksOf = (uid: number): string => course?.foes.find((x) => x.uid === uid)?.says ?? "";
+  /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted). */
+  const readNow = (e: (typeof foes)[number]): (typeof foes)[number] => {
+    const counted = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number))?.counted;
+    return counted === undefined ? e : { ...e, intent: counted };
+  };
   /** A foe's plate as the page shows it now, and its Guard. */
   const plateNow = (e: (typeof foes)[number]) => {
     const uid = e.uid as unknown as number;
@@ -1285,7 +1290,7 @@ export function Fight(props: Props) {
     // Once a light in the Work being replayed has fired, a move it brings to view shows (T7 r6 fixer, 2026-12-09,
     // looker-first-timer F8).
     const seen = lamp ? (o.turn?.after.foes.find((x) => x.uid === uid)?.seen ?? null) : null;
-    const shown = foePlate(e, now, e.enemy === VILLAIN, guard, asksOf(uid));
+    const shown = foePlate(readNow(e), now, e.enemy === VILLAIN, guard, asksOf(uid));
     // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
     return { guard, plate: stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) } };
   };
@@ -1326,7 +1331,7 @@ export function Fight(props: Props) {
         const sign = tagOf(signed);
         const told = signsListed(signed, signNames);
         const called = foeNameIn(m, e);
-        const said = foeWords(called, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, asksOf(uid));
+        const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, e.moves, asksOf(uid));
         const rows = phone === null ? told : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         return (
           <FoeParts key={uid} figure={fig}>
