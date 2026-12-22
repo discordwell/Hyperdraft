@@ -3,8 +3,9 @@ import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
 import { CatPicture, DeckFace, DoorPicture, HousePicture, TrickPicture } from './Door';
-import { BREEDS, Face } from './Face';
+import { Face } from './Face';
 import rules from './rules.json';
+import { BREEDS } from './Signs';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
 import './cats.css';
@@ -22,7 +23,7 @@ function madeOf(id: string, { trick, marks }: CatsBoard): string | null {
 function tell({ kind, label }: Step<CatsBoard>) {
   if (kind === 'lead') return `leads ${label}`;
   if (kind === 'answer') return `answers with ${label.replace(/ answers$/, '')}`;
-  if (kind === 'place') return `takes ${label.charAt(0).toLowerCase()}${label.slice(1)}`; // "Both cats to the couch"
+  if (kind === 'place') return `${/^[^,]* to the /.test(label) && !/^[^,]* goes home/.test(label) ? 'takes ' : 'picks the place: '}${label.replace(/^Both/, 'both')}`; // "Both cats to the couch", "Mister Whiskers to the couch, Biscuit goes home"
   return kind === 'choose' || kind === 'pass' ? label.replace(/^\w+/, (verb) => `${verb.toLowerCase()}s`) : label;
 }
 
@@ -46,7 +47,7 @@ export default defineGame<CatsBoard>({
   calmDeck: true,
   intro: [
     { title: 'Play a cat for a place', text: 'One leads: a cat, for a place. The other answers. The bigger number takes both cats home to that place. A tie goes to the lead.', picture: <TrickPicture /> },
-    { title: 'Mind the bowl', text: `A bowl feeds ${rules.holds} cats. With one more, all of them are sick. So when their bowl is full, let them win at it.`, picture: <HousePicture /> },
+    { title: 'Mind the patch, and the bowl', text: `Its patch says what kind a cat is. A bowl feeds ${rules.holds} cats; with one more, all of them are sick. So when their bowl is full, let them win at it.`, picture: <HousePicture /> },
   ],
   Picture: DoorPicture,
   DeckFace,

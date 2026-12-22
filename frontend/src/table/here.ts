@@ -59,11 +59,15 @@ export interface Play<B extends Board = Board> {
   gathered: ReadonlySet<string>;
   /** Clicks and buttons that still wait for their turn. */
   queued: boolean;
+  /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
+  fires: Move | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
   notes: Note | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
+  /** Where it was last pressed down. */
+  pressedAt: MutableRefObject<{ x: number; y: number }>;
   /** Where the held card was let go, for it to land from. */
   landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
 

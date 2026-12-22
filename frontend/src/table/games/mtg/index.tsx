@@ -1,11 +1,23 @@
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
-import { magic, type MagicBoard } from '../../magic';
+import { termsIn } from '../../kit/Words';
+import { TERMS, magic, type Card, type MagicBoard } from '../../magic';
+import type { Move } from '../../types';
 import { Table } from './Board';
 import { Face } from './Face';
 import { Door, FightScene, LandScene } from './Scenes';
 import './cord.css';
 import './tapestry.css';
+
+/** One of several ways to cast a card: what it costs that way, and what else that means. */
+function wayOf(move: Move, card: Card | undefined): string | undefined {
+  if (move.kind !== 'cast' || !card?.cost || move.modes.length) return undefined;
+  const [, how, much] = / \((warp|kicker|blight|collect evidence) ([^)]+)\)/.exec(move.label) ?? [];
+  const also = { warp: `Warp ${much}: leaves at end of turn, and you may cast it again later`, kicker: `${card.cost} and kicker ${much}`,
+    blight: `${card.cost} and ${much === '1' ? 'a' : much} -1/-1 counter${much === '1' ? '' : 's'} on a creature of yours`, 'collect evidence': `${card.cost} and evidence: cards worth ${much} in your graveyard are exiled` }[how];
+  const other = card.also?.[0]?.how;
+  return also ?? (move.x === null ? `${card.cost}${other === 'warp' ? ': it stays' : other ? `: ${card.name}` : ', nothing more'}` : undefined);
+}
 
 export default defineGame<MagicBoard>({
   ...magic,
@@ -20,7 +32,15 @@ export default defineGame<MagicBoard>({
   },
   // The attackers stand on their banners: the button need not count them.
   endWord: (move, board) => (move.kind === 'attack' && move.attackers.length ? 'Attack' : magic.endWord!(move, board)),
-  about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: card.token ? undefined : `card-src-cards-${slug(card.name)}` }),
+  // The card beside it is the printed one: at a desk, where it can be read, only what does not stand on it is said again.
+  about: (card, id, board) => {
+    const about = magic.about!(card, id, board), read = !card.token && window.innerWidth >= 700;
+    return {
+      ...about, wiki: card.token ? undefined : `card-src-cards-${slug(card.name)}`, announced: about.text,
+      ...(read && { text: card.warped ? `Cast for its warp cost ${card.warped}: it leaves at end of turn.` : undefined, terms: [...new Set([...about.terms!, ...termsIn(about.text!, TERMS)])] }),
+    };
+  },
+  modeName: (move, board) => wayOf(move, board.cards[move.source ?? '']) ?? magic.modeName!(move, board),
   Board: Table,
   Face,
   Picture: Door,
