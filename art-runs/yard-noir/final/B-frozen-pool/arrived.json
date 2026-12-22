@@ -1,9 +1,11 @@
 {
  "bg.case.after_hours_at_lindauers": "2132a50f3f4b3a78",
  "bg.case.air": "0afa269d16a98ea7",
+ "bg.case.both_sides_of_the_street": "ec1f6e9dfb2669b4",
  "bg.case.box_forty_one": "6100a1280696b609",
  "bg.case.captain_royce": "8a9a300e066a83aa",
  "bg.case.cuffed_to_the_witness": "37482fe364fe5b73",
+ "bg.case.day_twenty": "d073cf15ac8cd93d",
  "bg.case.dutch_albrechts_funeral": "ae151f75c8d1b4f8",
  "bg.case.election_night": "69ddffeaa76d7eb4",
  "bg.case.everybody_sit_down": "503e5a00ebd0b8c8",
@@ -24,6 +26,7 @@
  "bg.case.soldier_dace": "8f4493b5bc9e9697",
  "bg.case.taken_for_a_ride": "d6711ce71b7a1c20",
  "bg.case.ten_cards": "d75203ec7e6b81f4",
+ "bg.case.the_back_room_at_dunphys": "7587508aa6e97b14",
  "bg.case.the_bailiff_comes_up": "20da1ee8236bc15d",
  "bg.case.the_breakwater_light": "7a49c2a0aee4bc88",
  "bg.case.the_client_wants_to_go": "cfd4504070e84b03",
@@ -49,7 +52,11 @@
  "bg.case.the_wrong_husband": "fd4e42797d240528",
  "bg.case.three_minutes_with_victor": "73d2a1d342d4fac1",
  "bg.case.too_heavy": "69aca48c046fe1f4",
+ "bg.case.two_undertakers": "c6382bc5fcf2ddb6",
  "bg.case.visiting_hours": "bcd8a0d326fb9165",
+ "card.cup_of_coffee": "a64e56a5dd9207a9",
+ "card.good_scotch": "86f7bb87ec4279cb",
+ "card.over_the_side": "1d55735a2d42720d",
  "card.sealed_letter": "fe0571a9dfd36eb1",
  "card.sign_it": "d9f13856d83ea4d5",
  "card.signed_statement": "74bff2e7da2a74be",
@@ -270,6 +277,9 @@
  "person.sparrow_quinn": "4d459649a7f4f3e9",
  "person.telegram_boy": "39fd51bbb783725f",
  "person.young_wife": "62a72d1802c1a02a",
+ "relic.a_quiet_week": "aa9c2768fd0c7ba9",
  "relic.duchess": "e6de8d3ced6835ee",
- "relic.the_first_call": "6d29c190ca294cd2"
+ "relic.somebody_elses_coat": "037fb8c5a9815b0c",
+ "relic.the_first_call": "6d29c190ca294cd2",
+ "relic.the_local_goes_in_first": "32c6897b1eeaf93d"
 }

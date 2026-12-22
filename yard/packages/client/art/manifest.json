@@ -6851,6 +6851,18 @@
   },
   "bg/case/the_pot": {
    "raining": false
+  },
+  "bg/case/both_sides_of_the_street": {
+   "raining": false
+  },
+  "bg/case/day_twenty": {
+   "raining": false
+  },
+  "bg/case/the_back_room_at_dunphys": {
+   "raining": false
+  },
+  "bg/case/two_undertakers": {
+   "raining": false
   }
  },
  "casts": {

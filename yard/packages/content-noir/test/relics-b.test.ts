@@ -251,8 +251,10 @@ describe("8.4 Fence-only relics", () => {
     const fenceIds = new Set<RelicId>(fenceRelics.map((r) => r.id));
     state.run.relics = Object.values(G.content.relics).filter((r) => r.rarity !== "boss" && !fenceIds.has(r.id)).map((r) => r.id);
     const stock = rollFenceStock(G, state.run);
-    expect(stock.relics.every((r) => fenceIds.has(r.relic) && r.price === G.content.economy.relicPrice.common)).toBe(true);
-    expect(stock.relics.length).toBe(3);
+    // The boss relic he keeps under the counter has a price of its own.
+    const shelf = stock.relics.filter((r) => G.content.relics[r.relic]!.rarity !== "boss");
+    expect(shelf.every((r) => fenceIds.has(r.relic) && r.price === G.content.economy.relicPrice.common)).toBe(true);
+    expect(shelf.length).toBe(3);
   });
 
   it("Loaded Dice: 1 spent card that places nothing makes the Floor give a wild; without it, nothing", () => {

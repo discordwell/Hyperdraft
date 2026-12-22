@@ -99,6 +99,8 @@ describe("Soldier Dace", () => {
   it("feels every hit once the second step is full", () => {
     const told = edit(s, (x) => { for (const b of enc(x).progress.beats.slice(0, 2)) for (const st of b.steps) (st as { filled: boolean }).filled = true; });
     expect(traits(told, "soldier_dace")).toEqual([]);
+    // And the words by END TURN say so. Regression (with the cuffs', 2026-12-22): "He feels one hit a turn" stood there to the end.
+    expect([byEndTurn(s), byEndTurn(told)]).toEqual(["He feels one hit a turn", "He feels every hit now"]);
     expect(hpOf(play(noir, play(noir, told, 1, 1), 2, 1), "soldier_dace")).toBe(68);
   });
 
