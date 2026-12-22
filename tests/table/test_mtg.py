@@ -781,7 +781,7 @@ def test_fecund_greenshell_sees_a_token_enter():
     do(match, "Play Forest")
     do(match, "Fecund Greenshell: Onto the battlefield, tapped")
     assert names(match, "you", "lands").count("Swamp") == 1
-    assert names(match, "you", "creatures").count("Treefolk Token") == 2, "the Swamp is a land that enters, too"
+    assert names(match, "you", "creatures").count("Treefolk") == 2, "the Swamp is a land that enters, too"
 
 
 def test_a_creature_leaves_its_counters_on_the_battlefield():

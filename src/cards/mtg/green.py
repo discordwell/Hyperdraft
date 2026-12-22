@@ -613,7 +613,7 @@ def _treefolk_token_event(source: GameObject) -> Event:
     return Event(
         type=EventType.OBJECT_CREATED,
         payload={
-            'name': 'Treefolk Token', 'controller': source.controller,
+            'name': 'Treefolk', 'controller': source.controller,
             'power': 3, 'toughness': 4,
             'types': [CardType.CREATURE], 'subtypes': ['Treefolk'],
             'colors': [Color.GREEN], 'keywords': ['reach'],
