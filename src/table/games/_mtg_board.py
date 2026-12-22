@@ -17,7 +17,7 @@ from src.engine.mana import ManaCost, summoning_sick
 from src.engine.queries import (get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
                                 is_creature)
 from src.engine.stack import StackItemType
-from src.engine.types import CardType, ZoneType
+from src.engine.types import CardType, Event, EventType, ZoneType
 from src.table.game import Happening
 from src.table.ids import Counter, counted
 
@@ -163,13 +163,21 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
             damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
             keywords=[k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
-            level=_level(obj),
+            level=_level(obj), ward=_ward(game, obj),
             loyalty=obj.state.counters.get("loyalty") if "Planeswalker" in kinds else None,
             sick="Creature" in kinds and not game.combat_manager._can_attack(obj.id, obj.controller)
             and summoning_sick(obj, state))
     elif "Creature" in kinds:
         out["keywords"] = [k for k in dict.fromkeys(_KEYWORDS) if has_ability(obj, k, state)]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
+
+
+def _ward(game: Any, obj: Any) -> Optional[str]:
+    """What aiming at it costs its controller's opponent besides."""
+    aimed = Event(type=EventType.TARGET_CHOSEN, payload={"target_id": obj.id, "controller": P._other(game, obj.controller)})
+    prices = [i.description.removeprefix("Ward").strip("— ") for i in game.state.interceptors.values()
+              if (i.description or "").startswith("Ward") and i.filter(aimed, game.state)]
+    return " and ".join(p.removeprefix("Pay ").removeprefix("Waterbend ") for p in prices) or None
 
 
 def _level(obj: Any) -> Optional[int]:
@@ -254,7 +262,10 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     declared = game.combat_manager.combat_state
     step, active = step_name(game), game.turn_manager.active_player
     mine = me is not None and d is not None and d.seat == seat
-    placing = mine and active == seat and (d.kind == "attack" or (step == "main1" and bool(me["placed"])))
+    placing = mine and active == seat and (d.kind == "attack" or step == "main1")
+    if placing and not me["placed"]:    # nobody is sent yet: what each could meet is known all the same
+        could = _could(game, active, None)
+        return {"by": "you", "stage": "placing", "result": None, "strikes": [], "could": could, "lanes": []} if could else None
     if not placing and not (step in _COMBAT and declared.attackers):
         return None
     if placing:

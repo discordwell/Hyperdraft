@@ -16,14 +16,14 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
+             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
              (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
-             could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing
+             could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
              options: [{id, label, card}], picked: [option id], least, most}
 

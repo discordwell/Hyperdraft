@@ -209,6 +209,8 @@ def item_text(game: Any, item: Any) -> str:
         return said
     lines = [line for line in text.split("\n") if _TRIGGER.search(line)]
     named = getattr(item, "description", "")
+    if named.startswith("Ward"):
+        return f"{named}, or what aimed at it is countered."
     word = _BY_EVENT.get(named, "")
     own = "" if named.endswith("trigger") else named   # a token's ability has no card to be read from
     return next((line for line in lines if word and word in line.lower()), lines[0] if lines else own)
