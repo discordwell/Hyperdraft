@@ -519,6 +519,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           took = true;
           lines.push(`You take ${n.card(e.card)}.`);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(e.card);
+        else if (e.to === "taken") lines.push(`${n.enemy(e.by!)} takes ${n.card(e.card)}.`);
+        else if (e.from === "taken") lines.push(`${n.card(e.card)} comes back${e.to === "hand" ? " to your hand" : ", to your discard pile"}.`);
         else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
         // Rules 86-87 (2026-12-06): a scry's cards show at once, so its reveals are one line, and so are its discards.
         else if (e.to === "revealed") group(looking ? "You look at" : "Scry reveals", e.card);
@@ -714,6 +716,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
         // The game's word for a relic (ask beast T7-relic-word: "Relic: The Biscuit Tin." where the game says trophy).
         lines.push(within.includes("encounterEnd") ? `${capital(relicWord(w))}, drawn at random: ${n.relic(e.relic)}.` : `${capital(relicWord(w))}: ${n.relic(e.relic)}.`);
+        break;
+      case "relicWorn":
+        lines.push(`${n.relic(e.relic)} is used up.`);
         break;
       case "cardGained": {
         const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;

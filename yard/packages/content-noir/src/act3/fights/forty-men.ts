@@ -3,7 +3,6 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
-import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
 import { always, attack, says, setFlag, step, symbols, together, wave } from "../../dsl.ts";
 import { PAY_BOOK } from "../flags.ts";
@@ -25,8 +24,7 @@ export const fortyMen: Fight = {
   kase: {
     id: CASE, name: "Forty Men at the Pay Window", act: 3, tier: "normal", street: false,
     mech: says("Two symbols pay a man. One, if he's down.", "Half price if he's down"),
-    grows: GROWS,
-    place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
+    place: { plate: "bg/case/forty_men_at_the_pay_window", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: MINER }, says: "Is it Friday?" },
     people: [],
     enemies: [slot(MINER), slot(MINER), slot(MINER)],
@@ -34,9 +32,9 @@ export const fortyMen: Fight = {
     waves: [wave([slot(MINER)], null), wave([slot(MINER)], null), wave([slot(MINER)], null)],
     scene: { name: "The Pay Window", pattern: null },
     beats: [
-      // Six men, 12 on Hard.
-      together(step("pay_six_men", "Pay six men", [symbols(11, "key", "book")], {
-        at: 0.3, pose: "book",
+      // Six men.
+      together(step("pay_six_men", "Pay six men", [symbols(12, "key", "book")], {
+        at: 0.34, pose: "book",
         payroll: { enemy: MINER, each: EACH, down: DOWN },
         onFill: [setFlag(PAY_BOOK), { op: "reward", grant: { grant: "piece", find: { kind: "candle", name: "A drowned man's lamp", picture: "piece/taper" } } }],
       })),
