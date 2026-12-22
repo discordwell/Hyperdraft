@@ -44,7 +44,7 @@ import { MARKS, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, s
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { stills } from "./skin/theatre.tsx";
+import { stills } from "./skin/site.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
 import { TAP } from "./phone/rect.tsx";

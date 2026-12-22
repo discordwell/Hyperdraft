@@ -25,6 +25,7 @@ import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } fr
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { quiet } from "../../../packages/shell/src/art/coming.ts";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
@@ -1630,8 +1631,9 @@ export function HeroAfter(props: { readonly preview: PlayPreview; readonly block
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
-  // The story's painted pictures, decoded while the fight plays: an act's close stands whole at the last shut.
-  useEffect(() => void warmPictures(STORY_URLS), []);
+  // The story's painted pictures, decoded while the fight plays, behind all it is drawn with (four of them side by side
+  // held the first fight's stage back seven seconds on a slow line): an act's close stands whole at the last shut.
+  useEffect(() => void quiet().then(() => warmPictures(STORY_URLS)), []);
   const [pointed, setPeek] = useState<number | null>(null);
   const peek = livePeek(pointed, presentedHand(m)?.hand ?? []);
   useEffect(() => {
