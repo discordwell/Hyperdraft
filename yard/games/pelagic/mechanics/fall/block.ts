@@ -117,9 +117,8 @@ export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[
   if (kin.length === 0) return [];
   const count = o.together ?? strikers.length;
   const all = strikers.map((f): Striker => ({ f, power: strikePower(es, s, f), times: o.times ?? strikesOf(es, s, f) }));
-  // The biggest first; of two the same, the one that joined first. With Glim's Rod they look at the smallest first.
-  const from = keepsakeStatic(es, s, "kin_small") > 0 ? -1 : 1;
-  const open = all.filter((x) => x.times > 0 && !isClear(es, s, x.f, count)).sort((a, b) => from * (sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined));
+  // The biggest first; of two the same, the one that joined first.
+  const open = all.filter((x) => x.times > 0 && !isClear(es, s, x.f, count)).sort((a, b) => sizeOf(es, s, b.f) - sizeOf(es, s, a.f) || a.f.joined - b.f.joined);
   const pairs: Pair[] = [];
   for (const k of kin) {
     const bouts = open.map((x) => ({ x, b: bout(es, s, k, x) }));
