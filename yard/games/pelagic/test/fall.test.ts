@@ -111,10 +111,12 @@ describe("the floor", () => {
     expect([w.dealt, w.food, w.floor.length]).toEqual([6, 6, 6]);
     expect(w.floor.filter((f) => f.startsWith("big")).length).toBe(5);
   });
-  it("a seventh sinks a fry first, then the smallest, and it may be the newcomer; its joining is done before", () => {
+  it("a seventh sinks the smallest, a fry before another as small, and it may be the newcomer; its joining is done before", () => {
     expect(at({ floor: ["fry", ...FULL.slice(1)], hand: ["wee"] }).cast("wee").floor).toEqual([...(Array(5).fill("big 5/5") as string[]), "wee 1/1"]);
     const w = at({ floor: FULL, hand: ["krill"] }).cast("krill");
     expect([w.floor.length, w.spent]).toEqual([6, ["krill"]]);
+    // A fry that has grown is no longer the first to go.
+    expect(at({ floor: ["fry^3", ...FULL.slice(1)], hand: ["krill"] }).cast("krill").floor).toContain("fry 4/4");
   });
   it("a card that leaves or sinks as it joins lies where it went, once", () => {
     const up = at({ hand: ["bouncer"] }).cast("bouncer");
