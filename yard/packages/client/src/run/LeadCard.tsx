@@ -398,6 +398,7 @@ export function LeadCard(props: LeadCardProps) {
       data-arrived={props.arrived ? "true" : undefined}
       data-lifting={props.lifting ? "true" : undefined}
       data-must={props.must ? "true" : undefined}
+      data-pick={props.pick !== undefined ? "true" : undefined}
       aria-label={`Lead: ${l.title}`}
       style={props.style}
     >
