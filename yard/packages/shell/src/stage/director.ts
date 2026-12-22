@@ -714,6 +714,12 @@ export class Director {
     r.feetY = f.feet.y;
   }
 
+  /** Where a figure's feet stand at `t`, on its way to its place too, and how tall it is drawn: its own moves (a blow, a jolt) left out. */
+  whereIs(who: FigureId, t: number): { readonly x: number; readonly y: number; readonly height: number } | null {
+    const r = this.rigs.get(who);
+    return r === undefined ? null : { x: r.slot.at(t), y: r.feetY + r.dy.at(t), height: r.height * r.grow.at(t) };
+  }
+
   /** The rig at `t`, carried by the figure it rides on (StageFigure.rides): every move its carrier makes from its place moves it too. */
   sampleOf(r: Rig, t: number, o: SampleOpts): Sample {
     return this.ridden(r, t, o, 0);
@@ -847,7 +853,6 @@ export class Director {
       // On from the edge with no step, slowing as it comes to its place (a car coupled on).
       r.slot.place(start);
       r.slot.to(t, ms, x, ease.out);
-      r.value.set(t, VALUE.waiting).to(t, beat.brighten, 1, ease.inOut);
       r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
       return;
     }

@@ -85,9 +85,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     return ride.foe(f.id, f.art, f.height, hash01(f.id, 11));
   };
-  const standing = (f: StageFigure): Standing => {
+  const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
     const c = moving ? carryOf(f) : null;
-    return { id: f.id, art: f.art, x: f.feet.x + (c?.dx ?? 0), y: f.feet.y + (c?.dy ?? 0), w: widthOf(f), h: f.height, turn: c?.turn ?? 0 };
+    const at = (moving ? where(f.id) : null) ?? { x: f.feet.x, y: f.feet.y, height: f.height };
+    return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0 };
   };
   const figure = (id: FigureId): Standing | null => going?.standing.find((s) => s.id === id) ?? null;
 
@@ -159,9 +160,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const u = (travel.clock - opening.at) / opening.ms;
         if (u >= 1) opening = null;
         // About the engine's own wheels, held at the left of the picture, so the cars come in one by one behind it.
-        else camera = { x: view.left + 24, y: running.rail, zoom: 1 + (opening.zoom - 1) * (1 - smooth(u) ** 0.8) };
+        else camera = { x: view.left + 24, y: rail.value(travel.clock), zoom: 1 + (opening.zoom - 1) * (1 - smooth(u) ** 0.8) };
       }
-      const all = scene.figures.map(standing);
+      const all = scene.figures.map((s) => standing(s, f.where));
       going = {
         moving,
         dt: moving ? f.dt : 0,

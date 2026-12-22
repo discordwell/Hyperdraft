@@ -26,6 +26,8 @@ export type SceneryFrame = {
   readonly level: MotionLevel;
   /** False at motion off and on a frozen page: draw the scenery at rest. */
   readonly moving: boolean;
+  /** Where a figure's feet stand this frame and how tall it is drawn, on its way to its place too; null for one not on the stage. */
+  readonly where: (who: FigureId) => { readonly x: number; readonly y: number; readonly height: number } | null;
 };
 
 /** How a figure rides this frame, on top of every move the shell gives it. */
