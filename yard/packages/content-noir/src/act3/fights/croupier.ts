@@ -36,7 +36,7 @@ export const croupier: Fight = {
     opening: { who: { by: "enemy", enemy: ORR }, says: "Place your bets, Mr. Sloane. Oh. You already have." },
     people: [],
     enemies: [slot(ORR)],
-    waves: [wave([slot(USHER)], 3), wave([slot(USHER)], 5)],
+    waves: [wave([slot(USHER)], 4), wave([slot(USHER)], 6)],
     scene: { name: "The Members' Room", pattern: null },
     faceUp: 1,
     beats: [

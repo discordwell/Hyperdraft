@@ -15,12 +15,12 @@ const WRIT = stepKey("read_the_writ");
 /** How many tags he came with. */
 const TAGS = 5;
 /** What he hits for, and what each tag adds. */
-const HITS = 12;
-const A_TAG = 3;
+const HITS = 18;
+const A_TAG = 4;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const hit = attack({ base: HITS, per: A_TAG, of: { count: "tagged" } });
-const tags = stoppedBy({ gold: 15, more: 5 }, action("ties_a_tag_on_it", "Ties a Tag on It", [{ op: "tag", of: TAGS }, hit], "club"));
+const tags = stoppedBy({ gold: 30, more: 15 }, action("ties_a_tag_on_it", "Ties a Tag on It", [{ op: "tag", of: TAGS }, hit], "club"));
 const empty = action("nothing_to_tag", "Has Nothing in Writing", [attack(HITS)], "club");
 
 const people: readonly EnemyDef[] = [
