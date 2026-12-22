@@ -33,3 +33,8 @@ Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W
 A click on a card only lifts it. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
 
 `mountTable` returns `{ begin(state, grid), press(key), undo(), skip(), state, busy }`, so that a lesson can set up a position and watch what is done. `options`: `state`, `seed`, `grid`, `refresher(table)`.
+
+For a toy with marks of its own: `options.marks(table, future)` is called at the end of every drawing (`future` is null while a turn plays) and draws with `table.tag(place, height, html, class)`,
+`table.outline` and `table.scene`; `table.seen`, `table.sides` and `table.over` (the key under the finger) say what stands. `options.land(what, data, table)` is told of every act as it begins
+(`'act'`) and of every hit, wreck and order as it lands; return true and the table does not show it itself. A `gun` event with `shot`, a strength, is one row of her side that fires alone; a side
+whose shots are among the events of its own order fires at once. `undo` on a key is what the Undo button calls it.

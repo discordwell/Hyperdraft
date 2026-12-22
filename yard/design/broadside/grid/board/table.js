@@ -32,7 +32,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   /** What stands now: read once after every change. */
   function refresh() {
     V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S); F = rules.over(S) ? null : future(rules, S); now = rules.over(S) ? {} : sides(rules, S); peek = null
-    for (const k of legal) if (!k.card && k.kind !== 'end' && k.kind !== 'take' && !standing.some((q) => q.key === k.key)) standing.push(k)
+    for (const k of legal) if (!k.card && k.kind !== 'end' && k.kind !== 'take') { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(hot(a)) - ORDER.indexOf(hot(b)))
     sc.parts?.((V.me.parts ?? []).filter((q) => q.piece))
     if (!busy) hull = V.me.hull
@@ -60,6 +60,8 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function skip() { if (!busy) return false; film++; last = Promise.resolve(); busy = false; tags.querySelectorAll('.fly').forEach((e) => e.remove()); finish(true); return true }
   function undo() { const p = past.pop(); if (!p) return; S = p.S; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V)); draw() }
   function land(what, d) {
+    if (options.land?.(what, d, api)) return // a toy that shows it in its own way
+    if (what === 'act') return
     if (what === 'hit') { if (d.to === 'me') { hull -= d.dmg; gauge() } fly(d.cell, `${d.dmg ? `−${d.dmg}` : ''}${d.stopped ? `<i>${d.stopped} held</i>` : ''}`, d.to === 'me' ? 'harm' : 'good') }
     if (what === 'order') speak(d)
   }
@@ -84,7 +86,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   /** The board as it will be. With a card in the hand over a place, as it would be. */
   function draw() {
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove())
-    if (busy && !drag && !lifted && !peek) { low.done(); high.done(); return }
+    if (busy && !drag && !lifted && !peek) { options.marks?.(api, null); low.done(); high.done(); return }
     const f = peek?.F ?? F, one = (id) => (focus && focus !== id ? 0.3 : 1)
     if (f) {
       const [a, b] = f.turns, start = new Map(bodies(f.seen).map((q) => [q.id, q])), after = new Map(bodies(a.after).map((q) => [q.id, q])), later = b && new Map(bodies(b.after).map((q) => [q.id, q]))
@@ -119,6 +121,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     }
     for (const q of V.me.on ?? []) tag(sc.flat(q.cell), sc.UP, `${esc(cards[q.id]?.short ?? cards[q.id]?.name ?? q.id)}${q.n != null ? `<b>${q.n}</b>` : ''}`, 'on')
     if (!busy) for (const q of [...V.foes, ...(V.small ?? [])]) tag(sc.flat(q.at), -14, q.hull, `hp${q.mine ? ' mine' : ''}${focus && focus !== q.id ? ' dim' : ''}`)
+    options.marks?.(api, f) // a toy's own marks, over the table's
     if (drag || lifted) spots().forEach((t) => lit(t, peek?.key === t.key))
     low.done(); high.done()
   }
@@ -157,7 +160,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function look(key) { if ((peek?.key ?? null) === (key ?? null)) return; peek = key ? { key, F: future(rules, rules.step(S, key).state) } : null; cost(); way(); draw() }
 
   // ------------------------------------------------ the words around it
-  const name = (k) => (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
+  const name = (k) => k.undo ?? (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
   function gauge() { const h = Math.max(0, hull), b = top.querySelector('.tb-hull'); if (!b) return; b.style.setProperty('--k', h / V.me.hullMax); b.querySelector('b').textContent = h }
   const ORDER = ['A', 'D', 'W', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
   const hot = (k) => (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
@@ -247,6 +250,6 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   let t0 = 0; const frame = (t) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S) sc.tick(dt) }
-  const api = { begin, press, undo, skip, menu, get state() { return S }, get busy() { return busy }, choice, scene: sc, spots, root }
+  const api = { begin, press, undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, choice, scene: sc, spots, root, tag, fly, outline }
   begin(options.state); requestAnimationFrame(frame); return api
 }

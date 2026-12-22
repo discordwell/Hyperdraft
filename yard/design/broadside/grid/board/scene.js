@@ -1,7 +1,7 @@
 // The board as it is seen: space, the cells, the pieces of ../pieces, what is painted on the cells, and the acts of a turn played on them.
 // It knows no rule. It is told where everybody is (bodies, as `see` gives them) and what happens (acts, from acts.js).
 import * as T from 'three'
-import { begin, bolt, drop, frame, make, METRES, play, pose, sound } from '../pieces/pieces.js'
+import { begin, bolt, drop, frame, make, METRES, play, pose, ROW, sound } from '../pieces/pieces.js'
 import { hear } from '../pieces/sound.js'
 import { hexes, makeSpace, squares } from '../pieces/space.js'
 import { gridOf, rim } from './cells.js'
@@ -84,7 +84,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   // ------------------------------------------------ a turn, act by act
   const wait = (s) => new Promise((go) => { if (s <= 0) return go(); waits.add({ t: clock + s, go }) })
   /** plays one motion so that it takes `s` seconds (null: as it was made). Nothing waits for it. */
-  const go = (p, motion, o, s = null) => { cut(p); void play(p, motion, o); void Promise.resolve().then(() => Promise.resolve()).then(() => { if (p.act) p.rate = s ? p.act.len / s : 1.25 }); return p }
+  const go = (p, motion, o, s = null) => { cut(p); void play(p, motion, o); void Promise.resolve().then(() => Promise.resolve()).then(() => { if (p.act) p.rate = s < 0 ? 1 : s ? p.act.len / s : 1.25 }); return p }
   const carry = (id, to, t0, t1, ease = slowly, arc = null) => { const p = on.get(id); if (p) loose.add({ p, a: [p.at0.x, p.at0.z], b: flat(to), t0: clock + t0, t1: clock + t1, ease, arc }) }
 
   /** Plays the acts. say(kind, data) is called as things land: 'hit', 'gone', 'order'. Ends early when `live()` turns false. */
@@ -92,6 +92,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const a of list) {
       if (!live()) return
       const p = on.get(a.id), big = p?.kind === 'her'
+      say('act', a)
       const does = (span) => { for (const d of a.does ?? []) void wait(d.f * span).then(() => { if (!live()) return; const q = on.get(d.to ?? d.id); say(d.t, d); if (!q) return
         if (d.t === 'gone') { if (d.why !== 'spent') go(q, 'sink', {}); void wait(2.6).then(() => { if (on.get(d.id) === q && live()) { drop(q); on.delete(d.id) } }) }
         else if (!q.act && q.kind !== 'her' && a.do !== 'move') go(q, 'hit', { from: p ? [p.at0.x, p.at0.z] : [q.at0.x + S, q.at0.z] }) }) }
@@ -107,8 +108,13 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         along(s, 0.3); does(s); await wait(s * (big ? 0.93 : 0.5))
       } else if (a.do === 'side' && p) {
         const right = wrap(face(a.face) - p.at0.turn) > 0
+        if (a.some) { // only some of her guns fire: one row after the other, each as far as its own shot flies
+          const f = p.at0.turn, rows = a.lines.map((l) => { const [x, z] = flat(l.from); return { x: ((x - p.at0.x) * Math.cos(f) + (z - p.at0.z) * Math.sin(f)) / S, cells: l.cells.length } })
+          go(p, 'fire', { side: right ? 'right' : 'left', rows, power: a.some }, -1)
+          await wait(ROW.first); does(ROW.each * rows.length); await wait(ROW.each * rows.length + 0.55)
+        } else {
         go(p, 'fire', { side: right ? 'right' : 'left', cells: Math.max(1, ...a.lines.map((l) => l.cells.length)) }, 4.6)
-        does(2.05); await wait(2.4)
+        does(2.05); await wait(2.4) }
       } else if (a.do === 'shot' && p) {
         const end = flat(a.at ?? a.cells.at(-1) ?? [0, 0]); if (a.cells.length || a.at) go(p, p.kind === 'torpedo' || p.kind === 'carrier' || p.kind === 'tugs' ? 'hit' : ({ rammer: 'ram', bomber: 'bomb', tow: 'hook' })[p.kind] ?? 'fire', { at: end })
         does(0.3); await wait(0.4)
