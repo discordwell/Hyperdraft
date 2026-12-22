@@ -1,7 +1,7 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { CardSymbol, EncSim, EnemyState, Json, Mechanic, StepKey } from "@yard/core";
+import type { CardSymbol, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
 import { caseDef, enemyDef } from "@yard/core";
 import type { Pool } from "../place.ts";
 
@@ -46,9 +46,11 @@ export type RoomRule<S extends Json = Json> = {
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
+  /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, and its words, a clause. */
+  readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string }>>;
   /** Every step has filled, and the case is not over yet: somebody has a last word. The rule closes it with `closeNow` (../steps.ts). */
   readonly holds?: (es: EncSim, s: S) => boolean;
-} & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsEnergy" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "counter" | "value" | "observe" | "narrate">>;
+} & Partial<Pick<Mechanic<S>, "turnAhead" | "canPlay" | "draw" | "spendLimit" | "keepsEnergy" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "counter" | "value" | "observe" | "narrate">>;
 
 /** What a rule remembers through its fight, as the `s` its hooks are given. */
 export function keep(es: EncSim, s: Json): void {
