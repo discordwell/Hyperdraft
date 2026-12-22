@@ -194,7 +194,7 @@ function reminder(board: PokemonBoard): string | null {
   const active = you.active ? cards[you.active] : undefined;
   const attacks = !!active?.attacks?.some(ready);
   const energy = !you.energy_attached_this_turn && you.hand.some((id) => cards[id]?.kind === 'Energy');
-  if (attacks) return energy ? 'Energy first: an attack ends your turn' : 'You can attack: it ends your turn';
+  if (attacks) return energy ? 'Energy first, then attack' : 'Attack to end your turn';
   return energy ? 'No Energy attached yet' : null;
 }
 

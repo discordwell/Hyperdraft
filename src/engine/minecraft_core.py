@@ -758,6 +758,11 @@ def nightfall(w: World) -> None:
     w.shift = w.turn // 2 - DAYS
 
 
+def blood(w: World) -> bool:
+    """Whether this is the night a Blood Moon brought."""
+    return night(w) and w.rush >= 0 and w.turn // 2 - w.rush // 2 < NIGHTS
+
+
 def fog(w: World) -> None:
     w.fog = w.turn + 2
     note(w, "fog")
