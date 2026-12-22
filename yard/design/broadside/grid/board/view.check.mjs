@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // What the picture of Six Sides promises, on the built page, with a mouse and with a finger: node board/view.check.mjs. Exits 1 when something does not hold. Some minutes, with the grey block in her place.
-// The camera comes as near to her as the foes let it (table.js frame, scene.js hold). So at the beginning of every turn: every foe's number stands on the free part of the page, and so does the whole of her; and each of
+// The camera comes as near to her as the foes let it (table.js frame, scene.js hold). So at the beginning of every turn: every foe's number stands on the free part of the page, and so does the whole of her; no label lies on another; and each of
 // her sides, and a foe, takes the card that is put there.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -25,7 +25,9 @@ for (const [width, height, touch] of [[1728, 934, false], [844, 390, true]]) {
       const seen = await page.evaluate(() => {
         const t = window.table, sc = t.scene, cover = [...document.querySelectorAll('.tb-hand .card, .tb-right button, .tb-top > *, .tb-left > *')].map((e) => e.getBoundingClientRect()).filter((q) => q.width && q.height), free = (l, u, r, b) => l >= 0 && u >= 0 && r <= innerWidth && b <= innerHeight && !cover.some((c) => l < c.right && r > c.left && u < c.bottom && b > c.top)
         const at = t.seen.me.cells.map((c) => sc.px(sc.flat(c), sc.UP)), xs = at.map((p) => p[0])
-        return { bad: [...[...document.querySelectorAll('.tag.size b')].filter((e) => { const q = e.getBoundingClientRect(); return !free(q.left, q.top, q.right, q.bottom) }).map((e) => `foe ${e.parentElement.textContent} at ${[e.getBoundingClientRect().left, e.getBoundingClientRect().top].map(Math.round)}`), ...at.filter(([x, y]) => !free(x - 8, y - 8, x + 8, y + 8)).map((p) => `her cell at ${p.map(Math.round)}`)], foes: t.seen.foes.length, tags: document.querySelectorAll('.tag.size b').length, wide: (Math.max(...xs) - Math.min(...xs)) * 7.2 / 6 / innerWidth }
+        // no words lie on other words (a player, 2026-12-22: "3 on starboard st...")
+        const said = [...document.querySelectorAll('.tag:not(.fly):not(.whole)')].map((e) => [e.textContent, e.getBoundingClientRect()]).filter(([w, q]) => w && q.width), under = said.flatMap(([w, a], i) => said.slice(i + 1).filter(([, b]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 6 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 5).map(([v]) => `"${w}" and "${v}" on each other`))
+        return { bad: [...under, ...[...document.querySelectorAll('.tag.size b')].filter((e) => { const q = e.getBoundingClientRect(); return !free(q.left, q.top, q.right, q.bottom) }).map((e) => `foe ${e.parentElement.textContent} at ${[e.getBoundingClientRect().left, e.getBoundingClientRect().top].map(Math.round)}`), ...at.filter(([x, y]) => !free(x - 8, y - 8, x + 8, y + 8)).map((p) => `her cell at ${p.map(Math.round)}`)], foes: t.seen.foes.length, tags: document.querySelectorAll('.tag.size b').length, wide: (Math.max(...xs) - Math.min(...xs)) * 7.2 / 6 / innerWidth }
       })
       if (seen.bad.length && process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
       assert.deepEqual(seen.bad, [], `${width}×${height}, ${lineup} ${hard}, turn ${turn}`); assert.ok(seen.tags >= seen.foes); if (!touch) wide.push(seen.wide)

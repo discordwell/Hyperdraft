@@ -203,12 +203,24 @@ test('the rows tell the same hits when she is about to be lost, and the first of
   let now = 0, next = 0, one = 0
   everyFight((s) => {
     const rich = rowsOf(rules, { ...s, hull: 99 }), poor = rowsOf(rules, { ...s, hull: 1 }), said = poor.map((d) => six.says(d, 99, poor)); assert.equal(poor.length, rich.length)
-    said.forEach((t, i) => assert.equal(t.replace(END, ''), six.says(rich[i], 99, rich)))
+    said.forEach((t, i) => assert.equal(t.replace(END, '').replace('<li class="none">If she lives:</li>', ''), six.says(rich[i], 99, rich)))
     const lost = poor.map((d) => d.over === 'lost' && d.V.me.hull === 0), told = said.map((t) => t.match(END)?.length ?? 0)
     if (lost[0]) { assert.match(said[0], /She is lost this turn/); now++ } else if (lost.length > 1 && lost.slice(1).every(Boolean)) { assert.match(said[0], /she is lost next turn/); next++ } else if (lost.some(Boolean)) one++
     assert.deepEqual(told, lost[0] || lost.length > 1 && lost.slice(1).every(Boolean) ? told.map((_, i) => +!i) : lost.map(Number))
   })
   assert.ok(now > 20 && next > 20 && one > 5, `${now} ${next} ${one}`)
+})
+// "The fight is won" with a Toll Boat in sight and no order given; and a Hulk that cost 1 in one row and 4 in another (a player, 2026-12-22).
+test('a row that wins because the last ones run says so, and what she runs over says why it costs what it costs', () => {
+  const six = makeSix({ sc: { g: gridOf('hex') }, words: WORDS, cards: WORDS.cards, phone: false }), told = (s) => six.says(rowsOf(rules, s)[0]); let twice = 0, out = 0
+  const boat = side1('tollBoat', [['charge'], ['charge']]), one = { ...boat, foes: boat.foes.slice(0, 1) }; assert.match(told({ ...one, last: true }), /The last ones run: the fight is won/); assert.match(told(press(one, 'fire:1')), />The fight is won</)
+  everyFight((s) => {
+    const D = rowsOf(rules, s); for (const d of D) {
+      const said = six.says(d, 99, D), run = [...d.crash, ...(d.F?.turns[0].bumps ?? [])].filter((h) => h.to === 'me' && h.who && h.who !== 'torpedo'); if (run.length !== 1 || !/Runs over an? [^<]*<(em|i)>/.test(said)) continue
+      if (/^(bow|stern)$/.test(run[0].side)) { assert.ok(said.includes(`double at the ${run[0].side}`), said); twice++ } if (run[0].out) { assert.ok(said.includes(`${run[0].out} card`), said); out++ }
+    }
+  })
+  assert.ok(twice > 20 && out > 20, `${twice} ${out}`)
 })
 test('every foe the Fighters cannot go to says why, and no other', () => {
   const why = new Set(); let to = 0
