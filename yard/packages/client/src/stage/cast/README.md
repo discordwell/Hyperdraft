@@ -105,6 +105,8 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
   behind the tops of his legs, so a stride opens nothing at the hips.
 - **Outlines by hand are quickest where cloth lies on cloth.** Look at the painting at three times its size with a grid over
   it, and give the whole arm as one `polys`; what lies outside him is cut away for you. Keep the clicks for an open hand.
+- **A coat that hangs open over its own lining goes after the legs** (Augie): the lining then runs on behind them. With `body`
+  before them his stride opens a hole at the crotch.
 - **A bag is cut without its handle.** Give the handle to the hand that holds it: the tool fills a bag out behind the fingers,
   and with the handle on it fills the air as well (June).
 - **Raised fists need `clasp` too**, in `idle`: an arm folded on itself does not unfold well on the way home (Stanley).
