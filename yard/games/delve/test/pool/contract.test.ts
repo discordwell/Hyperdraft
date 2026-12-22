@@ -75,6 +75,7 @@ describe("the skeleton itself: the decided pool, whole and consistent", () => {
     const named = [
       ...STARTER_DECK,
       ...RUN_POOL.seeds,
+      ...Object.values(RUN_POOL.partners).flat(),
       ...RUN_POOL.bench,
       ...Object.values(ROAD_POOL).flatMap((r) => [r.scaler, ...r.partners]),
       ...Object.values(STATUS_POOL).flatMap((s) => [...s.appliedBy.cards, ...s.appliedBy.keepsakes, ...s.readBy]),
@@ -261,5 +262,7 @@ describe("each archetype has the spike the pool names (L124, B5.24-routes)", () 
     expect(game.content.firstChoice?.cards).toEqual(RUN_POOL.seeds.map((k) => kindId(k as Parameters<typeof kindId>[0])));
     expect(game.content.firstChoice?.draw).toBe(RUN_POOL.seedsDraw);
     expect(RUN_POOL.seeds.map((k) => Object.values(ROAD_POOL).some((r) => r.scaler === k))).toEqual(RUN_POOL.seeds.map(() => true));
+    const partners = Object.entries(RUN_POOL.partners).map(([k, ps]) => [`delve_${k}`, ps.map((p) => `delve_${p}`)]);
+    expect(Object.entries(game.content.firstChoice?.partners ?? {}).map(([k, ps]) => [k, ps.map((p) => p.card)])).toEqual(partners);
   });
 });
