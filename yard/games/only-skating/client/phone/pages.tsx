@@ -40,6 +40,7 @@ import type { ShelfCard } from "../shop.tsx";
 import { FitStrip, fitsOf } from "../fit.tsx";
 import { QuitsHead } from "../quits.tsx";
 import { StashThings } from "../stash.tsx";
+import { TurnedUp } from "../trace.tsx";
 import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { SmallCard } from "./card.tsx";
@@ -487,6 +488,7 @@ function PhoneShop(props: Props) {
           <PartsForSale parts={shop.parts} phone onLook={look} />
           <Offered zone={ZONE.shop} size={SMALL} take={LOOK_TAP} onLook={look} cards={named([...shop.offered, ...shop.fixed])} />
           <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
+            <TurnedUp o={pageObs(m)} w={props.box.size.w} h={props.box.size.h} side="row" />
             <Offered zone={ZONE.shop} size={SMALL} take={`${LOOK_TAP} No fight offers it.`} onLook={look} cards={named(shop.only)} wide={false} />
             <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />
             <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
