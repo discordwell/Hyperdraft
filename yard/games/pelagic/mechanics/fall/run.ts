@@ -6,10 +6,11 @@ import { cardId, gainGold } from "../../../../packages/core/src/index.ts";
 import { KIT } from "../../content/keys.ts";
 import { fallRunOf } from "../state.ts";
 import type { FallRun, FallState, FightDeed, Follower } from "../types.ts";
-import { FALL } from "../types.ts";
+import { FALL, FALL_EV } from "../types.ts";
 import { followDeck } from "./button.ts";
 import { caseOf, idOf } from "./data.ts";
 import { firstRows, placed, tellHome } from "./home.ts";
+import { tell } from "./queue.ts";
 import { wonGrowth } from "./state.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -58,6 +59,9 @@ export const CROWD_AT_WIN = 3;
 /** The two that "Bring everyone through" asks for: Bosun and Whisk. */
 export const TOGETHER: readonly string[] = ["grouper", "goatfish"];
 
+/** The deeds of the fight she is in. */
+export const fightDeeds = (es: EncSim): readonly FightDeed[] => caseOf(es.game, es.enc.caseId).deeds ?? [];
+
 /** Whether a deed was done, by the floor as the fight ended. A guest stands there as its host does. */
 export function deedDone(s: FallState, deed: FightDeed): boolean {
   const all: readonly Follower[] = s.followers.flatMap((f) => [f, ...f.guests]);
@@ -82,7 +86,8 @@ export function fallRunClose(es: EncSim, s: FallState | null, before: FallRun): 
   if (es.enc.outcome !== "victory") return before;
   const { grown: _grown, next: _next, ...rest } = before;
   const r: FallRun = s === null ? before : { ...rest, ...wonGrowth(es, s, before) };
-  const done = s === null ? [] : (caseOf(es.game, es.enc.caseId).deeds ?? []).filter((d) => deedDone(s, d));
+  const done = s === null ? [] : fightDeeds(es).filter((d) => deedDone(s, d));
+  if (s !== null) for (const d of done) tell(es, s, FALL_EV.deed, fightDeeds(es).indexOf(d), { cause: { by: "rule", key: "deed" } });
   if (done.length > 0) gainGold(es, done.length * fallTuning(es.game).deedPays);
   const first = es.run.act >= KIT_ACT ? withPiece(r, KIT_FIXED) : r;
   const found = Object.entries(KIT_FINDS).find(([key]) => es.enc.caseId === idOf(key))?.[1];

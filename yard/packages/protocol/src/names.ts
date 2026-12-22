@@ -463,6 +463,9 @@ function hubShort(s: string, named: readonly NamedAction[]): ParseResult | null 
   return null;
 }
 
+/** Actions that name one card or keepsake of a list on the screen. */
+const SHORTENED: ReadonlySet<Action["t"]> = new Set<Action["t"]>(["scryPlace", "buyCard", "buyRelic", "removeCard", "upgrade"]);
+
 /**
  * Accepts the action's number in the list (from 1, as the screen shows it),
  * its exact name, its ActionKey, or any answer to a pending scry ("scry: keep
@@ -515,9 +518,14 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   // "skip the card" is the skip whether or not its name goes on to say what it pays.
   const loose = named.filter((n) => canon(n.name) === want || (n.legal.action.t === "skipCard" && canon(n.name).startsWith(`${want} for `)));
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
-  // A card taken from a look is named without its number: "take Bosun". Of two alike it is the first.
-  const taken = named.find((n) => n.legal.action.t === "scryPlace" && canon(n.name).replace(/ #\d+$/, "") === want);
-  if (taken !== undefined) return { ok: true, legal: taken.legal };
+  // A card of a look, a shop or a bench is named without its number and its price: "take Bosun", "buy Dog-Ear", "remove
+  // Bosun #7". Of two alike it is the first.
+  const bare = named.find((n) => {
+    if (!SHORTENED.has(n.legal.action.t)) return false;
+    const unpriced = canon(n.name).replace(/ for \d+$/, "");
+    return unpriced === want || unpriced.replace(/ #\d+$/, "") === want;
+  });
+  if (bare !== undefined) return { ok: true, legal: bare.legal };
   // A play or an act of a fight in its module's words, listed or not: `step` checks it and says why it refuses.
   const own = obs === undefined || game === undefined ? null : typedPlay(s, obs, game);
   if (own !== null && "refused" in own) return { ok: false, error: `"${s}" cannot be done now: ${own.refused}` };

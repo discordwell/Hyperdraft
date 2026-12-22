@@ -508,7 +508,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "shuffled":
-        lines.push(e.from === "deck" ? `Your deck is shuffled into a draw pile of ${e.order.length}.` : `The discard pile is shuffled into a new draw pile of ${e.order.length}.`);
+        lines.push(e.from === "deck" ? `Your deck is shuffled into a draw pile of ${e.order.length}.` : `The ${w.discardPile?.toLowerCase() ?? "discard pile"} is shuffled into a new draw pile of ${e.order.length}.`);
         break;
       case "paired":
         lines.push(`${e.cards.map(n.card).join(" and ")} ${e.cards.length === 1 ? "is" : "are"} Paired.`);
