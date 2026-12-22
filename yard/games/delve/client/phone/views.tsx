@@ -32,7 +32,7 @@ import { NIGHT_LINE, NightChoice, NightPick, SHUT_NIGHT, sleptWords, spentCard, 
 import type { NightCard } from "../bunk.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
-import { DARK, TradeWare, lightOf, removalLine, stallOf, useCame, useHeld, useLift, useOver } from "../stall.tsx";
+import { DARK, OPEN_TAKE_OUT, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, useCame, useHeld, useLift, useOver } from "../stall.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { HOSTS, choiceLine } from "../views.tsx";
 import type { Host } from "../views.tsx";
@@ -433,8 +433,8 @@ function PackTab(props: { readonly c: PackCard; readonly o: DelveObs; readonly h
   );
 }
 
-/** Where a card of the pack is dragged to leave the deck, on a phone: its glyph, its words and its price. */
-function PhoneTakeOut(props: { readonly s: Stall; readonly held: PackCard | null; readonly r: Rect }) {
+/** Where a card of the pack is dragged to leave the deck, on a phone, and a press opens the deck to pick one: its glyph, its words and its price. */
+function PhoneTakeOut(props: { readonly s: Stall; readonly held: PackCard | null; readonly r: Rect; readonly open: () => void }) {
   const { s, held } = props;
   const price = s.fence.removalPrice;
   const over = useOver() === DROP.takeOut;
@@ -443,17 +443,19 @@ function PhoneTakeOut(props: { readonly s: Stall; readonly held: PackCard | null
   const as = held === null ? "rest" : s.takeOut(held.uid) === null ? "dark" : "lit";
   const ink = wareInk(s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open");
   return (
-    <span {...tip} data-removal={s.removal} data-lit={as} {...(s.removal === "used" ? {} : { "data-drop": DROP.takeOut })} role="img" aria-label="Take a card out" style={{ ...at(props.r), ...OUT_TILE, color: "var(--on-paper)", ...ink.paper("dashed", "var(--hot)"), ...lightOf(as, over) }}>
-      <span style={ink.picture}>
-        <Glyph name="out" size={30} />
-      </span>
-      <span style={ink.words}>Take a card out</span>
-      {s.removal !== "used" && (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
-          <Glyph name="gold" size={16} />
-          <span>{price}</span>
+    <span data-removal={s.removal} data-lit={as} style={at(props.r)}>
+      <TakeOutPress s={s} tip={tip} open={props.open} style={{ width: "100%", height: "100%", ...OUT_TILE, color: "var(--on-paper)", ...ink.paper("dashed", "var(--hot)"), ...lightOf(as, over) }}>
+        <span style={ink.picture}>
+          <Glyph name="out" size={30} />
         </span>
-      )}
+        <span style={ink.words}>Take a card out</span>
+        {s.removal !== "used" && (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 16 }}>
+            <Glyph name="gold" size={16} />
+            <span>{price}</span>
+          </span>
+        )}
+      </TakeOutPress>
     </span>
   );
 }
@@ -493,58 +495,62 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const placed = (ware: WareAt): CSSProperties => ({ position: "absolute", left: ware.r.x - shop.x, top: ware.r.y - shop.y });
   // No card of the pack pays for her own two or a keepsake: out of the light while one is held.
   const unlit = held === null ? {} : DARK;
+  const opened = props.model.removing === true && s.removal === "open";
   // The card lifted is drawn over the finger, so hers is seen under it.
   const overTab = (t: Rect): Rect => ({ x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h });
   return (
     <PhonePage {...props} region="fence">
-      <div data-shelves="" style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
-        <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
-        {line !== null && (
-          <h2 className="display" style={{ ...at(shift(line, shop)), zIndex: 1, margin: 0, fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
-            {s.line}
-          </h2>
-        )}
-        {l.caption !== null && (
-          <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center" }}>
-            {OWN_CAPTION}
-          </span>
-        )}
-        {s.first.map((c, i) => (
-          <div key={c.slot.card.card} data-zone="shop" style={placed(wares.first[i]!)}>
-            <TradeWare c={c} s={s} o={o.inner} held={held} size={l.face} layout={l.face} ask={ask} />
-          </div>
-        ))}
-        {s.own.map((c, i) => {
-          const k = c.slot.sold ? null : s.buy(c.slot.card.card);
-          const stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
-          return (
-            <div key={c.slot.card.card} data-zone="own" style={{ ...placed(wares.own[i]!), ...unlit }}>
-              <CardForGold face={c.slot.card} uid={3100 + c.index} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={l.face} />
+      <div inert={opened} style={{ position: "absolute", inset: 0 }}>
+        <div data-shelves="" style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
+          <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
+          {line !== null && (
+            <h2 className="display" style={{ ...at(shift(line, shop)), zIndex: 1, margin: 0, fontSize: 12, lineHeight: `${line.h}px`, fontWeight: 400, whiteSpace: "nowrap" }}>
+              {s.line}
+            </h2>
+          )}
+          {l.caption !== null && (
+            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", textAlign: "center" }}>
+              {OWN_CAPTION}
+            </span>
+          )}
+          {s.first.map((c, i) => (
+            <div key={c.slot.card.card} data-zone="shop" style={placed(wares.first[i]!)}>
+              <TradeWare c={c} s={s} o={o.inner} held={held} size={l.face} layout={l.face} ask={ask} />
             </div>
-          );
-        })}
-        {s.fence.relics.length > 0 && (
-          <div data-zone="keepsakes" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...unlit }}>
-            {s.fence.relics.map((r, i) => (
-              <span key={r.relic} style={{ pointerEvents: "auto" }}>
-                <PhoneKeepsake relic={r} k={r.sold ? null : s.keep(r.relic)} gold={s.gold} r={shift(wares.keepsake[i]!.r, shop)} price={shift(wares.keepsake[i]!.price, shop)} />
-              </span>
-            ))}
-          </div>
+          ))}
+          {s.own.map((c, i) => {
+            const k = c.slot.sold ? null : s.buy(c.slot.card.card);
+            const stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";
+            return (
+              <div key={c.slot.card.card} data-zone="own" style={{ ...placed(wares.own[i]!), ...unlit }}>
+                <CardForGold face={c.slot.card} uid={3100 + c.index} k={k} o={o.inner} price={c.slot.price} zone="shop" line={stockLine(stock, c.slot.price, s.gold)} stock={stock} size={l.face} />
+              </div>
+            );
+          })}
+          {s.fence.relics.length > 0 && (
+            <div data-zone="keepsakes" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...unlit }}>
+              {s.fence.relics.map((r, i) => (
+                <span key={r.relic} style={{ pointerEvents: "auto" }}>
+                  <PhoneKeepsake relic={r} k={r.sold ? null : s.keep(r.relic)} gold={s.gold} r={shift(wares.keepsake[i]!.r, shop)} price={shift(wares.keepsake[i]!.price, shop)} />
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        <div data-zone={ZONE.hand} style={{ ...at(pack), overflowY: l.packScrolls ? "auto" : "visible", overflowX: "hidden", display: "flex", flexDirection: "column", gap: PACK_TAB_GAP }}>
+          {s.pack.map((c) => (
+            <PackTab key={c.uid} c={c} o={o} held={held?.uid === c.uid} lit={came.has(c.uid) || (asked !== null && held === null && s.trade(c.uid, asked) !== null)} lift={lift(c.uid, overTab)} />
+          ))}
+        </div>
+        {gone === null ? <PhoneTakeOut s={s} held={held} r={rectOf(l, "take out")!} open={() => props.send(OPEN_TAKE_OUT)} /> : <PhoneGone r={rectOf(l, "take out")!} uid={gone.uid as unknown as number} name={gone.name} />}
+        {s.leave !== null && (
+          <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP }}>
+            Leave
+          </ActionButton>
         )}
+        <Ways l={l} keys={s.rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       </div>
-      <div data-zone={ZONE.hand} style={{ ...at(pack), overflowY: l.packScrolls ? "auto" : "visible", overflowX: "hidden", display: "flex", flexDirection: "column", gap: PACK_TAB_GAP }}>
-        {s.pack.map((c) => (
-          <PackTab key={c.uid} c={c} o={o} held={held?.uid === c.uid} lit={came.has(c.uid) || (asked !== null && held === null && s.trade(c.uid, asked) !== null)} lift={lift(c.uid, overTab)} />
-        ))}
-      </div>
-      {gone === null ? <PhoneTakeOut s={s} held={held} r={rectOf(l, "take out")!} /> : <PhoneGone r={rectOf(l, "take out")!} uid={gone.uid as unknown as number} name={gone.name} />}
-      {s.leave !== null && (
-        <ActionButton actionKey={s.leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP }}>
-          Leave
-        </ActionButton>
-      )}
-      <Ways l={l} keys={s.rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
+      {opened && <StallTakeOut s={s} o={o.inner} top={BAR_H} send={props.send} />}
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o.inner).face, names)))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>
   );

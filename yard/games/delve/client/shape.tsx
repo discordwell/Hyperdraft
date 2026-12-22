@@ -476,6 +476,11 @@ export type Local = {
    * which card went (looker-first-timer F2: the deck went from 11 cards to 10 and no word said which). Absent: none.
    */
   readonly removed?: CardView | null;
+  /**
+   * The deck opened at the trader's, to take a card out (LN539): by a press on the take-out tile (the shell's
+   * `TAKE_OUT.open`), shut by Back, Escape, a press outside or any step. Absent: shut.
+   */
+  readonly removing?: boolean;
 };
 /**
  * The title over a fight's stage as it opens: the act and its place when the step began an act ("Act two", "The
@@ -501,6 +506,8 @@ export type Msg =
   // G2: a card's peek opened (its uid) or closed (null); the credits.
   | { readonly t: "peek"; readonly card: number | null }
   | { readonly t: "credits" }
+  // The deck opened at the trader's to take a card out, or shut with nothing taken.
+  | { readonly t: "removing"; readonly open: boolean }
   // The bunk's list opened for one of its nights, or shut with the night still to spend.
   | { readonly t: "night"; readonly open: NightWork | null };
 
@@ -568,6 +575,7 @@ export type Model = {
   readonly credits?: boolean;
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
+  readonly removing?: boolean;
   readonly shell: ShellState;
 };
 
@@ -781,6 +789,8 @@ export const FRAME = {
   traderRemoved: "trader-removed",
   /** The trader once a card is traded (2026-12-22), hers in the pack and its slot sold. */
   traderTraded: "trader-traded",
+  /** The deck opened over her stall, to take a card out. */
+  traderRemoving: "trader-removing",
   /** The bunk's page while its night is still to spend (2026-12-22): asleep, up with Keld, or with a card on the fire. */
   rest: "rest",
   /** Its two lists open over it, and the page after a night asleep. */

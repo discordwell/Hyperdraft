@@ -6,23 +6,26 @@
 // the gold it takes on a tag under them, and the others stand dark; let go anywhere else it goes back. A click never
 // trades. The mouse over one of hers lights the cards of the pack that pay for it. Her own two cards and her keepsakes
 // are for gold, a press each. A card dragged onto the take-out tile leaves the deck for gold, once a visit: without it
-// only a rest makes a deck smaller. LN539 (the owner, 2026-12-19: a removal opens on a click and can be backed out of,
-// "without removing a card or paying"): no press takes a card out, and a card let go off the tile goes back unpaid.
+// only a rest makes a deck smaller. LN539 (the owner, 2026-12-19: a removal "should only show your deck when you click and
+// should allow you to back out"): a press on the tile opens the deck over the stall (the shell's `TakeOut`), where a card
+// is picked and one button takes it, with Back beside it; and a card let go off the tile goes back unpaid.
 //
 // `stallOf` is what both forms of the page read (phone/views.tsx `PhoneTrader`): what each card pays for comes from the
 // engine's legal actions alone.
 
-import type { CSSProperties, PointerEvent } from "react";
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, TradeWorth } from "../../../packages/core/src/index.ts";
 import { cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import type { TakeOutAt } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardText, tierName } from "../mechanics/course/words.ts";
 import { Card } from "./card.tsx";
@@ -30,12 +33,12 @@ import { useDragged } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
-import type { DelveObs, Shape } from "./shape.tsx";
+import type { DelveObs, Msg, Shape } from "./shape.tsx";
 import { DROP, VALUE, ZONE } from "./shape.tsx";
 import { TraderRoom } from "./skin/theatre.tsx";
 import { faceFor, faceOf, playedGame } from "./table.tsx";
 import type { Stock } from "./views.tsx";
-import { BAR, CARD, GoneCard, HostBust, KeepsakeWare, Leftover, ON_TAG, PAD, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, smallLayout, stockLine, wareInk } from "./views.tsx";
+import { BAR, CARD, CARD_BUTTON, GoneCard, HostBust, KeepsakeWare, Leftover, ON_TAG, PAD, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, smallLayout, stockLine, wareInk } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -125,7 +128,7 @@ export function removalLine(stock: RemovalStock, price: number, gold: number): s
   if (stock === "used") return "Tansy takes one card out a visit, and she has.";
   if (stock === "short") return `It costs ${price} gold, and you have ${gold}.`;
   if (stock === "none") return "No card of your deck can come out.";
-  return `Drag a card here. Tansy takes it out of your deck for ${price} gold, once a visit.`;
+  return `Press it to pick a card, or drag one here. Tansy takes it out of your deck for ${price} gold, once a visit.`;
 }
 
 // ---- the card held -----------------------------------------------------------------------------------------------------
@@ -290,8 +293,8 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   );
 }
 
-/** Where a card of the pack is dragged to leave the deck, its price under it; the card that left, in its place. */
-function TakeOutTile(props: { readonly s: Stall; readonly held: PackCard | null; readonly gone: CardView | null; readonly o: Observation; readonly size: Size }) {
+/** Where a card of the pack is dragged to leave the deck, its price under it; a press opens the deck to pick one. The card that left, in its place. */
+function TakeOutTile(props: { readonly s: Stall; readonly held: PackCard | null; readonly gone: CardView | null; readonly o: Observation; readonly size: Size; readonly open: () => void }) {
   const { s, held, size } = props;
   const { removalPrice: price } = s.fence;
   const over = useOver() === DROP.takeOut;
@@ -309,7 +312,7 @@ function TakeOutTile(props: { readonly s: Stall; readonly held: PackCard | null;
           <GoneCard card={props.gone} o={props.o} />
         </span>
       ) : (
-        <span {...tip} {...(s.removal === "used" ? {} : { "data-drop": DROP.takeOut })} role="img" aria-label="Take a card out" style={{ position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(as, over) }}>
+        <TakeOutPress s={s} tip={tip} open={props.open} style={{ position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(as, over) }}>
           <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 10, padding: 8, borderRadius: "var(--radius-card)", color: "var(--on-paper)", ...ink.paper("dashed", "var(--hot)") }}>
             <span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: glyph, height: glyph, borderRadius: "50%", border: "var(--stroke) solid var(--hot)", ...ink.picture }}>
               <Glyph name="out" size={Math.round(glyph * 0.6)} />
@@ -319,10 +322,71 @@ function TakeOutTile(props: { readonly s: Stall; readonly held: PackCard | null;
             </span>
           </span>
           {s.removal === "used" && <SoldMark glyph="out" />}
-        </span>
+        </TakeOutPress>
       )}
       <WarePrice price={price} stock={stock} claims={costs} />
     </span>
+  );
+}
+
+/** The take-out tile's box: a button that opens the deck while a card may go, else a picture that says why none may. */
+export function TakeOutPress(props: { readonly s: Stall; readonly tip: ReturnType<typeof useTip>; readonly open: () => void; readonly style: CSSProperties; readonly children: ReactNode }) {
+  const { removal } = props.s;
+  if (removal === "open")
+    return (
+      <UiButton control={TAKE_OUT.open} label="Take a card out" tip={props.tip} onClick={props.open} attrs={{ "data-drop": DROP.takeOut }} style={{ ...CARD_BUTTON, ...props.style }}>
+        {props.children}
+      </UiButton>
+    );
+  return (
+    <span {...props.tip} {...(removal === "used" ? {} : { "data-drop": DROP.takeOut })} role="img" aria-label="Take a card out" style={props.style}>
+      {props.children}
+    </span>
+  );
+}
+
+const removing = (open: boolean) => ({ kind: "local", msg: { t: "removing", open } satisfies Msg }) as const;
+export const OPEN_TAKE_OUT = removing(true);
+export const SHUT_TAKE_OUT = removing(false);
+
+export const TAKE_OUT_WORDS = { ask: "Which card goes?", gone: "It's gone for good.", take: "Take it out", stays: "Greyed cards stay in." } as const;
+
+/** The deck opened over her stall, on the desk and on a phone (LN539): a card picked, then one button takes it for gold; Back beside it. */
+export function StallTakeOut(props: { readonly s: Stall; readonly o: Observation; readonly top: number; readonly send: Props["send"] }) {
+  const { s, o } = props;
+  return (
+    <TakeOut
+      cards={s.pack.map(({ card, uid }) => ({ uid, face: faceOf(card, uid, o).face, key: s.takeOut(uid), why: "Tansy won't take it out." }))}
+      words={TAKE_OUT_WORDS}
+      price={
+        <span className="row" style={{ alignItems: "center", gap: 3 }}>
+          <Glyph name="gold" size={18} />
+          <span>{s.fence.removalPrice}</span>
+        </span>
+      }
+      zone="take-out"
+      top={props.top}
+      onBack={() => props.send(SHUT_TAKE_OUT)}
+      draw={({ uid, key }, at) => <DeckCard card={s.pack.find((c) => c.uid === uid)!.card} uid={uid} o={o} at={at} stays={key === null} />}
+    />
+  );
+}
+
+/** A card of the deck opened, as the pack beside her wares draws it; large once it is picked. */
+function DeckCard(props: { readonly card: CardView; readonly uid: number; readonly o: Observation; readonly at: TakeOutAt; readonly stays: boolean }) {
+  const { card, uid, o, at } = props;
+  const f = faceOf(card, uid, o);
+  const names = useSnap().shell.settings.labels;
+  const tip = useSaid({ title: f.said.title, line: props.stays ? `Tansy won't take it out. ${f.said.line}` : f.said.line }, { focusable: false });
+  const layout = at.large ? CARD : smallLayout(names);
+  return (
+    <Peekable card={card} uid={uid} o={o} w={at.w} h={at.h} face={CARD}>
+      <span {...tip} style={{ display: "block" }}>
+        <SmallCard layout={layout} size={at}>
+          <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={at.zone} selected={at.selected} kindWord={false} />
+        </SmallCard>
+      </span>
+    </Peekable>
   );
 }
 
@@ -417,12 +481,13 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = stallLayout(props.box.size, { first: s.first.length + 1, second: s.own.length + s.fence.relics.length });
   const grid = packGrid(s.pack.length, l.pack, l.ware.w);
+  const opened = props.model.removing === true && s.removal === "open";
   // A drag begun beside a card picks out no words of the page (seen 2026-12-22).
   return (
     <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-start", gap: ASIDE, isolation: "isolate", userSelect: "none" }}>
       {/* Her door and her cart stand behind her wares and the pack, a tenth of the page in from each side. */}
       <TraderRoom clear={0.8} />
-      <div className="col" style={{ width: l.stall, flex: "none", alignItems: "flex-start", justifyContent: "center", gap: ROW_GAP }}>
+      <div className="col" inert={opened} style={{ width: l.stall, flex: "none", alignItems: "flex-start", justifyContent: "center", gap: ROW_GAP }}>
         <div className="row" style={{ height: HEAD, alignItems: "center", gap: 16 }}>
           <HostBust who="trader" size={HEAD} />
           {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). No explanation
@@ -438,7 +503,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
               <TradeWare key={c.slot.card.card} c={c} s={s} o={o} held={held} size={l.ware} clear={asked !== null} ask={ask} />
             ))}
           </div>
-          <TakeOutTile s={s} held={held} gone={props.model.removed ?? null} o={o} size={l.ware} />
+          <TakeOutTile s={s} held={held} gone={props.model.removed ?? null} o={o} size={l.ware} open={() => props.send(OPEN_TAKE_OUT)} />
         </div>
         {/* No card of the pack pays for these: out of the light while one is held. */}
         <div className="row" style={{ alignItems: "flex-end", gap: GROUP_GAP, transition: EASE, ...(held === null ? {} : DARK) }}>
@@ -469,7 +534,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         )}
         <Leftover legal={s.rest} />
       </div>
-      <div className="col" style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0 }}>
+      <div className="col" inert={opened} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0 }}>
         <Caption of="data-pack-caption" text="Your pack" line="Drag a card onto one of hers of the same rarity. Hers comes in the same metal." />
         <div data-zone={ZONE.hand} style={{ display: "grid", gridTemplateColumns: `repeat(${grid.cols}, ${grid.size.w}px)`, gap: PACK_GAP }}>
           {s.pack.map((c) => (
@@ -477,6 +542,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           ))}
         </div>
       </div>
+      {opened && <StallTakeOut s={s} o={o} top={0} send={props.send} />}
       <LiftedFromHand />
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o).face, names)))(s.pack.find((x) => x.uid === uid))} />
     </Page>
