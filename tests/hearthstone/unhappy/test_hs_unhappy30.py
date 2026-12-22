@@ -40,7 +40,7 @@ from src.cards.hearthstone.shaman import FLAMETONGUE_TOTEM, UNBOUND_ELEMENTAL, L
 from src.cards.hearthstone.rogue import PERDITIONS_BLADE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

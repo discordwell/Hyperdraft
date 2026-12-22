@@ -44,7 +44,7 @@ from src.cards.hearthstone.warrior import (
 from src.cards.hearthstone.mage import FIREBALL as MAGE_FIREBALL, FROSTBOLT as MAGE_FROSTBOLT
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================================

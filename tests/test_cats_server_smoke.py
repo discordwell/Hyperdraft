@@ -1,16 +1,16 @@
 """Smoke test for the Cats server route + per-action dispatch.
 
 Asserts:
-  1. POST /api/match/create with game_mode='cats' creates a session.
-  2. The session has 2 players, one human + one AI, and both have 30-card libraries
-     (well, ~25 — 5 cards moved into HAND during setup).
-  3. The cats state is serialized into the GameStateResponse.cats dict.
-  4. A CATS_PLAY_CARD action succeeds and advances the round.
+  1. POST /api/match/create with game_mode='cats' creates a session with each
+     seat's deck; the start deals 5 cards to each hand from 30-card decks.
+  2. The cats state is serialized into the GameStateResponse.cats dict.
+  3. A CATS_PLAY_CARD action succeeds and advances the round.
 """
 
 from __future__ import annotations
 
 import asyncio
+import random
 import sys
 from pathlib import Path
 
@@ -20,10 +20,13 @@ from fastapi import BackgroundTasks
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
+import src.engine.cats_core as C  # noqa: E402
 from src.server.models import CreateMatchRequest, PlayerActionRequest  # noqa: E402
+from src.server.modes.cats import cats_state  # noqa: E402
 from src.server.routes import match as match_routes  # noqa: E402
 from src.server.routes.match import create_match  # noqa: E402
 from src.server.session import session_manager  # noqa: E402
+from tests.test_cats_softlock import _human_moves  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -55,27 +58,18 @@ def test_create_cats_match():
         assert session is not None
         assert session.game.state.game_mode == "cats"
         assert len(session.player_ids) == 2
+        human, bot = session.player_ids
+        assert session.deck_id_by_player == {human: "Couch Empire", bot: "Naptime Tyrants"}
+        assert cats_state(session) is None
 
-        # Both players should have hand=5 (CATS_HAND_SIZE) + ~25 library + commander.
-        for pid in session.player_ids:
-            hand_zone = session.game.state.zones.get(f"HAND_{pid}")
-            assert hand_zone is not None
-            assert len(hand_zone.objects) == 5, f"Player {pid} hand: {len(hand_zone.objects)}"
-            library_zone = session.game.state.zones.get(f"LIBRARY_{pid}")
-            assert library_zone is not None
-            # 30 deck cards - 5 in hand = 25 in library
-            assert len(library_zone.objects) == 25
-
-        # Commanders attached.
-        commanders = getattr(session.game.state, "cats_commanders", {})
-        assert len(commanders) == 2
-
-        # Piles initialized to empty.
-        piles = getattr(session.game.state, "cats_piles", {})
-        for pid in session.player_ids:
-            assert pid in piles
-            assert piles[pid]["pile_territory"] == []
-            assert piles[pid]["pile_nap"] == []
+        await session.mode_adapter.setup_game(session)
+        state = cats_state(session)
+        assert state.round == 1
+        # Seat 1 (the bot) Pounced round 1 from its 5 cards; 25 cards stay in each library.
+        assert [len(s.hand) for s in state.seats] == [5, 4]
+        assert [len(s.library) for s in state.seats] == [25, 25]
+        assert all(s.commander is not None for s in state.seats)
+        assert all(not cards for s in state.seats for cards in s.piles)
 
         await session_manager.remove_session(response.match_id)
 
@@ -185,6 +179,7 @@ def test_cats_choose_pile_action():
     """When human is trick winner, CATS_CHOOSE_PILE advances to next round."""
 
     async def _run():
+        random.seed(0)
         response = await create_match(
             request=CreateMatchRequest(
                 mode="human_vs_bot",
@@ -201,32 +196,15 @@ def test_cats_choose_pile_action():
 
         human_id = response.player_id
 
-        # Try up to 5 rounds to find one where the human wins the trick.
+        # Play the highest card at each of the human's moves until it wins a
+        # trick it has to claim, then claim Territory.
         won_a_trick = False
-        for _attempt in range(5):
-            state = session.get_client_state(human_id)
-            cats = state.cats
-            if cats is None or cats["game_over"]:
+        for _ in range(4 * 9):
+            cats = session.get_client_state(human_id).cats
+            if cats["game_over"]:
                 break
-            if cats["phase"] != "counter_pounce":
-                # Skip — possibly AI pounce hasn't fired or something weird.
-                break
-            # Play our highest-value card to maximize win chance.
-            hand = cats["player"]["hand"]
-            if not hand:
-                break
-            best = max(hand, key=lambda c: c.get("value", 0))
-            ok, _ = await session.handle_action(PlayerActionRequest(
-                action_type="CATS_PLAY_CARD",
-                player_id=human_id,
-                card_id=best["id"],
-            ))
-            assert ok
-
-            state_after = session.get_client_state(human_id)
-            cats_after = state_after.cats
-            if cats_after and cats_after["phase"] == "claim":
-                # Human won. Choose pile_territory.
+            if cats["phase"] == "claim" and cats["current_trick"]["winner"] == "me":
+                territory = len(cats["player"]["piles"]["territory"])
                 ok, msg = await session.handle_action(PlayerActionRequest(
                     action_type="CATS_CHOOSE_PILE",
                     player_id=human_id,
@@ -234,15 +212,62 @@ def test_cats_choose_pile_action():
                 ))
                 assert ok, f"choose pile failed: {msg}"
                 won_a_trick = True
-                # Verify the territory pile has 2 cards now.
-                state_final = session.get_client_state(human_id)
-                terr = state_final.cats["player"]["piles"]["territory"]
-                assert len(terr) >= 2, f"expected >=2 cards in territory, got {len(terr)}"
+                after = session.get_client_state(human_id).cats["player"]["piles"]["territory"]
+                assert len(after) > territory
                 break
+            best = max(cats["player"]["hand"], key=lambda c: c.get("value", 0))
+            ok, msg = await session.handle_action(PlayerActionRequest(
+                action_type="CATS_PLAY_CARD",
+                player_id=human_id,
+                card_id=best["id"],
+            ))
+            assert ok, msg
 
-        # Note: it's possible the human never wins a trick in 5 attempts
-        # against easy AI (low probability but not zero), so we don't hard-
-        # assert won_a_trick.
+        assert won_a_trick, "the human never had a claim to make"
         await session_manager.remove_session(response.match_id)
+
+    asyncio.run(_run())
+
+
+def test_knock_over_request_is_refused_and_changes_nothing():
+    """No Cats card has a knock-over ability, so the server refuses the action."""
+
+    async def _run():
+        random.seed(0)
+        response = await create_match(
+            request=CreateMatchRequest(
+                mode="human_vs_bot",
+                game_mode="cats",
+                ai_difficulty="easy",
+                player_name="TestHuman",
+            ),
+            background_tasks=BackgroundTasks(),
+        )
+        session = session_manager.get_session(response.match_id)
+        human = response.player_id
+        try:
+            await session.start_game()
+            await session.run_until_human_input()
+            # Play until the human has claimed a trick into one of its piles.
+            for _ in range(40):
+                pile_cards = [c for cards in cats_state(session).seats[0].piles for c in cards]
+                if pile_cards or session.is_finished:
+                    break
+                assert await _human_moves(session, human)
+            assert pile_cards, "the human never claimed a trick"
+
+            before = C.to_json(cats_state(session))
+            # The request model refuses the type (HTTP 422 at the route, SRV-3); a request
+            # built in the server's own process skips that check and is refused here.
+            ok, reason = await session.handle_action(PlayerActionRequest.model_construct(
+                action_type="CATS_KNOCK_OVER",
+                player_id=human,
+                card_id=pile_cards[0],
+            ))
+            assert not ok
+            assert reason
+            assert C.to_json(cats_state(session)) == before
+        finally:
+            await session_manager.remove_session(response.match_id)
 
     asyncio.run(_run())

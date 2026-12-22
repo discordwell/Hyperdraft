@@ -583,7 +583,14 @@ def test_exile_from_gy_cost_blocks_when_insufficient():
 
 
 def test_exile_from_gy_cost_pays_and_exiles():
-    """With ≥N cards in graveyard, activation succeeds and emits N EXILE events."""
+    """With more graveyard cards than the cost exiles, its controller chooses which.
+
+    "Exile two cards from your graveyard" with three there: the activation asks
+    which two (an exile_from_graveyard choice), pays nothing before the answer,
+    then exiles exactly the two chosen and puts the ability on the stack. The
+    player who pays a cost chooses how (CR 601.2h, 602.2b); before MTG-5 the
+    engine exiled the first two by itself.
+    """
     async def _run():
         game = Game()
         p1 = game.add_player("Alice")
@@ -631,28 +638,25 @@ def test_exile_from_gy_cost_pays_and_exiles():
             ability_id="activated:0",
         )
         events = await game.priority_system._handle_activate_ability(action)
+        assert events == [], f"nothing is paid before the choice, got {[e.type for e in events]}"
+        choice = game.get_pending_choice()
+        assert choice is not None and choice.choice_type == "exile_from_graveyard"
+        assert choice.player == p1.id
+        assert choice.min_choices == choice.max_choices == 2
+        assert sorted(o['id'] for o in choice.options) == sorted(s.id for s in gy_stubs)
 
-        # Activation should succeed and produce 2 EXILE events.
-        assert any(e.type == EventType.ACTIVATE for e in events), \
-            f"activation should succeed, got types: {[e.type for e in events]}"
+        chosen = [gy_stubs[0].id, gy_stubs[2].id]
+        ok, message, events = game.submit_choice(choice.id, p1.id, chosen)
+        assert ok, message
         exile_events = [e for e in events if e.type == EventType.EXILE]
-        assert len(exile_events) == 2, \
-            f"expected 2 EXILE events, got {len(exile_events)}"
-        # The exiled card ids should be from the player's graveyard (greedy: first 2).
-        exiled_ids = {e.payload['object_id'] for e in exile_events}
-        assert exiled_ids.issubset({s.id for s in gy_stubs}), \
-            f"exiled ids {exiled_ids} should be subset of gy stubs"
-        # Each exile event sources the activator and has the right controller.
+        assert sorted(e.payload['object_id'] for e in exile_events) == sorted(chosen)
         for ev in exile_events:
             assert ev.controller == p1.id
-
-        # Now actually emit the events so the pipeline processes the EXILE moves
-        # and we can confirm the zone state transition.
-        for ev in events:
-            game.emit(ev)
-        gy_after = game.state.zones[f"graveyard_{p1.id}"].objects
-        assert len(gy_after) == 1, f"expected 1 card left in graveyard, got {len(gy_after)}"
-        print("PASS: exile-from-GY cost pays N cards, emits N EXILE events, removes them from GY")
+        assert any(e.type == EventType.ACTIVATE for e in events)
+        assert [s.zone for s in gy_stubs] == [ZoneType.EXILE, ZoneType.GRAVEYARD, ZoneType.EXILE]
+        assert game.state.zones[f"graveyard_{p1.id}"].objects == [gy_stubs[1].id]
+        assert len(game.stack.items) == 1, "the ability is on the stack"
+        print("PASS: exile-from-GY cost asks which cards, exiles the chosen ones, stacks the ability")
 
     asyncio.get_event_loop().run_until_complete(_run())
 
