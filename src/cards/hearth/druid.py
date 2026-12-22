@@ -8,13 +8,20 @@ hero(D, "Old Mossbeard", "kamigawa/boseiju_who_shelters_all", "Grow more stones 
 
 def _claw(g, me, src, t):
     g.sides[me].hero_atk += 1
-    g.ripen(me, 1)
+    g.burn_top(me)
 
 
-power(D, "Bark and Claw", 2, "Your hero has +1 Attack this turn. The cards in your hearth cost 1 less.", "kamigawa/forest_whispering_glade", _claw)
+power(D, "Bark and Claw", 3, "Your hero has +1 Attack this turn. Burn the top card of your deck.", "kamigawa/forest_whispering_glade", _claw)
 
-spell(D, "sapling_rite", "Sapling Rite", 2, "Burn the top card of your deck.", "kamigawa/llanowar_elves",
-      lambda g, me, src, t: g.burn_top(me), playable=lambda g, me: None if len(g.sides[me].hearth) < 9 else "Your hearth is full")
+
+
+def _sapling(g, me, src, t):
+    if (card := g.burn_top(me)) is not None:
+        g.ripen(me, 3, card.id)
+
+
+spell(D, "sapling_rite", "Sapling Rite", 2, "Burn the top card of your deck. It costs 3 less.", "kamigawa/llanowar_elves", _sapling,
+      playable=lambda g, me: None if len(g.sides[me].hearth) < 9 else "Your hearth is full")
 
 
 def _rain(g, me, src, t):
