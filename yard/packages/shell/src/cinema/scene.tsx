@@ -2,12 +2,26 @@ import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../app/box.ts";
 import type { Form } from "../layout/screens.ts";
+import type { Act } from "../stage/director.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 
+/** A figure of the stage. */
+export interface Cast {
+  root:THREE.Object3D;
+  /**
+   * Its body at a moment: `attack` and `hit` are how far it is into a blow and out of one, 0 to 1. `act` is the move of
+   * its own it is in the middle of, null for none, only ever one it says it `plays`; it answers with how far that move
+   * carried it from its place, across and up in the figure's own units, so its light and its shadow go with it.
+   */
+  animate(time:number,attack:number,hit:number,act?:Act|null): void | readonly [number,number];
+  /** Whether it has a move by this name (game.ts Beat "pose"): any other is shown as the shell's lean. */
+  plays?(name:string): boolean;
+}
+
 export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number):void};
-  makeCast(key:string): {root:THREE.Object3D; animate(time:number,attack:number,hit:number):void};
+  makeCast(key:string): Cast;
   rim:number;
   key:number;
   accent:number;
@@ -86,17 +100,24 @@ function actor(key: string, style: Cinema) {
     }
   });
   let lastLight = 1;
-  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number) {
+  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null) {
     if (light !== lastLight) {
       for (const [surface,color] of surfaces) surface.color.copy(color).multiplyScalar(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
-    model.animate(time, attack, hit);
+    const [across,rise] = model.animate(time, attack, hit, act) ?? [0,0];
+    // Its light goes with it; its shadow stays on the ground, thinner the higher it is.
+    halo.position.set(across,rise,-.55);
+    const aloft = 1 / (1 + Math.max(0,rise));
+    shade.position.x = across;
+    shade.scale.set(1.85 * aloft,.22 * aloft,1);
+    flash.position.set(across,rise,.6);
+    arc.position.set(across,rise,.58);
     model.root.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
     halo.scale.setScalar(1.8 + .07 * Math.sin(time * 3));
     halo.material.opacity = (.42 + attack * .55) * alpha;
-    streak.position.set(-direction * .45,0,-.45);
+    streak.position.set(across - direction * .45,rise,-.45);
     streak.scale.set(2.2,.35,1);
     streak.material.opacity = attack * alpha;
     const power = Math.max(hit,guard);
@@ -112,12 +133,13 @@ function actor(key: string, style: Cinema) {
         const angle = index * 2.4;
         const spread = (.24 + (1 - power) * .65) * (1 + .35 * Math.sin(index * 73));
         const trail = (index / coords.count + time * 2) % 1;
-        coords.setXYZ(index, power ? Math.cos(angle)*spread : -direction * trail * 1.2, power ? Math.sin(angle)*spread : .25*Math.sin(angle+trail), power ? .61 : -.2);
+        coords.setXYZ(index, across + (power ? Math.cos(angle)*spread : -direction * trail * 1.2), rise + (power ? Math.sin(angle)*spread : .25*Math.sin(angle+trail)), power ? .61 : -.2);
       }
       coords.needsUpdate = true;
     }
+    return [across,rise] as const;
   }
-  return { group, animate, key };
+  return { group, animate, key, plays: (name:string) => model.plays?.(name) ?? false };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -173,7 +195,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     camera.updateProjectionMatrix();
   }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1) {
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null) {
     seen.add(id);
     let figure = cast.get(id);
     if (figure?.key !== key) {
@@ -186,9 +208,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     group.position.set(left,up,attack * .75);
     group.visible = alpha > .01;
     group.scale.setScalar(scale * Math.sqrt(Math.max(0,alpha)));
-    figure.animate(time,attack,hit,guard,alpha,light);
+    const [across,rise] = figure.animate(time,attack,hit,guard,alpha,light,act);
     if (key === "hero") {
-      lamp.position.set(left + scale * .36, up - scale * .08, 1.25);
+      lamp.position.set(left + scale * (.36 + across), up + scale * (rise - .08), 1.25);
       lamp.intensity = 2.4 + .34 * Math.sin(time * 7) + attack * 9;
     }
     return group;
@@ -223,7 +245,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.clearDepth();
     renderer.render(actors,camera);
   }
-  return {size,place,draw,plate,camera, destroy() {
+  /** Whether the figure standing as `id` has a move by this name. */
+  const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
+  return {size,place,plays,draw,plate,camera, destroy() {
     if (sky.background instanceof THREE.Texture) sky.background.dispose();
     release(actors);
     release(sky);

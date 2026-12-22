@@ -21,9 +21,12 @@ import { artPaths, artPlan, loadGame, packetFile } from "../../../../tools/art/c
 import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
+import { POOL } from "../../mechanics/line/cards.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
 import { heights, panel } from "../skin/pictures.ts";
-import { cardSpecs, guardPoses, type Move, skaterPoses, timings } from "../skin/poses.ts";
+import { trickFor, plays } from "../skin/plays.ts";
+import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
+import { trickOf } from "../skin/tricks.ts";
 import { PLATE, SET, heroArt } from "../shape.tsx";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -85,7 +88,7 @@ describe("the kept look, vigil", () => {
   it("plans an idle, an attack and a hit for every foe, and every move the rig makes in code", () => {
     const plan = parsePosePlan(JSON.parse(readFileSync(join(ROOT, "yard/games/only-skating/style/poses.json"), "utf8")), "style/poses.json");
     expect(plan.painted).toEqual(["idle", "attack", "hit"]);
-    const moves = new Set<string>([...skaterPoses, ...guardPoses, "flip", "sit", "march", "hang", ...Object.keys(timings).filter((k) => k !== "contact")]);
+    const moves = new Set<string>([...skaterPoses, ...guardPoses, "flip", "sit", "march", "hang"]);
     for (const move of moves) expect(plan.painted.includes(move) || plan.code.includes(move), move).toBe(true);
   });
 
@@ -1209,14 +1212,20 @@ describe("the look in the played game (T7 r5)", () => {
     expect(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b).toBeLessThan(0.05);
   });
 
-  // Ask T4-card-poses: a move in the look for every card the plan names, by its kind's move.
-  it("has a move in the look for every card the pose plan names", () => {
-    const plan = JSON.parse(readFileSync(join(ROOT, "yard/games/only-skating/style/poses.json"), "utf8")) as { readonly cards: Readonly<Record<string, string>> };
-    const move = { flip: "flip", spin: "spin", grind: "grind", grab: "grab", ollie: "pop", play: "roll" } as const;
-    for (const [slug, kind] of Object.entries(plan.cards)) {
-      expect(cardSpecs[slug], slug).toBeDefined();
-      expect(cardSpecs[slug]!.move, slug).toBe(move[kind as keyof typeof move]);
-      expect(timings[cardSpecs[slug]!.timing], slug).toBeDefined();
+  // Regression (the first players, 2026-12-21: "nobody skates"): the stage asked for one pose, so every card of the game
+  // was played with the same small hop.
+  it("plays every card of the pool with a trick that shows what it prints, and none with the plain hop", () => {
+    const hop = trickOf("no such card", { spin: 0, flip: 0, hands: 0, grind: 0 });
+    for (const [slug, c] of Object.entries(POOL)) {
+      const t = trickFor(slug), print = c.symbols?.[0] ?? {};
+      expect(plays(slug), slug).toBe(true);
+      if (t.act !== "trick") continue;
+      expect(t.turns !== 0 || t.flips !== 0 || t.shove !== 0 || t.grab !== null || t.grind !== null || slug === "ollie", `${slug} is the plain hop`).toBe(true);
+      if ((print.grind ?? 0) > 0) expect(t.grind ?? t.grab, slug).not.toBeNull();
+      if ((print.hands ?? 0) > 0 && t.grind === null) expect(t.grab, slug).not.toBeNull();
+      if ((print.flip ?? 0) > 0 && t.grind === null) expect(t.flips !== 0 || t.shove !== 0 || t.turns !== 0, slug).toBe(true);
     }
+    expect(hop.act, "a card that prints nothing and has no shape of its own").toBe("raise");
+    expect(trickOf("no such card", { spin: 2, flip: 1, hands: 0, grind: 0 }), "a new card is played by its symbols").toMatchObject({ turns: 1, flips: 1 });
   });
 });

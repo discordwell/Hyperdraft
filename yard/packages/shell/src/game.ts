@@ -546,8 +546,12 @@ export type Beat =
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
    * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
+   *
+   * `ms`: how long the figure's own move by that name runs, on a stage that has one (cinema/scene.tsx `Cast.plays`); it
+   * runs on under the cues after it until another move or a hit cuts it. `after`: how far into its cue it begins, so one
+   * cue can hold several, one after another.
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number }
   /** A card flies between zones (page.ts `data-zone`). */
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
