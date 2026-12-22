@@ -82,12 +82,16 @@ class _PersonPort(_Watched, HandPort):
 class DraftTable(TableGame):
     id, name, port, hand = "draft", "Draft", _BotPort(), _PersonPort()
     asides = frozenset({"hold"})
+    passing = {"Game.vw": None, "Game.log": [], "DraftGame.told": {}}
 
     def decks(self) -> list[Deck]:
         return [Deck(pair, PLANS[pair].name, PLANS[pair].line, view.picture(D.CARDS[PLANS[pair].sign])) for pair in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return registry.FIRST
+
+    def printed(self) -> dict[str, Any]:
+        return D.CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         lists = setup.options.get("lists") or [registry.deck_list(d) for d in setup.decks]

@@ -73,8 +73,8 @@ export interface Table<B extends Board = Board> {
   skip: () => void;
   /** Look back at an earlier step; null returns to now. */
   revisit: (n: number | null) => void;
-  /** The match cannot be reached for good (gone, or begun under older rules): the words to show. */
-  gone: string | null;
+  /** The match cannot be reached for good (gone, or begun under rules too unlike today's): the server's answer. */
+  gone: TableError | null;
   /** The last request failed and is being tried again. */
   offline: boolean;
 }
@@ -91,7 +91,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const [beaten, setBeaten] = useState({ step: -1, beat: -1 }); // how far the beats of the announced step have been shown
   const [back, setBack] = useState<number | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
-  const [gone, setGone] = useState<string | null>(null);
+  const [gone, setGone] = useState<TableError | null>(null);
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [paused, pause] = useState(false);
@@ -116,7 +116,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   }, []);
 
   const failed = useCallback((e: unknown) => {
-    if (e instanceof TableError && (e.status === 404 || e.status === 410)) setGone(e.message);
+    if (e instanceof TableError && (e.status === 404 || e.status === 410)) setGone(e);
     else setOffline(true);
   }, []);
 
@@ -240,7 +240,9 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
         try {
           const answer = await request(at);
           take(answer);
-          const why = answer.refused ?? (answer.late && held.current.length - 1 === at ? NOT_MADE : null);
+          // Sent twice, it was made the first time; or the match moved on without it, as after a deploy that changed the cards.
+          const made = !!answer.over || answer.steps.some((s) => s.n > at && s.by === 'you');
+          const why = answer.refused ?? (answer.late && !made ? NOT_MADE : null);
           setRefused(why);
           return why;
         } catch (e) {
@@ -275,10 +277,16 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       const known = looks.current.get(key);
       if (known) return known;
       const asked = table.preview<B>(id, key, held.current.length - 1)
-        .catch((): Preview<B> => ({ ok: false, reason: 'late' }))
         .then((seen) => {
-          if (!seen.ok && seen.reason === 'late') looks.current.delete(key); // not an answer about the move
+          if (!seen.ok && seen.reason === 'late') {
+            looks.current.delete(key); // not an answer about the move: the match has moved on
+            table.look<B>(id, held.current.length - 1).then(take, failed);
+          }
           return seen;
+        }, (e): Preview<B> => {
+          looks.current.delete(key);
+          failed(e);
+          return { ok: false, reason: 'late' };
         });
       looks.current.set(key, asked);
       return asked;

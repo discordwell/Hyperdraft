@@ -63,20 +63,26 @@ class Seated:
         return self.driver is not None and not self.driver.done()
 
     async def _drive(self) -> None:
+        broke = 0
         try:
-            while await asyncio.to_thread(self.match.foe_step):
+            while self.match.bot_to_move:
+                try:
+                    await asyncio.to_thread(self.match.foe_step)
+                    broke = 0
+                except Exception:
+                    log.exception("the bot's turn broke in match %s", self.match.id)
+                    if (broke := broke + 1) == 2:  # the same again
+                        await asyncio.to_thread(self.match.break_off)
                 await self.save()
                 self.tell()
-        except Exception:
-            log.exception("the bot's turn broke in match %s", self.match.id)
         finally:  # whatever happened, nobody goes on waiting
             asyncio.get_running_loop().call_soon(self.tell)
 
     async def save(self) -> None:
-        """Write the match down; from then on it may be told. A disk that will not take it holds nobody up."""
+        """Write the match down; from then on it may be told. Whatever goes wrong with that holds nobody up."""
         try:
             now = await asyncio.to_thread(store.save, self.match, None, self.guest.guest.kept() if self.guest else None)
-        except OSError:
+        except Exception:
             log.exception("match %s could not be written down", self.match.id)
             now = self.match.now
         if len(now.seen[self.match.you]) >= len(self.now.seen[self.match.you]):  # two may save at once and return in any order
@@ -93,22 +99,37 @@ class Seated:
 
 
 _seated: dict[str, Seated] = {}
+_opening: dict[str, asyncio.Task] = {}  # matches being taken up again: whoever else asks meanwhile waits for the same one
 
 
 async def _at(match_id: str) -> Seated:
     seated = _seated.get(match_id)
     if seated is None:
+        opening = _opening.get(match_id)
+        if opening is None:
+            opening = _opening[match_id] = asyncio.create_task(_open(match_id))
+            opening.add_done_callback(lambda _: _opening.pop(match_id, None))
         try:
-            kept = await asyncio.to_thread(store.load, match_id)
+            seated = await asyncio.shield(opening)
         except Stale:
-            raise HTTPException(status_code=410, detail="The rules have changed since this match began.")
-        if kept is None:
+            raise HTTPException(status_code=410, detail="The game has changed too much for this match to go on.")
+        if seated is None:
             raise HTTPException(status_code=404, detail="This match is over and gone.")
-        match, guest = kept
-        seated = _seated.setdefault(match_id, Seated(match, Guest(**guest) if guest else None))
-        seated.drive()
-        _forget_idle()
     seated.asked = time.monotonic()
+    return seated
+
+
+async def _open(match_id: str) -> Optional[Seated]:
+    """Take a match up again from the disk."""
+    kept = await asyncio.to_thread(store.load, match_id)
+    if kept is None:
+        return None
+    match, guest = kept
+    seated = Seated(match, Guest(**guest) if guest else None)
+    await seated.save()  # as today's rules have it, before anybody is told
+    _seated[match_id] = seated
+    seated.drive()
+    _forget_idle()
     return seated
 
 
@@ -241,6 +262,7 @@ async def deal(setup: Setup) -> Seated:
     """Open the match of a whole setup (a draft's match brings its own lists)."""
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
+    await asyncio.to_thread(store.sweep_now_and_then)
     seated = _seated[match.id] = Seated(match, None if setup.guest is None else Guest(new_code()))
     await seated.save()
     seated.drive()
@@ -325,11 +347,17 @@ async def undo(match_id: str, ask: At) -> dict[str, Any]:
 @router.post("/{match_id}/again")
 async def again(match_id: str) -> dict[str, Any]:
     """A rematch: the same decks, level and options, dealt anew."""
-    seated = await _at(match_id)
-    was, side = seated.match.setup, seated.match.seats.index(seated.match.you)
-    guest = seated.guest and _guest(seated)["side"]
-    ask = Open(game=was.game, deck=was.decks[side], foe_deck=was.decks[1 - side], level=was.level, guest=guest)
-    return _page(await seat(ask, was.options), -1)
+    was = await asyncio.to_thread(store.setup_of, match_id)
+    if was is None:
+        raise HTTPException(status_code=404, detail="This match is over and gone.")
+    if run := was.options.get("run"):  # its decks belong to a draft, which deals its matches itself
+        return {"game": was.game, "run": run}
+    rules = await asyncio.to_thread(table_game, was.game)
+    side = next((s for s in (was.you, was.guest) if s is not None), 0)
+    known = {d.id for d in rules.decks()} if rules else set()
+    you, foe = (deck if deck in known else None for deck in (was.decks[side], was.decks[1 - side]))
+    guest = None if was.guest is None else "foe" if was.you is not None else "you"
+    return _page(await seat(Open(game=was.game, deck=you, foe_deck=foe, level=was.level, guest=guest), was.options), -1)
 
 
 @router.post("/{match_id}/concede")

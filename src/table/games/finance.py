@@ -34,12 +34,16 @@ def _printed(card: Card) -> dict[str, Any]:
 
 class Finance(TableGame):
     id, name, port = "finance", "Finance", PORT
+    passing = {"Floor.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "Bull Run", "Old Money"                 # you borrow, as the introduction says, and they are slow enough to let you
+
+    def printed(self) -> dict[str, Any]:
+        return C.CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)

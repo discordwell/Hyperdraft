@@ -217,12 +217,16 @@ def tell(board: dict[str, Any]) -> str:
 
 class Kindling(TableGame):
     id, name, port = "kindling", "Kindling", PORT
+    passing = {"State.events": None, "KindlingGame.last": []}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, d.art) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "dawn", "storm"  # the evenest of the short pairings, and the lead changes hands in two of three
+
+    def printed(self) -> dict[str, Any]:
+        return {**BOOK.cards, "the whole book": BOOK}
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
