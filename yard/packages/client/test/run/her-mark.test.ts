@@ -12,7 +12,7 @@ import { parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { HUB_ART } from "../../src/shared/assets/draw/hub.ts";
+import { HUB_ART } from "../../src/shared/assets/hub-art.ts";
 import { objectOf } from "../../src/shared/assets/draw/objects.ts";
 import { exampleSession, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";

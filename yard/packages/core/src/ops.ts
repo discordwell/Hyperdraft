@@ -57,6 +57,8 @@ export type Count =
   | { readonly count: "enemiesNamed"; readonly enemy: EnemyId }
   /** Rules 60-62: the boxes of the case's rival meter filled so far, 0 with none (Act 2's flood reads its water: run-whole.md section 9, "Build it"). */
   | { readonly count: "meterFilled"; /** They are what you owe (content RivalDef `page`), and the words say so. */ readonly page?: true }
+  /** Cards you have spent this encounter, one pitched at an enemy or played with Both included (EncounterState.spent). */
+  | { readonly count: "spentThisEncounter" }
   /** Rule 23: your spend limit as it stands now (the maintainer's ruling 13, 2026-12-04: Prize Belt's cap). */
   | { readonly count: "spendLimit" }
   /** Form F3 of the doubled pool: your Block now (rule 72), the number on screen (Stiff-Arm: "Deal damage equal to your Block."). */
@@ -188,8 +190,8 @@ export type ChangeIntentOp = { readonly op: "changeIntent"; readonly target: Sel
 export type FillOp = { readonly op: "fill"; readonly n: Amount; readonly on?: "case" | "optional" };
 /** Rule 24: a change lasts for this turn unless it says otherwise. */
 export type SpendLimitOp = { readonly op: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" };
-/** Master Plan: the drawn card (the trigger's subject) becomes Paired. */
-export type SetPairedOp = { readonly op: "setPaired" };
+/** Master Plan: the drawn card (the trigger's subject) becomes Paired. `all`: every card in your hand does (Three-Card Monte). */
+export type SetPairedOp = { readonly op: "setPaired"; readonly all?: true };
 export type GainGritOp = { readonly op: "gainGrit"; readonly n: Amount };
 /** Gin Mill: Drunk becomes n. */
 export type SetDrunkOp = { readonly op: "setDrunk"; readonly n: number };
@@ -206,6 +208,12 @@ export type ExhaustFromHandOp = { readonly op: "exhaustFromHand"; readonly n: nu
 export type MeterOp = { readonly op: "meter"; readonly n: number; /** It is a page of what you owe, and he starts a new one (content RivalDef `page`). */ readonly page?: true };
 /** V16: the next card you play this turn has Both (rule 7) for that play. */
 export type GiveBothOp = { readonly op: "giveBoth" };
+/** The next card you play this turn happens twice: its words are done, then done again, for one price. */
+export type TwiceOp = { readonly op: "twice" };
+/** Every other enemy gets the statuses the chosen one has, those that help him left out. */
+export type SpreadOp = { readonly op: "spread" };
+/** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
+export type HunchOp = { readonly op: "hunch" };
 
 /** Enemy and Scene operations (section 8, 11 ops; `damage` and `applyStatus` are shared above). */
 /** Each hit's number, and the number of hits, may scale with a count (the Ragman's Foreclose: 4, once for each Debtor). */
@@ -219,10 +227,10 @@ export type AttackOp = {
   readonly sized?: true;
 };
 /**
- * An enemy gains Block: itself, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
+ * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
  * Mayor Hale wherever they stand, ruling 10 of the 4d split, 2026-12-11).
  */
-export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; readonly target: SelOf<"self" | "leftOfSelf" | "named"> };
+export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; readonly target: SelOf<"self" | "allEnemies" | "leftOfSelf" | "named"> };
 /**
  * An enemy mends (X4c; ask T4-mend-enemy), beside the player's `heal`: itself, or every enemy of a type on the board (a
  * tender its boss), each by `amount` and never above its max HP. Its event is `hp` with cause "heal" on the enemy.
@@ -316,6 +324,9 @@ export type Op =
   | ExhaustFromHandOp
   | MeterOp
   | GiveBothOp
+  | TwiceOp
+  | SpreadOp
+  | HunchOp
   | AttackOp
   | GainBlockOp
   | MendOp
@@ -371,7 +382,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "mech", "if",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "hunch", "setPaired", "mech", "if",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
@@ -450,6 +461,8 @@ export type Trigger =
    * enemy as the encounter starts, it gives here too, so a later arrival is not missed.
    */
   | { readonly on: "enemyArrived"; readonly when: Condition | null; readonly effect: Effect }
+  /** Once for each enemy who attacks you, as his action ends, however many times he hit and whatever your Block took. Subject: the enemy. */
+  | { readonly on: "enemyAttacked"; readonly when: Condition | null; readonly effect: Effect }
   /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), or after the optional step's reward. */
   | { readonly on: "playerStepFilled"; readonly optional: boolean; readonly when: Condition | null; readonly effect: Effect }
   /** V27, rule 96: after the heal, before the gold. `run` slot: heal and gold rewards. */
@@ -485,6 +498,8 @@ export type StaticMod =
   | { readonly mod: "economy"; readonly field: EconomyField; readonly delta?: number; readonly set?: number }
   /** V34a: the front card of your window may be one of your spends. */
   | { readonly mod: "spendFromWindow" }
+  /** Your Block is not removed as your turn starts (rule 13). */
+  | { readonly mod: "blockStays" }
   /** V34b: rule 53 skips the drop of Exposed and Shaken on enemies. */
   | { readonly mod: "enemyStatusesStay" }
   /** V34c (2026-12-04, Rosa's Tab): a card with dead symbols can be spent (rule 168), and shows 1 wild in place of its symbols. */

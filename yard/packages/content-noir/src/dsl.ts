@@ -108,7 +108,10 @@ export function ownPlate(id: CaseId): Place {
   return { plate: `bg/case/${id}`, mirror: false, ways: [] };
 }
 
-/** A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN (mechanics case/rooms/rule.ts `Says`). */
+/**
+ * A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN; `gold` makes money
+ * a symbol there, and `rule` names the room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
+ */
 export function says(line: string, short: string, room: Omit<CaseRoom, "says"> = {}): MechData {
   return { case: { says: { line, short }, ...room } };
 }
