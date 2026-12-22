@@ -202,7 +202,8 @@ export function continueRetired(game: Game, state: GameState): GameState | null 
   const listed = game.retired?.find((r) => r.contentHash === state.contentHash);
   if (listed === undefined ? game.anyBuild !== true : listed.name !== named) return null;
   if (listed === undefined && named !== null && game.tunings?.list.some((t) => t.name === named) !== true) return null;
-  const under = listed === undefined ? gameForRun(game, state.run) : game;
+  // A run that names none stays on the game it is asked under: a caller may have put that under the run's deal itself.
+  const under = listed === undefined && named !== null ? withNamedTuning(game, named) : game;
   const hash = contentHash(under.content);
   if (state.contentHash === hash) return null;
   const { tuning: _dropped, ...run } = state.run;

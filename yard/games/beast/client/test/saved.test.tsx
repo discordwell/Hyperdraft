@@ -45,13 +45,19 @@ describe("a run an earlier build saved", () => {
     expect(goesOn((JSON.parse(left(null, (s) => ({ ...s, run: { ...s.run, tuning: "a-deal-gone" as never } }))) as { state: GameState }).state)).toBeNull();
   });
 
-  // What a newer rule reads may not be in an older fight: shown, it would stop the page at the next press.
-  it("is refused in the middle of a fight that can be shown and not played on", () => {
+  // What a newer rule reads may not be in an older fight: core starts it anew (`continueRetired`), and refuses the run where
+  // that does not help, for shown it would stop the page at the next press.
+  it("goes on in the middle of a fight that lacks what the cage keeps now, and is refused in one that cannot be played on", () => {
     const fight = { ...foeFight([{ key: "fence_walker", in: true }, "monitor"], ["duck"], { bars: 4 }).s, contentHash: EARLIER } as GameState;
     expect(goesOn(fight)).not.toBeNull();
-    // No list of the turn's doors and bursts, which nothing on the page reads: the burst at the turn's end writes one down.
-    const broken = structuredClone(fight) as unknown as { screen: { enc: { mech: Record<string, { marks?: unknown }> } } };
-    delete broken.screen.enc.mech[CAGE]!.marks;
-    expect(goesOn(broken as unknown as GameState)).toBeNull();
+    // The list of the turn's doors and bursts, which nothing on the page reads: the burst at the turn's end writes one down.
+    const older = (marks: unknown): GameState => {
+      const s = structuredClone(fight) as unknown as { screen: { enc: { mech: Record<string, { marks?: unknown }> } } };
+      if (marks === undefined) delete s.screen.enc.mech[CAGE]!.marks;
+      else s.screen.enc.mech[CAGE]!.marks = marks;
+      return s as unknown as GameState;
+    };
+    expect(goesOn(older(undefined))).toEqual(goesOn(fight));
+    expect(goesOn(older(null))).toBeNull();
   });
 });

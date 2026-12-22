@@ -91,6 +91,8 @@ describe("a save of a tuning the game no longer has", () => {
     expect(taken.run.tuning).toBe("deal-four-cards");
     expect(continueRetired(game, moved(taken, "another-build", "deal-four-cards"))).toEqual(taken);
     expect(continueRetired(game, taken)).toBeNull();
+    // The Beast asks under the deal, with its name taken off: the deal stays.
+    expect(continueRetired(gameForRun(game, taken.run), moved(taken, "another-build"))).toEqual(taken);
     expect(continueRetired(game, moved(taken, "another-build", "deal-gone"))).toBeNull();
   });
 
