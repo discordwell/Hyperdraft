@@ -6,12 +6,13 @@ import type { CaseStory, LeadStory } from "../../story/types.ts";
 import type { BossFight, Fight } from "./fight.ts";
 import { cuffed } from "./cuffed.ts";
 import { dance } from "./dance.ts";
+import { duchess } from "./duchess.ts";
 import { iceHouse } from "./ice-house.ts";
 import { royce } from "./royce.ts";
 import { undertakers } from "./undertakers.ts";
 import { victor } from "./victor.ts";
 
-export const fights: readonly Fight[] = [dance, undertakers, victor, iceHouse, cuffed];
+export const fights: readonly Fight[] = [dance, undertakers, victor, iceHouse, cuffed, duchess];
 const bosses: readonly BossFight[] = [royce];
 const all: readonly BossFight[] = [...fights, ...bosses];
 
@@ -19,13 +20,14 @@ const byLead = <T>(of: (f: Fight) => T | undefined): Record<LeadId, T> =>
   Object.fromEntries(fights.flatMap((f) => { const v = of(f); return v === undefined ? [] : [[f.lead.id, v]]; }));
 
 /** What they add to the act (../index.ts). */
-export const fightPack: Omit<ActPack, "act" | "relics"> = {
+export const fightPack: Omit<ActPack, "act"> = {
   enemies: all.flatMap((f) => f.enemies),
   cases: all.map((f) => f.case),
   leads: fights.map((f) => f.lead),
   people: all.flatMap((f) => f.people ?? []),
   flags: all.flatMap((f) => f.flags ?? []),
   cards: all.flatMap((f) => f.cards ?? []),
+  relics: all.flatMap((f) => f.relics ?? []),
   hooks: { says: byLead((f) => f.card.says), by: byLead((f) => f.card.by), pictures: byLead((f) => f.card.picture), corners: {} },
   city: { where: Object.fromEntries(all.map((f) => [f.case.id, f.where])), contact: byLead((f) => f.card.pin) },
 };

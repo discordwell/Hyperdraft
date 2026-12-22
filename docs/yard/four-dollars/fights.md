@@ -172,17 +172,18 @@ The carnival's winter quarters · plate `case/the_ragmans_cart_act1`
 ### Ordinary cases
 
 #### 8. Nobody Touches Him
-The rail yards, before the day shift · plate `case/chalk_on_the_water_tower`
+The Kessler yards, gray light · plate `case/chalk_on_the_water_tower`
 
 *A dog won't let anyone near a dead man, and she's right.*
 
-- **Says:** "She bites whoever reaches for him: 9. That's you, if you pitch at his pocket."
-- **Who:** Duchess, a brindle mastiff, 40. The night watchman, dead. Two Yard Bulls, one now and one on T3, who want the body gone: on the turn a bull would raise his lantern he reaches for it instead, and she bites him for 9.
-- **Asks:** *His coat pocket*, lens, key or boot 4. Or first *Talk to her*, lips or key 3: she lies down, and stops biting anybody.
-- **Pays:** 12 to 16 gold and a card. Fill the pocket with Duchess still on her feet and she follows you home. **Duchess**, a relic: as each fight opens she bites the biggest one for 8, and in Act 3 she growls at mirrors, so you see what is hidden.
-- **Rewards:** Block kept for the turn you choose to reach.
-- **Best:** let her have a bull, take one bite behind a Duck, done in two reaches. **Wrong:** hit her. She has never hurt a man who kept his hands to himself.
-- **Cost** 5, for a dog that works all run · Comes as Walk-in, Old File · **Needs** a second move
+- **Says:** "She bites whoever reaches for him: 9. After turn 1 that's you, when you pitch."
+- **Who:** Duchess, a brindle mastiff, 40. The night watchman, dead. A Gate Bull, 26, and another at the end of T3. In turn a bull reaches for the body, and Duchess bites him for 9 (with her gone he gains 8 Block instead), then swings his club: 12, and 1 Shaken. Duchess only guards. Pitch at either step and she bites you for 9 that turn: it stands small beside what she is doing now.
+- **Asks:** *His coat pocket*, lens or key 4. Then *Carry him home*, boot or key 5. Optional *Talk to her*, lips 3: she lets you near for good. She never lets them.
+- **Pays:** 12 to 16 gold and a card. Carry him home with Duchess still on her feet and she comes too. **Duchess**, a relic: whenever an enemy comes in, she deals 6 to him.
+- **Breaks:** a little on the case every turn.
+- **Best:** pitch on T1, which is free. Then talk to her, or save it up and pitch big on a turn you can Block, and leave the bulls to her while they reach. **Wrong:** pitch one card a turn at 9 a time. Or put the dog down: she was doing half your work.
+- **Cost** 5 · Built
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 a row): 6 played blind, 3 with the owner's habits, 3 played carefully, in four to five turns; nobody lost, and two in three closed it by the steps. With one step of 6 it cost nothing at all: one good T1 and one bite did it.
 
 #### 9. The Back Room at Dunphy's
 Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
@@ -950,56 +951,60 @@ Crale and Sons, the back room · plate `case/a_clean_pair_of_hands`
 - **Built** 2026-12-22. 15 played carefully (18 fights), 21 by the middle player and 22 blind (14 each), in about four turns; nobody died of it. The careful one leaves the pallbearers standing.
 
 #### 56. The Quiet House
-The League's rest home, after lights out · plate `case/the_school_on_cable_street`, two rows of white beds
+The League's rest home on Crown Hill, after lights out · plate `case/somebodys_been_in_her_room`, the iron beds
 
 *Everyone's asleep, and every card you play after the third wakes one of them.*
 
-- **Says:** "Three cards a turn are quiet. Each one after that wakes a sleeper. Pitching makes no noise."
-- **Who:** six sleepers, 55 each. One who is woken hits for 18 this turn and the next, then lies down again. Hit one, and he wakes. Matron Edda Pruce, 110, *gets up*, walks the ward: from T2 16 a turn, *answer: key*.
-- **Asks:** *The linen room*, key or boot 4, and *The charts*, lens or book 4. Beat the Matron.
+- **Says:** "Three cards a turn are quiet. Each one after that wakes a sleeper, and so does hitting one." Beside END TURN: the quiet cards you have left, as dots.
+- **Who:** four sleepers, 55 each, standing in their gowns. One who is woken hits for 7 as this turn ends, once, then sleeps again. Matron Edda Pruce, 143, *gets up*, walks the ward: from T2 18 and 16 in turn, *answer: key* on the 18.
+- **Asks:** *The linen room*, key or boot 5, and *The charts*, lens or book 4. Beat the Matron.
 - **Pays:** an elite's prize.
 - **Breaks:** playing every card you can. It is the one reason not to take the card that costs 1, draws 2 and gives 1 back.
-- **Best:** three good plays, two good pitches, never a fourth. **Wrong:** a free card. "It costs nothing."
+- **Best:** three good plays, two good pitches, and a fourth card only when it is worth 7. **Wrong:** a free card. "It costs nothing."
 - **Cost** 15 · **Needs** own rule (cards played); answer; gets up
+- **Built** 2026-12-22. Six beds did not fit beside her, so four. A sleeper who hit for 18 twice cost a careful player 53 and killed most who did not count, so it is 7, once. At that: 14 played carefully (5 fights), 12 one turn ahead (3), 21 blind (14), in about four turns; nobody died of it.
 
 #### 57. The Croupier
-The members' room, the Athenaeum Club · plate `case/last_call_at_the_gilded_bell`
+The members' room, the Athenaeum Club · plate `case/last_call_at_the_gilded_bell`, turned about
 
 *He turns over your next card. On red you pay what it costs, on black he does.*
 
-- **Says:** "What's on top when your turn ends. Red: he hits 13 for each energy it costs. Black: you get that much energy next turn."
-- **Who:** Valentine Orr, 130. The top card of your draw pile lies face up all fight. Odd turns are black, even turns red. An Usher on T3, another on T5.
-- **Asks:** *The wheel*, lens or key 4, and *The house book*, book or lips 4. Beat Orr.
-- **Pays:** an elite's prize. Close it on a black turn, and 25 gold more.
+- **Says:** "On red, what your next card costs hits you, 18 an energy. On black, it's yours."
+- **Who:** Valentine Orr, 165, *gets up*. The top card of your draw pile lies face up on the table all fight, and what counts is the one lying there as your turn ends. T2 is red, T3 black, turn about: red hits you for 18 an energy, black gives you that much energy next turn. An Usher on T3, another on T5.
+- **Asks:** *The wheel*, lens or key 5, and *The house book*, book or lips 4. Beat Orr.
+- **Pays:** an elite's prize.
 - **Breaks:** scrying only to throw junk away. A Hangover on top costs nothing, so on red it is the best card you own. Rewards Tip-Off, Palm a Card, Stack the Deck.
-- **Best:** a free card on red, a two-cost on black, turn about. **Wrong:** throw the Hangover out on T1.
-- **Cost** nothing for a deck that looks, 26 a time for one that doesn't · **Needs** own rule (what the top card costs); gets up
+- **Best:** a free card on red, a two-cost on black, turn about: drawing one card changes what lies there. **Wrong:** end a red turn with Haymaker on the table, for 36.
+- **Cost** little for a deck that looks, 18 to 36 a time for one that doesn't · **Needs** own rule (what the top card costs); gets up
+- **Built** 2026-12-22, without the 25 gold for closing it on black. At 13 an energy and 130 health it cost 4. At these numbers: 9 played carefully (18 fights), 10 one turn ahead and 14 blind (8 each), in about four turns; nobody died. The careful ones close it in three or four turns and pay for one red.
 
 #### 58. The Other Mr. Sloane
-Your office, your chair, your coat · the office room
+Big Sal's back office · plate `case/big_sals_back_office`
 
 *He fights with your deck.*
 
-- **Says:** "He plays the top two cards of your draw pile at you. Draw them first, and he can't."
-- **Who:** the one from the mirror, 150, buttoned the other way. T1 he reads your mail. Then the two top cards of your draw pile lie face up all your turn, and he plays them as it ends: an Attack does to you what it does, with the Grit you have; Block goes to him; anything else he pockets with a frown. They go to your discard pile.
-- **Asks:** *Which of us signed it*, book or lips 4: after that he plays one card a turn. *Break the glass in the door*, boot or key 4. Beat him.
+- **Says:** "He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: 8."
+- **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile.
+- **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The number of the safe*, boot or key 4. Beat him.
 - **Pays:** an elite's prize.
 - **Breaks:** a deck of nothing but big attacks.
-- **Best:** scry, and leave him two Sweet Talks; or draw the big one out from under his hand. **Wrong:** the deck that beat Act 2 by hitting for 30.
+- **Best:** draw the big one out from under his hand, or scry and leave him two Ducks; read what he will play before you raise your own Grit. **Wrong:** the deck that beat Act 2 by hitting for 30.
 - **Cost** 15 · **Needs** own rule (he plays your cards)
+- **Built** 2026-12-22. It is Big Sal's office, for yours has never been painted as a room to fight in. Two cards a turn and nothing thrown cost nothing at all. At three and 8: 12 played carefully (18 fights, one lost), 18 one turn ahead and 20 blind (8 each, one lost of each), in about four turns. It is worst for the deck it is aimed at.
 
-#### 59. The Bailiff Comes Up
-The stairs on Cable Street · the office room, the door open on the landing
+#### 59. The Bailiff Calls
+Sorkin's counter on the Flats · plate `case/sorkin_writes_everything_down`
 
 *He has a writ, he is very polite, and he takes the newest thing first.*
 
-- **Says:** "Each turn he tags a relic, newest first, and it's off for this fight. Six tags, and he leaves with the last one."
-- **Who:** Ezra Lott, 130. He tags from T1. From T2 he hits for 10, and 2 more for each tag. Two movers (46, 11), one on T2, one on T4. When there is nothing left to tag he only hits. If he gets to six he tips his hat and goes: the case pays nothing, and the sixth relic is his.
-- **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. 15 gold takes off one tag. Beat Lott.
+- **Says:** "Each turn he tags your newest relic, and it's off for this fight. Five tags, and he leaves with the last one."
+- **Who:** Ezra Lott, 143, *gets up*. Each turn from T2 he tags a relic, newest first, and hits for 18 and 4 more for each tag on your things. 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At five he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
+- **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. Beat Lott.
 - **Pays:** an elite's prize.
 - **Breaks:** leaning on your relics.
-- **Best:** win early, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
+- **Best:** the writ first, while he is still on the ones you don't need. **Wrong:** set up behind a relic he is about to tag.
 - **Cost** 14 · **Needs** own rule (relics off); money
+- **Built** 2026-12-22. It was the stairs of your own office, which has no picture either; Sorkin's counter is where the writs go. At 12 and 3 a tag, with 15 gold to stop him, it cost 3. At these numbers: 8 and some 20 gold played carefully (18 fights), 7 one turn ahead (11), 12 blind (18), in about four turns; nobody died and he never got to five. Most of what lands comes off the Movers while Lott is paid or stopped by the writ.
 
 ### Ordinary cases
 
@@ -1637,7 +1642,7 @@ Each part once, with the fights that use it. The case module (`mechanics/src/cas
 |---|---|---|---|---|
 | 1 | **Room rules** | The frame for everything a single fight does its own way. A case names a rule; the rule is one file, with its own numbers kept in the fight. It hears: turn start, card drawn, card played, card pitched, person hit, person beaten, step filled, turn end. It may say: whether a card can be played or pitched, what a pitched card counts for on a step, what a step asks now, what a swing is worth now, who can be aimed at, whether the room is over, what the case pays. It also carries the case's **Says** line: on the screen before the first card, and short beside End Turn for the whole fight | 38 fights, listed below | Act 1 |
 | 2 | **Nobody swings on turn 1** | The first people in the room come in as arrivals do, just in | Every fight | Act 1 |
-| 3 | **A second move** | A person shows a second, smaller intent beside the first: what he does instead if you hit him this turn (or shield him, or touch what he guards). People can also swing at each other, and be shown doing it | 1, 4, 6, 8, 12, 28, 39, 46, 65, 72 | Act 1 |
+| 3 | **A second move** (done: `until` and `also` in `content-noir/src/dsl.ts`) | A person shows a second, smaller intent beside the first: what he does instead this turn once you hit him, hit anybody, or pitch at a step he guards. People can also swing at each other, and be shown doing it | 1, 4, 6, 8, 12, 28, 39, 46, 65, 72 | Act 1 |
 | 4 | **Takes a card** | A card of yours sits with a person, face up, until he is beaten or answered, or the act ends | 5, 50, 66 | Act 1 |
 | 5 | **Deeds, and any one closes** | A step filled by something done (a blow of 18, a man left at 8 health, a man down in round 3, three noisy turns), and a beat of which any one step is enough | 9, 10, 14, 15, 17, 24, 30, 36, 47 | Act 1 |
 | 6 | **Pay that counts** | What a case pays is reckoned as it closes: from a pot, from what is left in a flat, from who is standing. Gold is a range everywhere, not 15 | 9, 12, 14, 18, 19, 24, 28, 67; the Shell Game, the Numbers Man | Act 1 |
@@ -1732,7 +1737,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 3. **The Undertaker**, **Forty Men at the Pay Window**, **Strand at My Door**, **The Wrong Husband**. Items 1 to 3 landed 2026-12-22. Left of part 16: a pick of the next lead.
 4. **Pruitt Against the Ashworth Trust**, with what stands up at the end.
 5. **The Midnight Incline**.
-6. **The Quiet House**, **The Croupier**, **The Other Mr. Sloane**, **The Bailiff**.
+6. **The Quiet House**, **The Croupier**, **The Other Mr. Sloane**, **The Bailiff Calls**.
 7. **The Funhouse**, **Ten Cards**, **After Hours at Lindauer's**, **Dead Letter Office**, **The Free Clinic**, **Around the Block**.
 8. **The Wake for Augie Sloane**, **Lot Thirty-One**, **Five Chairs**.
 9. **The Midnight Reading**, **The Client**, **The Toll**, **Grudge Night**, **Walk Tuesday Home**, **Five at Table**.

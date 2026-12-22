@@ -21,7 +21,7 @@ export function secondOf(es: EncSim, e: EnemyState): { readonly when: SecondMove
 export type Did = { readonly hit: EnemyUid } | { readonly reach: StepKey };
 
 const minds = (e: EnemyState, when: SecondMove["when"], did: Did): boolean =>
-  "hit" in did ? when === "anyHit" || (when === "hit" && did.hit === e.uid) : typeof when === "object" && when.reach === did.reach;
+  "hit" in did ? when === "anyHit" || (when === "hit" && did.hit === e.uid) : typeof when === "object" && when.reach.includes(did.reach);
 
 /** Everybody who minds what you did shows his second move, at once. */
 export function provoke(es: EncSim, did: Did): void {
