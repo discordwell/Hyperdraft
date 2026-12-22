@@ -723,6 +723,8 @@ export const GLYPHS = [
   // A4 carry (2026-12-19; ADDENDUM 10 item 3): a card's own picture where it wore the hit's and hits nothing: Cast the
   // Light's, the next card's hits on every foe; Night Eyes's, the foes' next moves shown
   "spread", "reveal",
+  // What a Work does with a card left in the hand (2026-12-22): it stays for next turn, or fires from there
+  "kept", "fires",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
