@@ -24,6 +24,7 @@ import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, doesText, tierName, timesWord } from "../mechanics/course/words.ts";
+import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { KEEP, faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
@@ -1472,7 +1473,7 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
   if (idleAt(raw, own)) return "";
   // A3 r1: a pool op's line is its family's (client/ops/index.tsx).
   if (isPoolOp(raw)) return poolLine(raw, tier, t, counted, own);
-  const op = settled(raw, own);
+  const op = settled(raw, own, tier);
   const n = (s: OpSize) => sizeAt(t, s, tier);
   switch (op.op) {
     case "hit":
@@ -2065,17 +2066,33 @@ export function marksShown(marks: ReadonlyMap<number, FireMark>, own: (uid: numb
   }));
 }
 
+/** What a thing standing on a block does, at the tier this Work raises it to (`firesAt`) or the one it stands at. */
+export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly tier: number; readonly lift?: number }, o: Observation, firesAt: number | null): string {
+  const at = s.tier + (s.lift ?? 0);
+  if (firesAt !== null && firesAt > at) return withoutPeek(faceOf(c, s.uid, o, undefined, firesAt).said.line);
+  const played = playedGame(o), def = played.content.cards[c.card];
+  const lifted = s.lift === undefined || def === undefined ? null : cardText(played, def, at, o.run.relics.map((r) => r.relic as string), s.tier);
+  return lifted === null ? c.text : `It stands at ${tierName(at)}. ${lifted}`;
+}
+
+/** What a fire mark says of the tier, by how much of the card grows with it (words.ts `growsTo`; 2026-12-22: it said of every card that its numbers do). */
+const GROWS: Readonly<Record<Grows, string>> = {
+  all: "The higher the tier, the bigger its numbers.",
+  some: "Some of its numbers grow with the tier, and the rest stay as they are.",
+  none: "The tier changes none of its numbers.",
+};
+
 /**
  * A fire mark's words: its title names the tier its number shows, and its line how many times it fires (T7 r2 fixer,
  * 2026-12-09, looker-first-timer F7: "Fires once" stood over a large 2, and two fires both at bluesilver read "the last
  * at bluesilver").
  */
-export function fireWords(m: FireMark): { readonly title: string; readonly line: string } {
+export function fireWords(m: FireMark, grows: Grows = "all"): { readonly title: string; readonly line: string } {
   // The tier by the number the mark shows, its metal after it, and what a tier does: the metals' names alone came before
   // the game had shown its ladder (T7 r3 fixer, 2026-12-09, looker-first-timer F8).
   const at = `tier ${m.tier} (${tierName(m.tier)})`;
   const title = `Fires at tier ${m.tier}`;
-  const more = " The higher the tier, the bigger its numbers.";
+  const more = ` ${GROWS[grows]}`;
   if (m.times <= 1) return { title, line: `This Work fires it once, at ${at}.${more}` };
   const same = (m.first ?? m.tier) === m.tier;
   return { title, line: (same ? `This Work fires it ${m.times} times, each at ${at}.` : `This Work fires it ${m.times} times, the last at ${at}.`) + more };
@@ -2295,7 +2312,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
   return besideShown(m).map((b) => {
     const said: Beside | undefined = turn?.beside.find((x) => x.uid === b.uid);
     const data = b.card === null ? null : cardData(played, b.card);
-    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0, does: data === null ? "" : doesText(data, b.tier, courseTuning(played)) };
+    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0, does: data === null ? "" : doesText(data, b.tier + (b.lift ?? 0), courseTuning(played), b.tier) };
   });
 }
 

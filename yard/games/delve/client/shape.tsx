@@ -521,12 +521,13 @@ export type Refused = { readonly uid: number; readonly why: string | null; reado
 export type Opening = { readonly over: string | null; readonly title: string; readonly n: number };
 /** What a fight's end put in the run: its gold, and its ore by metal, each more than none. */
 export type Gained = { readonly gold: number; readonly ore: readonly { readonly metal: number; readonly n: number }[] };
+/** A place of the forge's row: the card its tile raises, at the tier it stood at. */
+export type ForgePlace = { readonly uid: number; readonly tier: number };
 /**
- * The card the forge raised on this page: its uid, the tier it went to, how many raises the forge offered before it, and
- * the place its tile stood in among the forge's tiles (`at`), so the raised card's tile keeps that place (G2 r2,
- * looker-first-timer F10: it jumped from fifth place to first). Absent `at`: first.
+ * The card the forge raised on this page: its uid, the tier it went to, and the places of the forge's row before it, which
+ * every tile keeps while the page is open (views.tsx `forgeStands`); `opened`: how many the row opened with.
  */
-export type Raised = { readonly uid: number; readonly tier: number; readonly offers: number; readonly at?: number };
+export type Raised = { readonly uid: number; readonly tier: number; readonly places: readonly ForgePlace[]; readonly opened: number };
 /** The nights at the bunk that take a card: up with Keld, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
 /**
