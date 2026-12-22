@@ -22,7 +22,7 @@ import random
 import re
 from dataclasses import dataclass, replace
 from itertools import combinations
-from typing import Any, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from src.ai.core.fork import Mold, fork_for_seat
 from src.ai.core.port import Action, Decision, GamePort
@@ -44,11 +44,12 @@ class Tier:
     picks: int          # selections tried for each choice
     attack: int         # the attack search's budget (``combat._Work``)
     blur: float         # how far off it judges a line (a standard deviation, in ``worth``'s currency)
+    seconds: float      # one decision at most, when the table's clock runs
 
 
 TIERS = {
-    "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, blur=0.0),
-    "regular": Tier(nodes=14, width=1, depth=4, aims=1, picks=6, attack=600, blur=1.5),
+    "hard": Tier(nodes=70, width=3, depth=7, aims=3, picks=14, attack=6000, blur=0.0, seconds=4.0),
+    "regular": Tier(nodes=14, width=1, depth=4, aims=1, picks=6, attack=600, blur=1.5, seconds=1.5),
 }
 WORTHWHILE = 0.15       # what one more action must add
 ANSWER_FOR = 0.4        # what an answer must gain over letting it happen
@@ -65,18 +66,20 @@ class _Node:
 
 
 class Bot:
+    clock: Optional[Callable[[], float]] = None     # the table's: a search then stops at the tier's ``seconds``
+
     def __init__(self, seat: str, difficulty: str, rng: random.Random, deck: Optional[str] = None):
         self.seat, self.rng, self.deck, self.tier = seat, rng, deck, TIERS[difficulty]
         self.plan: list[tuple[Any, Action]] = []
         self.coming: tuple = ()     # creatures it means to play after this combat
         self.done_with: Any = None  # the position it last chose to leave as it is
         self.spent = 0
-        self.budget = 0
+        self.until: Optional[float] = None
 
     # -- one decision --------------------------------------------------------
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
-        self.spent, self.budget = 0, self.tier.nodes
+        self.spent, self.until = 0, None if self.clock is None else self.clock() + self.tier.seconds
         kind = decision.kind
         if kind == "mulligan":
             return opening.mulligan_action(game, decision, port, self._own_deck(game))
@@ -91,6 +94,9 @@ class Bot:
         if kind == "respond":
             return self._answer(game, port)
         return self._choose(game, decision, port)
+
+    def _spent_up(self) -> bool:
+        return self.spent >= self.tier.nodes or (self.until is not None and self.clock() > self.until)
 
     def _own_deck(self, game: Any) -> Optional[str]:
         if self.deck is None:
@@ -164,7 +170,7 @@ class Bot:
                 mold, shape = Mold(node.world), _shape(node.world, self.seat)
                 for action, same in moves:
                     done = tuple(sorted((*node.done, same)))
-                    if done in seen or self.spent >= self.budget:
+                    if done in seen or self._spent_up():
                         continue
                     seen.add(done)
                     child = mold.cast()
@@ -181,7 +187,7 @@ class Bot:
             front = grown[:self.tier.width]
             if front[0].value > best.value + WORTHWHILE:
                 best = front[0]
-            if self.spent >= self.budget:
+            if self._spent_up():
                 break
         return best
 
@@ -198,7 +204,7 @@ class Bot:
             if hidden:
                 eye = eye.finds(hidden) if choice.choice_type == "library_search" else eye.looks_at(hidden)
             options = self._selections(world, choice, eye, 3 if self.tier.width > 1 else 1)
-            if len(options) == 1 or self.spent >= self.budget:
+            if len(options) == 1 or self._spent_up():
                 P.PORT.apply(world, options[0])
                 continue
             mold, best = Mold(world), None

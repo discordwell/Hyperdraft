@@ -1,6 +1,6 @@
 /** Your cards in a fan: they overlap to stay inside their box, and the one you touch comes up. */
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { usePlay } from '../play';
+import { usePlay } from '../here';
 import type { Shown } from './compare';
 import { Thing } from './things';
 

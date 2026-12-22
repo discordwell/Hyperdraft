@@ -1,6 +1,6 @@
 /** A pile of cards: how many, the top one, and all of them when it is opened. */
 import { useState, type ReactNode } from 'react';
-import { usePlay } from '../play';
+import { usePlay } from '../here';
 import { valueAt } from './compare';
 import { CardBack } from './face';
 import { Sheet } from './Sheet';
