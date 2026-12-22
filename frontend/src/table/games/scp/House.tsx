@@ -8,7 +8,7 @@ import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
 import { Life, Sign } from './marks';
 import { box, slotOf, spot, unit, type Rect, type Site } from './plan';
-import { Suspects } from './Suspects';
+import { Share, Suspects } from './Suspects';
 import { useLeaving } from './useLeaving';
 import { SAYS } from './words';
 import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp } from './types';
@@ -46,7 +46,7 @@ const refusedAt = (moves: readonly Move[], kind: string, placement: string) => m
 /** What a break-in would meet and what it stakes, over the curtain before the match is spent. */
 function Stake({ cell, card, phone }: { cell: Cell; card: Card | undefined; phone: boolean }) {
   const { board } = usePlay<Scp>(), burns = cell.lie_burns ?? 0, hand = board.you.hand_size;
-  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small></span>;
+  if (cell === board.office) return <span className="scp-stake"><small>One of their {board.foe.hand_size} cards, at random</small>{!phone && <small><Share unseen={board.unseen} /></small>}</span>;
   if (known(card) && card.kind === 'monster') return <span className="scp-stake" data-sure=""><b><Sign is="open" />+{card.worth}</b></span>;
   return (
     <span className="scp-stake">
