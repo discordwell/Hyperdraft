@@ -166,7 +166,7 @@ async def play(run_id: str) -> dict[str, Any]:
             at = ask["seed"] % 2        # who plays first
             order = (lambda a, b: (a, b)) if at == 0 else (lambda a, b: (b, a))
             seated = await table.deal(Setup("draft", order(*ask["decks"]), at, drafting.run.level, ask["seed"],
-                                            {"lists": order(ask["yours"], ask["theirs"]), "run": run_id,
+                                            {"lists": order(ask["yours"], ask["theirs"]), "prizes": order(*ask["prizes"]), "run": run_id,
                                              "called": order(None, NAMES[ask["foe"] - 1])}))
             drafting.began(seated.match.id)
             await asyncio.to_thread(_save, drafting.run)

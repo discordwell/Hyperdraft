@@ -248,5 +248,8 @@ rule("Putrefy", **spell(lambda c: c.destroy(c.t(), regenerate=False), aim(
 
 
 rule("Dreg Mangler")
-rule("Skyknight Legionnaire")
+rule("Boros Charm", stops=frozenset(ANYTIME.split()), modes=(
+    Mode(lambda c: c.hurt(c.t(), 4), (PLAYER,), label="4 damage"),
+    Mode(lambda c: [c.pump(i, 0, 0, "indestructible") for i in c.team()], label="Yours are indestructible"),
+    Mode(lambda c: c.pump(c.t(), 0, 0, "double strike"), (GOOD,), label="Double strike")))
 rule("Master Biomancer", makes="strong young")
