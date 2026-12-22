@@ -504,6 +504,19 @@ describe("a list of cards to take or to leave", () => {
     await expect(ask("strongest --prefer delve_wall --omit lamp")).rejects.toThrow(/--omit: this build has no card or relic named lamp/);
   });
 
+  it("takes one of the run's opening offers though its lists leave out every one of them", async () => {
+    // 2026-12-22: Delve!'s players held to one kind walked past the first morning in 107 runs of 264.
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    const { OPENING } = await import("../../../games/delve/content/seeds.ts");
+    const omit = OPENING.map((k) => `--omit delve_${k}`).join(" ");
+    const p = await playerOf({ game: "delve", pack, player: `--skill greedy ${omit}`, laid: {} });
+    for (const seed of [2000003, 2000010]) {
+      const { cards } = await p.play({ seed, difficulty: "hard", salt: 0 });
+      expect(cards[0]!.took).not.toBeNull();
+      expect(cards.slice(1).filter((c) => c.took !== null && omit.includes(`--omit ${c.took}`))).toEqual([]);
+    }
+  });
+
   it("is played when some of its names are of a newer build", async () => {
     expect(await ask("strongest --prefer delve_wall --prefer delve_not_yet")).toContain("--prefer delve_wall");
   });
