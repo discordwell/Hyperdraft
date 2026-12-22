@@ -11,5 +11,13 @@ export const act1Bodies: Readonly<Record<string, Body>> = {
   major_farrell: { like: "usher", cut: [0x8e2430, 0xf0c869, 1.16, "", -0.06] },
   duchess: { like: "mastiff", beast: true },
   gate_bull: { like: "yard_bull" },
+  gravedigger: { like: "sandhog" },
+  // Three sizes of the same man (assets/acts/act1.ts `tall`).
+  big_pat: { like: "goon" },
+  little_pat: { like: "goon" },
+  francis_mulcahy: { like: "goon" },
+  // One apron clean, and one not.
+  ray_dolan: { like: "gus", cut: [0xd9d2c4, 0xf6efe0, 1.5, "bald", 0.1] },
+  roy_dolan: { like: "gus", cut: [0x9b2f2c, 0xd9938a, 1.5, "bald", 0.1] },
   victor: { like: "gus", cut: [0x54351f, 0x8a5c36, 1.75, "bear", 0.26], beast: true },
 };
