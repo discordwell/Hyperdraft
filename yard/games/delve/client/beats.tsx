@@ -388,8 +388,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
-      // One a Mender got up stands up where it lay (skin/stage.ts).
-      if (e.at !== undefined) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
+      // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
+      if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
       return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
     case "defeated":
       return [{ beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) }];

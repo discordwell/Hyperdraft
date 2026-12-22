@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { FoeSign } from "../../mechanics/types.ts";
+import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
@@ -157,6 +158,13 @@ describe("what a foe holds or does on the stage", () => {
     expect(places({ obs: o1!, shown: o0!, view: v1! })).toEqual([HERO, called, caller]);
     expect(places({ obs: o1!, shown: null, view: v1! })).toEqual([HERO, called, caller]);
     expect(places({ obs: o2!, shown: o1!, view: v1! }).slice(0, 3)).toEqual([HERO, called, caller]);
+  });
+
+  it("gets a foe the fight already had up where it lay, and walks one called in onto the stage, though each has its place in the line", () => {
+    const came = { e: "arrived", enemy: 3, def: "delve_household", hp: 45, cast: null, from: null, at: 0 } as unknown as DelveEvent;
+    const beat = (had: readonly number[]) => cues.beats({ t: "event", event: came, within: [] }, { view: { row: [] } as unknown as DelveView, obs: null, before: { foes: had.map((uid) => ({ uid })) } as unknown as DelveObs })[0];
+    expect(beat([1, 3])).toMatchObject({ beat: "own", move: "gets-up", who: foeFigure(3) });
+    expect(beat([1])).toMatchObject({ beat: "arrive", who: foeFigure(3) });
   });
 
   it("changes a figure's picture and neither its size nor its poses", () => {
