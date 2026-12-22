@@ -164,6 +164,8 @@ export const END = {
 export const HER = { title: "Her", close: "Close", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts`, people: "Aboard", arms: "Arms", from: { start: "with her from the start" } } as const;
 export const PAIR = { now: "Now", own: "Grown our way", metal: "Grown the metal's way", none: "It does not grow further." } as const;
 export const FIGHT = { end: { title: "End the turn", line: "Then they do what they said they would." },
+  /** From the turn on which each end of a turn puts a light out, the button says so, and what that costs (asked for so by the lead, 2026-12-22). */
+  dims: { mark: "A light goes out", line: (last: boolean): string => `Then they do what they said they would, and a light goes out in Viviston. That's one mirror fewer to fire with us${last ? "" : " in the last fight"}.` },
   // These titles were asked for so by the lead, 2026-12-22.
   take: { title: "Take what we hold", line: "They're all gone. What our hands hold comes along, and the rest drifts off." },
   in: { title: "Go in", line: "There's nobody left in the way." }, lost: { title: "This ends us", line: "We've not enough blood left to see the end of the turn. Hold a wound, or get out of the way of something." }, note: "A plain stand-in: the real fight goes here." } as const;

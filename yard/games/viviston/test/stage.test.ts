@@ -7,11 +7,12 @@ import { rules } from "../client/fight/rules.ts";
 import { caughtIn, type Ev, type Fight, type Move, moveOf } from "../client/fight/seam.ts";
 import type { Moment } from "../client/fight/speak.ts";
 import { counts, type Speak } from "../client/fight/talk.ts";
+import { line } from "../client/fight/teach.ts";
 import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
 import { door as makeDoor } from "../fight/door.ts";
-import { keys, step } from "../fight/engine.ts";
+import { keys, RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
 import { BOOK, K, board } from "./board.ts";
 
@@ -1259,6 +1260,25 @@ test("that a scrape ends when its ship breaks is said of the smallest that scrap
   // And so it is: caught, it goes on, and broken, it takes nothing.
   const lost = (hull: number): number => { const s = board({ hand: ["palm:30"], foes: [{ kind: "picket", hull }, { kind: "bumboat", hull: 90, acts: [] }], on: { a0: "f1" }, turn: 2 }); return s.blood - step(K, s, "end").state.blood; };
   expect([lost(90), lost(20)]).toEqual([KINDS["picket"]!.n["graze"], 0]);
+});
+
+// Asked for so by the lead, 2026-12-22: the cells were taken for what has to be broken, and nobody saw what a long fight costs the city.
+test("on the first turn at the last ship it is said that the ship itself has to break, before all else, and that is so", () => {
+  const at = (turn: number): State => board({ hand: ["palm:9"], foes: [{ kind: "everythingInItsPlace", hull: 5 }, "station", "station"], on: { a0: "f1" }, city: 9, lights: 9, turn });
+  expect(line(at(1) as unknown as Fight, rules, null)).toMatchObject({ what: "ship", at: "f1", text: expect.stringContaining("Absolute itself") });
+  expect(line(at(2) as unknown as Fight, rules, null)?.what).not.toBe("ship");
+  const { over, foes } = step(K, at(1), "end").state;
+  expect([over, foes.filter((f) => f.kind === "station").length]).toEqual(["won", 2]);
+});
+test("a turn that puts a light out says so, and no other does", () => {
+  const at = (turn: number, lights = 13, city = 0): Fight => board({ hand: ["palm"], foes: ["picket"], lights, city, turn }) as unknown as Fight;
+  for (const [f, goes] of [[at(RULES.dark - 1), false], [at(RULES.dark), true], [at(RULES.dark + 4), true], [at(RULES.dark, 0), false]] as const) {
+    expect(rules.dims(f)).toBe(goes);
+    expect((step(K, f as unknown as State, "end").state.lights ?? 0) < (f.lights ?? 0)).toBe(goes);
+  }
+  const said = (f: Fight): string | undefined => { const it = line(f, rules, null); return it?.what === "light" ? it.text : undefined; };
+  expect([said(at(RULES.dark - 1)), said(at(RULES.dark))]).toEqual([undefined, expect.stringContaining("in the last fight")]);
+  expect(said(at(RULES.dark, 13, 13))).toMatch(/fire with us\.$/);
 });
 
 test("the hint about the warm cell lies on no cell's name", async () => {

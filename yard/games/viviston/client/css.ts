@@ -103,6 +103,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf[data-page="lifeboat"] .hf-foot button { min-width: 244px; justify-content: center; }
 .hf .hf-go, .hf .hf-plain, .hf .hf-undo { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 4px 24px 6px; font-size: 20px; border-radius: 26px 22px 28px 20px / 24px 28px 20px 26px; }
 .hf .hf-go { color: var(--game-chalk); background: radial-gradient(120% 160% at 30% 0%, #a5405f, var(--game-wine) 46%, var(--game-plum)); box-shadow: inset 0 1.5px 0 ${T("flesh", 55)}, inset 0 -6px 12px ${T("plum", 80)}, 0 5px 16px ${T("abyss", 55)}; }
+.hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
 .hf .hf-go:hover { background: radial-gradient(120% 160% at 30% 0%, #c25a77, #842649 46%, #551a37); }
 .hf .hf-plain, .hf .hf-undo { color: var(--game-ink); background: linear-gradient(174deg, var(--game-chalk), var(--game-linen)); box-shadow: inset 0 1px 0 var(--game-white), 0 4px 12px ${T("abyss", 42)}; }
 .hf .hf-plain:hover:not(:disabled), .hf .hf-undo:hover:not(:disabled) { background: linear-gradient(174deg, var(--game-white), #e6ddd0); }

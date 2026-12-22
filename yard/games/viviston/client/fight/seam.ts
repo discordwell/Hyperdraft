@@ -89,6 +89,8 @@ export interface Rules {
   next(f: Fight): Next | null;
   /** The first turn whose end puts out a light. */
   readonly dark: number;
+  /** Whether a light goes out in the city if the turn ends as things are. */
+  dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
   over(f: Fight): "take" | "in" | "lost" | null;
 }

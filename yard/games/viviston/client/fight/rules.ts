@@ -311,6 +311,7 @@ export const rules: Rules = {
   },
   next(f) { let it = nexts.get(f); if (it === undefined) nexts.set(f, (it = begins(f))); return it; },
   dark: RULES.dark,
+  dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;
     if (end === "lost") return "lost";
