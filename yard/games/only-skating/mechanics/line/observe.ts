@@ -27,7 +27,7 @@ import { crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
-import { getsUpWith, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
+import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
@@ -401,6 +401,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (m.worms > 0) out.push(`  Worms in your bearings: ${m.worms === 1 ? "one spin" : `${m.worms} spins`} of your landing ${m.worms === 1 ? "counts" : "count"} for nothing.`);
   if (m.hush?.next === true) out.push("  Shh: the next trick scores nothing.");
   if (m.sign !== null) out.push(`  The sign says NO ${KIND_WORD[m.sign.kind].many.toUpperCase()}: each one hits you for ${m.sign.hits}.`);
+  if (m.long !== null) out.push(`  Too long: ${longSays(m.long)}`);
   for (const c of v.cards) if (c.framed !== undefined) out.push(`  In a frame: ${c.name} scores only if you land on the foe who has it.`);
   const c = v.crowd;
   if (c !== null && c.asks !== null) out.push(`  The crowd asks what you came to do: ${c.asks.map((x) => `${KIND_WORD[x.kind].many} (${x.tricks} in your deck)`).join(", ")}. Each one in a landing adds ${figure(c.step)} more than the last.`);

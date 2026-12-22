@@ -23,7 +23,7 @@
 //
 // The gods' Bailiffs are content/gods.ts's, and the Last Park's foes content/park.ts's.
 
-import type { ActDef, ActNo, ActionDef, Amount, CaseDef, CaseId, EnemyDef, EnemySlot, HowDone, LeadDef, LeadKind, Line, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
+import type { ActDef, ActNo, ActionDef, ActionId, Amount, CaseDef, CaseId, EnemyDef, EnemySlot, HowDone, LeadDef, LeadKind, Line, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
@@ -470,13 +470,18 @@ export function leadTo(key: string, kind: LeadKind): LeadDef {
   return { id: leadOf(key), act: FIGHTS[key]!.act, kind, title: sceneOf(key).title, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: fight(key) }, reads: [] };
 }
 
+/** Who steps in later in a fight: into a cleared room, or sooner at a foe's call (act2.ts `calls`), and the move each kind of them opens on where it is not its first. Never on a turn's number (L75). */
+export type Later = { readonly foes: NonEmpty<FoeKey>; readonly opensOn?: Readonly<Partial<Record<FoeKey, ActionId>>> };
+/** Fights whose rooms bring somebody once, as they are cleared. */
+export const onceClear = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes }]]));
+
 /**
  * An act's fights, foes, leads and act. The run travels the act on its map (content/map.ts), which reads none of its
  * leads, but core's act still names a board's parts: the act's first fights are its cold opens, its boss is the act's
  * boss, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
  * first cold open; the fight a new player's first run opens on is `firstRun`, in no pool. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
  */
-export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, waves: Readonly<Record<string, NonEmpty<FoeKey>>> = {}): ActPack {
+export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, later: Readonly<Record<string, readonly Later[]>> = {}): ActPack {
   const keys = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act);
   const missing = keys.filter((k) => rooms[k] === undefined);
   const stray = Object.keys(rooms).filter((k) => !keys.includes(k));
@@ -503,7 +508,7 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // card core pays. The Last Park's wins the run and pays nothing.
   const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
-  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), ...(waves[k] === undefined ? {} : { waves: [{ enemies: waves[k].map((w) => ({ enemy: foe(w), cast: null, ownStep: null })) as unknown as NonEmpty<EnemySlot>, turn: null }] }) })), leads, act: actDef };
+  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null })) })), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------
@@ -546,5 +551,5 @@ const ACT1_WAVES: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a1-under-robe"
 /** Act 1, as the story's act card names it. Its midpoint is the nave, the plain fight nearest the act's middle row. */
 export function act1(): ActPack {
   const foes = (Object.entries(ACT1_FOES) as [FoeKey, Foe][]).map(([k, f]) => foeDefOf(k, f));
-  return actPackOf(1, "Holy Ground", foes, ACT1_ROOMS, "a1-marble", ACT1_WAVES);
+  return actPackOf(1, "Holy Ground", foes, ACT1_ROOMS, "a1-marble", onceClear(ACT1_WAVES));
 }
