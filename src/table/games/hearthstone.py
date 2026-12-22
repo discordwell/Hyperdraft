@@ -9,7 +9,7 @@ from typing import Any, Sequence
 from src.ai.core.port import Action
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.master import carried_on, keeps, tried, turns
+from src.ai.hearthstone.bot import carried_on, keeps, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, redeal
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
                                          Game, Minion, words)
@@ -33,7 +33,7 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
     out = {"text": text, "in_play": parts[0].strip(), "ember": None, "glow": None, "trap": None}
     for name, text in zip(parts[1::2], parts[2::2]):
         text = text.strip()
-        if name == "Glow" and text == "The same.":
+        if text == "The same.":
             text = out["in_play"]
         out[name.lower()] = text
     return out
@@ -104,12 +104,12 @@ class Hearthstone(TableGame):
                              can_attack=i == g.active and g.hero_ready(i) is None),
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
-                "power_used": s.power_used, "life": max(0, s.life), "armor": s.armor,
-                "mana": s.mana, "mana_next_turn": FIRE + len(s.hearth) - min(s.dim, len(s.hearth)),
+                "power_used": s.power_used, "life": s.life, "armor": s.armor,
+                "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
-                "tended": s.tended, "burns_left": (not s.tended) + s.free_burns,
-                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "spell_damage": bonus,
+                "tended": s.tended, "burns_left": g.burns_left(i),
+                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
                 "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
                 "deck": len(s.deck), "next_empty_draw": s.tired + 1,

@@ -64,7 +64,7 @@ Move = tuple  # ("play", card, aims) ("borrow", trader, n) ("repay", trader, n) 
 CARDS: dict[str, "Card"] = {}
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(eq=False)
 class Card:
     name: str
     kind: str
@@ -124,7 +124,9 @@ class Piece:
     __slots__ = ("id", "card", "seat", "owner", "debt", "fresh", "attack", "health", "now_attack", "now_health",
                  "damage", "spent", "new", "words", "now_words", "used", "mark", "link", "credit", "gear")
 
-    def __init__(self, cid: str, card: Card, seat: int, owner: int):
+    def __init__(self, cid: str = "", card: Optional[Card] = None, seat: int = 0, owner: int = 0):
+        if card is None:                               # a copy about to be filled
+            return
         self.id, self.card, self.seat, self.owner = cid, card, seat, owner
         self.debt = self.fresh = 0                     # fresh: taken this turn, so not to be repaid yet
         self.attack, self.health = card.attack, card.health
@@ -133,7 +135,7 @@ class Piece:
         self.spent = False
         self.new = True                                # came this turn: cannot attack
         self.words = card.keywords
-        self.now_words = frozenset()
+        self.now_words: frozenset = frozenset()
         self.used = False                              # its once-a-turn ability
         self.mark = 0                                  # what the card counts
         self.link: Optional[str] = None                # the piece it watches
@@ -141,7 +143,7 @@ class Piece:
         self.gear: tuple[tuple[str, Card, int], ...] = ()   # what it wears: (id, card, whose card it is)
 
     def copy(self) -> "Piece":
-        p = _new(Piece)
+        p = Piece()
         (p.id, p.card, p.seat, p.owner, p.debt, p.fresh, p.attack, p.health, p.now_attack, p.now_health, p.damage,
          p.spent, p.new, p.words, p.now_words, p.used, p.mark, p.link, p.credit, p.gear) = (
             self.id, self.card, self.seat, self.owner, self.debt, self.fresh, self.attack, self.health,
@@ -158,14 +160,13 @@ class Piece:
                 self.credit, self.gear)
 
 
-_new = object.__new__
-
-
 class Seat:
     __slots__ = ("capital", "cash", "cash_most", "hand", "library", "discard", "floor", "fixtures", "hidden",
                  "dry", "orders", "lost", "paid")
 
-    def __init__(self) -> None:
+    def __init__(self, new: bool = True) -> None:
+        if not new:                                    # a copy about to be filled
+            return
         self.capital = CAPITAL
         self.cash = self.cash_most = 0
         self.hand: list[tuple[str, Card]] = []
@@ -180,7 +181,7 @@ class Seat:
         self.paid = 0                                  # Rate paid in the whole match
 
     def copy(self) -> "Seat":
-        s = _new(Seat)
+        s = Seat(False)
         s.capital, s.cash, s.cash_most = self.capital, self.cash, self.cash_most
         s.hand, s.library, s.discard = self.hand[:], self.library[:], self.discard[:]
         s.floor = [p.copy() for p in self.floor]
@@ -214,8 +215,11 @@ class Ask:
 class Floor:
     __slots__ = ("seats", "active", "phase", "day", "turn", "tape", "extra", "sent", "blocks", "fought", "ask",
                  "winner", "cause", "count", "log", "first", "quiet", "_core_world_seat")
+    _core_world_seat: str                              # whose guess this is, set by the table where it is one
 
-    def __init__(self) -> None:
+    def __init__(self, new: bool = True) -> None:
+        if not new:                                    # a copy about to be filled
+            return
         self.seats = [Seat(), Seat()]
         self.first = 0
         self.active = 0
@@ -235,7 +239,7 @@ class Floor:
         self.log: Optional[list[dict[str, Any]]] = None  # what the last move did, in order; None while a bot thinks
 
     def copy(self) -> "Floor":
-        f = _new(Floor)
+        f = Floor(False)
         f.seats = [self.seats[0].copy(), self.seats[1].copy()]
         f.first, f.active, f.phase, f.day, f.turn = self.first, self.active, self.phase, self.day, self.turn
         f.tape, f.extra = self.tape[:], self.extra[:]
@@ -294,23 +298,21 @@ class Floor:
         """The day on which ``seat`` pays next."""
         return self.day + (self.turn > 0 and seat != self.active and self.active != self.first)
 
-    def attack(self, p: Piece) -> int:
+    def auras(self) -> list[Piece]:
+        """The pieces that change the numbers of others, for whoever asks ``attack`` or ``health`` of many at once."""
+        return [q for s in self.seats for row in (s.floor, s.fixtures) for q in row if q.card.aura is not None]
+
+    def attack(self, p: Piece, auras: Optional[list[Piece]] = None) -> int:
         n = p.attack + p.now_attack + p.debt
-        for s in self.seats:
-            for row in (s.floor, s.fixtures):
-                for q in row:
-                    if q.card.aura is not None:
-                        n += q.card.aura(self, q, p)[0]
+        for q in self.auras() if auras is None else auras:
+            n += q.card.aura(self, q, p)[0]
         return n if n > 0 else 0
 
-    def health(self, p: Piece) -> int:
+    def health(self, p: Piece, auras: Optional[list[Piece]] = None) -> int:
         """Health left this turn."""
         n = p.health + p.now_health - p.damage
-        for s in self.seats:
-            for row in (s.floor, s.fixtures):
-                for q in row:
-                    if q.card.aura is not None:
-                        n += q.card.aura(self, q, p)[1]
+        for q in self.auras() if auras is None else auras:
+            n += q.card.aura(self, q, p)[1]
         return n
 
     def cost(self, card: Card, seat: int) -> int:
@@ -493,7 +495,8 @@ class Floor:
     def settle(self) -> None:
         """Traders with no Health left die, until none is left that should; then see who is out."""
         for _ in range(40):
-            dead = [p for p in self.traders() if self.health(p) <= 0]
+            auras = self.auras()
+            dead = [p for p in self.traders() if self.health(p, auras) <= 0]
             if not dead:
                 break
             for p in dead:
@@ -516,8 +519,13 @@ class Floor:
                 for fn, q in self.hooks("any_dies"):
                     fn(self, q, p, debt)
         if self.sent and self.phase == "main":         # who is gone is no longer lined up
-            self.sent = [c for c in self.sent if (p := self.find(c)) is not None and p.seat == self.active]
+            self.sent = self.still_sent()
         self.over()
+
+    def still_sent(self) -> list[str]:
+        """Of the Traders lined up, those that are still on the active seat's floor."""
+        here = {p.id for p in self.seats[self.active].floor}
+        return [c for c in self.sent if c in here]
 
     def win(self, seat: int, cause: str) -> None:
         self.winner, self.phase, self.ask, self.cause = seat, "over", None, cause
@@ -660,7 +668,7 @@ def _fight(f: Floor) -> None:
     if f.over():
         return
     foe = 1 - f.active
-    f.sent = [c for c in f.sent if (p := f.find(c)) is not None and p.seat == f.active]
+    f.sent = f.still_sent()
     if not f.sent:
         return
     if any(f.can_block(b, f.find(a)) for b in f.seats[foe].floor for a in f.sent):
@@ -934,10 +942,10 @@ def _block_move(f: Floor, move: Move) -> Optional[str]:
         f.blocks[a.id] = b.id
         return None
     if kind == "unblock":
-        a = next((a for a, b in f.blocks.items() if b == move[1]), None)
-        if a is None:
+        blocked = [cid for cid, by in f.blocks.items() if by == move[1]]
+        if not blocked:
             return "It is not blocking"
-        del f.blocks[a]
+        del f.blocks[blocked[0]]
         return None
     if kind == "done":
         _resolve(f)
@@ -991,7 +999,7 @@ def _play(f: Floor, me: int, cid: str, aims: tuple) -> Optional[str]:
         f.settle()
         if f.find(p.id) is p:
             f.came(p)
-            f.spring("comes", lambda: q if (q := f.find(p.id)) is not None and q.seat == me else None)
+            f.spring("comes", lambda: next((q for q in f.seats[me].floor if q.id == p.id), None))
             f.settle()
     if card.kind in (ORDER, HIDDEN) and not f.over():
         for fn, q in f.hooks("ordered"):

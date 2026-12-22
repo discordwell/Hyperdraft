@@ -62,7 +62,7 @@ function Way({ move, door }: { move: Move; door: Card | undefined }) {
   const face = () => {
     switch (move.kind) {
       case 'break': return <><Sign is="crowbar" /><span>Break it<small>{move.why_not ?? who}</small></span>{!move.why_not && price(n)}</>;
-      case 'way': return <><Sign is="walk" /><span>Walk past<small>{who}</small></span></>;
+      case 'way': return <><Sign is="walk" /><span>Walk past<small>{who}{/walk past it(.*)$/.exec(move.label)?.[1]}</small></span></>;
       case 'take': return <><Sign is="walk" /><span>Walk on</span><span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" />{dies && <em>you lose</em>}</> : <>+{n}<Sign is="heat" /></>}</span></>;
       case 'back': return <><Sign is="back" /><span>Turn back</span></>;
       case 'open': return <><Sign is="ajar" /><span>{board.run?.office ? 'Take one' : 'Open it'}</span></>;
