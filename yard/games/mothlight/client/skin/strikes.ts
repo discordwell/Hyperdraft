@@ -61,7 +61,7 @@ export function shine(c: Cut, [x, y]: P, reach: number, power: number, t: Tint) 
   if (power > 0.02) c.sky.glows.push({ x, y, z: 0.5, reach, power, color: color(t) });
 }
 export function ripple(c: Cut, x: number, ms: number, power: number) {
-  if (ms < 900) c.sky.rings.push({ x, z: 0.1, r: 0.15 + ms / 420, power: power * fade(ms / 900) });
+  if (ms >= 0 && ms < 900) c.sky.rings.push({ x, z: 0.1, r: 0.15 + ms / 420, power: power * fade(ms / 900) });
 }
 
 /** Bits thrown from a point, falling as they go. */
@@ -125,7 +125,7 @@ function smoke(c: Cut, x: number, y: number, size: number, alpha: number, salt =
 function splash(c: Cut, x: number, ms: number, high: number, t: Tint = C.moon) {
   const p = ms / 520, g = c.spots.ground;
   ripple(c, x, ms, 1);
-  if (p >= 1) return;
+  if (p < 0 || p >= 1) return;
   for (let i = 0; i < 9; i++) {
     const f = (i - 4) / 4 + 0.12 * (rnd(i, 6) - 0.5), h = high * (1 - 0.55 * abs(f)) * (0.6 + 0.6 * rnd(i, 4)) * sin(Math.PI * min(1, p * 1.12) ** 0.6), lean = f * 0.55 * high;
     c.pen.band(trail(7, (u) => [x + f * 0.24 * high + lean * u * u, g + h * u]), (u) => 0.075 * high * (1 - u * 0.75) * (0.6 + 0.7 * rnd(i, 8)), i % 2 ? t : C.foam, (u) => (1 - p) * (0.85 - 0.6 * u), "water", 0.3);
