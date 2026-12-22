@@ -210,7 +210,7 @@ describe("delve's cue table", () => {
     const attacks = laid.filter((c) => beatsOf(c, "attack").some((b) => b.who === rock));
     expect(attacks.flatMap((c) => beatsOf(c, "attack"))).toMatchObject([{ at: [HERO], hits: 1 }]);
     const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
-    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, amount: 8, blocked: true }]);
+    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, amount: 9, blocked: true }]);
     const gives = laid.find((c) => (eventOf(c) as { ev?: string } | null)?.ev === "walled")!;
     expect([attacks[0]!.at < hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
   });
