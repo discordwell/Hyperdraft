@@ -55,7 +55,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device" } as const;
+export const KEY = { save: "save", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -313,8 +313,15 @@ export type Slice<G extends GameShape> = {
    * local state as each run and the title begin, and written as it changes during a run; nothing but the browser clears
    * it (ask G2-device-flags: a slice's `kept` rides the save, which a new run replaces, so hints done came back).
    */
-  readonly device?: { write(local: LocalOf<G>): unknown; read(raw: unknown, local: LocalOf<G>): LocalOf<G> };
+  readonly device?: { write(local: LocalOf<G>): unknown; read(raw: unknown, local: LocalOf<G>): LocalOf<G>; readonly titles?: readonly DeviceTitle[] };
 };
+
+/**
+ * A way the title draws what the device keeps (`Slice.device`), for a game whose title draws any of it: `has`, what the
+ * kept text holds then, and `as`, a value kept that draws the title so. The first whose every part is in the text is the
+ * one drawn in the title that stands before the script (app/early.ts); none, and the title draws nothing of it.
+ */
+export type DeviceTitle = { readonly has: readonly string[]; readonly as: unknown };
 
 /** The design box (layout/screens.ts): its size in design pixels, and how it maps onto the window. */
 export type DesignBox = {

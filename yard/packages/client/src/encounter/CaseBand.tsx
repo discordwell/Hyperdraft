@@ -31,6 +31,7 @@ import { signed } from "./chips.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
+import { CoinSlot } from "./CoinSlot.tsx";
 
 /**
  * `rewrites`: the steps the Scene's coming move rewrites, each with how many more symbols it will take (its tile wears a
@@ -250,7 +251,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
             {t.ways.map((w, i) => (
               <Fragment key={i}>
                 {i > 0 && <span className="enc-way-or" aria-hidden="true" />}
-                <WayView w={w} m={m} />
+                <WayView w={w} m={m} step={t.key} reduced={props.reduced} />
               </Fragment>
             ))}
           </div>
@@ -281,7 +282,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
   );
 }
 
-function WayView(props: { readonly w: Way; readonly m: EncounterModel }) {
+function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly step: string; readonly reduced: boolean }) {
   const { w, m } = props;
   const u = m.layout.u;
   if (w.way === "defeat") {
@@ -300,7 +301,10 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel }) {
   }
   return (
     <span className="enc-way">
-      <Accepts accepts={w.accepts} u={u} />
+      <span className="enc-syms">
+        <Accepts accepts={w.accepts} u={u} />
+        <CoinSlot m={m} step={props.step} reduced={props.reduced} />
+      </span>
       <Pips count={w.count} placed={w.placed} ghost={w.ghost} label={`${w.placed} of ${w.count}${w.ghost > 0 ? `, ${w.ghost} more if you end now` : ""}`} scale={u} />
     </span>
   );
