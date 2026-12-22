@@ -1,6 +1,7 @@
 /** The curtain torn aside: what lay behind it across the whole screen, its name, and what came of it. */
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { Painting, usePlay } from '../../kit';
+import { Painting, pic, usePlay } from '../../kit';
+import type { Step } from '../../types';
 import { Face, focusOf } from './Face';
 import { paintCurtain } from './curtain';
 import { POWER } from './lamps';
@@ -28,6 +29,21 @@ const HEAD: Record<Shown['outcome'], { word: string; sign: SignName; good: 'guar
   seen: { word: 'Not a monster', sign: 'eye', good: null },
 };
 
+/** Fetches the great paintings of what is about to be turned up, so that no curtain opens on nothing. */
+export function usePaintings(steps: readonly Step<Scp>[]) {
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    for (const { beats, board } of steps.slice(-40)) {
+      for (const raw of beats as unknown as { what: string; card?: string | null }[]) {
+        const card = (raw.what === 'open' || raw.what === 'lock') && raw.card ? board.cards[raw.card] : undefined;
+        if (!known(card) || asked.current.has(card.art)) continue;
+        asked.current.add(card.art);
+        new Image().src = pic(card.art, 1280);
+      }
+    }
+  }, [steps]);
+}
+
 export function Reveal({ shown, gone }: { shown: Shown; gone: boolean }) {
   const { board, table } = usePlay<Scp>();
   const after = (table.coming?.board ?? table.step?.board ?? board) as Scp;
@@ -38,6 +54,7 @@ export function Reveal({ shown, gone }: { shown: Shown; gone: boolean }) {
   const mine = head.good === null ? undefined : sideOf(board, head.good) === 'you' ? 'good' : 'bad';
   return (
     <div className="scp-reveal" data-outcome={shown.outcome} data-gone={gone ? '' : undefined} role="alert">
+      <Painting className="scp-reveal-art" art={card.art} width={320} focus={focusOf(card)} />
       <Painting className="scp-reveal-art" art={card.art} width={1280} focus={focusOf(card)} />
       <div className="scp-reveal-shade" />
       {(['l', 'r'] as const).map((side) => <div key={side} className={`scp-tear scp-tear-${side}`}><Cloth power={Math.max(0.5, POWER[Math.min(5, heat)])} folds={15} seed={placeNumber(shown.place) + 1} /></div>)}

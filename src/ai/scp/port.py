@@ -77,7 +77,20 @@ class Port:
         out = [self.action(s, m) for m in s.moves()]
         if self.own and turn[1] == "main":
             out += self._refused(s, turn[0], {(a.kind, a.source, a.placement) for a in out})
+        if self.own and turn[1] == "door":
+            out += self._unbroken(s, {a.source for a in out if a.kind == "break"})
         return out
+
+    def _unbroken(self, s: Site, on: set) -> list[Action]:
+        """Before a closed door: who would break it and cannot pay, or that nobody can."""
+        run = s.run
+        door = run.path[run.at]
+        who, purse = s.breakers(door), s.money[THIEVES] + run.purse
+        if not who:
+            kind = s.cards[door].door
+            return [Action("nobreak", "Break it", "break", disabled_reason=f"Nobody in your crew breaks {'an' if kind[0] in 'aeiou' else 'a'} {kind}")]
+        return [Action(f"nobreak:{c}", f"{s.cards[c].name} breaks it: {s.toll(door, c, run.place)}", "break", f"k{c}",
+                       disabled_reason=f"It costs {s.toll(door, c, run.place)}, and you have {purse}") for c in who if f"k{c}" not in on]
 
     def _refused(self, s: Site, side: int, on: set) -> list[Action]:
         """What the person may reach for and cannot do now, with the reason."""

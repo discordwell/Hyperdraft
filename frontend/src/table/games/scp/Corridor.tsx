@@ -12,10 +12,14 @@ import { Cloth } from './Reveal';
 import { known, placeName, placeNumber, priceIn, sideOf, type Card, type Run, type Scp } from './types';
 import { useCarry } from './useCarry';
 
-function Light({ s, state, heat }: { s: Site; state: 'shut' | 'open' | 'last'; heat: number }) {
+/** The corridor's light. It is made with the board and waits behind it, so that a break-in never opens on an empty screen. */
+export function HallLight({ run, s, on }: { run: Run | null; s: Site; on: boolean }) {
+  const { board } = usePlay<Scp>(), door = run?.door ? board.cards[run.door] : undefined;
+  const state = !run ? 'open' : run.door === null ? 'last' : door?.shut ? 'shut' : 'open';
+  const heat = !run ? 0 : run.office ? run.heat : board.cells[placeNumber(run.place) - 1]?.heat ?? 0;
   const lit = useMemo(() => hallLights(state, heat), [state, heat]);
-  const canvas = useGlow((c) => new Glow(c, bakedHall(s.phone), s.hall), lit, s, s.phone ? 'phone' : 'desk');
-  return <canvas ref={canvas} className="scp-light" aria-hidden />;
+  const canvas = useGlow((c) => new Glow(c, bakedHall(s.phone), s.hall), lit, s, s.phone ? 'phone' : 'desk', on);
+  return <div className="scp-hall" data-on={on ? '' : undefined}><canvas key={s.phone ? 'phone' : 'desk'} ref={canvas} className="scp-light" aria-hidden /></div>;
 }
 
 /** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken. */
@@ -48,14 +52,14 @@ function Figure({ id, move, main, i }: { id: string; move: Move | undefined; mai
   );
 }
 
-const price = (n: number | null): ReactNode => (n === null ? null : <span className="scp-price">−{n}<Sign is="coin" /></span>);
+const price = (n: number | null): ReactNode => (n === null ? null : n === 0 ? <span className="scp-price">free</span> : <span className="scp-price">−{n}<Sign is="coin" /></span>);
 
 /** A way on, on a strip of tape. */
 function Way({ move, door }: { move: Move; door: Card | undefined }) {
   const { board } = usePlay<Scp>(), n = priceIn(move.label), who = move.source ? board.cards[move.source]?.name : undefined;
   const face = () => {
     switch (move.kind) {
-      case 'break': return <><Sign is="crowbar" /><span>Break it<small>{who}</small></span>{price(n)}</>;
+      case 'break': return <><Sign is="crowbar" /><span>Break it<small>{move.why_not ?? who}</small></span>{!move.why_not && price(n)}</>;
       case 'way': return <><Sign is="walk" /><span>Walk past<small>{who}</small></span></>;
       case 'take': return <><Sign is="walk" /><span>Walk on</span><span className="scp-price scp-price-hot">{door?.door === 'shot' ? <>−{n}<Sign is="burn" /></> : <>+{n}<Sign is="heat" /></>}</span></>;
       case 'back': return <><Sign is="back" /><span>Turn back</span></>;
@@ -65,7 +69,7 @@ function Way({ move, door }: { move: Move; door: Card | undefined }) {
       default: return move.label;
     }
   };
-  return <span className="scp-way" data-move={move.id}><MoveButton move={move} twice className="scp-tape">{face()}</MoveButton></span>;
+  return <span className="scp-way" data-move={move.why_not === null ? move.id : undefined}><MoveButton move={move} twice className="scp-tape">{face()}</MoveButton></span>;
 }
 const ORDER = ['break', 'way', 'take', 'open', 'close', 'leave', 'back'];
 
@@ -76,9 +80,9 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
   const cell = run.office ? board.office : board.cells[placeNumber(run.place) - 1];
   const passing = beat?.kind === 'break' || beat?.kind === 'take', heat = run.office ? run.heat : cell?.heat ?? 0;
   const ways = table.moves.filter((m) => ORDER.includes(m.kind)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || (priceIn(a.label) ?? 0) - (priceIn(b.label) ?? 0));
-  const byCrew = (id: string) => ways.find((m) => m.source === id);
+  const byCrew = (id: string) => ways.find((m) => m.source === id && m.why_not === null);
   const people = [board[thieves].boss, ...board[thieves].table].filter((id) => board.cards[id] && personOf(board.cards[id].art));
-  const front = aimed?.source ?? (beat?.kind === 'break' ? (beat.by_crew as string) : undefined) ?? ways.find((m) => m.source)?.source ?? people[0];
+  const front = aimed?.source ?? (beat?.kind === 'break' ? (beat.by_crew as string) : undefined) ?? ways.find((m) => m.source && m.why_not === null)?.source ?? people[0];
   const figures = [...people.filter((p) => p !== front).slice(0, s.phone ? 1 : 3), front].filter((p): p is string => !!p);
   const ahead = run.path.slice(run.at + 1), behind = cell?.card ? board.cards[cell.card] : undefined;
   const life = board[thieves].hand_size, burns = run.office ? run.heat : run.lie_burns;
@@ -87,7 +91,6 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
   const state = last ? 'last' : shut ? 'shut' : 'open';
   return (
     <div className="scp-scene" data-gone={gone ? '' : undefined} data-state={state} data-phone={s.phone ? '' : undefined}>
-      <Light s={s} state={state} heat={heat} />
       <div className="scp-stage">
         <div className="scp-doorway" key={`${run.place} ${run.at} ${last}`} style={box(doorway(s))} data-look={run.door && known(door) ? run.door : undefined}>
           {run.office && last ? (
@@ -100,7 +103,7 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
         <div className="scp-sill" style={{ left: box(doorway(s)).left, width: box(doorway(s)).width, top: `calc(${doorway(s)[3]} * var(--u))` }} />
         <div className="scp-people">{figures.map((id, i) => <Figure key={id} id={id} move={byCrew(id)} main={id === front} i={i} />)}</div>
 
-        <p className="scp-said">{said}</p>
+        <p className="scp-said">{said}{shut && door!.text && <small>{door!.text}</small>}</p>
         <div className="scp-ours scp-chalk">
           <span className="scp-money"><Sign is="coin" /><Stat of={`${thieves}.money`} floats={false} label="The thieves' money" />{run.purse > 0 && <small>+{run.purse} for this break-in</small>}</span>
           <span className="scp-count"><Sign is="card" /><Stat of={`${thieves}.hand_size`} floats={false} label="The thieves' cards" /></span>

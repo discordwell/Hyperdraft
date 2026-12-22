@@ -52,7 +52,8 @@ function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number 
   const flame = at && root ? { x: (at.x - root.left - s.x) / s.u, y: (at.y - root.top - s.y) / s.u - (s.phone ? 26 : 46) } : null;
   const fx = flame?.x, fy = flame?.y;
   useEffect(() => onFlame(fx === undefined || !thieves ? null : { x: fx, y: fy! }), [fx, fy, onFlame, thieves]);
-  const left = actions - (at ? 1 : 0), most = Math.max(actions, each);
+  const then = play.preview?.change('you.actions')?.to, left = actions - (at ? 1 : 0), most = Math.max(actions, each);
+  const spent = (i: number) => (!at && typeof then === 'number' && i >= then && i < left ? '' : undefined); // what the move you hold would cost
   return (
     <>
       <div
@@ -60,8 +61,8 @@ function Tokens({ s, onFlame }: { s: Site; onFlame: (at: { x: number; y: number 
         style={s.phone ? box([6, 616, 66, 664]) : box([1424, 660, 1540, 772])} onPointerDown={free ? take : undefined} role="img" aria-label={`Actions left: ${actions}`}
       >
         {Array.from({ length: most }, (_, i) => (thieves
-          ? <span key={i} className="scp-token" style={{ '--i': i, '--n': most } as CSSProperties}><Match burnt={i >= left} /></span>
-          : <span key={i} className="scp-token scp-lamp" data-on={i < left ? '' : undefined} style={{ '--i': i, '--n': most } as CSSProperties} />))}
+          ? <span key={i} className="scp-token" data-spent={spent(i)} style={{ '--i': i, '--n': most } as CSSProperties}><Match burnt={i >= left} /></span>
+          : <span key={i} className="scp-token scp-lamp" data-spent={spent(i)} data-on={i < left ? '' : undefined} style={{ '--i': i, '--n': most } as CSSProperties} />))}
         {thieves && <Box />}
       </div>
       {at && root && <div className="scp-carried" data-side={side} style={{ left: at.x - root.left, top: at.y - root.top }} aria-hidden>{thieves ? <><Flame /><Match /></> : <i />}</div>}

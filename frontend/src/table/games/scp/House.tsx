@@ -11,7 +11,7 @@ import { box, slotOf, spot, unit, type Rect, type Site } from './plan';
 import { known, placeName, placesOf, sideOf, type Card, type Cell, type Scp } from './types';
 
 /** Puts light on a canvas behind the board. */
-export function useGlow(make: (canvas: HTMLCanvasElement) => Glow, lit: Lit, s: Site, key: string) {
+export function useGlow(make: (canvas: HTMLCanvasElement) => Glow, lit: Lit, s: Site, key: string, on = true) {
   const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null);
   useEffect(() => {
     const own = glow.current = make(canvas.current!);
@@ -24,17 +24,18 @@ export function useGlow(make: (canvas: HTMLCanvasElement) => Glow, lit: Lit, s: 
   }, [key]);
   useEffect(() => glow.current?.resize(s.w, s.h, s), [s, key]);
   useEffect(() => glow.current?.set(lit), [lit, key]);
+  useEffect(() => glow.current?.show(on), [on, key]);
   return canvas;
 }
 
-export function HouseLight({ s, flame }: { s: Site; flame: { x: number; y: number } | null }) {
+export function HouseLight({ s, flame, on }: { s: Site; flame: { x: number; y: number } | null; on: boolean }) {
   const play = usePlay<Scp>(), { board, preview } = play;
   const heat = (p: number) => {
     const to = p > 0 ? preview?.change(`cells.${p - 1}.heat`)?.to : undefined;
     return typeof to === 'number' ? to : null;
   };
-  const lit = houseLights(board, { heat, flame });
-  const canvas = useGlow((c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s)), lit, s, s.phone ? 'phone' : 'desk');
+  const lit = houseLights(board, { heat, flame }); // `Glow` draws only what has changed
+  const canvas = useGlow((c) => new Glow(c, bakedHouse(s.phone), s.house, fittings(s)), lit, s, s.phone ? 'phone' : 'desk', on);
   return <canvas key={s.phone ? 'phone' : 'desk'} ref={canvas} className="scp-light" aria-hidden />;
 }
 

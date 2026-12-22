@@ -12,7 +12,7 @@ export const TERMS: Record<string, string> = {
   burns: 'The thieves lose cards from their hand, at random. If they must burn a card and have none, the guards win.',
   wall: 'Nobody walks through a closed wall. It must be broken.',
   shot: 'Walking on through it burns cards.',
-  alarm: 'Walking on through it puts heat on what lies behind.',
+  alarm: 'Walking on through it puts heat on what is behind it.',
   'locked up': 'It leaves its cell and scores for the guards.',
   'lock it up': 'It leaves its cell and scores for the guards.',
   laid: 'Face down in a cell, behind a curtain.',
@@ -31,9 +31,9 @@ export function aboutCard(card: Card): About {
   }
   if (card.kind === 'crew') lines.push(`Power ${card.power}: every money paid adds 1.`);
   if (card.text) lines.push(card.text);
-  return { text: lines.join(' '), line: what, wiki: `card-${slug(card.name)}` };
+  return { text: lines.join(' '), line: what, wiki: `card-src-cards-scp-${card.side}-${slug(card.name)}` };
 }
-const slug = (s: string) => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** "Heat cell 2" as said of somebody: "heats cell 2". */
 function said(label: string): string {

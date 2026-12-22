@@ -39,12 +39,12 @@ MANUAL = (
         "The thieves also lose when a card of theirs must burn and their hand is empty. And the guards lose when round {ROUNDS} is "
         "over and they have not won.",
     ), (
-        ("What do I start with?", "{START_CARDS} cards and {START_MONEY} money. The guards go first."),
+        ("What do I start with?", "You have {START_CARDS} cards and {START_MONEY} money. The guards go first."),
         ("What if my deck is empty?", "What you have thrown away is shuffled into a new deck. Nobody loses for that."),
     ), "test_how_a_match_is_won"),
     ("site", "The site", (
         "There are {CELLS} cells and an office. Before each of them is room for {DOORS} doors.",
-        "What lies in a cell is behind a curtain. It may be a monster, or it may be a lie: any other card. The guards know which. The "
+        "What is in a cell is behind a curtain. It may be a monster, or it may be a lie: any other card. The guards know which. The "
         "thieves only see how much heat is on it, and how many nights it has been there.",
     ), (
         ("Can the thieves tell a lie from a monster?", "Not by looking at the curtain. A lie can be heated just the same."),
@@ -65,16 +65,16 @@ MANUAL = (
         "You draw a card and have {THIEVES_ACT} actions. With one action you break into a place, or play a card, or gain {GAIN} money, "
         "or draw a card.",
         "Crew stay with you and break doors. Gear stays with you too. A job happens once and is thrown away.",
-        "You can break into a cell when a card lies in it, and into the office once a turn.",
+        "You can break into a cell when there is a card in it, and into the office once a turn.",
     ), (
-        ("Can I break into the same cell twice in a turn?", "Yes, as long as a card lies in it and you have actions."),
+        ("Can I break into the same cell twice in a turn?", "Yes, as long as there is a card in it and you have actions."),
     ), "test_the_thieves_turn"),
     ("break-in", "A break-in", (
         "The thieves meet the doors one at a time, from the outside in. Before an open door the guards choose: pay its price and "
         "close it, or leave it. A closed door stays closed.",
         "Before a closed door the thieves choose. A member of the crew who can break that kind of door breaks it, and you pay what "
         "their power lacks of its strength. Or you walk on, and it does what it does. Or you turn back.",
-        "Nobody walks on through a wall. A shot burns your cards. An alarm puts heat on what lies behind.",
+        "Nobody walks on through a wall. A shot burns your cards. An alarm puts heat on what is behind it.",
         "After the last door you may still turn back, if you met a closed one on the way. If you met none, the curtain opens at once.",
     ), (
         ("Is a broken door gone?", "No. It is closed again the next time, unless a card wrecks it."),
@@ -88,7 +88,7 @@ MANUAL = (
         "the lie is thrown away.",
         "In the office the thieves see one card of the guards' hand, at random. A monster is stolen. Anything else stays.",
     ), (
-        ("How many cards does a lie with {TWO_HEAT} heat burn?", "{LIE_TWO}."),
+        ("How many cards does a lie with {TWO_HEAT} heat burn?", "It burns {LIE_TWO}."),
         ("What if it burns more cards than I have?", "Then you have lost."),
         ("What guards the office?", "{FRONT}, a wall with strength {FRONT_STRENGTH}. It is always closed. The guards can put more doors before it."),
     ), "test_behind_the_curtain"),
@@ -107,7 +107,7 @@ GLOSSARY = (
     ("Lock up", "Take a monster with enough heat out of its cell and score it for the guards.", "guards"),
     ("Wall", "Nobody walks through a closed wall. It must be broken.", "break-in"),
     ("Shot", "Walking on through it burns cards.", "break-in"),
-    ("Alarm", "Walking on through it puts heat on what lies behind.", "break-in"),
+    ("Alarm", "Walking on through it puts heat on what is behind it.", "break-in"),
     ("Close", "The guards pay a door's price when somebody stands before it. From then on it is closed.", "break-in"),
     ("Wrecked", "Gone for good.", "break-in"),
     ("Power", "What a member of the crew takes off a door's strength. The rest is paid in money.", "break-in"),

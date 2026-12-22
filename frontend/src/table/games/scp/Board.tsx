@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { usePlay } from '../../kit';
-import { Corridor } from './Corridor';
+import { Corridor, HallLight } from './Corridor';
 import { Face } from './Face';
 import { House, HouseLight } from './House';
 import { Filters } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
-import { Reveal, Spread } from './Reveal';
+import { Reveal, Spread, usePaintings } from './Reveal';
 import { placeNumber, type Run, type Scp } from './types';
 import type { Shown } from './words';
 
@@ -58,6 +58,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
   const scene = useLeaving<Run>(board.run, 320), veil = useLeaving(reveal, 260);
   const run = scene.shown;
+  usePaintings(table.steps);
   useLayoutEffect(() => {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
@@ -73,12 +74,13 @@ export function Table({ board, table }: BoardProps<Scp>) {
     <div ref={own} className="scp" data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined}>
       <Filters />
       <div className="scp-dive" style={dive}>
-        <HouseLight s={s} flame={flame} />
+        <HouseLight s={s} flame={flame} on={!inside} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
           <House s={s} />
           <Near s={s} onFlame={onFlame} away={inside} />
         </div>
       </div>
+      <HallLight run={run} s={s} on={inside} />
       {run && <Corridor run={run} s={s} gone={scene.gone} />}
       {(beat?.kind === 'burn' || beat?.kind === 'show') && <Spread cards={(beat.cards as string[]) ?? []} burning={beat.kind === 'burn'} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} />}
