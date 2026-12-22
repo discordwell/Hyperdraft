@@ -9,7 +9,7 @@
 
 import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy, scry } from "../dsl.ts";
+import { allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy, player, scry } from "../dsl.ts";
 
 const per = (of: Count, p = 1, base = 0) => ({ base, per: p, of });
 const delay = (...effect: Op[]): Op => ({ op: "delay", effect });
@@ -143,8 +143,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("burned_bridges"), name: "Burned Bridges", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["book"],
-    base: face(1, [damage(per(exhausted, 4, 4))]),
-    upgraded: face(1, [damage(per(exhausted, 5, 5))]),
+    base: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }]),
+    upgraded: face(1, [damage(28), { op: "spendLimit", delta: -1, lasts: "turn" }]),
   },
   {
     id: cardId("clear_your_head"), name: "Clear Your Head", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -173,8 +173,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("crowd_control"), name: "Crowd Control", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
-    base: face(1, [block(per({ count: "enemies" }, 3))]),
-    upgraded: face(1, [block(per({ count: "enemies" }, 4))]),
+    base: spentFace(1, [block(per({ count: "enemies" }, 3))], [damage(per({ count: "enemies" }, 2), { target: allEnemies })]),
+    upgraded: spentFace(1, [block(per({ count: "enemies" }, 4))], [damage(per({ count: "enemies" }, 3), { target: allEnemies })]),
   },
   {
     id: cardId("smoking_gun"), name: "Smoking Gun", rarity: "rare", archetype: "neutral", type: "attack", symbols: ["boot", "lens"],
@@ -280,10 +280,9 @@ export const neutralCards: readonly CardDef[] = [
     upgraded: face(1, [block(5), block(yourBlock)]),
   },
   {
-    // A pause inside "If this defeats the target": the kill is read before the choice, and the choice finishes the play.
     id: cardId("the_hard_way"), name: "The Hard Way", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["boot", "book"],
-    base: face(1, [damage(8), ifDefeated(exhaustFromHand(2))]),
-    upgraded: face(1, [exhaustFromHand(2), damage(per(exhausted, 3, 9))]),
+    base: face(1, [damage(18), apply("exposed", 2, player)]),
+    upgraded: face(1, [damage(26), apply("exposed", 2, player)]),
   },
   {
     id: cardId("settle_the_score"), name: "Settle the Score", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["lips"],

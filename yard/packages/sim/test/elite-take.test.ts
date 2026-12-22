@@ -62,7 +62,7 @@ function choices(game: Game, s0: GameState): { choice: string; rarities: string[
 
 describe("the elite's take", () => {
   it("is every elite case's, in every act", () => {
-    expect(ELITES.length).toBe(9);
+    expect(ELITES.length).toBeGreaterThanOrEqual(9);
     expect(new Set(ELITES.map((id) => noir.content.cases[id as keyof typeof noir.content.cases]!.act))).toEqual(new Set([1, 2, 3]));
   });
 

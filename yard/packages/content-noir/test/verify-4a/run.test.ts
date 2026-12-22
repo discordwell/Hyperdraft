@@ -82,10 +82,10 @@ describe("rule 101 after the Act 1 boss", () => {
     expect(r.state.screen.screen).toBe("board");
     expect(r.state.run.hp).toBe(r.state.run.maxHp);
     const events = flatEvents(r.events);
-    // The first heal is the card passed's own (rule 101); the second is the one between the acts.
+    // Passing the card pays nothing; the heal is the one between the acts.
     const order = events.filter((e) => ["leadGone", "actEnded", "hp", "actStarted", "day", "encounterStarted"].includes(e.e)).map((e) => e.e);
-    expect(order.filter((e) => e !== "leadGone")).toEqual(["hp", "actEnded", "hp", "actStarted", "day"]);
-    expect(order.indexOf("actEnded")).toBe(1 + order.filter((e) => e === "leadGone").length);
+    expect(order.filter((e) => e !== "leadGone")).toEqual(["actEnded", "hp", "actStarted", "day"]);
+    expect(order.indexOf("actEnded")).toBe(order.filter((e) => e === "leadGone").length);
     const ended = events.find((e) => e.e === "actEnded");
     expect(ended).toEqual({
       e: "actEnded",

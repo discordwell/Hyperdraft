@@ -444,6 +444,8 @@ export type TurnState = {
   pooledWilds: number | null;
   /** V2's drink filter: cards with a `drink` operation whose play has finished this turn, Hip Flask's free one included. */
   drinksPlayed: number;
+  /** Attacks among them; absent for none. */
+  attacksPlayed?: number;
   /** Rule 165: the Drunk read as this turn started, before it dropped, which gave this turn's draw its chances. */
   drunkRead: number;
   /** Fork 2's margin (Tuning.margin, engine/forks.ts): the different symbols of the cards played this turn. Absent while the margin is off. */
@@ -580,6 +582,10 @@ export type EncounterState = {
   rack?: { readonly favor: FavorId; readonly card: CardUid }[];
   /** The case closes and pays nothing (`getOut`, or a rival who got there first); absent otherwise. */
   unpaid?: true;
+  /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
+  cuffs?: number;
+  /** The fight cost you a day: you wake with so much more health. */
+  lostDay?: { heals: number };
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */

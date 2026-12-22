@@ -29,7 +29,7 @@ import type { Spot } from "./effects.ts";
 import { towardMatrix } from "./effects.ts";
 import { SHADE } from "./figure-shade.ts";
 import { tieFilter } from "./tie.ts";
-import type { Body, Sample } from "./rig.ts";
+import type { Body, Sample, Stride } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
@@ -275,6 +275,8 @@ export type Stance = {
   readonly body: Body | null;
   /** On the way back to rest from another painting: how much of the way is left, 1 to 0. A body bends out of it (body.ts); a painting leans. */
   readonly from: { readonly left: number } | null;
+  /** Where he is in his walk (rig.ts `strideAt`). */
+  readonly stride?: Stride | null;
 };
 
 /** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
@@ -687,6 +689,7 @@ export class ActorView {
       turn: s.rotation,
       body: s.drain > 0 ? null : s.body,
       from: s.from === null || s.drain > 0 ? null : { left: s.from.left },
+      stride: s.stride ?? null,
     };
   }
 

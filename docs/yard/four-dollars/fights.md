@@ -916,12 +916,13 @@ Crale and Sons, the back room · plate `case/a_clean_pair_of_hands`
 *Every man you beat goes to work for him.*
 
 - **Says:** "He hits for 10, and 6 more for every man you've beaten here."
-- **Who:** Amos Crale, 150. T1 he takes off his hat. From T2 he swings, and what you have added stays added. Two Pallbearers (48) from the start, one more each turn while fewer than three are up: 8 each from T2. They stay down. They have been counted.
-- **Asks:** *The register*, book or lens 4, and *The one that's nailed shut*, key or boot 4. Beat Crale.
+- **Who:** Amos Crale, 150. T1 he takes off his hat. From T2 he swings, and what you have added stays added. Beaten, he gets up once two turns are out, with half his health, until the other two steps are done. Two Pallbearers (48) from the start, one more each turn while fewer than three are up: 8 each from T2. They stay down. They have been counted.
+- **Asks:** *The register*, book or lens 3, and *The one that's nailed shut*, key or boot 5. Beat Crale.
 - **Pays:** an elite's prize.
 - **Breaks:** clearing the room.
 - **Best:** Shake the pallbearers, leave them up, and hit Crale or ask. **Wrong:** Back Alley Rules and Mop the Floor, and a man who hits for 46.
 - **Cost** 20 · **Needs** own rule (men beaten); gets up (his)
+- **Built** 2026-12-22. 15 played carefully (18 fights), 21 by the middle player and 22 blind (14 each), in about four turns; nobody died of it. The careful one leaves the pallbearers standing.
 
 #### 56. The Quiet House
 The League's rest home, after lights out · plate `case/the_school_on_cable_street`, two rows of white beds
@@ -982,26 +983,28 @@ The old colliery office · plate `case/the_ledger_cage`, its cage for the window
 
 *The drowned of 1889 want their last week's wages, and they get up until they are paid.*
 
-- **Says:** "Two symbols pay a man. One, if he's down. 15 gold is a symbol."
-- **Who:** three drowned miners at the window, 44 each; two of the three swing each turn from T2, 13 each. Three more in line behind them. Put one down, and he is up two turns later, whole.
+- **Says:** "Two symbols pay a man. One, if he's down." When money is in: "15 gold is a symbol."
+- **Who:** three drowned miners at the window, 44 each, and each swings for 10 from T2. Three more in line behind them: one steps up as one is paid. Put one down, and he is up two turns later, whole.
 - **Asks:** *Pay six men*, book or key 2 each, or 1 while he is down. A paid man tips his cap and walks into the lake.
-- **Pays:** 10 gold, the pay book of 1889, which is an exhibit, and the last man leaves his lamp: a candle for the kit.
+- **Pays:** 10 gold, a card, the pay book of 1889, which is an exhibit, and the last man leaves his lamp: a candle for the kit. With all of them on the floor nobody is paid, and neither are you.
 - **Breaks:** trying to clear the room. Fists and symbols do half each, and each makes the other cheaper.
 - **Best:** put one down, sign him at half price, next man. Money finishes the last two for 30 gold if they are down. **Wrong:** try to finish them.
 - **Cost** 10 · Comes as Evidence · **Needs** gets up; money; own rule (half price)
+- **Built** 2026-12-22, all but the money. 11 played carefully (18 fights), 14 by the middle player, 11 blind, in four turns; one careful fight in five ended with everybody on the floor and nobody paid.
 
 #### 61. The Wrong Husband
 Supper at the Sabos' · plate `case/rosa_hears_things`, mirrored
 
-*Two Joe Sabos at one table, and whatever you do to one happens to the other.*
+*Two Janos Sabos at one table, and whatever you do to one happens to the other.*
 
 - **Says:** "What lands on one lands on both. Drop them both, and Mrs. Sabo is a widow."
-- **Who:** two of Joe, 70 each. T1 both say grace. Then 11 each. Mrs. Sabo, by the stove, holding the bread knife.
-- **Asks:** *Ask what only Joe would know*, lips or lens 4. *Look at the window behind him*, book or lens 3. Then the wrong one stands up alone: 90 health, 22 a turn, nothing shared. Beat him.
+- **Who:** two of Janos, 100 each (at 70 one good turn made the widow by accident, and a strong hand never had to talk). T1 both say grace. Then 11 each. Mrs. Sabo, by the stove, holding the bread knife.
+- **Asks:** *Ask what only he would know*, lips or lens 4. *Look at the window behind him*, book or lens 3. Then the wrong one stands up alone: 90 health, 22 a turn, nothing shared. Beat him.
 - **Pays:** 20 to 28 gold and a card, and Mrs. Sabo owes you one. Beat them both, and it pays nothing.
 - **Breaks:** swinging first. It is the case where a strong hand is the danger, until the last turn, when it is the answer.
 - **Best:** Block 22, talk for three turns, and keep your big turn for after. **Wrong:** swing.
 - **Cost** 10 · Comes as Neighbor's Trouble · **Needs** own rule (shared damage); favors
+- **Built** 2026-12-22. Act 3 has a Joe already, so he is Janos. 8 played carefully (16 fights), 13 by the middle player, 9 blind, in under five turns. The careful one makes a widow one time in sixteen, the blind one nearly one in three.
 
 #### 62. The Midnight Reading
 Station WHRW, on the Ledger's roof · plate `case/the_roofs`
@@ -1036,14 +1039,15 @@ The landing on Cable Street · the office room, a tall mirror by the coat rack
 
 Lieutenant Strand has a warrant, and he hates it. He wants you in a cell until morning, because a cell has no mirror.
 
-- **Says:** "Play an Attack, or say nothing to him, and he closes a cuff. Two cuffs, and you sleep in the cell."
-- **Who:** Strand, 90, never swings. T1 he takes his hat off. After that, on any turn you play an Attack or put nothing on *Tell him*, he closes a cuff. With one on, you pitch one card a turn. The second ends the case: you wake up in the cell, 20 health better and a day later. Two Masked Guests come out of the landing mirror, on T2 and T3 (46, 12 each). He never turns round.
-- **Asks:** *Tell him*, lips or book 7. Each exhibit you carry fills 1. When it fills, he turns round.
+- **Says:** "Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell."
+- **Who:** Strand, 260, never swings. T1 he takes his hat off. After that, on any turn you play an Attack or put nothing on *Tell him*, he closes a cuff. With one on, you pitch one card a turn. The second ends the case: you wake up in the cell, 20 health better and a day later. A Masked Guest comes up the stairs behind him every turn (46, 12 each), until three stand there. He never turns round.
+- **Asks:** *Tell him*, lips or book 15. Each exhibit you carry fills 1. When it fills, he turns round.
 - **Pays:** Strand owes you one, and his is the best favor in the game. No gold.
 - **If you put him down:** it says so on the lead. A Flatfoot joins every ordinary case for the rest of the act.
 - **Asks you:** is a day and 20 health really losing?
 - **Best:** one symbol to him every turn, and Block for the rest. **Wrong:** hit the thing behind him.
 - **Cost** 12, or a day · its own pay · **Needs** own rule (cuffs, a lost day); favors; exhibits
+- **Built** 2026-12-22. 14 played carefully (17 fights), 14 by the middle player, 12 blind. At 90 health, and at 200, a strong hand put him down for nothing in most fights, so he has 260: now five in seventeen do, and the Flatfoots come. A guest a turn is what makes seven symbols too few: he asks fifteen on Hard.
 
 #### 65. The Client Wants to Go
 A penthouse on Lantern Row · plate `case/the_civic_improvement_ball`, dark, one suitcase
@@ -1700,7 +1704,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 
 1. Gets up, over every Act 3 fight there is, at once, with the asks brought down. It is the one change that makes symbols matter again, and it can be judged before a single new fight is in.
 2. New pay, and favors. Both other acts are waiting for them.
-3. **The Undertaker**, **Forty Men at the Pay Window**, **Strand at My Door**, **The Wrong Husband**.
+3. **The Undertaker**, **Forty Men at the Pay Window**, **Strand at My Door**, **The Wrong Husband**. Items 1 to 3 landed 2026-12-22. Left of part 16: a pick of the next lead.
 4. **Pruitt Against the Ashworth Trust**, with what stands up at the end.
 5. **The Midnight Incline**.
 6. **The Quiet House**, **The Croupier**, **The Other Mr. Sloane**, **The Bailiff**.

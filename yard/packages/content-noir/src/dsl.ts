@@ -33,6 +33,13 @@ export const drink = (n: 1 | 2 = 1): Op => ({ op: "drink", n });
 export const fill = (n: Amount): Op => ({ op: "fill", n });
 export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
 
+/** "If the target is about to attack, ..." */
+export const ifAttacking = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: true }, then, else: otherwise });
+/** "If the target is not about to attack, ..." */
+export const ifQuiet = (then: Effect): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: [] });
+/** `base`, plus `n` for each enemy about to attack. */
+export const perAttacker = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "aboutToAttack" } });
+
 export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
 
 // Enemy and Scene operations (section 8).
@@ -76,7 +83,7 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
@@ -92,6 +99,7 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
     // Rules 141 and 193 (Her Mark 4c): a start from a group of flags or a kit piece, and the piece the step is worked with.
     ...(extra.startFrom === undefined ? {} : { startFrom: extra.startFrom }),
     ...(extra.piece === undefined ? {} : { piece: extra.piece }),
+    ...(extra.payroll === undefined ? {} : { payroll: extra.payroll }),
   };
 }
 
