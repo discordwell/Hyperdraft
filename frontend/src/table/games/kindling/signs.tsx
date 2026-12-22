@@ -1,6 +1,6 @@
 /** What is drawn by hand in Kindling: the five lights, hearts, paws, cups, candles, matches, the bell and the spool. */
 import { useId, type CSSProperties, type ReactNode } from 'react';
-import type { Need } from './types';
+import { MARKS, type Mark, type Need } from './types';
 
 export const COLOURS: Record<Need, string> = { ember: '#ff6b2c', rain: '#3f8ff2', leaf: '#5fb544', sun: '#ffc531', moon: '#a273ea', any: '#fff0c4' };
 const DEEP: Record<Need, string> = { ember: '#a8321a', rain: '#1d4fa8', leaf: '#2c6b2a', sun: '#b9781a', moon: '#5b34a6', any: '#c9a765' };
@@ -25,9 +25,12 @@ export const Bead = ({ of }: { of: Need }) => (
   <span className="kin-bead" style={{ '--l': of === 'any' ? DEEP.any : COLOURS[of], '--d': DEEP[of] } as CSSProperties}><svg viewBox="0 0 100 100" aria-label={LIGHT_WORDS[of]}><path fill="#fffaf0" fillRule="evenodd" d={GLYPHS[of]} /></svg></span>
 );
 
-/** A text with its lights drawn: "2 ember, 1 of any" is three seals. */
-export const signs = (text: string): ReactNode => text.split(/(\d+ (?:ember|rain|leaf|sun|moon|of any)\b,?)/).map((part, i) => {
+/** Stands in a text for the mark as it is drawn at a creature. */
+export const signOf = (mark: Mark) => `#${MARKS.indexOf(mark)}#`;
+/** A text with its lights drawn, "2 ember, 1 of any" is three seals, and its marks. */
+export const signs = (text: string): ReactNode => text.split(/(\d+ (?:ember|rain|leaf|sun|moon|of any)\b,?|#\d#)/).map((part, i) => {
   if (i % 2 === 0) return part;
+  if (part[0] === '#') return <span key={i} className="kin-said-mark"><StateSign of={MARKS[Number(part[1])]} /></span>;
   const [n, what] = [parseInt(part, 10), /any/.test(part) ? 'any' : part.replace(/[^a-z]/g, '') as Need];
   return <span key={i} className="kin-seals" role="img" aria-label={part.replace(',', '')}>{Array.from({ length: n }, (_, k) => <Bead key={k} of={what} />)}</span>;
 });
@@ -121,7 +124,7 @@ export const HauntSign = ({ name, words }: { name: string; words?: string }) => 
 );
 
 /** The state a creature is in, each with its number. */
-export const StateSign = ({ of, n }: { of: 'asleep' | 'held' | 'burns' | 'guard' | 'damage_up' | 'power'; n?: number }) => (
+export const StateSign = ({ of, n }: { of: Mark | 'power'; n?: number }) => (
   <span className="kin-state" data-of={of}>
     <svg viewBox="0 0 100 100" aria-label={of.replace('_', ' ')}>
       {of === 'asleep' && <path d="M20 26L48 26L20 60L50 60M58 48L78 48L58 74L80 74" fill="none" stroke="#fff6da" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />}

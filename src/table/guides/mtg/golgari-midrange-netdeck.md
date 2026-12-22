@@ -29,3 +29,7 @@ Kill the mana creatures early, and Ouroboroid as soon as you may. Its first trig
 ## Against the control decks
 
 Annex, one creature at a time, Restless Cottage and the Sanctuary for attacks after a sweeper. Bat first, to see what they hold.
+
+## What some three hundred matches showed
+
+Turns two and three decide it. With Badgermole Cub cast it won 38 of 50, without 18 of 33; with Sentinel 37 of 51. A Llanowar Elves without either is a poor hand. It has no bad opponent; Mono-Red is even, and Dimir close to it.

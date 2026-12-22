@@ -17,7 +17,7 @@ Bell Ringer, Ash Reader, Burning Prayer, Paper Ward. Burn Morning Star first: it
 - Mercy Turned, then Open Heart: 2 to everything of theirs, and 2 more to the hero for each of your characters it mends.
 - Bell Ringer hurt by one, then Paper Ward or Mercy on him: cards every turn.
 - Steal the Fire on the stone they are waiting for, the turn before it is cheap enough. It takes a mana from them for good.
-- Stone Breaker melts what you do not want to see again.
+- Ash Gleaner swaps a stone that has grown cheap for a card you do not need.
 - Their large minion in the hearth on turn two is your Speaker's target on turn seven. If they take it back first, you have lost nothing.
 
 ## Traps

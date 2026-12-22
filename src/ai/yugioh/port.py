@@ -1,7 +1,8 @@
 """The table's and the bots' way into a Yu-Gi-Oh! duel: ``src/engine/yugioh_core.py`` behind ``GamePort``.
 
 A duel's move (verb, card, picks) is an ``Action`` whose id is ``verb:card:pick+pick``, ``source`` the card, ``targets``
-the cards it picks, ``placement`` where a monster comes to stand. ``PORT`` words a move as both sides may read it ("Sets a
+the cards it picks, ``placement`` where a card of the hand is put, or a monster goes that aims at no card: at the other
+player ("foe"), or over into defence or attack ("turn"). ``PORT`` words a move as both sides may read it ("Sets a
 card"); ``HAND`` is the person's own: it names what they hold, lists every copy, and adds the cards that can do nothing
 now with the reason.
 """
@@ -45,6 +46,8 @@ GUESS_WORDS = {"attack": "an attack", "summon": "a summon", "neither": "neither 
 CHOICE_WORDS = {"discard": "Discard", "limit": "Discard", "take": "Take", "summon": "Summon", "destroy": "Destroy",
                 "banish": "Banish", "send back": "Send back", "turn down": "Turn down", "tribute": "Tribute",
                 "banish both": "Banish both:", "grow": "Grow:", "steal": "Two cards" }
+
+NONE_WORDS = {"banish both": "Banish neither", "lay": "Lay none", "hero": "Take none"}
 
 
 NTH = ("1st", "2nd", "3rd", "4th", "5th", "6th")
@@ -120,13 +123,17 @@ class _Words:
         if verb == "pick":
             what = d.ask.about[1]
             if not picks:
-                return "Banish neither" if what == "banish both" else f"{CHOICE_WORDS.get(what, what.capitalize())} none".replace(":", "")
+                return NONE_WORDS.get(what) or f"{CHOICE_WORDS.get(what, what.capitalize())} none".replace(":", "")
             if what == "banish both":
                 return f"Banish both, {d.name[cid]} and {self.name(picks[0])}"
             if what == "grow":
                 return f"Grow {d.name[cid]}"
             if what == "steal":
                 return "A random card of their hand" if picks[0] == "hand" else "The top 2 of their deck"
+            if what == "hero":
+                return f"{'Take' if d.side(picks[0]) < 0 else 'Destroy'} {self.name(picks[0])}"
+            if what == "lay":
+                return f"Lay {self.name(picks[0])} face-down"
             return f"{CHOICE_WORDS.get(what, what.capitalize())} {self.name(picks[0])}"
         lead = {"play": "Play", "answer": "Answer with", "use": "Use"}[verb]
         words = f"{lead} {self.name(cid) if verb == 'use' else d.name[cid]}"
@@ -151,7 +158,7 @@ def heard(d: Duel, action_id: str) -> str:
     return _Words(d, -1).of((verb, cid, tuple(p for p in picks.split("+") if p)))
 
 
-MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}))
+MODES = ("hurt", "heal", "hand", "deck", *Y.GUESSES, *sorted({c.race for c in CARDS.values() if c.race}), ATK, DEF)
 
 
 def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Action:
@@ -161,11 +168,14 @@ def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Acti
         where = ATK
     elif verb == "set":
         where = SET
-    elif len(picks) == 2 and picks[1] in (ATK, DEF):
-        where = picks[1]
+    elif verb == "attack" and not picks:
+        where = "foe"
+    elif verb == "turn":
+        where = "turn"
+    # How a monster that is brought back stands is a mode, asked after which one: only a monster from the hand is put in a place.
     # A pick starts at nothing: the cards to choose from are what lights up, and the question names the card that asks.
     return Action(move_id(move), words.of(move), verb, source=None if verb == "pick" else cid or None, targets=tuple(p for p in picks if p in d.name),
-                  modes=(MODES.index(picks[0]),) if picks and picks[0] in MODES else (),
+                  modes=tuple(MODES.index(p) for p in picks if p in MODES),
                   placement=where, chance=chance,
                   attackers=(cid,) if verb == "attack" else ())
 

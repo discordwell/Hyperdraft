@@ -22,10 +22,10 @@ Diamond Armor takes 3 off every hit, and what it stops leaves no oil. Many small
 
 ## Against
 
-- **Compleated**: Diamond Armor before the Sword; Steve and the Crusader do nothing to it. Sheoldred takes health for every card you draw.
-- **Builder**: the longest match. They win it if the village stands; Elder Guardian and Warden clear it while it is small.
-- **Raider**: Diamond Armor and Warden win it. Only Shulker Sentry can guard against Wither and Phantom.
-- **Horrors**: Drag to the Dark waits for your Warden: light the lane as soon as he stands in it.
+- **Compleated**: Ender Dragon wins it, Sheoldred and Compleated Steve lose it. Diamond Armor stops the oil of a blow, not the oil a Mycosynth Garden gives. Sheoldred takes health for every card you draw.
+- **Builder**: the longest match. They win it if the village stands; Elder Guardian and Ender Dragon break it while it is small.
+- **Raider**: Diamond Armor, Warden and Dragon win it. Do not crowd one lane: a Creeper takes 6 from one and 2 from each of the others. Only Shulker Sentry can guard against Wither and Phantom.
+- **Horrors**: Diamond Armor wins it. The Old Watcher strikes for 2 more for each dark lane, so torches in the lanes pay twice. Drag to the Dark waits for your Warden: light the lane as soon as he stands in it.
 
 ## Traps
 

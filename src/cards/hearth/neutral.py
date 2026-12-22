@@ -15,8 +15,16 @@ minion(N, "temple_guardian", "Temple Guardian", 4, 2, 7, "Taunt. Ember: Gain 3 A
 minion(N, "stone_breaker", "Stone Breaker", 4, 4, 3, "When played: Melt a stone in the enemy's hearth.",
        "kamigawa/bushido_drill", target="foe:stone", play=lambda g, me, m, t: g.melt(1 - me, t), worth=1.5)
 
-minion(N, "ash_gleaner", "Ash Gleaner", 4, 3, 4, "When played: Take a card back from your hearth.",
-       "kamigawa/solemn_wayfarer", target="own:stone", may=True, play=lambda g, me, m, t: t and g.take_back(me, t))
+
+def _glean(g, me, m, t):
+    if t:
+        g.take_back(me, t)
+        g.question(me, "ash_gleaner", "Which card do you burn for it?", cards=g.sides[me].hand, into="hearth")
+
+
+minion(N, "ash_gleaner", "Ash Gleaner", 4, 3, 4, "When played: You may take a card back from your hearth. If you do, burn a card.",
+       "kamigawa/solemn_wayfarer", target="own:stone", may=True, play=_glean,
+       chosen=lambda g, me, ask, id: g.burn_from_hand(me, id))
 
 
 def _ashborn(g, me, m):
@@ -41,13 +49,8 @@ minion(N, "smoke_drinker", "Smoke Drinker", 2, 1, 4, "After either player burns 
        "kamigawa/devouring_greed", on={"burned": lambda g, me, m, seat, info: g.buff(m, 1)}, worth=1.5)
 
 
-def _keeper(g, me, m, seat, info):
-    if seat == me:
-        g.sides[me].free_burns += 1
-
-
 minion(N, "hearth_keeper", "Hearth Keeper", 4, 3, 5, "You may burn a second card each turn.", "kamigawa/karma",
-       play=lambda g, me, m, t: _keeper(g, me, m, me, None), on={"start": _keeper}, worth=1)
+       on={"burns": 1}, worth=1)
 
 minion(N, "cellar_scorpion", "Cellar Scorpion", 3, 1, 3, "Rush. Poison.", "ravnica/sluiceway_scorpion", "Rush Poison")
 

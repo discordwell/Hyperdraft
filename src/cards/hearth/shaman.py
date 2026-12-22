@@ -14,10 +14,10 @@ SPIRITS = ("flame_spirit", "stone_spirit", "rain_spirit", "storm_spirit")
 
 
 def _calls(key):
-    return lambda g, me, src, t: g.summon(me, key)
+    return lambda g, me, src, t: (g.summon(me, key), g.dim_next(me, 1))
 
 
-power(S, "Call a Spirit", 2, "Summon a spirit: 1/1; 0/2 with Taunt; 0/2 that heals your minions; or 0/2 that makes your spells stronger.",
+power(S, "Call a Spirit", 0, "Dim 1. Summon a spirit: 1/1; 0/2 with Taunt; 0/2 that heals your minions; or 0/2 that makes your spells stronger.",
       "kamigawa/spirit_bond",
       options=(Option("Flame Spirit: 1/1", _calls("flame_spirit")), Option("Stone Spirit: 0/2, Taunt", _calls("stone_spirit")),
                Option("Rain Spirit: 0/2, heals your minions 1 a turn", _calls("rain_spirit")),
@@ -30,8 +30,8 @@ def _bolt(g, me, src, t):
     g.dim_next(me, 1)
 
 
-spell(S, "thunder_bolt", "Thunderbolt", 1, "Deal {3} damage to any target. Dim 1.", "kamigawa/path_to_exile", _bolt,
-      "any:character")
+spell(S, "thunder_bolt", "Thunderbolt", 1, "Deal {3} damage to any target. Dim 1. Ember: The same.",
+      "kamigawa/path_to_exile", _bolt, "any:character", ember=_bolt, ember_target="any:character")
 
 
 def _storm(g, me, src, t):
@@ -67,12 +67,14 @@ spell(S, "frog_song", "Frog Song", 3, "Turn a minion into a 0/1 Frog with Taunt.
       "any:minion")
 
 
-def _howl(g, me, src, t):
-    for m in g.sides[me].board:
-        m.temp += 3
+def _tomorrow(g, me, src, t):
+    s = g.sides[me]
+    s.mana += len(s.hearth)
+    g.dim_next(me, max(0, len(s.hearth) - s.dim))
 
 
-spell(S, "five_stars", "Five Stars", 5, "Your minions have +3 Attack this turn.", "kamigawa/charge_of_the_five_stars", _howl)
+spell(S, "five_stars", "Five Stars", 2, "Your stones give their mana a second time. Dim them all.",
+      "kamigawa/charge_of_the_five_stars", _tomorrow)
 
 minion(S, "wind_drummer", "Wind Singer", 2, 1, 3, "Your other minions have +1 Attack.", "kamigawa/honden_of_seeing_winds",
        aura=lambda g, me, self, m: 1 if m is not self else 0, worth=1.5)

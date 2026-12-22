@@ -261,7 +261,7 @@ def _still_to_order(game: Any, divide: dict) -> list[str]:
 def _dividing(game: Any, words: Words, me: dict) -> list[Action]:
     divide = me["divide"]
     return [Action(f"first:{b}", f"{words.card(divide['attacker'])} strikes {words.card(b)}"
-                                 + (" next" if divide["order"] else " first"), "first", source=divide["attacker"], targets=(b,))
+                                 + (" next" if divide["order"] else " first"), "first", targets=(b,))
             for b in _still_to_order(game, divide)]
 
 

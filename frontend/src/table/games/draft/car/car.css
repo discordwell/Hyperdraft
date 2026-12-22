@@ -12,8 +12,8 @@
 .dr-pane[data-shut] .dr-shutter { transform: none; transition-duration: .16s; }
 .dr-blind { bottom: 10%; border-bottom: 4px solid #f0e2c0; background: repeating-linear-gradient(90deg, rgb(150 190 240 / .13) 0 4px, transparent 4px 7px, rgb(8 14 40 / .16) 7px 10px), linear-gradient(#1d3767, #31538f); box-shadow: 0 6px 5px rgb(16 14 50 / .35); }
 .dr-pane[data-blind] .dr-blind { transform: none; } .dr-pane[data-blind=half] .dr-blind { transform: translateY(-46%); }
-.dr-pane > .dr-count { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); font-size: 40px; line-height: 0; color: #fffaf0; }
-.dr-pane > .mx-pip { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); font-size: 19px; }
+.dr-tally { position: absolute; left: 50%; bottom: 7px; z-index: 1; display: grid; justify-items: center; gap: 1px; width: 38px; padding: 5px 0 3px; border: 2.5px solid #14243c; border-radius: 6px; background: #fffaf0; color: #14243c; translate: -50% 0; rotate: -4deg; box-shadow: 3px 1px 0 -.5px #fffaf0, 3px 1px 0 1.5px #14243c, 2px 5px 6px rgb(10 20 40 / .45); }
+.dr-tally b { font: 700 21px/1 var(--t-font); } .dr-tally .mx-pip { font-size: 15px; }
 
 .dr-person { display: block; overflow: visible; }
 .dr-lamp { position: relative; z-index: 3; flex: none; display: block; width: 86px; height: 134px; align-self: end; margin: 0 8px; pointer-events: none; }
@@ -39,7 +39,7 @@
 
 @media (max-width: 700px) {
   .dr-window { gap: 4px; padding-inline: 8px; --sill: 6px; } .dr-panes { gap: 4px; padding: 5px 0 4px; } .dr-pane { border-radius: 8px 8px 4px 4px; padding: 2px; } .dr-glass { inset: 2px; border-radius: 6px 6px 3px 3px; }
-  .dr-pane > .dr-count { font-size: 18px; top: 10%; } .dr-pane > .mx-pip { font-size: 13px; bottom: 5px; } .dr-shutter { background-size: auto, 100% 6px; } .dr-blind { border-bottom-width: 2px; }
+  .dr-tally { bottom: 3px; width: 26px; padding: 3px 0 1px; border-width: 2px; border-radius: 5px; } .dr-tally b { font-size: 15px; } .dr-tally .mx-pip { font-size: 11px; } .dr-shutter { background-size: auto, 100% 6px; } .dr-blind { border-bottom-width: 2px; }
   .dr-go { width: 92px; font-size: 17px; } .dr-tag { min-height: 34px; font-size: 16px; padding-left: 32px; } .dr-coin { width: 22px; height: 22px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .dr-shutter, .dr-blind, .dr-lamp *, .dr-lamp::before, .dr-go { transition: none; } }

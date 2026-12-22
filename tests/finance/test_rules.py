@@ -108,9 +108,9 @@ def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
 
 def test_two_face_down_orders_on_one_attacker():
     """The first sends it home; the second finds nobody and stays (it crashed once)."""
-    f = table(["Fox"], hidden=["Riptide", "Piranhas"])
+    f = table(["Fox"], hidden=["Riptide", "Poison Pill"])
     attack(f, "Fox")
-    assert hand(f) == ["Fox"] and [h.card.name for h in f.seats[1].hidden] == ["Piranhas"]
+    assert hand(f) == ["Fox"] and [h.card.name for h in f.seats[1].hidden] == ["Poison Pill"]
 
 
 def test_an_empty_library_costs_more_each_time():
@@ -199,3 +199,25 @@ def test_a_preview_is_exact_and_not_sure_where_a_face_down_order_lies():
     assert result.ok and not sure and capital(look)[1] == 30 - CARDS["Fox"].attack
     do(f, "fight")
     assert hand(f) == ["Fox"] and capital(f)[1] == 30
+
+
+def test_a_block_that_cannot_be_says_why_and_a_blocker_goes_straight_to_another_attacker():
+    """A second blocker was refused without a word; a blocker let go on the attacker it blocked was taken out of the block."""
+    f = table(["Fox", "Lone Wolf"], ["Hedgehog", "Elephant"])
+    fox, wolf, hog, elephant = at(f, "Fox"), at(f, "Lone Wolf"), at(f, "Hedgehog"), at(f, "Elephant")
+    for name in ("Fox", "Lone Wolf"):
+        do(f, "send", name)
+    do(f, "fight")
+    do(f, "block", "Hedgehog", "Fox")
+    listed = PORT.legal(f, PORT.decision(f))
+    second = next(a for a in listed if a.source == elephant.id and a.targets == (fox.id,))
+    assert second.disabled_reason and not PORT.apply(f, second).ok
+    assert [(a.targets, a.placement) for a in listed if a.source == hog.id] == [((), "home"), ((wolf.id,), None)]
+    assert PORT.apply(f, next(a for a in listed if a.source == hog.id and a.targets)).ok
+    assert f.blocks == {wolf.id: hog.id}
+
+
+def test_what_they_do_to_a_card_of_yours_is_told_from_your_side():
+    f = table(["Fox"], ["Fox"], hand=["Forced Sale"])
+    play = next(a for a in PORT.legal(f, PORT.decision(f)) if a.kind == "play" and a.targets == (at(f, "Fox", 1).id,))
+    assert "their Fox" in play.label and "your Fox" in table_game("finance").heard(f, play)

@@ -13,7 +13,8 @@ export interface EndProps {
   tell: Teller;
   onAgain: () => void;
   onDecks: () => void;
-  onLookBack: () => void;
+  /** At one step of the match, or with the whole log beside it. */
+  onLookBack: (n?: number) => void;
   again: 'ready' | 'busy' | 'failed';
 }
 
@@ -27,18 +28,20 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   const last = steps[steps.length - 1];
   const cards = blow ? { ...steps[blow.n - 1]?.board.cards, ...blow.board.cards } : {};
   const face = blow?.source ? cards[blow.source] : undefined;
-  const { Face } = game;
+  const { Face, Story } = game;
   const after = page.run ? game.after?.(page) : null;
   const cause = causeOf(game, over, last, page);
   // The last blow is a move of somebody's; where a turn only ended, it is the last thing that came of it.
   const before = blow ? steps[blow.n - 1]?.board ?? blow.board : null;
-  const told = !blow || !before ? null : blow.source ? tell(blow, before) : insideOf(blow, before, game, page).pop()?.says ?? null;
+  // In a fight of many that is what did it, not whoever came after.
+  const inside = blow && before && !blow.source ? insideOf(blow, before, game, page).map((line) => line.says) : [];
+  const told = !blow || !before ? null : blow.source ? tell(blow, before) : inside.filter((says) => says?.includes(over.cause)).pop() ?? inside.pop() ?? null;
   return (
     <div className="t-shade t-end-shade">
       <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>
         <h2>{resultOf(over, page)}</h2>
         <p className="t-over-cause">{cause}</p>
-        {told && over.cause !== 'conceded' && (
+        {Story && !over.broke ? <Story steps={steps} onRound={onLookBack} /> : told && over.cause !== 'conceded' && (
           <div className="t-over-blow">
             {face && <div className="t-over-face"><Face id={blow!.source!} card={face} size="hand" /></div>}
             <p>{told}</p>
@@ -52,7 +55,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
               <button type="button" className="t-button" onClick={onDecks}>Other decks</button>
             </>
           )}
-          <button type="button" className="t-button" onClick={onLookBack}>Look back</button>
+          <button type="button" className="t-button" onClick={() => onLookBack()}>Look back</button>
         </div>
         {again === 'failed' && <p role="alert">The server did not answer. Try again.</p>}
       </div>

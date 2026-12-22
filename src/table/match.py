@@ -173,6 +173,11 @@ class Match:
     def board(self, game: Any = None, seat: Optional[str] = None) -> dict[str, Any]:
         return self.rules.board(self.game if game is None else game, seat or self.you)
 
+    def written(self) -> tuple[Standing, list[str]]:
+        """The match between two moves and the log that leads there, both of one moment."""
+        with self._hand_on:
+            return self.now, list(self.log)
+
     # ---------------------------------------------------------------- looking
     def preview(self, move_id: str, seat: Optional[str] = None) -> dict[str, Any]:
         """The board after the move, from what ``seat`` may know. ``sure`` is false when something hidden decides
@@ -257,7 +262,9 @@ class Match:
 
     def _other_deals(self, now: Standing, seat: str, moves: list[Action]) -> list[tuple[Any, Counter]]:
         """The further deals a preview looks at, with ``moves`` made in each."""
-        worlds = [self._deal_again(now, seat, n) for n in range(1, self.rules.looks)]
+        listed = self.rules.worlds(now.game, seat)
+        worlds = ([self._deal_again(now, seat, n) for n in range(1, self.rules.looks)] if listed is None
+                  else [(world, Counter(now.ids)) for world in listed])
         for world in worlds:
             for made in moves:
                 self._make(world, seat, made.id)

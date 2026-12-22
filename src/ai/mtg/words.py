@@ -13,6 +13,7 @@ from typing import Any, Iterable, Optional
 
 from src.ai.core.port import Action
 from src.ai.mtg import port as P
+from src.engine.spree import get_chosen_spree_modes, get_spree_modes, is_spree_card
 from src.engine.types import ZoneType
 
 _LIKE = re.compile(r"^Activate ([^:]+): ")
@@ -139,7 +140,8 @@ class Words:
         ids = [i for i in P.selection(a.id) if isinstance(i, str)]
         if not mine and any(i in self.state.objects and not self.sees(i) for i in ids):
             return f"Choose {'a card' if len(ids) == 1 else f'{len(ids)} cards'}"
-        return self.choosing(a)
+        said = self.choosing(a)
+        return said if mine else re.sub(r"\byour\b", "their", said)
 
     def choosing(self, a: Action) -> str:
         """A whole answer to the open choice: the cards it names, or its source with what was said."""
@@ -188,8 +190,6 @@ def apart(actions: list[Action]) -> list[Action]:
 
 def mode_texts(game: Any, card: Optional[str], modes: tuple[int, ...] = ()) -> list[str]:
     """What a Spree card's modes say, all of them or those named."""
-    from src.engine.spree import get_spree_modes, is_spree_card
-
     obj = game.state.objects.get(card or "")
     if obj is None or not is_spree_card(obj):
         return []
@@ -203,10 +203,15 @@ def item_text(game: Any, item: Any) -> str:
     obj = game.state.objects.get(P._source_of(item))
     text = (getattr(getattr(obj, "card_def", None), "text", None) or "") if obj is not None else ""
     if getattr(item, "card_id", None):
-        return text
+        picked = get_chosen_spree_modes(game.state, item.card_id)
+        return "\n".join(mode_texts(game, item.card_id, tuple(picked))) if picked else text
     said = (getattr(item, "additional_data", None) or {}).get("text")
     if said:
         return said
     lines = [line for line in text.split("\n") if _TRIGGER.search(line)]
-    word = _BY_EVENT.get(getattr(item, "description", ""), "")
-    return next((line for line in lines if word and word in line.lower()), lines[0] if lines else "")
+    named = getattr(item, "description", "")
+    if named.startswith("Ward"):
+        return f"{named}, or what aimed at it is countered."
+    word = _BY_EVENT.get(named, "")
+    own = "" if named.endswith("trigger") else named   # a token's ability has no card to be read from
+    return next((line for line in lines if word and word in line.lower()), lines[0] if lines else own)

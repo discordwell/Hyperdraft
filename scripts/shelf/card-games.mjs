@@ -6,7 +6,7 @@ const ENDS = /(^|_)(end|pass|done|keep)/;
 const BLOWS = /attack|strike|raid/;
 /** How many things lie on your side of the board: every id under `you` that is in no hand, pile or yard. */
 const inPlay = (board) => Object.entries(board?.you ?? {}).filter(([where]) => !/hand|grave|discard|deck|library|yard|pile|spent/.test(where))
-  .reduce((n, [, held]) => n + (Array.isArray(held) ? held.length : 0), 0);
+  .reduce((n, [, held]) => n + (Array.isArray(held) ? held.filter((one) => one !== null).length : 0), 0); // an empty place is held open with a null
 
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 

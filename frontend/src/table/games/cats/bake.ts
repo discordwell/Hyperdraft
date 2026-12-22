@@ -5,6 +5,8 @@ import type { Job, Sheets } from './paint/jobs';
 export type { Job };
 export type Baked = Sheets<CanvasImageSource & { width: number; height: number }>;
 
+/** Few sizes, so that a cat that lies a little smaller is not painted again. */
+export const STEPS = [0.5, 0.75, 1, 1.5, 2, 2.75, 4];
 const HANDS = 3;
 const away = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof ImageBitmap !== 'undefined';
 
@@ -56,9 +58,12 @@ export function bake(job: Job, rank: number = SHOWN): Promise<Baked | null> {
   const made = away ? new Promise<Baked | null>((done) => {
     queues[rank].push({ key, job, done });
     next();
-  }) : import('./paint/jobs').then(({ paint }) => {
-    ready.set(key, paint(job));
-    return ready.get(key)!;
+  }) : import('./paint/jobs').then(({ paint }): Baked => paint(job)).catch((why) => {
+    console.warn('Not painted:', key, why);
+    return null;
+  }).then((out) => {
+    ready.set(key, out);
+    return out;
   });
   asked.set(key, made);
   return made;
@@ -67,7 +72,20 @@ export function bake(job: Job, rank: number = SHOWN): Promise<Baked | null> {
 /** A picture with the order it was painted by. */
 export interface Hung<J extends Job = Job> { job: J; out: Baked }
 
-/** The picture as soon as there is one; until then the last one that hung here, with its own order. */
+/** The same cat as it is painted already, in this pose or sitting, for the size nearest to this: it stands in while its own is made. */
+function likeIt<J extends Job>(job: J): Hung<J> | null {
+  if (job.what !== 'cat') return null;
+  const sizes = [...STEPS].sort((a, b) => Math.abs(a - job.px) - Math.abs(b - job.px));
+  for (const as of [{}, { pose: 'sit', mood: 'up' }]) {
+    for (const px of sizes) {
+      const other = { ...job, ...as, px }, out = ready.get(keyOf(other));
+      if (out) return { job: other, out };
+    }
+  }
+  return null;
+}
+
+/** The picture as soon as there is one; until then the last one that hung here, or one like it, with its own order. */
 export function useBaked<J extends Job>(job: J, rank?: number): Hung<J> | null {
   const key = keyOf(job);
   const [hung, hang] = useState<Hung<J> | null>(null);
@@ -80,5 +98,5 @@ export function useBaked<J extends Job>(job: J, rank?: number): Hung<J> | null {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return there ? { job, out: there } : hung;
+  return there ? { job, out: there } : hung ?? likeIt(job);
 }

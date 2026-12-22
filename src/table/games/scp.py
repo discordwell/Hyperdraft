@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import random
+import time
+from dataclasses import replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action
@@ -57,7 +59,7 @@ class SCP(TableGame):
         turn = s.to_move()
         if turn is None or turn[0] != me:
             return []
-        _best, worth = think(s, me, rng, LEVELS["hard"])
+        _best, worth = think(s, me, rng, replace(LEVELS["hard"], seconds=seconds), time.monotonic)
         out = []
         for _value, move in worth[:8]:
             world, line = s.clone(), []
@@ -91,8 +93,8 @@ class SCP(TableGame):
                 cards[key] = {"hidden": True, "side": SEATS[s.cards[c].side], **now}
                 return key
             card = s.cards[c]
-            face = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "text": card.text, "art": art(card),
-                    "cost": card.cost}
+            face = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "art": art(card), "cost": card.cost,
+                    "text": card.on["spent"] if c in s.marks and "spent" in card.on else card.text}
             if card.kind == MONSTER:
                 face.update(need=card.need, worth=s.plus[c] if c in s.plus else card.worth)
             if card.door:

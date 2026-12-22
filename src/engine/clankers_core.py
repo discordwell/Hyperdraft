@@ -243,7 +243,7 @@ class Seat:
 
 class State:
     __slots__ = ("seats", "names", "yard", "turn", "active", "phase", "sent", "blocks", "fought", "asks", "off", "winner",
-                 "cause", "next_id", "log", "seen")
+                 "cause", "next_id", "log", "seen", "paid")
 
     def __init__(self) -> None:
         self.seats: list[Seat] = []
@@ -260,6 +260,7 @@ class State:
         self.next_id = 1
         self.log: Optional[list[dict]] = []  # what this move did, in order; None in a bot's copies
         self.seen = [0, 0]  # how many cards each seat has turned up
+        self.paid: Optional[tuple[str, int]] = None  # the card the last move played, and the compute it took
 
     def __getstate__(self):
         return {k: getattr(self, k) for k in self.__slots__}
@@ -278,7 +279,7 @@ def clone(s: State) -> State:
     c.turn, c.active, c.phase = s.turn, s.active, s.phase
     c.sent, c.blocks, c.fought = s.sent[:], dict(s.blocks), s.fought
     c.asks, c.off = s.asks[:], []
-    c.winner, c.cause, c.next_id, c.log, c.seen = s.winner, s.cause, s.next_id, None, s.seen[:]
+    c.winner, c.cause, c.next_id, c.log, c.seen, c.paid = s.winner, s.cause, s.next_id, None, s.seen[:], s.paid
     return c
 
 
@@ -730,6 +731,34 @@ def forecast(s: State) -> State:
     return c
 
 
+def struck_back(s: State) -> int:
+    """What is left of the workshop of the seat whose turn it is if every robot that stands on the other side now attacks
+    in its next turn and what is ready here then stands in the way, the most body before the hardest hit. An attack under
+    way is fought out first, as ``forecast`` does."""
+    c = forecast(s) if s.sent else clone(s)
+    i, d = c.active, 1 - c.active
+    if c.phase == "over":
+        return c.seats[i].life
+    c.asks, c.sent, c.blocks, c.fought, c.phase, c.active, c.log = [], [], {}, False, "main", d, None
+    for _, r in robots(c):
+        r.turn = 0
+    for r in c.seats[d].floor:
+        r.ready, r.fresh = not r.stuck, False
+    c.sent = [r.id for r in c.seats[d].floor if why_no_attack(c, r) is None]
+    if not c.sent:
+        return c.seats[i].life
+    fight(c)
+    if c.phase == "block":
+        free = sorted((b for b in c.seats[i].floor), key=body, reverse=True)
+        for r in sorted((find(c, x)[1] for x in c.sent), key=lambda r: power(c, d, r), reverse=True):
+            b = next((b for b in free if can_block(c, i, b, r)), None)
+            if b is not None:
+                free.remove(b)
+                c.blocks[r.id] = b.id
+        hold(c)
+    return max(0, c.seats[i].life)
+
+
 def hold(s: State) -> None:
     """The defender is done: its robots stand where they were put."""
     d = 1 - s.active
@@ -934,12 +963,14 @@ def refused(s: State) -> list[tuple[Move, str]]:
 def do(s: State, m: Move) -> None:
     """Make a move of ``moves``. Nothing is checked here: the port asks ``moves`` first."""
     i = to_move(s)[0]
-    seat, kind = s.seats[i], m[0]
+    seat, kind, had = s.seats[i], m[0], s.seats[i].compute
+    s.paid = None
     if kind in ("build", "set up", "run", "weld"):
         x = m[1]
         c = s.names[x]
         r = find(s, m[2])[1] if kind == "weld" else None
         seat.compute -= price(s, i, c, r, alone=kind == "build")
+        s.paid = x, had - seat.compute
         seat.hand.remove(x)
         seat.known -= {x}
         if kind == "build":
@@ -955,6 +986,7 @@ def do(s: State, m: Move) -> None:
         p = next(p for p in s.yard if p.id == m[1])
         r = find(s, m[2])[1]
         seat.compute -= price(s, i, p.card, r, yard=True)
+        s.paid = p.id, had - seat.compute
         s.yard.remove(p)
         weld(s, i, r, p)
     elif kind == "climb":

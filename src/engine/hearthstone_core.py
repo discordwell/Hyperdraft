@@ -26,7 +26,8 @@ BOARD_MAX = 6
 HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
-OPENING = (4, 6)  # cards dealt to the seat that starts, and to the other
+LATE_FIRE = 1  # more mana for the seat that does not start, on its first turn
+OPENING = (3, 6)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
 TAUNT, RUSH, CHARGE, SHIELD, LIFESTEAL, POISON, STEALTH, WINDFURY = (1 << i for i in range(8))
@@ -169,7 +170,7 @@ class Minion:
 
 SIDE_FIELDS = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
                "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
-               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "free_burns", "hurt", "melted")
+               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "extra_burns", "hurt", "melted")
 
 
 class Side:
@@ -188,8 +189,8 @@ class Side:
         self.weapon: Optional[Card] = None
         self.blade = [0, 0]  # the weapon's Attack and durability now
         self.power_used = False
-        self.tended = False  # burned a card or took one back this turn
-        self.free_burns = 0  # burns a card has given on top
+        self.tended: str = ""  # "burn" or "take": what the hearth has been used for this turn
+        self.extra_burns = 0  # burns made this turn on top of the one every turn has
         self.swings = 0
         self.hero_atk = 0  # Attack until the end of the turn
         self.hero_frozen = 0
@@ -214,9 +215,9 @@ class Side:
         s.weapon, s.blade = self.weapon, self.blade[:]
         s.power_used, s.tended, s.swings, s.hero_atk, s.hero_frozen, s.tired = (
             self.power_used, self.tended, self.swings, self.hero_atk, self.hero_frozen, self.tired)
-        s.played, s.burned, s.spells, s.dim, s.dimmed, s.list, s.taken, s.lost, s.deaths, s.free_burns, s.hurt, s.melted = (
+        s.played, s.burned, s.spells, s.dim, s.dimmed, s.list, s.taken, s.lost, s.deaths, s.extra_burns, s.hurt, s.melted = (
             self.played, self.burned, self.spells, self.dim, self.dimmed, self.list, self.taken, self.lost, self.deaths,
-            self.free_burns, self.hurt, self.melted)
+            self.extra_burns, self.hurt, self.melted)
         return s
 
 
@@ -231,6 +232,7 @@ class Ask(NamedTuple):
     at: tuple[int, ...] = ()
     note: int = 0  # whatever the card needs to know when the answer comes
     skip: str = ""  # the label of "none of them", when that is allowed
+    into: str = ""  # where the chosen card goes: "hearth", "hand" or "table"; it is answered by putting it there
     ember: Optional[Card] = None  # the question is where this card's Ember goes
 
     @property
@@ -321,8 +323,9 @@ class Game:
         self.note("bright", seat=seat)
 
     def note(self, what: str, **more: Any) -> None:
+        """Something happened: kept with the game as it stood then, so that it can be shown in its turn."""
         if self.log is not None:
-            self.log.append({"what": what, **more})
+            self.log.append({"what": what, **more, "at": self.clone()})
 
     # ── finding things ───────────────────────────────────────────────────────
     def minion(self, id: int) -> tuple[int, Optional[Minion]]:
@@ -424,8 +427,8 @@ class Game:
         at = next((i for i, s in enumerate(side.hearth) if s.card.id == stone.card.id and s.down), None)
         if at is None or not d.trap[1](self, me, stone, seat, info, True):
             return
-        side.hearth[at] = Stone(stone.card, False)
-        self.blind = True
+        self.blind = self.blind or not stone.card.seen
+        side.hearth[at] = Stone(stone.card._replace(seen=True), False)
         self.note("trap", card=stone.card.id, seat=me)
         d.trap[1](self, me, stone, seat, info, False)
         self.settle()
@@ -469,7 +472,8 @@ class Game:
         s = self.sides[seat]
         off = min(s.armor, n)
         s.armor -= off
-        s.life -= n - off
+        s.life = max(0, s.life - n + off)
+        s.lost = s.lost or not s.life  # whatever heals it afterwards
         s.hurt += n
         self.note("hit", id=s.hero_id, n=n, src=src)
         self.fire("hero_hurt", seat, n=n)
@@ -541,10 +545,14 @@ class Game:
             m.top = m.hp
 
     def draw(self, seat: int, n: int = 1) -> list[Card]:
-        """Draw ``n``. From an empty deck each draw hurts one more than the last."""
+        """Draw ``n``. With no deck left the oldest stone is drawn instead; with no stone either each draw hurts, one more
+        than the last."""
         s = self.sides[seat]
         got = []
         for _ in range(n):
+            if not s.deck and s.hearth:
+                self.take_back(seat, s.hearth[0].card.id)
+                continue
             if not s.deck:
                 s.tired += 1
                 self.note("tired", seat=seat, n=s.tired)
@@ -592,10 +600,20 @@ class Game:
     def ember(self, seat: int, card: Card, target: int = 0) -> None:
         """What the card does when burned, as often as ``seat``'s Embers happen."""
         d = CARDS[card.key]
-        if d.ember is not None:
-            for _ in range(self.embers(seat)):
-                d.ember(self, seat, card, target)
-                self.settle()
+        if d.ember is None:
+            return
+        foe = self.sides[1 - seat]
+        for _ in range(self.embers(seat)):
+            whole = {m.id: m.hp for m in foe.board} if self._lit(seat, "chill") else None
+            d.ember(self, seat, card, target)
+            for m in foe.board if whole else ():
+                if m.hp < whole.get(m.id, 0):
+                    self.freeze(m.id)
+            self.settle()
+
+    def _lit(self, seat: int, what: str) -> bool:
+        """Whether a stone of ``seat``'s has this Glow."""
+        return any(not x.down and (glow := CARDS[x.card.key].glow) and what in glow for x in self.sides[seat].hearth)
 
     def ember_somewhere(self, seat: int, card: Card) -> None:
         """The card's Ember, with a question where it goes when it needs a target."""
@@ -674,7 +692,7 @@ class Game:
                 s.mana = min(s.mana, FIRE + len(s.hearth))
                 s.taken += 1
                 self.note("take", card=id, seat=seat)
-                self.give(seat, stone.card._replace(less=stone.card.less + less), seen=not stone.down)
+                self.give(seat, stone.card._replace(less=stone.card.less + less), seen=stone.card.seen or not stone.down)
                 self.fire("taken", seat, card=stone.card)
                 return stone.card
         return None
@@ -752,16 +770,16 @@ class Game:
     def dim_next(self, seat: int, n: int) -> None:
         """``n`` stones will give no mana next turn."""
         s = self.sides[seat]
-        if any(self._has(m, "bright") for m in s.board):
+        if n <= 0 or any(self._has(m, "bright") for m in s.board):
             return
         s.dim += n
         self.note("dim", seat=seat, n=n)
         self.fire("dimmed", seat, n=n)
 
     def question(self, seat: int, source: str, what: str, cards: Iterable[Card] = (), at: Iterable[int] = (),
-                 note: int = 0, skip: str = "") -> None:
+                 note: int = 0, skip: str = "", into: str = "") -> None:
         """Ask ``seat`` for one of these; with nothing to choose from, nothing is asked."""
-        ask = Ask(seat, source, what, tuple(cards), tuple(at), note, skip)
+        ask = Ask(seat, source, what, tuple(cards), tuple(at), note, skip, into)
         if not ask.ids:
             return
         if self.ask is None:
@@ -808,11 +826,12 @@ class Game:
 
     # ── turns ────────────────────────────────────────────────────────────────
     def begin_turn(self, seat: int) -> None:
-        self.active, self.turn, s = seat, self.turn + 1, self.sides[seat]
+        s = self.sides[seat]
+        s.mana = self.mana_next(seat)
+        self.active, self.turn = seat, self.turn + 1
         s.dimmed, s.dim = min(s.dim, len(s.hearth)), 0
-        s.mana = FIRE + len(s.hearth) - s.dimmed
-        s.power_used = s.tended = False
-        s.swings = s.played = s.burned = s.spells = s.free_burns = 0
+        s.power_used, s.tended = False, ""
+        s.swings = s.played = s.burned = s.spells = s.extra_burns = 0
         for side in self.sides:
             side.deaths = side.hurt = 0
         for m in s.board:
@@ -826,6 +845,14 @@ class Game:
         if not self.over:
             self.draw(seat, DRAWS)
             self.settle()
+
+    def mana_next(self, seat: int) -> int:
+        """The mana ``seat``'s next turn begins with, as things stand; the stones an empty deck gives back are gone by then."""
+        s = self.sides[seat]
+        late = seat != self.first and self.turn <= 1
+        mana = FIRE + LATE_FIRE * late + len(s.hearth) - min(s.dim, len(s.hearth))
+        drawn = DRAWS - len(s.deck)
+        return mana if drawn <= 0 else min(mana, FIRE + max(0, len(s.hearth) - drawn))
 
     def end_turn(self) -> None:
         seat, s = self.active, self.sides[self.active]
@@ -900,10 +927,20 @@ class Game:
                 return [Move("play", card.id, t) for t in found] + ([Move("play", card.id)] if d.may else [])
         return [Move("play", card.id)]
 
+    def burns_left(self, seat: int) -> int:
+        """How many cards ``seat`` may still burn from its hand this turn."""
+        s = self.sides[seat]
+        extra = -s.extra_burns
+        for m in s.board:
+            on = CARDS[m.key].on
+            if on and "burns" in on:
+                extra += on["burns"]
+        return (not s.tended) + max(0, extra)
+
     def burn_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
-        if s.tended and not s.free_burns:
-            return "The hearth has had its card this turn"
+        if not self.burns_left(seat):
+            return self._had(s)
         if len(s.hearth) >= HEARTH_MAX:
             return f"The hearth holds {HEARTH_MAX}"
         return None
@@ -916,10 +953,14 @@ class Game:
                 return [Move("burn", card.id, t) for t in found]
         return [Move("burn", card.id)]
 
+    @staticmethod
+    def _had(s: Side) -> str:
+        return f"One card a turn, in or out: you {'burned' if s.tended == 'burn' else 'took back'} one"
+
     def take_refusal(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
         if s.tended:
-            return "The hearth has had its card this turn"
+            return self._had(s)
         if len(s.hand) >= HAND_MAX:
             return "Your hand is full"
         return None
@@ -934,7 +975,7 @@ class Game:
             return "It has attacked"
         if self.attack_of(seat, m) <= 0:
             return "It has no Attack"
-        if self._has(m, "still"):
+        if self.still(m):
             return "It cannot attack"
         return None
 
@@ -943,6 +984,9 @@ class Game:
         """Whether its card says so of itself (``still``, ``freezes``, ``bright``)."""
         on = CARDS[m.key].on
         return bool(on and what in on)
+
+    def still(self, m: Minion) -> bool:
+        return self._has(m, "still")
 
     def hero_ready(self, seat: int) -> Optional[str]:
         s = self.sides[seat]
@@ -1098,6 +1142,7 @@ class Game:
             self._sized(seat, m)
             m.atk, m.hp, m.top = m.atk + card.atk, m.hp + card.hp, m.top + card.hp
             s.board.append(m)
+            self.note("lands", id=m.id, seat=seat)
             self.fire("summoned", seat, minion=m)
             if play is not None:
                 play(self, seat, m, move.target)
@@ -1174,8 +1219,8 @@ class Game:
         if move not in self.burns(seat, card):
             raise Illegal("That is not a target")
         if s.tended:
-            s.free_burns -= 1
-        s.tended = True
+            s.extra_burns += 1
+        s.tended = "burn"
         s.hand.remove(card)
         self.burn(seat, card, move.target, down=CARDS[card.key].is_trap)
 
@@ -1185,7 +1230,7 @@ class Game:
             raise Illegal("It is not in your hearth")
         if (why := self.take_refusal(seat)) is not None:
             raise Illegal(why)
-        self.sides[seat].tended = True
+        self.sides[seat].tended = "take"
         self.take_back(seat, move.src)
 
     def _power(self, move: Move) -> None:

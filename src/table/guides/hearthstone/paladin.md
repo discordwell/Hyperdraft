@@ -6,7 +6,7 @@ Early, Banner Bearer belongs in the hearth: from there every Retainer has +1 Att
 
 In the middle, Muster, then Drill Captain. Use the power on every turn with 2 mana over: with one banner it is a 2/1 for 2 mana, with two a 3/1. Break of Day clears small enemies and leaves your line standing, for it hits only them.
 
-Late, The Field Marshal in play makes every new Retainer attack minions at once, with Shield; Lord of the Castle fills your side. Spirit Steed burned gives the whole side +1 for the last blow.
+Late, The Field Marshal in play makes every new Retainer attack minions at once, with Shield; Lord of the Castle fills your side.
 
 ## What to keep
 
@@ -15,6 +15,7 @@ Loyal Hound, Banner Bearer, Muster, Fox Guard. Burn Lord of the Castle or a Fiel
 ## Lines
 
 - Burn Muster late when your side needs one more body: its Ember calls one, and three turns later the card costs nothing.
+- Fox Guard in the hearth makes your power 1 cheaper, two make it free. Drill Captain there gives each new Retainer +1 Health, The Field Marshal lets it attack minions at once.
 - An old Muster taken back is three soldiers for no mana.
 - Field Marshal, then Muster in the same turn: three soldiers with Shield that may attack minions at once.
 - Golden Oath on a minion with Shield or Windfury, not on one that can be killed for 2.

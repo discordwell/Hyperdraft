@@ -50,6 +50,7 @@ function Large({ card }: { card: Card }) {
       <span className="hs-canvas"><Painting art={card.art} width={300} /></span>
       {card.trap === null && card.kind !== 'hero' && <Gem kind="mana" n={card.kind === 'power' ? card.power_cost : card.cost} className="hs-cost" />}
       {card.attack !== undefined && <Gem kind="attack" n={card.attack} className="hs-attack" quiet={card.kind === 'hero'} />}
+      <Gem kind="armor" n={card.armor} className="hs-armor" quiet label="Armor" />
       {card.health !== undefined && <Gem kind="health" n={card.health} most={card.max_health} className="hs-health" />}
       <span className="hs-scroll"><b>{card.name}</b>{card.text}</span>
     </span>

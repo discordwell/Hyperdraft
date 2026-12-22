@@ -4,7 +4,7 @@ The rules they are played by are in ``src/engine/scp_core.py``. ``s`` is the mat
 """
 from __future__ import annotations
 
-from src.engine.scp_core import (ALARM, BOSS, CELLS, CREW, GEAR, GUARDS, JOB, MONSTER, OFFICE, SHOT, THIEVES, WALL,
+from src.engine.scp_core import (ALARM, BAIL, BOSS, CELLS, CREW, GEAR, GUARDS, JOB, MONSTER, OFFICE, SHOT, THIEVES, WALL,
                                  Card, book)
 
 
@@ -82,6 +82,8 @@ gear("van", "The Getaway Tunnel", "core/friendly-fire-evacuation",
      _run=lambda s, c, p: setattr(s.run, "purse", s.run.purse + 2) if s.run else None)
 gear("chapel", "The Debt Chapel", "eth/eth-debt-chapel-anomaly", "When cards of yours burn, gain 1 money for each.", cost=1,
      _burnt=lambda s, c, n: s.gain(THIEVES, n))
+gear("benefactor", "The Hostile Benefactor", "goi/goi-hostile-benefactor-anomaly",
+     f"A lie takes your money first: {BAIL} for each card it would burn.", cost=1, _bail=True)
 
 
 # ------------------------------------------------------------------ jobs: once

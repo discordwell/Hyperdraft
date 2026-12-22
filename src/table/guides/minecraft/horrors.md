@@ -20,9 +20,9 @@ Goatman's Hex does 2 in the dark and 1 in the light: play it after the torch in 
 
 ## Against
 
-- **Builder**: Beacon, Alex's Scout and Village Reinforcements beat you: light and bodies. Ratman and Wraith early, before the Beacon.
-- **Miner**: hold Drag to the Dark for the Warden. Be inside before the Armor is on.
-- **Raider**: Spider goes over your walls and strikes after a step, and Blaze burns whatever stands behind its lane. The Old Watcher and Cave Dweller hold them off.
+- **Builder**: Beacon, Alex's Scout and Village Reinforcements beat you: light and bodies. Shadow Crawler, Wraith and Wither Skeleton early, before the Beacon.
+- **Miner**: The Old Watcher is your best here, with the lanes dark. Be inside before the Diamond Armor is on.
+- **Raider**: Cave Dweller and Wither Skeleton eat their small ones. Spider goes over your walls and strikes after a step, and Blaze burns whatever stands behind its lane.
 - **Compleated**: count your oil. Kill Steve first; Glistening Oil takes whatever you leave at 2 health.
 
 ## Traps

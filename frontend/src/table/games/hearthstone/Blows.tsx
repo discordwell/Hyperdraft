@@ -41,7 +41,7 @@ function changed(was: Hearthstone, now: Hearthstone): Map<string, number> {
       const a = was.cards[id], b = now.cards[id], stands = now.you.minions.includes(id) || now.foe.minions.includes(id);
       if (!known(a)) continue;
       if (!stands) {
-        if (now[who].graveyard.includes(id) || !b) out.set(id, a.health ?? 1);
+        if ((a.health ?? 1) > 0 && (now[who].graveyard.includes(id) || !b)) out.set(id, a.health ?? 1); // at 0 it was hit before
       } else if (known(b)) {
         const less = (a.health ?? 0) - (b.health ?? 0), broke = a.keywords?.includes('Shield') && !b.keywords?.includes('Shield');
         if (less > 0 || broke) out.set(id, Math.max(1, less));
@@ -53,9 +53,9 @@ function changed(was: Hearthstone, now: Hearthstone): Map<string, number> {
 }
 
 export function Blows({ l }: { l: Layout }) {
-  const { board, table: { step, beat, lookingBack }, el } = usePlay<Hearthstone>();
+  const { board, table: { step, coming, beat, lookingBack }, el } = usePlay<Hearthstone>();
   const sheet = useRef<HTMLCanvasElement>(null), going = useRef(new Set<{ blow: Blow; t0: number }>()), frame = useRef(0);
-  const was = useRef<{ board: Hearthstone; n: number; spots: Map<string, Spot>; beat: typeof beat; shown: Set<string> } | null>(null);
+  const was = useRef<{ board: Hearthstone; n: number; spots: Map<string, Spot>; beat: typeof beat } | null>(null);
 
   /** Where the middle of each now is. */
   const measured = () => {
@@ -73,9 +73,9 @@ export function Blows({ l }: { l: Layout }) {
     const root = sheet.current?.closest<HTMLElement>('.hs');
     if (!root || !step) return;
     const { u } = l, spots = measured();
-    const before = was.current, shown = before && before.n === step.n ? before.shown : new Set(before?.beat ? before.shown : []);
+    const before = was.current;
     const next = before !== null && step.n === before.n + 1 && step.undoes === null;
-    was.current = { board, n: step.n, spots, beat, shown };
+    was.current = { board, n: step.n, spots, beat };
     if (!before || lookingBack || still()) return;
 
     const spot = (id: string) => spots.get(id) ?? before.spots.get(id);
@@ -95,18 +95,13 @@ export function Blows({ l }: { l: Layout }) {
       return spot(id) ?? middle(el(`thing:${id}`)) ?? spot(board[by].hero);
     };
 
-    if (beat && beat !== before.beat) {
-      const from = card(beat.source ?? null);
-      if (beat.kind === 'hit' && from) {
-        const { hero, power, weapon, hearth, minions } = before.board.foe, id = beat.source!;
-        const by = [hero, power, weapon, ...hearth, ...minions].includes(id) ? 'foe' : 'you';
-        beat.targets?.forEach((on, i) => { shown.add(on); land(lookOf(from), origin(id, 'hit', by), on, 3, true, i * 45); });
-      }
-    } else if (next) {
-      const by = step.by ?? 'you', source = card(step.source), all = changed(before.board, board);
-      let late = 0;
-      if (step.kind === 'attack' && source && step.source) {
-        const id = step.source, on = step.targets[0], hero = source.kind === 'hero', look = lookOf(source), thrown = hero || THROWS.has(look);
+    // A step whose inside is shown in beats has its blow in one of them; what is left for its end is thrown as any other.
+    const doing = beat ? (beat !== before.beat ? { ...beat, by: coming?.by } : null) : next ? { ...step, kind: before.beat ? 'end' : step.kind } : null;
+    if (doing) {
+      const all = changed(before.board, board), id = doing.source ?? null, source = card(id);
+      let by = doing.by ?? 'you', late = 0;
+      if (doing.kind === 'attack' && source && id) {
+        const on = doing.targets![0], hero = source.kind === 'hero', look = lookOf(source), thrown = hero || THROWS.has(look);
         const from = before.spots.get(id), to = spot(on), much = all.get(on) ?? 0;
         if (from && to) moves(el(`thing:${id}`), look, thrown, (to.x - from.x) * STRIKE.far, (to.y - from.y) * STRIKE.far, u);
         land(look, from, on, Math.max(1, much), thrown);
@@ -114,11 +109,13 @@ export function Blows({ l }: { l: Layout }) {
         if (other && back > 0) land(lookOf(other), to, id, back, THROWS.has(lookOf(other)), 120);
         all.delete(on);
         all.delete(id);
+      } else if (doing.kind === 'hit' && id) {
+        const { hero, power, weapon, hearth, minions } = before.board.foe;
+        by = [hero, power, weapon, ...hearth, ...minions].includes(id) ? 'foe' : 'you';
       }
-      for (const [id, much] of all) {
-        if (shown.has(id) && much > 0) continue;
-        if (much < 0) land('heals', undefined, id, 3, false, late);
-        else if (source && step.source) land(lookOf(source), origin(step.source, step.kind, by), id, much, true, late);
+      for (const [on, much] of all) {
+        if (much < 0) land('heals', undefined, on, 3, false, late);
+        else if (source && id) land(lookOf(source), origin(id, doing.kind, by), on, much, true, late);
         late += 45;
       }
     }

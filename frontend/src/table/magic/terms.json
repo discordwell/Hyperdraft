@@ -8,6 +8,7 @@
   "Trample": "What is left over after killing the blockers hits the player.",
   "Vigilance": "Does not tap to attack, so it can still block.",
   "Haste": "Can attack and tap the turn it comes.",
+  "Must attack": "Has to attack this turn if it can.",
   "Flash": "Can be cast at any time an instant could.",
   "Menace": "Only two or more creatures together can block it.",
   "Indestructible": "Damage and “destroy” do not kill it.",

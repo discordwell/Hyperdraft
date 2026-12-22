@@ -46,7 +46,7 @@ export function motion(way: Way, x: number, y: number): Keyframe[] {
 
 /** What an item on the stack does to what it is aimed at, read from its words. */
 export function doesOf(it: Item, card: Card | undefined): { does: Does; n: string } {
-  const text = it.text || card?.text || '', hit = /deals? (\d+|X) damage/.exec(text);
+  const text = it.text || card?.text || '', hit = /deals? (\d+|X) damage/i.exec(text);
   if (hit) return { does: 'burn', n: hit[1] === 'X' ? String(it.x ?? 'X') : hit[1] };
   if (/counter target/i.test(text)) return { does: 'counter', n: '' };
   if (/destroy target|gets? -\d+\/-\d+|exile target/i.test(text)) return { does: 'kill', n: '' };

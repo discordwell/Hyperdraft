@@ -325,13 +325,18 @@ def worlds_for_seat(game: Game, seat: str, port: GamePort, rngs: Iterable[random
         cast = cast or _caster(game)
         copy = cast()
         port.redeal(copy, seat, rng)
-        object.__setattr__(copy, _WORLD_MARK, seat)
-        yield copy
+        yield as_world(copy, seat)
 
 
 def fork_for_seat(game: Game, seat: str, port: GamePort, rng: random.Random) -> Game:
     """A fork with everything hidden from ``seat`` dealt again from ``rng``: a world."""
     return next(worlds_for_seat(game, seat, port, [rng]))
+
+
+def as_world(copy: Game, seat: str) -> Game:
+    """``copy``, in which its maker has laid out everything ``seat`` cannot see, marked as a world."""
+    object.__setattr__(copy, _WORLD_MARK, seat)
+    return copy
 
 
 class Mold:

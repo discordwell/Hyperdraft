@@ -1,7 +1,7 @@
 {
   "Hearth": "The cards you burned. It holds nine, and gives 1 mana a turn for each, and 1 for its own fire.",
   "Stone": "A card in the hearth: 1 mana a turn. With each turn there it costs 1 less, if you take it back.",
-  "Burn": "Put a card of your hand into your hearth, once a turn.",
+  "Burn": "Put a card of your hand into your hearth. One card a turn goes in or out: burn one, or take one back.",
   "Ember": "Happens when you burn the card.",
   "Glow": "Works while the card lies in your hearth.",
   "Trap": "Is burned face down, and springs once, on the enemy’s turn.",

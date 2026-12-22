@@ -8,18 +8,19 @@ import { Gem } from './Gem';
 import { Kiln, Stones, at } from './Hearth';
 import { layout, type Layout } from './layout';
 import { Wall } from './Light';
-import { Lit, Scale, useScale } from './Pane';
+import { Lit, Pane, Scale, useScale } from './Pane';
 import { Shards } from './Shards';
+import { Effects, Mark } from './signs';
 import { disc, field, scaleOf } from './stage';
 import { Hero, Minion, Piles } from './Units';
-import { known, type Hearthstone } from './types';
+import { known, type Answer, type Hearthstone } from './types';
 
 /** Your cards. Each says by its light whether it can be played now; one that a burn would make possible wakes. */
 function HandCard({ id }: { id: string }) {
   const { card: find, table, preview, board } = usePlay<Hearthstone>();
   const card = find(id);
   if (!known(card)) return null;
-  const plays = table.moves.some((m) => m.source === id && m.kind === 'play' && m.why_not === null);
+  const plays = table.moves.some((m) => m.source === id && (m.kind === 'play' || m.kind === 'pick') && m.why_not === null);
   const then = preview?.board as Hearthstone | undefined, cost = then?.cards[id]?.cost, mana = then?.you?.mana;
   const could = typeof cost === 'number' && typeof mana === 'number' && card.trap === null && then!.active === 'you' && then!.you.hand.includes?.(id) ? cost <= mana : null;
   return (
@@ -52,7 +53,7 @@ function Opening({ board }: { board: Hearthstone }) {
 
 function Ask({ board }: { board: Hearthstone }) {
   const { table, el, hold, sent, card } = usePlay<Hearthstone>();
-  const { ask } = board, picks = table.moves.filter((m) => m.kind === 'pick'), none = picks.find((m) => m.targets.length === 0);
+  const { ask } = board, picks = table.moves.filter((m) => m.kind === 'pick'), none = picks.find((m) => m.source === null && m.targets.length === 0);
   // Cards that lie nowhere on the board (the dead) are held out to be chosen from.
   const [away, setAway] = useState(false);
   useLayoutEffect(() => setAway(picks.some((m) => m.targets.length > 0 && el(`thing:${m.targets[0]}`) === null)), [picks, el]);
@@ -62,6 +63,23 @@ function Ask({ board }: { board: Hearthstone }) {
   if (ask?.by !== 'you') return null;
   if (away) return <div className="hs-lie"><Choice moves={picks} title={ask.what} /></div>;
   return <div className="hs-ask">{ask.what}{none && <MoveButton move={none} />}</div>;
+}
+
+/** Which traps could spring at the move being weighed, and what each would do to the card that makes it. */
+function Springs({ answers, phone }: { answers: Answer[]; phone: boolean }) {
+  return (
+    <div className="hs-springs" aria-label="What is shown is how it goes if no trap springs">
+      <b>If a trap<br />springs</b>
+      {answers.map(({ name, art, text, does, hero }) => (
+        <span key={name} aria-label={`${name}: ${does === 'dies' ? 'it dies' : does === 'back' ? 'it goes back to the hand' : does ? `\u2212${does}` : ''}`}>
+          <Pane art={art} shape="round" edge="cool" size={phone ? [40, 40] : [58, 58]} />
+          {does === null && !hero && <em data-else=""><Effects text={text.replace(/\bsummon /, 'Summon ')} most={1} /></em>}
+          {(does !== null || hero > 0) && <em>{does === 'dies' ? <Mark sign="skull" /> : does === 'back' ? <Mark sign="back" /> : does !== null && `\u2212${does}`}{hero > 0 && <i><Mark sign="heart" />{`\u2212${hero}`}</i>}</em>}
+          <small>{name}</small>
+        </span>
+      ))}
+    </div>
+  );
 }
 
 function End({ board, l }: { board: Hearthstone; l: Layout }) {
@@ -82,6 +100,7 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
   const { zone, preview } = usePlay<Hearthstone>();
   const { window: w, half, pane } = l, k = scaleOf(l), mulligan = board.phase === 'mulligan';
+  const then = preview?.board as Hearthstone | undefined;
   const mana = (who: 'you' | 'foe') => `${who}.${board.active === who ? 'mana' : 'mana_next_turn'}`;
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
@@ -114,7 +133,8 @@ function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
       <Ask board={board} />
       <Shards />
       <Blows l={l} />
-      {preview && !preview.sure && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
+      {then?.answers && <Springs answers={then.answers} phone={l.phone} />}
+      {preview && !preview.sure && !then?.answers && hidden(preview.board as Hearthstone, board) && <span className="hs-unsure">Something hidden could change this</span>}
     </Scale.Provider>
   );
 }

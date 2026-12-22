@@ -36,9 +36,13 @@ spell(W, "shield_rush", "Shield Rush", 1, "Deal damage equal to your Armor to a 
       playable=lambda g, me: None if g.sides[me].armor else "You have no Armor",
       ember=lambda g, me, card, t: g.armor(me, 3))
 
-minion(W, "forge_maiden", "Forge Maiden", 2, 1, 4, "Whenever one of your minions is hurt, gain 1 Armor.",
-       "kamigawa/stoneforge_mystic",
-       on={"minion_hurt": lambda g, me, m, seat, info: seat == me and g.armor(me, 1)}, worth=1)
+def _stoke(g, me, m, seat, info):
+    if seat == me:
+        g.sides[me].extra_burns -= 1
+
+
+minion(W, "forge_maiden", "Forge Maiden", 2, 1, 4, "Whenever you melt a stone, you may burn one more card this turn.",
+       "kamigawa/stoneforge_mystic", on={"melted": _stoke}, worth=1.5)
 
 minion(W, "red_mask", "Red Mask", 3, 2, 4, "Whenever a minion is hurt, gain +1 Attack.", "kamigawa/bushido_honor",
        on={"minion_hurt": lambda g, me, m, seat, info: g.buff(m, 1)}, worth=1.5)
@@ -89,11 +93,11 @@ spell(W, "last_one_standing", "Last One Standing", 5, "Choose a minion. Destroy 
 
 
 def _wall(g, me, src, t):
-    g.armor(me, 6)
+    g.armor(me, 3 * len(g.sides[1 - me].board))
     g.draw(me)
 
 
-spell(W, "iron_wall", "Iron Wall", 3, "Gain 6 Armor. Draw a card.", "kamigawa/negate", _wall)
+spell(W, "iron_wall", "Iron Wall", 2, "Gain 3 Armor for each enemy minion. Draw a card.", "kamigawa/negate", _wall)
 
 
 def _keep(g, me, m, seat, info):

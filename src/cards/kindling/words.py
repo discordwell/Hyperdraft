@@ -4,9 +4,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from src.engine import faults
-from src.engine.kindling_core import ANY, CHARM, KIN, MIRROR, PLACE, SIZES, Attack, Card, Do, Haunt, Per, Power
-
-ALL = 99  # so much heals everything
+from src.engine.kindling_core import ALL, ANY, CHARM, KIN, MIRROR, PLACE, SIZES, Attack, Card, Do, Haunt, Per, Power
 
 _EACH = {
     "lights": "light it holds", "haunts": "haunt it carries", "kinds": "different light it holds", "hurt": "damage on it",
@@ -28,14 +26,14 @@ _AIM = {
 }
 _WHEN = {
     "fed": "Each time it is fed: ", "grown": "When it becomes this: ", "grown up": "When it grows up: ", "fall": "When it falls: ",
-    "felled": "When its attack makes an enemy fall: ", "came": "When it comes to the front: ",
+    "felled": "When its attack makes an enemy fall: ", "came": "When it comes to the front: ", "foe came": "When an enemy comes to the front across from it: ",
     "dawn": "At the start of your turn: ", "laid": "When you lay it: ", "charm": "Each time you play a charm: ",
     "any fall": "When any creature falls: ", "once": "Once a turn: ",
 }
 _IF = {
     "foe hurt": "if the enemy in front is hurt", "foe bigger": "if the enemy in front is larger",
     "just came": "if it came to the front this turn", "one fell": "if one of yours fell since your last turn",
-    "unlit": "if it is on the bench and holds no light", "bench": "if it is on the bench", "front": "if it is in front",
+    "unlit": "if it is on the bench and holds no light", "bench": "if this one is on the bench", "front": "if this one is in front",
 }
 _ALWAYS = {
     "claws": "Its attacks do {n} more damage.", "free step": "It steps back for free.", "health": "It has {n} more health.",
@@ -43,8 +41,9 @@ _ALWAYS = {
     "drink": "It heals {n} each time its attack does damage.", "claws when hurt": "Its attacks do {n} more damage while it is hurt.",
     "claws when new": "Its attacks do {n} more damage in the turn it comes to the front.",
     "small claws": "Small creatures' attacks do {n} more damage.", "all claws": "Your creatures' attacks do {n} more damage.",
-    "all hide": "Attacks do {n} less damage to your creatures.", "all free step": "Your creatures step back for free.",
-    "dear step": "Stepping back costs {n} more light.", "hold foes": "The enemy in front cannot step back.",
+    "all claws when new": "Whoever comes to the front does {n} more damage that turn.",
+    "all hide": "Attacks do {n} less damage to your creatures.", "all free step": "Your creatures step back for free, and nothing holds them.",
+    "no free blow": "No attack is free: a small creature, too, needs a light to strike.", "hold foes": "The enemy in front cannot step back.",
     "rooted": "The enemy cannot pull it off the front.", "leaves lights": "When it falls, the next one to come to the front gets its lights.",
     "dim": "When it falls, {n} candle fewer goes out.", "bench safe": "While it is in front, the enemy cannot hurt your bench.",
     "comes home": "When it falls, its card comes back to your hand and it leaves no ghost.",
@@ -95,7 +94,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str) -> str:
         "refill": lambda: f"draw until you hold {n} cards",
         "feast": lambda: "it eats every ghost on the table",
         "spend ghost": lambda: f"{_AIM[aim[0]]} goes out for good",
-        "reap": lambda: f"draw a card for each light {who} holds",
+        "gather": lambda: "each creature on your bench gives its newest light to your creature in front",
         "gulp": lambda: f"{who} is fed the next {n} cards of your deck, whatever they are",
         "seek": lambda: f"look at the top {n} cards of your deck and take {'a creature' if d.light == KIN else 'one'}; the rest go under it",
         "tuck": lambda: f"put {who} under your deck",
@@ -140,13 +139,17 @@ def power(p: Power, of: str = KIN) -> str:
         return " ".join(table[d.op].format(n=d.n) for d in p.does)
     said = _sentence(p.does, p.aim or ("bench",) * 2)
     said = said[:1].lower() + said[1:]
-    return _WHEN[p.when] + (said if of != PLACE else said.replace("your bench", "the bench of whose turn it is"))
+    if of == PLACE:
+        return ("When a creature is laid: " if p.when == "laid" else _WHEN[p.when]) + said.replace("your bench", "the bench of whose turn it is")
+    if p.when == "foe came":
+        said = said.replace("the enemy in front", "that one")
+    return _WHEN[p.when] + said
 
 
 def attack_hit(a: Attack) -> str:
     """The damage in words, for an attack whose number is counted."""
     if a.hit == MIRROR:
-        return "As hard as the enemy in front could hit"
+        return "As hard as the hardest of theirs could hit, in front or on the bench"
     said = _n(a.hit, "damage")
     return f"{said}, {a.times} times" if a.times > 1 else said
 
@@ -156,7 +159,8 @@ def attack_more(a: Attack) -> str:
     """What an attack does besides its damage."""
     said = []
     for d in a.does:
-        said.append(f"{_n(d.n)} more {_IF[d.when]}" if d.op == "harder" else _do(d, (a.aim,), ""))
+        said.append(f"{_IF[d.when]} already, it falls" if d.op == "harder" and d.n == ALL else
+                    f"{_n(d.n)} more {_IF[d.when]}" if d.op == "harder" else _do(d, (a.aim,), ""))
     if isinstance(a.hit, Per):
         said.insert(0, attack_hit(a))
     elif a.times > 1:
@@ -183,6 +187,18 @@ def text(card: Card) -> str:
 @_told
 def haunt(h: Haunt) -> str:
     return " ".join(power(p) for p in h.powers)
+
+
+def mark(of: str, n: int, now: bool) -> str:
+    """What is the matter with a creature in play, and until when. ``now``: it is its own side's turn."""
+    turn = "this turn" if now else "on its next turn"
+    return {
+        "asleep": f"{turn.capitalize()} it cannot attack, step back or use a power, unless it grows.",
+        "held": f"{turn.capitalize()} it cannot step back.",
+        "burns": f"At the end of {'this turn' if now else 'its next turn'} it takes {n} damage, and one less each turn after that, until it leaves the front.",
+        "guard": f"Until its next turn, attacks do {n} less damage to it.",
+        "damage_up": f"This turn its attacks do {n} more damage.",
+    }[of]
 
 
 @_told

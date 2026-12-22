@@ -16,13 +16,14 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
              speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
+             token, ward ("2 life", "{4}": what the other side pays more to aim at it), level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
+             (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
-             could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing
+             could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
              options: [{id, label, card}], picked: [option id], least, most}
 
@@ -54,6 +55,7 @@ from src.ai.mtg.words import Words, plain
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
 from src.table.games._ladder import deal_from
+from src.table.games._mtg_outcome import came_of
 from src.table.games._mtg_tell import tell
 
 _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/core/fork.py``): nobody watches it
@@ -74,7 +76,7 @@ DECKS = {
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
         "Mono-Green Landfall", "Every land it plays makes something bigger.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "A stream of cheap lessons that burn, draw and wake its otters.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Cheap lessons that burn and draw, until a dragon lands.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
         "Dimir Excruciator", "Kills what you play, then a demon leaves both libraries with six cards.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
@@ -95,11 +97,16 @@ class _Watched:
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id in _LETS_GO else {}
+        since = len(game.state.event_log)
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
+                elif said[seat].startswith(("Choose ", "Done: ")):
+                    what = came_of(Words(g, seat), g.state.event_log[since:])
+                    if what:    # what several cards were chosen for says which they are
+                        said[seat] = f"{'Done' if a.kind == 'done' else said[seat]}: {what}"
                 elif seat not in own:
                     own[seat] = view.board(g, seat)
 
@@ -165,7 +172,7 @@ class MagicTable(TableGame):
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]
 
     def first_match(self) -> tuple[str, str]:
-        return "golgari_midrange_netdeck", "simic_ouroboroid_netdeck"
+        return "mono_red_netdeck", "golgari_midrange_netdeck"     # the evenest pairing of the field, and a short one
 
     def deal(self, setup: Setup) -> Dealt:
         def start(game: Any) -> None:

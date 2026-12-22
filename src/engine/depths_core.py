@@ -74,10 +74,10 @@ class Card:
     aura: Optional[Callable[["Sea", "Boat", "Boat"], int]] = None
     worth: float = 0.0
     art: str = ""
-    fleet: str = ""
+    idle: Optional[Callable[["Sea", int], str]] = None  # why playing it now would do nothing at all, or ""
 
     def __post_init__(self) -> None:
-        faults.spare(self, self.name, aura=0)
+        faults.spare(self, self.name, aura=0, idle="")
 
     def __reduce__(self):
         return _card_called, (self.name,)
@@ -227,8 +227,8 @@ class Sea:
                 power += boat.depth
             if "ambush" in keys and not self.seen(boat):
                 power += AMBUSH
-        if side.shots and boat.side == self.active and ("pack" in keys or self.standing(boat.side, "all pack")):
-            power += side.shots
+        if side.shots and boat.side == self.active:
+            power += side.shots * (("pack" in keys) + self.standing(boat.side, "all pack"))
         for owner, source, aura in self.auras:
             if owner == boat.side and source != boat.id:
                 power += aura(self, self.boats.get(source), boat)
@@ -249,10 +249,16 @@ class Sea:
 
     def guards(self) -> list[Boat]:
         """The boats that lie in the way of the shot under way and hold a torpedo, whether they can see it or not."""
-        shot = self.shot
-        shooter, target = self.boats[shot.shooter], self.boats[shot.target]
+        return self.in_the_way(self.boats[self.shot.shooter], self.boats[self.shot.target])
+
+    def unanswered(self, shooter: Boat) -> bool:
+        """Whether nobody may guard against this boat's shots now."""
         side = self.sides[shooter.side]
-        if side.unanswerable or ("drone" in shooter.card.keys and self.standing(shooter.side, "air cover")):
+        return side.unanswerable or ("drone" in shooter.card.keys and self.standing(shooter.side, "air cover") > 0)
+
+    def in_the_way(self, shooter: Boat, target: Boat) -> list[Boat]:
+        """The boats that could guard ``target`` against ``shooter``."""
+        if self.unanswered(shooter):
             return []
         low, high = sorted((shooter.depth, target.depth))
         return [b for b in self.boats.values() if b.side != shooter.side and b.loaded and b.card.kind == BOAT
@@ -266,18 +272,18 @@ class Sea:
             return [(b.id,) for b in theirs if not self.seen(b)]
         if aim == "seen enemy":
             return [(b.id,) for b in theirs if self.seen(b)]
-        if aim == "own boat":
-            return [(b.id,) for b in mine if not b.is_flag]
         if aim == "own empty boat":
             return [(b.id,) for b in mine if not b.loaded]
-        if aim == "own damaged boat":
-            return [(b.id,) for b in mine if b.damage]
+        if aim == "own boat below or empty":
+            return [(b.id,) for b in mine if not b.is_flag and (not b.loaded or b.depth > SURFACE and self.has_room(side, SURFACE))]
         if aim == "own boat at Crush":
             return [(b.id,) for b in mine if b.depth == CRUSH and not b.is_flag]
         if aim == "own boat, seen enemy":
             return [(a.id, b.id) for a in mine if not a.is_flag for b in theirs if self.seen(b)]
         if aim == "depth":
             return [(d,) for d in DEPTHS]
+        if aim == "enemy depth":
+            return [(d,) for d in DEPTHS if any(b.depth == d for b in theirs)]
         raise ValueError(aim)
 
     # ------------------------------------------------------------------ what happens
@@ -429,8 +435,6 @@ class Sea:
     def begin(self) -> None:
         """The start of the active side's turn."""
         me = self.active
-        side = self.sides[me]
-        side.shots, side.unanswerable = 0, False
         self.flares = tuple(f for f in self.flares if f[1] != me)
         self.relight()
         for boat in self.boats.values():
@@ -451,6 +455,8 @@ class Sea:
 
     def _end(self) -> None:
         self._each("end", self.active)
+        side = self.sides[self.active]
+        side.shots, side.unanswerable = 0, False
         if self.winner is None:
             self.active, self.turn = 1 - self.active, self.turn + 1
             self.begin()
@@ -567,7 +573,7 @@ def moves(sea: Sea) -> list[Move]:
             listed.append(Move("look", targets=(boat.id,)))
     for held in side.hand:
         card = held.card
-        if card.torpedoes > side.torpedoes or card.sonar > side.sonar:
+        if card.torpedoes > side.torpedoes or card.sonar > side.sonar or card.idle is not None and card.idle(sea, me):
             continue
         chosen = sea.choices(card.aim, me) if card.aim else [()]
         if card.kind in (BOAT, MINE):  # a boat whose launch finds nothing to choose is launched all the same

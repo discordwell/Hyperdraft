@@ -4,7 +4,7 @@
     python scripts/table/hearth_learn.py fit   OUT... --to src/ai/hearthstone/judge.json    needs numpy and scipy
     python scripts/table/hearth_learn.py duel  A B --deals 300 --procs 4                    two judges, the quick player
 
-Run it again when cards or decks have changed: play, fit, and once more from the new judge.
+Run it again when cards or decks have changed: play, fit from the judge that played, and once more from the new one.
 """
 from __future__ import annotations
 
@@ -22,23 +22,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.ai.hearthstone import bot as B  # noqa: E402
-from src.ai.hearthstone.judge import Judge, features, names  # noqa: E402
+from src.ai.hearthstone.judge import FILE, Judge, features, names  # noqa: E402
 from src.cards.hearth import decks  # noqa: E402
 from src.engine.hearthstone_core import Move, new_game  # noqa: E402
 
 LONG = 120
 
 
-class Old:
-    """The hand-made value, as a judge."""
-
-    def value(self, g, me, known=None):
-        return B.value(g, me, known) / 8
-
-
 @functools.cache
 def judge_of(name: str):
-    return Old() if name == "old" else Judge.load(Path(name))
+    return Judge.load(Path(name))
 
 
 def step(g, judge, noise: float, rng: random.Random):
@@ -52,7 +45,7 @@ def step(g, judge, noise: float, rng: random.Random):
             continue
         after = g.clone()
         after.do(mv)
-        worth = judge.value(after, me) + (rng.gauss(0, noise) if noise else 0)
+        worth = B.worth(after, me, judge) + (rng.gauss(0, noise) if noise else 0)
         if worth > top:
             best, top = after, worth
     return best
@@ -135,8 +128,12 @@ def fit(args) -> None:
     size[size == 0] = 1
     X = csr_matrix(((much / size[at]).astype(np.float32), at, starts), shape=(len(won), W))
     back = X.T.tocsr()
-    w, m1, m2 = np.zeros(W), np.zeros(W), np.zeros(W)
-    bias, b1, b2 = 0.0, 0.0, 0.0
+    # What the matches do not show stays as the judge before had it: nobody ends a turn without a stone, so left to
+    # themselves the matches say nothing against it, and the next judge never burned its first card.
+    before = json.loads(Path(args.judge).read_text())
+    start = np.array([before.get(n, 0.0) for n in vocabulary]) * size
+    w, m1, m2 = start.copy(), np.zeros(W), np.zeros(W)
+    bias, b1, b2 = before.get("one", 0.0), 0.0, 0.0
     learn = ~test
     N = learn.sum()
     sigmoid = lambda z: 1 / (1 + np.exp(-np.clip(z, -40, 40)))
@@ -146,7 +143,7 @@ def fit(args) -> None:
         z = X @ w + bias
         p = sigmoid(z)
         err = (p - won) * learn
-        grad = back @ err / N + args.ridge * w / N
+        grad = back @ err / N + args.ridge * (w - start) / N
         gb = err.sum() / N
         rate = args.rate * min(1, 3 * (1 - t / (args.steps + 1)))
         m1, m2 = 0.9 * m1 + 0.1 * grad, 0.99 * m2 + 0.01 * grad ** 2
@@ -156,7 +153,7 @@ def fit(args) -> None:
         if t % 50 == 0 or t == args.steps:
             print(f"{t}: seen {loss(p[learn], won[learn]):.4f}, unseen {loss(p[test], won[test]):.4f}, right {np.mean((p[test] > .5) == (won[test] > .5)):.3f} {time.time() - began:.0f}s", flush=True)
     real = w / size
-    got = {n: round(float(v), 4) for n, v, c in zip(vocabulary, real, count) if c and abs(v) >= 5e-5}
+    got = {n: round(float(v), 4) for n, v in zip(vocabulary, real) if abs(v) >= 5e-5}
     got["one"] = round(float(bias), 4)
     Path(args.to).write_text(json.dumps(got, indent=0, sort_keys=True) + "\n")
     print(len(won), "positions,", len(got), "weights ->", args.to)
@@ -187,7 +184,7 @@ def main() -> None:
     ask.add_argument("files", nargs="+")
     ask.add_argument("--seconds", type=float, default=300)
     ask.add_argument("--procs", type=int, default=4)
-    ask.add_argument("--judge", default="old")
+    ask.add_argument("--judge", default=str(FILE), help="plays; and what a fit starts from")
     ask.add_argument("--noise", type=float, default=0.12)
     ask.add_argument("--trust", type=float, default=0.0, help="how far to go by the judge's own later opinion, 0 to 1")
     ask.add_argument("--seed", type=int, default=1)
@@ -195,7 +192,7 @@ def main() -> None:
     ask.add_argument("--to", default="judge.json")
     ask.add_argument("--steps", type=int, default=400)
     ask.add_argument("--rate", type=float, default=0.03)
-    ask.add_argument("--ridge", type=float, default=3.0)
+    ask.add_argument("--ridge", type=float, default=20.0, help="how hard it holds to the judge it starts from")
     args = ask.parse_args()
     if args.what == "play":
         Path(args.files[0]).mkdir(parents=True, exist_ok=True)

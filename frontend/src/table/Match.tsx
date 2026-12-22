@@ -128,9 +128,10 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {ended === 'told' && over && (
             <End
               table={table} game={game} tell={tell} again={busy ? 'busy' : failed ? 'failed' : 'ready'} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
-              onLookBack={() => {
+              onLookBack={(n) => {
                 setEnded('aside');
-                setPanel('log');
+                if (n === undefined) setPanel('log');
+                else table.revisit(n);
               }}
             />
           )}
@@ -158,7 +159,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
 }) {
   const { page, step, steps, coming, board } = table;
   const lines = useMemo(() => standing(steps), [steps]);
-  const say = coming ?? (table.watching || table.lookingBack ? step : null);
+  const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
   const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board) : null;
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {

@@ -1,6 +1,7 @@
 """Blue cards of the eight decks, on the engine's play path (tests/cards/mtg/mtg_card_kit.py)."""
 
 from mtg_card_kit import MTG, Table
+from src.engine.queries import get_power, get_toughness
 from src.engine.types import Event, EventType, ZoneType
 from src.wiki.testing import card_test, covers, play
 
@@ -204,6 +205,21 @@ def test_stormchasers_talent_makes_otters_and_regrows_a_spell():
     with play(t.game):
         t.resolve()
     assert len(_otters(t)) == 1
+
+    # Prowess was a word on the Otter and nothing more: it grows with each noncreature spell of its own side.
+    otter = _otters(t)[0]
+    t.lands("Mountain", 3)
+    t.cast(t.card("Shock", ZoneType.HAND), [t.opp.id])
+    with play(t.game):
+        t.resolve()
+    assert (get_power(otter, t.state), get_toughness(otter, t.state)) == (2, 2)
+    t.cast(t.card("Burnout Bashtronaut", ZoneType.HAND))
+    with play(t.game):
+        t.resolve()
+    _their_turn_cast(t, "Shock", [t.you.id])
+    with play(t.game):
+        t.resolve()
+    assert (get_power(otter, t.state), get_toughness(otter, t.state)) == (2, 2)
 
     strike = t.card("Lightning Strike", ZoneType.GRAVEYARD)
     for land in islands:

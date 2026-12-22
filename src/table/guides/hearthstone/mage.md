@@ -2,15 +2,15 @@
 
 Everything you burn goes off, and then goes off again.
 
-Early, burn for the Ember: Moon Spark and Coal Thrower finish small minions, Star Charts and Lantern Goblin replace themselves. Get one Cloud Reader into the hearth: its Glow makes every spell hit 1 harder for the rest of the match, and nobody can kill it there.
+Early, burn for the Ember: Moon Spark and Coal Thrower finish small minions, Star Charts replaces itself. Get one Cloud Reader into the hearth: its Glow makes every spell hit 1 harder for the rest of the match, and nobody can kill it there.
 
 In the middle, put Sky Dancer or Mirror Twin into play before you burn: the Dancer hits every enemy for 1 with each burn, the Twin makes each Ember happen twice. Clear the enemy's side whenever three or more stand there.
 
-Late, Scroll Keeper takes back a spell that has grown cheap and makes it 3 cheaper still, so Rising Tide or Falling Star is cast in the same turn. The Moon Queen repeats every Ember in your hearth at random enemies. Falling Star, Moonbeam and Embers finish the hero.
+Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and the stone stays: Rising Tide or Falling Star the turn after. The Moon Queen repeats every Ember in your hearth at random enemies. Falling Star, Moonbeam and Embers finish the hero.
 
 ## What to keep
 
-Cloud Reader, Lantern Goblin, Star Charts, Coal Thrower, and one dear card to burn first: Rising Tide (its Ember is a small wave) or The Moon Queen.
+Cloud Reader, Sky Dancer, Star Charts, Coal Thrower, and one dear card to burn first: Rising Tide (its Ember is a small wave) or The Moon Queen.
 
 ## Lines
 

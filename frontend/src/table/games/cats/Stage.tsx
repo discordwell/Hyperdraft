@@ -10,7 +10,8 @@ import { Cat, Drawing, bodyOf, tagAt } from './Drawn';
 import { edgeAt, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
-import { Tag, signed } from './Signs';
+import { signed } from './bets';
+import { Tag } from './Signs';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type PlaceName, type Who } from './types';
 
 /** How the layers of the room lie. A thing on its way is at 40, over them all. */
@@ -37,10 +38,10 @@ export interface Spot extends Seat {
 /** A name that needs smaller letters for its line. */
 export const isLong = (name = '') => (name.length > 22 ? '' : undefined);
 
-/** The number of a cat in the hand: as an answer the one it has now; as a lead the one it has at every place, or at the least. */
+/** The number of a cat in the hand: as an answer the one it has now; as a lead, or where they keep the place to themselves, the one it has at every place, or at the least. */
 export function numberOf(mark: Mark | undefined, card: CatCard | undefined, over: PlaceName | null): number | string | null {
   if (!mark) return card?.number ?? null;
-  if (mark.number !== undefined) return mark.number ?? card?.number ?? null; // they keep the place to themselves: its own number
+  if (mark.number !== undefined) return mark.number;
   if (over && mark[over] !== undefined) return mark[over]!;
   const all = PLACES.map((p) => mark[p]!), least = Math.min(...all);
   return Math.max(...all) === least ? least : `${least}+`;
@@ -166,7 +167,7 @@ export function Stander({ spot, at, bout, order }: { spot: Spot; at: Layout; bou
           {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={false} /><Tag r={at.tag} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{spot.tag ?? '?'}</Tag></span>}
           <span className="cats-label"><b data-long={isLong(card?.name)}>{card?.name}</b><span>{card?.short}</span></span>
           {spot.mark?.wins != null && spot.mark.against != null && spot.mark.number != null && (
-            <span className="cats-by" data-wins={spot.mark.wins ? '' : undefined}>{spot.mark.wins ? 'wins' : 'loses'}{spot.mark.why === 'power' ? '' : ` by ${Math.abs(spot.mark.number - spot.mark.against)}`}</span>
+            <span className="cats-by" data-wins={spot.mark.wins ? '' : undefined}>{spot.mark.why === 'tie' ? 'loses the tie' : `${spot.mark.wins ? 'wins' : 'loses'}${spot.mark.why === 'power' ? '' : ` by ${Math.abs(spot.mark.number - spot.mark.against)}`}`}</span>
           )}
         </>
       )}

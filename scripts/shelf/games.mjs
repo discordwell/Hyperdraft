@@ -24,6 +24,7 @@ export const RECIPES = {
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
   clankers: { seed: 7, decks: { deck: 'ethos', foe_deck: 'forge' }, pick: 'turn5' },
   scp: { seed: 3, pick: 'break1', decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], blows: /^(run|break|open|take)$/, at: 'break', unready: '.scp-light:not([data-lit])' },
+  yugioh: { seed: 13, decks: { deck: 'warrior', foe_deck: 'dragon' }, turns: [7], pick: 'turn7' }, // asked: an attack, both numbers, and what waits
   depths: { seed: 21, decks: { deck: 'carrier', foe_deck: 'deep' }, pick: 'turn4', unready: '.dp-sea:first-child:not([data-dry])' },
   minecraft: {
     seed: 5, decks: { deck: 'builder', foe_deck: 'raider' }, pick: 'turn3-played', window: { width: 1440, height: 900 }, unready: '.mc:not([data-ready])',

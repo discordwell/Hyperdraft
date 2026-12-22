@@ -1,6 +1,6 @@
 /** The machine hall. Two shops face each other over a yellow line; the crane is in your hands on your turn. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { usePlay, type Preview } from '../../kit';
+import { Place, usePlay, type Preview } from '../../kit';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
 import { benchOf, hallOf } from './art';
@@ -71,35 +71,39 @@ export function Board({ board, table }: BoardProps<Clankers>) {
   const shops: Record<Who, ReturnType<typeof shopOf>> = { you: shopOf(board.cards[board.you.core]?.name), foe: shopOf(board.cards[board.foe.core]?.name) };
   const mine = hold?.source ? board.you.robots.includes(hold.source) : false;
   const lifts = hold?.source ? board.you.hand.includes(hold.source) || board.yard.includes(hold.source) : !!table.coming && /^(weld|yard)$/.test(table.coming.kind);
-  // One of your own robots, picked up and let go on your half, stays there: it goes only over the line.
+  // One of your own robots, picked up and let go on your half, stays there: it goes only over the line (the place "over").
   const stays = mine && by === 'drag' && !(hold?.source && board.attack?.lanes.some((l) => l.attacker === hold.source));
+  const sent = mine && by === 'drag' && !stays; // and one that is sent already comes back only on your own half
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   const eyes = table.over ? (table.over.won ? '^' : 'x') : board.active === 'you' ? 'o' : 'O';
   const words = asks(board, table.yours);
+  const half = (who: Who) => (
+    <>
+      <div className="clk-half" data-side={who} data-rests={board.phase !== 'mulligan' && board.active !== who ? '' : undefined}
+        style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s, backgroundImage: `url(${hallOf(hall.phone, shops[who], who)})` }} />
+      <div className="clk-side" ref={bind(`zone:${who}.robots`)}>
+        <Programs who={who} board={board} hall={hall} />
+        {board[who].machines.map((id, i) => <MachineAt key={id} id={id} i={i} who={who} board={board} hall={hall} />)}
+        <Core who={who} board={board} hall={hall} next={seen.shop[who]} open={seen.if[who]} at={cores[who]} />
+      </div>
+      {(who === 'you' ? you : foe).map(({ id, ghost }) => {
+        const spot = places.get(id);
+        return spot ? <RobotAt key={`${id}${ghost ? ' ghost' : ''}`} id={id} ghost={ghost} who={who} board={board} spot={spot} hall={hall} seen={seen} /> : null;
+      })}
+    </>
+  );
   return (
     <div ref={ref} className="clk" data-phone={hall.phone ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
       data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
-      {(['foe', 'you'] as const).map((who) => (
-        <div key={who} className="clk-half" data-side={who} data-rests={board.phase !== 'mulligan' && board.active !== who ? '' : undefined} data-hand={who === 'you' && stays ? '' : undefined}
-          style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s, backgroundImage: `url(${hallOf(hall.phone, shops[who], who)})` }} />
-      ))}
+      <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
+        <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
+        {half('you')}
+        <Chalk hall={hall} goes={goes} places={places} seen={seen} cores={cores} />
+        {board.yard.map((id, i) => <YardAt key={id} id={id} board={board} at={lying[i]} hall={hall} taken={hold?.source === id} />)}
+      </Place>
       <div className="clk-bench-top" style={{ top: (hall.bench - 8) * s, backgroundImage: `url(${benchOf(hall.phone)})` }} />
-
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
-      {(['foe', 'you'] as const).map((who) => (
-        <div key={who} className="clk-side" ref={bind(`zone:${who}.robots`)}>
-          <Programs who={who} board={board} hall={hall} />
-          {board[who].machines.map((id, i) => <MachineAt key={id} id={id} i={i} who={who} board={board} hall={hall} />)}
-          <Core who={who} board={board} hall={hall} next={seen.shop[who]} open={seen.open && who === 'foe'} at={cores[who]} />
-        </div>
-      ))}
-      <Chalk hall={hall} goes={goes} places={places} seen={seen} cores={cores} />
-      {board.yard.map((id, i) => <YardAt key={id} id={id} board={board} at={lying[i]} hall={hall} taken={hold?.source === id} />)}
-      {([['foe', foe], ['you', you]] as const).flatMap(([who, all]) => all.map(({ id, ghost }) => {
-        const spot = places.get(id);
-        return spot ? <RobotAt key={`${id}${ghost ? ' ghost' : ''}`} id={id} ghost={ghost} who={who} board={board} spot={spot} hall={hall} seen={seen} /> : null;
-      }))}
       <Smash board={board} hall={hall} places={places} cores={cores} />
       <Plate hall={hall} words={words} eyes={eyes} shop={shops[board.active]} />
       <Crane board={board} hall={hall} places={places} aside={!!words} />

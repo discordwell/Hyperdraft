@@ -4,7 +4,7 @@
  *
  * A sign is sized by its `font-size`: one em is its radius.
  */
-import { useCallback, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { usePlay } from '../../kit';
 import { isUnsure } from '../../types';
 
@@ -182,15 +182,34 @@ export function Sign({ kind, n, next, gone = false, off, turns, side = 1, size, 
   );
 }
 
+/** A number as it is seen: one that a blow changes stays what it was for `late` ms, until the blow is there. */
+function useArrived(n: unknown, late: number): unknown {
+  const shown = useRef(n);
+  const [, arrive] = useState(0);
+  useEffect(() => {
+    if (!late || shown.current === n) {
+      shown.current = n;
+      return;
+    }
+    const timer = setTimeout(() => {
+      shown.current = n;
+      arrive((k) => k + 1);
+    }, late);
+    return () => clearTimeout(timer);
+  }, [n, late]);
+  return late ? shown.current : n;
+}
+
 /** A sign that reads its number off the board by its path: a previewed move shows in chalk, and a change flies off it. */
-export function Live({ of, next, good, ...rest }: Omit<SignProps, 'n'> & { of: string; n: unknown; good?: 'up' | 'down' }) {
+export function Live({ of, n, next, good, late = 0, ...rest }: SignProps & { of: string; good?: 'up' | 'down'; late?: number }) {
   const { bind, preview } = usePlay();
   const change = preview?.change(of);
+  const seen = useArrived(n, late);
   const ref = bind(`stat:${of}`);
   const own = useCallback((el: HTMLElement | null) => ref(el), [ref]);
   return (
-    <span ref={own} className="clk-live" data-good={good}>
-      <Sign {...rest} next={next !== undefined ? next : change ? change.to : undefined} />
+    <span ref={own} className="clk-live" data-good={good} data-late={late || undefined}>
+      <Sign {...rest} n={seen} next={next !== undefined ? next : change ? change.to : undefined} />
     </span>
   );
 }

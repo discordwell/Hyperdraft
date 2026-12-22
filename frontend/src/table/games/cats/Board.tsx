@@ -11,7 +11,8 @@ import { useStirring } from './idle';
 import { layoutOf, poseAt, type Area, type HouseAt, type Layout } from './layout';
 import { PlainRoom } from './Plain';
 import { BOWL_BOX } from './paint/signs';
-import { Paper, PlaceSign, Score, Token } from './Signs';
+import { betOf, covered } from './bets';
+import { Paper, PlaceSign, Rivals, Score, Token } from './Signs';
 import { Stander, Z, isLong, numberOf, useSpots } from './Stage';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type Part, type PlaceName, type Trick, type Who } from './types';
 
@@ -24,6 +25,13 @@ export function makeAhead() {
   const { w, h } = windowBox(), at = layoutOf(w, h), px = dense();
   for (const what of ['room', 'lap', 'hedge'] as const) void bake({ what, at, px }, LATER);
   at.curtains.forEach((c, i) => void bake({ what: 'curtain', w: c.w, h: c.h, px, flip: i === 1 }, LATER));
+}
+
+/** Paints the cats of two decks as they first come into sight: yours on your blanket, theirs on the sill. */
+export function catsAhead(yours: readonly string[], theirs: readonly string[]) {
+  const { w, h } = windowBox(), { hand, standU, s } = layoutOf(w, h);
+  for (const k of yours) void bake(catJob(k, 'sit', hand.u * s), LATER);
+  for (const k of theirs) void bake(catJob(k, 'sit', standU * s), LATER);
 }
 
 function useLayoutOf(box: React.RefObject<HTMLElement>): Layout {
@@ -115,7 +123,7 @@ function Neighbours({ at, board }: { at: Layout; board: CatsBoard }) {
       {Array.from({ length: all - known }, (_, i) => {
         const n = known + i, x = at.ears.x + (n - (all - 1) / 2) * gap, w = 58 * at.ears.u * at.s * 1.5;
         return (
-          <svg key={n} className="cats-ears" data-may-stir="" viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * 0.86, width: w, height: w, zIndex: Z.ears }} aria-hidden>
+          <svg key={n} className="cats-ears" data-may-stir="" data-look="foe_unseen" viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * 0.86, width: w, height: w, zIndex: Z.ears }} aria-hidden>
             <path d="M7 60C4 44 5 30 8 5L23 20Q30 18 37 20L52 5C55 30 56 44 53 60Z" />
             <path className="cats-ear-in" d="M12 15 20 23 13 30ZM48 15 40 23 47 30Z" />
             <circle cx="21" cy="37" r="3.6" /><circle cx="39" cy="37" r="3.6" />
@@ -144,20 +152,20 @@ function Places({ who, at, board, leading, over, beat }: { who: Who; at: Layout;
         <Painted job={{ what: 'bowl', fill: Math.min(1.5, Math.round(fill * 4) / 4), sick: side.sick, px: pxFor(bowl) }} style={{ left: BOWL_BOX[0] * bowl, top: BOWL_BOX[1] * bowl, width: BOWL_BOX[2] * bowl, height: BOWL_BOX[3] * bowl }} />
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
-      {PLACES.map((p) => <PlaceSign key={p} who={who} place={p} size={house.sign} stake={leading} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
-      <Head who={who} house={house} board={board} s={s} mine={mine} />
+      {PLACES.map((p) => <PlaceSign key={p} who={who} place={p} size={house.sign} over={leading ? over : null} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
+      <Head who={who} house={house} board={board} s={s} mine={mine} over={over} />
     </>
   );
 }
 
-function Head({ who, house, board, s, mine }: { who: Who; house: HouseAt; board: CatsBoard; s: number; mine: boolean }) {
+function Head({ who, house, board, s, mine, over }: { who: Who; house: HouseAt; board: CatsBoard; s: number; mine: boolean; over: PlaceName | null }) {
   const { head, next } = board[who], u = house.head.u * s, wide = 100 * u;
   return (
     <>
       <Thing id={`${who}_head`} className="cats-thing cats-boss" style={{ left: house.head.x - wide / 2, top: house.head.y - 116 * u, width: wide, height: 116 * u, zIndex: mine ? Z.you : Z.foe }}>
         <span className="cats-act" style={{ left: wide / 2, top: 116 * u }}><Cat k={head.key} pose="sit" u={u} first /></span>
       </Thing>
-      <Score who={who} size={house.score.h} style={{ left: house.score.x, top: house.score.y, zIndex: mine ? Z.you : Z.foe }} />
+      <Score who={who} size={house.score.h} over={over} style={{ left: house.score.x, top: house.score.y, zIndex: mine ? Z.signs : Z.foe + 3 }} />
       <span className="cats-rule" data-look={`${who}_head`} data-who={who} style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
         <span>{house.rule.w / s < 200 ? board.cards[`${who}_head`]?.short : head.text}</span>
       </span>
@@ -168,14 +176,15 @@ function Head({ who, house, board, s, mine }: { who: Who; house: HouseAt; board:
 
 /** What the trick is about, between the two cats: the place, and which number wins it. */
 function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard; over: PlaceName | null; bout: CatBeat | null; stands: Set<string> }) {
-  const { hold, table } = usePlay<CatsBoard>(), { trick, phase } = board, held = hold?.source ? board.cards[hold.source] : undefined;
+  const { hold, table } = usePlay<CatsBoard>(), { trick, phase } = board, under = !hold && covered(board), bet = betOf(board, hold, over), rivals = bet?.rivals ?? under;
+  const held = hold?.source ? board.cards[hold.source] : undefined;
   const mine = table.yours, leads = phase === 'lead' && hold !== null, place = trick ? trick.place : leads ? over : null;
   const size = (at.phone ? 58 : 92) * at.s, best = trick && bestOf(trick, board);
-  let head: string | null = null, line: string | null = null;
+  let head: string | null = null, line: string | null = null, tie = false;
   if (bout && trick) line = whyWon(trick, board);
-  else if (trick && phase === 'answer') line = trick.smaller_wins === null ? null : trick.smaller_wins ? 'Smaller number wins' : 'Bigger number wins';
+  else if (trick && phase === 'answer') [line, tie] = [trick.smaller_wins === null ? null : trick.smaller_wins ? 'Smaller number wins' : 'Bigger number wins', trick.smaller_wins !== null];
   else if (phase === 'lead' && mine && !hold) [head, line] = ['Your lead', 'Take a cat to a place'];
-  else if (leads && held) line = over ? `${numberOf(board.marks[hold!.source!], held, over)}: ${held.breed === 'scrappy' ? 'smaller number wins' : 'bigger number wins'}` : 'Couch, sunbeam or bowl?';
+  else if (leads && held) [line, tie] = [over ? `${numberOf(board.marks[hold!.source!], held, over)}: ${held.breed === 'scrappy' ? 'smaller number wins' : 'bigger number wins'}` : 'Couch, sunbeam or bowl?', over !== null];
   else if (phase === 'place' && mine) [head, line] = ['You pick', 'Where do they lie down?'];
   else if (phase === 'choose' && trick) {
     [head, line] = [best?.name ?? null, best?.text ?? null];
@@ -185,8 +194,9 @@ function Sill({ at, board, over, bout, stands }: { at: Layout; board: CatsBoard;
       <span className="cats-stake" data-small={trick?.smaller_wins ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill }}>
         {(place || (trick && phase === 'answer')) && <Token key={place ?? '?'} place={place} size={size} />}
         {head && <b>{head}</b>}
-        {line && <span>{line}</span>}
+        {line && <span>{line}{tie && <small>a tie goes to the lead</small>}</span>}
       </span>
+      {rivals && !trick?.answer && <Rivals rivals={rivals} box={at.rivals[trick?.covered ? 'covered' : 'open']} blanket={!!trick?.covered} held={hold !== null} />}
       {bout && best?.breed === 'scrappy' && (
         <Drawing name="dust" u={at.standU * at.s * 0.86} className="cats-dust" style={{ left: (at.stand.you.x + at.stand.foe.x) / 2, top: at.stand.you.y - 60 * at.standU * at.s, zIndex: Z.stand + 1 }} />
       )}
@@ -226,13 +236,13 @@ function Said({ card, who, at, parts, children }: { card: CatCard; who: Who; at:
 function Words({ who, at, board, trick }: { who: Who; at: Layout; board: CatsBoard; trick: Trick }) {
   const lead = trick.by === who, id = lead ? trick.lead : trick.answer, card = id ? board.cards[id] : undefined;
   if (card) return <Said card={card} who={who} at={at} parts={(lead ? trick.parts : trick.answer_parts) ?? []} />;
-  return lead && trick.covered ? <Paper className="cats-words" style={paperAt(at.words[who])}><b>Somebody</b><span>under a blanket</span></Paper> : null;
+  return null; // under a blanket: `Rivals` shows who it may be
 }
 
 /** How the cat in the hand would do, where that is known. */
 function outcome(mark: Mark | undefined): ReactNode {
   if (mark?.wins == null || mark.number == null || mark.against == null) return null;
-  return <em data-wins={mark.wins ? '' : undefined}>{mark.wins ? 'wins' : 'loses'} {mark.number} to {mark.against}</em>;
+  return <em data-wins={mark.wins ? '' : undefined}>{mark.wins ? 'wins' : 'loses'} {mark.number} to {mark.against}{mark.why === 'tie' && ', a tie goes to the lead'}</em>;
 }
 
 function Tools({ at, board }: { at: Layout; board: CatsBoard }) {

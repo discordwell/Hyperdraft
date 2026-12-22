@@ -1,0 +1,141 @@
+"""The draft's match at the table: what a move leads to, and what the board says a fight will come to."""
+from __future__ import annotations
+
+from typing import Any
+
+from src.ai.draft.port import HAND, SEATS, DraftGame
+from src.engine import draft_core as D
+from src.table.games import _draft_board as view
+from src.table.games.draft import GAME
+from tests.draft.scene import Scene
+
+
+class Table:
+    """A scene with you at the board."""
+
+    def __init__(self, scene: Scene, attacks: str = ""):
+        """``attacks``: it is their turn, and this creature of theirs attacks you."""
+        g = scene.g
+        if attacks:
+            g.active, g.step, g.ask, g.passed = 1, "main1", None, 0
+            D.advance(g)
+            D.apply(g, D.PASS)
+            D.apply(g, ("attack", (scene.id(attacks),)))
+        self.game = DraftGame(g, (0,))
+
+    def moves(self) -> dict[str, Any]:
+        return {a.id: a for a in HAND.legal(self.game, HAND.decision(self.game))}
+
+    def do(self, words: str) -> list:
+        """Make the move whose id or label this is, and say what happened."""
+        a = next(a for a in self.moves().values() if words in (a.id, a.label))
+        assert a.disabled_reason is None, a.disabled_reason
+        assert GAME.hand.apply(self.game, a).ok
+        return self.game.told.pop(SEATS[0], [])
+
+    @property
+    def board(self) -> dict[str, Any]:
+        return view.board(self.game, SEATS[0])
+
+    @property
+    def fight(self) -> dict[str, Any]:
+        return self.board["combat"]
+
+    def named(self, name: str) -> str:
+        return next(i for i, c in self.board["cards"].items() if c["name"] == name)
+
+
+def test_an_attack_goes_on_with_the_goblin_that_has_to_join_it():
+    """Legion Warboss makes a Goblin at the start of combat that must attack: the attack that was pressed was refused."""
+    t = Table(Scene(mine=("Legion Warboss", "Attended Knight"), theirs=("Vorstclaw",), colours="RW"))
+    t.do("send_all")
+    t.do("go:attack")
+    assert len(t.game.g.att) == 3
+    assert {t.game.g.obj[i].card.name for i in t.game.g.att} == {"Legion Warboss", "Attended Knight", "Goblin"}
+
+
+def test_a_choice_still_open_is_a_range_and_not_a_promise():
+    """Luminarch Aspirant's counter was drawn on one creature before anybody had chosen it."""
+    t = Table(Scene(mine=("Luminarch Aspirant", "Looter il-Kor"), colours="WU"))
+    t.do("send_all")
+    lanes = {t.board["cards"][lane["attacker"]]["name"]: lane for lane in t.fight["lanes"]}
+    assert (lanes["Looter il-Kor"]["through"], lanes["Looter il-Kor"]["most"]) == (1, 2)
+    assert t.fight["result"]["foe"] == 17 and "between" not in t.fight["result"], "whoever gets it, three come through"
+    t.do("go:attack")
+    t.do(f'["pick","{t.named("Looter il-Kor")}"]')
+    lanes = {t.board["cards"][lane["attacker"]]["name"]: lane for lane in t.fight["lanes"]}
+    assert lanes["Looter il-Kor"]["through"] == 2 and "most" not in lanes["Looter il-Kor"]
+
+
+def test_an_attack_they_can_still_block_is_no_certain_kill():
+    t = Table(Scene(mine=("Vorstclaw", "Wall of Omens"), theirs=("Attended Knight",), their_life=7, colours="G"))
+    t.do(f'send:{t.named("Vorstclaw")}')
+    assert t.fight["result"]["between"] == {"foe": [0, 7]} and t.fight["lanes"][0]["open"]
+    past = Table(Scene(mine=("Hypnotic Specter", "Hypnotic Specter"), theirs=("Attended Knight",), their_life=4, colours="B"))
+    past.do("send_all")
+    assert past.fight["result"]["foe"] == 0 and "between" not in past.fight["result"] and not past.fight["lanes"][0]["open"]
+
+
+def test_who_comes_back_when_the_priest_falls_is_shown():
+    s = Scene(hand=("Banisher Priest",), theirs=("Hypnotic Specter", "Vorstclaw"), colours="WB")
+    s.cast("Banisher Priest").pick("Hypnotic Specter")
+    while s.g.stack or s.g.ask.kind != "main":
+        D.apply(s.g, D.PASS)
+    t = Table(s, attacks="Vorstclaw")
+    assert t.board["ask"]["kind"] == "block" and "comes" not in t.fight["result"]
+    t.do(f'guard:{s.id("Banisher Priest")}>{s.id("Vorstclaw")}')
+    assert [(x["name"], x["by"], x["n"]) for x in t.fight["result"]["comes"]] == [("Hypnotic Specter", "foe", 1)]
+
+
+def test_evoke_is_a_way_of_its_own_and_says_what_it_does():
+    """With three lands Mulldrifter let go on the table was evoked, and died, without a word."""
+    t = Table(Scene(hand=("Mulldrifter",), colours="U", lands=3))
+    casts = [a for a in t.moves().values() if a.source == t.named("Mulldrifter") and a.disabled_reason is None]
+    assert [a.placement for a in casts] == ["use:evoke"]
+    assert any(u.get("id") == "evoke" and "dies" in u["label"] for u in t.board["cards"][t.named("Mulldrifter")]["uses"])
+    rich = Table(Scene(hand=("Mulldrifter",), colours="U", lands=5))
+    assert {a.placement for a in rich.moves().values() if a.source == rich.named("Mulldrifter")} == {"use:evoke", None}
+
+
+def test_what_choosing_nothing_does_is_said():
+    t = Table(Scene(mine=("Shambling Ghast",), theirs=("Vorstclaw", "Attended Knight"), colours="B"), attacks="Vorstclaw")
+    t.do(f'guard:{t.named("Shambling Ghast")}>{t.named("Vorstclaw")}')
+    t.do("go:block")
+    assert "a Treasure instead" in t.moves()['["pick",null]'].label
+
+
+def test_letting_them_through_shows_the_life_before_the_blows():
+    """"No blocks" showed the life after the damage for a moment, then the old one, then the new one: -7, +7, -7."""
+    t = Table(Scene(mine=("Attended Knight",), theirs=("Vorstclaw",), colours="W"), attacks="Vorstclaw")
+    lives = [h.board["you"]["life"] for h in t.do("go:block")]
+    assert lives[0] == 20 and lives[-1] == 13 and lives == sorted(lives, reverse=True)
+
+
+def test_the_ability_of_a_token_that_was_given_up_for_it_has_a_name():
+    """A Clue is gone by the time it draws a card: "it's ability happens"."""
+    s = Scene(hand=("Thraben Inspector",), colours="W")
+    s.cast("Thraben Inspector")
+    while s.g.stack:
+        D.apply(s.g, D.PASS)
+    t = Table(s)
+    assert [h.label for h in t.do("Clue: Sacrifice: draw a card")][-1] == "Clue's ability happens"
+
+
+def test_a_block_that_is_told_says_what_the_fight_will_come_to():
+    """The board of the step "they block" said that whoever was not blocked did nothing."""
+    s = Scene(mine=("Vorstclaw", "Attended Knight"), theirs=("Wall of Omens",), their_hand=("Into the Roil",), their_lands=4, colours="G")
+    s.attack("Vorstclaw", "Attended Knight")
+    while s.g.ask.kind != "block":
+        D.apply(s.g, D.PASS)
+    boards = {}
+    s.g.witness = lambda kind, source, facts: boards.setdefault(kind, view.board(DraftGame(s.g, (0,)), SEATS[0])["combat"])
+    D.apply(s.g, ("block", ((s.id("Wall of Omens"), s.id("Vorstclaw")),)))
+    assert boards["block"]["stage"] == "blocked" and boards["block"]["result"]["foe"] == 18
+    assert sorted(lane["through"] for lane in boards["block"]["lanes"]) == [0, 2]
+
+
+def test_a_creature_is_not_offered_as_the_target_of_its_own_damage():
+    """A second click on Mogg Fanatic, after combat, gave it up to shoot itself."""
+    t = Table(Scene(mine=("Mogg Fanatic", "Attended Knight"), theirs=("Vorstclaw",), colours="RW"))
+    aims = [a.label for a in t.moves().values() if a.label.startswith("Mogg Fanatic: Sacrifice")]
+    assert len(aims) == 4 and not any(label.endswith("your Mogg Fanatic") for label in aims)

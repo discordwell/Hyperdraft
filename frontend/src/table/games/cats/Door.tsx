@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Deck } from '../../types';
 import { FIRST } from './bake';
-import { makeAhead, windowBox } from './Board';
+import { catsAhead, makeAhead, windowBox } from './Board';
 import { Cat, Drawing, Num, Painted, dense, pxFor } from './Drawn';
 import { useStirring } from './idle';
 import { layoutOf } from './layout';
@@ -109,10 +109,26 @@ export function HousePicture() {
   );
 }
 
-/** The door opens on the room itself, at dusk; painted here, it is there when the match begins. */
-export function DoorPicture() {
+interface Told { cards: { key: { name: string }; art: string }[]; decks: { name: string; cards: { key: { name: string } }[] }[] }
+
+/** Which cats a deck holds, as its page in the wiki tells it; asked once. Without an answer nothing is painted ahead. */
+let told: Promise<Map<string, string[]>> | undefined;
+const decks = () => (told ??= fetch('/api/wiki/cats').then((r) => r.json() as Promise<Told>).then(({ cards, decks }) => {
+  const key = new Map(cards.map((c) => [c.key.name, c.art.slice(c.art.indexOf(':') + 1)]));
+  return new Map(decks.map((d) => [d.name, d.cards.flatMap((c) => key.get(c.key.name) ?? [])]));
+}).catch(() => new Map<string, string[]>()));
+
+/** The door opens on the room itself, at dusk; it is painted here, and so are the cats of the two decks, and all is there when the match begins. */
+export function DoorPicture({ you, foe }: { you: string; foe: string }) {
   const [at] = useState(() => { const { w, h } = windowBox(); return layoutOf(w, h); });
   useEffect(makeAhead, []);
+  useEffect(() => {
+    let live = true;
+    void decks().then((of) => live && catsAhead(of.get(you) ?? [], of.get(foe) ?? []));
+    return () => {
+      live = false;
+    };
+  }, [you, foe]);
   return <div className="cats-door"><Painted rank={FIRST} job={{ what: 'room', at, px: dense() }} late={1} /></div>;
 }
 

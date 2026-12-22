@@ -85,7 +85,7 @@ creatures and life, fewer of theirs, never score lower, and damage marked on a
 survivor does not count, since it is gone at end of turn):
 
 - a chump, a group of blockers in which one dies and the attacker lives, is
-  tried only when the attackers on the player could deal its life or more, or,
+  tried only when the attackers on the player could leave it ``IN_REACH`` life or less, or,
   on an attacker at a planeswalker, when the attackers at it could deal its
   loyalty or more;
 - units equal in every field but id are interchangeable: one assignment of
@@ -141,6 +141,7 @@ KEYWORDS = frozenset({"flying", "reach", "first_strike", "double_strike", "death
                       "trample", "menace", "vigilance", "indestructible", "shadow", "cant_be_blocked"})
 
 WIN = 1e9               # what a won combat scores: more than anything else can add up to
+IN_REACH = 7            # life at which the next blow could be the last: from there a creature may be thrown in its way
 MAX_BLOCK_SIDE = 6      # attackers, and blockers, the block solver enumerates
 MAX_ATTACKERS = 8       # creatures the attack chooser sends at most
 MAX_ATTACKS = 4096      # attack assignments the chooser tries at most
@@ -830,13 +831,13 @@ class _BlockSolver:
 
     def _chump_targets(self, relevant: list) -> frozenset:
         """The targets whose attackers a chump may block: all of them when the attackers on the
-        player could deal the defender's life or more unblocked, else each planeswalker whose
-        attackers could deal its loyalty or more."""
+        player could leave the defender at ``IN_REACH`` life or less, else each planeswalker whose
+        attackers could deal its loyalty or more. Whether the life is worth the creature is the score's to say."""
         snapshot = self.snapshot
         reach: Counter = Counter()
         for a, t in relevant:
             reach[t] += _danger(snapshot.by_id[a])
-        if reach[snapshot.defender] + snapshot.ping(relevant) >= dict(snapshot.life)[snapshot.defender]:
+        if reach[snapshot.defender] + snapshot.ping(relevant) >= dict(snapshot.life)[snapshot.defender] - IN_REACH:
             return frozenset(t for _a, t in relevant)
         loyalty = {pw: loy for pw, _seat, loy in snapshot.planeswalkers}
         return frozenset(t for t, dealt in reach.items() if t in loyalty and dealt >= loyalty[t])
@@ -1151,7 +1152,9 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
     blocker can stop always attacks, one with no power never does, and the rest are tried in every
     subset (the 8 with the most power), the biggest first. Each attacks the player, or, when the old
     attacker has planeswalkers, at most ``CRACK_AT_WALKERS`` of them attack its planeswalkers
-    (``_crack_assignments``)."""
+    (``_crack_assignments``). A score that does not look so far (``strikes_back`` false) sees none."""
+    if not getattr(score, "strikes_back", True):
+        return None
     blockers = [u for u in snapshot.units if u.seat == snapshot.defender and u.can_block]
     able = [u for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack and u.power > 0]
     if not able:

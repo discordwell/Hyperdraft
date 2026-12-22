@@ -19,7 +19,6 @@ from src.table.games import _draft_board as view
 from src.table.games._mtg_tell import tell
 
 _OWN_AFFAIR = ("send", "home", "send_all", "guard", "unguard", "hold", "first")  # what comes before a move is one
-_LETS_GO = ("go:end", "go:combat", '["pass"]')      # they do nothing themselves: their step shows the board as it was
 
 
 class _Watched:
@@ -32,7 +31,7 @@ class _Watched:
             return super().apply(game, a)
         readers = game.people or (0,)
         said = {s: _said(game, a, s) for s in readers}
-        still = {s: view.board(game, SEATS[s]) for s in readers} if a.id in _LETS_GO else {}
+        still = {s: view.board(game, SEATS[s]) for s in readers}
         told: dict[int, list[Happening]] = {s: [] for s in readers}
 
         def hear(kind: str, source: Optional[str], facts: dict[str, Any]) -> None:
@@ -45,9 +44,9 @@ class _Watched:
         finally:
             g.witness = None
         for s, things in told.items():
-            own = still.get(s)
-            if things and _is_the_move(a, things[0]):
-                own = things.pop(0).board
+            own = None      # what the move leaves; where something else happens first (they let it through), as it was
+            if things:
+                own = things.pop(0).board if _is_the_move(a, things[0]) else still[s]
             things.insert(0, Happening("move", said[s], own))
         game.told = {SEATS[s]: things for s, things in told.items()}
         return result

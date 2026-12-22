@@ -3,7 +3,7 @@
     python scripts/table/think_duel.py yugioh --tries 400 --seconds 60 --procs 3 [--decks warrior,goat] [--against hard]
 
 No model plays. If this does not beat Hard clearly, an AI that trusts ``think`` cannot either. Every deal is played from
-both chairs. Prints the share of matches won with its margin, by deck, and how often the playing out changed the line.
+both chairs. Prints the share of matches won with its margin, by deck, and how many tries went into a turn.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 
 def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int, tally: dict[str, float]):
-    from src.table.thinking import weigh
+    from src.table.thinking import Weighed, best, weigh
     queue: list[str] = []
 
     def move(game: Any, n: int) -> Any:
@@ -40,20 +40,22 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
                 return here
             queue.clear()
         began = time.monotonic()
-        lines = rules.lines(game, seat, deck, ask.search, seed + n)
-        if not lines:  # it has nothing to say: the bot's own way out is to end the turn
+        if ask.time:  # just what ``think`` does with so many seconds
+            fared = best(rules, game, seat, deck, ask.time, seed + n)
+        else:
+            lines = rules.lines(game, seat, deck, ask.search, seed + n)
+            fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries) if len(lines) > 1 and ask.tries else [Weighed(line) for line in lines]
+        if not fared:  # it has nothing to say: the bot's own way out is to end the turn
             return able[-1]
-        until = began + ask.time if ask.time else 0.0
-        fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries, until=until) if len(lines) > 1 and (ask.tries or until) else []
-        best = fared[0].line if fared else lines[0]
+        line = fared[0].line
         tally["turns"] += 1
-        tally["lines"] += len(lines)
+        tally["lines"] += len(fared)
+        tally["looks"] += sum(w.tries for w in fared)
         tally["seconds"] += time.monotonic() - began
-        tally["changed"] += best != lines[0]
-        queue[:] = [a.id for a in best[1:]]
-        if first := next((a for a in able if a.id == best[0].id), None):
+        queue[:] = [a.id for a in line[1:]]
+        if first := next((a for a in able if a.id == line[0].id), None):
             return first
-        raise ValueError(f"a line begins with {best[0].id} ({best[0].label}), which is not one of {[a.id for a in able]}")
+        raise ValueError(f"a line begins with {line[0].id} ({line[0].label}), which is not one of {[a.id for a in able]}")
     return move
 
 
@@ -121,7 +123,7 @@ def main() -> None:
             tally[k] += v
     everything = [x for got in won.values() for x in got]
     print(f"{ask.game}: think ({f'{ask.time:g} s' if ask.time else f'{ask.tries} tries'}) against {ask.against}: {share(everything)}; {tally['lines'] / tally['turns']:.1f} lines, "
-          f"{tally['seconds'] / tally['turns']:.2f}s a turn, first line changed {100 * tally['changed'] / tally['turns']:.0f}%")
+          f"{tally['seconds'] / tally['turns']:.2f}s a turn, {tally['looks'] / tally['turns']:.0f} tries")
     print("  " + "; ".join(f"{deck} {share(got)}" for deck, got in sorted(won.items())))
     if ask.record:
         with open(ask.record, "a") as out:

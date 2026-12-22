@@ -37,6 +37,17 @@ def theirs_to_spread(g: Game, me: int) -> bool:
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
 
 
+def _power(before: Game, after: Game, action: Action) -> Optional[dict[str, Any]]:
+    """The Ability that this step uses, as a ``strike`` that does no harm."""
+    begun = next((b for b in after.beats if b["do"] == "ability"), None)
+    if begun is not None:
+        at = [begun["at"]] if begun["at"] and begun["name"] != "Adrena-Brain" else []  # the counters go over at its last answer
+        return {"kind": "strike", "by": begun["on"], "name": begun["name"], "at": at, "n": 0}
+    if action.kind == "evolve" and after.asked is not None and after.asked.source == "Infernal Reign":
+        return {"kind": "strike", "by": action.targets[0], "name": "Infernal Reign", "at": [], "n": 0}
+    return None
+
+
 def _used(before: Game, after: Game, action: Action) -> Optional[tuple[str, str]]:
     """The Pokémon whose attack or Ability this step is, or is the last answer to, and that one's name."""
     begun = next((b for b in after.beats if b["do"] in ("attack", "ability")), None)
@@ -145,11 +156,11 @@ class Pokemon(TableGame):
         """The attack or Ability that does the harm is seen before the harm is: ``strike`` names it, who uses it and whom
         it hits. Your own counters, put down one by one, carry who puts them instead: nobody waits for each."""
         first = next((i for i, b in enumerate(beats) if b["kind"] in ("damage", "counters")), None)
+        if (used := _power(before, after, action)) is not None and (first is None or used["name"] == "Psychic Embrace"):
+            return [{**used, "type": TYPES[self._face(before, after, used["by"]).type]}, *beats]
         if first is None or (used := _used(before, after, action)) is None:
             return beats
         by, name = used
-        if any(m.id == beats[first]["on"] for seat in before.seats if any(m.id == by for m in seat.mons()) for m in seat.mons()):
-            return beats  # Psychic Embrace: what it costs one's own
         if before.asked is not None and before.asked.kind == "counter" and beats[first]["kind"] == "counters" and len(beats) == 1:
             return [{**beats[0], "by": by}]
         hits = [b for b in beats[first:] if b["kind"] in ("damage", "counters")]

@@ -15,11 +15,13 @@ function fit(card: Pick<Card, 'art'>, w: number, h: number): { w: number; h: num
 }
 
 export function Face({ id, card, size }: FaceProps<Card>) {
+  const { table } = usePlay();
   if (!card) return <div className="clk-sheet" data-size={size}><div className="clk-sheet-in clk-sheet-back"><span>?</span></div></div>;
-  return size === 'large' && card.parts?.length ? <Layers id={id} robot={card as Robot} /> : <Sheet card={card} size={size} />;
+  return size === 'large' && card.parts?.length ? <Layers id={id} robot={card as Robot} /> : <Sheet card={card} size={size} paid={table.coming?.source === id ? card.paid : undefined} />;
 }
 
-export function Sheet({ card, size }: { card: Card; size: string }) {
+/** `paid`: what it has just been played for, where that is not what it prints. */
+export function Sheet({ card, size, paid }: { card: Card; size: string; paid?: number }) {
   const cut = cutOf(card);
   const box = fit(card, isPart(card) ? 82 : 86, card.kind === 'core' ? 96 : 84);
   return (
@@ -30,7 +32,7 @@ export function Sheet({ card, size }: { card: Card; size: string }) {
             <Cutout card={card} shade className="clk-cast" /><Cutout card={card} />
           </span>
         ) : <span className="clk-pic"><Cutout card={card} /></span>}
-        {card.kind !== 'core' && <Sign kind="dial" n={card.cost ?? card.printed_cost} className="clk-price" />}
+        {card.kind !== 'core' && <Sign kind="dial" n={paid === undefined ? card.cost ?? card.printed_cost : card.printed_cost} next={paid} className="clk-price" />}
         <span className="clk-duo"><Duo card={card} /></span>
         <b className="clk-name">{card.name}</b>
       </div>

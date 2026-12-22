@@ -107,7 +107,8 @@ monster("patient", "Patient Zero of Yesterday", "core/patient-zero-of-yesterday"
 monster("moth", "The Moth in the Camera", "core/moth-in-the-camera",
         "Whoever gets it sees the other side's hand from now on.", need=3, worth=2, _won=_watch)
 monster("mirror", "The Mirror That Interviews You", "core/the-mirror-that-interviews-you",
-        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror)
+        "The first time it is found in a cell, it goes back to your hand.", need=3, worth=2, _found=_mirror,
+        _spent="It has gone back to your hand once. The next time it is found, it is stolen.")
 monster("rain", "Rain Inside the Elevator", "core/rain-inside-the-elevator",
         "Carrying it out costs the thieves all their money.", need=3, worth=2, _won=_flood)
 monster("static", "Red Room Static", "core/red-room-static",
@@ -226,6 +227,9 @@ post("janitor", "The Janitor Who Knows Too Much", "core/janitor-who-knows-too-mu
 post("annex", "The Keter Annex", "core/keter-annex",
      "At the start of your turn, 1 heat on every laid card that has some.", cost=3,
      _turn=lambda s, c: [s.heat(p, 1) for p in s.laid() if s.cells[p].heat > 0])
+post("ward", "The Aftercare Ward", "eth/eth-aftercare-ward-anomaly",
+     "A card you lay comes in with 1 heat for each monster the thieves have stolen.", cost=2,
+     _laid=lambda s, c, p: s.heat(p, len(s.won[THIEVES])))
 
 
 # ------------------------------------------------------------------ orders: once
@@ -363,6 +367,9 @@ trap("curfew", "The Quiet Recital", "szb/szb-quiet-recital-anomaly", "A lie. It 
      _lied=lambda s, c, p, h: setattr(s, "acts", 0))
 trap("box", "Lure It Into a Box", "core/lure-it-into-a-box", "A lie. Its heat then goes to another laid card.",
      _lied=_box, _answer=_boxed)
+trap("portrait", "The Negative Portrait", "acw/acw-negative-portrait-anomaly",
+     "A lie. When the thieves only look at it, 1 of their cards burns for each heat on it.",
+     _looked=lambda s, c, p: s.burn(s.cells[p].heat, "card"))
 trap("ghost", "The Carbon-Copy Ghost", "szb/szb-carbon-copy-ghost-anomaly", "A lie. It comes back to your hand.",
      _lied=_ghost)
 
@@ -380,7 +387,8 @@ def _swept(s, c, place, x):
 VELA = boss("vela", "Warden Vela Cross", "kbo/kbo-hero-warden-vela-cross",
             "The first door you close each turn costs 2 less.", _price=_first_close)
 VALE = boss("vale", "Director Ana Vale", "acw/acw-hero-director-ana-vale",
-            "When the thieves open a lie, gain 2 money.", _lie=lambda s, c, x, heat: s.gain(GUARDS, 2))
+            "When the thieves open a lie or look at one, gain 2 money.", _lie=lambda s, c, x, heat: s.gain(GUARDS, 2),
+            _look=lambda s, c, x: s.gain(GUARDS, 2) if s.cards[x].kind != MONSTER else None)
 REM = boss("rem", "Captain Nora Rem", "oar/oar-hero-captain-nora-rem",
            "When the thieves break in, every other laid card gets 1 heat.",
            _run=lambda s, c, p: [s.heat(q, 1) for q in s.laid() if q != p])

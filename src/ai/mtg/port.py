@@ -220,8 +220,10 @@ def _advance(game: Any) -> None:
 
 def play_out(world: Any, attacks: list, blocks: list) -> None:
     """Take a copy to the end of its next or present combat with these declarations ([attacker, target] and [blocker,
-    attacker] pairs) and nobody doing anything else. Declarations already made stand."""
+    attacker] pairs) and nobody doing anything else. Declarations already made stand, and so does as much of an order of
+    damage as has been said."""
     cur = _cursor(world)
+    _order_said(world)
     cur.update(people={}, decision=None, script={"attacks": attacks, "blocks": blocks})
     _advance(world)
 
@@ -231,12 +233,20 @@ def rush(world: Any, seat: str) -> None:
     whenever nothing waits on the stack: what waits there resolves with nobody asked, and the other seat's choices are
     made for it."""
     cur = _cursor(world)
-    asked = [p["divide"] for p in cur["people"].values() if p["divide"]]
+    asked = _order_said(world)
     cur.update(people={}, rush=seat)
-    for divide in asked:        # nobody is left to say the rest of the order the damage goes in
-        world.combat_manager.combat_state.damage_order[divide["attacker"]] = divide["order"]
+    if asked:
         _decided(world)
         _advance(world)
+
+
+def _order_said(world: Any) -> bool:
+    """Whether somebody was being asked whom their attacker strikes first; what they had said is its order now, and nobody
+    is left to say the rest."""
+    asked = [p["divide"] for p in _cursor(world)["people"].values() if p["divide"]]
+    for divide in asked:
+        world.combat_manager.combat_state.damage_order[divide["attacker"]] = divide["order"]
+    return bool(asked)
 
 
 def let_it_happen(world: Any) -> None:
@@ -664,10 +674,10 @@ def _take(game: Any, action: PlayerAction, legal: list) -> tuple[bool, str]:
                 _close_window(cur)
                 return True, ""
             if ps.stack:
-                top = ps.stack.top()
+                top, since = ps.stack.top(), len(game.state.event_log)
                 for event in ps.stack.resolve_top():
                     ps._emit_event(event)
-                _happened("resolve", _source_of(top), item=top.id, by=stops.controller_of(top))
+                _happened("resolve", _source_of(top), item=top, since=since, by=stops.controller_of(top))
                 if game.state.turn_data.pop("end_the_turn", False):
                     _end_the_turn(game, top)
                     return True, ""

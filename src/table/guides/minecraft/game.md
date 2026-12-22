@@ -26,7 +26,7 @@ When you are about to fall anyway, spend your gear's last strike first: you wake
 
 ## Materials
 
-Look at what your hand costs and mine for the card you want to play next turn. Three trips to the cave reach diamonds. Workers take the other lanes, so your own trips should go where a worker cannot: the cave is dark, and folk do not work there without a torch.
+The first player begins with 1 wood and 1 stone, the second with 2 of each: enough for one cheap card at once. Look at what your hand costs and mine for the card you want to play next turn. Three trips to the cave reach diamonds. Workers take the other lanes, so your own trips should go where a worker cannot: the cave is dark, and folk do not work there without a torch.
 
 Left over wood is torches, stone is walls, iron is a sword. A turn that ends with ten unused materials was badly mined.
 

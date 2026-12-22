@@ -24,6 +24,8 @@ export interface Card {
   cost?: number;
   cost_alone?: number;
   cost_on?: Record<string, number>;
+  /** The card the last move played: what it cost then. */
+  paid?: number;
   power?: number;
   body?: number;
   can_do?: Act[];
@@ -82,6 +84,8 @@ export interface Side {
   machines: string[];
   programs_run: string[];
   this_turn: { built: number; welded: number; programs: number } | null;
+  /** On its own turn: what is left of its workshop if everybody who stands on the other side now attacks next turn. */
+  workshop_if_they_all_strike_back: number | null;
   [key: string]: unknown;
 }
 

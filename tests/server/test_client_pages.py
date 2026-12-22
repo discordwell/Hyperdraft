@@ -71,3 +71,28 @@ def test_a_name_no_disk_can_hold_is_a_page_and_not_a_crash(site):
     for name in ("a%00b", "n" * 5000):
         assert browser.get(f"http://site/{name}").text == PAGE
     assert file_inside(client, "a\0b") is None
+
+
+def test_a_browser_that_takes_brotli_gets_the_copy_the_build_pressed(site):
+    """``frontend/press.mjs`` leaves ``<file>.br`` beside a script; it goes out as that script, and only to who takes it."""
+    browser, client, _ = site
+    copy = client / "assets" / "index-1a2b.js.br"
+    plain = browser.get("/assets/index-1a2b.js", headers={"Accept-Encoding": "br"})
+    assert "content-encoding" not in plain.headers and plain.text == "start()"
+    copy.write_bytes(b"pressed")
+
+    def ask(accepts: str, **more: str):
+        with browser.stream("GET", "/assets/index-1a2b.js", headers={"Accept-Encoding": accepts, **more}) as answer:
+            return answer, b"".join(answer.iter_raw())
+
+    for accepts in ("gzip, deflate, br, zstd", "BR", "br;q=0.5, gzip"):
+        answer, body = ask(accepts)
+        assert (answer.status_code, body, answer.headers["content-encoding"]) == (200, b"pressed", "br"), accepts
+        assert answer.headers["content-type"] == plain.headers["content-type"]
+        assert answer.headers["cache-control"] == plain.headers["cache-control"]
+        assert answer.headers["vary"] == "Accept-Encoding"
+    again, body = ask("br", **{"If-None-Match": answer.headers["etag"]})
+    assert (again.status_code, body) == (304, b"")
+    for accepts in ("gzip", "br;q=0", "br; q=0.000", "", "bro"):
+        answer, body = ask(accepts)
+        assert (body, answer.headers.get("content-encoding"), answer.headers["vary"]) == (b"start()", None, "Accept-Encoding"), accepts

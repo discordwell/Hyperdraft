@@ -1,8 +1,10 @@
-/** How each animal strikes: it goes there and does what it does. A bull charges, a hawk dives, a shark bites. */
-import { useLayoutEffect, useRef, useState } from 'react';
+/** What is seen to happen. How each animal strikes: a bull charges, a hawk dives, a shark bites. And Debt, on its way to the one who owes it. */
+import { useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { picture, sprite } from './art';
+import { Slip, Star } from './signs';
+import type { Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
 
 type Way = 'charge' | 'pounce' | 'dive' | 'bite' | 'roll' | 'slam' | 'peck';
@@ -65,6 +67,71 @@ export function Throws() {
   if (!now) return null;
   const s = sprite(draw);
   return <div ref={own} className="fi-throws" key={`${coming?.n}.${beats.length}`} aria-hidden>{at.map((id) => <img key={id} src={picture(`${draw}.0`)} style={{ aspectRatio: `${s.w} / ${s.h}` }} alt="" />)}</div>;
+}
+
+/** Debt goes home: a red slip for each Capital it costs, from the balloon that owes it to the banner that pays; and the bang of
+ *  one that bursts, larger the more it owed. They end by themselves: a slip lands as the next beat takes the Capital off. */
+export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> }) {
+  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = own.current, base = box?.getBoundingClientRect();
+    if (!beat || !box || !base || typeof box.animate !== 'function' || still()) return;
+    const [slip, star] = [...box.children] as HTMLElement[];
+    const fly = (what: HTMLElement, frames: Keyframe[], timing: KeyframeAnimationOptions) => {
+      const it = what.cloneNode(true) as HTMLElement;
+      it.hidden = false;
+      box.append(it);
+      const flight = it.animate(frames, { fill: 'both', ...timing });
+      flight.onfinish = flight.oncancel = () => it.remove();
+    };
+    const owes = (Array.isArray(beat.owes) ? beat.owes : []) as { id: string; n: number }[];
+    for (const id of list(beat.burst)) {
+      const at = stood.current.get(id);
+      if (!at) continue;
+      const middle = `${at.x + at.w / 2}px ${at.y + at.h * 0.45}px`, size = Math.min(2.6, at.w / 150 * (1 + at.debt * 0.09));
+      fly(star, [{ translate: middle, scale: size * 0.3, opacity: 1 }, { translate: middle, scale: size * 1.1, opacity: 1, offset: 0.4 }, { translate: middle, scale: size * 1.25, opacity: 0 }], { duration: 340, easing: 'ease-out' });
+    }
+    const goal = el(`thing:${String(beat.to)}`)?.getBoundingClientRect();
+    if (!goal || !owes.length) return;
+    const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
+    const all = owes.reduce((sum, o) => sum + o.n, 0), most = Math.min(30, all), quick = (coming?.beats.length ?? 0) > 9; // the beats of a long step are shorter (`beatMs`)
+    let k = 0;
+    for (const { id, n } of owes) {
+      const now = el(`thing:${id}`)?.getBoundingClientRect(), was = stood.current.get(id);
+      const at = now ? { x: now.left - base.left, y: now.top - base.top, w: now.width, h: now.height } : was;
+      if (!at) continue;
+      for (let i = 0; i < Math.max(1, Math.round(n * most / all)); i++, k++) {
+        const from = { x: at.x + at.w * (0.3 + 0.4 * ((i * 0.38) % 1)), y: at.y + at.h * (now ? 0.92 : 0.5) };
+        const over = { x: from.x + (to.x - from.x) * 0.3 + ((k * 37) % 60) - 30, y: Math.min(from.y, to.y + 60) - 50 - (k * 23) % 50 };
+        const turn = ((k * 53) % 50) - 25;
+        fly(slip, [
+          { translate: `${from.x}px ${from.y}px`, scale: '.5', rotate: '0deg', opacity: 0.9 },
+          { translate: `${over.x}px ${over.y}px`, scale: '1.2', rotate: `${turn}deg`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(.6,0,1,.7)' },
+          { translate: `${to.x}px ${to.y}px`, scale: '.9', rotate: `${-turn}deg`, opacity: 1 },
+        ], { duration: quick ? 330 : 470, delay: k * Math.min(40, (quick ? 90 : 240) / most), easing: 'ease-out' });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat && `${coming?.n}.${beats.length}`]);
+  return <div ref={own} className="fi-dues" aria-hidden><span hidden><Slip /></span><span hidden><Star /></span></div>;
+}
+
+/** A Trader that becomes one with another goes into it. */
+export function Joins() {
+  const { table: { beat }, el } = usePlay<FinanceBoard>();
+  useLayoutEffect(() => {
+    const it = beat?.kind === 'join' && !still() ? el(`thing:${String(beat.joins)}`) : undefined, into = el(`thing:${String(beat?.into)}`);
+    if (!it || !into || typeof it.animate !== 'function') return;
+    const a = it.getBoundingClientRect(), b = into.getBoundingClientRect();
+    const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top - a.top + (b.height - a.height) / 2;
+    it.animate([
+      { translate: '0 0', scale: '1', zIndex: 40 }, { translate: `${-x * 0.12}px -24px`, scale: '1.12', offset: 0.35, easing: 'cubic-bezier(.6,0,1,.7)', zIndex: 40 },
+      { translate: `${x}px ${y}px`, scale: '.55', opacity: 1, offset: 0.9, zIndex: 40 }, { translate: `${x}px ${y}px`, scale: '.3', opacity: 0, zIndex: 40 },
+    ], { duration: 520, fill: 'forwards' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat]);
+  return null;
 }
 
 /** Plays the blow of the beat that is happening, over the board. */
