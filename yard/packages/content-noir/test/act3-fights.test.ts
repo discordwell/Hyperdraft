@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, FlagId, Game, GameState, RelicId } from "@yard/core";
-import { buildExampleState, cardId, caseId, legalAction, legalActions, observe, step } from "@yard/core";
+import { buildExampleState, cardId, caseId, legalAction, legalActions, observe, relicId, step } from "@yard/core";
 import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
 import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
 import { noir } from "../src/index.ts";
@@ -18,8 +18,8 @@ const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ o
 const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
 const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [NOTHING.id]: NOTHING } } };
 
-const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = []): GameState =>
-  buildExampleState(game, { case: caseId(id), difficulty: "regular", act: 3, hp, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
+const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular"): GameState =>
+  buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
 const act = (s: GameState, key: string): GameState => {
   const l = legalAction(game, s, key);
   if (l === null) throw new Error(`${key} is not legal`);
@@ -39,7 +39,7 @@ const seen = (s: GameState) => {
 
 describe("people who get up again", () => {
   it("lie still for your next two turns, then stand at their old places with half their health, and swing at the end of that turn", () => {
-    let s = sweep(start("stop_press"));
+    let s = sweep(start("two_drunks_swinging_act3"));
     const before = seen(s);
     expect(before.enemies).toEqual([]);
     expect(before.down?.map((d) => [d.name, d.up, d.hp])).toEqual([["Usher", 4, 23], ["Usher", 4, 23]]);
@@ -58,7 +58,7 @@ describe("people who get up again", () => {
   });
 
   it("an ordinary case closes the moment everybody is down at once with nobody left to come", () => {
-    let s = start("stop_press");
+    let s = start("two_drunks_swinging_act3");
     // Every room he meets goes down in a card; the case still waits for the last people to have come.
     let turns = 0;
     while (s.screen.screen === "encounter") {
@@ -86,10 +86,12 @@ describe("people who get up again", () => {
 });
 
 describe("the Wrong Husband", () => {
-  it("feels on both what lands on one, and two put down leave a widow and no pay", () => {
+  it("feels on both what lands on one, and two put down leave a widow, the wrong one to beat all the same, and no pay", () => {
     let s = punch(start("the_wrong_husband", PUNCH), 1);
     expect(seen(s).enemies.map((e) => e.hp)).toEqual([40, 40]);
     s = punch(s, 2);
+    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Wrong One"]);
+    s = punch(punch(pitch(s, 0), 3), 3);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
     expect(s.run.gold).toBe(0);
     expect(s.run.favors ?? []).toEqual([]);
@@ -134,6 +136,14 @@ describe("Strand at My Door", () => {
 });
 
 describe("the Undertaker", () => {
+  it("hits on Hard for what his line says on Hard", () => {
+    for (const [difficulty, hit] of [["regular", 10], ["hard", 11]] as const) {
+      const v = seen(start("the_undertaker", PUNCH, [], 900, [], difficulty));
+      expect((v.mech!["case"] as { says: { line: string } }).says.line).toContain(`He hits for ${hit},`);
+      expect(v.enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0]).toMatchObject({ part: "hit", perHit: hit });
+    }
+  });
+
   it("hits harder for every man beaten in the room", () => {
     const crale = (s: GameState) => seen(s).enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0];
     let s = start("the_undertaker", PUNCH);
@@ -487,6 +497,12 @@ describe("Act 3's rooms", () => {
     expect(names(find(s))).not.toContain("Man Under a Towel");
   });
 
+  it("Five Chairs: what you bring that fills symbols before the first turn finds him too", () => {
+    const s = start("five_chairs", SWEEP, [], 900, [relicId("float")]);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Barber", "Alderman Ashworth"]);
+  });
+
   it("the Midnight Reading: the dearest card in hand is read out and cannot be played, only spent; with the man at the microphone down, two are", () => {
     const plays = (x: GameState) => legalActions(game, x).filter((l) => l.action.t === "play");
     const s = act(start("the_midnight_reading", SWEEP), "endTurn:");
@@ -559,5 +575,19 @@ describe("Act 3's rooms", () => {
     }
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(s.run.gold).toBe(150);
+  });
+});
+
+describe("the Dead Cart", () => {
+  it("takes whoever is down as your turn ends, for good and for gold, while its driver is up, and nobody once he is down", () => {
+    const s = start("the_dead_cart_act3", PUNCH);
+    const uid = (x: GameState, enemy: string): number => seen(x).enemies.find((e) => e.enemy === enemy)!.uid;
+    const gent = act(punch(s, uid(s, "masked_guest")), "endTurn:");
+    expect(gent.run.gold).toBe(10);
+    expect(seen(gent).down).toBeUndefined();
+    expect(seen(gent).enemies.map((e) => e.enemy)).not.toContain("masked_guest");
+    const both = act(punch(punch(s, uid(s, "lamplighter")), uid(s, "masked_guest")), "endTurn:");
+    expect(both.run.gold).toBe(0);
+    expect(seen(both).down?.map((d) => d.enemy)).toContain("masked_guest");
   });
 });

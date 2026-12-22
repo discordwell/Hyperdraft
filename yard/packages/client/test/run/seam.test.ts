@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { legalActions, observe, step } from "@yard/core";
+import { legalActions, nobodyCalls, observe, step } from "@yard/core";
 import { narrate } from "@yard/protocol";
 import { BALL_EXHIBITS, LAPEL_LAMP, noir } from "@yard/content-noir";
 import { relicId } from "@yard/core";
@@ -66,9 +66,10 @@ function answerReward(store: Store): void {
 /** The lead the Ball is on, which Act 3's board opens with (rule 107). */
 const followTheBall = <L extends { readonly action: Action }>(legal: readonly L[]): L | undefined => legal.find((l) => l.action.t === "follow" && l.action.lead === noir.content.acts[2]!.opensOn?.[0]);
 
-/** Act 2's boss just beaten, in a run dealt the Ball as the case Act 3 opens on: it is one of three. */
+/** Act 2's boss just beaten, in a run dealt the Ball as the case Act 3 opens on (it is one of three), with nobody in the office that morning. */
 function beforeTheBall(): GameState {
   const s = bossReward(40, 3);
+  nobodyCalls(noir, s.run);
   const deal = s.run.deal!;
   return { ...s, run: { ...s.run, deal: { ...deal, places: { ...deal.places, 3: { ...deal.places[3], openings: noir.content.acts[2]!.opensOn!.slice(0, 2) } } } } };
 }

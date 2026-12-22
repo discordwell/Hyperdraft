@@ -1,8 +1,8 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
-import type { FallenFoe, PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
-import type { ActionId, CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
+import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAct, mechAimable, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
+import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, EnemyDef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -45,6 +45,8 @@ export type EncounterStart = {
   readonly street: { readonly act: ActNo; readonly day: number } | null;
   /** The kind of lead that brings you there (run/jobs.ts). */
   readonly job?: DealtJob | undefined;
+  /** It takes no day (content `CallerGift` tonight). */
+  readonly tonight?: true;
 };
 
 /**
@@ -147,6 +149,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     tier: def.tier,
     soured: start.soured,
     ...(start.job === undefined ? {} : { job: start.job }),
+    ...(start.tonight === undefined ? {} : { tonight: start.tonight }),
     turn: 0,
     phase: "player",
     outcome: null,
@@ -260,7 +263,7 @@ export function canPlayCard(es: EncSim, uid: CardUid): boolean {
 export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const { enc } = es;
   if (enc.outcome !== null || enc.phase !== "player") return "it is not your turn";
-  if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "finish the scry first" : "finish the choice on the screen first";
+  if (enc.pending !== null) return enc.pending.choice.choice !== "scryPlace" ? "finish the choice on the screen first" : enc.pending.choice.take === undefined ? "finish the scry first" : "take one of the cards you look at first";
   // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
   const limit = es.game.content.economy.playsPerTurn.limit;
   const cite = (rule: number) => ruleCited(wordsOf(es.game), `rule ${rule}`);
@@ -381,6 +384,17 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: target === null ? null : aimedTo(es, uid, target), ...(how === undefined ? {} : { how }), subject: null, paired };
   runCardPlayed(es, uid, next);
   return { face, cost, ctx: misses ? { ...ctx, misses: true } : ctx };
+}
+
+/**
+ * A module's act in the player's turn (mechanic.ts Acts), as `step` and a player's search both make it: the module does
+ * it, the fight settles, and what it pushed runs to its end or to the choice it asks for.
+ */
+export function actInTurn(es: EncSim, id: MechanicId, payload: string): void {
+  es.enc.turnState.acts = (es.enc.turnState.acts ?? 0) + 1;
+  mechAct(es, id, payload);
+  settle(es);
+  drive(es);
 }
 
 /** Sends the card whose play is finishing where the module says (mechanic.ts `playedTo`). */

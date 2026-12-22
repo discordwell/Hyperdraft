@@ -30,6 +30,8 @@ export const content: Content = {
   leads: indexById(packs.flatMap((p) => p.leads)),
   flags: indexById([...packs.flatMap((p) => p.flags), ...exhibitFlags]),
   jobs: jobsOf(Object.assign({}, ...packs.map((p) => p.jobs))),
+  // Two mornings an act, in an act that has anybody to send.
+  callers: { days: [3, 8], list: packs.flatMap((p) => p.callers ?? []) },
   acts,
   starterDeck,
   hardJunk: HANGOVER,

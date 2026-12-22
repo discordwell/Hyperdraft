@@ -529,6 +529,12 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return `Whenever you play a Drink card, scry ${mod.n}.`;
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
+    case "arrivals":
+      return mod.first === "never" ? "Nobody new comes in." : `The first to come in come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+    case "staysDown":
+      return "Whoever goes down stays down.";
+    case "symbolTwice":
+      return `Each ${mod.symbol} on your cards counts twice.`;
     // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
     case "mech":
       return "";
@@ -580,6 +586,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       return `Fights pay no ${moneyWord(w)}.`;
     case "anyStop":
       return "On the map, you can go to any stop on the next row.";
+    case "goldTimes":
+      return `Fights pay ${mod.set ?? 1 + delta} times the ${moneyWord(w)}.`;
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":
@@ -592,9 +600,13 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
   }
 }
 
-/** A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. */
-export function relicText(tc: TextCtx, def: RelicDef): string {
-  return def.says ?? moduleRelicText(tc.game, def) ?? passivesText(tc, def.passives);
+/**
+ * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
+ * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 cases".
+ */
+export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1): string {
+  const fight = encounterWord(wordsOf(tc.game));
+  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`) ?? moduleRelicText(tc.game, def) ?? passivesText(tc, def.passives);
 }
 
 /** An intent as shown: "Bite 2", "Size Up: gains 1 Grit", a Scene's "1 Sewer Rat arrives". With tc.combat, numbers include statuses (rule 47). */

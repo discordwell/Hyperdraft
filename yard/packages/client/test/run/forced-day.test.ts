@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, Difficulty, GameState, LeadId } from "@yard/core";
-import { contentHash, firstEliteBy, initialRun, lastFreeDay, SCHEMA, seed } from "@yard/core";
+import { contentHash, firstEliteBy, initialRun, lastFreeDay, nobodyCalls, SCHEMA, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { Store } from "../../src/shared/app/store.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
@@ -31,6 +31,7 @@ function forcedDay(act: ActNo, rule: 120 | 132, before = 0): { readonly store: S
   const leads = [forced, ...others];
   run.leads = leads.map((lead) => ({ lead, lastDay: run.day + 1, soured: false }));
   run.offered = [...leads];
+  nobodyCalls(noir, run);
   run.actLog = { ...run.actLog, followed: 2, lastOffDuty: 0 };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } };
   const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });

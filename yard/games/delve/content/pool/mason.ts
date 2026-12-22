@@ -14,8 +14,9 @@ const s = (m: number, plus = 0) => ({ m, plus });
 const d = (n: number) => ({ m: 0, plus: 0, d: n });
 
 export const MASON_KINDS = {
-  // T3 rounds 5 and 6 (LN71): it counts the drystone walls standing, from the second, and grows by nothing. The mason's
-  // road's scaler. Its numbers stay until its decks are measured (LN140).
+  // The mason's road's scaler: it counts the other walls standing, from the second, and grows by nothing. 2026-12-22: the
+  // hand lifts the walls, a card laid next to one at a time, so a course of walls with nothing laid hits for nothing and
+  // the price of the walls' blows is the blocks kept free between them.
   fold: {
     name: "Raise the Fold", width: 1, type: "skill", rarity: "rare",
     course: { kind: "spike", arch: "mason", ops: [{ op: "foldMend", who: "front", count: "wall", from: 2 }], wall: { health: s(2), mend: s(1) }, spike: { grows: 0, ring: "ring" } },
@@ -34,7 +35,7 @@ export const MASON_KINDS = {
     name: "Gate Hurdle", width: 1, type: "skill", rarity: "uncommon",
     course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
   },
-  // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for one mend
+  // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for what a card gives it
   // (S16 `guards`; LN141 asks it measured as carefully as a scaler).
   rampart: {
     name: "Rampart", width: 1, type: "skill", rarity: "rare",

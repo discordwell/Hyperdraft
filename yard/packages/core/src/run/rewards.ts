@@ -33,8 +33,9 @@ import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
 import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
-import { raiseMostHealth } from "./most-health.ts";
+import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { stopPay } from "./map.ts";
+import { fightsLeft } from "./worn.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -91,6 +92,33 @@ export function giveRelic(sim: Sim, relic: RelicId): void {
       run.hp = run.maxHp;
       sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -over, after: run.hp, cause: "damage" });
     }
+  }
+}
+
+/** Takes a relic away for good, and what it gave with it: the days off, and the most health (never under 1). */
+export function takeRelicAway(sim: Sim, relic: RelicId): void {
+  const run = sim.state.run;
+  const daysOff = economyValue(sim.game, run, "offDutyPerAct");
+  shiftOpenLeads(sim, () => {
+    run.relics = run.relics.filter((r) => r !== relic);
+  });
+  run.offDutyLeft = Math.max(0, run.offDutyLeft + economyValue(sim.game, run, "offDutyPerAct") - daysOff);
+  const gave = relicDef(sim.game.content, relic).maxHp ?? 0;
+  if (gave > 0) lowerMostHealth(sim, gave);
+  else run.maxHp -= gave;
+}
+
+/** A fight is won and paid: each relic that wears out has one more behind it, and the ones that are done go. */
+function wearRelics(sim: Sim): void {
+  const run = sim.state.run;
+  for (const relic of [...run.relics]) {
+    const left = fightsLeft(sim.game, run, relic);
+    if (left === null) continue;
+    const { [relic]: been, ...others } = run.worn ?? {};
+    run.worn = left <= 1 ? others : { ...others, [relic]: (been ?? 0) + 1 };
+    if (left > 1) continue;
+    takeRelicAway(sim, relic);
+    sim.log.emit({ e: "relicWorn", relic });
   }
 }
 
@@ -225,6 +253,18 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
   return "common";
 }
 
+/** Which rarity stands in for one the pool has no card of, the nearest first: a rare's place never goes to a common while an uncommon is left. */
+const INSTEAD: Readonly<Record<RewardRarity, readonly RewardRarity[]>> = { rare: ["rare", "uncommon", "common"], uncommon: ["uncommon", "common", "rare"], common: ["common", "uncommon", "rare"] };
+
+/** The cards of the rarity rolled, or where none is left those of the nearest. */
+export function nearestRarity(left: readonly RewardCard[], wanted: RewardRarity): readonly RewardCard[] {
+  for (const r of INSTEAD[wanted]) {
+    const of = left.filter((c) => c.rarity === r);
+    if (of.length > 0) return of;
+  }
+  return left;
+}
+
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], tier: OfferPlace["tier"]): CardOffer[] {
   const eco = game.content.economy;
   const pool = mechOfferCards(game, run, rewardCards(game));
@@ -244,8 +284,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     // else a rare.
     const power = slot === "power" ? left.filter((c) => (eco.powers ?? []).includes(c.id)) : [];
     const wanted = slot === "power" || slot === "rare" ? "rare" : rollRarity(eco.offerOdds[slot], run.rarePity, rollBelow(run.seed, key, n, 10000));
-    const ofRarity = power.length > 0 ? power : left.filter((c) => c.rarity === wanted);
-    const from = ofRarity.length > 0 ? ofRarity : left;
+    const from = power.length > 0 ? power : nearestRarity(left, wanted);
     const card = (weigh === null ? drawFrom(run.seed, key, n + 1, from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, from, (c) => c.id, (c) => (may.length > 0 ? weight.get(c.id)! : 1)))!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
@@ -386,10 +425,12 @@ export function closeCase(es: EncSim): void {
     return;
   }
   if (enc.lostDay !== undefined) healRun(es, enc.lostDay.heals);
+  const tonight = enc.tonight === true ? { tonight: true as const } : {};
   if (enc.unpaid === true) {
+    wearRelics(es);
     if (!run.closed.includes(def.id)) run.closed.push(def.id);
     es.log.close();
-    const nothing = { screen: "reward" as const, queue: [], later: [], followUps: def.followUps, bossClosed: false };
+    const nothing = { screen: "reward" as const, queue: [], later: [], followUps: def.followUps, bossClosed: false, ...tonight };
     es.state.screen = nothing;
     nextChoice(es, nothing);
     // The day he slept through: it brings what a day brings, and goes; never the act's last case's own day.
@@ -402,7 +443,8 @@ export function closeCase(es: EncSim): void {
   // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
   dealOnClose(es, def, gainGold);
   const stop = stopPay(game, run);
-  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold));
+  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes, way, stop?.gold) * economyValue(game, run, "goldTimes"));
+  wearRelics(es);
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   // Rule 100 (the one tuning's dial, 2026-12-08, BRIEF 5.19, the owner: "consistent double card rewards for elites ... We
@@ -452,7 +494,7 @@ export function closeCase(es: EncSim): void {
   // The run's own first choice, where the game gives it after the first fight (content `FirstChoice` at "firstFight").
   if (firstWon && game.content.firstChoice?.at === "firstFight") choices.push(...openingRolls(game));
   es.log.close();
-  const screen = { screen: "reward" as const, queue: [], later: choices, followUps: def.followUps, bossClosed: def.tier === "boss" };
+  const screen = { screen: "reward" as const, queue: [], later: choices, followUps: def.followUps, bossClosed: def.tier === "boss", ...tonight };
   es.state.screen = screen;
   nextChoice(es, screen);
 }
@@ -528,7 +570,7 @@ function madeBetter(game: Game, run: RunState, key: RngKey, offer: CardOffer[], 
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" }>): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
-  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: prizeTier(game, run, roll.key, i) })) };
+  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: roll.tier ?? prizeTier(game, run, roll.key, i) })) };
   if (roll.choice === "card") {
     const options = madeBetter(game, run, roll.key, rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards), roll.upgraded ?? 0);
     const whole = economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
@@ -536,6 +578,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   }
   const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ["common", "uncommon", "rare"]);
   // One of a stash's comes from its own list; a fight's own is always there.
+  if (roll.choice === "prizeRelic" && roll.of !== undefined) return { choice: "prizeRelic", options: roll.of.filter((r) => !run.relics.includes(r)) };
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollWithOwn(run, roll.key, relicsOf(game, run, "prize"), 1, dealt, roll.count) };
   const own = roll.of === undefined ? [] : relicsOf(game, run, { case: roll.of });
   const count = roll.choice === "eliteRelic" ? game.content.economy.eliteRelicOffer + (roll.more ?? 0) : game.content.economy.offerSize;
@@ -584,6 +627,13 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   nextChoice(sim, screen);
 }
 
+/** What somebody gives you at the office, to be chosen one after another; then the same morning goes on. */
+export function openGifts(sim: Sim, later: readonly RewardRoll[]): void {
+  const screen = { screen: "reward" as const, queue: [], later, followUps: [], bossClosed: false, stays: true as const };
+  sim.state.screen = screen;
+  nextChoice(sim, screen);
+}
+
 const onBoard = (s: GameState): boolean => s.screen.screen === "board";
 
 /** Rule 96's last part: follow-ups join; then the day ends, or the last act's boss wins the run (rule 102). */
@@ -592,6 +642,13 @@ function finishRewards(sim: Sim): void {
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
   // The run's first choice made: day 1 starts, as a run with none starts in newRun.
   if (screen.opening === true) return startDay(sim);
+  if (screen.stays === true || screen.tonight === true) {
+    sim.state.screen = { screen: "board" };
+    // A fight that took no day still closes a lead to it.
+    addFollowUps(sim, screen.followUps);
+    dropClosedLeads(sim);
+    return;
+  }
   // A run on a map has no board of leads for a follow-up to join (run/map.ts).
   if (sim.state.run.map === undefined) {
     addFollowUps(sim, screen.followUps);
@@ -719,5 +776,21 @@ export function rewardAction(sim: Sim, action: Action): void {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();
+  leaveBehind(sim, head, action);
   nextChoice(sim, screen);
+}
+
+/** What was offered and left, kept while somebody of the game may sell it back (content `CallerGift` leftBehind). */
+function leaveBehind(sim: Sim, head: RewardChoice, action: Action): void {
+  const { run } = sim.state;
+  const keeps = (sim.game.content.callers?.list ?? []).some((c) => c.act >= run.act && c.ways.some((w) => w.gets.some((g) => "leftBehind" in g)));
+  if (!keeps || (head.choice === "card" && (head.all === true || head.opening === true))) return;
+  const was = run.leftBehind ?? { cards: [], relics: [] };
+  if (head.choice === "card") {
+    const taken = action.t === "takeCard" ? action.card : null;
+    run.leftBehind = { ...was, cards: [...was.cards, ...head.options.flatMap((o) => (o.card === taken ? [] : [o.card]))] };
+  } else {
+    const taken = action.t === "takeRelic" ? action.relic : null;
+    run.leftBehind = { ...was, relics: [...was.relics, ...head.options.filter((r) => r !== taken)] };
+  }
 }

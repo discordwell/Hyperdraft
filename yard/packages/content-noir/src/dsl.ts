@@ -3,7 +3,7 @@
 
 import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { SYMBOLS, actionId, stepKey } from "@yard/core";
-import type { CaseRoom } from "@yard/mechanics";
+import type { CaseRoom, CaseRules } from "@yard/mechanics";
 
 export const chosen = { sel: "chosen" } as const;
 export const allEnemies = { sel: "allEnemies" } as const;
@@ -129,6 +129,9 @@ export function says(line: string, short: string, room: Omit<CaseRoom, "says"> =
   return { case: { says: { line, short }, ...room } };
 }
 
+/** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */
+export const saysOnHard = (room: CaseRules, hard: CaseRules): MechData => ({ case: { ...room, hard } });
+
 /** Rule 183: steps open together, in one beat. */
 export function together(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
   return { steps: [first, ...rest] };
@@ -153,6 +156,9 @@ export function always(id: string, name: string, effect: Effect, how?: HowDone):
 export function action(id: string, name: string, effect: Effect, how?: HowDone): ActionDef {
   return how === undefined ? { id: actionId(id), name, effect } : { id: actionId(id), name, effect, how };
 }
+
+/** A move whose numbers its fight's line gives: on Hard this is what it does (and `saysOnHard` has the line for it). Any other move's hits are the level's (level.ts). */
+export const onHard = (effect: Effect, a: ActionDef): ActionDef => ({ ...a, hardEffect: effect });
 
 /** An action you can stop: with a card of this symbol pitched at him, or with gold (core engine/answer.ts). */
 export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, answer });

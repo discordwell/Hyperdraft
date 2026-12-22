@@ -303,7 +303,10 @@ export function wildSymbols(es: EncSim): readonly Sym[] {
 export function baseSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   const symbols = faceSymbols(defOf(es.game, es.run, uid), es.run.deck[uid]!.tier);
   const wild = wildSymbols(es);
-  return symbols.length === 0 || wild.length === 0 ? symbols : inSymbolOrder(symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
+  const twice = staticsOf(es, "symbolTwice");
+  const own = twice.length === 0 ? symbols : symbols.flatMap((s) => (twice.some((t) => t.symbol === s) ? [s, s] : [s]));
+  if (own.length === 0 || (wild.length === 0 && twice.length === 0)) return own;
+  return inSymbolOrder(wild.length === 0 ? own : own.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
 }
 
 /**

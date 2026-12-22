@@ -16,7 +16,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { AIMED_LOOK, aims, costSaid, costSays, draggedFromHand, endTurnKey, playAt, playsOf } from "../fight.tsx";
-import { carryRule, flameOf, wickOf } from "../../mechanics/wick.ts";
+import { WICK_TUNING, carryRule, flameOf, wickOf } from "../../mechanics/wick.ts";
 import { numbers } from "../lantern.tsx";
 import { Loss, outcomeOf, useOver } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
@@ -85,14 +85,16 @@ function Stake({ o, enc, l }: { readonly o: MothObs; readonly enc: Encounter; re
 
 function EndTurn({ o, enc, action, l }: { readonly o: MothObs; readonly enc: Encounter; readonly action: ActionKey | null; readonly l: PhoneFight }) {
   const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
-  const ones = wickOf(enc)?.ones ?? [1];
+  const rule = wickOf(enc);
+  const ones = rule?.ones ?? [1];
+  const flame = rule?.spark ?? WICK_TUNING.spark;
   const wick = ones.includes(enc.energy);
-  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : `End with exactly ${numbers(ones)} energy for 2 Flame.`}` });
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? `The wick lights. Gain ${flame} Flame.` : `End with exactly ${numbers(ones)} energy for ${flame} Flame.`}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} className="ph-end" style={at(l.end)} attrs={l.end.h < 56 ? { "data-tight": "" } : undefined}>
       <b>End turn</b>
       <span data-region="turn-cost" data-falls={cost.short === "You will fall" ? "" : undefined}>{cost.short}</span>
-      <small data-lit={wick ? "" : undefined}>{wick ? "Wick lit • +2 Flame" : `${numbers(ones)} energy → +2 Flame`}</small>
+      <small data-lit={wick ? "" : undefined}>{wick ? `Wick lit • +${flame} Flame` : `${numbers(ones)} energy → +${flame} Flame`}</small>
     </ActionButton>
   );
 }

@@ -474,7 +474,7 @@ export type Effect = readonly Op[];
  */
 const PASSIVE = [
   "damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk",
-  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat", "hunch", "comeBack",
+  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat", "hunch", "comeBack", "summon",
 ] as const satisfies readonly OpKind[];
 
 /** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
@@ -498,13 +498,15 @@ export const OPS_ALLOWED_IN = {
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
   passive: PASSIVE,
-  spent: PASSIVE,
+  /** `call` too: a step that brings one of them now and another next turn. */
+  spent: [...PASSIVE, "call"],
   /** What a card does if you still hold it as the turn ends. */
   held: PASSIVE,
-  intent: INTENT,
-  /** A Scene's actions: an enemy's, and `call`, a room that lets its next people in (the elevator's doors). */
+  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). */
+  intent: [...INTENT, "call", "heal"],
+  /** A Scene's actions: an enemy's (`call`, a room that lets its next people in: the elevator's doors). */
   scene: [...INTENT, "call"],
-  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "giveBack", "if"],
+  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "giveBack", "delay", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 
@@ -636,10 +638,16 @@ export type StaticMod =
    * Drunk is added and before anything that watches for the card. Its text names the cards: "Whenever you play a Drink
    * card, scry 2." (engine/encounter.ts playedEffect).
    */
-  | { readonly mod: "drinkScries"; readonly n: number };
+  | { readonly mod: "drinkScries"; readonly n: number }
+  /** Who is still to come into a fight: the first of them so many turns later, or nobody at all (run/difficulty.ts effectiveCase; the engine's `summon`). */
+  | { readonly mod: "arrivals"; readonly first: { readonly later: number } | "never" }
+  /** Nobody beaten gets up again (engine/down.ts). */
+  | { readonly mod: "staysDown" }
+  /** Each symbol of the kind on your cards is there twice. */
+  | { readonly mod: "symbolTwice"; readonly symbol: Sym };
 
 /** V32: the run numbers a relic may change. */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes";
 
 export type StaticModKind = StaticMod["mod"];
 
