@@ -24,7 +24,7 @@ const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: '
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, HULL = { hard: 12, regular: 18 }
 
-export const start = (seed, lineup, difficulty = 'hard', deck = 'first') => newFight(seed, LINEUPS.find((l) => l.id === lineup).foes, { deck: DECKS[deck], parts: PARTS[deck], hull: HULL[difficulty] })
+export const start = (seed, lineup, difficulty = 'hard', deck = LINEUPS.find((l) => l.id === lineup).deck ?? 'first') => newFight(seed, LINEUPS.find((l) => l.id === lineup).foes, { deck: DECKS[deck], parts: PARTS[deck], hull: HULL[difficulty] })
 export const over = (s) => s.over
 export const now = (s) => ({ ...clone(s), delay: 1 })
 export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul(seed, 2654435761) >>> 0; s.deck = shuffle(s, s.deck.sort()); return s }
