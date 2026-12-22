@@ -18,6 +18,7 @@ export interface Seat {
   won: number;
   lost: number;
   colours: string;
+  prize: string | null;
 }
 
 export interface Round {
@@ -62,6 +63,8 @@ export interface Settled extends Always {
   others: { won: string; lost: string; took: string | null }[];
   record: [number, number];
   won: string[];
+  /** The card won last: in the first hand of every match from now on, and none of the forty. */
+  prize: string | null;
   swap: { in: string; out: string } | null;
   next?: { foe: number; name: string };
   spoils?: { name: string; cards: string[] };
