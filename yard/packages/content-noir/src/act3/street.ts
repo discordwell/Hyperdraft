@@ -192,7 +192,7 @@ export const jungleCoffee3: CaseDef = {
 
 /** His hat, chalked: on one of them it draws the others, pitched it is any symbol, and still in your hand it draws them all. */
 const CHALKED_HAT = cardId("chalked_hat");
-const hat = face(0, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("grit", 2, allEnemies)]);
+const hat = face(1, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("grit", 2, allEnemies)]);
 export const act3StreetCards: readonly CardDef[] = [
   { id: CHALKED_HAT, name: "The Chalked Hat", rarity: "special", archetype: "neutral", type: "skill", symbols: ["wild"], oneForm: true, base: hat, upgraded: hat },
 ];
@@ -204,7 +204,7 @@ export const act3StreetCards: readonly CardDef[] = [
  */
 export const lastCar: CaseDef = {
   id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: false,
-  mech: says("The marked man wants you to have his hat, every turn. They swing at whoever wears it.", "They swing at whoever wears the hat", { rule: { id: "hat", hat: CHALKED_HAT } }),
+  mech: says("The marked man wants you to have his hat, every turn. They swing at whoever wears it.", "They swing at the hat", { rule: { id: "hat", hat: CHALKED_HAT } }),
   place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [] },
   opening: null,
   people: [{ who: MARKED_MAN, at: 0.08 }],

@@ -45,6 +45,8 @@ export const BALL_EXHIBITS: NonEmpty<FlagId> = [LETTER_FOUND, SORKIN_TICKETS, SA
 const hisPortrait = { who: HALE_CREPE, at: { x: 0.52, lift: 0.08 } } as const;
 
 /**
+ * The gilt mirror is a turn late, and it plays your own first card at you, until you have backed away from it.
+ *
  * Story v2 C8 (Her Mark 4c). The League's memorial ball for Mayor Hale: Ashworth at the lectern before the gilt mirror,
  * Hale's portrait in crepe beside him. Serving him his papers brings the rupture out of the mirror (the call) and turns
  * the way out into "Back away from the mirror"; he thanks Augie as the step fills, at the lectern (rule 175; the split's
@@ -55,6 +57,7 @@ const hisPortrait = { who: HALE_CREPE, at: { x: 0.52, lift: 0.08 } } as const;
  */
 export const theCivicImprovementBall: CaseDef = {
   id: THE_CIVIC_IMPROVEMENT_BALL, name: "The Civic Improvement Ball", act: 3, tier: "normal", street: false,
+  mech: says("The mirror is a turn late. The first card you play each turn, it plays at you as the next one ends.", "The mirror is a turn late", { rule: { id: "mirror", away: OUT_THE_SIDE_DOOR } }),
   place: ballroom,
   // BUILD-WORDS W2 (2026-12-09): Ashworth's eulogy at the lectern (act3.read.md screen 3), and his words on being served;
   // neither is Augie's or the late mayor's. Story v2 C8: he says both as the person at the lectern (the split's ruling 7).

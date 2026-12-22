@@ -662,7 +662,7 @@ The cable vault under the exchange · a room of its own, `case/the_wire_chief`
 - **Says:** "A symbol you spent last turn is dead this turn."
 - **Who:** Cyril Voss, 80 (88 on Hard by day 2, 176 from day 9), never swings. A Precinct Dick and a Torpedo have come already. He rings somebody each turn, one man a call, until four stand beside him: a Flatfoot, a Torpedo, a Precinct Dick, and round again. From T3 everybody gains 1 Grit a turn.
 - **Asks:** together *Your own line*, lens or key 6, and *Tell him something new*, lips, book or boot 7. Beating Voss does both.
-- **Pays:** an elite's prize, and **the call you overheard**: the board shows three leads that are to come, and you pick the one that comes next.
+- **Pays:** an elite's prize, and, with Voss still on the line, **the call you overheard**: the board shows three leads that are to come, and you pick the one that comes next. Beat him and they hang up. His mark says so before you swing.
 - **Breaks:** living on one symbol.
 - **Best:** two kinds one turn, the other three the next. **Wrong:** your best symbol twice on T1, and nothing to say on T2.
 - **Cost** 14 · Built (part 12)
@@ -773,7 +773,7 @@ A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_ac
 *The door wants three knocks and won't say which. A wrong one is crossed off.*
 
 - **Says:** "One knock a turn, and the door won't say which. Each symbol you pitch is a try. A wrong one is crossed off, and he hits 2 harder."
-- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 6, and 2 more for each wrong knock so far. Another on T6.
+- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 6, and 2 more for each wrong knock so far. Put him down, and his head knocks for you: the knock that is open is done, and the next Bouncer opens to see who it is. So fists open the door too, one man a knock.
 - **Asks:** the three, one after another, one a turn; the same symbol may come twice. A wild opens one when none of your symbols did.
 - **Pays:** 14 to 24 gold and a card, and a drink inside: heal 6.
 - **Rewards:** wide cards, and remembering.
@@ -828,14 +828,14 @@ A chapel on Lantern Row · plate `case/the_athenaeum_choir`
 
 *Every gun in Harrow is here in black, and nobody is allowed to go first.*
 
-- **Says:** "They all come for you if you hit a mourner, or once the service ends on turn 4. 3 Shaken or Exposed on one, and the two gangs go for each other."
-- **Who:** two of Dutch's Torpedoes (24) and two Narrows men (28), sitting turn about. Nobody swings, and each gains 1 Grit a turn. On a turn you hit one, all four come for you: 2 three times, or 6. Once the two gangs are at it they swing at each other for good. Cousin Otto (34) is there from the start, drunk, and doesn't know the rules: 10 a turn, and nobody minds if you hit him. **The service** is over as T4 ends, and then all four come for you, hit or not.
+- **Says:** "Hit a mourner, or let Otto say 3 times it was you, and they all come for you. Drop one with one card, or put 3 Shaken or Exposed on him, and the gangs go for each other."
+- **Who:** two of Dutch's Torpedoes (24) and two Narrows men (28), sitting turn about. Nobody swings, and each gains 1 Grit a turn. On a turn you hit one, all four come for you: 2 three times, or 6. Once the two gangs are at it they swing at each other for good. Cousin Otto (34) is there from the start, drunk, and doesn't know the rules: 10 a turn, and nobody minds if you hit him. As each of your turns ends he tells everybody it was you, and the third time all four come for you, hit or not. On the floor he says nothing. **One card that drops a mourner** who was not hurt before it, and nobody saw whose it was: each gang blames the other.
 - **Asks,** in order: *Pay your respects*, lips or book 3; *Look in the coffin*, lens or key 4; *Walk out slow*, boot or key 3.
 - **Pays:** 18 to 26 gold, and a card one tier better out of the coffin.
 - **Rewards:** slow Habits, and the talker. Statuses start wars here.
-- **Best:** two turns of setting up, then a Shaken and an Exposed on one man, and walk out between them. **Wrong:** swing at four men on T1, or stay for the end of the service.
+- **Best:** two turns of setting up, then a Shaken and an Exposed on one man, and walk out between them. Or one shot, the big one, from the last pew. **Wrong:** swing at four men on T1, or let Otto finish.
 - **Cost** 7 played carefully · its own pay · Built (rule `blame`)
-- **Built** 2026-12-22. One who sat still and talked paid nothing, and a deck of Habits always sat still: so Otto came early, and the service got an end. A deck of day 11 with Bar Brawl can still take the whole chapel in two turns.
+- **Built** 2026-12-22. One who sat still and talked paid nothing, and a deck of Habits always sat still: so Otto came early, and the service got an end. (Since the evening of 2026-12-22 Otto is that end: a man who can be stopped, in place of a count of turns.) A deck of day 11 with Bar Brawl can still take the whole chapel in two turns.
 
 #### 47. Air
 A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, from below
@@ -857,12 +857,12 @@ Registration day, the school in the Ninth Ward · a room of its own, `case/one_o
 
 *Five people have to get through the door, and no two of them are the same.*
 
-- **Says:** "Five voters, five different symbols."
-- **Who:** Honest Abe Zucker, ward heeler, 48, who is registering the graveyard. Two Repeaters (22, 15) are at the desk already. In turn he stands you a drink (1 Drunk) and, when no Repeater is left, votes one: the same man in a new hat. A Flatfoot on T3.
+- **Says:** "Every Repeater votes a dead man every turn. If more of the living have voted, a card leaves your deck." Beside End Turn, the count: "The living 3, the dead 2".
+- **Who:** Honest Abe Zucker, ward heeler, 48, who is registering the graveyard. Two Repeaters (22, 15) are at the desk already. In turn he stands you a drink (1 Drunk) and, when no Repeater is left, votes one: the same man in a new hat. A Flatfoot on T3. **As each of your turns ends every Repeater on his feet votes,** and a Repeater put down has never voted, not once. Each of the five through the door is a vote for the living.
 - **Asks:** *Five voters*, one each of boot, lens, lips, key and book. Then together *Strike the dead from the list*, book or lens 3, and *Walk them out past Zucker*, boot or lips 3.
-- **Pays:** 14 to 20 gold, and you strike a name of your own: remove a card.
+- **Pays:** 14 to 20 gold and a card. When more of the living have voted, you strike a name of your own: remove a card. When the dead have it, nothing more.
 - **Rewards:** mixed hands, and Hunch.
-- **Best:** two cards that show four symbols between them make a Hunch, and its wild is the fifth. All five through the door on one turn. **Wrong:** chase the Repeaters.
+- **Best:** two cards that show four symbols between them make a Hunch, and its wild is the fifth. All five through the door early, and one Repeater on the floor with his whole count. **Wrong:** the steps alone: two dead men a turn outvote five people by the third.
 - **Cost** 6 · Comes as Neighbor's Trouble, Lesson · **Needs** new pay. The rest works today
 
 #### 49. The Roxy
@@ -927,8 +927,8 @@ Doyle and Sons, Cable Street · a room of its own, `case/the_wake_for_augie_sloa
 
 The Ledger had your obituary this morning. The League has paid for the flowers and hired the mourners, and Ashworth has come to pay his respects. You sit up and hand him the papers. He takes the cloth off the mirror and goes.
 
-- **Says:** "Give a mourner his symbol or beat him, and your card comes back, free. Every turn the next one stands up." Beside End Turn: "The next one stands up every turn".
-- **Who:** five Hired Mourners, 90 each, *get up*, each with one of your five dearest cards face up under his hat, the best with the last of the row, and one symbol over his head (*answer*, a different one each). They weep. From T2 the next in the row stands up every turn and hits for 13. One who has lost his card stands at once.
+- **Says:** "Give a mourner his symbol, and your card comes back, free. Beat him, and the next one takes it." Beside End Turn: "The next one stands up every turn".
+- **Who:** five Hired Mourners, 90 each, *get up*, each with one of your five dearest cards face up under his hat, the best with the last of the row, and one symbol over his head (*answer*, a different one each). They weep. From T2 the next in the row stands up every turn and hits for 13. One who has lost his card stands at once. Beat one who still has a card, and the next along the row picks it up; the last man down gives you everything he holds.
 - **Asks:** *Sign your own book*, book or lens 6 (7 on Hard), then *Serve the papers*, boot or lips 6 (7); each exhibit you carry fills 1, up to 3, as at the Ball.
 - **Pays:** 22 to 30 gold and a card.
 - **Breaks:** a deck that waits for its one card. Tonight you have all five, in the order you choose.
@@ -959,9 +959,9 @@ An auction on Crown Hill · plate `case/lot_thirty_one`, a rostrum and forty gil
 
 The Trust is selling its books before a court can read them. Dot stands on the block: "That's me he's selling. Put your hand up, mister."
 
-- **Says:** "It's an auction. A card you spend pays what it costs: a 2 pays 2, a 0 pays nothing. 15 gold pays 1." Beside End Turn: "A card pays what it costs".
-- **Who:** Mr. Pryce, auctioneer, not yours to hit. Mrs. Van Alst and Mr. Thorne, 90 each, *get up*. The lot starts at 3. By turns one of them raises you 1 and the other swings for 22; a bidder who is down bids nothing. When it is sold they both swing, and an Usher comes to close the doors every turn, two at most.
-- **Asks:** *Lot thirty-one*, 3 and rising, paid in what your cards cost; what you pay over the price is gone. Then together *The first page of the roll*, book or lens 3, and *Out with the books*, boot or key 3. Optional *Lot twelve, Toomey's boat*, any 3: Captain Toomey owes you one. With both bidders on the floor she is still for sale.
+- **Says:** "A card you spend pays what it costs, and 15 gold pays 1. They bid first, 3 times between them." Beside End Turn, the bids they have left.
+- **Who:** Mr. Pryce, auctioneer, not yours to hit. Mrs. Van Alst and Mr. Thorne, 90 each, *get up*. The lot starts at 3. By turns one of them raises you 1 and the other swings for 22. **The raise comes before your cards are counted,** so what stood at 3 as you looked at it goes for 4; money on the table buys at once, before anybody can say more. They have 3 bids between them, and then they both swing. A bidder who is down bids nothing. When it is sold they both swing, and an Usher comes to close the doors every turn, two at most.
+- **Asks:** *Lot thirty-one*, 3 and rising to 6 at most, paid in what your cards cost; what you pay over the price is gone. Then together *The first page of the roll*, book or lens 3, and *Out with the books*, boot or key 3. Optional *Lot twelve, Toomey's boat*, any 3: Captain Toomey owes you one. With both bidders on the floor she is still for sale.
 - **Pays:** 20 to 30 gold and a card. The same beat as the Reading Room: Dot on the roll, unpaid, Augie's name beside hers, how the door opens, and the book in the kit.
 - **Breaks:** spending the scraps. Your best cards are the money.
 - **Best:** spend the two dearest cards you hold, and drop whoever bids next with the rest. **Wrong:** spend the free ones, and watch the price go up.
@@ -1186,8 +1186,8 @@ The Anchor, closing time · plate `case/closing_time_at_the_anchor`
 
 *Everyone you ever beat up to close a case has sent somebody.*
 
-- **Says:** "One man for every case you closed by beating everybody. 10 gold pays 1." Beside End Turn: "One man for every case you fought".
-- **Who:** somebody's brother, somebody's cousin, somebody's friend: one man for each ordinary case this run that ended with everybody on the floor, at least 2, at most 8. 40 health, 11 a swing from T2, and they stay down. Five are there at once; the rest come on T3.
+- **Says:** "One man for every case you closed with fists. Each has a brother. 10 gold pays 1." Beside End Turn, how many brothers are still to come.
+- **Who:** somebody's brother, somebody's cousin, somebody's friend: one man for each ordinary case this run that ended with everybody on the floor, at least 2, at most 8. 40 health, 11 a swing from T2, and they stay down. Five are there at once. **Put one down and his brother walks in** where he stood, until every man on the list has sent his; the brothers have none.
 - **Asks:** *Buy the house a round*, lips or key 9. 10 gold pays 1.
 - **Pays:** 9 gold a man, and a card.
 - **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you", with the count.
@@ -1270,9 +1270,9 @@ A box · its own plate, drawn in code: boards, a crack of light, dirt coming thr
 
 *You wake up in a box with ten cards, and that's all there is.*
 
-- **Says:** "You have 10 cards, and will draw no more. Energy opens the lid too: 1 puts 1 on a step."
-- **Who:** a man sits on the lid (70, does nothing). The top ten cards of your deck are in your hand on T1; what you do not use stays there. The air goes from T2: 8, and 5 more every turn.
-- **Asks:** together *The nails*, key or boot 7, *Get an arm loose*, boot or lens 5, and *Which way is up*, lens, lips or book 5. With the man put down, *The nails* asks 6 less. Only the steps open the lid.
+- **Says:** "10 cards, no more to draw, and he takes one every turn. Energy opens the lid too."
+- **Who:** a man sits on the lid (70). As each of your turns ends he reaches in and takes the card at the right of your hand. Knock him off, and all of them fall back in, free. The top ten cards of your deck are in your hand on T1; what you do not use stays there. The air goes from T2: 8, and 5 more every turn.
+- **Asks:** together *The nails*, key or boot 7, *Get an arm loose*, boot or lens 5, and *Which way is up*, lens, lips or book 5. Only the steps open the lid.
 - **Pays:** gold and a card, and of the cards still in your hand when the lid opens, one made better.
 - **Breaks:** counting on next turn's hand, and leaving energy lying about.
 - **Best:** four to pitch, four to live on, two left to choose from. **Wrong:** play it like a hand of five.
@@ -1365,7 +1365,12 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The Numbers Man | *He's full of nickels.* | He has 90 health and does you little harm: 4 gold falls out of him for each 10 damage, up to 40, and he is out of the door as T4 ends. His muscle, the lookout and the beat cop are what hurts. (Built, rule `nickels`) |
 | The Bag Man | *Three men, three bags, and one has the money.* | Drop the wrong man, and the right one shows himself and leaves at the end of next turn. *Find the right bag* shows you which, and brings a Bouncer. With the money it pays 34 to 44 gold, without it 6 to 10. (Built, rule `bags`) |
 | Coffee on the Picket Line | *Five cups in the pot.* | One a turn, and it stays in your hand until you use it: drink it (1 energy), or spend it (5 Block). A turn that hurts you spills one. Three left at the close is a hot tip. (Built, rule `pot`. While a cup healed 3, everybody left better off than he came) |
-| The Dead Cart | *The League pays by the body.* | While the driver is up, whoever you put down goes on his cart: gone for good, and 10 gold to you. Putting the driver down is a step done, and the end of the money. (Built 2026-12-22, rule `cart`, in place of a cart that reached the gate on T6: that was a clock, and it punished whoever was slow) |
+| The Dead Cart | *The League pays by the body.* | While the driver is up, whoever you put down goes on his cart: gone for good, and 10 gold to you. Putting the driver down is a step done, and the end of the money. **They get off again:** while he is up, one of the dead climbs down at the end of every turn, a Passenger (30), five aboard, and you are paid for putting him back. (Built 2026-12-22, rule `cart`, in place of a cart that reached the gate on T6: that was a clock, and it punished whoever was slow) |
+| Rosa Hears Things | *The drinks are on you.* | As each of your turns ends every man on his feet has a drink on you: 2 gold, and 1 on the case, for a man with a drink in him talks. No gold, no drink; and one on the floor doesn't drink. The steps ask 4, 5 and 5. (Built 2026-12-22, rule `rounds`) |
+| Down Number Nine | *They're Nell's men.* | One more of the deep shift comes out of the dark every turn, three in all. Each of them on his feet when the cage goes up comes home with you: 2 more max health. The one you put down stays there. (Built 2026-12-22, rule `cage`) |
+| The Last Car Up the Hill | *The marked man's hat.* | Every turn he pushes the Chalked Hat into your hand. Put it on somebody (1 energy), and the others are on him that moment, on turn 1 as well, and have no swing left for you. Spend it, and it is any symbol. Keep it, and they are all the angrier: 2 Grit each. (Built 2026-12-22, rule `hat`) |
+| The Civic Improvement Ball | *The mirror is a turn late.* | The first card you play each turn stands in the glass, and at the end of the next one it is played at you: its hits land on you, and its Block covers them. So play something small first. It stops once you have backed away from the mirror. (Built 2026-12-22, rule `mirror`) |
+| The Reading Room | *They've come to burn the books.* | While a Lamplighter is up the cheapest card you keep burns at the end of every turn, for good. Keep none, and one of Dot's three books burns, 10 gold each. A Hangover won't take. (Built 2026-12-22, rule `fire`) |
 
 **What Act 1's old cases cost now** (built 2026-12-22; Hard, days 2 to 11, 12 to 14 fights a row, 8 where a hard case; health lost, with the old number in brackets where it was measured). Most close in three to four turns, by their steps two times in three or more.
 
@@ -1821,8 +1826,8 @@ Whoever builds a part builds its piece of the screen, its line in the text game,
 Each is one file on part 1. An asterisk marks the ones that need a small new place in core as well.
 
 - **Act 1:** the Dance (cards stay in hand*, the tune's symbol counts twice, a swing that counts your hand) · Dunphy's (what your unused cards cost) · Five on the Stairs (what is left of a hit goes on to the next man*) · Day Twenty (Sway) · the Ice House (everybody's Block stays) · Taken for a Ride (a step that does something, then opens again) · Cuffed to the Witness (the next card along is pitched as you play*).
-- **Act 2:** On the Book (what you owe) · the Night Exchange (steps that last one turn) · Election Night (half from hits; a step that asks 4 more) · Soldier Dace (every hit after the first does 1) · Yes or No (a plain card counts twice; a swing that reads your pitch) · the Last Box (a step that empties) · the Judge (a step that asks less for each Drunk) · Everybody Sit Down (a last word before the case closes*) · Knock Three Times (crossed off) · Bread over the Wall (you draw up to five*) · the Funeral (blame) · Air (energy doesn't refill*) · the Roxy (in the dark only a man you hit can swing).
-- **Act 3:** Lot Thirty-One (a card counts what it costs) · the Incline (his lives are other people) · the Undertaker (men beaten) · the Quiet House (cards played) · the Croupier (what the top card costs) · the Other Mr. Sloane (he plays your cards*) · the Bailiff (relics off*) · the Pay Window (half price while he is down) · the Wrong Husband (shared damage*) · Lindauer's (steps nearer) · Strand (cuffs; a day lost*) · Grudge Night (a count kept all run) · Dead Letter Office (an Exhausted card comes back*) · the Clinic (health for a symbol) · Around the Block (the room put back*) · Walk Tuesday Home (your Block covers him) · Ten Cards (no draw, no discard*) · the Funhouse (health changes hands).
+- **Act 2:** On the Book (what you owe) · the Night Exchange (steps that last one turn) · Election Night (half from hits; a step that asks 4 more) · Soldier Dace (every hit after the first does 1) · Yes or No (a plain card counts twice; a swing that reads your pitch) · the Last Box (a step that empties) · the Judge (a step that asks less for each Drunk) · Everybody Sit Down (a last word before the case closes*) · Knock Three Times (crossed off) · Bread over the Wall (you draw up to five*) · the Funeral (blame) · Air (energy doesn't refill*) · the Roxy (in the dark only a man you hit can swing) · Rosa's (rounds) · One of Each (votes) · Down Number Nine (who comes home).
+- **Act 3:** the Ball (your own cards, a turn late*) · the Reading Room (what the fire takes) · the last car (who wears the hat*) · the Dead Cart (who gets off) · the Wake (who picks your card up*) · Lot Thirty-One (a card counts what it costs) · the Incline (his lives are other people) · the Undertaker (men beaten) · the Quiet House (cards played) · the Croupier (what the top card costs) · the Other Mr. Sloane (he plays your cards*) · the Bailiff (relics off*) · the Pay Window (half price while he is down) · the Wrong Husband (shared damage*) · Lindauer's (steps nearer) · Strand (cuffs; a day lost*) · Grudge Night (a count kept all run) · Dead Letter Office (an Exhausted card comes back*) · the Clinic (health for a symbol) · Around the Block (the room put back*) · Walk Tuesday Home (your Block covers him) · Ten Cards (no draw, no discard*) · the Funhouse (health changes hands).
 
 ---
 

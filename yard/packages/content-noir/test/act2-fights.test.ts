@@ -210,6 +210,19 @@ describe("The Wire Chief", () => {
   });
 });
 
+describe("What you hear on the Wire Chief's line", () => {
+  it("is yours when you close the case with him on it, and not when you beat him", () => {
+    const s = edit(start(noir, { case: "the_wire_chief", deck: Array<string>(14).fill("jab") }), (x) => {
+      x.run.hp = 999;
+      for (const e of enc(x).enemies) if (e.enemy === "cyril_voss") (e as { hp: number }).hp = 1;
+    });
+    const him = enc(s).enemies.find((e) => e.enemy === "cyril_voss")!.uid as number;
+    const t = play(noir, s, uidOf(s, "jab"), him);
+    expect(t.screen.screen).toBe("reward");
+    expect(JSON.stringify(t.screen)).not.toContain('"lead"');
+  });
+});
+
 describe("Knock Three Times", () => {
   /** What the knock that is open can still be. */
   const left = (x: GameState): readonly string[] => { const g = enc(x).progress.beats.flatMap((b) => b.steps).find((y) => !y.filled)!.def.goals[0]!; return g.goal === "symbols" ? g.accepts : []; };
@@ -589,17 +602,78 @@ describe("Dutch Albrecht's Funeral", () => {
     expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp - 10, hpOf(t, "dutchs_torpedo") - 6]);
   });
 
-  it("has nobody mind a hit on Cousin Otto", () => {
-    const t = end(noir, end(noir, s));
-    expect(ones(play(noir, t, uidOf(t, "jab"), man(t, "cousin_otto")!.uid as number))).toEqual(Array(4).fill("mourns"));
+  const COMES = ["comes_for_you_shooting", "comes_for_you_swinging", "comes_for_you_shooting", "comes_for_you_swinging"];
+  const off = (x: GameState, uid: number, hp: number): GameState => edit(x, (y) => { (enc(y).enemies.find((e) => (e.uid as number) === uid)! as { hp: number }).hp = hp; });
+
+  it("sets them on each other when one card drops a man, and sends them at you when it took two", () => {
+    const at = off(s, 1, 1);
+    const once = play(noir, off(s, 1, 5), uidOf(s, "jab"), 1);
+    expect(ones(once)).toEqual(["the_kneeler_mr_schultz", "lets_him_have_it_tully", "the_kneeler_mr_schultz", "sings_and_swings"]);
+    // He was hurt before the card that dropped him, so somebody saw.
+    expect(shows(play(noir, at, uidOf(at, "jab"), 1)).slice(0, 3)).toEqual(["comes_for_you_swinging", "comes_for_you_shooting", "comes_for_you_swinging"]);
   });
 
-  it("sends all four at you once the service is over, hit or not", () => {
+  it("has Cousin Otto say it was you three times, and then they all come for you, hit or not", () => {
     let t = s;
-    for (let i = 0; i < 3; i++) t = well(end(noir, t));
-    expect([view(t).turn, ones(t)]).toEqual([4, Array(4).fill("mourns")]);
-    t = end(noir, t);
-    expect(ones(t)).toEqual(["comes_for_you_shooting", "comes_for_you_swinging", "comes_for_you_shooting", "comes_for_you_swinging"]);
+    for (let i = 0; i < 2; i++) t = well(end(noir, t));
+    expect([view(t).turn, ones(t)]).toEqual([3, Array(4).fill("mourns")]);
+    expect(ones(end(noir, t))).toEqual(COMES);
+  });
+
+  it("has nobody mind a hit on Cousin Otto, and nobody say anything once he is down", () => {
+    const otto = man(s, "cousin_otto")!.uid as number;
+    let t = play(noir, off(s, otto, 5), uidOf(s, "jab"), otto);
+    expect(ones(t)).toEqual(Array(4).fill("mourns"));
+    for (let i = 0; i < 4; i++) t = well(end(noir, t));
+    expect(ones(t)).toEqual(Array(4).fill("mourns"));
+  });
+});
+
+describe("Rosa Hears Things", () => {
+  const s = edit(start(noir, { case: "rosa_hears_things", deck: Array<string>(14).fill("jab") }), (x) => void ([x.run.hp, x.run.gold] = [999, 20]));
+  const placed = (x: GameState): number => enc(x).progress.beats.flatMap((b) => b.steps).reduce((n, y) => n + y.placed, 0);
+
+  it("stands everybody on his feet a drink as your turn ends, and each drink puts 1 on the case", () => {
+    const n = here(s).length;
+    const t = end(noir, s);
+    expect([t.run.gold, placed(t)]).toEqual([20 - 2 * n, n]);
+  });
+
+  it("stands as many as you can pay for, and none to a man on the floor", () => {
+    const poor = end(noir, edit(s, (x) => void (x.run.gold = 3)));
+    expect([poor.run.gold, placed(poor)]).toEqual([1, 1]);
+    const one = edit(s, (x) => { (enc(x).enemies[0]! as { hp: number }).hp = 1; });
+    const t = end(noir, play(noir, one, uidOf(one, "jab"), enc(one).enemies[0]!.uid as number));
+    expect([t.run.gold, placed(t)]).toEqual([20 - 2 * (here(s).length - 1), here(s).length - 1]);
+  });
+});
+
+describe("One of Each", () => {
+  const s = edit(start(noir, { case: "one_of_each", deck: Array<string>(14).fill("jab") }), (x) => void (x.run.hp = 999));
+
+  it("has every Repeater on his feet vote as each turn ends, and a man put down has never voted", () => {
+    let t = end(noir, end(noir, s));
+    expect([byEndTurn(s), byEndTurn(t)]).toEqual(["The living 0, the dead 0", "The living 0, the dead 4"]);
+    const him = here(t).findIndex((e) => e === "repeater");
+    t = edit(t, (x) => { (enc(x).enemies[him]! as { hp: number }).hp = 1; });
+    expect(byEndTurn(play(noir, t, uidOf(t, "jab"), enc(t).enemies[him]!.uid as number))).toBe("The living 0, the dead 2");
+  });
+
+  it("strikes a card off your deck when more of the living have voted, and not when the dead have it", () => {
+    const paid = (votes: number): boolean => {
+      const t = edit(s, (x) => {
+        const beats = enc(x).progress.beats;
+        for (const y of beats[0]!.steps) (y as { filled: boolean }).filled = true;
+        const [a, b] = beats[1]!.steps;
+        (a as { filled: boolean }).filled = true;
+        (b as { placed: number }).placed = 2;
+        (enc(x) as { mech?: unknown }).mech = { case: { [String(enc(x).enemies[1]!.uid)]: votes } };
+      });
+      const u = pitch(t, "jab");
+      return u.screen.screen === "reward" && JSON.stringify(u.screen.queue).includes("remove");
+    };
+    // The two Repeaters vote once more as the turn ends, unless the case is over by then.
+    expect([paid(2), paid(8)]).toEqual([true, false]);
   });
 });
 

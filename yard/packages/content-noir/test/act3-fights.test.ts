@@ -500,13 +500,29 @@ describe("Act 3's rooms", () => {
     expect(shows(start("lot_thirty_one", SWEEP))).toEqual([]);
     let s = start("lot_thirty_one", HEAVY);
     expect(shows(s)).toEqual(["wild", "wild"]);
-    s = pitch(s, 2);
+    s = pitch(s, 3);
     expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
     s = act(s, "endTurn:");
     expect(shows(s)).toEqual(["boot"]);
     // What was paid over the price goes to no step of the case after it, and on the lot beside it.
     expect(seen(s).optional!.placed).toBeGreaterThan(0);
     expect(seen(s).beats[1]!.steps.map((x) => x.placed)).toEqual([0, 0]);
+  });
+
+  describe("Lot Thirty-One's other bidders", () => {
+    const asks = (x: GameState) => { const l = seen(x).beats[0]!.steps[0]!; return [l.placed, l.goals[0]!.goal === "symbols" ? l.goals[0]!.count : 0]; };
+
+    it("bid before your money is counted, three times between them, and not from the floor", () => {
+      let s = start("lot_thirty_one", HEAVY);
+      const [, first] = asks(s);
+      s = pitch(s, 1);
+      expect(asks(s)).toEqual([2, first! + 1]);
+      for (let i = 0; i < 4; i++) s = act(s, "endTurn:");
+      expect(asks(s)).toEqual([2, first! + 3]);
+      expect(seen(s).enemies.filter((e) => ["Mrs. Van Alst", "Mr. Thorne"].includes(e.name)).map((e) => (e.intent as { parts?: readonly { part: string }[] } | null)?.parts?.[0]?.part)).toEqual(["hit", "hit"]);
+      const floored = act(sweep(start("lot_thirty_one", SWEEP)), "endTurn:");
+      expect(asks(floored)).toEqual([0, first]);
+    });
   });
 
   describe("Five Chairs", () => {
@@ -673,17 +689,19 @@ describe("the Last Car Up the Hill", () => {
     const spent = act(s, `endTurn:${hat(s)}`);
     const held = act(s, "endTurn:");
     expect(grits(held).map((g, i) => g - grits(spent)[i]!)).toEqual([2, 2]);
-    // The Usher shows his swing now: on the singer's head, it is the singer who gets it.
-    s = spent;
-    expect(seen(s).enemies.find((e) => e.uid === usher)!.intent?.parts.some((p) => p.part === "hit")).toBe(true);
-    const before = seen(s).enemies.find((e) => e.uid === singer)!.hp;
-    s = act(s, `play:${hat(s)}:e${singer}`);
-    expect(seen(s).incoming.total).toBe(0);
-    const hp = s.run.hp;
-    s = act(s, "endTurn:");
-    expect(s.run.hp).toBe(hp);
-    expect(seen(s).enemies.find((e) => e.uid === singer)?.hp ?? 0).toBeLessThan(before);
-    expect(hat(s)).toBeDefined();
+    // On the singer's head, it is the singer who gets the Usher's swing, there and then, and nobody else does.
+    const at = (x: GameState): number => seen(x).enemies.find((e) => e.uid === singer)?.hp ?? 0;
+    for (const x of [start("the_last_car_up_the_hill_act3", NOTHING), spent]) {
+      const t = act(x, `play:${hat(x)}:e${singer}`);
+      expect(at(t)).toBeLessThan(at(x));
+      expect(seen(t).incoming.total).toBe(0);
+      expect(act(t, "endTurn:").run.hp).toBe(x.run.hp);
+      expect(hat(act(t, "endTurn:"))).toBeDefined();
+    }
+    // Before he has settled in, that swing is on top of the one he has for you.
+    const first = start("the_last_car_up_the_hill_act3", NOTHING);
+    const next = act(act(first, `play:${hat(first)}:e${singer}`), "endTurn:");
+    expect(seen(next).enemies.find((e) => e.uid === usher)!.intent?.parts.some((p) => p.part === "hit")).toBe(true);
   });
 });
 
@@ -712,5 +730,28 @@ describe("the Dead Cart", () => {
     expect(both.run.gold).toBe(0);
     expect(here(both)).not.toContain("cart_passenger");
     expect(seen(both).down?.map((d) => d.enemy)).toContain("masked_guest");
+  });
+});
+
+describe("The Civic Improvement Ball", () => {
+  const short = (x: GameState) => (seen(x).mech as { case?: { says?: { short: string } } }).case!.says!.short;
+
+  it("the mirror plays your first card of a turn at you as the next one ends, and what covered you covers them", () => {
+    let s = start("the_civic_improvement_ball", HEAVY);
+    s = act(s, `play:${seen(s).hand[0]!.uid}:e${seen(s).enemies[0]!.uid}`);
+    expect(short(s)).toBe("In the mirror next turn: test_heavy");
+    s = act(s, "endTurn:");
+    expect(short(s)).toBe("In the mirror: test_heavy");
+    const hits = act(s, "endTurn:");
+    const none = act(start("the_civic_improvement_ball", HEAVY), "endTurn:");
+    expect(s.run.hp - hits.run.hp - (none.run.hp - act(none, "endTurn:").run.hp)).toBe(9);
+    // You played nothing on turn 2, so on turn 3 there is nothing in it.
+    expect(short(hits)).toBe("The mirror is a turn late");
+  });
+
+  it("is over once you have backed away from it", () => {
+    let s = start("the_civic_improvement_ball", SWEEP);
+    for (let i = 0; i < 12 && short(s) !== "The glass is dark"; i++) s = pitch(s, 3);
+    expect(short(s)).toBe("The glass is dark");
   });
 });

@@ -35,7 +35,7 @@ export const tenCards: Fight = {
     scene: { name: "The Box", pattern: cycle([], [air]), at: { x: 0.5, lift: 0.5 } },
     beats: [
       together(
-        step("the_nails", "The nails", [symbols(5, "key", "boot")], { at: 0.3, pose: "force", subject: { thing: "the nails in the lid", at: 0.38 } }),
+        step("the_nails", "The nails", [symbols(7, "key", "boot")], { at: 0.3, pose: "force", subject: { thing: "the nails in the lid", at: 0.38 } }),
         step("get_an_arm_loose", "Get an arm loose", [symbols(5, "boot", "lens")], { at: 0.2, pose: "boot" }),
         step("which_way_is_up", "Which way is up", [symbols(5, "lens", "lips", "book")], { at: 0.4, pose: "lens" }),
       ),
