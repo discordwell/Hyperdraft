@@ -36,12 +36,12 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
   hands: { count: (s, c, b) => s.bays.filter((q, i) => q && i !== b).length },
   echo: { copies: 1, count: (s, c, b) => { const q = b % 3 && s.bays[b - 1]; return q && CARDS[q.card].count ? CARDS[q.card].count(s, q, b - 1) + 1 : 1 } },
   roll: { free: 1, count: (s, c, b) => (fullSide(s, b - (b % 3)) ? 2 : 0) }, // it fills a side for nothing, so whatever stands in a full side is worth more beside it: that makes the plan (22 December: for an order and with 3 it helped no card of its plan)
-  escort: { count: (s) => 2 * (s.boats.length + s.torps.filter((p) => p.mine).length + s.tugs.filter(Boolean).length) },
+  escort: { count: (s) => 3 * (s.boats.length + s.torps.filter((p) => p.mine).length + s.tugs.filter(Boolean).length) },
   gust: { count: () => 1, pushes: 3 },
   hook: { count: () => 1, holds: 2, itself: 1 }, // it waits for no Fire, and there is no steam after it: laid with the wheel put over, she comes down next turn on whoever it holds. As a gun that holds what it does not break it held somebody in 15 of 100 fights (22 December)
   shutter: { takes: 2 },
   deep: { holds: 2 }, // while it stands on a bay: when she crushes a foe, nobody moves for two turns (the lead, 2026-12-22: a card that makes the crushing bigger and not safer)
-  anchor: { now: 1 }, winch: { now: 1, pulls: 3, holds: 2 }, // done at once, and no bay holds them
+  anchor: { now: 1 }, winch: { now: 1, pulls: 3, holds: 2, free: 1 }, // done at once, and no bay holds them
   tug: { ship: 1, free: 1, holds: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 },
 }
 
@@ -191,7 +191,7 @@ export function lay(s, i, b, at) {
   } else if (now === 'winch') {
     if (!marksOf(s, c.id).includes(at)) return false
     const f = s.foes.find((q) => fid(q) === at); say({ t: 'use', id: now }); for (const [x, y] of hauls(s, f)) { f.x = x; f.y = y; say({ t: 'shove', id: at, at: midOf(f), by: now }) }
-    f.pulled = 1; f.held = Math.max(f.held, CARDS.winch.holds - 1); f.to = f.to && { ...f.to, x: f.x, y: f.y, face: f.face }; s.pile.push(c.id)
+    f.pulled = 1; f.held = Math.max(f.held, CARDS.winch.holds); f.to = f.to && { ...f.to, x: f.x, y: f.y, face: f.face }; s.pile.push(c.id)
   } else if (now === 'fighters') {
     const f = s.foes.find((q) => fid(q) === at && FOES[q.kind].size === 1), p = s.torps.find((q) => `s${q.id}` === at && !q.mine); if (!f && !p) return false
     say({ t: 'use', id: now }); if (f) reach(s, f, 1, 'fighters'); else sunk(s, p); won(s)
