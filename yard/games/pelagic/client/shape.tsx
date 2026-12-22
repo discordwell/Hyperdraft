@@ -409,6 +409,8 @@ export type CardHead = {
   readonly body: ({ readonly power: number; readonly toughness: number } & Partial<PlateNumbers>) | null;
   /** It costs nothing now, whatever it was printed at: said as 0. */
   readonly free?: boolean;
+  /** It costs less now than its card says: the cost stands in a bright ring. */
+  readonly less?: boolean;
 };
 
 /**

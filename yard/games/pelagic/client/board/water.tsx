@@ -9,7 +9,7 @@
 // taken by a key (its number) and the place named by another (fight.tsx `fightKeys`).
 
 import type { CSSProperties, PointerEvent as ReactPointer, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesignBox, useForm } from "../../../../packages/shell/src/app/box.ts";
 import type { Statuses } from "../../../../packages/core/src/index.ts";
 import { andList } from "../../../../packages/core/src/index.ts";
@@ -17,6 +17,7 @@ import type { ActionKey, Rect, Send, StatusChip } from "../../../../packages/she
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { IntentChipView } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -26,6 +27,7 @@ import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { fallLine, foeLine, followerLine, heroLine, reachLine, strikesLine, together, withLine } from "../after.tsx";
 import { bodyLine, kinLine } from "../body.tsx";
+import { asInHand, printedFaceOf } from "../cards.tsx";
 import type { FollowerView, GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE } from "../shape.tsx";
 import { ORDER, RISE } from "../foes.ts";
@@ -41,7 +43,7 @@ import { FALL } from "../../mechanics/types.ts";
 import { actKeyOn, riseKey } from "./act.ts";
 import type { Board, Fish, Ghost, Kin, Lane, Rider } from "./board.ts";
 import type { Dropped } from "./live.ts";
-import { live, placed } from "./live.ts";
+import { live, placed, risesSaid, saysRise } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter, lifeBox, lifeLeft } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
@@ -52,7 +54,7 @@ import { small as smaller } from "./saddle.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stagesAt, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
-import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf, roomy, statusesOn } from "./stand.ts";
+import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hangAt, hunterSize, hunterTag, kinSize, lies, restOf, roomy, statusesOn } from "./stand.ts";
 
 /** What is in the hand now, as the live store has it: a fish and the order it would take, or a card by its key. */
 export const useHeld = (): Held | null => useSyncExternalStore(live.subscribe, live.held, () => null);
@@ -306,7 +308,9 @@ export function Water(props: Props) {
     }
     if (does === "rise") {
       const up = riseKey(live.scene?.fish(fish)?.view ?? null);
-      if (up !== null) send({ kind: "act", key: up });
+      if (up === null) return;
+      risesSaid("done");
+      send({ kind: "act", key: up });
       return;
     }
     if (!now.legal.some((l) => l.key === key)) return;
@@ -543,24 +547,46 @@ export function Water(props: Props) {
     {/* The hand as a place: lit while one that may rise is held, with an empty place at its end that says what its card then costs. */}
     {layout !== null && b.planning && b.fish.some((f) => f.rise?.can === true) && drags.get() === null && <div data-drop={DROP.rise} aria-hidden="true" style={{ ...at(inset(layout.hand, 8)), pointerEvents: "none" }} />}
     {layout !== null && lifts && <div data-region="rises" data-on={overHand ? "" : undefined} aria-hidden="true" style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "none", borderRadius: 14, boxShadow: `inset 0 0 0 ${overHand ? 5 : 3}px var(--game-glow), inset 0 0 70px var(--game-lit)` }} />}
-    {!b.playing && empty !== null && <RiseSlot rect={empty} lit={overHand} costs={heldFish!.rise!.costs} phone={phone} />}
+    {!b.playing && empty !== null && <RiseSlot rect={empty} fish={heldFish!} turn={overHand ? t : null} phone={phone} />}
+    {!b.playing && b.planning && heldId === null && t !== null && <RiseHint board={b} at={hangAt(u)} k={k} stage={stage} size={small} />}
     {layout !== null && picked?.rise?.can === true && (
       <>
         <div data-region="rise-here" onPointerMove={(e) => e.pointerType === "mouse" && live.carry(onWater(water.current, e, u))} onPointerDown={placeIt} style={{ position: "absolute", left: layout.hand.x - 6, top: stage.y + stage.h, width: layout.hand.w + 12, bottom: 0, pointerEvents: "auto", cursor: "grabbing", zIndex: 12 }} />
-        <RiseButton fish={picked} rect={empty ?? layout.hand} onPlaced={() => props.send({ kind: "local", msg: { t: "pick", follower: null } })} />
+        <RiseButton fish={picked} rect={empty ?? layout.hand} onPlaced={() => (risesSaid("done"), props.send({ kind: "local", msg: { t: "pick", follower: null } }))} />
       </>
     )}
     </>
   );
 }
 
-/** The empty place at the hand's end that waits for one that may rise, and what its card costs from then on. */
-function RiseSlot(props: { readonly rect: Rect; readonly lit: boolean; readonly costs: number; readonly phone: boolean }) {
-  const { lit, phone } = props;
+/**
+ * The empty place at the hand's end that waits for one that may rise. With the fish over it (`turn`), its card lies there
+ * as the engine has it once it has risen: its new cost, and the body it would join with.
+ */
+function RiseSlot(props: { readonly rect: Rect; readonly fish: Fish; readonly turn: TurnView | null; readonly phone: boolean }) {
+  const { rect, fish: f, phone } = props;
+  const key = riseKey(f.view);
+  const card = props.turn === null || key === null ? undefined : ahead(props.turn, { t: "key", key })?.now?.fall.hand.find((h) => h.card === f.view.card);
+  const face = card === undefined ? null : printedFaceOf(f.view.kind, f.view.tier);
   return (
-    <div data-region="rise-slot" aria-hidden="true" style={{ ...at(props.rect), boxSizing: "border-box", pointerEvents: "none", borderRadius: phone ? 8 : 12, border: `${lit ? 3 : 2}px dashed ${lit ? "var(--game-glow)" : "var(--line)"}`, background: PLATE.slot, color: "var(--paper)", display: "flex", flexDirection: "column", gap: phone ? 2 : 6, alignItems: "center", justifyContent: "center", opacity: lit ? 0.95 : 0.7, fontSize: phone ? 11 : 17, fontWeight: 700, lineHeight: 1.1, textAlign: "center" }}>
-      <Glyph name="rise" size={phone ? 24 : 46} />
-      <span>{props.costs === 0 ? "free" : `costs ${props.costs}`}</span>
+    <div data-region="rise-slot" aria-hidden="true" style={{ ...at(rect), pointerEvents: "none", ...(face === null ? { boxSizing: "border-box", borderRadius: phone ? 8 : 12, border: "2px dashed var(--line)", background: PLATE.slot, color: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.6 } : { borderRadius: 10, outline: "3px dashed var(--game-glow)", outlineOffset: 2, opacity: 0.94 }) }}>
+      {face === null ? <Glyph name="rise" size={phone ? 24 : 46} /> : <Card face={asInHand(face, card!)} w={rect.w} h={rect.h} kindWord={false} tips={false} />}
+    </div>
+  );
+}
+
+/** How a follower rises, said where it goes on the first turn one of hers can (the lead, 2026-12-22): once in a browser, and gone when one has. */
+function RiseHint(props: { readonly board: Board; readonly at: Pt; readonly k: number; readonly stage: Rect; readonly size: number }) {
+  const { board: b, k, stage } = props;
+  const f = b.fish.find((x) => x.rise?.can === true);
+  const turn = `${b.key}:${b.turn}`;
+  const says = f !== undefined && saysRise(turn);
+  useEffect(() => void (says && risesSaid(turn)), [says, turn]);
+  if (!says) return null;
+  return (
+    <div role="status" data-region="rise-hint" style={{ position: "absolute", left: stage.x + props.at.x * k, top: stage.y + stage.h - 8, transform: "translate(-50%, -100%)", zIndex: 8, pointerEvents: "none", display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", padding: "6px 12px", borderRadius: 10, background: "var(--paper)", color: "var(--on-paper)", border: "2px solid var(--ink)", boxShadow: "0 3px 0 var(--ink)", fontSize: props.size, fontWeight: 700, lineHeight: 1.1 }}>
+      <Glyph name="rise" size={Math.round(props.size * 1.5)} />
+      <span>Drag {f.name} down into your hand: it rises, 1 cheaper.</span>
     </div>
   );
 }

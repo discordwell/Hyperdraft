@@ -34,7 +34,7 @@ import { PHONE_MATH, RunBar } from "./bar.tsx";
 import type { Board } from "./board/board.ts";
 import { actKey, riseKey } from "./board/act.ts";
 import { boardOf, playingOf } from "./board/board.ts";
-import { live } from "./board/live.ts";
+import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
@@ -971,6 +971,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (t !== null && m.local.pick !== null && key === "r") {
     const up = riseKey(fish.find((x) => x.id === m.local.pick) ?? null);
     if (up === null) return true;
+    risesSaid("done");
     send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: up });
     return true;

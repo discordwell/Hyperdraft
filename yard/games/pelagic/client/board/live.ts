@@ -30,6 +30,29 @@ function mathKept(): boolean {
   }
 }
 
+/** Once in a browser the page says how a follower rises: the turn it is said on (`<fight>:<turn>`), or "done" once one has. */
+const RISE_KEY = "yard.pelagic.riseSaid";
+let riseSaid: string | null | undefined;
+/** Whether it is to be said on this turn. */
+export function saysRise(turn: string): boolean {
+  if (riseSaid === undefined)
+    try {
+      riseSaid = globalThis.localStorage?.getItem(RISE_KEY) ?? null;
+    } catch {
+      riseSaid = null;
+    }
+  return riseSaid === null || riseSaid === turn;
+}
+export function risesSaid(turn: string): void {
+  if (riseSaid === turn || riseSaid === "done") return;
+  riseSaid = turn;
+  try {
+    globalThis.localStorage?.setItem(RISE_KEY, turn);
+  } catch {
+    // A browser that keeps nothing: it is said once for as long as the page stands.
+  }
+}
+
 /** Why a hand was refused, said where it was, and gone again in a moment. `on`: whose units `x` and `y` are, the water's or the page's. */
 export type Word = { readonly id: number; readonly text: string; readonly on: "water" | "page"; readonly x: number; readonly y: number };
 const WORD_MS = 2400;
