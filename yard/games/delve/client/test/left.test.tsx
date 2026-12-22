@@ -154,6 +154,6 @@ describe("a card that finds nothing says so before Work, in words of its own", (
     const said = turnOf(s).idle.filter((x) => x.why === "empty").map((x) => idleWords(x, KINDS[x.uid === uids[0] ? "noon" : "crust"].course).line);
     expect(said).toEqual(["No light is lit, or no attack is left in your hand, so nothing fires from it.", "The foes' last turn took nothing from you, so it mends nothing."]);
     expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.clear.course).line).toBe("No card is left in your hand as it fires, so it hits for nothing.");
-    expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.burst.course).line).toContain("Nothing has been dug");
+    expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.burst.course).line).toBe("You dig no ore this Work, and have dug none beyond the seam's own, so it hits for nothing.");
   });
 });
