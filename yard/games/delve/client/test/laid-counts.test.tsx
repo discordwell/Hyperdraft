@@ -160,14 +160,14 @@ describe("with a Hard Hat the dark's marks say what it no longer does", () => {
   });
 });
 
-// Regression (a fresh player, 2026-12-22): laid, Raise the Fold still said its three steps ("+12/36/72"), too small to read.
+// Regression (a fresh player, 2026-12-22): laid, Raise the Fold still said its three numbers ("+12/36/72"), too small to read.
 describe("a laid Raise the Fold", () => {
-  it("says what each wall mends more by the walls it counts, as its chip counts them", () => {
+  it("says what a card laid next to a wall gives it by the walls it counts, as its chip counts them", () => {
     const data = cardData(game, kindId("fold"))!;
     const t = courseTuning(game);
     expect(faceLine(data, 3, 1, t)).toMatch(/\{glyph:wall\}\+\d+\/\d+\/\d+\{glyph:wall\}/);
-    expect(faceLine(data, 3, 1, t, { mends: 1 })).toContain("{glyph:wall}+12");
-    expect(faceLine(data, 3, 1, t, { mends: 3 })).toContain("{glyph:wall}+36");
-    expect(faceLine(data, 3, 1, t, { mends: 0 })).not.toMatch(/\+\d+\/\d+/);
+    expect(faceLine(data, 3, 1, t, { gives: 1 })).toContain("{glyph:card}{glyph:wall}+12");
+    expect(faceLine(data, 3, 1, t, { gives: 6 })).toContain("{glyph:card}{glyph:wall}+72");
+    expect(faceLine(data, 3, 1, t, { gives: 1 })).not.toMatch(/\+\d+\/\d+/);
   });
 });

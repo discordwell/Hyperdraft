@@ -25,7 +25,7 @@ import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, tierName, timesWord } from "../mechanics/course/words.ts";
 import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
-import { driveTimes, foldSteps, goesBeside, perCount, temperTiers, toppleHits } from "../mechanics/course/standing.ts";
+import { driveTimes, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
 import { drawsWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeSign, Size as OpSize, WaitRoom, WallData, Who } from "../mechanics/types.ts";
@@ -1402,7 +1402,7 @@ const fedGlyph = (kind: FeedKind): GlyphName => (kind === "cairn" ? "cairn" : ki
  * One op as glyphs and numbers at a tier; the card's sentence is its tooltip (L74: sentences sit behind a hover). Every
  * op has its line, and `tsc` holds the switch whole: an op with none left Drive Home's face blank, and the page with it
  * (LN107; T7 r9 fight unit, 2026-12-11). The three roads read as their first steps and the kind they count: Drive Home
- * its hits by its Cairns, the Fold a wall's mend more by its walls, Temper tiers by its edges (asks T4-drive-op,
+ * its hits by its Cairns, the Fold what a card laid next to a wall gives it by its walls, Temper tiers by its edges (asks T4-drive-op,
  * T4-road-ops; `steps`). `own` is the card's own metal, where the row lifts it to `tier` (tiers.ts `stepsAt`); an op that
  * does nothing there has no line.
  */
@@ -1457,15 +1457,15 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
       // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
       return `${g("tier")}+${steps([1, 2, 3].map((k) => temperTiers(t, k, false)))}${g("edge")}`;
     case "foldMend": {
-      // Laid, what each wall mends more by the walls it counts this Work. Regression (a fresh player, 2026-12-22): a laid
-      // Fold still said its three steps, in words too small to read, over the chip that counts the walls.
-      if (counted !== undefined) return `${g("wall")}+${counted * magnitudeAt(t, tier)}`;
-      // What each wall mends more, for the first three wall counts that pay (from its `from`th).
+      // Laid, what a card next to a wall gives it by the walls it counts this Work. Regression (a fresh player, 2026-12-22):
+      // a laid Fold still said its three numbers, too small to read, over the chip that counts the walls.
+      if (counted !== undefined) return `${g("card")}${g("wall")}+${counted * magnitudeAt(t, tier)}`;
+      // In the hand, for as many walls as give no more than the first, then one and two more.
       const at = (w: number) => {
         const s = standingWith(op.count, w);
-        return foldSteps(op, s.c, s.data, t) * magnitudeAt(t, tier);
+        return foldGives(op, s.c, s.data, t) * magnitudeAt(t, tier);
       };
-      return `${g("wall")}+${steps([op.from, op.from + 1, op.from + 2].map(at))}${g(fedGlyph(op.count))}`;
+      return `${g("card")}${g("wall")}+${steps([op.from - 1, op.from, op.from + 1].map(at))}${g(fedGlyph(op.count))}`;
     }
     case "loose":
       return `+${op.n}${g("ore")}`;
@@ -1530,11 +1530,11 @@ function runs(each: readonly string[]): string[] {
 /** The ops whose whole work is Guard as they fire: a laid card shows the Guard they give in one number. */
 const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard", "guardPer", "guardRise", "guardFrom", "guardIfDigs"]);
 
-/** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), how many hits Drive Home makes and how many steps the Fold mends (their `Scale`s). */
-export type LaidCounts = Counted & { readonly times?: number; readonly mends?: number };
+/** What a laid card reads of each count in the Work as laid (`CourseTurn.counted`), how many hits Drive Home makes and how many of its size the Fold gives (their `Scale`s). */
+export type LaidCounts = Counted & { readonly times?: number; readonly gives?: number };
 
 /**
- * The hits a wall deals in the Work as laid, in words: a wall hits only while a Fold stands, for the health it gains, and
+ * The hits a wall deals in the Work as laid, in words: a wall hits only while a Fold stands, for the health cards give it, and
  * no word of its own says so. Empty for a wall that deals none, and for any other card. (The owner's fresh player,
  * 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5 its words never spoke of.)
  */
@@ -1542,7 +1542,7 @@ export function wallHits(o: DelveObs, uid: number): string {
   const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
   const dealt = o.turn?.dealt[uid] ?? [];
   if (c === undefined || dealt.length === 0 || cardData(playedGame(o.inner), c.card)?.wall === undefined) return "";
-  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}, for the health it gains.`;
+  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}, for the health cards give it.`;
 }
 
 /**
@@ -1662,7 +1662,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   const lifts = data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== "next" || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
   let lifted = lifts.length < 2;
   for (const op of data.ops) {
-    const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.mends : "count" in op ? counted?.[op.count] : undefined;
+    const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.gives : "count" in op ? counted?.[op.count] : undefined;
     const line = countedRise(opLine(withRise(op, rise), tier, t, read, own), op, rise);
     if (line === "") continue;
     if (lifts.length > 1 && (op.op === "tier" || op.op === "tierPer")) {
@@ -1905,7 +1905,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : [...(back > 0 ? [`It came back ${higher(back)}`] : []), ...(kept > 0 ? [`It fires ${higher(kept)}`] : [])].join(" ");
   const raised = text === null ? null : `${why} ${text}`;
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
-  const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, mends: scale.counts ? scale.steps : 0 } : counted;
+  const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : counted;
   // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
   // `CardFaceView.upgrade`): junk and a card at the top tier have none.
   const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
@@ -2080,7 +2080,7 @@ const plural = (n: number, one: string, many: string): string => (n === 1 ? `one
 
 /**
  * What a card that reads a count reads in the Work as laid, in words, for its count's chip (asks T4-road-ops,
- * T5-fold-chip). `size` is what one of it is worth at its tier: Drive Home's hit, the Fold's own size (a wall's step).
+ * T5-fold-chip). `size` is what one of it is worth at its tier: Drive Home's hit, the Fold's own size (what it gives with one wall).
  * `bar` is which edges Temper counts, in the game's own sentence (course/ops/edges.ts `edgeBarWords`), for Temper's;
  * empty where it counts every edge (A4 r2, 2026-12-18; LN449: no "worked edge").
  */
@@ -2103,8 +2103,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       const title = `${name}: ${plural(s.count, "other wall", "other walls")}`;
       const stand = s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
-      if (s.steps === 0) return { title, line: `${stand}, so the walls gain nothing more yet. With more walls standing, each wall gains more each time it fires, and hits the front foe for it.` };
-      return { title, line: `${stand}, so each wall gains ${s.steps * size} more each time it fires, and hits the front foe for all it gains.` };
+      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health, and the wall hits the front foe for it.` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "edge", "edges")}`;

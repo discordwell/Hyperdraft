@@ -448,7 +448,6 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.batter >= 1)) at("batter", "batter is 1 or more");
   if (!(Number.isInteger(t.wallOffers) && t.wallOffers >= 1)) at("wallOffers", "wallOffers is a whole number, 1 or more: 1 draws a wall as any other card of its rarity");
   // The roads' switches (forks mason-blow and temper-step; types.ts CourseTuning).
-  if (!["whole", "base", "none"].includes(t.foldFresh)) at("foldFresh", `foldFresh is "whole", "base" or "none"`);
   if (!["rising", "square"].includes(t.foldShape)) at("foldShape", `foldShape is "rising" or "square"`);
   if (!(t.toppleFold >= 0)) at("toppleFold", "toppleFold is 0 or more");
   if (!(t.temperPer > 0)) at("temperPer", "temperPer is more than 0: Temper has no top, and a step of nothing is no Temper");
