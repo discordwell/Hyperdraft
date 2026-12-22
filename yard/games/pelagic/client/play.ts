@@ -84,7 +84,7 @@ export function waysOf(t: TurnView, view: HandView): readonly ("whole" | "young"
 const asksWay = (t: TurnView, view: HandView): boolean => view.young !== null && waysOf(t, view).length > 1;
 
 /** A place of the page that is not the water: a source, a card, Maren and what she holds up. */
-const DRY = /^(?:[sc]\d+$|maren$|pearl:|act$)/;
+const DRY = /^(?:[sc]\d+$|maren$|pearl:|pool$|act$)/;
 
 /**
  * What the card does let go over `drop`. `was`: as it was held already, picked up or kept up by a first drop; null as it
@@ -108,7 +108,9 @@ export function dropOn(t: TurnView, view: HandView, was: HandHeld | null, drop: 
   }
   const way = (["whole", "young"] as const).find((w) => DROP.way(w) === drop);
   if (way !== undefined) return go({ ...held, way: { way } }) ?? BACK;
-  if (DRY.test(drop)) return BACK;
+  // A source is carried to where the sources lie as often as to the water (the lead at play, 2026-12-22).
+  const laid = view.kind === "source" && /^(?:s\d+|pool)$/.test(drop);
+  if (DRY.test(drop) && !laid) return BACK;
   if (asksWay(t, view)) return { do: "hold", held };
   const only = waysOf(t, view)[0] ?? "whole";
   const names = only === "young" ? [] : namesOf(view);

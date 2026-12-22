@@ -191,7 +191,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("drop", "To drop N food is to put N food into the fall now."),
     rule("eat", `A follower told to eat eats up to ${t.eat} food as your turn ends, before anything strikes, and is tapped. Eaters eat in the order they joined.`),
     rule("fed", "Each food a follower eats makes it grow 1."),
-    rule("gulp", "A follower that gulps N eats up to N food at once, and is not tapped by it. One with Gulp N does so each time it strikes, before its strike lands. Gulps from several places do not add up: the largest counts."),
+    rule("gulp", "A follower that gulps N eats up to N food at once, and is not tapped by it. One with Gulp N does so each time it strikes, before its strike lands. Gulps from several places do not add up: the largest counts. What a guest gives its host comes on top."),
     rule("vent", `To Vent N is to burn up to N food out of the fall. The hunter takes ${t.vent} for each. With no food in the fall it is no Vent.`),
     // A round.
     rule("round", "A round is your turn and the hunt's turn after it. This turn means since your turn started, and a count of this fight never goes back."),
@@ -234,6 +234,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("rise", "A follower with Rise can go back to your hand as your turn ends, even if it joined this turn. That is what it does this round, in place of striking or guarding."),
     rule("act", "An Act is what a follower does by itself, on your turn, at once, once a turn. It is tapped by it."),
     rule("young", `A follower with Young N can be cast for ${t.young} mana. It is then a 1/1 with no words until it has eaten N food, which is used up. Then it has its full body and words, and it joins.`),
+    rule("guest", `A guest is played on to one of your followers, or by itself as a plain body. Aboard, the two are one creature with both bodies and take one place on your floor, and what the guest says of its host is said of the two. A follower carries ${numberWord(t.guests)} guests at most. When its host sinks or goes back to your hand, a guest joins by itself, unhurt. When the host leaves and joins again, its guests stay aboard.`),
     rule("copy", "A copy has everything the creature has but its card, so off the floor it is gone."),
     // Marks.
     rule("stung", "A creature that is Stung N takes N, and then N falls by 1, so that Stung 3 takes 3, then 2, then 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first, and no guard stops it."),

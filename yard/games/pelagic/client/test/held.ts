@@ -26,11 +26,13 @@ export function busyTurn(e: Engine): PgState {
   for (const seed of [1, 4]) {
     const player = enginePlayer(e, game, makeBot(game, { bot: "greedy" }));
     let s = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
-    for (let i = 0; i < 90; i++)
+    let over = false;
+    for (let i = 0; i < 90 && !over; i++)
       for (const key of player.next(s)) {
         const r = e.step(s, key);
         if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
         s = r.state;
+        over = e.ended(r.log) !== null;
         const o = e.observe(s);
         if (o.screen.view !== "encounter" || o.turn === null || o.screen.pending !== null || !key.startsWith("endTurn")) continue;
         const f = fallView(e, s);
@@ -75,5 +77,12 @@ export function afterInks(s: PgState, inks: number): PgState {
   const { ledger } = inner.screen.enc.mech.fall;
   ledger.fight.inks = inks;
   ledger.turn.inked = 0;
+  return { ...s, inner: inner as unknown as PgState["inner"] };
+}
+
+/** The turn with `n` mana stones that have no colour yet, as a fight of Act 2 (one) or 3 (two) opens. */
+export function withStones(s: PgState, n: number): PgState {
+  const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { stones: object } } } } };
+  inner.screen.enc.mech.fall.stones = { n, colours: null };
   return { ...s, inner: inner as unknown as PgState["inner"] };
 }

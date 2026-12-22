@@ -39,16 +39,17 @@ import { measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { Water, useHeld, useMath } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { faceOf, printedFaceOf } from "./cards.tsx";
+import { faceOf, printedFaceOf, withCounts } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { armsOut, colourAt, dropOn, giveInk, keyOver, markedOf, namesOf, ridesOf, solePlay, taken, takes, waysOf } from "./play.ts";
 import { Ink, inkPainter } from "./ink.tsx";
+import { StoneToken, StonesChoice } from "./stones.tsx";
 import { armSlot } from "./board/ink/painter.ts";
 import { SpentRow } from "./spent.tsx";
-import { orderOf, putAt } from "./turn.tsx";
+import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
-import type { Colour, FallView, FightLayout, GlyphName, HandHeld, Model, Msg, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
+import type { Colour, FallView, FightLayout, GlyphName, HandHeld, Model, Msg, OrderChoice, PgFace, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM, encounterOf, layoutFor, presentedHand, sizesOf, slotsOf, termShort } from "./table.tsx";
@@ -210,24 +211,28 @@ const SHELL_SVG = endTurnShell();
 
 /**
  * The mana as the packet draws it (L61; packet-lime-mat.md sections 3 and 5, the table's "Mana" row): lit beads in a
- * shell's cup, all she may spend now as the big number at its rim, each colour's bead with its count and a pearl for mana
- * of any colour with the amount beside it.
+ * shell's cup, all she may spend now as the big number in it, each colour's bead under that with its count and a pearl for
+ * mana of any colour with the amount beside it. With a play in the hand the number says what it leaves.
  */
-function ManaCup(props: { readonly fall: FallView; readonly w: number; readonly h: number; readonly quiet: boolean }) {
+function ManaCup(props: { readonly fall: FallView; readonly then: number | null; readonly w: number; readonly h: number; readonly quiet: boolean }) {
   const { fall } = props;
   const pool = COLOURS.filter((c) => fall.mana[c] > 0);
-  const big = Math.round(Math.min(props.h * 0.42, 30));
+  const then = props.then === null || props.then === fall.manaNow ? null : props.then;
+  const big = Math.round(Math.min(props.h * 0.36, 30) * (then === null ? 1 : 0.8));
   const bead = Math.max(PHONE.text, Math.round(props.h * 0.2));
   return (
     <div data-region="mana" style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
       <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={props.w} height={props.h} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP_SVG }} />
-      <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ position: "absolute", right: "17%", top: "12%", color: "var(--game-glow)", minWidth: 0, minHeight: 0 }} />
+      <span className="row" style={{ position: "absolute", left: "8%", right: "8%", top: "21%", justifyContent: "center", alignItems: "center", gap: 3, flexWrap: "nowrap", fontSize: big, lineHeight: 1, color: "var(--game-glow)" }}>
+        <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, ...(then === null ? {} : { color: "var(--paper)", fontSize: Math.round(big * 0.8) }) }} />
+        {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap" }}>→ {then}</span>}
+      </span>
       {/* On a phone the cup is as small as its number: each colour stands beside it. */}
-      <div className={props.quiet ? "col" : "row"} style={{ position: "absolute", ...(props.quiet ? { left: "100%", top: "50%", transform: "translateY(-50%)", gap: 1 } : { left: "12%", right: "12%", top: "52%", gap: 4 }), justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
+      <div className={props.quiet ? "col" : "row"} style={{ position: "absolute", ...(props.quiet ? { left: "100%", bottom: -3, gap: 0, lineHeight: 1 } : { left: "4%", right: "4%", top: "57%", gap: pool.length + (fall.mana.any > 0 ? 1 : 0) > 3 ? 3 : 6 }), justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
         {pool.map((c) => (
-          <Count key={c} glyph={c} n={fall.mana[c]} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0 }} />
+          <Count key={c} glyph={c} n={fall.mana[c]} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 }} />
         ))}
-        {fall.mana.any > 0 && <Count glyph="generic" n={fall.mana.any} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0 }} />}
+        {fall.mana.any > 0 && <Count glyph="generic" n={fall.mana.any} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0, flex: "none", gap: 2 }} />}
       </div>
     </div>
   );
@@ -238,27 +243,29 @@ function ManaCup(props: { readonly fall: FallView; readonly w: number; readonly 
  * and the mana are one anchor of words a finger finds (LN4011: each token and each count was under a tap), its line
  * saying each source and the pool; on a desk each part has its own.
  */
-function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly size: number; /** Those the held card can name, and those it has. */ readonly lit: ReadonlySet<number>; readonly marked: ReadonlySet<number>; readonly over: string | null; readonly name: string; readonly onPick: ((uid: number) => void) | null }) {
+function Sources(props: { readonly fall: FallView; readonly rect: Rect; readonly size: number; /** Those the held card can name, and those it has. */ readonly lit: ReadonlySet<number>; readonly marked: ReadonlySet<number>; readonly over: string | null; readonly name: string; readonly onPick: ((uid: number) => void) | null; /** What is left to spend after the play she holds. */ readonly then: number | null; /** A source is held: it may be let go here too. */ readonly asks: boolean }) {
   const { fall } = props;
   const phone = useForm() === "phone";
+  const stones = fall.stones.colours ?? [];
   const laid = fall.sources.length === 0 ? "No source laid." : `${fall.sources.length} ${fall.sources.length === 1 ? "source" : "sources"} laid: ${fall.sources.map((s) => `${s.colours.join(" or ")}${s.rested ? " (spent)" : ""}`).join(", ")}.`;
-  const tip = useTip({ title: "Sources and mana", line: `${laid} ${manaLine(fall)}` }, { page: THING.term(TERM.source) });
-  const n = fall.sources.length;
+  const tip = useTip({ title: "Sources and mana", line: `${laid}${stones.length === 0 ? "" : ` ${stones.length === 1 ? "Stone" : "Stones"}: ${stones.map((c) => COLOUR_WORD[c]).join(", ")}.`} ${manaLine(fall)}` }, { page: THING.term(TERM.source) });
+  const n = fall.sources.length + stones.length;
   const perRow = Math.max(1, Math.floor((props.rect.w + 3) / (props.size + 3)));
   // On a phone they stand in one row, one over another past what it holds, so none lies on the water over it.
   const rows = phone ? Math.min(1, n) : Math.ceil(n / perRow);
   const step = phone && n > 1 ? Math.min(3, (props.rect.w - n * props.size) / (n - 1)) : 3;
   const cupH = Math.max(phone ? 28 : 36, Math.min(Math.round(props.rect.w * 0.6), props.rect.h - rows * (props.size + 3) - 4));
   return (
-    <div {...(phone ? tip : {})} data-zone={ZONE.sources} className="col" style={{ ...at(props.rect), gap: 4, justifyContent: "flex-end", alignItems: "center" }}>
+    <div {...(phone ? tip : {})} data-zone={ZONE.sources} data-drop={DROP.pool} className="col" style={{ ...(props.asks ? { outline: "2px dashed var(--game-glow)", outlineOffset: 4, borderRadius: 14 } : {}), ...at(props.rect), gap: 4, justifyContent: "flex-end", alignItems: "center" }}>
       <div className="row" style={{ gap: phone ? 0 : 3, flexWrap: phone ? "nowrap" : "wrap", alignItems: "center", justifyContent: "center" }}>
         {fall.sources.map((s, i) => (
           <span key={s.card} style={{ display: "inline-flex", flex: "none", marginLeft: phone && i > 0 ? step : 0 }}>
             <SourceToken card={s.card} colours={s.colours} rested={s.rested} size={props.size} quiet={phone} ring={!props.lit.has(s.card) ? null : props.marked.has(s.card) || props.over === DROP.source(s.card) ? "marked" : "lit"} name={props.name} onPick={props.lit.has(s.card) && props.onPick !== null ? () => props.onPick!(s.card) : null} />
           </span>
         ))}
+        {stones.map((c, i) => <span key={`stone-${i}`} style={{ display: "inline-flex", flex: "none", marginLeft: phone && fall.sources.length + i > 0 ? step : 0 }}><StoneToken colour={c} size={props.size} quiet={phone} /></span>)}
       </div>
-      <ManaCup fall={fall} w={Math.min(props.rect.w, Math.round(cupH * 1.4))} h={cupH} quiet={phone} />
+      <ManaCup fall={fall} then={props.then} w={Math.min(props.rect.w, Math.round(cupH * (phone ? 1.4 : 1.75)))} h={cupH} quiet={phone} />
     </div>
   );
 }
@@ -287,32 +294,6 @@ function MathToggle(props: { readonly rect: Rect; readonly phone: boolean }) {
     <button type="button" {...tip} data-control={CONTROL.math} aria-pressed={on} className="display" onClick={() => live.setMath(!on)} style={{ ...at(rect), ...CHIP, minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, fontSize: props.phone ? 13 : 15, fontWeight: 750, letterSpacing: 0.4, zIndex: 13, cursor: "pointer", ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) }}>
       MATH
     </button>
-  );
-}
-
-/**
- * Her mana stones' colours, asked before anything else in a fight of Act 2 or 3: a button for each choice the engine
- * lists, each a bead for each stone. Plain until the stones are drawn (stones.tsx).
- */
-function Stones(props: { readonly legal: readonly Legal<Shape>[]; readonly n: number; readonly style: CSSProperties; readonly tap: number }) {
-  const ways = props.legal.flatMap((l) => {
-    const a = packOf(l);
-    const act = a?.t === "mech" && a.id === FALL ? parseAct(a.payload) : null;
-    return act === null || isRefused(act) || act.act !== "stones" ? [] : [{ key: l.key, colours: act.colours }];
-  });
-  return (
-    <div data-region="stones" className="row display" style={{ ...props.style, background: "var(--paper)", color: "var(--on-paper)", padding: "4px 6px 4px 12px", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
-      <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>
-        {props.n === 1 ? "YOUR STONE" : "YOUR STONES"}
-      </span>
-      {ways.map((w) => (
-        <ActionButton key={w.key} actionKey={w.key} control={`stones-${w.colours.join("-")}`} style={{ minHeight: props.tap, minWidth: props.tap, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4 }}>
-          {w.colours.map((c, i) => (
-            <Glyph key={i} name={c} size={22} />
-          ))}
-        </ActionButton>
-      ))}
-    </div>
   );
 }
 
@@ -493,6 +474,22 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
   );
 }
 
+/** Cards still to come, face down, one over another at the hand's end. */
+function Backs(props: { readonly n: number; readonly face: PgFace; readonly x: number; /** The hand's own width. */ readonly w: number; readonly foot: number; readonly card: { readonly w: number; readonly h: number } }) {
+  const { card } = props;
+  const shown = Math.min(props.n, 5);
+  const step = card.w * 0.34;
+  return (
+    <div role="img" aria-label={`${props.n} ${props.n === 1 ? "card" : "cards"} to draw or look at`} data-draws={props.n} style={{ position: "absolute", left: Math.max(0, Math.min(props.x, props.w - card.w - (shown - 1) * step)), top: props.foot - card.h, zIndex: 40, pointerEvents: "none" }}>
+      {Array.from({ length: shown }, (_, i) => (
+        <div key={i} style={{ position: "absolute", left: i * step, top: 0, transform: `rotate(${(i - (shown - 1) / 2) * 4}deg)`, transformOrigin: "50% 120%", borderRadius: 7, outline: "2px solid var(--line)", outlineOffset: -1 }}>
+          <Card face={props.face} w={card.w} h={card.h} faceDown tips={false} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** How many cards of a hand too long for its row lie out of sight, at the end they lie at. */
 function MoreCards(props: { readonly side: "left" | "right"; readonly n: number; readonly rect: Rect }) {
   if (props.n === 0) return null;
@@ -576,6 +573,8 @@ export function Fight(props: Props) {
   const marked = new Set(aiming?.was == null ? [] : markedOf(aiming.was));
   /** What the held card would do let go on the open water: the water is lit where that is a play. */
   const goes = t !== null && aiming?.view != null && cardOfHand(aiming.uid)?.playable === true ? { t, view: aiming.view, was: aiming.was } : null;
+  /** What the play she holds comes to at once. */
+  const after = t === null || aiming?.key == null ? null : (ahead(t, { t: "key", key: aiming.key })?.now ?? null);
   const onWater = goes !== null && dropOn(goes.t, goes.view, goes.was, DROP.stage).do === "act";
   /** Whole or young: its two places, while it is up. */
   const ways = goes !== null && goes.view.young !== null ? waysOf(goes.t, goes.view) : [];
@@ -701,7 +700,7 @@ export function Fight(props: Props) {
   const armSize = { w: slot.w * u.k, h: slot.h * u.k };
   const handFace = (uid: number) => {
     const h = hands.hand.find((x) => x.uid === uid);
-    if (h !== undefined) return faceOf(h, h.uid);
+    if (h !== undefined) return withCounts(faceOf(h, h.uid), viewOf(h.uid)?.counts ?? []);
     const f = fall.followers.find((x) => x.id === uid);
     return f === undefined ? null : printedFaceOf(f.kind, f.tier);
   };
@@ -762,7 +761,7 @@ export function Fight(props: Props) {
           {choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} <span data-value-of="choice-left">{choice.remaining}</span>
         </span>
       )}
-      {fall.stones.wait && !board.playing && <Stones legal={m.legal} n={fall.stones.n} style={{ ...promptPlace(l, phone), ...CHIP }} tap={tap} />}
+      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={{ ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
       {spending && t?.spend !== null && t?.spend !== undefined && (
         <div data-region="spend" className="row display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "4px 6px 4px 12px", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
           <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>
@@ -776,7 +775,7 @@ export function Fight(props: Props) {
       )}
 
       {/* ---- the right column */}
-      <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} lit={new Set(goes?.view.aims.sources ?? [])} marked={new Set((goes?.was?.things ?? []).flatMap((x) => (x.t === "s" ? [x.id] : [])))} over={aiming?.over ?? null} name={aimName} onPick={goes === null || aim === null ? null : (uid) => press(DROP.source(uid))} />
+      <Sources fall={fall} rect={l.sources} size={phone ? 16 : 28} lit={new Set(goes?.view.aims.sources ?? [])} marked={new Set((goes?.was?.things ?? []).flatMap((x) => (x.t === "s" ? [x.id] : [])))} over={aiming?.over ?? null} name={aimName} onPick={goes === null || aim === null ? null : (uid) => press(DROP.source(uid))} then={after?.fall.manaNow ?? null} asks={onWater && goes?.view.kind === "source"} />
       {l.verdict !== null && !board.playing && <Verdict verdict={board.verdict} doubt={board.doubt} rect={l.verdict} />}
       <UndoControl rect={l.undo} phone={phone} kept={m.local.kept ?? null} />
       <div className="row" style={{ position: "absolute", left: l.endTurn.x, top: l.endTurn.y, width: l.endTurn.w, height: l.endTurn.h }}>
@@ -815,7 +814,7 @@ export function Fight(props: Props) {
           // every card, and those she can play light up as her turn starts.
           const idle = free && !can;
           const lifts = can || (idle && inks && view !== null);
-          const face = <Card face={faceOf(h, h.uid)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!r.brief} selected={aim === h.uid || spent || markedNow} brief={r.brief ? true : r.less ? "cut" : false} onPointerDown={asked ? undefined : lifts ? dragCard(h.uid) : idle ? refuse(h) : undefined} />;
+          const face = <Card face={withCounts(faceOf(h, h.uid), view?.counts ?? [])} w={r.w} h={r.h} zone={ZONE.hand} playable={choice !== null ? chosen !== null : spending ? spendKey !== null : h.playable} kindWord={false} tips={!r.brief} selected={aim === h.uid || spent || markedNow} brief={r.brief ? true : r.less ? "cut" : false} onPointerDown={asked ? undefined : lifts ? dragCard(h.uid) : idle ? refuse(h) : undefined} />;
           const one = can && !asked ? solePlay(t, view, true) : null;
           const control = spending ? (
             <ActionButton actionKey={spendKey} control={CONTROL.spend(h.uid)} style={style} attrs={spent ? { ...fan, "data-selected": "true" } : fan}>
@@ -869,6 +868,8 @@ export function Fight(props: Props) {
             </div>
           );
         })}
+        {/* What the play she holds would draw or look at: a back for each, for nobody knows them. */}
+        {after !== null && after.unknown.draws > 0 && row[0] !== undefined && !handScrolls && <Backs n={after.unknown.draws} face={faceOf(row[0], row[0].uid)} x={handEnd + 8} w={l.hand.w} foot={slots[0]!.y + slots[0]!.h} card={{ w: slots[0]!.w * 0.62, h: slots[0]!.h * 0.62 }} />}
         {!phone && peeked !== null && <Peek card={peeked.card} at={{ x: Math.max(0, Math.min(l.hand.w - z.card.w, peeked.slot.x)), y: peeked.slot.y - z.card.h * PEEK_LIFT }} size={z.card} />}
       </div>
       <MoreCards side="left" n={outside.left} rect={l.hand} />
