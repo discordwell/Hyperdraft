@@ -461,9 +461,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly habitWorth?: (es: EncSim, card: CardUid) => number;
   /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
-   * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
+   * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block"). `hits`:
+   * whether the number is that of a hit on the player (last-train's brake, thrown for 40); an intent then shows it, and
+   * words it, as the hit would land now, its foe's Strength in it, as it does an attack's.
    */
-  readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string };
+  readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string; readonly hits?: (ev: string) => boolean };
   /**
    * A card's operation `{ op: "mech", id, ev, n }` naming this module (ask T3-card-mech; ops.ts MechOp): what it does to
    * the module's state, with `n` read as the card plays (a number, or core's amount `per` a count), the card, and the
@@ -1047,8 +1049,9 @@ export function runAfterHit(es: EncSim, hit: IncomingHit): void {
 
 /**
  * X4c: each module's say as a cleared room would end, defining then risk (a risk module's under the L62 comparison),
- * while it has held the room open fewer than its `most` times this fight. True when someone it brought now stands: the
- * room is not cleared. A say that brings no one is not counted.
+ * while it has held the room open fewer than its `most` times this fight. True when the room does not end as cleared:
+ * someone a say brought now stands, or what it did ended the fight itself (last-train's herd, felled with the last foe,
+ * runs the player down). A say that brings no one is not counted.
  */
 export function runCleared(es: EncSim): boolean {
   const heard = hearing === null ? [] : [...hearing.heard];
@@ -1060,7 +1063,7 @@ export function runCleared(es: EncSim): boolean {
     guarded(es, m, "cleared", () => c.say(es, mechState(es, m), heard));
     if (es.enc.enemies.length > 0) es.enc.held = { ...(es.enc.held ?? {}), [m.id]: held + 1 };
   }
-  return es.enc.enemies.length > 0;
+  return es.enc.outcome !== null || es.enc.enemies.length > 0;
 }
 
 /** Ask 3: the turn's draw after each module's say. */
@@ -1169,10 +1172,16 @@ export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly 
   guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, n, by));
 }
 
-/** The module's words for an enemy's `mech` operation, a clause. An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }): string {
+/**
+ * An enemy's `mech` operation as an intent says it: its number, and the module's words for it, a clause. An enemy's takes
+ * a whole number (the module words it). `lands`: a hit of so much as it would land now, for an operation whose number is
+ * a hit's (`enemyOp.hits`).
+ */
+export function mechEnemyOpSaid(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, lands: (n: number) => number): { readonly n: number; readonly text: string } {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
-  return enemyOpOf(game, op.id).op.text(op.ev, op.n);
+  const said = enemyOpOf(game, op.id).op;
+  const n = said.hits?.(op.ev) === true ? lands(op.n) : op.n;
+  return { n, text: said.text(op.ev, n) };
 }
 
 /** The module a card's `mech` operation names, with its `cardOp`; throws for one the game lacks or that takes none. */

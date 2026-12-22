@@ -6,9 +6,10 @@
 // Text: the module's words for it ("rimes 1 block", "put up 3 bars"): a card's in the player's voice, an enemy's in its.
 
 import type { Game, OpModule } from "../rules.ts";
-import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpText, modulesOf } from "../mechanic.ts";
+import { mechCardOp, mechCardOpText, mechEnemyOp, mechEnemyOpSaid, modulesOf } from "../mechanic.ts";
 import { evalAmount, selectEnemies } from "../engine/interpreter.ts";
 import { quantity, voiceOf } from "../text/grammar.ts";
+import { shownAttack } from "./attack.ts";
 
 export const mech: OpModule<"mech"> = {
   execute(op, ctx, es) {
@@ -19,7 +20,7 @@ export const mech: OpModule<"mech"> = {
     mechCardOp(es, op, n, { card: ctx.source.card, target, ...(ctx.how === undefined ? {} : { how: ctx.how }) });
   },
   text(op, tc) {
-    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op);
+    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpSaid(tc.game, op, (n) => shownAttack(tc, n)).text;
     return mechCardOpText(tc.game, op, (noun) => quantity(tc, op.n, noun), tc.relics ?? tc.combat?.es.run.relics);
   },
 };
