@@ -34,6 +34,8 @@ import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/obs
 import { BLOCK_WHY, eatSaid } from "../../mechanics/fall/observe.ts";
 import { putAt, sameOrder } from "../turn.tsx";
 import { STAGE_WORD } from "../../mechanics/fall/say.ts";
+import { fallTuning } from "../../mechanics/fall/tuning.ts";
+import { fallRules } from "../../mechanics/fall/words.ts";
 import { actKeyOn } from "./act.ts";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
 import { live, placed } from "./live.ts";
@@ -149,7 +151,7 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
   const keep = Math.max(0, Math.min(now, after));
   const pct = (n: number): string => `${(100 * Math.max(0, Math.min(1, n / Math.max(1, most)))).toFixed(1)}%`;
   return (
-    <div {...props.tip} data-plate-of={props.fig} data-after-of={props.fig} style={{ position: "absolute", left, top: props.at.y * u.k - h / 2, width: w, minHeight: h, display: "flex", alignItems: "center", gap: Math.round(size * 0.3), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${props.hers ? "var(--line)" : "var(--game-hunt)"}`, borderRadius: Math.round(h * 0.32), pointerEvents: "auto" }}>
+    <div {...props.tip} data-plate-of={props.fig} data-after-of={props.fig} data-tip-clear={props.hers ? undefined : ""} style={{ position: "absolute", left, top: props.at.y * u.k - h / 2, width: w, minHeight: h, display: "flex", alignItems: "center", gap: Math.round(size * 0.3), padding: `0 ${Math.round(size * 0.42)}px`, boxSizing: "border-box", background: "var(--ink)", color: "var(--paper)", border: `2px solid ${props.hers ? "var(--line)" : "var(--game-hunt)"}`, borderRadius: Math.round(h * 0.32), pointerEvents: "auto" }}>
       <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.24), fontSize: size, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", flex: "none", whiteSpace: "nowrap" }}>
         <span style={{ color: col, display: "inline-flex" }}><Glyph name="health" size={Math.round(size * 0.82)} /></span>
         <span data-value-of={valueField.hp(props.fig)}>{now}</span>
@@ -377,6 +379,9 @@ export function Water(props: Props) {
   const overAct = live.scene?.hand?.act === true;
   const ghosts = ghostsAt(b, live.spots, u);
   const edge = edgeOf(b, u);
+  const onButton = around(buttonAt(u, "act"));
+  // Where the pointer that carries a fish to a place goes: on a phone the fish rides above the finger.
+  const goesTo = (r: Rect): number => (phone ? Math.min(u.H - 20 - r.h / 2, r.y + overFinger(u)) : r.y);
 
   return (
     <>
@@ -390,12 +395,8 @@ export function Water(props: Props) {
       style={{ ...at(stage), overflow: "hidden", pointerEvents: "none", touchAction: "none" }}
     >
       {/* Where a held fish may be let go, each as its own box: read by a drag's test, and by a screen reader through its button. */}
-      {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => {
-        // On a phone, where the finger that carries it there goes: the fish rides above it.
-        const y = phone ? Math.min(u.H - 20 - q.rect.h / 2, q.rect.y + overFinger(u)) : q.rect.y;
-        return <div key={q.drop} data-drop={q.drop} aria-hidden="true" style={{ ...at(scaled({ ...q.rect, y }, k)), pointerEvents: "none" }} />;
-      })}
-      {b.fish.some((f) => f.act !== null) && <div data-drop={DROP.act} aria-hidden="true" style={{ ...at(scaled(around(buttonAt(u, "act")), k)), pointerEvents: "none" }} />}
+      {b.fish.length > 0 && placesOf(b, u, ways, rest).map((q) => <div key={q.drop} data-drop={q.drop} aria-hidden="true" style={{ ...at(scaled({ ...q.rect, y: goesTo(q.rect) }, k)), pointerEvents: "none" }} />)}
+      {b.fish.some((f) => f.act !== null) && <div data-drop={DROP.act} aria-hidden="true" style={{ ...at(scaled({ ...onButton, y: goesTo(onButton) }, k)), pointerEvents: "none" }} />}
 
       {/* No card of words stands over Maren, or over what is about to land on her (Tip.tsx `placeTip`). */}
       <div data-tip-clear="" aria-hidden="true" style={{ ...at(scaled({ x: u.maren.x - 130, y: u.maren.y - 120, w: u.marenBar.x - u.maren.x + 480, h: 230 }, k)), pointerEvents: "none" }} />
@@ -693,6 +694,10 @@ function HunterAnchor(props: AnchorProps) {
 }
 
 const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape" };
+/** What a mark beside a strike's number means: its rule's first sentence. */
+const flagSaid = (g: GlyphName): string => fallRules(fallTuning(game)).find((r) => r.id === g)!.text.replace(/(\.) .*$/, "$1");
+/** The strike's own sentence with its number in it. */
+const strikeSaid = (n: number): string => termShort(TERM.strikeIntent).replace(/\bN\b/, String(n));
 
 /**
  * A lane's numbers: at the foe that throws it, what the strike is (always for the hunter's; for a kin only where it is not
@@ -703,18 +708,18 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const { lane } = w;
   const after = b.outcome?.after ?? null;
   const kin = b.kin.find((x) => x.uid === lane.foe);
-  const line = lane.hidden ? "Its strike is dark: how hard it comes, and what it does, cannot be read." : withLine(termShort(TERM.strikeIntent), after === null ? null : reachLine(after, lane.ref, props.name));
+  const flags = lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
+  const line = lane.hidden ? "Its strike is dark: how hard it comes, and what it does, cannot be read." : [strikeSaid(lane.amount), after === null ? null : reachLine(after, lane.ref, props.name), ...flags.map(flagSaid)].filter((x) => x !== null).join(" ");
   const tip = useTip({ title: lane.hidden ? "A dark strike" : "Strike", line }, { page: THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent) });
   const from = along(w.way, byHunter(lane.ref) ? hunterTag(b, props.u) : 34);
   const end = along(w.way, w.way.len - 46);
-  const flags = lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
   const says = byHunter(lane.ref) || lane.hidden || flags.length > 0 || (kin !== undefined && kin.view.now.power !== lane.amount);
   const stop: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "auto", zIndex: 4 };
   const big = byHunter(lane.ref) ? props.size * 1.16 : props.small;
   return (
     <div data-lane={String(lane.ref)} data-comes={lane.comes ? "" : undefined} style={{ display: "contents" }}>
       {says && (lane.comes || lane.hidden) && b.verdict !== "wins" && (
-        <span {...tip} style={{ ...stop, transform: placed(from, k) }}>
+        <span {...tip} data-tip-clear="" style={{ ...stop, transform: placed(from, k) }}>
           <Tag size={big} tone="strike">
             {lane.hidden ? <Glyph name="hidden" size={Math.round(big * 1.1)} /> : (
               <>
