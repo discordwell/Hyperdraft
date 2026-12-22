@@ -19,6 +19,7 @@ const healing = (economy: Share, ...own: readonly (Share | undefined)[]): Game =
     acts: game.content.acts.map(({ healsIn: _, ...a }, i) => (own[i - 1] === undefined ? a : { ...a, healsIn: own[i - 1]! })) as unknown as Game["content"]["acts"],
   },
 });
+/** The module weighs a page's first card, which nothing here counts. */
 const planned = (of: Game): readonly string[] => corePlan({ game: of, wiki: { title: "Mothlight" }, art: { card: (id) => id, relic: (id) => id } }, { page: () => ({}) }).stops.find((s) => s.id === "boss")!.gives!;
 
 describe("what a boss heals", () => {

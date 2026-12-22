@@ -10,7 +10,7 @@ import type { RunPlan } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
 
 const source: PlanSource = { game, wiki: { title: "Mothlight" }, art: { card: (id) => id, relic: (id) => id } };
-/** What the plan must be told of a game whose module weighs the cards of a page; the rest is what it says by itself. */
+/** Its module weighs a page's first card, which nothing here counts. */
 const own: OwnPlan = { page: () => ({}) };
 const acts = game.content.acts.map((a) => a.act);
 const named = Object.values(game.content.cases).map((c) => ({ name: c.name, act: c.act as number }));

@@ -46,9 +46,9 @@ const planned = new Map<string, Plan>([
 
 /** The blows drawn for one card alone, and how long each takes to come. */
 const OWN: Readonly<Record<string, number>> = {
-  moth_beam: 170, moth_wake: 190, moth_fold: 0, moth_dust: 0,
+  moth_firefly: 180, moth_beam: 170, moth_wake: 190, moth_fold: 0, moth_dust: 0,
   moth_vigil: 0, moth_furnace: 300, moth_wall: 320, moth_mirror: 320, moth_sunrise: 420, moth_bonfire: 340,
-  moth_red: 200, moth_shark: 340, moth_still: 260, moth_echo: 240, moth_swarm: 300, moth_chorus: 120,
+  moth_red: 200, moth_shark: 340, moth_still: 260, moth_echo: 240, moth_swarm: 60, moth_chorus: 120,
   moth_smoulder: 0, moth_everlamp: 0, moth_boats: 0, moth_spring: 0, moth_highwater: 0, moth_third: 0,
 };
 

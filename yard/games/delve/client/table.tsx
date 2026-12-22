@@ -13,7 +13,6 @@ import { actionDef, enemyMaxHp, gameForRun } from "../../../packages/core/src/in
 import { CLASS } from "../../../packages/shell/src/stage/classes.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { NAME_PX } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Rect, Size, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
@@ -422,13 +421,22 @@ export function hitRoom(w: number, h: number): number {
 const HAND_GAP = 6;
 
 /**
+ * The window sizes a page is read at and the least px it may draw words at each: the harness's `SIZE_GRID` and
+ * `screen.text-floor`, held equal by test/look.test.tsx. A copy, so that no player loads harness/targets.ts (2026-12-22).
+ */
+export const TEXT_FLOORS = [[1024, 768, 8], [1280, 720, 7.5], [1440, 900, 8], [1920, 1080, 9.5], [2560, 1440, 13]] as const;
+
+/** The least that words of `px` design px may be scaled to and stay at that floor at every size. */
+export const leastScale = (px: number): number => Math.ceil(100 * Math.max(...TEXT_FLOORS.map(([w, h, floor]) => {
+  const b = boxFor({ w, h });
+  return b.ok ? floor / (px * b.box.scale) : 0;
+}))) / 100;
+
+/**
  * The least a hand card may be scaled from the size it is laid out at, with Names on, so a glyph's name on its face (the
  * shell's `NAME_PX`) stays at the text floor (`screen.text-floor`) at every size of the grid.
  */
-export const NAMES_LEAST = Math.ceil(100 * Math.max(...SIZE_GRID.map(([w, h], i) => {
-  const b = boxFor({ w, h });
-  return b.ok ? LIMITS["screen.text-floor"].value[i]! / (NAME_PX * b.box.scale) : 0;
-}))) / 100;
+export const NAMES_LEAST = leastScale(NAME_PX);
 
 /**
  * The size a hand card in `slot` is laid out at, then scaled to its slot: the hand's card (`FightLayout.card`); with

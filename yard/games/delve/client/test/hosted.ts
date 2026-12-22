@@ -143,7 +143,7 @@ export function opensAsLeft(h: Hosted, f: string): { readonly store: Store<Shape
 
 /** Plays on with the sim's T2 player, each key pressed on the page, until a fight begun after the load has ended or the run is over. */
 export function playOn(store: Store<Shape>, state: () => DelveState, name: string): { readonly ended: number; readonly over: boolean } {
-  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 10 } }));
+  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 2 } }));
   let ended = 0;
   let begun = 0;
   for (let n = 0; n < 1500; ) {
