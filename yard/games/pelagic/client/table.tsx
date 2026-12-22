@@ -27,8 +27,8 @@ export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 
 /** The parts' sizes by form, in design px. `end` is END TURN's shell (L61). */
 const SIZES = {
-  desk: { band: 200, left: 100, right: 352, card: { w: 120, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
-  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 60, h: PHONE.tap } },
+  desk: { band: 200, left: 100, right: 352, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
+  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
 } as const;
 
 /** The form a box is laid out for. */
@@ -49,7 +49,8 @@ export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonl
   const win: Rect = opts.window ?? { x: 0, y: top, w: W, h: H - top };
   const bandTop = win.y + win.h - z.band;
   const stage: Rect = { x: win.x, y: win.y, w: win.w, h: bandTop - win.y };
-  const math: Rect = { x: stage.x + (form === "phone" ? 6 : 12), y: stage.y + (form === "phone" ? 6 : 10), ...z.math };
+  // On a phone it stands in the bar: on the water it lay over the heads of the first of her fish and the guests on it.
+  const math: Rect | null = form === "phone" ? null : { x: stage.x + 12, y: stage.y + 10, ...z.math };
   const right = win.x + win.w;
   if (form === "phone") {
     const y = bandTop + 5;

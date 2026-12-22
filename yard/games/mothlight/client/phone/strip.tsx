@@ -6,6 +6,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { BarItem, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
@@ -49,12 +50,13 @@ function Settings({ send }: { readonly send: Send }) {
 export function Strip(props: { readonly o: MothObs; readonly send: Send; readonly left?: ReactNode; readonly middle?: ReactNode; /** The chart lies open under it. */ readonly chart?: boolean }) {
   const { o, send } = props;
   const store = useStore();
-  const kept = store.getSnapshot().shell.saveError;
+  const kept = store.getSnapshot().shell.saveError, deal = store.deal();
   return (
     <div data-region="run-bar" data-tip-through="" className="ph-strip display">
       {props.left}
       <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
       <span className="ph-middle">{kept === null ? props.middle : "Not saving: this browser blocked storage."}</span>
+      {deal !== null && <DealInBar deal={deal} />}
       <Relics o={o} />
       <LanternItem lantern={o.lantern} />
       <BehindItem o={o} />

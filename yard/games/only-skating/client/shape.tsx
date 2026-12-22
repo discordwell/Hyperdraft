@@ -90,9 +90,10 @@ export function readHub(key: string): { readonly t: "take"; readonly id: Blessin
  */
 /**
  * What an end's step did to one foe: `hp` what it is down when the step ends (a mend on their turn taken off), whether it
- * fell, and `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart.
+ * fell, `healed` what their turn mended of it (0 for none), so the words say the hit and the mend apart, and `up` the
+ * health one that fell got back up with.
  */
-export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number };
+export type Took = { readonly uid: number; readonly hp: number; readonly falls: boolean; readonly healed?: number; readonly up?: number };
 
 /**
  * One end of the turn open now. Its numbers are what stepping a copy of the state with its key did (turn.tsx), so the
@@ -138,7 +139,7 @@ export type End = {
 export type LineTurn = {
   /** Every end open now, in the pack's order of legal actions. */
   readonly ends: readonly End[];
-  /** The end the kicktail sticker carries: the ride, while it is legal; null while she cannot ride (Whistled, Grabbed). */
+  /** The end the kicktail sticker carries: the ride, while it is legal; null while she cannot ride (Whistled). */
   readonly sticker: ActionKey | null;
   /** Why she cannot ride now, in a person's words ("The Greedygut has you: land on him."), or null. */
   readonly noRide: string | null;
@@ -172,17 +173,17 @@ export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut" | "hangs"
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
 
+/** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; and when, on which replay's clock. */
+export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
+
 /** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
 export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };
 
 /** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
 
-/**
- * What a fight won says beside its coin, on the reward pages it pays: the boss it was, by its enemy id and its name, and
- * the parts the win gave with nothing asked, by their ids, on the first of the pages.
- */
-export type Beaten = { readonly boss: { readonly enemy: string; readonly name: string } | null; readonly gave: readonly string[] };
+/** The boss a fight won was, by its enemy id and its name, on every reward page the win pays. */
+export type Beaten = { readonly enemy: string; readonly name: string };
 
 /**
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it
@@ -194,11 +195,11 @@ export type Beaten = { readonly boss: { readonly enemy: string; readonly name: s
  * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
  * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
  * something last in the step replayed (the line's `fired`), for its plaque or its chip to light; `pops`: the parts of hers
- * that did, the last few. `greeted`: the golden
+ * that did, the last few; `fallen`: the foe that is getting back up, or was kept down. `greeted`: the golden
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -221,6 +222,7 @@ export type Model = {
   readonly scene: number;
   readonly said?: Said | null;
   readonly landed?: Landed | null;
+  readonly fallen?: Fallen | null;
   readonly answer?: Answer | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
@@ -480,15 +482,17 @@ export const GLYPHS = [
   // the run bar, the piles and the shell's parts
   "health", "gold", "deck", "map", "energy", "draw", "discard", "relic", "guard", "hit", "arrive", "flee", "junk", "act", "upgrade", "rest", "prize", "last", "unknown", "elite",
   // the line: the four kinds, one more of any other kind (a Hat Trick's), a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
-  "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized",
+  "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized", "crowd",
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
   // statuses on a foe, and her marks
   "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
+  // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, and the health he gets back up with
+  "seen", "fat", "gets_up",
   // intents, by the parties' wants (packet section 4) and their acts
-  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect",
+  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect", "hook",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
   "scout",
   // a hit by the party's want, each titled "Hit": a loot keeps the sack, a polish the broom, the penance the bell
@@ -594,6 +598,7 @@ export const TERM = {
   blessing: "blessing",
   bailiff: "bailiff",
   skate: "skate-with-her",
+  crowd: "the-crowd",
   spot: "spot",
   // Things on the page with a meaning and no rule word (LN496; T7 r5 p1, looker-rules 1 and 9).
   health: "health",

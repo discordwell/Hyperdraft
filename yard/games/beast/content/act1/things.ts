@@ -23,8 +23,9 @@
 // SCP Wiki (credited in bible/story.ts `strings`), each with what it is known for as its rule in the fight, at about the
 // nerve of the Hard rooms they replace (A Thousand Eyes, The Hall Monitor, Side by Side: 36 to 48 a room). SCP-173 is
 // the one before the middle room (LN716: "SCP-173 early"; LN729, LN730), the smallest:
-// - SCP-173: it moves only while nobody is looking at it. A card aimed at it takes its next move (`still`), as a prize
-//   does; a turn it is not looked at, it closes in and snaps. Euclid, as the wiki has it. Two Hall Moths with it.
+// - SCP-173: it moves only while nobody is looking at it (mechanics/cage/foes/scp_173.ts): his last card of the turn aimed
+//   at it holds back its move, and a turn it is not looked at, it closes in and snaps. Euclid, as the wiki has it. Two Hall
+//   Moths with it, and turn one is theirs.
 // - SCP-096: nobody may see its face. Each card aimed at it makes every hit after it 2 harder (`shy`, its count), so
 //   noise is the way to frighten it; Lose Count answers it as it answers the boss. Euclid. A night guard with it.
 // - SCP-1048, the bear that builds bears: it builds one, then another (calls, each once), and its bears are small, soft
@@ -36,6 +37,7 @@
 
 import type { ActionDef, EnemyDef, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
+import { STANDS } from "../../mechanics/cage/foes/scp_173.ts";
 import type { ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
@@ -53,7 +55,7 @@ const move = (name: string, how: Move["how"], hit: number, times = 1): Move => (
 const builds = (name: string, nth: number): Move => ({ name, how: "fist", hit: 0, times: 1, cage: { ev: "call", n: nth } });
 
 /** A thing of Act 1: content/things.ts's shape, with an opener run once before the cycle and the SCPs' rules. */
-type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly Move[]; readonly still?: true; readonly shy?: number };
+type ActOneThing = Thing & { readonly hides?: true; readonly opener?: readonly Move[]; readonly shy?: number };
 
 /** Each thing as content/things.ts writes the eight: nerve, push, class, its moves in order. Draft numbers (A6). */
 export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
@@ -72,10 +74,9 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   twin: { name: "The Same Thing", role: "regular", nerve: 18, push: 7, cls: "keter", moves: [move("Step Out", "reach", 6), move("Both Doorways", "reach", 3, 2), move("Lean Through", "reach", 9)], winds: ["Look Round the Door", "Out of Both Doorways"] },
   // Long arms, then grey fingers: 6, 9. Alone in its room.
   old_wing: { name: "The Thing in the Old Wing", role: "regular", nerve: 24, push: 8, cls: "keter", moves: [move("Long Arms", "reach", 6), move("Grey Fingers", "reach", 3, 3)], winds: ["Uncurl", "Every Finger It Has"] },
-  // SCP-173 (LN703, LN716): a scrape closer, then the snap. 6, 14; a card aimed at it each turn keeps it still. Measured
-  // (A4 r3, dev seeds, from full health): the reference player loses about 7 with the starter (A Thousand Eyes, 6), a
-  // player who never aims about 11 (the eyes, 9).
-  scp_173: { name: "SCP-173", role: "elite", nerve: 26, push: 10, cls: "euclid", still: true, moves: [move("Scrape Closer", "reach", 6), move("Snap", "reach", 14)] },
+  // SCP-173 (LN703, LN716): the snap, then a scrape closer. 14, 6, from turn two; the last card of a turn aimed at it keeps
+  // it still (mechanics/cage/foes/scp_173.ts; 2026-12-22). The snap was second, and it was in the cage before it came to it.
+  scp_173: { name: "SCP-173", role: "elite", nerve: 26, push: 10, cls: "euclid", moves: [move("Snap", "reach", 14), move("Scrape Closer", "reach", 6)], waits: STANDS },
   // SCP-096 (LN703): it sobs into its hands, wails, then runs at whoever looked. 4, 7, 12, each 2 more for every look.
   scp_096: { name: "SCP-096", role: "elite", nerve: 34, push: 13, cls: "euclid", shy: 2, moves: [move("Sob", "reach", 4), move("Wail", "reach", 7), move("Run at You", "reach", 12)] },
   // SCP-1048 (LN703): it builds a bear, hugs, builds another, then waves and hugs round and round. 0, 8, 0, then 3x2, 8.
@@ -110,7 +111,6 @@ export function actOneThingDef(key: ActOneThingKey): EnemyDef {
     push: t.push,
     cls: t.cls,
     ...(t.hides === true ? { hides: true as const } : {}),
-    ...(t.still === true ? { still: true as const } : {}),
     ...(t.shy === undefined ? {} : { shy: t.shy }),
   };
   return {

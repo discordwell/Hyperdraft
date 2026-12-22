@@ -63,7 +63,9 @@ export const QUARRY_KINDS = {
   // as it was (dev[0..120)).
   // 2026-12-22: a common, and every fall passes them on (passon.ts): the foes of Act 2 come in twos and in a second wave,
   // and what was put on the first was lost with it.
-  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "quarry", ops: [{ op: "carryStatus", status: "cracks", to: "front" }], onBuild: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // It leaves its block after its Work, as the Lampstone does: standing on it, a deck did worse at Act 2's first fight
+  // with it than without (28.3 health lost against 24.1; beside the course 24.4).
+  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "quarry", beside: true, ops: [{ op: "carryStatus", status: "cracks", to: "front" }], onBuild: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
   // A4 r2 (2026-12-18; the owner's LN452: "how do I give a foe cracks? not seeing a lot of cards that do it"; LN453,
   // LN460): three more cards that start Cracks on a foe that has none, one at each rarity, none on the front foe alone,
   // beside Wedge (the front foe) and Plug Drill (every foe, on the face). Brittle Ground keeps A3 r2's rule, Cracks only on

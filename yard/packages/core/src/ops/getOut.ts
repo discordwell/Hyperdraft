@@ -1,15 +1,15 @@
 // The `getOut` operation (bible part 1 section 8). Unit: operations and text (U2).
-// Execute: the fight is over, and its case is closed and pays nothing (run/rewards.ts closeCase).
-// Text: the fight ends and pays nothing
+// Execute: the fight is over and its case is closed, for nothing, or with `paid` for what it pays (run/rewards.ts closeCase).
+// Text: the fight ends and pays nothing; the fight ends, and you are paid
 
 import type { OpModule } from "../rules.ts";
 
 export const getOut: OpModule<"getOut"> = {
-  execute(_op, _ctx, es) {
-    es.enc.unpaid = true;
+  execute(op, _ctx, es) {
+    if (op.paid !== true) es.enc.unpaid = true;
     es.enc.outcome = "victory";
   },
-  text() {
-    return "the fight ends and pays nothing";
+  text(op) {
+    return op.paid === true ? "the fight ends, and you are paid" : "the fight ends and pays nothing";
   },
 };

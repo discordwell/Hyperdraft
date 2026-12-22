@@ -34,6 +34,12 @@ export type Count =
    * operation, Hip Flask's free one included.
    */
   | { readonly count: "playedThisTurn"; readonly only?: "drink" }
+  /** Drink cards whose play has finished this encounter. */
+  | { readonly count: "drinksThisEncounter" }
+  /** The damage this play of a card has dealt so far, Block or no, or only what was left over once whom it hit had fallen. */
+  | { readonly count: "dealt"; readonly over?: true }
+  /** One status on every enemy, added up. */
+  | { readonly count: "onEnemies"; readonly status: StatusId }
   /**
    * V3: stacks of one status on one unit, read when the operation runs (rule 68). `self`: on the enemy whose intent it is.
    * `every`: counted by so many at a time, what is left over not at all ("1 for each 8 Strength it has").
@@ -41,26 +47,39 @@ export type Count =
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject" | "self">; readonly every?: number }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
-  /** Everybody beaten for good, or gone, in this fight. */
-  | { readonly count: "beaten" }
+  /** Everybody beaten for good, or gone, in this fight; `only` those put down, and not who walked out. */
+  | { readonly count: "beaten"; readonly only?: "down" }
   /** The case's windows still lit (content CaseDef.windows). */
   | { readonly count: "litWindows" }
   /** What the next card you would draw costs, where it lies face up (content CaseDef.faceUp); 0 with none there. */
   | { readonly count: "topCost" }
   /** Your relics that are tagged (TagOp). */
   | { readonly count: "tagged" }
+  /** Cards of yours that somebody here holds (engine/taken.ts). */
+  | { readonly count: "taken" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
+  /** Enemies on the board who will not (`aboutToAttack`). */
+  | { readonly count: "quiet" }
+  /** What is coming at you at the end of this turn from those about to attack: their hits one by one, or (`target`) the damage one of them will do, before your Block. */
+  | { readonly count: "blows" }
+  | { readonly count: "blow"; readonly target: SelOf<"chosen"> }
+  /** The health the attack just made on you took (an `enemyAttacked` trigger). */
+  | { readonly count: "tookFromYou" }
+  /** Enemies the case has shown you: on the board now, beaten, or gone. */
+  | { readonly count: "met" }
   /** Enemies the wave due next turn brings (rule 179: those its tell shows), 0 with none due. */
   | { readonly count: "comingIn" }
   /** The turn it is, the first being 1. */
   | { readonly count: "turn" }
   /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
   | { readonly count: "pairedInHand" }
+  /** The cards in your hand, all of them; a played card has left it. */
+  | { readonly count: "inHand" }
   /** The cards in your hand you could have used: Junk is no use to anybody, so it does not count (Major Farrell's ruler). */
   | { readonly count: "held" }
-  /** V7: cards Exhausted this encounter (piles.exhausted). */
-  | { readonly count: "exhausted" }
+  /** V7: cards Exhausted this encounter (piles.exhausted), or since this turn began. */
+  | { readonly count: "exhausted"; readonly in?: "turn" }
   /**
    * Cards your scries have revealed this encounter (rule 86), each once, kept on the encounter (2026-12-06, BRIEF 5.10:
    * Paper Trail, the Legwork hit that grows with the digging done this fight).
@@ -69,6 +88,12 @@ export type Count =
   /** Every Angle: how many of the four statuses (rule 78) the unit has, or of those named in `among` (Mothlight's marks, 2026-12-22: the Flame of a foe is none). */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player">; readonly among?: readonly StatusId[] }
   | { readonly count: "filledSteps" }
+  /** Steps still to be filled, one passed over not among them. */
+  | { readonly count: "stepsLeft" }
+  /** Symbols on the case's steps, wilds and Fills included, those of filled steps too. */
+  | { readonly count: "symbolsOnCase" }
+  /** What the case's deed came to (content DeedGoal): the damage of the blow, the health he was left with. 0 with none done. */
+  | { readonly count: "deed" }
   | { readonly count: "enemiesNamed"; readonly enemy: EnemyId }
   /** Rules 60-62: the boxes of the case's rival meter filled so far, 0 with none (Act 2's flood reads its water: run-whole.md section 9, "Build it"). */
   | { readonly count: "meterFilled"; /** They are what you owe (content RivalDef `page`), and the words say so. */ readonly page?: true }
@@ -133,6 +158,8 @@ export type Condition =
   | { readonly cond: "compare"; readonly of: Count; readonly exactly: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
+  /** The chosen target has half its health or less. */
+  | { readonly cond: "targetHurt" }
   /** The chosen target will attack you at the end of this turn (the `aboutToAttack` count, for one enemy). `is: false`: he is there and will not. */
   | { readonly cond: "targetAboutToAttack"; readonly is: boolean }
   /**
@@ -147,6 +174,10 @@ export type Condition =
    * maintainer's ruling 18 (2026-12-04): Sorkin's case passed by fighting warns the Ragman.
    */
   | { readonly cond: "passed" }
+  /** That step was filled, and not passed over for another of its beat. */
+  | { readonly cond: "stepDone"; readonly step: StepKey }
+  /** You have played more cards this turn than there are enemies on the board. */
+  | { readonly cond: "busy" }
   /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
   | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean };
 
@@ -165,15 +196,23 @@ export type RewardGrant =
   | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
+  /** A choice of one of these relics, or of none: the ones a room showed before it was played (the Beast's one-hand rooms, 2026-12-22). */
+  | { readonly grant: "relicOf"; readonly relics: readonly RelicId[] }
   | { readonly grant: "maxHp"; readonly amount: number }
-  /** `n` cards of your deck, which you pick, made better, thrown out or doubled. */
-  | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number }
+  /** `n` cards of your deck, which you pick, made better, thrown out or doubled; `held`: of those still in your hand as the case closes. */
+  | { readonly grant: "deck"; readonly does: DeckWork; readonly n: number; readonly held?: true }
   /** So many more relics to choose from at this case's own relic, or cards to take at its own card. */
   | { readonly grant: "more"; readonly of: "relics" | "picks"; readonly n: number }
+  /** So many of the cards offered come already made better. */
+  | { readonly grant: "upgraded"; readonly n: number }
   /** A piece for the kit, as a case's find goes in; in an act that keeps none, nothing. */
   | { readonly grant: "piece"; readonly find: FindDef }
   /** Somebody owes you one (engine/favors.ts). */
-  | { readonly grant: "favor"; readonly favor: FavorId };
+  | { readonly grant: "favor"; readonly favor: FavorId }
+  /** A bed for the night: what a Rest heals, and no day of it. */
+  | { readonly grant: "rest" }
+  /** A thing the run holds and a later act reads: its flag. */
+  | { readonly grant: "exhibit"; readonly flag: FlagId };
 
 /** What may be done to a card of the deck for pay: made better (rule 11), thrown out, or doubled. */
 export type DeckWork = "upgrade" | "remove" | "copy";
@@ -191,7 +230,8 @@ export type DamageOp = {
   readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named" | "self">;
 };
 export type BlockOp = { readonly op: "block"; readonly amount: Amount };
-export type DrawOp = { readonly op: "draw"; readonly n: Amount };
+/** `free`: what it draws costs nothing and stays in your hand until you use it (HandCard.free). */
+export type DrawOp = { readonly op: "draw"; readonly n: Amount; readonly free?: true };
 export type ScryOp = { readonly op: "scry"; readonly n: Amount };
 export type GainEnergyOp = { readonly op: "gainEnergy"; readonly n: Amount };
 /** Rule 80. Lint 3 (no Drink above 2) is the type. */
@@ -238,6 +278,18 @@ export type SpreadOp = { readonly op: "spread" };
 export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
+/** The card this is on comes back as its play finishes, or once it has been pitched, in place of lying in the discard pile. */
+export type ComeBackOp = { readonly op: "comeBack"; readonly to: "hand" | "drawTop" };
+/** You take the Grit off the target, or off everybody. */
+export type TakeGritOp = { readonly op: "takeGrit"; readonly target: SelOf<"chosen" | "allEnemies"> };
+/** The harmful statuses on you end, or (`onto`) go onto every enemy. */
+export type ShakeOffOp = { readonly op: "shakeOff"; readonly onto?: true };
+/** The target's Bleeding ticks now, as it does at a turn's start. */
+export type BleedNowOp = { readonly op: "bleedNow"; readonly target: SelOf<"chosen"> };
+/** The misses and dead symbols in your hand are cleared. */
+export type SoberUpOp = { readonly op: "soberUp" };
+/** A rule bent for this turn: your hand is not discarded, each card you draw is Paired, every card you play has Both, or your Block is still there as the next begins. */
+export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "paired" | "both" | "block" };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
 export type HunchOp = { readonly op: "hunch" };
 
@@ -296,7 +348,12 @@ export type PlaysYoursOp = { readonly op: "playsYours"; readonly n: number; read
 export type TagOp = { readonly op: "tag"; readonly of: number };
 /** Every tag comes off. */
 export type UntagOp = { readonly op: "untag" };
-export type GetOutOp = { readonly op: "getOut" };
+/** You and this person change places: his health is yours, never past your full health, and yours is his. One lying beaten stands up with it. */
+export type TradeOp = { readonly op: "trade"; readonly with: EnemyId };
+/** Every card of yours that somebody holds comes back to your hand, and costs nothing this turn (engine/taken.ts). */
+export type GiveBackOp = { readonly op: "giveBack" };
+/** The fight is over and its case is closed; it pays nothing, or with `paid` what it pays (by its ways, `CaseDef.pays`, where it has them). */
+export type GetOutOp = { readonly op: "getOut"; readonly paid?: true };
 /** Rule 63. */
 export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonly to: "discard" | "drawTop" };
 /** Rules 44-45, 142. */
@@ -369,6 +426,12 @@ export type Op =
   | TurnAroundOp
   | DrawUntilOp
   | HunchOp
+  | ComeBackOp
+  | TakeGritOp
+  | ShakeOffOp
+  | BleedNowOp
+  | SoberUpOp
+  | ThisTurnOp
   | AttackOp
   | GainBlockOp
   | MendOp
@@ -393,6 +456,8 @@ export type Op =
   | PlaysYoursOp
   | TagOp
   | UntagOp
+  | TradeOp
+  | GiveBackOp
   | CallOp
   | TipOp
   | IfOp
@@ -411,12 +476,12 @@ export type Effect = readonly Op[];
  */
 const PASSIVE = [
   "damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk",
-  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat",
+  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat", "hunch", "comeBack", "summon",
 ] as const satisfies readonly OpKind[];
 
 /** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
 const INTENT = [
-  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "nextEnergy", "playsYours", "tag", "mech", "if",
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "nextEnergy", "playsYours", "tag", "trade", "mech", "if",
 ] as const satisfies readonly OpKind[];
 
 /**
@@ -430,17 +495,20 @@ export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
     "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
   passive: PASSIVE,
-  spent: PASSIVE,
+  /** `call` too: a step that brings one of them now and another next turn. */
+  spent: [...PASSIVE, "call"],
   /** What a card does if you still hold it as the turn ends. */
   held: PASSIVE,
-  intent: INTENT,
-  /** A Scene's actions: an enemy's, and `call`, a room that lets its next people in (the elevator's doors). */
+  /** `heal` is yours: somebody who does you good for a price (Bishop Carrow). */
+  intent: [...INTENT, "call", "heal"],
+  /** A Scene's actions: an enemy's (`call`, a room that lets its next people in: the elevator's doors). */
   scene: [...INTENT, "call"],
-  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "if"],
+  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "giveBack", "delay", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 
@@ -572,10 +640,16 @@ export type StaticMod =
    * Drunk is added and before anything that watches for the card. Its text names the cards: "Whenever you play a Drink
    * card, scry 2." (engine/encounter.ts playedEffect).
    */
-  | { readonly mod: "drinkScries"; readonly n: number };
+  | { readonly mod: "drinkScries"; readonly n: number }
+  /** Who is still to come into a fight: the first of them so many turns later, or nobody at all (run/difficulty.ts effectiveCase; the engine's `summon`). */
+  | { readonly mod: "arrivals"; readonly first: { readonly later: number } | "never" }
+  /** Nobody beaten gets up again (engine/down.ts). */
+  | { readonly mod: "staysDown" }
+  /** Each symbol of the kind on your cards is there twice. */
+  | { readonly mod: "symbolTwice"; readonly symbol: Sym };
 
 /** V32: the run numbers a relic may change. */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "noRest" | "noFightGold" | "anyStop" | "goldTimes";
 
 export type StaticModKind = StaticMod["mod"];
 

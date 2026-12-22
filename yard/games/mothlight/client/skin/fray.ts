@@ -4,12 +4,13 @@
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Blow } from "./blows.ts";
 import { blowOf, foeBlow } from "./blows.ts";
+import { HORIZON } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import type { Own } from "./rares.ts";
 import { OWNS } from "./rares.ts";
 import type { Spot, Spots, Weather } from "./show.ts";
 import type { Cut, Gift, Look } from "./strikes.ts";
-import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, rise, scatter, shine, ripple, splash, strikeOf, wardOf } from "./strikes.ts";
+import { GIFT_MS, burst, C, clamp, fade, fallen, foeLooks, gather, gifts, guarded, over, rise, scatter, shine, ripple, soft, splash, strikeOf, wardOf } from "./strikes.ts";
 
 /** The hero's id on the stage. */
 const HERO = "hero";
@@ -34,15 +35,38 @@ const LAND_MS = 520;
 /** With motion off a blow is one still mark, shown at this many ms into it and for this long. */
 const STILL = { at: 70, ms: 240 } as const;
 
-/** A foe goes down into the sea: what light it had leaves it, upward, and the water closes. */
+/** The water closes over a foe. */
+const closes: Gift = (c, ms) => {
+  if (ms > 120) splash(c, c.to.x, ms - 120, 0.75 * c.to.size, C.moon);
+  if (ms > 200) ripple(c, c.to.x, ms - 200, 1);
+};
+/** A foe goes down into the sea: what light it had leaves it, upward. */
 const gone: Gift = (c, ms) => {
   const p = ms / 900, { x, size } = c.to, y = c.spots.ground;
-  if (ms > 120) splash(c, x, ms - 120, 0.75 * size, C.moon);
-  if (ms > 200) ripple(c, x, ms - 200, 1);
+  closes(c, ms);
   scatter(c, "star", [x, y + 0.35 * size], ms, { n: 26, far: size * 0.6, size: 0.14, tint: C.foam, up: 2.4, fall: -0.7, life: 1000 });
   c.pen.put("dot", x, y, size * (1.2 + p), size * 0.34, 0, C.moon, 0.5 * fade(p), 1);
   shine(c, [x, y + 0.3], 2, 0.9 * fade(p), C.moon);
 };
+/** The lamps the Harbour Master took go up out of the water, one after another, and burn over the quay again. */
+const LAMPS = 8, LAMPS_MS = 6000;
+const givenBack: Gift = (c, ms) => {
+  closes(c, ms);
+  const { ground, half } = c.spots, left = 1 - clamp((ms - LAMPS_MS + 500) / 500);
+  for (let i = 0; i < LAMPS; i++) {
+    const t = ms - 240 - i * 110;
+    if (t < 0) continue;
+    const side = i % 2 === 0 ? 1 : -1, n = i >> 1, u = soft(t / 1300), home: readonly [number, number] = [side * half * (0.2 + 0.205 * n), 0.62 + 0.05 * Math.sin(i * 2.4)];
+    const [x, y] = over([c.to.x + side * (0.3 + 0.24 * n) * c.to.size * 0.5, ground - 0.1], home, u, 0.55), s = 1.25 - 0.5 * u;
+    const burns = left * Math.min(1, t / 160) * (0.9 + 0.1 * Math.sin(ms / 140 + i * 2.1)), z = u < 1 ? 2.4 : -1.6;
+    c.pen.put("dot", x, y, 1.15 * s, 1.15 * s, 0, C.warm, 0.5 * burns, 1, 0, z);
+    c.pen.put("orb", x, y, 0.3 * s, 0.34 * s, 0, C.gold, burns, 1, 0, z);
+    // Its road on the water under the quay.
+    if (u > 0.8) c.pen.put("dot", x, HORIZON - 0.42, 0.13, 0.62, 0, C.warm, 0.5 * burns * (u - 0.8) * 5, 1, 0, -1.6);
+  }
+};
+/** The ones who leave more behind them than their own light, and for how long it is seen. */
+const LEFT: Readonly<Record<string, readonly [Gift, number]>> = { "enemy/moth_1_master": [givenBack, LAMPS_MS] };
 const arrive: Gift = (c, ms) => splash(c, c.to.x, ms, 0.8 * c.to.size, C.sea);
 /** Flame comes into the lantern. */
 const kindle: Gift = (c, ms) => {
@@ -95,6 +119,8 @@ export function makeFray() {
     const look = foeLooks[b.move], a: Act = { who, look, blow: { power: b.power, marks: new Set(), plan: "glow" }, at: [HERO], act: b.act, left: attack?.hits ?? 0, k: 0, last: null, gave: false };
     acts = [a];
     if (a.left > 0) return come(a, t, dur, HERO, still);
+    // A blow that struck nothing is not seen to land.
+    if (b.swing === "blow") return;
     const late = still || look.come === undefined ? 0 : 260;
     come(a, t, late, HERO, still);
     show(still, a, t + late, look.lasts ?? 760, HERO, look.land);
@@ -143,7 +169,10 @@ export function makeFray() {
           else if (mine?.gave !== true) show(still, mine, t, GIFT_MS, HERO, wardOf(mine?.blow.plan ?? "glow"), b.amount);
         }
         else if (b.beat === "status" && b.who === HERO && b.glyph === "grit" && b.delta > 0) show(still, null, t, 620, HERO, kindle, b.delta);
-        else if (b.beat === "defeat" && b.how === "fall") show(still, null, t, 1100, b.who, gone);
+        else if (b.beat === "defeat" && b.how === "fall") {
+          const [leaves, ms] = LEFT[stood.get(b.who)?.art ?? ""] ?? [gone, 1100];
+          show(still, null, t, ms, b.who, leaves);
+        }
         else if (b.beat === "arrive") show(still, null, t + 200, 900, b.who, arrive);
       }
     },

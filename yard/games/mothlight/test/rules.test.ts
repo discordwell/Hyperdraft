@@ -754,3 +754,30 @@ describe("Small things", () => {
     expect(JSON.stringify(won.events)).toContain(JSON.stringify({ e: "cardGained", card: soot[0]!.uid, def: "moth_soot", tier: 0, lifetime: "run" }));
   });
 });
+
+describe("When every card that can hurt a foe has burned", () => {
+  // Regression (2026-12-22): such a deck, with three cards that block left, stood a hundred turns before a foe that could not get through.
+  const burnt = (hp: number, ...rest: string[]) => {
+    const s = play(quiet(fight(["kindling", "beam", "fold", "fold", "fold", ...rest], { room: "1_shore", foes: [hp] })), "play:1");
+    return play(s, "chooseCard:2");
+  };
+  it("a Firefly comes each turn, and only then", () => {
+    const s = play(burnt(400), "endTurn:");
+    expect(hand(s)).toEqual(["Cocoon", "Cocoon", "Cocoon", "Firefly"]);
+    expect(hand(play(quiet(s), "endTurn:")).filter((c) => c === "Firefly")).toHaveLength(1);
+    for (const armed of ["beam", "salt", "openjar"]) expect(hand(play(burnt(400, armed), "endTurn:")), armed).not.toContain("Firefly");
+    expect(hand(play(quiet(fight(["fold", "fold", "fold"], { foes: [400] })), "endTurn:"))).not.toContain("Firefly");
+  });
+  it("the one energy kept each turn wins the fight in the end", () => {
+    let s = play(burnt(146), "endTurn:"), turns = 1;
+    while (turns < 40) {
+      const uid = (name: string, i = 0) => page(s).hand.filter((c) => c.name === name)[i]!.uid;
+      s = play(quiet(s), `play:${uid("Firefly")}:e1`);
+      if (s.screen.screen !== "encounter") break;
+      s = play(s, `play:${uid("Cocoon")}`, `play:${uid("Cocoon", 1)}`, "endTurn:");
+      turns++;
+    }
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(turns).toBeLessThan(15);
+  });
+});
