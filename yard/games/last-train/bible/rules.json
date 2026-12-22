@@ -276,7 +276,7 @@
     {
       "id": "train.bill",
       "by": "train",
-      "text": "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most this run, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each.",
+      "text": "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most so far, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each.",
       "kind": "behaviour",
       "examples": [
         "bill-nailed",

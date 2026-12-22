@@ -764,7 +764,7 @@ export const terms: GameTerms = {
       forms: ["[Bb]ills? of sale"],
       short: "What an offer at an Unknown stop costs you. It goes on one of your cards. As Act 3 starts, that card and a carriage are taken.",
       page: [
-        "It goes on the card whose carriage has activated most this run, among those you have added to your deck. You are told which before you answer, and the map says it after.",
+        "It goes on the card whose carriage has activated most so far, among those you have added to your deck. You are told which before you answer, and the map says it after.",
         "If that card leaves your deck, the bill goes to the next.",
         "You can say no, and it costs nothing.",
       ],
