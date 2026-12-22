@@ -338,6 +338,32 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
   }
 }
 
+/** Earth and stones thrown up where one digs himself in or comes up, at (`x`, `y`), from `t0` to `t1`. */
+export type Clods = { readonly x: number; readonly y: number; readonly t0: number; readonly t1: number };
+export function clods(v: View, o: Clods) {
+  const cell = v.k*v.unit, all = o.t1-o.t0;
+  for (let i = 0; i < 26; i++) {
+    const a = chance(i, 2)-.5, b = chance(i, 7), late = .62*i/26*all, s = (v.t-o.t0-late)/(260+b*160);
+    if (s <= 0 || s >= 1) continue;
+    chip(v, i%4 === 0 ? I.granite : i%4 === 1 ? I.stone : i%4 === 2 ? I.peat : I.furDeep, [o.x+(a*8+a*34*s)*cell, o.y-(4*s*(1-s)*(9+b*17))*cell], 1+Math.round(b*2), 1);
+  }
+}
+
+/** Cold on its way from a mouth at (`x`, `y`) to the block at `to`, from `t0` to `t1`. */
+export type Cold = { readonly x: number; readonly y: number; readonly to: number; readonly t0: number; readonly t1: number };
+/** It rolls down and spreads as it goes, and is off the stage's foot over the block. */
+export function coldBreath(v: View, o: Cold) {
+  const n = 22, cell = v.k*v.unit;
+  for (let i = 0; i < n; i++) {
+    const late = .5*i/n, u = ((v.t-o.t0)/(o.t1-o.t0)-late)/(1-late);
+    if (u <= 0 || u >= 1) continue;
+    const a = chance(i, 5)-.5, b = chance(i, 9), on = 1-(1-u)**1.7, wide = (4+14*on)*cell;
+    const y = o.y+(v.h+3*cell-o.y)*u**1.5+(b-.5)*wide*.5, size = 2+Math.round(b*2+on*2);
+    // The stage ends over the blocks: none of it hangs there, cut in half.
+    if (y+size*v.unit < v.h) chip(v, i%3 === 0 ? I.rime : i%3 === 1 ? I.ice : I.azure, [o.x+(o.to-o.x)*on+a*wide, y], size, .9*Math.min(1, (1-u)*3));
+  }
+}
+
 function crack(v: View, r: Running, actor: Actor, p: Of<"crack">, since: number) {
   if (since < 0) return;
   const foes = targets(r, actor), from = r.move.stand === "foe" ? r.mark-6*actor.ground.cell : r.mark;

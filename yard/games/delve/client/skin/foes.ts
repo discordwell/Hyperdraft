@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { DIGS_SEAM, ROLLS_INTO, STOPPED, TAKES_TOLL } from "../foe-looks.ts";
+import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, ROLLS_INTO, STOPPED, TAKES_TOLL } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -66,6 +66,21 @@ const BLOWS = {
   /** Its pick goes over its shoulder, down into the seam at its feet, and is wrenched out. */
   dig: { keys: [[0,STILL],[.3,{arm:150,wrist:-160,tilt:14,low:0},out],[.5,{arm:34,wrist:-140,tilt:-36,low:4,rise:-3,stride:20},fall],[.6,{arm:42,wrist:-120,tilt:-30}],[.76,{arm:96,wrist:-150,tilt:12,low:0,stride:0},out],[1,STILL]] },
 
+  /** At it with its mouth open; its teeth go in, it shakes its head from side to side, and what it has comes away. */
+  gnaw: { keys: [[0,STILL],[.3,{low:1,nod:4,jaw:2}],[.42,{nod:16,jaw:6,up:2},out],[.5,{up:0,nod:-14,jaw:1,reach:-5,low:2,tilt:-7},fall],[.55,{nod:10}],[.6,{nod:-16}],[.65,{nod:12}],[.7,{nod:-14,reach:-5}],[.78,{nod:18,reach:3,tilt:7,low:0},out],[.88,{nod:8,jaw:2}],[1,STILL]] },
+
+  /** Home first; then its mattock goes into the ground at its feet, and again, and it goes down after it. */
+  burrow: { keys: [[0,STILL],[.4,STILL],[.5,{arm:150,wrist:-160,tilt:10}],[.58,{arm:34,wrist:-140,tilt:-30,low:3},fall],[.68,{arm:146,wrist:-160,tilt:6}],[.76,{arm:34,wrist:-140,tilt:-28},fall],[.86,{arm:140,tilt:4}],[.95,{arm:40,tilt:-24},fall],[1,STILL]] },
+  /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
+  erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
+
+  /** Its head goes back as it draws breath, and down and out as it blows, from one side to the other. */
+  breathe: { keys: [[0,STILL],[.34,{tilt:5,nod:13,reach:3,rise:0,jaw:1},out],[.5,{tilt:-9,nod:-16,reach:-5,rise:-1,low:1,jaw:5},fall],[.62,{nod:-24}],[.74,{nod:-10}],[.84,{nod:-20,jaw:5,tilt:-8,reach:-5}],[1,STILL]] },
+
+  /** A standing stone goes as one is walked along by hand: up on one corner, round on it, and down on the other. */
+  grind: { keys: [[0,STILL],[.1,{tilt:9,low:1}],[.28,{tilt:-8,up:2,low:0,stride:18}],[.46,{tilt:8,up:0,stride:-18}],[.64,{tilt:-8,up:2,stride:18}],[.82,{tilt:6,up:0,stride:-12}],[.92,{tilt:0,low:2,stride:0}],[1,STILL]] },
+  shuffle: { keys: [[0,STILL],[.34,{tilt:-8,up:2,stride:18}],[.62,{tilt:6,up:0,stride:-12}],[.86,{tilt:0,low:2,stride:0}],[1,STILL]] },
+
   /** Struck, and none the worse: it is set back a hair and stands as it stood. */
   jar: { keys: [[0,STILL],[.16,{tilt:5,reach:1}],[.42,{tilt:-2,reach:0}],[1,STILL]] },
 
@@ -89,20 +104,27 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
 };
 
-/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), and how far short of its block it stops, of its height. */
-export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number }>> = {
+/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), how far short of its block it stops, of its height, how much of it is over as it turns for home, where that is later than its beat's end, and whether it is there from the start, with no way to go. */
+export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number; readonly stays?: number; readonly there?: true }>> = {
   [TAKES_TOLL]: { blow: "pocket", held: 1 },
   [STOPPED]: { blow: "jar", held: 1 },
   [ROLLS_INTO]: { blow: "tumble", held: .5 },
+  [GNAWS]: { blow: "gnaw", held: .64, short: 1.2, stays: .84 },
+  [GOES_UNDER]: { blow: "burrow", held: 1 },
+  [COMES_UP]: { blow: "erupt", held: .5, there: true, stays: .96 },
+  [FREEZES]: { blow: "breathe", held: .8 },
   [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };
+
+/** The ring of Standing Stones as it turns: the one that was struck, and each that comes up a place. */
+export const RING = { struck: "grind", next: "shuffle" } as const satisfies Record<string, BlowName>;
 
 /** From its last blow to its end, and a call from its beginning. */
 const AFTER = 360, CALL = 680;
 
 type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
 /** How far across and down from its own place, and how much of the act is over as it turns for home. */
-type Way = { readonly x: number; readonly y: number; readonly stays: number };
+type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start: it comes up out of the ground. */ readonly there?: true };
 const NOWHERE = { x: 0, y: 0 } as const;
 /** A foe that was off its own place goes on from there over this long. */
 const ONWARD = 240, BLEND = 90;
@@ -134,7 +156,7 @@ export class Foes {
       return { x: a.from.way.x*left, y: a.from.way.y*left };
     }
     if (a?.way === undefined || a.over === undefined) return NOWHERE;
-    const at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began))), u = at < .5 ? (at/.5)**1.8 : 1-Math.max(0, (at-a.way.stays)/(1-a.way.stays))**1.3;
+    const at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began))), u = at < .5 ? a.way.there === true ? 1 : (at/.5)**1.8 : 1-Math.max(0, (at-a.way.stays)/(1-a.way.stays))**1.3;
     return { x: a.way.x*u, y: a.way.y*u };
   }
 
@@ -169,16 +191,16 @@ export class Foes {
       return null;
     }
     const own = poseAt(BLOW[a.blow], at, next, STILL), u = a.from === undefined ? 1 : Math.min(1, (t-a.began)/BLEND);
-    const body = u === 1 ? own : between(a.from!.body, own, u), walks = Math.min(1, Math.max(0, at < .5 ? (.36-at)/.1 : (at-.6)/.12));
-    return gone < 1 || walks === 0 ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
+    const body = u === 1 ? own : between(a.from!.body, own, u), walks = Math.min(1, Math.max(0, at < .5 ? (.36-at)/.1 : a.way === undefined ? (at-.6)/.12 : (at-a.way.stays)/.04));
+    return gone < 1 || walks === 0 || (a.way?.there === true && at < .5) ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
   }
 
   /** Whether any foe is still about its blow. */
   moving(): boolean { return this.acts.size > 0; }
 }
 
-/** How far a foe that goes by another steps toward the viewer, of its height: their feet stay over the plates. */
-export const NEARER = .1;
+/** How far a foe that goes by another steps toward the viewer, of its height: their feet stay over the plates; and how far away from the viewer one goes that goes round behind the others. */
+export const NEARER = .1, BEHIND = .26;
 
 /**
  * Which foes go by one another now: how far each that is on its way steps nearer the viewer (0 to 1), and how far each

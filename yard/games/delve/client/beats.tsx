@@ -29,7 +29,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { DIGS_SEAM, GETS_UP, ROLLS_INTO, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
+import { COLD_TO, COMES_UP, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
 import { playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure, turnIn } from "./shape.tsx";
@@ -76,6 +76,17 @@ const HOLD = {
   rolls: 420,
   /** A Digger is at the seam, and its pick is in it; a felled one's ore goes to her (2026-12-22). */
   digs: 560,
+  /** A Root Gnawer is at the thing and has shaken it loose (2026-12-22). */
+  gnaws: 620,
+  /** The Great Digger is home from its blow and has dug itself in; it is up through the block, and stands there (2026-12-22). */
+  under: 940,
+  comesUp: 640,
+  /** From one of the things a foe's act opens with to the next (2026-12-22). */
+  next: 70,
+  /** The Thaw has drawn breath and blown, and its cold is on the blocks (2026-12-22). */
+  freezes: 640,
+  /** A Standing Stone is at the back of the ring, and the next one faces her (2026-12-22). */
+  rounds: 400,
   spills: 480,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
   toll: 720,
@@ -218,18 +229,43 @@ function actDef(uid: number, act: Block<DelveEvent>, at: At): EnemyDef | undefin
 /** The block a rock faced as the Work began. */
 const facedBy = (foe: number, at: At): number => courseOf(at.before ?? at.obs)?.foes.find((f) => f.uid === foe)?.at ?? 0;
 
+/** The block a thing of hers stands on as the foes act: one set in this Work is where it was laid. */
+const standsAt = (uid: number, at: At): number | undefined => at.view.row.find((l) => l.uid === uid)?.at ?? courseOf(at.before ?? at.obs)?.blocks.find((b) => b.stands?.uid === uid)?.at;
+const where = (n: number | undefined): { readonly n?: number } => (n === undefined ? {} : { n });
+
+/** Every sign a foe's act tells, in order. */
+const signsOf = (act: Block<DelveEvent>): readonly FoeSign[] => flat(act).flatMap((e) => (e.e === "mech" ? signIn(e) ?? [] : []));
+
 /**
  * What a foe's own rule has it do in its act before any blow (2026-12-22): a rock rolls to the block it faces, into what
- * stands there, and a Digger digs the seam. The sign itself comes as it is done, so what the page shows of it does too.
+ * stands there, a Digger digs the seam, a Root Gnawer goes for what has stood longest, the Great Digger comes up through
+ * the block it cracked, and the Thaw blows cold on the blocks that struck it. The sign itself comes as it is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
  */
-function goesFirst(act: Block<DelveEvent>, at: At): Beat | null {
+function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
   if ("level" in at && at.level === "off") return null;
-  for (const e of flat(act)) {
-    const sign = e.e === "mech" ? signIn(e) : null;
-    if (sign?.kind === "digs" && "block" in sign.on) return { beat: "own", move: DIGS_SEAM, who: foeFigure(sign.foe), n: sign.on.block, ms: HOLD.digs };
-    if (sign?.kind === "rolls" && "card" in sign.on) return { beat: "own", move: ROLLS_INTO, who: foeFigure(sign.foe), n: facedBy(sign.foe, at), ms: HOLD.rolls };
+  const signs = signsOf(act);
+  for (const { kind, foe, on } of signs) {
+    const who = foeFigure(foe);
+    if (kind === "digs" && "block" in on) return [{ beat: "own", move: DIGS_SEAM, who, n: on.block, ms: HOLD.digs }];
+    if (kind === "rolls" && "card" in on) return [{ beat: "own", move: ROLLS_INTO, who, n: facedBy(foe, at), ms: HOLD.rolls }];
+    if (kind === "bursts" && "block" in on) return [{ beat: "own", move: COMES_UP, who, n: on.block, ms: HOLD.comesUp }];
+    if (kind === "gnaws" && "card" in on) return [{ beat: "own", move: GNAWS, who, ...where(standsAt(on.card, at)), ms: HOLD.gnaws }];
+    if (kind === "frost") return [{ beat: "own", move: FREEZES, who, ms: HOLD.freezes }, ...signs.flatMap((s): Beat[] => (s.kind === "frost" && "block" in s.on ? [{ beat: "own", move: COLD_TO, who, n: s.on.block, ms: HOLD.freezes }] : []))];
   }
   return null;
+}
+/** The signs a foe's act opens with, after which it strikes; a thing thrown down and a stone left where the Great Digger comes up are among them. */
+const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "throws", "stone"]);
+const opens = (act: Block<DelveEvent>, at: At): boolean => {
+  const first = goesFirst(act, at)?.[0];
+  return first?.beat === "own" && first.move !== ROLLS_INTO;
+};
+/** Each comes a moment after the one before it, once what goes first is done; the last starts its blow, from where it is by then. */
+function opened(act: Block<DelveEvent>, sign: FoeSign, at: At): readonly Beat[] {
+  if (signsOf(act).findLast((s) => OPENS.has(s.kind)) !== sign) return [{ beat: "hold", ms: HOLD.next }];
+  // What a Gnawer brings down is all it does.
+  const blow = sign.kind === "gnaws" ? [] : strikesIn(act, sign.foe, at);
+  return blow.length === 0 ? [{ beat: "hold", ms: HOLD.moves }] : blow;
 }
 
 /**
@@ -240,7 +276,7 @@ function actBeats(act: Block<DelveEvent>, within: readonly Block<DelveEvent>[], 
   const uid = actorOf(act, within, at);
   if (uid === null) return [];
   const first = goesFirst(act, at);
-  return [{ beat: "turn", who: foeFigure(uid) }, ...(first === null ? strikesIn(act, uid, at) : [first])];
+  return [{ beat: "turn", who: foeFigure(uid) }, ...(first ?? strikesIn(act, uid, at))];
 }
 function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[] {
   const who = foeFigure(uid);
@@ -346,32 +382,33 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 }
 
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
-const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns"]);
+const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns", "digs", "frost", "gnaws", "bursts"]);
 
-/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, what one does as it falls, and in their turn a Root Gnawer's teeth in a thing of hers. */
-const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "gnaws" || s.kind === "drops" || s.kind === "runs";
+/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and what one does as it falls. */
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || s.kind === "drops" || s.kind === "runs";
 
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const sign = signIn(e);
   if (sign === null) return [];
-  const { list, i } = placeOf(cue);
+  const { list, i } = placeOf(cue), act = cue.within.at(-1);
+  if (act !== undefined && OPENS.has(sign.kind) && opens(act, at)) return opened(act, sign, at);
   if (MOVES.has(sign.kind)) {
     // Everything the one foe does so is seen at once, and the replay waits on the last of it.
     const after = list[i + 1], then = after === undefined || isBlock(after) || after.e !== "mech" ? null : signIn(after);
     return then !== null && then.foe === sign.foe && MOVES.has(then.kind) ? [] : [{ beat: "hold", ms: HOLD.moves }];
   }
-  // It is at the seam by now, and its blow comes from there.
-  const act = cue.within.at(-1);
-  if (sign.kind === "digs") return act === undefined || goesFirst(act, at) === null ? [{ beat: "hold", ms: HOLD.moves }] : strikesIn(act, sign.foe, at);
+  const off = "level" in at && at.level === "off";
+  if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
   if (stoppedBy(e) !== null) return takesNothing(sign.foe, at);
+  if (sign.kind === "rounds") return [{ beat: "own", move: ROUNDS, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.rounds }];
   if (!strikes(sign)) return [];
   // What one does as it falls (2026-12-22): it is down on the stage by then, so its blow is seen on Wren alone, after a moment to read its line.
   if (list.slice(0, i).flatMap(flat).some((x) => x.e === "defeated" && (x.enemy as number) === sign.foe)) return [{ beat: "hold", ms: HOLD.moves }];
   const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
   const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
   const d = standing(sign.foe, at);
-  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" || sign.kind === "gnaws" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
+  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
 }
 
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {

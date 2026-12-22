@@ -182,9 +182,9 @@ describe("Wren in her row", () => {
 
   // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
   it("stays by a foe that strikes back at her until that has landed, and then goes on", () => {
-    const at = (bitten: boolean) => {
+    const at = (answered: boolean) => {
       const actor = new Actor(ground(() => "a"));
-      actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], digs: 0, metal: null, nth: 1, stood: false, then: null, ...(bitten ? { bitten } : {}) }, 0, 300);
+      actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], digs: 0, metal: null, nth: 1, stood: false, then: null, ...(answered ? { answered } : {}) }, 0, 300);
       actor.landed(300, 280);
       const there = actor.x(300), waits = actor.x(700);
       actor.struck(900, true);
@@ -192,6 +192,24 @@ describe("Wren in her row", () => {
     };
     expect(at(true)).toEqual({ stays: true, home: 225, over: true });
     expect(at(false)).toEqual({ stays: false, home: 225, over: true });
+  });
+
+  // Regression (2026-12-22, seen at the Standing Stones): she ran past the Stone she had struck, to where the next had stood.
+  it("goes on to where her next foe stands once the ring has turned, not to where it stood as her blow landed", () => {
+    const way = (told: number) => {
+      let next: keyof typeof wolves = "b";
+      const on = () => ground((id) => (id === "w" ? "a" : next)), actor = new Actor(on());
+      actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], answered: true, digs: 0, metal: null, nth: 1, stood: false, then: { card: "delve_pick", spot: 2, digs: false, sets: false, on: "v" } }, 0, 300);
+      actor.landed(300, 240);
+      const there = actor.x(300);
+      actor.answered(540);
+      next = "a";
+      actor.aim(on(), told);
+      return Array.from({ length: 40 }, (_, i) => Math.round(Math.abs(actor.x(told + i * 20) - there)));
+    };
+    expect(way(560)).toEqual(Array(40).fill(0));
+    // A slow page is told a moment after she has set off: she turns back.
+    expect(way(690).at(-1)).toBe(0);
   });
 
   it("goes home when a replay ends early, whatever was still to come", () => {

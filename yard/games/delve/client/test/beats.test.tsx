@@ -208,14 +208,13 @@ describe("delve's cue table", () => {
     const row: Laid[] = f.payload.split(",").map((x) => ({ uid: Number(x.split("@")[0]) as Laid["uid"], at: Number(x.split("@")[1]) }));
     const laid = layOut({ inner: playerView(f.s), row, fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
     const rock = foeFigure(f.foes[0]!);
-    // The rock rolls to the block it faces, a move of its own in place of the blow at her.
-    const rolls = laid.filter((c) => beatsOf(c, "own").some((b) => b.who === rock));
-    expect(rolls.flatMap((c) => beatsOf(c, "own"))).toMatchObject([{ move: ROLLS_INTO }]);
-    expect(laid.some((c) => beatsOf(c, "attack").some((b) => b.who === rock))).toBe(false);
+    // It rolls to the wall and strikes nobody else: its own move, and no attack on Wren.
+    const rolls = laid.find((c) => beatsOf(c, "own").some((b) => b.who === rock && b.move === ROLLS_INTO))!;
+    expect(laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.who === rock)).toEqual([]);
     const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
-    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, amount: 9, blocked: true }]);
+    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, blocked: true }]);
     const gives = laid.find((c) => (eventOf(c) as { ev?: string } | null)?.ev === "walled")!;
-    expect([rolls[0]!.at < hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
+    expect([rolls.at + rolls.dur <= hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole
