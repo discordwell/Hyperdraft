@@ -18,7 +18,7 @@ import { CINDER, card, fight as fightId, fitting, foe as foeId } from "../../con
 import { startState } from "../../content/starts.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
-import { CHIP_W, chipsAt, shownAhead, workOf } from "../ahead.tsx";
+import { CHIP_W, badgeRect, chipsAt, shownAhead, workOf } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import { client } from "../index.tsx";
@@ -29,7 +29,7 @@ import { CONTROL } from "../shape.tsx";
 import { aimsOf, endsOf, enemyPlate, orderFrom, presentedHand } from "../table.tsx";
 import { madeBy } from "../slice.tsx";
 import { readTaught } from "../taught.tsx";
-import { sightOver } from "./sight.ts";
+import { sightOver, signsOf } from "./sight.ts";
 
 const placeOf = (kind: string) => (game.content.enemies as unknown as Record<string, { mech: { train: { at: "ahead" | "alongside" | "aboard" } } }>)[kind]!.mech.train.at;
 const NOTCHES: readonly Lever[] = ["end", "highball", "wide"];
@@ -337,7 +337,8 @@ describe("the sight", () => {
   });
 
   // Regression: at 1024 by 768 two dogs' intents stand over their plates' right half, and the sight lay on "1".
-  it("stands clear of what every foe means to do, on every plate of every fight", () => {
+  // And over the vultures there it lay half under the next one's badge (2026-12-22).
+  it("stands clear of what every foe means to do and of the other foes' badges, on every plate of every fight", () => {
     const faults: string[] = [];
     const kinds = [...Object.values(ROOMS), ["heeler", "heeler", "heeler"], ["company_town", "town_model", "town_model"]] as readonly (readonly string[])[];
     for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1728, 934]] as const)
@@ -345,7 +346,10 @@ describe("the sight", () => {
         for (const chips of [1, 2]) {
           const l = trainLayout(boxOf(w, h), { flatcars: 5, cars: {}, foes: room.map((kind, i) => ({ uid: i + 1, kind, place: placeOf(kind) === "aboard" ? ({ at: "aboard", flatcar: 5 - i } as const) : ({ at: placeOf(kind) } as { at: "ahead" | "alongside" }) })) } as LayoutInput, aspectOf);
           const meant = l.foes.map((f) => chipsAt(f.intent, chips, CHIP_W));
-          for (const f of l.foes) if (sightOver(f.plate, meant, f.art)) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
+          for (const f of l.foes) {
+            const others = l.foes.filter((x) => x !== f).flatMap((x) => badgeRect(x.plate, signsOf(x.art)) ?? []);
+            if (sightOver(f.plate, [...meant, ...others], f.art)) faults.push(`${w}x${h} ${room.join(", ")}: ${f.id} with ${chips} chips`);
+          }
         }
     expect(faults).toEqual([]);
   });

@@ -556,6 +556,10 @@ const OVER_WORD = 14;
 const NEXT_SIGN = 21;
 /** How wide the badge of a foe with `n` things of its own is; 0 for one with none, which has no badge. */
 export const badgeWide = (n: number): number => (n === 0 ? 0 : SIGHT + NEXT_SIGN * (n - 1));
+/** What the sight may stand on of a badge, on each side: its frame. */
+const FRAME = 2;
+/** The badge of `n` signs on its plate's edge on a desk, within its frame; null for none. */
+export const badgeRect = (plate: Rect, n: number): Rect | null => (n === 0 ? null : { x: plate.x + EDGE_IN - SIGHT / 2 + FRAME, y: plate.y - EDGE_UP - SIGHT / 2 + FRAME, w: badgeWide(n) - 2 * FRAME, h: SIGHT - 2 * FRAME });
 /**
  * What a foe has of its own (it stands in the way, it pricks): their signs, their rules behind a hover. On the left end of
  * its plate's edge; on a phone (`over`: the point its intent stands over), where that edge has room for its intent and the
@@ -593,18 +597,18 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
 };
 
 /**
- * Where on its plate's top edge the sight stands, clear of what every foe means to do (`intents`, as they are drawn; on a
- * phone one stands by its neighbour's plate): at its right end, else its left (unless the foe's badge stands there, `badge` px wide), else
+ * Where on its plate's top edge the sight stands, clear of what every foe means to do and of the other foes' badges
+ * (`marks`, as they are drawn; on a phone one stands by its neighbour's plate): at its right end, else its left (unless the foe's badge stands there, `badge` px wide), else
  * over a corner, else on the edge beside what is in the way, and last just past its right, where it may stand by a
  * neighbour's plate.
  */
-export function sightX(plate: Rect, intents: readonly Rect[], badge: number): number {
+export function sightX(plate: Rect, marks: readonly Rect[], badge: number): number {
   const right = plate.x + plate.w;
   const y = plate.y - EDGE_UP;
-  const clear = (x: number): boolean => x >= SIGHT / 2 && intents.every((i) => x + SIGHT / 2 <= i.x || x - SIGHT / 2 >= i.x + i.w || y - SIGHT / 2 >= i.y + i.h || y + SIGHT / 2 <= i.y);
+  const clear = (x: number): boolean => x >= SIGHT / 2 && marks.every((i) => x + SIGHT / 2 <= i.x || x - SIGHT / 2 >= i.x + i.w || y - SIGHT / 2 >= i.y + i.h || y + SIGHT / 2 <= i.y);
   const [half, own] = [SIGHT / 2, badge === 0];
-  const along = intents.map((i) => i.x - half).filter((x) => x > plate.x + EDGE_IN + Math.max(SIGHT, badge) && x < right - half);
-  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), ...along, right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
+  const along = marks.map((i) => i.x - half).filter((x) => x > plate.x + EDGE_IN + Math.max(SIGHT, badge) - FRAME && x < right - half);
+  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), ...along, ...marks.map((i) => i.x + i.w + half).filter((x) => x > right - half && x <= right + half), right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
 }
 /** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
 export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {
