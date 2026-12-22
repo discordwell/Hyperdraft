@@ -31,7 +31,7 @@ import { DEALS_TAG, INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
-import { COUNTED, FIGHT_KEYS, fightId } from "../content/keys.ts";
+import { BAG, COUNTED, FIGHT_KEYS, fightId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -64,7 +64,7 @@ const cageOf = (o: BeastObs): CageView | null => o.turn?.cage ?? ((fightOf(o)?.m
 const dareOf = (o: BeastObs): DareView | null => o.turn?.dare ?? ((fightOf(o)?.mech?.[DARE] as DareView | undefined) ?? null);
 
 /** A status by the glyph its chip is drawn with (`data-status`): the Counting Man's count, under the classic Grit key, is his count's. */
-const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "counted" : (key as GlyphName));
+const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "counted" : key === BAG ? "deck" : (key as GlyphName));
 
 /** An intent chip as the state holds it (page.ts `FigureFacts`). */
 type Chip = { readonly glyph: string; readonly n: number | null; readonly times: number };

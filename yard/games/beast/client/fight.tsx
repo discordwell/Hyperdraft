@@ -56,6 +56,7 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK, TIMELINE_H } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { gameAt } from "./acts.ts";
+import { DeckItem } from "./bag.tsx";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
@@ -187,7 +188,6 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
 // A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540), each
 // a range since A5 ("5 to 7", core `goldText`); the last floor's boss ends the run and pays none.
 export const PRIZE_LINE = `A won fight pays each cell the square of what it holds: three in one pay 9. A Hard fight pays ${goldText(game.content.economy.gold.elite)} more, and the boss of each floor but the last ${goldText(game.content.economy.gold.boss)} more. A dare won pays what it names. Spend it at a shop.`;
-export const DECK_LINE = "Every card you own.";
 export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
 /** A trophy's room on the bar: its picture (the shell's ThingHeld, 24) and the gap after it. */
@@ -1937,7 +1937,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         left={<BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />}
         right={
           <>
-            <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck: ${o.run.deck.length} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: DECK_LINE }} />
+            <DeckItem o={o} open={() => send({ kind: "drawer", open: "deck" })} fight />
             <Held o={o} />
             <LeftBehind o={o} />
             {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}

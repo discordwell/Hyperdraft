@@ -63,6 +63,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
+import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
@@ -97,6 +98,8 @@ export type ActThreeThing = {
   readonly allOne?: number;
   /** The equal parts its nerve is in, one a turn at most (mechanics/types.ts `ThingData.parts`). */
   readonly parts?: number;
+  /** The cards it lets in free before it makes each one more of the deck a harder hit (mechanics/types.ts `ThingData.bag`). */
+  readonly bag?: number;
   /** What it counts of his turn while it is loose (mechanics/types.ts `Tally`). */
   readonly tally?: Tally;
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
@@ -147,8 +150,8 @@ export const ALL_ONE = 75;
 const DOORMAN_PARTS = 3;
 /** The first in his line comes in, while fewer than three things are out (the row a fight's screen lays). */
 const LETS_IN: Move["cage"] = { ev: "open", n: 3 };
-const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 5, 3);
-const EVERY_DOOR = move("Every Door at Once", "reach", 20, 1, swing(DOOR_SWINGS));
+const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 2, 3);
+const EVERY_DOOR = move("Every Door at Once", "reach", 17, 1, swing(DOOR_SWINGS));
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
 const HUNDRED = CARDS.hundred_days.name;
@@ -214,28 +217,30 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "SCP-682", role: "elite", nerve: 240, push: 38, cls: "keter",
     moves: [mends("Adapt", "bite", 6, REPTILE_MENDS), mends("Hard to Destroy", "bite", 10, REPTILE_MENDS), mends("Hatred", "bite", 16, REPTILE_MENDS)],
   },
-  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called.
+  // A4 r3 (LN696): the Doorman alone: 8, 6 twice, then 16, and nothing called; since 2026-12-22 that is with three cards
+  // over (`FREE_CARDS`).
   // 2026-12-22, the Hard tuning: 245/40, the most nerve in his act (105/35 before, under half of SCP-682's), and each move
   // swings back on him where it is blocked, which teaches what his second form asks for.
   gate_one: {
-    name: "The Doorman", role: "boss", nerve: 245, push: 40, cls: "keter",
-    moves: [move("After You", "club", 8, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 2, swing(DOOR_SWINGS)), move("Closing Time", "club", 16, 1, swing(DOOR_SWINGS))],
-    traits: [HUNDRED_DAYS_ON.gate_one],
+    name: "The Doorman", role: "boss", nerve: 245, push: 40, cls: "keter", bag: FREE_CARDS,
+    moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 3, 2, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
+    traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
   // 2026-12-22, the Hard tuning: 250/50 in three parts (150/50 before). The calls came on his first two turns and the
   // three hits of 7 on the fourth, with everyone he had let in still there; now a turn that brings one in is one hit, the
-  // next is his three hits (5 each) or his door (20, 22 before), and shutting one in frightens him.
+  // next is his three hits (5 each with three cards over) or his door (20, 22 before), and shutting one in frightens him.
   // Arrivals on Hard: the plain player won 45% of 47 in 9 turns (34 to 39% on 41 of them, old to new, within 14 either
   // way), the drawing one 85% of 26 in 7 (28 of 32 in 4 or 5 before). Read before 2026-12-22's better card faces.
   gate_two: {
-    name: "The Doorman Unlocked", role: "boss", nerve: 250, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS,
-    opener: [move("Ring for Service", "reach", 8, 1, LETS_IN), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 8, 1, LETS_IN), EVERY_DOOR],
-    moves: [move("All Doors Open", "reach", 10, 1, LETS_IN), PAST_PRESENT_FUTURE, EVERY_DOOR],
+    name: "The Doorman Unlocked", role: "boss", nerve: 250, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
+    opener: [move("Ring for Service", "reach", 5, 1, LETS_IN), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
+    moves: [move("All Doors Open", "reach", 7, 1, LETS_IN), PAST_PRESENT_FUTURE, EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
       { name: "Three Parts", says: "Your cards take at most one part of his nerve a turn." },
+      bagTrait(FREE_CARDS),
       HUNDRED_DAYS_ON.gate_two,
     ],
   },
@@ -299,6 +304,7 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.counts === undefined ? {} : { counts: t.counts }),
     ...(t.allOne === undefined ? {} : { allOne: t.allOne }),
     ...(t.parts === undefined ? {} : { parts: t.parts }),
+    ...(t.bag === undefined ? {} : { bag: t.bag }),
     ...(t.tally === undefined ? {} : { tally: t.tally }),
     ...(t.aside === true ? { aside: true as const } : {}),
     ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
