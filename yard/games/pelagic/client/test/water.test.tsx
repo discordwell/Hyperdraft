@@ -35,7 +35,7 @@ import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
 import { isHunter, layoutFor } from "../table.tsx";
-import { NO_DRAFT, orderOf, sameOrder } from "../turn.tsx";
+import { NO_DRAFT, orderOf, putAt, sameOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -91,8 +91,9 @@ const crowds = [["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth",
   return { inner: new Water({ hunt: hunt as string, floor: FISH, hand: ["nip", "krill"], kin, food: 4 }).state, draft: NO_DRAFT, spending: false };
 });
 
-/** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. */
-const dark = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
+/** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. Few of the sim's fights meet one, so each such hunter is set out too, alone and with a kin that strikes. */
+const lampless = ["a2-first-lamp", "a2-red", "a2-giant"].flatMap((hunt) => [[], ["kin-squid-2"]].map((kin): PgState => ({ inner: new Water({ hunt, floor: ["grouper", "moray", "krill"], hand: ["nip"], kin, food: 3 }).state, draft: NO_DRAFT, spending: false })));
+const dark = [...turns, ...lampless].filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
 
 /** A kin of the sim's, for a board that has none. */
 const spare = boardOf(modelOf(withKin[0]!))!.kin[0]!;
@@ -287,9 +288,12 @@ describe("the page with a fish picked up", () => {
         const html = htmlOf(store.getSnapshot().model, store);
         const now = orderOf(t.draft, id);
         for (const c of t.choices[id]!) {
-          const drawn = html.includes(`data-action-key="${KEY.order(id, c.order).replace(">", "&gt;")}"`);
-          // One that strikes or eats and guards besides is put at each in turn (turn.test.tsx `putAt`).
-          if (c.order.kind === "g" || c.order.guards === undefined) expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
+          // One that strikes or eats and guards besides is put at each in turn, and keeps what it had (turn.test.tsx `putAt`).
+          if (c.order.kind !== "g" && c.order.guards !== undefined) continue;
+          const order = putAt(t, id, c.order);
+          const sends = KEY.order(id, order);
+          const drawn = html.includes(`data-action-key="${sends.replace(">", "&gt;")}"`);
+          expect(drawn, `${id} ${sends}`).toBe(c.key !== null && !sameOrder(order, now));
           if (drawn) offered++;
         }
         store.send({ kind: "local", msg: { t: "pick", follower: null } });
