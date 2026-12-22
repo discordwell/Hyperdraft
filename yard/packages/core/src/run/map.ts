@@ -47,6 +47,21 @@ export function mapRulesOf(game: Game): MapRules | null {
   return game.content.map ?? null;
 }
 
+/** The kinds of stop an act's one road holds, in order (content `ActDef.road`), or null for an act with a page of paths. */
+export const roadOf = (game: Game, act: ActNo): readonly StopKind[] | null => game.content.acts.find((a) => a.act === act)?.road ?? null;
+
+/**
+ * The map rules one act is made by: the game's, or for an act of one road (`ActDef.road`) the game's kinds, words and
+ * scenes with a row of one stop for each kind of the road. Every reader of an act's map reads its rules here.
+ */
+export function actRulesOf(game: Game, act: ActNo): MapRules | null {
+  const rules = mapRulesOf(game);
+  const road = roadOf(game, act);
+  if (rules === null || road === null) return rules;
+  const { counts: _counts, opens: _opens, ...rest } = rules;
+  return { ...rest, rows: road.length, width: [1, 1], spacing: { first: [], beforeLast: [], notTwice: [], from: Object.fromEntries(Object.keys(rules.kinds).map((k) => [k, 0])), through: Object.fromEntries(road.map((k, r) => [r, k])) } };
+}
+
 /** Whether the game's run is travelled on a map. */
 export const onMap = (game: Game): boolean => game.content.map !== undefined;
 
@@ -132,7 +147,7 @@ export const MAP_ATTEMPTS = 120;
  * `attempts` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
  */
 export function makeMap(game: Game, run: RunState, act: ActNo = run.act, attempts: number = MAP_ATTEMPTS): MapState {
-  const rules = mapRulesOf(game);
+  const rules = actRulesOf(game, act);
   if (rules === null) throw new Error("the game's run has no map");
   let map: MapState | null = null;
   for (let attempt = 0; attempt < Math.max(1, attempts); attempt++) {
@@ -375,10 +390,10 @@ export function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: n
 
 /** What a map breaks of the generator's promises and the game's spacing, one line each; empty when it keeps them all. */
 export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pick<MapState, "act">>): string[] {
-  const rules = mapRulesOf(game);
+  const act = map.act ?? game.content.acts[0].act;
+  const rules = actRulesOf(game, act);
   if (rules === null) return ["the game's run has no map"];
   const out: string[] = [];
-  const act = map.act ?? game.content.acts[0].act;
   const sp = spacingOf(rules);
   const byId = new Map(map.stops.map((s) => [s.id, s]));
   const last = map.stops.filter((s) => s.kind === LAST_STOP);
@@ -443,10 +458,12 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       }
     }
   }
-  // Real choices: never one line, never a choice of the same.
-  const m = routeMeasure(map);
-  if (m.forks < minForks(rules.rows)) out.push(`a route meets ${m.forks} forks, fewer than ${minForks(rules.rows)} (one every three rows)`);
-  if (m.kindForks < 1) out.push("a route meets no fork whose ways on differ in kind");
+  // Real choices: never one line, never a choice of the same; an act of one road (`ActDef.road`) is one line on purpose.
+  if (roadOf(game, act) === null) {
+    const m = routeMeasure(map);
+    if (m.forks < minForks(rules.rows)) out.push(`a route meets ${m.forks} forks, fewer than ${minForks(rules.rows)} (one every three rows)`);
+    if (m.kindForks < 1) out.push("a route meets no fork whose ways on differ in kind");
+  }
   // A road meets each fight once (`MapRules.once`): no stop holds a case a stop with a path to it holds.
   if (rules.once === true) {
     const behind = new Map<StopId, Set<CaseId>>();
@@ -776,7 +793,7 @@ function reachable(map: Pick<MapState, "stops" | "at">): Set<StopId> {
 /** The run's map as the player sees it, or null for a run with none. */
 export function mapView(game: Game, run: RunState): MapView | null {
   const map = run.map;
-  const rules = mapRulesOf(game);
+  const rules = actRulesOf(game, map?.act ?? run.act);
   if (map === undefined || rules === null) return null;
   const taken = new Set(map.taken);
   const passed = new Set(map.passed);

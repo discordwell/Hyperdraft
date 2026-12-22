@@ -172,14 +172,14 @@ describe("the scripted frames", () => {
     expect(acts).toContain("walk");
   });
 
-  it("compose the Last Park with Skate with her open beside the landings, a debt's Bailiff standing and every blessing held (LN613, LN620, LN621)", () => {
+  it("compose the Last Park with Skate with her open beside the landings, Velvet at 1 and every blessing held free and clear (LN613, LN620, LN621)", () => {
     const last = byId("last");
     const o = obsOf(last);
     const ends = client.engine.legal(o).map((l) => readEnd(l.key)?.t);
     expect(ends).toContain("skate");
     expect(ends).toContain("land");
     expect(o.gods.places.every((p) => p.blessing !== null)).toBe(true);
-    expect(o.gods.owed.length).toBeGreaterThan(0);
+    expect(o.gods.owed).toHaveLength(0);
     // Taken, it is the secret ending; landed on Velvet, she hangs at 1; hit at 1, the Receiver stands up.
     expect(obsOf(byId("ending-secret")).screen.view).toBe("over");
     const velvet = (o.screen.view === "encounter" ? o.screen.enemies : []).find((e) => e.enemy === "velvet");

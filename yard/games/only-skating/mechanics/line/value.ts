@@ -28,7 +28,9 @@ import { PART_KEYS } from "../../content/keys.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
-import { cardLineOf, isPlain, symbolsAt } from "./data.ts";
+import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
+import type { Prices } from "./effects.ts";
+import { ACTS, COUNTS, fxWorth } from "./effects.ts";
 import { landingOf } from "./landing.ts";
 import { landable } from "./payload.ts";
 import { closingHit, lineKeepsBlock } from "./ride.ts";
@@ -247,35 +249,45 @@ function symbolWorth(t: LineTuning, k: Kind): number {
   return mix + (RIDE_SHARE * spinWorth(t)) / 2;
 }
 
-/** What a reader's count is at a landing of the deck it is meant for: about one and a half of its kind beside it, two kinds, a paid ride in three, the Block of the grind tricks in the line, a blessing, a debt let go. */
-const COUNT_AT_LANDING = { otherSpins: 1.5, otherGrinds: 1.5, otherFlips: 1.5, handsWithGrip: 1, kinds: 2, paidRides: 0.4, grindBlock: A_FIGHT.block, blessings: A_FIGHT.blessings, debtsLetGo: 1 } as const;
+/** What each thing an act gives is worth in foe health (`effects.ts` `ACTS` prices itself by these), from a fight of the pack. */
+const pricesOf = (t: LineTuning): Prices => ({
+  point: usualTimes(t),
+  block: BLOCK_HP / FOE_HP,
+  grip: gripHp(t) / FOE_HP,
+  draw: CARD_HP / FOE_HP,
+  energy: CARD_HP / FOE_HP,
+  health: 1 / FOE_HP,
+  symbol: (k) => symbolWorth(t, k),
+  wipeOut: (A_FIGHT.wipeOuts * (t.wipeOut.hp + t.wipeOut.energy * CARD_HP)) / FOE_HP,
+  blockHeld: (A_FIGHT.block * BLOCK_HP) / FOE_HP,
+  windUp: 0.5 * spinWorth(t),
+});
 
 /**
  * What one play of a card does through the line, in foe health: the unit the run policy weighs a face's damage in (its
  * `misc` weight is `dmg`'s), since what a trick adds the landing deals. A trick's points at a landing's usual spin, a
- * plain card's after it; each symbol it prints at its kind's worth; a reader at its count in its route's landing; a card
- * act at what it saves. Block, draws and energy on its face are core's, which the policy weighs as any face's.
+ * plain card's after it; each symbol it prints at its kind's worth; a reader at its count in its route's landing; its
+ * clauses and acts as the registry prices them (`effects.ts` `fxWorth`), a Style's over a fight. Block, draws and energy
+ * on its face are core's, which the policy weighs as any face's.
  */
 export function lineCardWorth(game: Game, card: CardId, upgraded: boolean): number {
   const def = game.content.cards[card];
   if (def === undefined) return 0;
-  const d = cardLineOf(game, def);
-  if (d === null) return 0;
   const t = lineTuning(game);
   const tier = upgraded ? 1 : 0;
+  const prices = pricesOf(t);
+  let worth = fxWorth(cardFxOf(def)?.fx[tier] ?? [], def.type === "habit", prices);
+  const d = cardLineOf(game, def);
+  if (d === null) return worth;
   const times = usualTimes(t);
-  let worth = isPlain(d, tier) ? d.points[tier] : d.points[tier] * times;
+  worth += isPlain(d, tier) ? d.points[tier] : d.points[tier] * times;
   const s = symbolsAt(d, tier);
   for (const k of KINDS) worth += s[k] * symbolWorth(t, k);
   if (d.reader !== undefined) {
-    const read = d.reader.per[tier] * COUNT_AT_LANDING[d.reader.count];
+    const read = d.reader.per[tier] * COUNTS[d.reader.count].usual;
     worth += d.reader.pays === "points" ? read * times : (read * BLOCK_HP) / FOE_HP;
   }
-  for (const act of d.acts ?? []) {
-    if (act === "windUp") worth += 0.5 * spinWorth(t);
-    else if (act === "scabOver") worth += (A_FIGHT.block * BLOCK_HP) / FOE_HP;
-    else if (act === "deathGrip") worth += (A_FIGHT.wipeOuts * (t.wipeOut.hp + t.wipeOut.energy * CARD_HP)) / FOE_HP;
-  }
+  for (const act of d.acts ?? []) worth += ACTS[act].worth(1, prices, { act, n: 1 });
   return worth;
 }
 

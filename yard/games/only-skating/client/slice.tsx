@@ -11,6 +11,7 @@
 import type { Action, EndingPanel, EndingSlot, GameEvent } from "../../../packages/core/src/index.ts";
 import { passPaid } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { armOf } from "../mechanics/state.ts";
@@ -106,6 +107,14 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   // the page cuts (first-timer 9: each was gone as the next foe acted).
   const ends = said.ev === "letGo" || said.ev === "seen" ? d.beats.some((b) => b.beat === "turn" || b.beat === "cut") : d.beats.some((b) => b.beat === "cut" || (b.beat === "turn" && b.who === FIG.hero));
   return ends ? null : said;
+}
+
+/** The card a cue says did something (the line's `fired`), counted on so the same card twice lights twice; any other cue leaves it. */
+export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | null): Fired | null {
+  const c = d.cue;
+  if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || c.event.ev !== LINE_EV.fired) return fired;
+  const uid = c.event.about?.card;
+  return uid === undefined ? fired : { uid: uid as number, n: (fired?.n ?? 0) + 1 };
 }
 
 /**
@@ -256,7 +265,7 @@ type SkateObsLike = { readonly screen: { readonly view: string; readonly opening
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, cut: i.local.cut ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, cut: i.local.cut ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -290,7 +299,8 @@ export const slice: Slice<Shape> = {
   },
   onCue: (d, local) => {
     const said = saidAt(d, local.said);
-    return said === local.said ? local : { ...local, said };
+    const fired = firedAt(d, local.fired ?? null);
+    return said === local.said && fired === (local.fired ?? null) ? local : { ...local, said, fired };
   },
   // Once the player can act, nothing is said over the stage any more: a line said is a moment of the replay, never a word at rest.
   onSettle: (obs, local) => ({ ...local, said: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),

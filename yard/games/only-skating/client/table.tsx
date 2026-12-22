@@ -27,7 +27,7 @@ import { FOES } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
+import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
@@ -396,6 +396,14 @@ export function saidRect(l: Pick<FightLayout, "stage" | "foes">, box: DesignBox)
   return { x: EDGE, y: l.stage.y + GAP, w: Math.max(0, to - EDGE), h: Math.round(l.stage.h * 0.3) };
 }
 
+/** Where the Styles in play stand (the shell's ui/InPlay.tsx): at the desk where a line is said over the stage, on a phone under her line. */
+export function inPlayRect(l: Pick<FightLayout, "stage" | "foes" | "line">, box: DesignBox): Rect {
+  return box.form === "phone" ? { x: l.line.x, y: l.line.y + l.line.h + GAP, w: l.line.w, h: IN_PLAY_H } : { ...saidRect(l, box), h: IN_PLAY_H };
+}
+const IN_PLAY_H = 30;
+/** Where a line is said with `n` Styles in play: under their row. */
+export const saidUnder = (r: Rect, n: number): Rect => (n === 0 ? r : { ...r, y: r.y + IN_PLAY_H + GAP });
+
 /**
  * The hand's slots for a hand of `n`, inside the layout's `hand` (at least SLOTS, so the hand stands the same each turn):
  * side by side while they fit, else fanned, each card but the last drawn by its spine (the shell's ui/hand.ts).
@@ -530,17 +538,17 @@ export type HandCard = CardFaceView & { readonly uid: number; readonly playable:
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
  * folds and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
- * else the deck; it can be played only as the newest observation says. Null off a fight.
+ * else the deck; it can be played only as the newest observation says. `inPlay`: the Styles in play, oldest first. Null
+ * off a fight.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly inPlay: readonly CardFace[] } | null {
   const page = encounterOf(m.shown ?? m.obs);
   if (page === null) return null;
   const newest = encounterOf(m.obs);
   const v = m.view?.encounter ?? null;
   const faces = new Map<number, CardFaceView & { readonly uid: number }>();
   for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
-  for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
-  for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
+  for (const h of [...page.hand, ...page.habits, ...(newest?.hand ?? []), ...(newest?.habits ?? [])]) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
   // Until the replay has folded the fight's start in, nothing is dealt.
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
@@ -548,9 +556,13 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     const f = faces.get(uid);
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
   });
+  const inPlay = (v?.habits ?? []).flatMap((uid) => {
+    const f = faces.get(uid as unknown as number);
+    return f === undefined ? [] : [faceOf(f)];
+  });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
-  if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
-  return { hand, draw: v.unseen.length, discard: v.discard.length };
+  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, inPlay };
+  return { hand, draw: v.unseen.length, discard: v.discard.length, inPlay };
 }
 
 /** A card's line data, or null where it has none or the line cannot read it yet. */
@@ -573,8 +585,8 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
   if (c.type === "junk") return "junk";
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   if (def === undefined || def.type === "junk") return "guard";
-  const line = lineOf(def);
-  if (line !== null && line.kind !== null) return kindGlyph(line.kind);
+  const kind = kindOf(def);
+  if (kind !== null) return kindGlyph(kind);
   const ops = [...def.base.effect, ...def.upgraded.effect];
   if (ops.some((o) => o.op === "mech" && (o as { readonly id?: string }).id === DEBT)) return "debt";
   if (ops.some((o) => o.op === "block")) return "guard";
@@ -582,9 +594,10 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
   return "plain";
 }
 
-/** A card's kind tag on its face: `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
+/** A card's kind tag on its face: `style` for one that stays in play, `trick` for a card that prints a symbol, `plain` for one of the line's that prints none, else its type. */
 export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
   if (c.type === "junk") return c.type;
+  if (c.type === "habit") return "style";
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   const line = def === undefined ? null : lineOf(def);
   return line === null ? c.type : line.kind !== null ? "trick" : "plain";

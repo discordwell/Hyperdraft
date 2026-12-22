@@ -8,7 +8,8 @@ import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
 
-export type ActNo = 1 | 2 | 3;
+/** An act's number. A game has as many of them as its content's `acts` lists; most have three. */
+export type ActNo = 1 | 2 | 3 | 4;
 export type Difficulty = "regular" | "hard";
 
 // ---------------------------------------------------------------------------
@@ -638,6 +639,12 @@ export type ActDef = {
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
    */
   readonly carried?: readonly { readonly when: readonly Condition[]; readonly find: FindDef }[];
+  /**
+   * On a map: the act has no page of paths to choose from, only this one road, a stop of each of these kinds in order,
+   * and then its boss (Only Skating's fourth act, a rest and the last park). The kinds are the map's own (`MapRules.kinds`);
+   * the map's rows, widths, spacing and counts are not read for it. Absent: the act's map is made by the map's rules.
+   */
+  readonly road?: NonEmpty<StopKind>;
 };
 
 /**
@@ -755,7 +762,7 @@ export type Economy = {
   readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
-  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
+  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125); an act past the third reads the third's
   /**
    * A4 r2 (2026-12-18; the second game's LN439, LN440, LN461: "an upgradeable card offered late arrives near the tier the
    * deck has reached"): the tier a card a reward or the fence offers arrives at in each act, and the share (bps) of them

@@ -24,6 +24,24 @@ export function nibs(s:Stage,x:number,y:number,z:number,h:number,yaw=.22) {
   return a;
 }
 
+/** The door Nibs rides: a real one, four wheels on its straps, its brass handle still on. */
+export function nibsDoor(p:T.Object3D,x:number,y:number,z:number,k=1) {
+  const door=group(p,x,y,z);
+  door.scale.setScalar(k);
+  door.rotation.z=-.37;
+  box(door,P.bark,0,0,0,.866,1.79,.138,.027);
+  for(let j=-2;j<=2;j++) box(door,j%2?P.rubbed:P.wood,j*.155,0,.066,.147,1.69,.051,.019);
+  for(const d of both) {
+    box(door,P.iron,0,d*.58,.126,.778,.116,.08,.014);
+    rod(door,P.nickel,[-.387,.58*d,.199],[.387,.58*d,.199],.047);
+    for(const u of both) wheel(door,u*.329,d*.58,.27,.121,P.wax).rotation.y=.4;
+  }
+  ring(door,P.brass,.29,.048,.14,.088,.022);
+  box(door,P.bronze,.29,.129,.13,.082,.12,.031);
+  weather(door,1.93,-46);
+  return door;
+}
+
 function load(p:T.Object3D,x:number,y:number,z:number,w:number,crater=true) {
   const g=group(p,x,y,z);
   g.scale.setScalar(w);
@@ -294,17 +312,22 @@ export function journey(s:Stage) {
   stand(s,'hero',-.78,-1.36,1.22,1.46,'idle',.16);
   const n=nibs(s,2.56,-1.31,.61,2.26);
   reach(n,-1,[-39,51,23],[-48,37,24]);
-  const door=group(p,1.04,-.41,1.16);
-  door.rotation.z=-.37;
-  box(door,P.bark,0,0,0,.866,1.79,.138,.027);
-  for(let j=-2;j<=2;j++) box(door,j%2?P.rubbed:P.wood,j*.155,0,.066,.147,1.69,.051,.019);
-  for(const d of both) {
-    box(door,P.iron,0,d*.58,.126,.778,.116,.08,.014);
-    rod(door,P.nickel,[-.387,.58*d,.199],[.387,.58*d,.199],.047);
-    for(const u of both) wheel(door,u*.329,d*.58,.27,.121,P.wax).rotation.y=.4;
-  }
-  ring(door,P.brass,.29,.048,.14,.088,.022);
-  box(door,P.bronze,.29,.129,.13,.082,.12,.031);
-  weather(door,1.93,-46);
+  nibsDoor(p,1.04,-.41,1.16);
   contact(s,2.52,-1.29,-.66,2.13);
+}
+
+/** The pump room (story a4-rest): Velvet's bed rolled up on its hook over the stove, never used, and the three who found it. */
+export function pumpRoom(s:Stage) {
+  ground(s,'pump-room');
+  const p=s.actors;
+  poolOfLight(p,P.wick,-3.5,-.35,-2.6,4.4,3.2,.3);
+  const w=stand(s,'wheels',-2.25,-1.3,.5,2.2,'idle',.3);
+  joint(w,'crown').rotation.set(-.12,.3,0);
+  const scuff=stand(s,'hero',-.45,-1.3,.7,1.9,'idle',2.7);
+  joint(scuff,'crown').rotation.x=-.3;
+  const n=nibs(s,2.6,-1.25,.1,3.2,-.55);
+  joint(n,'crown').rotation.set(-.08,-.3,0);
+  reach(n,-1,[-42,46,18],[-64,58,24]);
+  contact(s,2.6,-1.27,-.8,3.3);
+  poolOfLight(p,P.fill,2.4,.6,-2.4,4.6,3.8,.3);
 }

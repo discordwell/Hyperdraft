@@ -47,8 +47,7 @@ export const DEBT_TUNING: DebtTuning = {
   },
   // LN345: the weighing's table, what each fight is expected to cost by act and tier; `debt/weigh.ts` states the rule
   // that makes it. T5 r7 read it again on the levelled acts (content/level.ts; LN640): the reference player drafting by
-  // its run policy, 100 dev seeds, a lost fight at all the health it began with. Act 4's boss is the draft's: no whole
-  // run reaches the Last Park until core holds a fourth act (ask T2-fourth-act).
+  // its run policy, 100 dev seeds, a lost fight at all the health it began with. Act 4's boss is the draft's.
   weigh: {
     fightCost: {
       "1": { plain: 5, hard: 8, boss: 7 },

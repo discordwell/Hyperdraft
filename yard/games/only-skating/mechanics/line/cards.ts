@@ -14,9 +14,9 @@
 // A fix changes the card's cost, its symbols or its clause, never a number alone (promise 36, LN529, LN650). The ten
 // fixes of 6.3 that raised a number alone are replaced, each marked below.
 
-import type { ActionCardDef, CardFace, Keyword, Op, Rarity } from "../../../../packages/core/src/index.ts";
+import type { CardFace, HabitFace, Json, Keyword, Op, PlayableCardDef, Rarity } from "../../../../packages/core/src/index.ts";
 import { type CardKey, CARD_KEYS, card } from "../../content/keys.ts";
-import { type ByTier, type CardAct, type CardLine, type Kind, type Reader, type Symbols, LINE } from "../types.ts";
+import { type ActKey, type ByTier, type CardAct, type CardFx, type CardLine, type Clause, type CountKey, type Do, type Kind, type Moment, type Reader, type Symbols, LINE } from "../types.ts";
 
 /**
  * One card of the pool. `points` absent: the card joins no line. `kind` is 6.3's column (the kind the pool files it
@@ -39,6 +39,10 @@ export type PoolCard = {
   readonly energyNext?: ByTier<number>;
   /** Pocket: the card stays in her hand at the turn's end. */
   readonly pocket?: ByTier<boolean>;
+  /** What it does besides, by the registry's words (`effects.ts`). */
+  readonly fx?: ByTier<readonly Clause[]>;
+  /** A Style: it stays in play until the fight ends and joins no line. */
+  readonly style?: true;
 };
 
 const same = <T>(x: T): ByTier<T> => [x, x];
@@ -47,6 +51,11 @@ const less = (n: number): ByTier<number> => [n, n - 1];
 /** A fix that adds a clause of `n` (a draw, a scry, energy next turn) the card did not have. */
 const adds = (n: number): ByTier<number> => [0, n];
 const sym = (s: Symbols, fixed: Symbols = s): ByTier<Symbols> => [s, fixed];
+/** A clause: when it happens and what it does. */
+const when = (on: Moment, ...does: readonly Do[]): Clause => ({ on, do: does });
+/** One thing done: `n` of it, for each `per` counted. */
+const does = (act: ActKey, n = 1, per?: CountKey): Do => (per === undefined ? { act, n } : { act, n, per });
+const put = (kind: Kind, n = 1): Do => ({ act: "put", n, kind });
 const reads = (count: Reader["count"], pays: Reader["pays"], per: number): Reader => ({ count, pays, per: same(per) });
 
 export const POOL: Readonly<Record<CardKey, PoolCard>> = {
@@ -140,6 +149,28 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   laser_flip: { name: "Laser Flip", rarity: "uncommon", kind: "flip", cost: less(2), points: same(12), symbols: sym({ flip: 2 }), draw: same(1) },
   triple_flip: { name: "Triple Flip", rarity: "rare", kind: "flip", cost: less(3), points: same(24), symbols: sym({ flip: 3 }), draw: same(1) },
 
+  // ---- the engines (docs/yard/only-skating/engines.md): what makes each kind its own way to play ----
+  // Spin: one enormous multiplier, again and again.
+  windmill: { name: "Windmill", rarity: "common", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1 }), fx: [[when("land", put("spin"))], [when("land", put("spin", 2))]] },
+  overrotate: { name: "Overrotate", rarity: "common", kind: "spin", cost: same(0), points: same(0), symbols: sym({ spin: 2 }, { spin: 3 }), fx: same([when("play", does("lose", 3))]) },
+  backspin: { name: "Backspin", rarity: "uncommon", kind: "spin", cost: less(1), points: same(0), symbols: sym({ spin: 1 }), fx: same([when("play", does("points", 1, "before"))]) },
+  vertigo: { name: "Vertigo", rarity: "uncommon", kind: "spin", style: true, cost: less(2), fx: same([when("turn", put("spin"))]) },
+  // Grind: sit on the rail behind a growing wall, let them hurt themselves on it, then throw it.
+  handrail: { name: "Handrail", rarity: "common", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("ride", does("block", 4))], [when("ride", does("block", 3, "grinds"))]] },
+  sparks: { name: "Sparks", rarity: "common", kind: "grind", style: true, cost: same(1), fx: [[when("hit", does("strike", 2, "grinds"))], [when("hit", does("strike", 3, "grinds"))]] },
+  slow_grind: { name: "Slow Grind", rarity: "uncommon", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(3), fx: [[when("ride", does("times", 2))], [when("ride", does("times", 2), does("block", 4))]] },
+  dead_weight: { name: "Dead Weight", rarity: "uncommon", kind: "grind", cost: less(1), points: same(0), symbols: sym({ grind: 1 }), block: same(4), fx: same([when("play", does("points", 1, "block"))]) },
+  // Hands: hang on. Being hit is fuel, and Grip is money.
+  take_the_hit: { name: "Take the Hit", rarity: "common", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 1 }), fx: [[when("hurt", does("points", 2, "lost"))], [when("hurt", does("points", 3, "lost"))]] },
+  death_grip: { name: "Death Grip", rarity: "common", kind: "hands", cost: less(1), points: same(4), symbols: sym({ hands: 1 }), fx: same([when("ride", does("grip"))]) },
+  let_go: { name: "Let Go", rarity: "uncommon", kind: "hands", cost: less(1), points: same(0), symbols: sym({ hands: 1 }), fx: same([{ ...when("play", does("points", 7, "spent")), spend: "all" }]) },
+  grudge: { name: "Grudge", rarity: "uncommon", kind: "hands", style: true, cost: same(1), fx: [[when("gripSpent", does("points", 8))], [when("gripSpent", does("points", 4, "hands"))]] },
+  // Flip: many tricks a turn, the last one again.
+  sticky_feet: { name: "Sticky Feet", rarity: "common", kind: "flip", cost: same(0), points: same(3), symbols: sym({ flip: 1 }), fx: [[when("land", does("top"))], [when("land", does("hand"))]] },
+  quick_feet: { name: "Quick Feet", rarity: "common", kind: "flip", style: true, cost: same(1), fx: [[when("third", does("draw", 2))], [when("third", does("draw", 2), does("energy"))]] },
+  flip_out: { name: "Flip Out", rarity: "uncommon", kind: "flip", cost: same(0), points: same(0), symbols: sym({ flip: 1 }), fx: [[when("play", does("points", 3, "tricksThisTurn"))], [when("play", does("points", 3, "tricksInLine"))]] },
+  double_take: { name: "Double Take", rarity: "uncommon", kind: "flip", cost: less(1), points: same(0), symbols: sym({ flip: 1 }), fx: same([when("play", does("again"))]) },
+
   // ---- the readers 6.3 adds for the gods' road, the long ride and the mix (5.2): plain cards ----
   // Owe It reads blessings held (the session arm: awake); fixed, it costs nothing.
   owe_it: { name: "Owe It", rarity: "uncommon", kind: null, cost: less(1), points: same(3), symbols: sym({}), reader: reads("blessings", "points", 3) },
@@ -152,7 +183,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   lean_on_it: { name: "Lean On It", rarity: "uncommon", kind: null, cost: less(1), points: same(0), symbols: sym({}), reader: reads("grindBlock", "points", 0.5) },
 };
 
-/** A card's line data by its key, or null for a card that carries none (it joins no line). */
+/** A card's line data by its key, or null for a card that joins no line. */
 export function lineDataOf(key: CardKey): CardLine | null {
   const c = POOL[key];
   if (c.points === undefined) return null;
@@ -163,10 +194,17 @@ export function lineDataOf(key: CardKey): CardLine | null {
     symbols: c.symbols ?? sym({}),
     ...(c.reader === undefined ? {} : { reader: c.reader }),
     ...(c.acts === undefined ? {} : { acts: c.acts }),
+    ...(c.fx === undefined ? {} : { fx: c.fx }),
   };
 }
 
-/** A card's face at a tier: its cost, the line's operation, each act's, then core's in the order its words read. */
+/** What `mech.line` says of a card: its line data, what it does for one that joins no line, or null for a card the line knows nothing of. */
+function dataOf(key: CardKey): CardLine | CardFx | null {
+  const { kind, fx } = POOL[key];
+  return lineDataOf(key) ?? (fx === undefined ? null : { key, kind, fx });
+}
+
+/** A card's face at a tier: its cost, the line's operation, each act's, then core's in the order its words read, its clauses after its Block. */
 function faceAt(key: CardKey, tier: 0 | 1): CardFace {
   const c = POOL[key];
   const ops: Op[] = [];
@@ -174,6 +212,7 @@ function faceAt(key: CardKey, tier: 0 | 1): CardFace {
   if (c.points !== undefined) ops.push({ op: "mech", id: LINE, ev: "trick", n: c.points[tier] });
   for (const act of c.acts ?? []) ops.push({ op: "mech", id: LINE, ev: act, n: 1 });
   if (n(c.block) > 0) ops.push({ op: "block", amount: n(c.block) });
+  if (c.style !== true && (c.fx?.[tier] ?? []).some((x) => x.on === "play")) ops.push({ op: "mech", id: LINE, ev: "fx", n: 1 });
   if (n(c.scry) > 0) ops.push({ op: "scry", n: n(c.scry) });
   if (n(c.draw) > 0) ops.push({ op: "draw", n: n(c.draw) });
   if (n(c.energy) > 0) ops.push({ op: "gainEnergy", n: n(c.energy) });
@@ -182,22 +221,17 @@ function faceAt(key: CardKey, tier: 0 | 1): CardFace {
   return { cost: c.cost[tier], keywords, effect: ops };
 }
 
-/** A card's definition: both faces, its rarity and its line data. A card that joins the line is an attack; the rest are skills. */
-export function cardDefOf(key: CardKey): ActionCardDef {
+/** A card's definition: both faces, its rarity and its line data. A card that joins the line is an attack, a Style core's card that stays in play; the rest are skills. */
+export function cardDefOf(key: CardKey): PlayableCardDef {
   const c = POOL[key];
-  const data = lineDataOf(key);
-  return {
-    id: card(key),
-    name: c.name,
-    rarity: c.rarity,
-    archetype: c.rarity === "starter" ? "starter" : "neutral",
-    type: data === null ? "skill" : "attack",
-    symbols: [],
-    base: faceAt(key, 0),
-    upgraded: faceAt(key, 1),
-    ...(data === null ? {} : { mech: { [LINE]: data } }),
-  };
+  const data = dataOf(key);
+  const common = { id: card(key), name: c.name, rarity: c.rarity, archetype: c.rarity === "starter" ? "starter" : "neutral", symbols: [], ...(data === null ? {} : { mech: { [LINE]: data as unknown as Json } }) } as const;
+  const faces = [faceAt(key, 0), faceAt(key, 1)] as const;
+  if (c.style !== true) return { ...common, type: c.points === undefined ? "skill" : "attack", base: faces[0], upgraded: faces[1] };
+  // Its passives are the line's to run (`effects.ts` `fire`): core holds none.
+  const stays = (f: CardFace): HabitFace => ({ ...f, passives: { triggers: [], statics: [] } });
+  return { ...common, type: "habit", base: stays(faces[0]), upgraded: stays(faces[1]) };
 }
 
 /** Every card the pack deals, in content/keys.ts's order. */
-export const CARD_DEFS: readonly ActionCardDef[] = CARD_KEYS.map(cardDefOf);
+export const CARD_DEFS: readonly PlayableCardDef[] = CARD_KEYS.map(cardDefOf);

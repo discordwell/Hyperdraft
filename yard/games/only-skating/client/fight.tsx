@@ -32,19 +32,22 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
+import { cardFxOf, kindOf } from "../mechanics/line/data.ts";
+import { clauseWords } from "../mechanics/line/effects.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
 import type { LineChip } from "./line.tsx";
 import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, featTerm, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import { godName } from "./offer.tsx";
-import type { FightLayout, FightMech, Keys, Kind, LineView, Said, Shape, SkateObs } from "./shape.tsx";
+import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, slotsOf, standing } from "./table.tsx";
+import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, nameInSight, placeIn, placeOf, presentedHand, saidRect, saidUnder, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -293,18 +296,14 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
   );
 }
 
-/** The cards of the line as its chips draw them, each with the kind its card is filed under (line/data.ts `cardLineOf`). */
+/** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line. */
 export function lineChips(v: LineView, o: SkateObs): LineChip[] {
   return v.cards.map((c) => {
-    const card = o.run.deck.find((d) => (d.uid as number) === c.uid)?.card;
-    const def = card === undefined ? undefined : game.content.cards[card as keyof typeof game.content.cards];
-    let kind: Kind | null = null;
-    try {
-      kind = def === undefined ? null : (cardLineOf(game, def)?.kind ?? null);
-    } catch {
-      kind = null;
-    }
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind };
+    const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
+    const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
+    const does = def === undefined ? null : cardFxOf(def);
+    const says = (does?.fx[held!.tier > 0 ? 1 : 0] ?? []).filter((x) => x.on !== "play").map((x) => clauseWords(x, false, lineTuning(game).bargain));
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind: def === undefined ? null : kindOf(def), ...(says.length === 0 ? {} : { says: says.join(" ") }) };
   });
 }
 
@@ -507,13 +506,14 @@ export function Fight(props: Props) {
         );
       })}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
+      {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
       {m.said != null && (
-        <div data-said={m.said.ev} style={{ ...at(saidRect(l, box)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        <div data-said={m.said.ev} style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={[saidLine(m.said, mech)]} />
         </div>
       )}
       {m.said == null && spokenLines(enc.stage.line).length > 0 && (
-        <div data-spoken="" style={{ ...at(saidRect(l, box)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        <div data-spoken="" style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={spokenLines(enc.stage.line)} />
         </div>
       )}

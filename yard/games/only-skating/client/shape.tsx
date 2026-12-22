@@ -32,6 +32,7 @@
 import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, SpotShape } from "../mechanics/types.ts";
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { PartyId } from "../bible/story.ts";
@@ -174,14 +175,16 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * the pictures of the seam between two acts the step just played (slice.tsx `seamOf`), until the player has gone on
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
  * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
- * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it.
+ * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
+ * something last in the step replayed (the line's `fired`), for its plaque or its chip to light.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
- * her; else `a4-down`): core deals no fourth act (ask T2-fourth-act), so its over view carries none of them, and the
- * client plays the one the last step chose over the ending page (views.tsx `overPictures`).
+ * her; else `a4-down`): the act names no ending of its own, since core chooses an ending by the run's flags and this one
+ * is chosen by how the last fight was won, so the client plays the one the last step chose over the ending page
+ * (views.tsx `overPictures`).
  */
 export type EndingKey = "a4-free" | "a4-down";
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number } | { readonly t: "ending"; readonly key: EndingKey };
@@ -204,6 +207,8 @@ export type Model = {
   /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
   readonly told?: string | null;
   readonly ending?: EndingKey | null;
+  /** The card that did something last in the step replayed (`Local.fired`). */
+  readonly fired?: Fired | null;
   readonly shell: ShellState;
 };
 
@@ -278,8 +283,8 @@ export const PLATE: Readonly<Record<Place, string>> = {
 
 /**
  * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, else its act's. A caller holds
- * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), and core deals
- * the park in act 3, so the id is compared with its dashes put back (ask T7-park-place).
+ * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), so the id is
+ * compared with its dashes put back (ask T7-park-place).
  */
 export function placeOfFight(act: number, caseId: string): FightPlace {
   if (caseId.replace(/_/g, "-") === PARK || act >= 4) return "last-park";
@@ -367,6 +372,7 @@ export const ZONE = {
   remove: "remove",
   fix: "study",
   line: "line",
+  inPlay: "in-play",
 } as const;
 
 /** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land). */
@@ -484,8 +490,7 @@ export function partyOfMark(mark: string | undefined): PartyId | null {
  *   run    Act 1's zine page, three rows walked
  *   home   the stash under the rail with the gods' first offer beside the three parts (LN545, LN551)
  *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, Bailiffs on the rails for the debts Scuff
- *          owes, and Skate with her beside the kicktail where the run has earned it; planted on the park's case, since
- *          core deals no fourth act (ask T2-fourth-act)
+ *          owes, and Skate with her beside the kicktail where the run has earned it
  *   offer  the gods' offer at a Rest (T7 r5; LN577, LN614): two blessings held out, each under its god's mark and name,
  *          the Rest's own choices apart and Walk on plainly a way past (LN597)
  */

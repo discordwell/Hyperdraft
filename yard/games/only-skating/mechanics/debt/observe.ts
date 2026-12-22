@@ -212,7 +212,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING, line: LineTuning = LINE_T
       id: "debt.feats",
       text: `The feat each act asks. Act 1: an Ultimate, four of one kind, or a Hat Trick, one each of three kinds. Act 2: the 4x4, four of one kind and one each of the other three. Acts 3 and 4: the Emperor's Own Groove, four of each. ${
         arm === "session" ? "A god takes only a feat his kind is in: his Ultimate, a Hat Trick with his kind, a 4x4 that is four of his kind. Every god takes the Groove. " : "Any feat pays any god. "
-      }At the Last Park, two Grooves in one line is the 8x4. With the 8x4 in the line and all eight blessings free and clear, you can skate with Velvet.`,
+      }At the Last Park, two Grooves in one line is the 8x4. Land it with all eight blessings free and clear, and once Velvet is at 1 you can skate with her.`,
     },
     ...(t.seen === "act1" ? [{ id: "debt.seen", text: "In Act 1 a feat that has let a debt go lets no other go." }] : []),
     { id: "debt.blessings", text: `The blessings, by god. ${byGod}` },

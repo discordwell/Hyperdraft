@@ -291,7 +291,7 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "" }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
   });
 });
 
@@ -357,9 +357,7 @@ describe("the pages between fights", () => {
     expect(regions(page(lost))).toContain("ending-picture");
     expect(regions(won)).toContain("ending-picture");
     expect(regions(won)).not.toContain("captions");
-    // Core deals three acts (ask T2-fourth-act): a page is drawn for each; Act 4's line is read off the story alone.
-    expect(lossLine(4)?.text ?? null).toBe(story.strings?.find((x) => x.path === "loss/act-4")?.text ?? null);
-    for (const act of [1, 2, 3]) {
+    for (const act of [1, 2, 3, 4]) {
       const at = { ...lost, run: { ...lost.run, act } } as GameState;
       const m = page(at);
       const line = story.strings?.find((x) => x.path === `loss/act-${act}`)?.text ?? null;
