@@ -85,4 +85,5 @@ def test_doomsday_excruciator_put_onto_the_battlefield_exiles_nothing_flies_and_
     t.game.turn_manager.turn_state.step = Step.UPKEEP
     with play(t.game):
         asyncio.run(t.game.turn_manager._emit_step_start())
+        t.settle()
     assert [c.id for c in t.hand()] == [libraries[t.you.id][0]]

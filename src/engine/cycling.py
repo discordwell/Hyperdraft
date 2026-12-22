@@ -163,14 +163,15 @@ def _build_cycle_effect(
             ))
 
         if rider_effect_fn is not None:
-            events.extend(faults.effect(state, obj.id, "cycling", rider_effect_fn, obj, state))
+            rider = faults.effect(state, obj.id, "cycling", rider_effect_fn, obj, state)
+            events.extend(rider)
             events.append(Event(
                 type=EventType.CYCLING_TRIGGERED,
                 payload={
                     'player': obj.controller,
                     'card_id': obj.id,
                     'card_name': obj.name,
-                    'rider_event_count': len(rider_events),
+                    'rider_event_count': len(rider),
                 },
                 source=obj.id,
                 controller=obj.controller,

@@ -151,3 +151,24 @@ def test_what_triggers_as_you_discard_to_seven_happens_in_that_turn():
     assert (match.board()["active"], match.board()["step"]) == ("you", "cleanup")
     do(match, "Monument to Endurance: Each opponent loses 3 life")
     assert match.board()["foe"]["life"] == 17 and match.board()["turn"] > 9, "and then the turn passed"
+
+
+def test_ugins_exile_waits_on_the_stack_above_him():
+    match = table({"board": ["Mountain"] * 7, "hand": ["Ugin, Eye of the Storms"]},
+                  {"board": ["Llanowar Elves"]})
+    do(match, "Cast Ugin")
+    assert [(s.kind, s.label) for s in match.steps[2:4]] == [
+        ("trigger", "Ugin, Eye of the Storms's ability goes off"), ("resolve", "Ugin, Eye of the Storms happens")]
+    do(match, "Choose their Llanowar Elves")
+    assert names(match, "foe", "exile") == ["Llanowar Elves"] and names(match, "you", "others") == ["Ugin, Eye of the Storms"]
+
+
+def test_badgermole_cub_makes_the_land_you_choose_a_creature():
+    match = table({"board": ["Forest", "Island"], "hand": ["Badgermole Cub"]}, {})
+    do(match, "Cast Badgermole Cub")
+    assert story(match)[-2:] == [("you", "trigger"), ("you", "resolve")]
+    do(match, "Choose your Island")
+    board = match.board()
+    island = next(c for c in board["cards"].values() if c["name"] == "Island")
+    assert (island["power"], island["toughness"]) == (1, 1) and "haste" in island["keywords"]
+    assert "Island" in names(match, "you", "creatures")

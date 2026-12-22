@@ -29,7 +29,7 @@ from src.cards.interceptor_helpers import (
     make_spell_cast_trigger, make_damage_trigger,
     make_end_step_trigger, make_leaves_battlefield_trigger,
     make_additional_land_play,
-    creatures_you_control,
+    creatures_you_control, other_creatures_you_control,
     create_modal_choice, create_sacrifice_choice, create_target_choice,
     create_hand_reveal_choice,
     make_replacement_interceptor,
@@ -2527,7 +2527,7 @@ def tolsimir_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
 
 def yarus_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     """Other creatures have haste. Face-down deals damage: draw. Face-down dies: return + flip."""
-    return [make_keyword_grant(obj, 'haste', lambda o, src: o.controller == src.controller and o.id != src.id)]
+    return [make_keyword_grant(obj, 'haste', other_creatures_you_control(obj))]
 
 
 def sanitation_automaton_setup(obj: GameObject, state: GameState) -> list[Interceptor]:

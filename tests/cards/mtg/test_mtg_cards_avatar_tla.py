@@ -247,6 +247,7 @@ def test_earthbender_ascension_earthbends_fetches_and_quests_to_a_trampler():
     t.cast(ascension)
     with play(t.game):
         t.resolve(answers=[[forests[0].id], lambda c: [fetched.id]])
+        t.settle()
     land = forests[0]
     assert is_creature(land, t.state) and has_ability(land, "haste", t.state)
     assert (get_power(land, t.state), get_toughness(land, t.state)) == (2, 2)
@@ -262,7 +263,7 @@ def test_earthbender_ascension_earthbends_fetches_and_quests_to_a_trampler():
         t.answer([land.id])  # fourth quest counter: a +1/+1 counter and trample
     assert get_power(land, t.state) == 3 and has_ability(land, "trample", t.state)
 
-    t.game.emit(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": land.id}))
+    t.happen(Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": land.id}))
     assert (land.zone, land.state.tapped, is_creature(land, t.state)) == (ZoneType.BATTLEFIELD, True, False)
 
 
@@ -276,7 +277,7 @@ def test_gran_gran_loots_when_tapped_and_discounts_with_three_lessons():
     t.any_card("Island", ZoneType.LIBRARY)
     t.any_card("Mountain", ZoneType.HAND)
     with play(t.game):
-        t.game.emit(Event(type=EventType.TAP, payload={"object_id": gran.id}))
+        t.happen(Event(type=EventType.TAP, payload={"object_id": gran.id}))
         assert [c.name for c in t.hand()] == ["Mountain", "Island"]  # drawn first
         t.answer([t.hand()[0].id])
     assert [c.name for c in t.hand()] == ["Island"] and [c.name for c in t.graveyard()] == ["Mountain"]
@@ -396,10 +397,10 @@ def test_the_unagi_wards_for_4_and_draws_two_off_their_second_draw():
     for _ in range(3):
         t.any_card("Island", ZoneType.LIBRARY)
         t.any_card("Island", ZoneType.LIBRARY, owner=t.opp)
-    t.game.emit(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
+    t.happen(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
     assert len(t.hand()) == 0
     with play(t.game):
-        t.game.emit(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
+        t.happen(Event(type=EventType.DRAW, payload={"player": t.opp.id, "amount": 1}))
         t.resolve()
     assert len(t.hand()) == 2
 
@@ -438,7 +439,7 @@ def test_badgermole_cub_adds_g_when_you_tap_a_creature_for_mana():
     from src.engine.mana import ManaType
 
     def green_after(tapped, **payload) -> int:
-        t.game.emit(Event(type=EventType.TAP, payload={"object_id": tapped.id, **payload}))
+        t.happen(Event(type=EventType.TAP, payload={"object_id": tapped.id, **payload}))
         return t.game.mana_system.get_pool(t.you.id).get_count(ManaType.GREEN)
 
     t = Table()

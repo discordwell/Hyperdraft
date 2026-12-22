@@ -37,8 +37,9 @@ os.environ.setdefault("HYPERDRAFT_STRICT", "1")
 
 GAMES = ("mtg", "hearthstone", "pokemon", "yugioh", "cats", "clankers", "depths", "finance", "minecraft", "scp")
 DOMAINS = (*GAMES, "deckbuilder", "shared")
-# Folders whose tests play through a port, the table or the server, which open Magic's priority windows themselves.
-PLAYED = ("ai", "play", "server", "table")
+# Folders whose tests play through a port, the table, the server or the card kit, which open Magic's priority windows
+# themselves.
+PLAYED = ("ai", "cards", "play", "server", "table")
 
 
 def _game(game: str, *named_otherwise: str) -> tuple[tuple[str, str], ...]:
@@ -147,41 +148,57 @@ def pytest_configure(config: pytest.Config) -> None:
 @pytest.fixture(autouse=True)
 def both_players_pass(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
     """In Magic a triggered ability waits for the next priority window (``src/engine/stack.py``). A test that puts a
-    card down with ``Game.emit`` and looks at what it did opens none, so here both players pass after each ``emit`` or
+    card down with ``emit`` and looks at what it did opens none, so here both players pass after each event or
     answered choice, and what triggered resolves. A test about the wait itself, or one that runs the priority loop, is
     marked ``pytest.mark.priority`` and gets the engine as it is, and so does every test in the folders of ``PLAYED``.
     """
     if request.node.get_closest_marker("mtg") is None or request.node.get_closest_marker("priority"):
         return
     from src.engine.game import Game
+    from src.engine.pipeline import EventPipeline
     from src.engine.stack import process_pending_triggers
 
-    emit, submit_choice = Game.emit, Game.submit_choice
-    waiting: dict[int, set[str]] = {}
+    emit, submit_choice = EventPipeline.emit, Game.submit_choice
+    waiting: dict[int, set[int]] = {}
+    depth = 0  # above 0 an event is on its way, and what it triggers waits until it is over
 
-    def passes(game: Game) -> list:
+    def passes(state) -> list:
         """Resolve the abilities that waited, and what they trigger, down to the first choice."""
-        events, mine = [], waiting.setdefault(id(game), set())
-        while game.state.pending_choice is None:
-            if game.state.pending_triggers:
-                new = {id(trigger) for trigger in game.state.pending_triggers}
-                process_pending_triggers(game.state, game.stack)
-                mine |= new
-            if not game.stack.items or id(game.stack.items[-1]) not in mine:
-                break
-            mine.discard(id(game.stack.items[-1]))
-            for event in game.stack.resolve_top():
-                events += emit(game, event)
-        return events
+        nonlocal depth
+        game = getattr(state, "_game", None)
+        if depth or game is None or state.game_mode != "mtg":
+            return []
+        depth += 1
+        try:
+            events, mine = [], waiting.setdefault(id(game), set())
+            while state.pending_choice is None:
+                if state.pending_triggers:
+                    new = {id(trigger) for trigger in state.pending_triggers}
+                    process_pending_triggers(state, game.stack)
+                    mine |= new
+                if not game.stack.items or id(game.stack.items[-1]) not in mine:
+                    break
+                mine.discard(id(game.stack.items[-1]))
+                for event in game.stack.resolve_top():
+                    events += emit(game.pipeline, event)
+            return events
+        finally:
+            depth -= 1
 
-    def emit_and_pass(game: Game, event) -> list:
-        return emit(game, event) + (passes(game) if game.state.game_mode == "mtg" else [])
+    def emit_and_pass(pipeline: EventPipeline, event) -> list:
+        nonlocal depth
+        depth += 1
+        try:
+            events = emit(pipeline, event)
+        finally:
+            depth -= 1
+        return events + passes(pipeline.state)
 
     def submit_and_pass(game: Game, *args, **kwargs):
         ok, error, events = submit_choice(game, *args, **kwargs)
-        return ok, error, events + (passes(game) if game.state.game_mode == "mtg" else [])
+        return ok, error, events + passes(game.state)
 
-    monkeypatch.setattr(Game, "emit", emit_and_pass)
+    monkeypatch.setattr(EventPipeline, "emit", emit_and_pass)
     monkeypatch.setattr(Game, "submit_choice", submit_and_pass)
 
 

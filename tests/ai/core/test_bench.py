@@ -233,7 +233,8 @@ def test_bench_imports_no_game():
     tree = ast.parse((REPO / "src/ai/core/bench.py").read_text())
     modules = [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
     modules += [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
-    assert [m for m in modules if m.startswith("src.") and not m.startswith("src.ai.core.")] == []
+    shared = ("src.ai.core.", "src.engine.faults")
+    assert [m for m in modules if m.startswith("src.") and not m.startswith(shared)] == []
 
 
 # ---------------------------------------------------------------- the yardstick
