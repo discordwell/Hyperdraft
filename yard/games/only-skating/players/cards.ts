@@ -11,6 +11,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import type { Game, GameEvent, LogEntry } from "../../../packages/core/src/index.ts";
+import { compareRiskWrites } from "../../../packages/core/src/index.ts";
 import { applyOverrides, emptyStats, makeBot, parseFlags, playMeasuredRun, seedsOf } from "../../../packages/sim/src/index.ts";
 import type { StepSeen } from "../../../packages/sim/src/harness.ts";
 import { game as pack } from "../content/index.ts";
@@ -42,6 +43,8 @@ function dealt(n: number, seed: number): CardKey[] {
 }
 
 function measure(game: Game, args: readonly string[], deal: number, acts: number, out: string): void {
+  // A third of a run went to checking what the gods' module writes.
+  compareRiskWrites(false);
   const flags = parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...args]);
   const g = applyOverrides(game, flags.overrides);
   const bot = makeBot(g, flags.spec);
