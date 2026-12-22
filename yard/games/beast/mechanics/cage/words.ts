@@ -30,7 +30,9 @@ import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES, givenBy } from "./ops/giveaway.ts";
 import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
-import { askOf, foesWait, saysOf } from "./foes/index.ts";
+import { asksText } from "./foes/words.ts";
+import type { BarsAsked } from "./foes/foe.ts";
+import { askOf, barsOf, foesWait, saysOf } from "./foes/index.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -47,7 +49,7 @@ import { partLeft } from "./parts.ts";
 import { TALLY_NAME, tallySays } from "./tally-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
-import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, loose, ownPanic, panicIn, pickLock, pickRunners, pushOf, short, slipping, spareShare, spookedOn, kitOf } from "./rules.ts";
+import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, loose, ownPanic, panicIn, pickLock, pickRunners, pushOf, short, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule, tallyPrice } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -1147,8 +1149,10 @@ export type CageThing = {
   readonly family: readonly FamilyMark[];
   /** The equal parts its nerve is in (types.ts `ThingData.parts`); absent for a nerve that is whole. */
   readonly parts?: number;
-  /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence. Absent for a thing that asks nothing. */
-  readonly foe?: Omit<FoeState, "own"> & { readonly says: string };
+  /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked };
+  /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
+  readonly worn?: true;
   /** Something keeps it out of the cage now, whatever its Fright (cage/foes `waits`). Absent: at its nerve it runs in. */
   readonly waits?: true;
 };
@@ -1317,7 +1321,8 @@ export function cageView(
       marks,
       family: family.get(th.uid) ?? [],
       ...(th.parts === undefined ? {} : { parts: th.parts }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysOf(th.enemy, ctx.hard === true)! } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysOf(th.enemy, ctx.hard === true)!, ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...(foesWait(s, port, th) ? { waits: true as const } : {}),
     };
   });
@@ -1460,7 +1465,7 @@ const CLASS_NAMES: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid
 function thingLine(x: CageThing): string {
   // Panic and class by the words the cards say them in (T5 r7, looker-first-timer F9: "2 past it", "(Safe)").
   const past = x.panic > 0 ? `, panic ${x.panic}` : "";
-  const asks = x.foe === undefined ? "" : ` ${x.foe.says}`;
+  const asks = asksText(x).map((line) => ` ${line}`).join("");
   const where = x.inCage ? `in the cage, pushing ${x.push}` : `loose; in the cage it would push ${x.push}`;
   const out = x.out > 0 ? ` It got out ${x.out === 1 ? "once" : x.out === 2 ? "twice" : `${x.out} times`}.` : "";
   const named = (m: ThingMark): string => (m.id !== "spooked" || m.n === undefined || m.n === 1 ? m.name : `${m.name} ${m.n}`);
