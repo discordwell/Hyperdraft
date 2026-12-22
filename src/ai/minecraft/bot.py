@@ -298,7 +298,7 @@ class Level:
     far: int = 8     # quick turns a line is played on, both sides' counted
 
 
-LEVELS = {"hard": Level(12, 12, 4, 6, 240, 6000, 600), "regular": Level(3, 0, 0)}
+LEVELS = {"hard": Level(12, 12, 4, 6, 180, 6000, 300), "regular": Level(3, 0, 0)}
 
 
 SECONDS = {"hard": 3.0, "regular": 1.0}  # at the table, where a person waits
@@ -332,7 +332,7 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
         if wide > 1:  # nothing lives yet: first what leaves the other side farthest from its win
             done = sorted([(v0 + SAFE * _left_to_them(w, seat), line, w) for v0, line, w in done], key=lambda t: -t[0])
         for v0, line, w in apart([d for d in done if d[1] not in met], level.lines * 4 * wide, 2):
-            if len(weighed) >= level.lines and lives or met and spent() >= (1.0 if weighed else 1.25):
+            if len(weighed) >= level.lines and lives or met and spent() >= 1.0:
                 break
             met.add(line)
             if falls(w, seat, level.dies, kills):

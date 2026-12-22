@@ -79,6 +79,7 @@ class TableGame:
     port: GamePort  # the bots' port
     hand: GamePort  # the person's, where it differs (one attacker at a time, say); the same ``port`` otherwise
     looks: int = 3  # in how many deals a move that turns something up is previewed; what they agree on is shown as sure
+    enough: int = 0  # play-outs of all a turn's lines together after which more no longer make better choices (measured)
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
 
@@ -186,6 +187,11 @@ class TableGame:
         held = [foe_sees["cards"][c]["name"] for c in hand if c not in known]
         return {"cards": sorted(held + library), "held": len(held)}
 
+    def odds(self, game: Any, seat: str) -> str:
+        """What ``seat`` can make of the hidden cards on the table, told to an AI under the lines weighed for it. Nothing it may
+        not know. Empty: nothing to add."""
+        return ""
+
     def library(self, game: Any, seat: str) -> Optional[list[str]]:
         """The names of the cards left in ``seat``'s deck, or None if the game does not say."""
         state = getattr(game, "state", None)
@@ -209,6 +215,15 @@ class TableGame:
         world = fork_for_seat(game, seat, self.port, random.Random(seed))
         self.play_line(world, seat, line)
         return self.play_out(world, seat, seed)
+
+    def at_risk(self, game: Any, seat: str) -> bool:
+        """Whether the other side might win in its very next turn: then ``refuted`` is asked about the best lines."""
+        return False
+
+    def refuted(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side wins at once after ``line`` in the deal ``seed`` makes, though playing on did not see it: for a game
+        with a search for such a win, too slow for every try. None: playing on saw it too."""
+        return None
 
     def play_line(self, game: Any, seat: str, line: Sequence[Action]) -> bool:
         """Make ``line`` in ``game``; whether the turn ran as the line has it. It stops where the deal has no such move."""

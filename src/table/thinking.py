@@ -28,7 +28,9 @@ REPLIES = 3  # deals in which the other side's answer is looked at
 MOST_MOVES = 40  # of one turn
 WORSE = 0.1  # a line whose chance is so much below the best one's is asked about before it is played
 FEWEST = 6  # deals before a line may drop out
+SURE = 100  # deals after which a line may be called clearly ahead, in a game that says how many are ``enough``
 SEARCHING, PLAYING = 0.3, 0.85  # the shares of the time after which the search and the playing out stop
+WINNING, AGAIN = 0.15, 0.2  # of the first share, what goes to a win for sure; of the second, what goes to the best lines once more
 
 Line = tuple[Action, ...]
 
@@ -43,13 +45,17 @@ class Weighed:
     won: float = 0.0
     squares: float = 0.0
     sure: bool = False
+    looked: int = 0  # deals in which it was asked whether the other side has a win after it that playing on misses
+    struck: int = 0  # and has one
 
     def add(self, result: float) -> None:
         self.tries, self.won, self.squares = self.tries + 1, self.won + result, self.squares + result * result
 
     @property
     def mean(self) -> float:
-        return 1.0 if self.sure else self.won / self.tries if self.tries else 0.0
+        if self.sure or not self.tries:
+            return float(self.sure)
+        return self.won / self.tries * (1 - self.struck / max(1, self.looked))
 
     @property
     def margin(self) -> float:
@@ -76,7 +82,8 @@ class _Clock:
 
 def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: int, *, until: float = 0.0, tries: int = 0,
           keep: Sequence[Line] = ()) -> list[Weighed]:
-    """The lines, best first, each with how it fared, by ``until`` (time.monotonic) or after about ``tries`` plays in all.
+    """The lines, best first, each with how it fared, by ``until`` (time.monotonic) or after about ``tries`` plays in all; by
+    ``until`` it stops early after ``rules.enough`` of them, or once one line is clearly ahead of the next.
     Those in ``keep`` never drop out. ``until`` holds whatever a play-out costs: where one is slow only the first lines
     are tried, and with no time even for that they come back as they came, as they do from a game that cannot play itself
     out."""
@@ -102,6 +109,12 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
             fared[i].add(result)
         return True
 
+    def clear() -> bool:
+        """Whether more deals would only say again which line is best."""
+        first, *rest = sorted((fared[i] for i in alive), key=lambda w: -w.mean)
+        return not rest or first.mean - first.margin > max(w.mean + w.margin for w in rest)
+
+    settled = False
     going = bool(lines) and (bool(tries) or played_on(0) is not None)
     if going and not tries:
         room = int((until - time.monotonic()) / max(clock.longest, 1e-6)) // FEWEST
@@ -109,13 +122,17 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
     rounds, began = max(1, (len(alive) - 1).bit_length()), time.monotonic()
     for round_ in range(1, rounds + 1):
         ends = began + (until - began) * round_ / rounds
-        most = max(1, tries // rounds // len(alive)) if tries else 0
+        wanted = tries or rules.enough
+        most = max(1 if tries else FEWEST, wanted // rounds // max(1, len(alive)))
         n = 0
-        while going and (n < most if tries else n < FEWEST or time.monotonic() < ends):
+        while going and (n < most if tries else n < FEWEST or time.monotonic() < ends and (not wanted or n < most)):
             going = dealt()
             deals, n = deals + 1, n + 1
+            if rules.enough and not tries and deals % SURE == 0 and clear():
+                settled = True
+                break
         alive.sort(key=lambda i: -fared[i].mean)
-        if not going:
+        if not going or settled:
             break
         if round_ < rounds:
             half = alive[:(len(alive) + 1) // 2]
@@ -123,18 +140,44 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
     return [fared[i] for i in alive] + sorted((f for i, f in enumerate(fared) if i not in alive), key=lambda f: (-f.tries, -f.mean))
 
 
+def look_twice(rules: TableGame, game: Any, seat: str, fared: list[Weighed], seed: int, *, own: Sequence[Line] = (), until: float = 0.0,
+               deals: int = 24) -> list[Weighed]:
+    """The first lines and ``own`` once more, best first: in how many ``deals`` the other side has a win after them that playing on missed."""
+    first, clock = [w for i, w in enumerate(fared) if i < SHOWN or w.line in own], _Clock(until)
+    if not all(w.tries for w in first):
+        return fared
+    for n in range(deals):
+        got = []
+        for w in first:
+            if not clock.starts():
+                break
+            got.append(rules.refuted(game, seat, w.line, seed + n))
+            clock.ended()
+        if len(got) < len(first):
+            break
+        for w, struck in zip(first, got):
+            w.looked, w.struck = w.looked + (struck is not None), w.struck + bool(struck)
+    return sorted(first, key=lambda w: -w.mean) + [w for w in fared if w not in first]
+
+
 def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed: int, own: Sequence[Line] = ()) -> list[Weighed]:
     """The lines worth a look for ``seat``, best first, ``own`` among them, in most of ``seconds``."""
-    until = time.monotonic() + seconds * PLAYING
-    if won := rules.sure(game, seat, seconds * SEARCHING, seed):
+    began = time.monotonic()
+    until = began + seconds * PLAYING
+    if won := rules.sure(game, seat, seconds * WINNING, seed):
         return [Weighed(won, sure=True), *weigh(rules, game, seat, [line for line in own if line != won], seed, until=until, keep=own)]
     if searched := rules.searched(game, seat, until, seed):
         by = {move.id: Weighed((move,), tries, won, squares) for move, tries, won, squares in searched}
         asked = [replace(by[line[0].id], line=tuple(line)) for line in own if line and line[0].id in by]
         ours = [w for w in by.values() if w.line not in [a.line for a in asked]]
         return sorted(asked + ours, key=lambda w: -w.tries)  # a search looks most at what it likes best
-    lines = list(own) + [line for line in rules.lines(game, seat, deck, seconds * SEARCHING, seed) if line not in own]
-    return weigh(rules, game, seat, lines, seed, until=until, keep=own) if lines else []
+    left = began + seconds * SEARCHING - time.monotonic()
+    lines = list(own) + [line for line in rules.lines(game, seat, deck, left, seed) if line not in own]
+    if not lines:
+        return []
+    if not rules.at_risk(game, seat):
+        return weigh(rules, game, seat, lines, seed, until=until, keep=own)
+    return look_twice(rules, game, seat, weigh(rules, game, seat, lines, seed, until=until - seconds * AGAIN, keep=own), seed, own=own, until=until)
 
 
 def _done(line: Line) -> frozenset:
@@ -201,7 +244,7 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
     if not said:
         return ("Our search has nothing to say here.\n" + chair.hidden()).strip()
     return "\n".join(["Lines weighed for you, best first:" if fared[0].tries or fared[0].sure else
-                      "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, chair.hidden()]).strip()
+                      "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, *filter(None, (rules.odds(match.game, seat), chair.hidden()))]).strip()
 
 
 def play_on(match: Match, game: Any, seat: str, bot: Any, until: float) -> list[str]:

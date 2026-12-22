@@ -189,10 +189,19 @@ class Thinker:
         if n == 1 and ends[0][2].winner == self.seat:  # in this deal: who asks for more lines weighs it against them
             return [ends[0][1]]
         others = [self.world(sea) for _ in range(self.effort.worlds - 1)]
-        judged = []
-        for _, line, after in ends + self._rolled(sea, late):
+        judged, met, at = [], set(), root
+        for nth in range(len(ends) + self.effort.rolls):
             if judged and late():
                 break
+            if nth < len(ends):
+                line, after = ends[nth][1], ends[nth][2]
+            else:
+                if (nth - len(ends)) % 4 == 0:
+                    at = self.world(sea)
+                line, after = self._rolled(at)
+            if tuple(line) in met:
+                continue
+            met.add(tuple(line))
             worths = [self._played_on(after.copy())]
             worths += [self._played_on(self._replayed(world, line)) for world in others]
             judged.append((sum(worths) / len(worths) - FUSS * len(line), line))
@@ -282,31 +291,22 @@ class Thinker:
             front = [g for g in grown[:self.effort.beam] if g[2].winner is None]
         return kept
 
-    def _rolled(self, sea: Sea, late: Callable[[], bool]) -> list[tuple[float, list[Move], Sea]]:
-        """Turns that begin with a few shots, or moves, as they come and go on like the quick player's. A volley is a poorer place
+    def _rolled(self, root: Sea) -> tuple[list[Move], Sea]:
+        """A turn that begins with a few shots, or moves, as they come and goes on like the quick player's. A volley is a poorer place
         at each of its shots until the card is played that loads the boats again: no beam keeps it to its end."""
-        found, met, root = [], set(), sea
-        for nth in range(self.effort.rolls):
-            if late():
+        at, line, first = root.copy(), [], self.rng.randint(1, 5)
+        while at.winner is None and len(line) < LONGEST:
+            listed = [m for m in different(at, moves(at)) if m.kind != "end"]
+            if listed and len(line) < first and self.rng.random() < 0.8:
+                move = self.rng.choice([m for m in listed if m.kind == "fire"] or listed)
+            else:
+                move = quick_move(at)
+            if move.kind == "end":
                 break
-            if nth % 4 == 0:
-                root = self.world(sea)
-            at, line, first = root.copy(), [], self.rng.randint(1, 5)
-            while at.winner is None and len(line) < LONGEST:
-                listed = [m for m in different(at, moves(at)) if m.kind != "end"]
-                if listed and len(line) < first and self.rng.random() < 0.8:
-                    move = self.rng.choice([m for m in listed if m.kind == "fire"] or listed)
-                else:
-                    move = quick_move(at)
-                if move.kind == "end":
-                    break
-                do(at, move)
-                at = answered(at)
-                line.append(move)
-            if tuple(line) not in met:
-                met.add(tuple(line))
-                found.append((0.0, line, at))
-        return found
+            do(at, move)
+            at = answered(at)
+            line.append(move)
+        return line, at
 
     def answer(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> Move:
         return self.answers(sea, late)[0]
