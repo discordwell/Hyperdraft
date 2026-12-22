@@ -17,10 +17,6 @@ export { JOINTS, unpack };
 export type { Act, Joint, Strike };
 
 const made: ReadonlySet<string> = new Set(MADE);
-const FIGHTERS: ReadonlySet<string> = new Set(MADE.filter((f) => f.startsWith("char.")).map((f) => f.split(".")[1]!));
-
-/** Whether a person (by whose paintings he wears, catalog.ts `artIdOf`) fights as a body of his own. */
-export const hasBody = (id: string): boolean => FIGHTERS.has(id);
 /** Whether this one painting has a body: all that someone who only stands by or waits is asked. */
 export const isMade = (file: string): boolean => made.has(file);
 

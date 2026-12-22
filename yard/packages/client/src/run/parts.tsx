@@ -9,7 +9,6 @@ import { goldBounds, goldText } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
-import { hashId, pick } from "../shared/assets/draw/seed.ts";
 import { artManifest } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -195,24 +194,6 @@ export function WholePicture(props: { readonly bg: string; readonly act: number;
       })}
       {props.children}
     </div>
-  );
-}
-
-/** Rain drawn in code over the title's plate (SPEC §7.9): seeded streaks, falling unless motion is off. */
-export function Rain(props: { readonly width: number; readonly height: number; readonly drops?: number }) {
-  const n = props.drops ?? 90;
-  const lines = Array.from({ length: n }, (_, i) => {
-    const h = hashId(`rain${i}`);
-    const x = pick(h, 1, 0, props.width + 120);
-    const y = pick(h, 2, -120, props.height);
-    const len = pick(h, 3, 14, 46);
-    return <line key={i} x1={x} y1={y} x2={x - len * 0.35} y2={y + len} />;
-  });
-  return (
-    <svg className="rain" width={props.width} height={props.height} viewBox={`0 0 ${props.width} ${props.height}`} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      <g>{lines}</g>
-      <g style={{ animationDelay: "-450ms" }}>{lines}</g>
-    </svg>
   );
 }
 

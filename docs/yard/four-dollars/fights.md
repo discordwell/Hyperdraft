@@ -511,12 +511,13 @@ The ore track at Number Nine, shift change · plate `district/cut`
 *Each man on the ore car stops for one voice, and his wife is standing in front of him.*
 
 - **Says:** "You can't hit a man while his wife stands there. Every 2 names, one of them stops pushing."
-- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T3, another on T4.
-- **Asks:** together *Call them by name*, lips or book 6 (every 2, a man sits down in the cinders), and *Stop the car*, boot or key 3. Then *Break a crate*, key, boot or lens 2; if the car got through, 2 more. Optional *Say Walt's name again*, lips 1: Walt Pacek comes home.
+- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T3, another on T4. The wives stand beside their men and nobody aims at either.
+- **Asks:** together *Call them by name*, lips or book 6 (every 2, a man sits down in the cinders), and *Stop the car*, boot or key 4. Then *Break a crate*, key, boot or lens 3; if the car got through, 2 more. Optional *Say Walt's name again*, lips 1: Walt Pacek comes home.
 - **Pays:** 18 to 26 gold and a card. The same beat as Down Number Nine: men who don't know their wives, black glass, and crates stenciled C.I.L., for Mr. Ashworth's League.
 - **Breaks:** hitting first and asking later.
 - **Best:** call one man early to slow the car, then the rest in any order. **Wrong:** look for somebody to hit.
-- **Cost** 8 · **Needs** out of reach
+- **Cost** 8 · Built (part 10)
+- **Built** 2026-12-22. With 3 for the car, 2 for a crate and the Torpedoes later it cost 2. 
 
 ### Day 11 (with The Last Rally)
 
@@ -555,14 +556,15 @@ The rotunda, City Hall · plate `case/union_hall_thursday_night`, whose three go
 
 - **Says:** "Beat a Hale with your hands, and the next takes half from hits. Fill his step instead, and the next one's step asks 4 more."
 - **Who:** the portraits are of 1889, 1909 and 1929. With the count going against him, he steps out of the frames. Each has 110 health and a step of 8, and all three steps are open from the start. Beat him either way, and the next steps down and does not swing that turn. One whose step is already full is gone as he steps down.
-  - *1889, the mine owner:* T1 he draws off his gloves; then a cane, 16; then the cane, 10, and a Special comes in (34, swing 10); round again.
-  - *1909, the reformer:* the gavel, 9 twice; then 10 and 14 Block; round again.
-  - *1929, the one on the radio:* 24; then 12 twice; then 12 and he mends 15; round again.
+  - *1889, the mine owner:* T1 he draws off his gloves; then a cane, 26; then the cane, 20, and a Special comes in (31, swing 12); round again.
+  - *1909, the reformer:* the gavel, 16 twice; then 20 and 14 Block; round again.
+  - *1929, the one on the radio:* 38; then 20 twice; then 24 and he mends 15; round again.
 - **Asks:** *Recount the First Ward*, lens or book 8. *The Third*, lips or boot 8. *The Cut*, book or key 8.
 - **Pays:** the boss's prize. The last one dries to river silt on the marble, with the paymaster's book in his chair, so Act 3 finds him gone as it does today.
 - **Breaks:** one good trick. A deck that can only hit faces 110, then 220, then 220.
 - **Best:** hit the first while you pitch for the second, then hit the third. **Wrong:** keep using the fists because they are working.
-- **Cost** 25 to 35 · **Needs** own rule; any one closes (each Hale goes either way)
+- **Cost** 25 to 35 · Built (rule `learns`)
+- **Built** 2026-12-22. 
 
 ### Elites
 
@@ -572,12 +574,13 @@ Kessler's Gym, the same ring · plate `case/the_gray_homburg`
 *Only the first blow each turn hurts him.*
 
 - **Says:** "After your first hit on him in a turn, every other hit does 1."
-- **Who:** Soldier Dace, heavyweight, 110. T1 he touches gloves. T2 8 twice. T3 the right hand, 22. T4 he ties you up: 12 Block. Round again, 3 harder each time. Bleeding still bites him. Sweets Malloy, his manager, 30: sponges him for 8 a turn from T2.
-- **Asks:** *What's in the water bottle*, lens or book 4, then *Tell him so*, lips or boot 4: from then on he feels every hit. Beat him.
+- **Who:** Soldier Dace, heavyweight, 80 (88 on Hard by day 2, 176 from day 9, like the other hard cases). T1 he touches gloves. T2 8 twice. T3 the right hand, 22. T4 he ties you up: 12 Block and 3 Grit. Round again. Bleeding still bites him. Sweets Malloy, his manager, 27: sponges him for 8 a turn from T2.
+- **Asks:** *What's in the water bottle*, lens or book 3, then *Tell him so*, lips or boot 4: from then on he feels every hit. Beat him.
 - **Pays:** an elite's prize.
 - **Breaks:** many small hits.
 - **Best:** one Exposed Haymaker a turn, the rest into Block and talk, and Flurry once he can feel it. **Wrong:** Flurry on T1. Four hits for the price of one.
-- **Cost** 18 · **Needs** own rule
+- **Cost** 18 · Built (rule `one_blow`)
+- **Built** 2026-12-22. 
 
 #### 32. Nobody Move
 The Savings Bank, Lantern Row · plate `case/the_hill_account`
@@ -597,13 +600,14 @@ The coroner's inquest, County Building · plate `case/night_court`
 
 *A plain card is worth two here, and a clever one gets you shouted at.*
 
-- **Says:** "A card with one symbol counts twice. A card with more counts once. He hits 4 for each different symbol you pitch, and 4 more."
-- **Who:** Counselor Alden Rooke, for the company, 110. T1 he swears you in. From T2 the question, by what you pitch: one kind of symbol 8, four kinds 20. Two deputies (30), one on T2, one on T4: 8 each.
-- **Asks:** *What did you see*, lens or book 5, then *Who told you to say that*, lips or boot 6. Beat Rooke.
+- **Says:** "A card with one symbol counts twice. A card with more counts once. Rooke hits for 6, and 6 more for each different symbol you pitch."
+- **Who:** Counselor Alden Rooke, for the company, 80 (88 on Hard by day 2, 176 from day 9). T1 he swears you in. From T2 the question, by what you pitch: one kind of symbol 12, four kinds 30. Two deputies (27), one on T3, one on T5: 10 each.
+- **Asks:** *What did you see*, lens or book 7, then *Who told you to say that*, lips or boot 6. Beat Rooke.
 - **Pays:** an elite's prize.
 - **Breaks:** fishing for a Hunch with wide cards.
-- **Best:** pitch two Jabs and play the clever cards. The starting deck is good again. **Wrong:** all five kinds, two wilds, and a swing of 24.
-- **Cost** 15 · **Needs** own rule (what a card counts for; a swing that reads your pitch)
+- **Best:** pitch two Jabs and play the clever cards. The starting deck is good again. **Wrong:** all five kinds, two wilds, and a swing of 36.
+- **Cost** 15 · Built (rule `yes_or_no`)
+- **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 
 
 #### 34. The Wire Chief
 The cable vault under the exchange · plate `case/rats_in_the_coal_cellar_act1`
@@ -611,12 +615,13 @@ The cable vault under the exchange · plate `case/rats_in_the_coal_cellar_act1`
 *He has heard everything, and he hangs up when you repeat yourself.*
 
 - **Says:** "A symbol you pitched last turn is dead this turn."
-- **Who:** Cyril Voss, 110, never swings. T1 he listens. Then he rings somebody each turn, one man a call, never more than two in the room: a Goon, a Flatfoot, a Torpedo. From T5 everybody gains 1 Grit a turn.
-- **Asks:** *Your own line*, lens or key 4. *Tell him something new*, four different symbols, one of each. Beat Voss.
-- **Pays:** an elite's prize, and a call you overheard: pick the next lead that comes to the board from three.
+- **Who:** Cyril Voss, 80 (88 on Hard by day 2, 176 from day 9), never swings. A Precinct Dick and a Torpedo have come already. He rings somebody each turn, one man a call, until four stand beside him: a Flatfoot, a Torpedo, a Precinct Dick, and round again. From T4 everybody gains 1 Grit a turn.
+- **Asks:** together *Your own line*, lens or key 6, and *Tell him something new*, lips, book or boot 7. Beating Voss does both.
+- **Pays:** an elite's prize.
 - **Breaks:** living on one symbol.
 - **Best:** two kinds one turn, the other three the next. **Wrong:** your best symbol twice on T1, and nothing to say on T2.
-- **Cost** 14 · **Needs** silences; new pay
+- **Cost** 14 · Built (part 12)
+- **Built** 2026-12-22, without the call you overheard. A dead symbol stays on its card, struck out, and stands beside the short line. One of each kind for the second step was a second rule nobody could see. 
 
 ### Ordinary cases
 
@@ -638,13 +643,14 @@ The bank that failed, two in the morning · plate `case/sorkins_vault`
 
 *The safe opens in one turn or not at all.*
 
-- **Says:** "Four in one turn, or the pins drop. Between the watchman's rounds you're alone."
-- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, 40, looks in on T3, T6 and T9 and swings 24, *answer: lips* ("Just locking up, Perley"). Drop him, and the alarm goes: a Special every other turn from then on.
-- **Asks:** *The box*, key or lens 4, all in one turn. *Let Jimmy listen*, any 2, twice if you like: the box asks 1 less each time. Or *Blow it*, boot 8, a bit at a time, and a Flatfoot comes up on every turn you use a boot.
-- **Pays** one of three things in the box: 45 to 60 gold; a ring, which is a common relic; or a bundle of letters, which is an exhibit, and Jimmy owes you one.
+- **Says:** "The box opens all in one turn, or the pins drop. Each time Jimmy listens, it asks 1 less."
+- **Who:** Jimmy Zelenko, 74, who opened half the safes in Harrow and wants to do one more. Perley Hoyt, watchman, looks in on T4 and T6; the turn after he comes he swings 30, *answer: lips*, and goes on his rounds. He is seventy-one, and not yours to hit. From T8 a Flatfoot comes every turn.
+- **Asks:** *The box*, key or lens 6, all in one turn. *Let Jimmy listen*, any 2, up to three times: the box asks 1 less each time.
+- **Pays** 45 to 60 gold, and Jimmy owes you one. No card.
 - **Breaks:** two symbols a turn and the odd wild at the end. Rewards Gumshoe and Palm a Card, which show both, Deduce, and a third pitch.
 - **Best:** a quiet turn or two building the hand, then one turn of four. **Wrong:** open with three, and lose them.
-- **Cost** one 24, or a card with lips on it · its own pay · **Needs** own rule (a step that empties); answer; any one closes; new pay; favors
+- **Cost** one 30, or a card with lips on it · its own pay · Built (rule `pins`)
+- **Built** 2026-12-22. Blowing it, a watchman to knock down and three things to choose from were a second, a third and a fourth fight in one. At four symbols a hand opened it on T1. With only the watchman coming a careful player told him the same thing for twelve turns, so the police come after him. 
 
 #### 37. The Judge's Private Bottle
 Chambers, County Building · plate `case/ashworth_study`
@@ -691,13 +697,14 @@ The end of the Narrows · plate `district/narrows`
 
 *You can only hit the man in the light, and only the men in the dark can hit you.*
 
-- **Says:** "The beam moves one man to the right each turn. Pitch a lens at the lamp, and it stays."
-- **Who:** in a row, a Bootlegger (26), a Torpedo (30), Captain Nye, the keeper (44), a Bootlegger (26). T1 they are still unloading. From T2 each man in the dark swings: 6, 8, 5, 6. A hit on everybody hits the one in the light. Bleeding goes on in the dark.
-- **Asks:** *The boat's name*, lens or book 4, then *The lamp room door*, key or boot 4.
+- **Says:** "Only the man in the light can be hit, and he can't swing. The light moves one man to the right each turn. A lens on the lamp holds it."
+- **Who:** in a row, a Bootlegger (26), a Torpedo (30), Captain Nye, the keeper (44), a Bootlegger (26). T1 they are still unloading. From T2 each man in the dark swings: 7, 5 twice, 7, 7. A hit on everybody hits the one in the light. Bleeding goes on in the dark.
+- **Asks:** *The boat's name*, lens or book 4, then *The lamp room door*, key or boot 5. Optional *Hold the lamp*, lens 1: open again each turn.
 - **Pays:** 14 to 24 gold and a card.
 - **Rewards:** looking three turns ahead, one big hit, and Bleeding.
 - **Best:** hold the beam a second turn on the Torpedo. **Wrong:** the big hit on whoever happens to be lit.
-- **Cost** 10 · Comes as Walk-in, Cash Up Front, Crook's Errand · **Needs** out of reach; answer (a card pitched at the lamp)
+- **Cost** 10 · Comes as Walk-in, Cash Up Front, Crook's Errand · Built (part 10, rule `beam`)
+- **Built** 2026-12-22. The first man in the light loses his swing on T2 too, or the light looks like it does nothing. 
 
 #### 41. The Long Drift
 A mile in, Number Nine · plate `case/section_four`
@@ -717,13 +724,14 @@ A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_ac
 
 *The door wants three knocks and won't say which. A wrong one is crossed off.*
 
-- **Says:** "Three slots, one symbol each. A card tries every symbol it shows. A wrong one stays crossed off."
-- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 8, and 2 more for each wrong knock so far. Another on T5.
-- **Asks:** the three, in any order; the same symbol may come twice. You choose which slot a card goes to. A wild opens any slot.
-- **Pays:** 14 to 24 gold and a card, and a drink inside: heal 6, or a Bourbon for the next case.
+- **Says:** "One knock a turn, and the door won't say which. Each symbol you pitch is a try. A wrong one is crossed off, and he hits 2 harder."
+- **Who:** a Bouncer on the step (34): T1 he folds his arms; from T2 8, and 2 more for each wrong knock so far. Another on T6.
+- **Asks:** the three, one after another, one a turn; the same symbol may come twice. A wild opens one when none of your symbols did.
+- **Pays:** 14 to 24 gold and a card, and a drink inside: heal 6.
 - **Rewards:** wide cards, and remembering.
-- **Best:** the three-symbol cards first, the wild for the last slot. **Wrong:** the wild on T1.
-- **Cost** 8 · Comes as Walk-in, Lesson, Crook's Errand · **Needs** hidden things; own rule (crossed off)
+- **Best:** the three-symbol cards first, the wild with what has been crossed off. **Wrong:** the wild on T1.
+- **Cost** 8 · Comes as Walk-in, Lesson, Crook's Errand · Built (part 13, rule `knocks`)
+- **Built** 2026-12-22. Three slots to choose from and any number of knocks a turn made it one lucky hand. What the door wants is on no screen: the health tag says "8+ ?" before you knock. 
 
 #### 43. Going Up
 The City Hall elevator · plate `case/the_hill_account`, passing behind the cage
@@ -1729,14 +1737,14 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 
 ### Part two: Act 2, and the shared parts 8 to 14
 
-1. **The Mayor's Special**, **Going Up**, **One of Each**. They work today.
-2. The deal, with the map's names. From here on two runs differ, whatever else is late.
-3. Answer, with **The Other Detective** and **Nobody Move**, and the Bouncer and the Bookkeeper changed. Acts 1 and 3 are waiting for it.
-4. Money, and dealt cards, with **The Powder Shed** and **On the Book**. Act 1 is waiting for both.
-5. **Election Night**.
-6. Out of reach, with **The Women at the Gate** and **The Breakwater Light**.
-7. Silences and hidden things, with **The Wire Chief** and **Knock Three Times**. Act 3 is waiting for both.
-8. **Soldier Dace**, **Yes or No**, **The Old Man's Last Box**.
+1. **The Mayor's Special**, **Going Up**, **One of Each** (done).
+2. The deal, with the map's names. From here on two runs differ, whatever else is late (done).
+3. Answer, with **The Other Detective** and **Nobody Move**, and the Bouncer and the Bookkeeper changed (done).
+4. Money, and dealt cards, with **The Powder Shed** and **On the Book** (done).
+5. **Election Night** (done).
+6. Out of reach, with **The Women at the Gate** and **The Breakwater Light** (done).
+7. Silences and hidden things, with **The Wire Chief** and **Knock Three Times** (done).
+8. **Soldier Dace**, **Yes or No**, **The Old Man's Last Box** (done).
 9. **The Roxy**, **The Night Exchange**, **Both Sides of the Street**, **Everybody Sit Down**, **Air**.
 10. **The Judge's Private Bottle**, **Bread over the Wall**, **Too Heavy**, **Dutch Albrecht's Funeral**, **The Long Drift**.
 11. Act 2's events, and the old Act 2 cases.
