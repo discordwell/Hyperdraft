@@ -5,7 +5,7 @@
 // the disc holds the hat glyph, so nothing is guessed from a drawing.
 
 import type { CSSProperties } from "react";
-import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS } from "../assets/heads.ts";
+import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS, faceFigure } from "../assets/heads.ts";
 import { artManifest, castsFigures, catalogRow, isReal, resolveAsset } from "../assets/resolve.ts";
 import { artIdOf } from "../assets/catalog.ts";
 import { Art } from "./Art.tsx";
@@ -103,18 +103,13 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
  */
 function portraitCut(key: string, act: number): CSSProperties | null {
   const who = key.startsWith("bust/") ? key.slice("bust/".length) : null;
-  if (who === null || isReal(key)) return null;
-  const figure = PERSON_FACE_FIGURE[who] ?? who;
-  const from = (
-    [
-      [`char/${who}/idle`, HEADS[artIdOf(who)], artManifest()?.characters[artIdOf(who)]?.canvas],
-      [`person/${figure}`, PERSON_HEADS[who], artManifest()?.people[figure]?.canvas],
-    ] as const
-  ).find(([k, head, canvas]) => head !== undefined && canvas !== undefined && isReal(k));
-  const url = from === undefined ? null : (resolveAsset(from[0], act)?.url ?? null);
-  if (from === undefined || url === null) return null;
-  const [x, y, r] = from[1]!;
-  const [cw, ch] = from[2]!;
+  const from = who === null || isReal(key) ? null : faceFigure(who);
+  if (from === null || !isReal(from.key)) return null;
+  const canvas = artManifest()?.[from.kind][from.id]?.canvas;
+  const url = resolveAsset(from.key, act)?.url ?? null;
+  if (canvas === undefined || url === null) return null;
+  const [x, y, r] = from.head;
+  const [cw, ch] = canvas;
   // Twice the face's own disc across, the face a little above the middle.
   const h = 1 / (4 * r);
   const w = (h * cw) / ch;
