@@ -1,5 +1,5 @@
 // The hand as this client lays it (table.tsx `slotsOf`; the T7 fight unit, round 1, 2026-12-20; side by side always since
-// 2026-12-22): a hand of the most cards the game holds (its content's `economy.handCap`) stands inside the hand's row at
+// 2026-12-22): a hand of twelve (she ends a turn with eight, and draws and rises past it) stands inside the hand's row at
 // every size of both forms, no card over another, each with its picture, its cost, its name whole and a fish its numbers.
 // A slot draws only a card (ask T7-hand-wells: a well the size of a card
 // read as a missing card). Each card that can be played says it leaves the hand on its plays, and the engine's step
@@ -29,6 +29,8 @@ import { layoutFor, slotsOf } from "../table.tsx";
 
 type State = Shape["state"];
 const DEV_SEED = 7;
+/** More than she comes to hold in a turn; the pack's own cap (60) is only the engine's guard. */
+const MOST = 12;
 
 function firstFight(): State {
   const s = engine.newRun({ seed: DEV_SEED, difficulty: "regular", variant: null }, NEW_PROFILE as Shape["profile"]);
@@ -62,7 +64,7 @@ const GRIDS: readonly { readonly form: "desk" | "phone"; readonly sizes: readonl
 describe("a hand of the most cards the game holds", () => {
   it("stands inside its row at every size of both forms, side by side, no card over another and each a finger wide", () => {
     const m = storeOf(firstFight()).getSnapshot().model;
-    const most = game.content.economy.handCap;
+    const most = MOST;
     for (const { form, sizes } of GRIDS)
       for (const [w, h] of sizes) {
         const box = boxOf(w, h, form);
@@ -86,12 +88,12 @@ describe("a hand of the most cards the game holds", () => {
     // and a phone's cards ended under their names, with no picture and no 2/2.
     const inner = structuredClone(firstFight().inner) as unknown as { screen: { enc: { piles: { hand: { uid: number }[]; unseen: number[] } } } };
     const { piles } = inner.screen.enc;
-    while (piles.hand.length < game.content.economy.handCap && piles.unseen.length > 0) piles.hand.push({ ...piles.hand[0]!, uid: piles.unseen.pop()! });
+    while (piles.hand.length < MOST && piles.unseen.length > 0) piles.hand.push({ ...piles.hand[0]!, uid: piles.unseen.pop()! });
     const s = { ...firstFight(), inner: inner as unknown as State["inner"] };
     const m = storeOf(s).getSnapshot().model;
     const obs = engine.observe(s);
     const held = obs.screen.view === "encounter" ? obs.screen.hand : [];
-    expect(held.length).toBeGreaterThanOrEqual(game.content.economy.handCap);
+    expect(held.length).toBeGreaterThanOrEqual(MOST);
     let fish = 0;
     for (const { form, sizes } of GRIDS)
       for (const [w, h] of sizes) {
@@ -121,7 +123,7 @@ describe("the hand as the window widens", () => {
   it("moves and sizes every card by the room alone, with no jump from one rule of the row to another", () => {
     const m = storeOf(firstFight()).getSnapshot().model;
     const step = 2;
-    for (let n = 1; n <= game.content.economy.handCap; n++) {
+    for (let n = 1; n <= MOST; n++) {
       let before: readonly { readonly x: number; readonly w: number }[] | null = null;
       for (let w = 1024; w <= 1440; w += step) {
         const box = boxOf(w, 768, "desk");
@@ -163,12 +165,12 @@ describe("the hand drawn", () => {
         expect(claim, `${h.name} has no play and says nothing`).toBeUndefined();
         continue;
       }
-      expect(claim?.on, `${h.name}'s claim names its plays`).toEqual(plays.map((p) => p.key));
+      expect(claim?.on, `${h.name}'s claim names its plays`).toEqual(plays);
       for (const p of plays) {
-        const r = engine.step(s, p.key);
-        if (!r.ok) throw new Error(`${p.key} refused: ${r.reason}`);
+        const r = engine.step(s, p);
+        if (!r.ok) throw new Error(`${p} refused: ${r.reason}`);
         const after = engine.observe(r.state);
-        expect(after.screen.view === "encounter" && after.screen.hand.some((x) => x.uid === h.uid), `${h.name} leaves the hand on ${p.key}`).toBe(false);
+        expect(after.screen.view === "encounter" && after.screen.hand.some((x) => x.uid === h.uid), `${h.name} leaves the hand on ${p}`).toBe(false);
         held++;
       }
     }
