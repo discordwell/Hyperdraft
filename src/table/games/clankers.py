@@ -198,9 +198,9 @@ class Clankers(TableGame):
         world, bot = self._advised(game, seat, seed)
         return list(dict.fromkeys(line for x in bot.lines(world.state, 6) if (line := self._spelled(world, seat, x))))
 
-    def sure(self, game: ClankersGame, seat: str, seed: int) -> Optional[tuple[Action, ...]]:
+    def sure(self, game: ClankersGame, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         world, bot = self._advised(game, seat, seed)
-        return self._spelled(world, seat, bot.sure(world.state)) or None
+        return self._spelled(world, seat, bot.sure(world.state))
 
     def _advised(self, game: ClankersGame, seat: str, seed: int) -> tuple[ClankersGame, Bot]:
         """A deal of what ``seat`` cannot see, and the bot that looks at it, for no longer than Hard would."""

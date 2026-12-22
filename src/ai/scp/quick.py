@@ -176,6 +176,16 @@ def worth_office(s: Site, share: float) -> float:
     return share if hand else 0.0
 
 
+CARRY = 3  # what the thieves pay to take the Basement Ocean with them
+NO_WAY = -9.0  # a break-in that gets nowhere
+
+
+def needs_carrying(s: Site, place: int) -> bool:
+    """Whether the thieves know that the Basement Ocean lies there: without the money for it a break-in is for nothing."""
+    c = s.cells[place].card
+    return place != OFFICE and c in s.seen and s.cards[c].key == "ocean"
+
+
 def ways_past(s: Site) -> float:
     """How many closed doors the thieves can walk past this turn whatever door it is; one who only takes shots counts half."""
     n = 0.0
@@ -189,14 +199,14 @@ def ways_past(s: Site) -> float:
 
 
 def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]], called: bool = False, dark: bool = False,
-                   skip: int = -1) -> float:
-    """What a break-in into ``place`` is worth, its action not counted."""
+                   skip: int = -1, lend: int = 0) -> float:
+    """What a break-in into ``place`` is worth, its action not counted, to thieves with ``lend`` more money than they have."""
     share, worth, _need = pooled
     chance = share if place == OFFICE else belief(s, place, p, pooled)
     cost = 0.0
     money = cards = hot = 0
     ok = 1.0
-    purse = s.money[THIEVES]
+    purse = s.money[THIEVES] + lend
     doors = s.cells[place].doors
     funds = s.money[GUARDS]
     walls = any(WALL in s.cards[c].breaks for c in s.table[THIEVES])
@@ -207,14 +217,14 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
         if d in s.shut:
             k, m, n, burn = way_cost(s, d, place, p, chance)
             if k >= 60:
-                return -9.0
+                return NO_WAY
             warm = warms(s, d, place, m)
             hot += warm
             cost += k - warm * p["card"] * (1 - chance)  # ``inside`` counts what the heat burns
             money += n
             cards += burn
             if money > purse:
-                return -9.0
+                return NO_WAY
         elif not dark and funds > 0:
             q = min(1.0, funds / 3) * p["unknown"]
             cost += .9 * q
@@ -223,6 +233,10 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
                 past -= got
                 cost += .7 * got * min(1.0, q)
                 ok *= 1 - .4 * q * (1 - got)
+    if needs_carrying(s, place):
+        if purse - money < CARRY:
+            return NO_WAY
+        cost += CARRY * p["money"]
     v = inside(s, place, p, chance, worth, cards, hot, called) - cost
     return v * ok - (1 - ok) * 1.0
 
@@ -280,6 +294,10 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
     if acts > 0:
         offer(max(.2, 1.0 + (1.0 if money < p["bank"] else 0) - .12 * money), ("gain",))
         offer(.9 + .55 * (p["hand"] - len(hand)), ("draw",))
+    if acts > 1 and money < CARRY:
+        for place in runs:
+            if needs_carrying(s, place) and runs[place] <= NO_WAY + p["bias"]:  # first the money, then the Ocean
+                offer(break_in_value(s, place, p, pooled, lend=2 * (acts - 1)) - .5, ("gain",))
     for c in hand:
         card = cards[c]
         if acts <= 0 or card.cost > money:

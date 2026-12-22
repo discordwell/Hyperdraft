@@ -118,16 +118,16 @@ def test_a_sure_win_is_told_as_one():
     match.now = replace(match.now, moves=HAND.legal(match.game, HAND.decision(match.game)), mover="p1")
     chair = Seat(match, Guest("CODE-2345"))
     told = thinking.think(chair, 2.0)
-    assert "1. WINS THIS TURN whatever they hold or do" in told and "\n2." not in told
+    assert "1. WINS THIS TURN whatever they hold or answer" in told and "\n2." not in told
     end = tuple(m for m in match.legal("p1") if m.kind == "end")
     thinking.think(chair, 2.0, [end])
-    assert "one that wins this turn whatever they do" in thinking.doubt(chair, end)
+    assert "the best one this turn for sure" in thinking.doubt(chair, end)
     other = Bot("p2", HARD, random.Random(1))
     while s.phase != "over" and s.turn == 7:
         if C.to_move(s)[0] == 1:
             C.do(s, other.move(s))
         else:
-            for move in GAME.sure(match.game, "p1", 1):
+            for move in GAME.sure(match.game, "p1", 1.0, 1):
                 assert HAND.apply(match.game, move).ok
     assert s.winner == 0
 
