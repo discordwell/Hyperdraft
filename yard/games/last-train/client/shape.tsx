@@ -390,6 +390,8 @@ export const DROP = {
 
 /** When the lever's arm strikes its last stop, in ms from the pull: the train answers Wide open then, and the stop is heard. */
 export const WIDE_STOP_MS = 660;
+/** When the arm, let go as a turn is over, strikes home, in ms from then. */
+export const FALLS_HOME_MS = 300;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
 export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details" } as const;

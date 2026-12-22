@@ -116,6 +116,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0 };
   };
   const figure = (id: FigureId): Standing | null => going?.standing.find((s) => s.id === id) ?? null;
+  /** The cues whose drawing starts later than they land (game.ts `after`), by the train's clock. */
+  let late: readonly { readonly at: number; readonly b: Beat }[] = [];
 
   return {
     back,
@@ -154,6 +156,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     covers: () => land.ready(),
     beat(b: Beat) {
       if (b.beat !== "scenery" || !moving) return;
+      if (b.after !== undefined) {
+        const { after, ...then } = b;
+        late = [...late, { at: travel.clock + after, b: then }];
+        return;
+      }
       if (b.cue === "highball") {
         travel.whistle();
         ride.jolt(-5);
@@ -193,6 +200,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     snap() {
       // As the shell's figures are (director.ts `snap`): there now, and where the next scene puts it with no roll.
       snapped = true;
+      late = [];
       rail.land();
       scale.land();
       opening = null;
@@ -208,6 +216,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (moving) {
         const hard = travel.hard;
         travel.step(f.dt);
+        const due = late.filter((x) => x.at <= travel.clock);
+        late = late.filter((x) => x.at > travel.clock);
+        for (const x of due) this.beat(x.b, 0, 0);
         // As a highball lets go, the cars run up on each other, front to back.
         if (hard && !travel.hard) ride.jolt(7);
         ride.step();

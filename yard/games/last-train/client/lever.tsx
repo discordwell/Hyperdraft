@@ -30,7 +30,7 @@ import type { Lever as Notch } from "../mechanics/types.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
-import { CONTROL, WIDE_STOP_MS } from "./shape.tsx";
+import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
 import { LEVER_GRIP } from "./words.tsx";
 
 /** The notches, in the order the arm meets them. */
@@ -202,7 +202,7 @@ const LIFTS: Move = [[0, 0], [110, 11, out], [330, 0, inn], [390, 1.5, out], [44
 /** When the fire breaks out along the rim, on the way to Wide open. */
 const BREAKS_OUT = 640;
 /** Home by its own weight, as shares of where it stood. */
-const FALL: Move = [[0, 1], [300, 0, inn], [360, 0.05, out], [420, 0, inn]];
+const FALL: Move = [[0, 1], [FALLS_HOME_MS, 0, inn], [360, 0.05, out], [420, 0, inn]];
 export const HOME_MS = 420;
 /** A press on a notch behind the strap: up against it, and back. */
 const knock = (from: number, strap: number): Move => [[0, from], [90, strap, inn], [140, strap - 7, out], [180, strap - 2, inn], [320, 0, both]];

@@ -651,9 +651,10 @@ export type Beat =
   | { readonly beat: "cut" }
   /**
    * The game's own moment, with no motion of the shell's: time for its view to show something. `press`: a press while it
-   * holds goes straight to its end, and what follows it is still seen.
+   * holds goes straight to its end, and what follows it is still seen. `real`: it waits for something that goes by the
+   * page's own clock (a control's own move, a sound), which Fast does not hurry, so Fast does not shorten it.
    */
-  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends" }
+  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends"; readonly real?: true }
   /**
    * A move only the game's own stage (`StageTable.renderer`) knows, by its name: who makes it, at whom, with what number,
    * and how long the replay gives it. The shell's stage, its numbers and its sounds do nothing with it.
@@ -666,9 +667,10 @@ export type Beat =
   | ({ readonly beat: "sound" } & SoundAsk)
   /**
    * A moment for the game's own drawing on the stage (`StageTable.scenery`): a train's run starting, its highball. The
-   * shell moves nothing for it. `ms` holds the next cue that long (absent: it starts with this one).
+   * shell moves nothing for it. `ms` holds the next cue that long (absent: it starts with this one). `after`: the drawing
+   * starts it this long after its cue, ms of the page's own clock, as a sound's `after` is: the two are seen and heard together.
    */
-  | { readonly beat: "scenery"; readonly cue: string; readonly who?: FigureId; readonly n?: number; readonly ms?: number }
+  | { readonly beat: "scenery"; readonly cue: string; readonly who?: FigureId; readonly n?: number; readonly ms?: number; readonly after?: number }
   /**
    * From this cue on the replay, and all that moves with it, runs `rate` times as fast, until the next pace (1: as it
    * was): what the player has seen once this turn may go by quicker the second time. It takes no time itself. `press`: a
@@ -1450,6 +1452,11 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * null for nothing over it.
    */
   over?(from: string | null, to: string | null): SoundAsk | null;
+  /**
+   * The sound of a change of the page that no cue tells and no page turns with, by its model before and after: a control
+   * of the game's own going back to its place as a turn's replay settles. Null for none, as nearly every change is.
+   */
+  model?(from: ModelOf<G>, to: ModelOf<G>): SoundAsk | null;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.
