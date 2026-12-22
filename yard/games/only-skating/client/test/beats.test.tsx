@@ -112,7 +112,7 @@ const foeUid = (s: GameState, k: Parameters<typeof foe>[0]): number => {
   return e.uid;
 };
 
-/** The boots while she owes the Carver: his Bailiff walks in on the first turn (the session arm). */
+/** The boots while she owes the Carver: his Bailiff walks in on the first turn. */
 const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED, debt: (r) => owing(r, [blessingOfGod("spin")]) });
 /** Act 1's boss while she owes the Carver: the Pay Wagon and his Bailiff, just in. */
 const wagonFight = (): GameState => fightOf(game, fight("a1-boss"), STARTER, { seed: SEED, act: 1, debt: (r) => owing(r, [blessingOfGod("spin")]) });
@@ -361,9 +361,9 @@ describe("the gods' moments", () => {
     return cues.beats({ t: "event", event, within: [] }, { before: o, obs: o, view: playerView(boots()), level } as never);
   };
 
-  it("hold for a Bailiff come in and for most health cut, and stamp a debt opened", () => {
+  it("hold for a Bailiff come in and for one gone over to her, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
-    expect(debtCue(DEBT_EV.cut)).toEqual([{ beat: "hold", ms: HOLD.cut }]);
+    expect(debtCue(DEBT_EV.turned)).toEqual([{ beat: "pose", who: FIG.yours(1), pose: "land", as: "move" }, { beat: "hold", ms: HOLD.turned }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
     expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen }]);
   });

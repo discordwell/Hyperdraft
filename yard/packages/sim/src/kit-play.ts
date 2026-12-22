@@ -18,6 +18,7 @@ import { applyOverrides } from "../src/overrides.ts";
 import { makeBot } from "../src/task.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
+import { OpensLikeAPerson } from "./opening.ts";
 import type { RouteNumbers } from "./route-price.ts";
 import { signedFlags } from "./signed-table.ts";
 
@@ -146,7 +147,11 @@ export async function playerOf(ask: Ask): Promise<Player> {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
     const salt = 17 + of;
     const { spec } = of === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(salt)]);
-    const under = (g: Game): Bot => (Blind === null ? makeBot(g, spec) : new Blind(g));
+    const under = (g: Game): Bot => {
+      if (Blind !== null) return new Blind(g);
+      const held = makeBot(g, spec);
+      return (spec.omit ?? []).length === 0 ? held : new OpensLikeAPerson(held, makeBot(g, { ...spec, omit: [], prefer: [] }));
+    };
     let bot = under(game);
     for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under });
     return bot;

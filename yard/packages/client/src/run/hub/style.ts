@@ -131,6 +131,8 @@ export const HUB_CSS = `
 .day-strip span[data-glow="true"] { animation: day-glow 1.1s ease-in-out 3 both; }
 @keyframes day-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 80%, transparent); } 50% { box-shadow: 0 0 10px 4px color-mix(in srgb, var(--spot) 80%, transparent); } }
 .day-strip span[data-boss="true"] { color: var(--mark); }
+/* A day a fight takes for itself: ringed in the red pencil. */
+.day-strip span[data-due="true"] { border: 3px solid var(--mark); border-radius: 11px; }
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
 .lead-pop { position: absolute; z-index: 6; }

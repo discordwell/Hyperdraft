@@ -282,11 +282,8 @@ function Key({ map }: { readonly map: MapView }) {
 }
 
 /** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
-export function lightSaid({ lit, act, road: { reach, never, shared }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never" | "shared">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
-  if (lit > 0) {
-    const said = [...(shared > 0 ? [`Foes start with ${shared} Flame.`] : []), ...(!dark ? [] : [all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${reach} rows.`])];
-    return said.length === 0 ? null : said.join(" ");
-  }
+export function lightSaid({ lit, act, road: { reach, never }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
+  if (lit > 0) return !dark ? null : all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${reach} rows.`;
   if (never) return act > 1 ? "Your lantern never stays lit, so foes start with Flame." : null;
   const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
   return act > 1 ? `Your lantern is out, so foes start with Flame. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;

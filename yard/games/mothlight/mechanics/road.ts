@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, EncSim, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, applyStatus, bossCase, byItemRoll, caseDef, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  LAST_STOP, applyStatus, bossCase, byItemRoll, caseDef, choosingAt, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
   raiseMostHealth, raiseTier, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -14,10 +14,10 @@ import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
-import { AMBUSH_FLAME, choices, wreck } from "../content/road.ts";
+import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Lantern } from "./wick.ts";
-import { flameOf, heldRule } from "./wick.ts";
+import { flameOf, heldRule, litByRest } from "./wick.ts";
 
 const PLANS: Readonly<Record<Plan, readonly CardDef[]>> = { glow: glowCards, guard: guardCards, ash: ashCards, brine: brineCards, tide: tideCards, wing: wingCards };
 
@@ -301,7 +301,7 @@ const payloadOf = (answer: string, card?: CardUid): string => (card === undefine
  */
 export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
   const here = choiceHere(run, r);
-  if (here === null) return [];
+  if (here === null) return choosingAt(game, run) !== null && run.gold >= BED && run.hp < run.maxHp ? [{ payload: "bed", name: "A warm bed", price: `${BED} gold`, gives: `heals ${run.maxHp - run.hp}`, instead: true }] : [];
   const { stop, choice } = here;
   const offers = answersAt(game, run, r, stop, choice).flatMap((view, i) => {
     if (view.not !== null) return [];
@@ -375,6 +375,11 @@ export function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
 export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const run = sim.state.run;
   const here = choiceHere(run, r);
+  if (here === null && payload === "bed" && menu(sim.game, run, r).length > 0) {
+    gainGold(sim, -BED);
+    healRun(sim, run.maxHp);
+    return litByRest(sim.game, run, r as Lantern);
+  }
   if (here === null || !menu(sim.game, run, r).some(offer => offer.payload === payload)) throw new Error(`nothing here takes ${payload}`);
   const { stop, choice } = here;
   const [id, uid] = payload.split(":");

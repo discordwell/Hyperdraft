@@ -16,7 +16,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "lips", name: "Lips", kind: "symbol", glyph: "lips", short: "One of the five symbols: talking.", forms: ["lips"], rules: [1] },
   { id: "key", name: "Key", kind: "symbol", glyph: "key", short: "One of the five symbols: getting in.", forms: ["keys?"], rules: [1] },
   { id: "book", name: "Book", kind: "symbol", glyph: "book", short: "One of the five symbols: knowing.", forms: ["books?"], rules: [1] },
-  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. It adds no kind to Hunch.", forms: ["wilds?"], rules: [2, 151, 92] },
+  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. It is never one of the different symbols that a Hunch or a card counts.", forms: ["wilds?"], rules: [2, 151, 92] },
 
   // Statuses
   { id: "grit", name: "Grit", kind: "status", glyph: "grit", canonical: "attackBonus", short: "+1 damage per stack on each hit of its owner's attacks, for the rest of the case.", rules: [73, 65] },
@@ -64,7 +64,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28] },
   { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat.", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33] },
   // Story v3 10.3: rule 41's glossary says an optional step "pays something small when it fills" (R7, 2026-12-09).
-  { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes symbols only if you choose to fill it first.", forms: ["optional steps?"], rules: [41, 42, 43] },
+  { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes what the case has no use for. Press it, or drop a card on it, and it goes first.", forms: ["optional steps?"], rules: [41, 42, 43] },
   { id: "rewrite", name: "Rewrite", kind: "term", glyph: "rewrite", short: "Replaces an unfilled step with another, keeping its progress.", forms: ["Rewrite", "Rewrites", "Rewritten"], rules: [44, 45, 142] },
   { id: "on-fill", name: "On-fill", kind: "term", short: "What a step does the moment it fills: enemies flee or arrive, a wave comes in, a step is Rewritten, or a move changes.", forms: ["on-fill"], rules: [138, 139] },
   { id: "passed", name: "Passing by fighting", kind: "term", glyph: "folder", short: "Clear an ordinary case's room with no wave left to come and it closes, with the same rewards. Elite and boss cases send their last wave again.", forms: ["passed", "Passing by fighting"], rules: [181, 182] },

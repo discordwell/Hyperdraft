@@ -530,8 +530,9 @@ describe("the facts", () => {
         for (const [k, n] of Object.entries(x.statuses as unknown as Record<string, number>)) expect(h.statuses[k] ?? 0, `${f.id} ${k}`).toBe(n);
         if (x.intentHidden === true) {
           hidden++;
-          // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6).
-          expect(h.intent, f.id).toEqual(nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: "unread", n: null, times: 1 }] });
+          // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6). One
+          // just in does nothing in the coming foes' turn, seen or not, and its chip says that first (table.tsx `intentOf`).
+          expect(h.intent, f.id).toEqual(!x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: x.justIn ? "waits" : "unread", n: null, times: 1 }] });
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).

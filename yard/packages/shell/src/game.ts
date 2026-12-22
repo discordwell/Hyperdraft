@@ -10,7 +10,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
-import type { Form } from "./layout/screens.ts";
+import type { DesignBox, Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
 import type { SentTable } from "./art/sent.ts";
@@ -20,7 +20,7 @@ import type { RunKept, RunSaid } from "./session/past.ts";
 import { runKeptOf } from "./session/past.ts";
 
 export type { RunKept, RunSaid };
-export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
+export type { DesignBox, FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
 import type { ActionKey, ActionOf, Block, Deal, DealMark, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
@@ -327,32 +327,6 @@ export type Slice<G extends GameShape> = {
  * one drawn in the title that stands before the script (app/early.ts); none, and the title draws nothing of it.
  */
 export type DeviceTitle = { readonly has: readonly string[]; readonly as: unknown };
-
-/** The design box (layout/screens.ts): its size in design pixels, and how it maps onto the window. */
-export type DesignBox = {
-  readonly size: Size;
-  readonly scale: number;
-  readonly offset: Point;
-  /**
-   * 0 at 1024 wide, 1 at 1440 (clamped), in the desk form: rectangles interpolate between their narrow and wide places.
-   * It says nothing of the width past 1440 (`GameClient.fillsWindow`): `size.w` does.
-   */
-  readonly fx: number;
-  /** 0 at 768 high, 1 at 900 (clamped). */
-  readonly fy: number;
-  /**
-   * The form it is laid out for (layout/screens.ts `Form`): every box `boxFor` and `boxOf` make says it; absent means desk,
-   * so a box written out by hand (a test's) is a desk box. In the phone form `fx` and `fy` are 0 at its narrow size and 1
-   * at its wide (`FORMS.phone`), so `between()` works in either.
-   */
-  readonly form?: Form;
-  /**
-   * How far the window reaches past the box, in design px: at its sides for a game whose stage is drawn out to them
-   * (`StageTable.bleeds`), and above and below too in the phone form of one whose pages are (`GameClient.bleeds`), under
-   * a notch and a home bar: a place for scenery, where nothing is read or pressed. Absent: the box is all there is.
-   */
-  readonly bleed?: { readonly left: number; readonly right: number; readonly top?: number; readonly bottom?: number };
-};
 
 export type ViewProps<G extends GameShape> = { readonly box: DesignBox; readonly model: ModelOf<G>; readonly send: Send<G> };
 export type View<G extends GameShape> = ComponentType<ViewProps<G>>;
