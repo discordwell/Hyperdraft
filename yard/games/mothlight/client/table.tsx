@@ -228,7 +228,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text: c.text,
-    kind: c.type,
+    kind: c.type === "habit" ? "power" : c.type,
     rarity: c.rarity,
     art: `card/${c.card}`,
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : c.type === "habit" ? "habit" : "guard",
