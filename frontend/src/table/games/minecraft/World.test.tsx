@@ -20,7 +20,7 @@ const side = (id: string, bed: string): Side => ({
 });
 const rest = { name: 'Bed', kind: 'building' as const, health: 6, max_health: 6, lit: true, square: 7, keywords: ['Bed'], says: '', text: '' };
 const world: McBoard = {
-  turn: 1, active: 'you', clock: { now: 'day', next: 'night', turns_until_next: 4, coming: ['day', 'day', 'day', 'day', 'night', 'night', 'night', 'night'], fog: false },
+  turn: 1, active: 'you', clock: { now: 'day', next: 'night', turns_until_next: 4, coming: ['day', 'day', 'day', 'day', 'night', 'night', 'night', 'night'], fog: false, fog_lifts_in: 0, blood_moon: false },
   lanes: ['forest', 'hills', 'cave'].map((name) => ({ name, lit: name !== 'cave', torch: false, you: ground(), foe: ground() })),
   you: side('p1', 't1'), foe: side('p2', 't2'), asked: null, cards: { t1: { ...rest, side: 'you' }, t2: { ...rest, side: 'foe' } },
 };

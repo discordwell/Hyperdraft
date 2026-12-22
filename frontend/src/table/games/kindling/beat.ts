@@ -18,7 +18,17 @@ function without(lights: Light[], lost: Light[]): Light[] {
   return left;
 }
 
+/** Seen on the table where it happens, by whoever does it: no card is held up for it first, unless its words are new. (What a charm does is seen after the charm.) */
+const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
+/** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
+const LASTS: Record<string, number> = { draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 0.8, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
+  const b = changed(raw, board, step);
+  return b && { ...b, lasts: LASTS[b.kind] ?? 1, ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
+}
+
+function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = raw as unknown as Told;
   const all = step.beats as unknown as Told[];
   const at = all.indexOf(b);

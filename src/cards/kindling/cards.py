@@ -171,7 +171,7 @@ vast("hush", "Count Hush", (M, M, M, ANY), ("moonwing", "coinfang"), 13, hit("Hu
 # ── Hoods: rain and moon ─────────────────────────────────────────────────────
 _of("Hoods", "knack")
 small("snitch", "Snitch", M, 4, hit("Pickpocket", 0, 2, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
-small("capelet", "Capelet", R, 5, hit("Boo", 0, 2), art=_r("lazlet"), powers=[once(Do("swap", 0, "target"), aim=("bench",))])
+small("capelet", "Capelet", R, 5, hit("Boo", 0, 2), art=_r("lazlet"), powers=[always("hide", 2), once(Do("swap", 0, "target"), aim=("bench",))])
 grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 9, hit("Borrowed Face", 2, MIRROR), art=_r("lazander"))
 grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 8, hit("Doze", 2, Per(2, "haunts", 3)), art=_r("notion_thief"),
       powers=[once(Do("eat ghost"), aim=("any ghost",))])
@@ -220,7 +220,7 @@ small("indexowl", "Index Owl", R, 4, hit("Peck", 0, 1), art=_r("augury_owl"), ai
 small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 0, 2), art=_r("selesnya_evangel"), aim=("other",),
       powers=[on("laid", Do("light", 1, "target", S))])
 small("acornguard", "Acornguard", L, 6, hit("Thorn Spear", 0, 2), art=_r("saproling_sentinel"),
-      powers=[always("bench safe")])
+      powers=[always("bench safe"), on("foe came", Do("hurt", 2, "foe"))])
 small("petal", "Petal", L, 3, hit("Pollen", 0, 1), art=_r("emmlet"), powers=[on("fed", Do("heal", 4, "front"))])
 small("alleyreaper", "Alley Reaper", M, 4, hit("Collect the Hurt", 0, 0, Do("hurt", 3, "target"), aim="foe hurt"),
       art=_r("slum_reaper"))

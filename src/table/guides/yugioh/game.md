@@ -1,6 +1,6 @@
 ## The game
 
-Bring them from 8000 life points to 0. Each turn: draw one, summon or set one monster, play and set anything else, attack, end. Nobody attacks on the first turn.
+Bring them from 8000 life points to 0. Each turn: draw one, summon or set one monster, play and set anything else, attack, end. Nobody attacks on the first turn. Whoever goes second wins a little more often.
 
 Battle compares ATK with ATK, or with DEF when the target stands in defence. An attack into defence never hurts their life, unless the attacker pierces, and costs you the difference when it is too weak. An empty field takes everything.
 
@@ -8,24 +8,28 @@ A card set face-down works from the next turn on. It answers what it names: an a
 
 A card that let an attack or a summon pass may be guessed at, once a turn: say what it answers. Right destroys it, wrong costs you 1500 and rules that answer out.
 
-Cards decide matches more than life does. Every trade that costs them two cards and you one is worth about 2000 life points.
+## What a card is worth
+
+Above 4500 life a card more in hand is worth about 2500 life points, so take the blow and keep the card. Below 3000 it is worth about 600: from there on defend your life first.
+
+Two cards of yours face-down are worth having. A third adds nothing, and one Heavy Storm takes them all: keep it in hand unless you need it on their next turn.
 
 ## Before you attack
 
-Count their face-down cards that work already. For each, the list of cards you have not seen tells you what it can be. Attack with the monster you can best lose first: if it goes through, the card there is not for attacks, or they are saving it. Never bring your last three monsters into one attack trap when two would win as soon.
+For each of their face-down cards that works already, the list of cards you have not seen tells you what it can be. Send the monster you can best lose first.
 
-Attack before you summon if a trap for summons worries you, and summon before you attack if you need the body: the battle closes when you summon.
-
-## When to answer
-
-An answer spent on a small attacker is gone when the big one comes. Take 1500 early rather than spend a sweeping trap on one monster. Answer at once when the attack would win the match, when the attacker is their best monster, or when the card is about to be destroyed anyway.
-
-Set what works on their turn; a plain spell face-down fools them only while they have no reason to look.
+The first attack opens the battle, and a summon closes it: attack first if a trap for summons worries you, summon first if you need the body.
 
 ## Guessing
 
-Open with an attack you can afford to lose. If it goes through, the cards that watched it can be guessed at in the same battle, before your strong attacker goes in. One that let 1900 by is seldom for attacks, unless they save it for more than one monster; one laid down by a player with nothing else to do is often a spell for show. Guess when the read is better than even, or when one more answer would ruin the turn. Below 3000 life do not.
+Guessing well wins matches: the same player with it beats himself without it nearly 6 times in 10, and guessing at random is worse than never guessing. Once a match is usual.
 
-## Heavy Storm
+"An attack" is the guess to try first. It was right two times in three. Mirror Force, Sakuretsu Armor, Ring of Destruction and Enemy Controller nearly always fall to it. Torrential Tribute, Mystical Space Typhoon and Brain Control are what it is wrong about.
 
-Most decks hold one card that destroys every spell and trap. Until you have seen theirs, keep a third and fourth set card in hand unless they win the match now.
+Do it when it is better than even and your turn needs the way clear. Below 3000 life only when you are nearly sure.
+
+## When to answer
+
+Waiting for a better moment gains little: a player who always answers at the first chance does nearly as well. Wait only for something you can point to, such as a second attacker for Mirror Force. Answer at once when the attack would win the match or the card is about to be destroyed.
+
+A plain spell laid face-down is guessed wrongly a little more often than rightly, and each time that costs them 1500.

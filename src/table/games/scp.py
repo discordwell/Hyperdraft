@@ -11,7 +11,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action
 from src.ai.scp import quick, registry
-from src.ai.scp.bot import LEVELS, think
+from src.ai.scp.bot import LEVELS, play_on, think
 from src.ai.scp.port import HAND, PORT, SEATS, card_id, redeal
 from src.cards.scp.site import CREWS, DECKS, SITES
 from src.engine import scp_core as C
@@ -76,10 +76,10 @@ class SCP(TableGame):
         return out
 
     def play_out(self, game: Any, seat: str, seed: int) -> float:
-        s, rng = game.site, random.Random(seed)
-        while s.over is None:
-            s.do(quick.pick(s, rng))
-        return float(SEATS[s.over[0]] == seat)
+        """Three more turns by the quick player, then what the bots' net makes of it: that tells more than a poor ending."""
+        s = game.site
+        chance = play_on(s, random.Random(seed), s.turn + 3)
+        return chance if SEATS.index(seat) == GUARDS else 1 - chance
 
     # ---------------------------------------------------------------- what a seat sees
     def board(self, game: Any, seat: str) -> dict[str, Any]:
@@ -93,8 +93,8 @@ class SCP(TableGame):
                 cards[key] = {"hidden": True, "side": SEATS[s.cards[c].side], **now}
                 return key
             card = s.cards[c]
-            face = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "text": card.text, "art": art(card),
-                    "cost": card.cost}
+            face = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "art": art(card), "cost": card.cost,
+                    "text": card.on["spent"] if c in s.marks and "spent" in card.on else card.text}
             if card.kind == MONSTER:
                 face.update(need=card.need, worth=s.plus[c] if c in s.plus else card.worth)
             if card.door:

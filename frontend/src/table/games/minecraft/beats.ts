@@ -1,6 +1,6 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
 import type { Beat, Step, Who } from '../../types';
-import { other, type Mats, type McBoard } from './board';
+import { known, other, type Mats, type McBoard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -66,9 +66,9 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
     case 'wake': return { kind: 'wake', targets: [figure(side)], words: 'Wakes in the Bed', good: true, set: { ...without(board, board[side].bed ?? ''), [`${side}.health`]: board[side].max_health } };
     case 'torch_out': return { kind: 'dark', set: { [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };
     case 'snuff': return { kind: 'dark', words: 'Every torch goes out', set: Object.fromEntries(board.lanes.flatMap((l, n) => [[`lanes.${n}.torch`, false], [`lanes.${n}.lit`, board.clock.now === 'day' && n < 2 && l.lit]])) };
-    case 'night': return { kind: 'sky', words: 'Night', set: { 'clock.now': 'night', ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch])) } };
-    case 'day': return { kind: 'sky', words: 'Day', good: true, set: { 'clock.now': 'day', 'clock.fog': false, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch || n < 2])) } };
-    case 'fog': return { kind: 'sky', words: 'Fog', set: { 'clock.fog': true, ...Object.fromEntries(board.lanes.map((_, n) => [`lanes.${n}.lit`, false])) } };
+    case 'night': return { kind: 'sky', words: step.board.clock.blood_moon ? 'Blood Moon' : 'Night', set: { 'clock.now': 'night', 'clock.blood_moon': step.board.clock.blood_moon, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch])) } };
+    case 'day': return { kind: 'sky', words: 'Day', good: true, set: { 'clock.now': 'day', 'clock.blood_moon': false, 'clock.fog': false, 'clock.fog_lifts_in': 0, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch || n < 2])) } };
+    case 'fog': return { kind: 'sky', words: 'Fog', set: { 'clock.fog': true, 'clock.fog_lifts_in': 2, ...Object.fromEntries(board.lanes.map((_, n) => [`lanes.${n}.lit`, false])) } };
     case 'burn': return there ? { kind: 'burn', targets: [id], words: 'Burns' } : null;
     case 'frozen': return there ? { kind: 'frozen', targets: [id], words: 'Frozen', set: { [`${id}.tired`]: true, [`${id}.frozen`]: true } } : null;
     case 'home': return there ? { kind: 'home', targets: [id], words: 'Back to hand', set: without(board, id) } : null;
@@ -99,11 +99,13 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
   }
 }
 
-/** A step from its verb on, as the log and the strip say it. */
-export function tell(step: Step<McBoard>): string {
+/** A step from its verb on, as the log and the strip say it; a mob's own blow begins with the mob, for a phone has room for few words. */
+export function tell(step: Step<McBoard>, before: McBoard): string {
   const said = step.label;
   if (step.kind === 'end_turn') return 'ends the turn';
   const mob = /^(.+?) (strikes|mines|steps) (.*)$/.exec(said);
+  const who = mob && step.source ? before.cards[step.source] : undefined;
+  if (mob && step.kind === 'strike') return `· ${known(who) ? who.name : mob[1]} strikes ${mob[3]}`;
   if (mob && ['strike', 'work', 'step'].includes(step.kind)) return `has ${mob[1]} ${mob[2].slice(0, -1)} ${mob[3]}`;
   const plain = said.replace(/^(You|They) strike/, 'strikes').replace(/^(Mine|Play|Craft)\b/, (verb) => `${verb.toLowerCase()}s`).replace(' yourself', '');
   return plain === said && step.kind === 'choose' ? `chooses: ${said}` : plain;

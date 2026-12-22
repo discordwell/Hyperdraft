@@ -159,8 +159,18 @@ def _envoy_killed(d: Duel, me: int, cid: str, fallen: str) -> None:
 monster("Black Luster Soldier - Envoy of the Beginning", 72989439, 8, "LIGHT", "Warrior", 3000, 2500,
         "Summon it only by banishing 1 LIGHT and 1 DARK monster from your graveyard. Once a turn: banish 1 monster "
         "instead of attacking. When it destroys a monster on your turn, it may attack once more.",
-        tags="no_normal no_special", call=_envoy_call, called=_envoy_called, use=_envoy_use, used=_envoy_used,
+        tags="no_normal no_special again", call=_envoy_call, called=_envoy_called, use=_envoy_use, used=_envoy_used,
         on={"killed": _envoy_killed})
+
+
+def _sorcerer_use(d: Duel, me: int, m: Mon) -> list[tuple]:
+    return [(x.id,) for x in ups(d, 1 - me, me) if x.id != m.id] if m.hits == 0 else []
+
+
+monster("Chaos Sorcerer", 9596126, 6, "DARK", "Spellcaster", 2300, 2000,
+        "Summon it only by banishing 1 LIGHT and 1 DARK monster from your graveyard. Once a turn: banish 1 face-up "
+        "monster instead of attacking.", tags="no_normal no_special", call=_envoy_call, called=_envoy_called,
+        use=_sorcerer_use, used=_envoy_used)
 
 monster("Airknight Parshath", 18036057, 5, "LIGHT", "Fairy", 1900, 1400,
         "Pierces defence. When it deals battle damage, draw 1 card.", tags="pierce",
@@ -451,9 +461,10 @@ monster("Cyber Dragon", 70095154, 5, "LIGHT", "Machine", 2100, 1600,
 
 
 @step
-def summon_atk(d: Duel, me: int, pick: str) -> None:
-    Y.summon(d, me, pick, ATK)
-    Y.shuffle(d, d.deck[me])
+def summon_atk(d: Duel, me: int, pick: Optional[str]) -> None:
+    if pick is not None:
+        Y.summon(d, me, pick, ATK)
+        Y.shuffle(d, d.deck[me])
 
 
 @step
@@ -462,16 +473,16 @@ def summon_def(d: Duel, me: int, pick: str) -> None:
     Y.shuffle(d, d.deck[me])
 
 
-def recruit(want: Callable[[Card], bool], how: str = "summon_atk") -> Callable[..., None]:
+def recruit(want: Callable[[Card], bool], how: str = "summon_atk", may: bool = True) -> Callable[..., None]:
     def hook(d: Duel, me: int, cid: str, *_: Any) -> None:
         if d.room(me):
-            Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], want)), how, me)
+            Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], want)), how, me, may=may)
     return hook
 
 
 monster("Gravekeeper's Spy", 63695531, 4, "DARK", "Spellcaster", 1200, 2000,
         "Flip: summon a Gravekeeper with 1500 ATK or less from your deck, in defence.", sub="flip",
-        on={"flip": recruit(lambda c: c.name.startswith("Gravekeeper's") and c.atk <= 1500, "summon_def")})
+        on={"flip": recruit(lambda c: c.name.startswith("Gravekeeper's") and c.atk <= 1500, "summon_def", may=False)})
 
 monster("Gravekeeper's Guard", 37101832, 4, "DARK", "Spellcaster", 1000, 1900,
         "Flip: return 1 of their monsters to the hand.", sub="flip",
@@ -485,7 +496,7 @@ def bounce_picks(d: Duel, me: int, cid: str, picks: tuple) -> None:
 
 
 monster("Mystic Tomato", 83011278, 4, "DARK", "Plant", 1400, 1100,
-        "When battle destroys it: summon a DARK monster with 1500 ATK or less from your deck, in attack.",
+        "When battle destroys it: you may summon a DARK monster with 1500 ATK or less from your deck, in attack.",
         on={"slain": recruit(lambda c: c.attribute == "DARK" and c.atk <= 1500 and "no_special" not in c.tags)})
 
 
@@ -525,15 +536,30 @@ monster("Des Koala", 69579761, 3, "DARK", "Beast", 1100, 1800,
 
 def _germ(d: Duel, me: int, cid: str) -> None:
     Y.hurt(d, 1 - me, 500, cid)
-    more = sorted(c for c in d.deck[me] if d.name[c] == "Giant Germ")[:2]
-    for c in more:
-        Y.summon(d, me, c, ATK)
-    if more:
-        Y.shuffle(d, d.deck[me])
+    if d.over is None:
+        _next_germ(d, me, cid)
+
+
+def _next_germ(d: Duel, me: int, cid: str) -> None:
+    if d.room(me):
+        Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], lambda c: c.name == "Giant Germ")), "germ_spreads",
+                 me, cid, may=True)
+
+
+@step
+def germ_spreads(d: Duel, me: int, cid: str, pick: Optional[str]) -> None:
+    if pick is not None:
+        Y.later(d, "germ_again", me, cid)
+        summon_atk(d, me, pick)
+
+
+@step
+def germ_again(d: Duel, me: int, cid: str) -> None:
+    _next_germ(d, me, cid)
 
 
 monster("Giant Germ", 95178994, 2, "DARK", "Fiend", 1000, 100,
-        "When battle destroys it: they take 500, and the other Giant Germs in your deck come out in attack.",
+        "When battle destroys it: they take 500, and you may summon the other Giant Germs from your deck, in attack.",
         on={"slain": _germ})
 
 
@@ -714,8 +740,34 @@ monster("Cave Dragon", 93220472, 4, "WIND", "Dragon", 2000, 100, "It cannot atta
         tags="own_lock", lock=lambda d, side, seat, m: sum(1 for x in d.up(seat) if x.card.race == "Dragon") < 2)
 
 monster("Masked Dragon", 39191307, 3, "FIRE", "Dragon", 1400, 1100,
-        "When battle destroys it: summon a Dragon with 1500 ATK or less from your deck, in attack.",
+        "When battle destroys it: you may summon a Dragon with 1500 ATK or less from your deck, in attack.",
         on={"slain": recruit(lambda c: c.race == "Dragon" and c.atk <= 1500 and "no_special" not in c.tags)})
+
+
+monster("Decoy Dragon", 2732323, 2, "FIRE", "Dragon", 300, 200,
+        "When they attack it: your strongest Dragon of level 7 or higher comes out of your graveyard, and the attack goes "
+        "at that one instead.", tags="decoy")
+
+monster("Exploder Dragon", 20586572, 3, "EARTH", "Dragon", 1000, 0,
+        "When battle destroys it, the monster that did it falls too. Nobody takes damage when it attacks.",
+        tags="painless takes_along")
+
+
+@step
+def freeze(d: Duel, me: int, cid: str, picks: tuple) -> None:
+    m = d.mon(picks[0])
+    if m is None:
+        return
+    if "shy" in m.card.tags and m.pos != SET:
+        Y.destroy(d, picks)
+        return
+    m.tired = d.flags[("held", m.id)] = d.turn + 1
+
+
+monster("Blizzard Dragon", 61802346, 4, "WATER", "Dragon", 1800, 1000,
+        "Once a turn: 1 of their monsters can neither attack nor change how it stands through their next turn.",
+        use=lambda d, me, m: one_of([x.id for x in d.mons(1 - me) if d.flags.get(("held", x.id), -1) <= d.turn]),
+        used=lambda d, me, cid, picks: Y.link(d, me, cid, "freeze", picks, picks))
 
 
 def _behemoth_sent(d: Duel, me: int, cid: str) -> None:
@@ -833,8 +885,44 @@ monster("Marauding Captain", 2460565, 3, "EARTH", "Warrior", 1200, 400,
 monster("Elemental HERO Wildheart", 86188410, 4, "EARTH", "Warrior", 1500, 1600, "Traps do nothing to it.",
         tags="past_traps")
 
+
+def hero(c: Card) -> bool:
+    return "HERO" in c.name
+
+
+def _stratos(d: Duel, me: int, cid: str) -> None:
+    others = sum(1 for m in d.up(me) if hero(m.card) and m.id != cid)
+    backs = [p[0] for p in any_back(d, me, cid)] if others else []
+    Y.choose(d, me, cid, "hero", backs + by_name(d, monsters_in(d, d.deck[me], hero)), "stratos_calls", me, cid, others, may=True)
+
+
+@step
+def stratos_calls(d: Duel, me: int, cid: str, left: int, pick: Optional[str]) -> None:
+    if pick is None:
+        return
+    if pick in d.deck[me]:
+        from_deck(d, me, pick)
+        return
+    Y.destroy(d, [pick])
+    if left > 1:
+        Y.choose(d, me, cid, "destroy", [p[0] for p in any_back(d, me, cid)], "stratos_calls", me, cid, left - 1, may=True)
+
+
+monster("Elemental HERO Stratos", 40044918, 4, "WIND", "Warrior", 1800, 300,
+        "When summoned: take a HERO from your deck, or destroy 1 spell or trap for each other HERO you have.",
+        on={"normal": _stratos, "special": _stratos})
+
 monster("Amazoness Swords Woman", 94004268, 4, "EARTH", "Warrior", 1500, 1600,
         "They take the battle damage you would take from its battles.", tags="turns_pain")
+
+
+monster("Warrior Lady of the Wasteland", 5438492, 4, "EARTH", "Warrior", 1100, 1200,
+        "When battle destroys it: you may summon an EARTH Warrior with 1500 ATK or less from your deck, in attack.",
+        on={"slain": recruit(lambda c: c.race == "Warrior" and c.attribute == "EARTH" and c.atk <= 1500
+                             and "no_special" not in c.tags)})
+
+monster("Obnoxious Celtic Guard", 52077741, 4, "EARTH", "Warrior", 1400, 1200,
+        "Battle with a monster of 1900 ATK or more cannot destroy it.", tags="stubborn")
 
 
 def _exile_used(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1205,6 +1293,41 @@ def _stamp(d: Duel, me: int, cid: str, picks: tuple) -> None:
 spell("Stamping Destruction", 81385346, "normal", "While you have a Dragon: destroy 1 spell or trap, and its side takes "
       "500.", picks=_stamp_picks, do=_stamp)
 
+spell("Cards of Consonance", 39701395, "normal", "Discard a Dragon with 1000 ATK or less: draw 2 cards.",
+      discard=lambda d, me: monsters_in(d, d.hand[me], lambda c: c.race == "Dragon" and c.atk <= 1000),
+      do=lambda d, me, cid, p: Y.draw(d, me, 2))
+
+
+def _blues(d: Duel, me: int) -> list[Mon]:
+    return [m for m in d.up(me) if m.card.name == "Blue-Eyes White Dragon" and m.hits == 0]
+
+
+def _burst(d: Duel, me: int, cid: str, picks: tuple) -> None:
+    for m in _blues(d, me):
+        d.flags[("held", m.id)] = d.turn
+    Y.destroy(d, [m.id for m in d.mons(1 - me)])
+
+
+spell("Burst Stream of Destruction", 17655904, "normal", "Blue-Eyes White Dragon destroys all their monsters instead of "
+      "attacking this turn.", do=_burst, tags="kills", hits=lambda d, me, cid, p: tuple(m.id for m in d.mons(1 - me)),
+      picks=lambda d, me, cid: [()] if _blues(d, me) and d.mons(1 - me) else [])
+
+spell("Ancient Rules", 10667321, "normal", "Summon a monster of level 5 or higher that has no effect from your hand.",
+      picks=lambda d, me, cid: one_of(by_name(d, monsters_in(d, d.hand[me], lambda c: c.sub == "normal" and c.level >= 5)))
+      if d.room(me) else [], do=lambda d, me, cid, p: Y.summon(d, me, p[0], ATK) if p[0] in d.hand[me] else None)
+
+
+def _wingbeat(d: Duel, me: int, cid: str, picks: tuple) -> None:
+    if d.side(picks[0]) == me:
+        Y.bounce(d, picks[0])
+        Y.destroy(d, backs_hit(d, me, cid, ()))
+
+
+spell("A Wingbeat of Giant Dragon", 28596933, "normal", "Return 1 of your Dragons of level 5 or higher to your hand: "
+      "destroy every spell and trap on the field.", do=_wingbeat, hits=backs_hit,
+      picks=lambda d, me, cid: one_of([m.id for m in d.up(me) if m.card.race == "Dragon" and m.card.level >= 5])
+      if any_back(d, me, cid) else [])
+
 spell("Mountain", 50913601, "field", "Dragons, Winged Beasts and Thunder monsters have +200 ATK.",
       aura=lambda d, side, seat, m: 200 if m.card.race in ("Dragon", "Winged Beast", "Thunder") else 0)
 
@@ -1356,6 +1479,23 @@ trap("Seven Tools of the Bandit", 3819470, "counter", "Pay 1000: undo a trap and
 
 trap("Compulsory Evacuation Device", 94192409, "normal", "Return 1 monster to its owner's hand.",
      answers="attack summon hit", picks=any_monster, do=bounce_picks)
+
+
+def _dust(d: Duel, me: int, cid: str, picks: tuple) -> None:
+    if Y.destroy(d, picks) and d.back_room(me):
+        Y.choose(d, me, cid, "lay", [c for c in d.hand[me] if d.card(c).kind != "monster" and d.card(c).sub != "field"],
+                 "laid_down", me, may=True)
+
+
+@step
+def laid_down(d: Duel, me: int, pick: Optional[str]) -> None:
+    if pick is not None:
+        d.hand[me].remove(pick)
+        Y.lay(d, me, pick)
+
+
+trap("Dust Tornado", 60082869, "normal", "Destroy 1 of their spells or traps. Then you may lay a spell or trap from your "
+     "hand face-down.", answers="stays end hit", do=_dust, picks=lambda d, me, cid: one_of([b.id for b in d.backs(1 - me)]))
 
 trap("Raigeki Break", 4178474, "normal", "Discard 1 card: destroy 1 card on the field.", answers="attack summon end hit",
      discard=lambda d, me: d.hand[me], do=destroy_picks, tags="kills",
