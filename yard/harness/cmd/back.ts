@@ -35,7 +35,7 @@ import { appendJournal, readJournal } from "../run/journal.ts";
 import { dirtyFiles, laneWorktree, readConfig, topOf } from "../run/lanes.ts";
 import { checkpoint, laneStateOf, stagePaths } from "../run/stage.ts";
 import { keepPlayable } from "../run/keep.ts";
-import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, haltsRun, readRun, readState, sendBack, writeState } from "../run/state.ts";
+import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, readRun, readState, sendBack, writeState } from "../run/state.ts";
 
 export const about = '--game <id> --to <stage>[,..] --note <row> [--keep <stage>] [--dry]: the owner\'s "go back": a done stage again, those after it following';
 
@@ -56,7 +56,7 @@ function stageLine(s: RunState, b: BackStage): string {
   const st = s.stages[b.id]!;
   const atWork = ["ready", "running", "gating"].includes(b.was) && st.started !== null;
   // LN384: only a stage his words name to be made again has its round set aside; a following one keeps it.
-  const caught = !atWork ? "" : b.how === "again" ? ` It was ${b.was}: his words name it to be made again, so its result is not read${st.run && st.run !== "job" && st.run !== "session" ? ` (stop its workflow ${st.run} if this session launched it)` : ""}.` : ` It is ${b.was}: its round goes on, its result is read and its gate is read, and the round it opens next follows.`;
+  const caught = !atWork ? "" : b.how === "again" ? ` It was ${b.was}: his words name it to be made again, so its result is not read${st.run && st.run !== "job" && st.run !== "session" ? ` (stop its workflow ${st.run} if this session launched it)` : ""}.` : ` It is ${b.was}: its round goes on, its result is read and it lands, and the round it opens next follows.`;
   return `  ${b.id.padEnd(3)} ${g.title}: ${how}${stop}${caught}`;
 }
 
@@ -80,7 +80,7 @@ export function planLines(s: RunState, plan: BackPlan, words: { readonly notes: 
     ...(plan.notYet.length ? [`  Not run yet, left as they are: ${plan.notYet.join(", ")}. Their briefs carry his rows when they launch.`] : []),
     `  Untouched: ${before.join(", ") || "none"}.`,
     `Launch order, as the graph's needs say: ${launchOrder(plan).map((w) => w.join(" and ")).join("; then ")}.`,
-    ...(s.halt !== null && haltsRun(s) ? [`The run is halted (${s.halt.reason}): nothing launches until the halt is answered with \`advance --resume\`.`] : []),
+    ...(s.halt !== null ? [`The run is halted (${s.halt.reason}): nothing launches until the halt is answered with \`advance --resume\`.`] : []),
   ];
 }
 
@@ -194,7 +194,7 @@ export function keepParts(o: Pick<BackOptions, "dir" | "keep" | "notes" | "now">
   if (!rows.some((r) => o.notes.includes(r.id) && r.by === "owner")) throw new Error(`${o.notes.join(", ")}: only the owner's words keep a stage's result`);
   for (const id of o.keep) stageOf(id);
   const key = `kept|${[...o.keep].sort().join(",")}|${[...o.notes].sort().join(",")}`;
-  const said = `${o.keep.join(", ")} kept on his words (${o.notes.join(", ")}): each file of ${o.keep.length === 1 ? "its" : "their"} result a later round changes names the finding that made it false, or its end holds it`;
+  const said = `${o.keep.join(", ")} kept on his words (${o.notes.join(", ")}): each file of ${o.keep.length === 1 ? "its" : "their"} result a later round changes names the finding that made it false, or its end names it as changed with none`;
   if (readJournal(o.dir).some((r) => r.key === key)) return [`Already kept: ${said}.`];
   appendJournal(o.dir, [{ at: o.now, key, event: "kept", by: "the owner", keep: [...o.keep], notes: [...o.notes] }]);
   return [`${said}. Next: pnpm yard advance --game ${run.game}`];

@@ -9,17 +9,19 @@
 # unfinished head. For each pin, the pinned commit's yard folder is copied out of git and its own
 # `pnpm shelf:build --game <id>` builds the game into OUT/<id> (the steps travel with the game; nothing here names
 # one). Its client is either a folder with its own build (the first game's) or a module the shell draws
-# (yard/packages/core clientOf); shelf:build builds both, and here only a folder client gets the music cache. Then OUT/_runlog/server.mjs, the run log service bundled from <ref>, and OUT/games.json, the list the server,
-# the shelf page and the deploy check read (games-json.mjs: it refuses two games with one id or save key, an id
-# another game was formerly served under, and a run log format the service does not read).
+# (yard/packages/core clientOf); shelf:build builds both, their music too. Then OUT/_runlog/server.mjs, the run log
+# service bundled from <ref>, and OUT/games.json, the list the server, the shelf page and the deploy check read
+# (games-json.mjs: it refuses two games with one id or save key, an id another game was formerly served under, and a run
+# log format the service does not read).
 #
 # Why here and not in the Dockerfile (2026-12-06): the production host is a shared disk that was full; a Node 25 +
 # ffmpeg build stage there needed about 2 GB more than it had. The image only copies the built files. Needs on this
 # machine: git, node 25, pnpm (the version in yard/package.json), ffmpeg and unzip (music beds; tools/audio/music.ts).
 #
 # Music beds are downloaded once and kept in YARD_AUDIO_CACHE (default: this checkout's own
-# yard/packages/client/node_modules/.cache/yard-audio). YARD_MUSIC=optional ships without a bed that could not be
-# downloaded; by default a missing bed fails the build.
+# yard/packages/client/node_modules/.cache/yard-audio), for every game: shelf:build makes a shell game's beds from it and
+# says on lines of their own which it could not make, which holds nothing back; a folder client's own build finds it at
+# its place in that client. For a folder client a missing bed fails the build, unless YARD_MUSIC=optional.
 set -euo pipefail
 REF="${1:?usage: build-yard.sh <ref> <out-dir>}"
 OUT="${2:?usage: build-yard.sh <ref> <out-dir>}"
@@ -35,6 +37,7 @@ if [ -e "${OUT}" ] && [ -n "$(ls -A "${OUT}")" ]; then
 fi
 mkdir -p "${OUT}" "${CACHE}"
 OUT="$(cd "${OUT}" && pwd)"
+CACHE="$(cd "${CACHE}" && pwd)"
 
 # The site's settings every game's client is built with: the title's kicker links back to the shelf
 # (packages/client/src/run/Title.tsx), and runs are sent to `runlog` beside the page, which the site's server forwards
@@ -82,7 +85,7 @@ for PIN in $(git -C "${ROOT}" ls-tree -r --name-only "${REF}" -- yard/games | gr
       ln -sfn "${CACHE}" "${G}/${CLIENT}/node_modules/.cache/yard-audio"
     fi
     # The commit every run this build records names (vite.config.ts): a copy out of git has no .git to ask.
-    VITE_YARD_COMMIT="${SHORT}" pnpm -s shelf:build --game "${ID}" --out "${OUT}/${ID}"
+    VITE_YARD_COMMIT="${SHORT}" YARD_AUDIO_CACHE="${CACHE}" pnpm -s shelf:build --game "${ID}" --out "${OUT}/${ID}"
   )
   if [ -n "${CLIENT}" ] && [ -f "${G}/${CLIENT}/src/audio/beds.ts" ]; then
     node "${WORK}/site/scripts/roguelike/yard-beds-built.mjs" "${G}/${CLIENT}" "${YARD_MUSIC}"

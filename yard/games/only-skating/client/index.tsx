@@ -15,6 +15,7 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { armOf } from "../mechanics/state.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
@@ -170,8 +171,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   gestures,
   frames,
   facts,
-  // No sound yet: the audio stage writes the table and hands `at: bedAt(game)` (audio.ts) with it.
-  audio: null,
+  // The shell's nine sounds over one track (audio.ts).
+  audio,
   hooks: null,
 };
 

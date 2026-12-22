@@ -392,6 +392,20 @@ describe("the first fight's guide", () => {
     expect(door!.done(seen("mouse", "endTurn"))).toBe(true);
   });
 
+  // Regression (the owner, 2026-12-22): the first words stood on the numbers of two of the three things. Every part they
+  // speak about is drawn under the name they keep clear of; where they then stand: test/wide.test.tsx.
+  it("keeps clear of every thing, every plate and the cage's count, by the names the page draws them under", () => {
+    const drawn = page(moths(), DESK);
+    const names = (attr: string): string[] => [...drawn.matchAll(new RegExp(`${attr}="([^"]*)"`, "g"))].map((m) => m[1]!);
+    for (const fig of ["e1", "e2", "e3"]) for (const attr of ["data-figure-tip", "data-plate-of", "data-intent-of"]) expect(names(attr), attr).toContain(fig);
+    expect(names("data-plate-of")).toContain("hero");
+    expect(names("data-region")).toContain("cage");
+    expect(names("data-open-cage")).toHaveLength(1);
+    expect(names("data-pile-count")).toHaveLength(3);
+    for (const s of tutorial) for (const part of ["[data-figure-tip]", "[data-plate-of]", "[data-intent-of]", '[data-region="cage"]', "[data-pile-count]"]) expect(s.clear, s.id).toContain(part);
+    expect(tutorial[1]!.clear).toContain("[data-open-cage]");
+  });
+
   it("says each step by the input in use", () => {
     for (const step of tutorial) {
       const said = (["touch", "mouse", "keys"] as const).map((i) => step.says(seen(i, null)));

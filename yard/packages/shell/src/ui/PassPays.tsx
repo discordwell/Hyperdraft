@@ -7,10 +7,8 @@
 import { useForm } from "../app/box.ts";
 import { Glyph } from "./Glyph.tsx";
 
-/** What the press pays, as core's `PassPay` has it: the shell takes no type of the engine's (test/no-game.test.ts). */
-export type Pay = { readonly health: number; readonly gold: number };
-
-export function PassPays(props: { readonly label: string; readonly pay: Pay; readonly health: string; readonly money: string }) {
+/** `pay`: what the press pays now, as the game's engine says it (core `PassPay`). `health` and `money` are the glyphs' names. */
+export function PassPays(props: { readonly label: string; readonly pay: { readonly health: number; readonly gold: number }; readonly health: string; readonly money: string }) {
   const phone = useForm() === "phone";
   const size = phone ? 16 : 18;
   const sign = (glyph: string, n: number) =>
@@ -27,7 +25,7 @@ export function PassPays(props: { readonly label: string; readonly pay: Pay; rea
     </span>
   );
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", ...(phone ? { flexDirection: "column", margin: "-6px 0", fontSize: 14, lineHeight: "17px" } : { gap: 7 }) }}>
+    <span style={{ alignItems: "center", whiteSpace: "nowrap", ...(phone ? { display: "flex", flexDirection: "column", margin: "-6px 0", fontSize: 14, lineHeight: "17px" } : { display: "inline-flex", gap: 7 }) }}>
       <span>{props.label}</span>
       {signs}
     </span>

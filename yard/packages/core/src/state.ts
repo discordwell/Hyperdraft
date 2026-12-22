@@ -433,6 +433,8 @@ export type TurnState = {
    * discard pile until the turn ends. Absent while the tuning is off.
    */
   out?: CardUid[];
+  /** Cards a module uses up as their play finishes, whatever their face says (zones.ts `useUpAsPlayed`). Absent while none is. */
+  usedUp?: CardUid[];
 };
 
 /** The turn state every player turn starts with (rule 24). */
