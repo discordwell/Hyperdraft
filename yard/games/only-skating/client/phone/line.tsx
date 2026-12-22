@@ -139,7 +139,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const lineTerm = terms !== null && terms.byId.has(TERM.line);
   const tip = useTip({
     title: open ? `Your line: ${points}` : "Your line",
-    line: open ? `${pointsLine} ${ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or end your turn and ride on." : "End your turn and ride on."}` : "Every card you play goes in here. Nothing hits until you land it.",
+    line: open ? `${pointsLine} ${ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}` : "Every card you play goes in here. Nothing hits until you land it.",
     ...(lineTerm ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}),
   });
   const lift = (e: ReactPointerEvent<HTMLElement>) => {

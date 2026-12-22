@@ -219,12 +219,11 @@ function godTrickWords(trick: GodTrick | null, holds: number, held: number): str
 }
 
 /**
- * The Ride on (or End turn) button's price (promise 4), from the copy: "Ride on: you take 14 and spend 1 Grip. Decay
- * takes a spin and a grind." With an empty line it is the End turn button: "End turn: they close in for 2."
+ * The Ride on button's price (promise 4), from the copy: "Ride on: you take 14 and spend 1 Grip. Decay takes a spin and a
+ * grind." With an empty line there is no other way to end the turn: "Ride on: they close in for 2."
  */
 export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const payload = payloadText({ t: "ride" });
-  const head = s.cards.length === 0 ? "End turn" : "Ride on";
   if (es.enc.phase !== "player" || es.enc.outcome !== null) return quietPrice(payload, "");
   const refused = rideRefusal(es, s);
   if (refused !== null) return quietPrice(payload, refused);
@@ -249,7 +248,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
   // A wipe-out that costs nothing (Death Grip's first) is said so; one that costs says its health and her energy next turn.
   const grip = wiped ? (wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : " and wipe out, at no cost this time") : spent > 0 ? ` and spend ${spent} Grip` : "";
-  words.push(`${head}: ${health}${grip}.`);
+  words.push(`Ride on: ${health}${grip}.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (lost.length > 0) words.push(`The line loses ${andList(lost.map((x) => cardName(es, x.uid)))}.`);
   if (mid.noSaves && mid.bar.flip > 0) words.push("Your flips save nothing this turn.");

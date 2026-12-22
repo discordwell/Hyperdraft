@@ -7,7 +7,7 @@
 // played by a click (Pressure Flip, LN503, LN508; a card with a foe is held in test/hand.test.tsx, on a copy of the pack
 // where one takes a foe); the line dragged rings every foe it can land on (LN503); each landing mark's claims are what
 // the engine's own step does, and a landing of four of a kind wears the word Ultimate (LN509); each thing of the line
-// anchors its term (LN496, LN606); the sticker says "End turn", the ride by its glyph with a line open, and is drawn off
+// anchors its term (LN496, LN606); the sticker says "Ride on" and what that takes, and is drawn off
 // with why while she cannot ride; every glyph the fight draws is one the look draws, and a foe's hit is its party's
 // want. Run from yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/fight.test.tsx
@@ -513,6 +513,34 @@ describe("a landing mark", () => {
     expect(tagsWith(page(troopers()), "data-land")).toEqual([]);
   });
 
+  it("says what the landing leaves its foe at, which is where the step leaves it", () => {
+    for (const hp of [1, 18, 200]) {
+      const s = edit(game, troopersWithALine(), (es) => {
+        for (const e of es.enc.enemies) e.hp = hp;
+      });
+      const says = tagsWith(page(s), "data-leaves").map((t) => Number(t.value));
+      const foes = read(game, s).enc.enemies;
+      expect(says).toHaveLength(foes.length);
+      foes.forEach((e, i) => {
+        const r = engine.step(s, turnOf(s)!.ends.find((x) => x.foe === e.uid)!.key);
+        if (!r.ok) throw new Error(r.reason);
+        const o = engine.observe(r.state);
+        const after = o.screen.view === "encounter" ? o.screen.enemies.find((x) => x.uid === e.uid) : undefined;
+        expect(says[i], `foe ${e.uid} at ${hp}`).toBe(after?.hp ?? 0);
+      });
+    }
+  });
+
+  it("is lit once nothing is left to play, so a hand spent leaves the turn's two ends to see", () => {
+    const s = troopersWithALine();
+    expect(tagsWith(page(s), "data-ready")).toEqual([]);
+    const spent = edit(game, s, (es) => {
+      es.enc.player.energy = 0;
+    });
+    expect(engine.legal(engine.observe(spent)).some((l) => l.key.startsWith("play:"))).toBe(false);
+    expect(tagsWith(page(spent), "data-ready")).toHaveLength(tagsWith(page(spent), "data-land").length);
+  });
+
   // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.
   it("rings every foe the line can land on while the line is dragged, and none at rest", () => {
     const s = troopersWithALine();
@@ -585,28 +613,23 @@ describe("the sticker", () => {
     return { tag: t.tag, words: m.slice(at, m.indexOf("</button>", at)).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() };
   };
 
-  // 2026-12-15 (T7 r1 p1, the rules looker's found 4; L61-dress): it read "Ride on" with a line open, which two of three
-  // cold readers did not take for the end of the turn. It keeps its plain words, the ride drawn beside them by its glyph.
-  it('says "End turn" with a line open or none, carrying that end, the ride drawn by its glyph', () => {
-    const m = page(troopersWithALine());
-    const open = sticker(m);
-    expect(open.words).toBe("End turn");
-    expect(open.tag).toContain(`data-action-key="${END.ride}"`);
-    const at = m.indexOf(open.tag);
-    expect(m.slice(at, m.indexOf("</button>", at))).toContain('data-glyph="ride"');
-    const empty = sticker(page(troopers()));
-    expect(empty.words).toBe("End turn");
-    // With nothing in the line she can only stay on, which is the ride (2.1).
-    expect(empty.tag).toContain(`data-action-key="${END.ride}"`);
-    const none = page(troopers());
-    const from = none.indexOf(empty.tag);
-    expect(none.slice(from, none.indexOf("</button>", from))).not.toContain('data-glyph="ride"');
+  it("says Ride on with a line open or none, and what riding on takes off her, as the step does", () => {
+    for (const s of [troopersWithALine(), troopers()]) {
+      const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
+      const drawn = sticker(page(s));
+      expect(ride.after!.takes).toBeGreaterThan(0);
+      expect(drawn.words).toBe(`Ride on −${ride.after!.takes}`);
+      expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
+      const r = engine.step(s, END.ride);
+      if (!r.ok) throw new Error(r.reason);
+      expect(engine.observe(s).run.hp - engine.observe(r.state).run.hp).toBe(ride.after!.takes);
+    }
   });
 
   it("is drawn off, with why, while she cannot ride with a line open", () => {
     const s = grabbed();
     const t = sticker(page(s));
-    expect(t.words).toBe("End turn");
+    expect(t.words).toBe("Ride on");
     expect(t.tag).toContain("disabled");
     expect(t.tag).not.toContain("data-action-key");
     expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!}"`);
