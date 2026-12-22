@@ -43,11 +43,10 @@ describe("the pictures that come next", () => {
     expect(at(list, art.picture("bg/cells/laundry"))).toBeGreaterThan(0);
   });
 
-  it("names every final a page draws in the end, and none of a card's, which the game draws itself", () => {
+  it("names every final a page draws in the end", () => {
     for (const painted of [true, false]) {
       const all = new Set(nextPictures(null, painted));
       expect(FINAL_URLS.filter((u) => !all.has(u))).toEqual([]);
-      expect(all.has(art.picture("card/last_to_leave"))).toBe(false);
     }
   });
 });

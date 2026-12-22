@@ -10,6 +10,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CageView } from "../mechanics/cage/words.ts";
+import { TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
@@ -337,13 +338,16 @@ export function wishOf(does: readonly FoeSign[], card: number): { readonly back:
   return does.some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
 }
 
+/** The slip a thing's rule puts on a card of the hand, at its top edge. */
+const slipOnCard = (background: string): CSSProperties => ({ position: "absolute", left: "50%", top: -17, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: "0 8px", border: `2px solid ${INK}`, background, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" });
+
 /** On a card of the hand, at its top edge: what the Thing in Gold makes of it. */
 export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof wishOf>>; readonly name: string }) {
   const { wish, name } = props;
   const back = "back" in wish;
   const tip = useTip(back ? { title: "Comes back to your hand", line: `${name} does all it says, and the Thing in Gold hands it back: it's your first card this turn.` } : { title: `It hits ${wish.harder} harder`, line: `The Thing in Gold handed ${name} back. Play it again and each of its hits grows by ${wish.harder}, for the fight.` }, { focusable: false });
   return (
-    <span {...tip} {...(back ? { "data-comes-back": "" } : { "data-harder": String(wish.harder) })} data-preview="" role="img" aria-label={`${tip === null ? "" : name}: ${back ? "comes back to your hand" : `the Thing in Gold hits ${wish.harder} harder`}`} className="display" style={{ position: "absolute", left: "50%", top: -17, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: back ? "0 7px" : "0 8px", border: `2px solid ${INK}`, background: back ? PALETTE.cream : PALETTE.lemon, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" }}>
+    <span {...tip} {...(back ? { "data-comes-back": "" } : { "data-harder": String(wish.harder) })} data-preview="" role="img" aria-label={`${tip === null ? "" : name}: ${back ? "comes back to your hand" : `the Thing in Gold hits ${wish.harder} harder`}`} className="display" style={slipOnCard(back ? PALETTE.cream : PALETTE.lemon)}>
       {back ? (
         <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
           <path d="M8 1.5L2.5 6L8 10.5M3 6H12.5A4 4 0 0 1 12.5 14H7" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -353,6 +357,21 @@ export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof w
           <Glyph name="hit" size={16} />+{wish.harder}
         </>
       )}
+    </span>
+  );
+}
+
+/** Whether a card of his, played on something, is one too many for SCP-079's memory and frightens it (mechanics/cage/foes/scp_079.ts), of what each play of it does. */
+export const isOneTooMany = (plays: readonly (PlayPreview | null)[]): boolean => plays.some((p) => p?.does.some((s) => s.kind === "overflows") === true);
+
+export const ONE_TOO_MANY = `It frightens SCP-079 ${numberWord(TIMES)} times over`;
+
+/** On a card of the hand, at its top edge: SCP-079's memory is full, and this card frightens it `TIMES` over. */
+export function OneTooMany(props: { readonly name: string }) {
+  const tip = useTip({ title: ONE_TOO_MANY, line: `Its memory is full, and ${props.name} is one card too many for it.` });
+  return (
+    <span {...tip} data-too-many="" data-preview="" role="img" aria-label={`${props.name}: ${ONE_TOO_MANY}`} className="display" style={slipOnCard(PALETTE.lemon)}>
+      <Glyph name="scare" size={16} />×{TIMES}
     </span>
   );
 }
@@ -477,7 +496,7 @@ function ComesOut(props: { readonly made: NonNullable<CageTold["made"]>; readonl
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
 /** The signs said over a loose thing on a desk, so that its plate says none of them again. A phone's line has them alone. */
-export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder"];
+export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows"];
 
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
@@ -540,6 +559,14 @@ export function Signs(props: SignsProps) {
         return n === 0 ? null : (
           <Said key={`harder-${t.x.uid}`} tip={{ title: `Hits ${n} harder`, line: `It handed you this card. Play it again and each of its hits grows by ${n}, for the fight.` }} attrs={{ "data-harder-on": String(t.x.uid), "data-harder-n": String(n), "data-preview": "" }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
             <Tag faint u={u}>HITS <Glyph name="hit" size={17 * u} />+{n}</Tag>
+          </Said>
+        );
+      })}
+      {loose.map((t) => {
+        const n = does.find((s) => s.kind === "overflows" && s.foe === t.x.uid)?.n;
+        return n === undefined ? null : (
+          <Said key={`too-many-${t.x.uid}`} tip={{ title: `${n} Fright more`, line: "Its memory is full, and this card is one too many for it." }} attrs={{ "data-too-many-on": String(t.x.uid), "data-preview": "" }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint u={u}><Glyph name="scare" size={18 * u} />×{TIMES}</Tag>
           </Said>
         );
       })}

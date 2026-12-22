@@ -78,7 +78,7 @@ import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CLERKS_IN, CutStamp, OVER_IT, StaysNote, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
+import { CLERKS_IN, CutStamp, OVER_IT, StaysNote, OneTooMany, TypedKey, WishMark, clerksIn, cutOf, endsHeld, isOneTooMany, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { chapterAct } from "./seam.ts";
@@ -2412,6 +2412,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const own = cardSays(shownTurn, sureOf(plays.map((k) => nowTurn?.previews[k.key] ?? null)), () => h.name);
             const does = cut === null ? `${spared ? CLERKS_IN : ""} ${own}`.trim() || null : `${signText(cut, (u) => things.find((x) => (x.uid as unknown as number) === u)?.name ?? "It", () => h.name)} ${own}`.trim();
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
+            const tooMany = isOneTooMany(plays.map((k) => nowTurn?.previews[k.key] ?? null));
             const narrowCard = r.w < SLOT.w && !r.spine;
             const whole = faceOf(h, h.uid, o);
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
@@ -2503,6 +2504,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 </RaisedFace>
                 {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
                 {wish !== null && <WishMark wish={wish} name={h.name} />}
+                {tooMany && wish === null && <OneTooMany name={h.name} />}
                 {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={r.spine ? 28 : 44} style={{ left: r.spine ? 0 : 6, top: r.spine ? r.h * 0.5 : r.h * 0.51 - 46 }} />}
                 {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={r.spine ? r.inSight : r.w} size={28} />}
                 {wasCut !== undefined ? (
