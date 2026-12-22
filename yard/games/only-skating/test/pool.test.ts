@@ -25,8 +25,8 @@ function shapeOf(op: Op): string {
   return op.op;
 }
 const faceShape = (f: CardFace): string => [[...f.keywords].sort().join("+"), ...f.effect.map(shapeOf)].join("|");
-/** A card's clauses at a tier without their numbers, and with only the numbers that scale. */
-const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null])]));
+/** A card's clauses at a tier without their numbers (a second card made is one more thing to play, no bigger number), and with only the numbers that scale. */
+const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null, d.act === "add" ? d.n : null])]));
 const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || c.on === "while" ? d.n : null))));
 const sameSymbols = (a: Symbols, b: Symbols): boolean => KINDS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 

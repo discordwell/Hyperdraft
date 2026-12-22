@@ -112,7 +112,7 @@ export const facts: FactsTable<Shape> = {
     const l = mech.line;
     Object.assign(t, { [VALUE.line]: l.points.tricks + l.points.plain, [VALUE.grip]: l.grip, [VALUE.closing]: l.closing.next, [VALUE.held]: l.held, [VALUE.sand]: l.marks.sand });
     // Where a multiplier raises the tricks' points, the plain cards' are written after it, on their own.
-    if (l.points.plain > 0 && (l.lands[0]?.landing.times ?? 1) !== 1) Object.assign(t, { [VALUE.line]: l.points.tricks, [VALUE.linePlain]: l.points.plain });
+    if (l.points.plain > 0 && l.times.n !== 1) Object.assign(t, { [VALUE.line]: l.points.tricks, [VALUE.linePlain]: l.points.plain });
     for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
     return t;
@@ -908,7 +908,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
   if (aiming !== undefined)
     moment("a card aimed", () => {
-      const s = at("a1_first_boots", { deck: [aiming, "ollie", "ollie", "brace", "brace"] });
+      // An Ollie in the line first: a card that lands the line on its foe wants one.
+      const s = play(at("a1_first_boots", { deck: [aiming, "ollie", "ollie", "brace", "brace"] }), "ollie");
       const uid = inHand(s, aiming);
       const foes = encOf(s)!.enemies.map((e) => e.uid as number);
       push("fight-aim", s, [`${AIM_TAG}:${uid}`]);

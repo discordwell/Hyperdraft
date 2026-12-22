@@ -409,6 +409,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      * count in `afterDraw`. Defining then risk, the risk module's under the L62 comparison.
      */
     readonly cardDrawn?: (es: EncSim, s: S, card: CardUid) => void;
+    /**
+     * The discard pile has just become the draw pile, by a draw or a scry (never the shuffle that opens a fight), once
+     * the card that was being drawn is in the hand, or the scry is answered. Defining then risk, the risk module's under
+     * the L62 comparison.
+     */
+    readonly shuffled?: (es: EncSim, s: S) => void;
     /** As the hero gains Block, whatever gave it, once it is hers: `n` is what came. Defining then risk, the risk module's under the L62 comparison. */
     readonly blockGained?: (es: EncSim, s: S, n: number) => void;
     readonly turnEnd?: (es: EncSim, s: S, end: TurnEnd) => void;
@@ -919,6 +925,17 @@ export function runCardDrawn(es: EncSim, card: CardUid): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.cardDrawn;
     if (hook !== undefined) guarded(es, m, "cardDrawn", () => hook(es, mechState(es, m), card));
+  }
+}
+
+/** As the discard pile becomes the draw pile (`hooks.shuffled`): each module's, defining then risk, the risk module's under the L62 comparison. */
+export function runShuffled(es: EncSim): void {
+  // The engine's own rule tests draw on a game built by hand with no modules (packages/core/test/zones.test.ts).
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return;
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.shuffled;
+    if (hook !== undefined) guarded(es, m, "shuffled", () => hook(es, mechState(es, m)));
   }
 }
 
