@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState, Json, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, observe, relicId, rollFenceStock, rowOf, seed } from "../../../packages/core/src/index.ts";
+import { PRIOR_RATES, scoreRunActions } from "../../../packages/sim/src/index.ts";
 import { RUN_PARTS, PARTS } from "../content/parts.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
 import { PART_KEYS, card, fight, part } from "../content/keys.ts";
@@ -187,6 +188,21 @@ describe("the parts at work", () => {
     expect(out, JSON.stringify(legalActions(game, s).map((a) => a.key))).toBeDefined();
     s = act(game, s, out!.key).state;
     expect(Object.keys(s.run.deck).length).toBe(before - 1);
+  });
+
+  // 2026-12-22: the test player read a card passed as the Pebble gone, which never leaves, so with the Dumpster Key it
+  // passed every card and its deck ran out: such runs were won least of any part's.
+  it("Dumpster Key: the test player prices a card passed by a card that can go, never by the Pebble", () => {
+    const s = at(["dumpster_key"], ["ollie"], {}, RAIL, [...DECK, "pebble"]);
+    expect(game.content.cards["pebble" as never]).toMatchObject({ type: "junk", leaves: "never" });
+    const won = edit(game, play(game, s, one(s, "ollie")).state, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+    let r = won;
+    while (r.screen.screen === "encounter") r = endTurn(game, r, `land:${firstFoe(r)}`).state;
+    const obs = observe(game, r);
+    // A table that knows one thing: a Junk card in the deck is bad.
+    const junk = { weights: { junk: -20 }, rates: PRIOR_RATES };
+    expect(obs.run.deck.some((c) => (c.card as string) === "pebble")).toBe(true);
+    expect(scoreRunActions(game, obs, junk).find((x) => x.legal.action.t === "skipCard")!.score).toBeCloseTo(0);
   });
 
   it("The Sponsor's Sticker: coin for energy every turn; short of the coin it takes none and gives none", () => {
