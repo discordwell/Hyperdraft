@@ -26,12 +26,12 @@ import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
-import type { FoeData, Lay, Paint, Trouble } from "../mechanics/types.ts";
+import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
 
-export type { AshView, Lay, Paint, TrainView, Trouble, TurnAhead };
+export type { AshView, Lay, Lever, Paint, TrainView, Trouble, TurnAhead };
 
 // ---- keys ----------------------------------------------------------------------------------------------------------
 
@@ -94,6 +94,11 @@ export const ACT_CARD = "act/";
 
 // ---- what a player may see -----------------------------------------------------------------------------------------
 
+/** The lever's notches past End turn. */
+export type Pull = Exclude<Lever, "end">;
+/** What pulling the lever to a notch costs in energy, the Cinders it throws, and why it cannot be pulled there now, as a player reads it (null: it can). */
+export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null };
+
 /** A fight as the screen reads it beside the pack's encounter view. */
 export type FightObs = {
   /** The train as the module shows it (the encounter view's `mech.train`). */
@@ -110,6 +115,12 @@ export type FightObs = {
   readonly end: TurnAhead | null;
   /** What HIGHBALL will do with them; null when it is not offered. */
   readonly highball: TurnAhead | null;
+  /** What Wide open will do with them; null when it is not offered. */
+  readonly wide: TurnAhead | null;
+  /** What each pull of the lever past End turn takes and throws now, and why it cannot be made (null: it can). */
+  readonly pulls: Readonly<Record<Pull, PullPrice>>;
+  /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
+  readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
   readonly aim: number | null;
   /**
@@ -196,8 +207,8 @@ export type Local = {
   readonly details?: true;
 };
 
-/** Which end of the turn is played out. */
-export type Ending = "end" | "highball";
+/** Which end of the turn is played out: where the lever was pulled to. */
+export type Ending = Lever;
 
 /**
  * A foe felled this fight, by its uid and kind: its place is kept empty until the fight ends. Only a foe that never
@@ -357,7 +368,7 @@ export const DROP = {
  * Named controls (`data-control`). The shop's way back from its open deck is the harness's way back (kit/harness-mend's
  * page.ts `WAY_BACK`, "back"), which it presses to prove a removal behind a click leaves the shop as it was (LN539).
  */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back", details: "details" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back", details: "details" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
@@ -395,7 +406,7 @@ export const GLYPHS = [
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "aim",
+  "falls", "aim", "light", "in-the-way",
   // the chart
   "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
 ] as const;

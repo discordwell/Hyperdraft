@@ -5,9 +5,10 @@
 // A lay rides the end of the turn's payload (mechanics/train/payload.ts), and nothing of the fight changes until the
 // whistle (promise 2), so the marked lays are this engine's state beside the pack's (`LtState.lays`), stepped, recorded
 // and undone like any step: `lay:<uid>@<flatcar>` marks one, `lift:<uid>` takes it back. END TURN is the pack's
-// `endTurn:<payload of the marked lays>` and HIGHBALL the same with `:hb`. Wide open (`:wo`) is
-// taken by its key and not in the legal list: no control offers it yet. The module's own `problem` is the only rule
-// for what may be laid (B5.29-page-says): the page keeps none of its own. Every other action is the pack's, by its key.
+// `endTurn:<payload of the marked lays>`, HIGHBALL the same with `:hb` and Wide open with `:wo`. The module's own `problem`
+// is the only rule for what may be laid (B5.29-page-says): the page keeps none of its own. Every other action is the
+// pack's, by its key. The sight's moves are the pack's too, each foe the train can reach offered at any time in the turn,
+// where the pack's own list stops at one a turn for the players that take whatever is listed.
 //
 // The presented view adds the train's cars and boarders and the marked lays to the pack's view, folded from the train's
 // events, so a car coupled at the whistle stands on the stage before it fires. The shown log wraps each car's fire and
@@ -25,6 +26,7 @@ import {
   foldEvents,
   gameForRun,
   legalAction,
+  mechActProblem,
   newRun,
   observe,
   payloadsOf,
@@ -39,17 +41,17 @@ import {
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { aimOf } from "../mechanics/train/aim.ts";
-import { playAhead, swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
-import { highballCost, layCost, parsePayload, payloadOf, swingPayload, whistleEnds } from "../mechanics/train/payload.ts";
+import { aimOf, aimPayload, aimedAt } from "../mechanics/train/aim.ts";
+import { aimAhead, playAhead, swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { layCost, leverCost, parsePayload, payloadOf, swingPayload, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
 import { carsAimed, ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import type { Lever, TrainRun } from "../mechanics/types.ts";
+import type { Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import { keepAhead } from "./ahead.tsx";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Shape, TrainView } from "./shape.tsx";
+import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, Shape, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, readKey } from "./shape.tsx";
 import { foeRole } from "./table.tsx";
 
@@ -78,13 +80,43 @@ function takes(g: Game, s: GameState, payload: string): boolean {
   return onTurn(s) && payloadsOf(g).problem(quiet(g, s), payload) === null;
 }
 
-/** Whether HIGHBALL is offered with these lays: the module takes it, and it runs something (a laid car, or the module's own rule: a car to run or Drag to clear). */
-function highballs(g: Game, s: GameState, lays: readonly Lay[]): boolean {
-  if (!takes(g, s, payloadOf({ lays, lever: "highball" }))) return false;
+/** The lever's notches past End turn: HIGHBALL and Wide open. */
+const PULLS: readonly Pull[] = ["highball", "wide"];
+
+/** Whether the lever's notch is offered with these lays: the module takes it, and it does something (a laid car, or the module's own rule: a car to run or Drag to clear; a car not alight yet). */
+function pulls(g: Game, s: GameState, lays: readonly Lay[], lever: Pull): boolean {
+  if (!takes(g, s, payloadOf({ lays, lever }))) return false;
   if (lays.length > 0) return true;
   const es = quiet(g, s);
   const ts = trainIn(es);
-  return ts !== null && whistleEnds(ctxOf(es, ts)).includes(":hb");
+  return ts !== null && whistleEnds(ctxOf(es, ts)).includes(payloadOf({ lays: [], lever }));
+}
+
+const sentence = (x: string): string => `${x.charAt(0).toUpperCase()}${x.slice(1)}.`;
+
+/** Why the lever can't be pulled to a notch now, in the module's own words, or null where it can. */
+function pullRefused(g: Game, s: GameState, lays: readonly Lay[], lever: Pull): string | null {
+  if (!onTurn(s) || pulls(g, s, lays, lever)) return null;
+  const why = payloadsOf(g).problem(quiet(g, s), payloadOf({ lays, lever }));
+  if (why !== null) return sentence(why);
+  return lever === "wide" ? "Your whole train is alight already." : "No carriage holds a card yet, so there is nothing to run again.";
+}
+
+/** A pull's price as the module reckons it (payload.ts `whistlePrice`), and why it can't be made. */
+const pullPrice = (g: Game, s: GameState, lays: readonly Lay[], ctx: TrainCtx, lever: Pull): PullPrice => ({ energy: leverCost(ctx, lever), cinders: whistlePrice(ctx, { lays, lever }).cinders ?? 0, why: pullRefused(g, s, lays, lever) });
+
+/** The sight set on a foe, as the pack's own act. */
+const aimAct = (foe: number): Action => ({ t: "mech", id: TRAIN, payload: aimPayload(foe) });
+/** The foe an action of the pack's sets the sight on, or null. */
+const aimed = (a: Action): number | null => (a.t === "mech" && a.id === TRAIN ? aimedAt(a.payload) : null);
+/** Each foe standing but the one in the sight, and why the sight can't be set on it: null where it can. */
+function sights(g: Game, s: GameState): readonly { readonly foe: number; readonly why: string | null }[] {
+  if (!onTurn(s)) return [];
+  const es = quiet(g, s);
+  const ts = trainIn(es);
+  if (ts === null) return [];
+  const now = aimOf(ctxOf(es, ts));
+  return es.enc.enemies.map((e) => e.uid as number).filter((foe) => foe !== now).map((foe) => ({ foe, why: mechActProblem(es, TRAIN, aimPayload(foe)) }));
 }
 
 const inHand = (s: GameState, card: number): boolean => s.screen.screen === "encounter" && s.screen.enc.piles.hand.some((h) => (h.uid as number) === card);
@@ -121,7 +153,7 @@ function keepsLays(g: Game, s: GameState, play: Action, lays: readonly Lay[]): b
 
 const innerLegal = (o: Observation): Legal<Shape>[] => o.legal.map((l) => ({ key: l.key as string as ActionKey, action: { t: "inner", action: l.action } }));
 
-/** The legal actions, in the order the page draws them: plays, END TURN, HIGHBALL, lays, lifts on a turn; the pack's anywhere else. */
+/** The legal actions, in the order the page draws them: plays, END TURN, HIGHBALL, Wide open, the sight's moves, lays, lifts on a turn; the pack's anywhere else. */
 function legalOf(g: Game, s: LtState, o: Observation): Legal<Shape>[] {
   if (!onTurn(s.inner)) return innerLegal(o);
   const es = quiet(g, s.inner);
@@ -131,7 +163,8 @@ function legalOf(g: Game, s: LtState, o: Observation): Legal<Shape>[] {
   for (const l of o.legal) if (l.action.t === "play" && !marked.has(l.action.card) && keepsLays(g, s.inner, l.action, s.lays)) out.push({ key: l.key as string as ActionKey, action: { t: "inner", action: l.action } });
   const end = payloadOf({ lays: s.lays, lever: "end" });
   if (takes(g, s.inner, end)) out.push({ key: endKey(s.lays, "end"), action: { t: "inner", action: { t: "endTurn", payload: end } } });
-  if (highballs(g, s.inner, s.lays)) out.push({ key: endKey(s.lays, "highball"), action: { t: "inner", action: { t: "endTurn", payload: payloadOf({ lays: s.lays, lever: "highball" }) } } });
+  for (const lever of PULLS) if (pulls(g, s.inner, s.lays, lever)) out.push({ key: endKey(s.lays, lever), action: { t: "inner", action: { t: "endTurn", payload: payloadOf({ lays: s.lays, lever }) } } });
+  for (const x of sights(g, s.inner)) if (x.why === null) out.push({ key: actionKey(aimAct(x.foe)) as string as ActionKey, action: { t: "inner", action: aimAct(x.foe) } });
   if (ts !== null) {
     const taken = new Set(s.lays.map((l) => l.flatcar));
     for (const h of es.enc.piles.hand) {
@@ -166,19 +199,26 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
     energy: o.screen.energy - reserved,
     reserved,
-    highballCost: highballCost(ctx),
+    highballCost: leverCost(ctx, "highball"),
     end: ahead("end"),
     highball: ahead("highball"),
+    wide: ahead("wide"),
+    pulls: { highball: pullPrice(g, s.inner, s.lays, ctx, "highball"), wide: pullPrice(g, s.inner, s.lays, ctx, "wide") },
+    unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     aimed: carsAimed(es, { ...ts, cars: { ...ts.cars, ...Object.fromEntries(s.lays.map((l) => [String(l.flatcar), l.card])) } }),
   };
   // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from
   // this state.
-  keepAhead(fight, (w) => (w.play !== undefined ? playAhead(g, s.inner, w.play, payloadOf(w)) : w.swing === undefined ? turnAhead(g, s.inner, payloadOf(w)) : swingAhead(g, s.inner, swingPayload(w.swing), payloadOf(w))));
+  keepAhead(fight, (w) => {
+    if (w.play !== undefined) return playAhead(g, s.inner, w.play, payloadOf(w));
+    if (w.swing !== undefined) return swingAhead(g, s.inner, swingPayload(w.swing), payloadOf(w));
+    return w.sight === undefined ? turnAhead(g, s.inner, payloadOf(w)) : aimAhead(g, s.inner, w.sight, payloadOf(w));
+  });
   return fight;
 }
 
-/** The action a key names on `s`, or null: a lay and a lift by this engine's rule, END TURN and HIGHBALL as offered, every other key as the pack reads it. */
+/** The action a key names on `s`, or null: a lay and a lift by this engine's rule, the lever's notches as offered, every other key as the pack reads it. */
 function actionOf(g: Game, s: LtState, key: ActionKey): LtAction | null {
   const k = readKey(key);
   const turn = onTurn(s.inner);
@@ -191,7 +231,7 @@ function actionOf(g: Game, s: LtState, key: ActionKey): LtAction | null {
   if (k !== null) return turn && s.lays.some((l) => l.card === k.card) ? { t: "lift", card: k.card } : null;
   if (turn && key.startsWith(END)) {
     const end = key === endKey(s.lays, "end") && takes(g, s.inner, payloadOf({ lays: s.lays, lever: "end" }));
-    const hb = key === endKey(s.lays, "highball") && highballs(g, s.inner, s.lays);
+    const hb = key === endKey(s.lays, "highball") && pulls(g, s.inner, s.lays, "highball");
     const wide = key === endKey(s.lays, "wide") && takes(g, s.inner, payloadOf({ lays: s.lays, lever: "wide" }));
     return end || hb || wide ? { t: "inner", action: { t: "endTurn", payload: key.slice(END.length) } } : null;
   }
@@ -447,7 +487,7 @@ function nameOf(o: LtObs, key: ActionKey): string {
 
 // ---- the engine ----------------------------------------------------------------------------------------------------
 
-/** Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing (the template's rule). */
+/** Undo (SPEC §6.9): a play, a hand choice or a move of the sight is undoable when its events revealed nothing (the template's rule). */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
@@ -549,9 +589,9 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.
   narrate: (log, before, after) => narrate(sceneless(packBlocks(log)), before.inner, after.inner, { turns: "rule" }),
-  own: (a) => a.t === "lay" || a.t === "lift" || OWN.has(a.action.t),
+  own: (a) => a.t === "lay" || a.t === "lift" || OWN.has(a.action.t) || aimed(a.action) !== null,
   // A lay is taken back like any step; one over a loaded carriage is done at once, and may draw as the old card leaves.
-  undoable: (a, log) => a.t === "lift" || (a.t === "lay" ? a.swing !== true || !walk(packBlocks(log), reveals) : UNDOABLE.has(a.action.t) && !walk(packBlocks(log), reveals)),
+  undoable: (a, log) => a.t === "lift" || (a.t === "lay" ? a.swing !== true || !walk(packBlocks(log), reveals) : (UNDOABLE.has(a.action.t) || aimed(a.action) !== null) && !walk(packBlocks(log), reveals)),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(packBlocks(log), (e) => {
