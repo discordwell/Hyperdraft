@@ -29,7 +29,7 @@ function both<T>(was: readonly T[], now: readonly T[], id: (x: T) => number): re
 /** What the board needs of a view that no toy's rule reads. */
 const NONE = { tier: 0, row: 0 as const, place: 0, card: null, stings: false } as const;
 
-export function viewOf(f: Fight, o: { readonly was?: Fight | undefined; readonly events?: readonly Happened[] | undefined; readonly playing?: boolean; readonly planning?: boolean; readonly lives?: { readonly maren: number; readonly hunter: number; readonly food: number } | null } = {}): View {
+export function viewOf(f: Fight, o: { readonly was?: Fight | undefined; readonly events?: readonly Happened[] | undefined; readonly passed?: readonly Fish[] | undefined; readonly playing?: boolean; readonly planning?: boolean; readonly lives?: { readonly maren: number; readonly hunter: number; readonly food: number } | null } = {}): View {
   const was = o.was ?? f;
   const ended = f.over !== null ? null : endTurn(f);
   const fates: Fates = ended?.fates ?? { fish: new Map(), kin: new Map(), strikes: [] };
@@ -39,7 +39,7 @@ export function viewOf(f: Fight, o: { readonly was?: Fight | undefined; readonly
   for (const e of o.events ?? []) if (e.t === "hurt") hits.set(e.who, (hits.get(e.who) ?? 0) + e.n);
   const now = o.lives ?? { maren: was.maren.hp, hunter: was.hunter.hp, food: was.food };
 
-  const fish = both<Fish>(was.fish, f.fish, (x) => x.id).map(({ x, gone }): BFish => {
+  const fish = [...both<Fish>(was.fish, f.fish, (x) => x.id), ...(o.passed ?? []).map((x) => ({ x, gone: true }))].map(({ x, gone }): BFish => {
     const a = fates.fish.get(x.id);
     const strike = a?.strike ?? null;
     const ate = a?.ate ?? 0;

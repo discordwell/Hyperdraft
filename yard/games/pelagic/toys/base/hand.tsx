@@ -65,7 +65,10 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
   for (const c of here) {
     last.current.set(c.uid, c);
     const b = bodies.current.get(c.uid);
-    if (b !== undefined) b.gone = null;
+    if (b === undefined || b.gone === null) continue;
+    // Taken back, it comes from where it went; drawn again, from the deck.
+    if (t.did?.key === "undo") b.gone = null;
+    else bodies.current.delete(c.uid);
   }
   for (const [uid, b] of bodies.current)
     if (b.gone === null && !here.some((c) => c.uid === uid)) {
@@ -96,18 +99,18 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
         let to = { x: b.x, y: b.y, s: b.s * 0.92, rot: b.rot, a: 0 };
         let w = 17;
         let front = i + 1;
-        if (held) {
+        if (held && pose === null) {
           const { at } = q.held!;
           to = { x: layout.stage.x + at.x * k, y: layout.stage.y + at.y * k, s: heldSize(small), rot: clamp(b.vx / 5200, -0.16, 0.16), a: 1 };
           w = 46;
           front = 300;
-        } else if (b.gone !== null) {
+        } else if (b.gone !== null && pose === null) {
           front = 250;
           to.s = b.s * 0.86;
         } else if (pose !== null) {
           to = { x: layout.stage.x + pose.x * k, y: layout.stage.y + pose.y * k, s: pose.s, rot: pose.rot, a: pose.alpha ?? 1 };
           w = 24;
-          front = 200 + Math.max(0, i);
+          front = held ? 300 : 200 + Math.max(0, i);
         } else if (i >= 0) {
           const up = small ? q.raised === uid : hover.current === uid && q.held === null;
           to = { x: layout.hand.x + slots[i]!, y: layout.hand.y + z.h / 2 - (up && !small ? 14 : 0), s: up && !small ? 1.05 : rest, rot: 0, a: 1 };
@@ -133,11 +136,10 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
         el.style.opacity = b.a > 0.985 ? "1" : b.a.toFixed(3);
         el.style.zIndex = String(front);
         el.style.pointerEvents = b.gone === null && b.a > 0.5 ? "auto" : "none";
-        if (b.gone !== null && clock.current - b.gone > 0.45) el.style.visibility = "hidden";
+        el.style.visibility = b.gone !== null && clock.current - b.gone > 0.45 ? "hidden" : "visible";
         // What it casts: the higher it is held, the further.
-        el.style.filter = held ? "drop-shadow(0 12px 12px rgba(20,34,34,.42))" : "none";
+        el.style.filter = held && pose === null ? "drop-shadow(0 12px 12px rgba(20,34,34,.42))" : "none";
       }
-      for (const [uid, b] of bodies.current) if (b.gone !== null && clock.current - b.gone > 0.6 && !els.current.has(uid)) bodies.current.delete(uid);
     };
     frames.add(move);
     move(0);

@@ -191,6 +191,7 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
           </Plate>
         </Pinned>
       ))}
+      {b.hunter !== null && (hits.get(b.hunter.fig) ?? 0) > 0 && !b.playing && <span style={{ position: "absolute", left: 0, top: 0, zIndex: 4, transform: placed({ x: u.hunterBar.x + 60, y: u.hunterBar.y - 40 }, k) }}><Tag size={size * 1.1} tone="hunt">−{hits.get(b.hunter.fig)}</Tag></span>}
       <Life fig="hero" at={u.marenBar} k={k} now={b.maren.hp} after={b.maren.after} most={b.maren.max} hers size={letter(u, 27, 15)} />
       {b.hunter !== null && <Life fig={b.hunter.fig} at={u.hunterBar} k={k} now={b.hunter.hp} after={b.hunter.after} most={b.hunter.max} hers={false} size={letter(u, 27, 15)} />}
     </div>

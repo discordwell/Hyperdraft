@@ -11,7 +11,7 @@ import type { OrderChoice } from "../../client/shape.tsx";
 import type { View } from "./board.ts";
 import { viewOf } from "./board.ts";
 import { cardDef } from "./cards.ts";
-import type { Fight, Happened, Held, Run } from "./fight.ts";
+import type { Fight, Fish, Happened, Held, Run } from "./fight.ts";
 import { canPlay, endTurn, figOf, playCard } from "./fight.ts";
 
 /** Where a card may be let go, and what it does there. `key`: the same way again is not worked out again. `word`: what UNDO says it takes back. */
@@ -23,6 +23,10 @@ export type Way<X> = {
   readonly lead?: number;
   /** Shown, but not yet for good: the numbers stay what they are. */
   readonly hint?: boolean;
+  /** Where whoever joins comes from; else from under the card. */
+  readonly from?: Pt;
+  /** Let go here, it is where it was: nothing has happened, and there is nothing to take back. */
+  readonly stays?: boolean;
 };
 /** Where a card stands that is not in the hand: its middle in the stage's units, its size (1 is 120 by 170 of the page's pixels: hand.tsx `CARD`), its turn. */
 export type Pose = Pt & { readonly s: number; readonly rot: number; readonly alpha?: number };
@@ -57,7 +61,7 @@ export type Toy<X> = {
 
 export type InHand<X> = { readonly card: Held; /** Where it was taken from: the hand, or out of an arm. */ readonly from: "hand" | "out"; at: Pt; readonly touch: boolean; way: Way<X> | null; run: Run<X> | null; readonly since: number };
 /** What plays out now: what the way was, since when, and what is still to come. */
-export type Playing<X> = { readonly key: string; readonly from: Fight<X>; readonly to: Fight<X>; readonly events: readonly Happened[]; readonly since: number; lives: { maren: number; hunter: number; food: number }; readonly cues: Cue[]; readonly end: number };
+export type Playing<X> = { readonly key: string; readonly from: Fight<X>; readonly to: Fight<X>; readonly events: readonly Happened[]; readonly passed: readonly Fish[]; readonly since: number; lives: { maren: number; hunter: number; food: number }; readonly cues: Cue[]; readonly end: number };
 type Cue = { readonly at: number; readonly run: (s: Scene) => void };
 
 /** The beats' lengths, in ms (client/beats.tsx). */
@@ -108,8 +112,8 @@ export class Table<X = unknown> {
     const key = [this.fight, p, p?.lives, h?.run, h?.way?.hint, fish];
     if (this.view !== null && key.every((x, i) => x === this.view!.key[i])) return this.view.v;
     let v: View;
-    if (p !== null) v = viewOf(p.key === "end" ? p.from : p.to, { was: p.from, events: p.events, playing: true, lives: p.lives });
-    else if (h?.run != null && h.way?.hint !== true) v = viewOf(this.ending(h.run.f), { was: this.fight, events: h.run.events });
+    if (p !== null) v = viewOf(p.key === "end" ? p.from : p.to, { was: p.from, events: p.events, passed: p.passed, playing: true, lives: p.lives });
+    else if (h?.run != null && h.way?.hint !== true && h.way?.stays !== true) v = viewOf(this.ending(h.run.f), { was: this.fight, events: h.run.events, passed: h.run.passed });
     else {
       const [id, kind, guards] = fish.split("|");
       const f = fish === "" ? this.fight : withOrder(this.fight, Number(id), kind === "g" ? { kind, guards: guards === "h" ? "h" : Number(guards) } : { kind: kind as OrderChoice["kind"] });
@@ -183,7 +187,7 @@ export class Table<X = unknown> {
     if (way?.key === h.way?.key) return;
     h.way = way;
     h.run = way?.run() ?? null;
-    if (live.scene !== null) live.scene.enterFrom = h.run === null ? null : at;
+    if (live.scene !== null) live.scene.enterFrom = h.run === null ? null : (way?.from ?? at);
     this.tell();
   }
   private wayAt(card: Held, from: "hand" | "out", at: Pt): Way<X> | null {
@@ -216,7 +220,8 @@ export class Table<X = unknown> {
     const h = this.held;
     if (h === null) return;
     this.held = null;
-    if (h.way !== null && h.run !== null) this.commit(h.way, h.run);
+    if (h.way?.stays === true) this.did = { key: h.way.key, at: this.clock };
+    else if (h.way !== null && h.run !== null) this.commit(h.way, h.run);
     else if (h.from === "out" && this.toy.back !== undefined) {
       // Out of an arm and let go anywhere else, it is back in the hand.
       this.step(cardDef(h.card.key).name, this.toy.back(this.fight, h.card.uid));
@@ -232,7 +237,7 @@ export class Table<X = unknown> {
     const from = this.fight;
     this.step(way.word, run.f);
     this.did = { key: way.key, at: this.clock };
-    if (run.events.some((e) => e.t !== "join") || way.lead !== undefined) this.play(way.key, from, run.f, run.events, way.lead ?? 0);
+    if (run.events.some((e) => e.t !== "join") || way.lead !== undefined) this.play(way.key, from, run, way.lead ?? 0);
   }
 
   // ---- the end of the turn, and what plays out
@@ -245,18 +250,18 @@ export class Table<X = unknown> {
     this.past = [];
     this.raised = null;
     this.fight = to;
-    this.play("end", from, to, events, 0);
+    this.play("end", from, { f: to, events, passed: [] }, 0);
     this.tell();
   }
 
-  private play(key: string, from: Fight<X>, to: Fight<X>, events: readonly Happened[], lead: number): void {
+  private play(key: string, from: Fight<X>, { f: to, events, passed }: Pick<Playing<X>, "events" | "passed"> & { readonly f: Fight<X> }, lead: number): void {
     const { cues, end } = score(events, lead, (l) => {
       if (this.playing === null) return;
       this.playing.lives = l;
       this.tell();
     });
     this.fast = 1;
-    this.playing = { key, from, to, events, since: this.clock, lives: { maren: from.maren.hp, hunter: from.hunter.hp, food: from.food }, cues, end };
+    this.playing = { key, from, to, events, passed, since: this.clock, lives: { maren: from.maren.hp, hunter: from.hunter.hp, food: from.food }, cues, end };
   }
   /** A press while something plays hurries it. */
   hurry(): void {

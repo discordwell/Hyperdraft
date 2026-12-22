@@ -88,12 +88,19 @@ export const kinTough = (k: Kin): number => k.toughness + k.grown - k.damage;
 export const moveOf = (k: Kin): "strike" | "wait" => k.moves[k.at % k.moves.length]!;
 export const strikeOf = (h: Hunter): number => h.strikes[Math.min(h.at, h.strikes.length - 1)]!;
 
+/** How many followers her floor holds. */
+export const FLOOR = 6;
+
 /** One thing after another, on a copy of a fight. */
 export class Run<X = unknown> {
   readonly f: Fight<X>;
+  private readonly first: number;
   readonly events: Happened[] = [];
+  /** Who joined and sank again in the same breath: in neither fight, before or after, and still to be seen. */
+  readonly passed: Fish[] = [];
   constructor(f: Fight<X>) {
     this.f = structuredClone(f);
+    this.first = f.next;
   }
   say(e: Event): void {
     const { f } = this;
@@ -138,6 +145,7 @@ export class Run<X = unknown> {
     const def = cardDef(x.key);
     const whole = f.fish.some((y) => cardDef(y.key).wholeFood === true);
     f.fish.splice(i, 1);
+    if (x.id >= this.first) this.passed.push(x);
     if (x.card !== null) f.spent.push(x.card);
     f.sunk++;
     this.shed(figOf(x), def.noFood === true ? 0 : whole ? x.toughness + x.grown : Math.min(3, x.toughness));
@@ -157,7 +165,7 @@ export class Run<X = unknown> {
     this.say({ t: "food", n: -burned });
     this.hurtHunter(3 * burned);
   }
-  /** Something joins her floor: a card's follower, or a body with no card (`fry`, `ghost`). */
+  /** Something joins her floor: a card's follower, or a body with no card (`fry`, `ghost`). A seventh does what it does, then a fry sinks for it, or the smallest there is (rules.md 7). */
   join(key: string, card: Held | null = null): Fish {
     const { f } = this;
     const def = cardDef(key);
@@ -167,6 +175,10 @@ export class Run<X = unknown> {
     this.say({ t: "join", who: figOf(x) });
     def.joins?.(this as Run, x);
     f.joined++;
+    if (f.fish.length > FLOOR) {
+      const size = (y: Fish): number => powerOf(y) + toughOf(y);
+      this.sink(f.fish.find((y) => y.key === "fry") ?? [...f.fish].sort((a, b) => size(a) - size(b))[0]!);
+    }
     return x;
   }
 }

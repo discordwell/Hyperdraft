@@ -106,7 +106,7 @@ function Page(props: { readonly table: Table }) {
         </button>
 
         <Cards table={t} box={box} layout={l} deck={deck} />
-        <canvas ref={front} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 40 }} />
+        <canvas ref={front} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", zIndex: 1000 }} />
       </div>
     </BoxContext.Provider>
   );

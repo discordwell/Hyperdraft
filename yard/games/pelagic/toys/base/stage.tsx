@@ -24,7 +24,7 @@ export const frames = new Set<(dt: number) => void>();
 /** Time held by a test: it steps the stage itself (look.ts). */
 declare global {
   interface Window {
-    __toy?: { hold: boolean; step(secs: number): void };
+    __toy?: { hold: boolean; table: Table; step(secs: number): void };
   }
 }
 
@@ -107,7 +107,7 @@ export function Stage(props: { readonly table: Table; readonly rect: Rect; reado
     };
     live.onStage(null);
     onSheet(() => {});
-    const hooks = (window.__toy ??= { hold: false, step: () => {} });
+    const hooks = (window.__toy ??= { hold: false, table: t, step: () => {} });
     hooks.step = (secs) => {
       for (let left = secs; left > 1e-6; left -= 1 / 60) step(Math.min(left, 1 / 60));
       draw();
