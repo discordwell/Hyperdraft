@@ -42,7 +42,7 @@ const COMMON = /* glsl */`
   float lit(vec2 q){ return uLit[(q.y > 0.0 ? 0 : 6) + int(clamp(floor((q.x + 156.0)/51.0), 0.0, 5.0))]; }
   float house(vec2 q){ return (q.y > 0.0 ? uHouse.x : uHouse.y)*lit(q); }
   float cloud(vec2 p){ p -= uDrift.xy; return texture2D(uSoft, p/1500.0).r*0.66 + texture2D(uSoft, p/420.0 + 0.37).g*0.34; } // how thick the air is there, 0 to 1
-  float shade(vec3 w){ return uDrift.z <= 0.0 || uNight > 0.0 ? 1.0 : 1.0 - uDrift.z*(1.0 - uClose)*smoothstep(0.42, 0.78, cloud(w.xz + uSun.xz/uSun.y*(34.0 - w.y))); } // the shadows of clouds, some kilometers wide, over the ice and over her
+  float shade(vec3 w){ return uDrift.z <= 0.0 || uNight > 0.0 || uClose >= 1.0 ? 1.0 : 1.0 - uDrift.z*(1.0 - uClose)*smoothstep(0.42, 0.78, cloud(w.xz + uSun.xz/uSun.y*(34.0 - w.y))); } // the shadows of clouds, some kilometers wide, over the ice and over her
   float morning(vec3 w){ return uNight <= 0.0 ? 0.0 : smoothstep(-uMorn.w, uMorn.w, dot(w.xz, uMorn.xy) + w.y*0.5 - uMorn.z); } // what stands high has it first
   vec3 low(vec3 em){ return mix(em, dot(em, vec3(0.30, 0.50, 0.20))*vec3(0.70, 0.88, 1.16), uNight); } // her lamps turned down burn cold, so the first warm thing is the morning
   vec3 haze(vec3 c, float far){ return uNight <= 0.0 ? c : mix(uAir.rgb, c, exp(-far*uAir.a)); } // seven kilometers of her: her far end is paler than her near one
