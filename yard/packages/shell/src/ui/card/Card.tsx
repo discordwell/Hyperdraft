@@ -374,6 +374,12 @@ const GLYPH_LEAST = 16;
 /** A face narrower than this (px of the page's design) is narrow: its title's steps start smaller (name.ts `nameSteps`), its padding and marks too. */
 export const NARROW_UNDER = 136;
 
+/**
+ * What keeps an upgraded card's words clear of the line drawn inside its frame. Regression (Last Train, a player's run,
+ * 2026-12-22): the words touched the line at both sides, and on the longest crossed it.
+ */
+const PLUS_CLEAR = "0 3px 2px";
+
 /** A card's sentence as a popout says it: each glyph by its name. */
 const saidText = (text: string, glyphs: Readonly<Record<string, { readonly title: string }>>): string => text.replace(/\{glyph:([^}]+)\}/g, (_, g: string) => glyphs[g]?.title ?? g);
 
@@ -531,6 +537,8 @@ export function Card(props: CardProps) {
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
   const stroke = 3;
   const pad = narrow ? 5 : 7;
+  /** How far in an upgraded face's second line stands: nearer the frame on a narrow one, whose words stand nearer it too. */
+  const inset = narrow ? 4 : 5;
   const band = slots?.band === undefined ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
   const nameStep = names[now.name]!;
@@ -587,7 +595,7 @@ export function Card(props: CardProps) {
     >
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />
-        {f.upgraded && <path d={framePath(w - 10, h - 10, 1.5, Math.max(1, radius - 4))} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
+        {f.upgraded && <path d={framePath(w - 2 * inset, h - 2 * inset, 1.5, Math.max(1, radius - inset + 1))} transform={`translate(${inset} ${inset})`} style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
       </svg>
       {rarityMark}
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + pad, display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
@@ -596,8 +604,11 @@ export function Card(props: CardProps) {
           <span className="display" style={{ flex: 1, minWidth: 0, ...(ownRow ? { flexBasis: "100%" } : {}), display: "flex", alignItems: "center", fontSize: nameStep.px, lineHeight: 1, ...(props.spine === true && named === null ? { visibility: "hidden" } : {}) }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={nameBox(nameStep)}>
               <TitleWords title={f.title} step={nameStep} />
+              {/* On a name of two lines the "+" stands on its last word. Regression (Last Train, a player's run,
+                  2026-12-22): beside the name's box it stood off by itself, level with neither line. */}
+              {f.upgraded && nameStep.wrap && <span data-plus="true">+</span>}
             </span>
-            {f.upgraded && (
+            {f.upgraded && !nameStep.wrap && (
               <span data-plus="true" style={{ flex: "none" }}>
                 +
               </span>
@@ -615,7 +626,7 @@ export function Card(props: CardProps) {
         </div>
         {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
             above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-        <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+        <div ref={textRef} className="card-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? LINE.cut : LINE.whole, overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), flex: 1, minHeight: 0, textAlign: "center", display: "flex", flexDirection: "column", justifyContent: "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
           <div>
             <RulesText text={f.text} size={textSize} tips={props.tips === true} names={now.names} />
           </div>

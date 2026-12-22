@@ -201,7 +201,7 @@ function PileRows(props: { readonly zone: string; readonly laid: Laid; readonly 
 }
 
 /** A copy of a card in a pile: the card, the action that takes it, and what its tooltip says. */
-export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords };
+export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly tip: TipWords; readonly why: TipWords; /** Drawn to be read, with no control of its own and nothing refused. */ readonly still?: true };
 
 /**
  * Copies of one card as a pile: each a whole face laid over the one before, `PILE_STEP` to its right, so each copy
@@ -230,6 +230,7 @@ function PileCopy(props: { readonly copy: Copy; readonly zone: string; readonly 
   const spine = props.inSight < props.w;
   const card = <Card face={faceOf(c.face, c.uid)} w={props.w} h={props.h} zone={props.zone} kindWord={false} tips={!spine} spine={spine} inSight={props.inSight} />;
   const at: CSSProperties = { position: "absolute", left: props.left, top: 0, width: props.inSight, height: props.h, overflow: "visible" };
+  if (c.still === true) return <span style={{ ...at, display: "block" }}>{card}</span>;
   if (c.actionKey === null)
     return (
       <span {...why} role="img" aria-label={c.why.title} style={{ ...at, display: "block", opacity: 0.45 }}>
@@ -637,8 +638,38 @@ export function shedRows(box: DesignBox, copies: readonly number[]): Laid {
 }
 
 /**
- * The engine shed: each card of the deck that can go a tier up, once as it is and, beside it, its copies as they will
- * be, a pile whose every copy is the control that works on it; DONE leaves. Regressions: early slice, verifier r1
+ * One of the deck's cards in the shed, on the desk and on a phone: every copy of it as it is, fanned, then the one card
+ * the work makes of one of them. That card is the control for the copy on top; each copy under it is its own.
+ * Regression (a player's run, 2026-12-22): one Brace stood before a fan of five with Brace+ on top, which read as five
+ * Braces made better. He chose it for that, and one was.
+ */
+export function ShedPair(props: { readonly copies: readonly { readonly up: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null }[]; readonly now: (uid: number) => CardFaceView | undefined; readonly berth: number | undefined; readonly face: { readonly w: number; readonly h: number }; readonly arrow: number; readonly step?: number }) {
+  const { copies, face } = props;
+  const top = copies.length - 1;
+  const tip = (up: CardFaceView): TipWords => ({ title: `Make 1 ${props.now(copies[top]!.uid)?.name ?? up.name} better`, line: "For the rest of the run." });
+  const size = { w: face.w, h: face.h, ...(props.step === undefined ? {} : { step: props.step }) };
+  return (
+    <div className="row" data-shed-copies={copies.length} style={{ gap: 0, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
+      <span style={{ opacity: 0.75 }}>
+        <Pile zone={ZONE.shedNow} {...size} copies={copies.map((c, i) => ({ face: props.now(c.uid) ?? c.up, uid: c.uid, actionKey: i === top ? null : c.actionKey, tip: tip(c.up), why: { title: c.up.name, line: "Not now." }, ...(i === top ? { still: true as const } : {}) }))} />
+      </span>
+      <span aria-hidden="true" className="display" style={{ width: props.arrow, textAlign: "center", fontSize: "var(--fs-xl)" }}>
+        ›
+      </span>
+      <Pile zone={ZONE.shed} {...size} berth={props.berth} copies={copies.slice(top).map((c) => ({ face: c.up, uid: c.uid, actionKey: c.actionKey, tip: tip(c.up), why: { title: c.up.name, line: "Not now." } }))} />
+    </div>
+  );
+}
+
+/** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
+export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
+  const back = o.screen.view === "study" && o.screen.back === true;
+  return back ? { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } } : { word: "DONE", back, tip: { title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` } };
+}
+
+/**
+ * The engine shed: each card of the deck that can go a tier up, every copy of it as it is and the one card the work makes
+ * of one of them (`ShedPair`); BACK goes back to the water while nothing is made better, else DONE leaves. Regressions: early slice, verifier r1
  * finding 6, the page had no heading and drew only the upgraded faces, so what a tier changes could not be read; the
  * slice's gate (2026-12-15), twelve pairs at 1024 by 768 drew 96 by 146 faces and the Ash Hopper's words ran past them.
  */
@@ -665,28 +696,12 @@ export function Shed(props: Props) {
       <PileRows zone={ZONE.shed} laid={laid} gap={SHED_GAP} rowGap={SHED_ROW_GAP}>
         {(i) => {
           const g = groups[i]!;
-          const was = now(g.copies[0]!.uid as unknown as number);
-          // The card as it is, drawn apart (its own uid, no zone): the copies worked on are the cards themselves.
-          return (
-            <div key={g.id} className="row" style={{ gap: 0, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
-              {was === undefined ? <span style={{ width: laid.face.w }} /> : <Card face={faceOf(was, 3000 + i)} w={laid.face.w} h={laid.face.h} kindWord={false} style={{ opacity: 0.75 }} />}
-              <span aria-hidden="true" className="display" style={{ width: SHED_ARROW, textAlign: "center", fontSize: "var(--fs-xl)" }}>
-                ›
-              </span>
-              <Pile
-                berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)}
-                zone={ZONE.shed}
-                w={laid.face.w}
-                h={laid.face.h}
-                copies={g.copies.map((c) => ({ face: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number), tip: { title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }, why: { title: c.name, line: "Not now." } }))}
-              />
-            </div>
-          );
+          return <ShedPair key={g.id} copies={g.copies.map((c) => ({ up: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number) }))} now={now} berth={berthOfCard(lt ?? null, g.copies[0]!.uid as unknown as number)} face={laid.face} arrow={SHED_ARROW} />;
         }}
       </PileRows>
       {done !== null && (
-        <Plain actionKey={done} tip={{ title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` }} moveOn="done">
-          DONE
+        <Plain actionKey={done} tip={shedOut(o).tip} moveOn="done">
+          {shedOut(o).word}
         </Plain>
       )}
     </Page>

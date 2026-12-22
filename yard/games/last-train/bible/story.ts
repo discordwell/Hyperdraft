@@ -212,9 +212,10 @@ const act1: Scene[] = [
     lines: [
       say("player", "I'm already dead."),
       say("boss-1", "Then I'll just take the train, one carriage at a time."),
-      say("ox", "He's writing something down.", { when: "as it closes, climbing back over the tender" }),
     ],
-    close: say("stoker", "That'll be 'empty'. He's never had to write that before."),
+    // It answers what Daisy told him as the fight began. Regression (a player's run, 2026-12-22): it was "That'll be
+    // 'empty'. He's never had to write that before.", to a line of Buck's that the fight never says.
+    close: say("stoker", "All those hangings, and he never had one who was dead already."),
   },
   // 8.2: the closing. It names what ended, in his mouth.
   {
@@ -621,7 +622,7 @@ export const story: Bible = {
     { path: "loss/line", text: "Back in line, nine hundred and four.", story: true },
     { path: "loss/answer", text: "I'll take it again.", story: true },
     // 6.3: the trader at her stops, one line an act, and the stoker at a water tower.
-    { path: "shop/act-1", text: "What'll it be, dear? I take CowTrain scrip, and I don't ask whose it was.", story: true },
+    { path: "shop/act-1", text: "What'll it be, dear? I take CowTrain money, and I don't ask whose it was.", story: true },
     { path: "shop/act-2", text: "Prices are up in the works, dear. Everything's dearer in a company town.", story: true },
     // LN276 (T2 referee finding 5): said at every Shop stop of Act 3, so it is true at each, not only the last.
     { path: "shop/act-3", text: "Cash only up here, dear. Nobody comes back down to pay.", story: true },

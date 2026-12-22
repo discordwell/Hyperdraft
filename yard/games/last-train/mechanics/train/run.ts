@@ -63,7 +63,7 @@ export function freshRun(): RunTally {
 }
 
 export function freshTurn(): TurnTally {
-  return { woke: [], laid: [], drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, named: [], hitFoes: [], lineup: null };
+  return { woke: [], laid: [], drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, hitFoes: [], lineup: null };
 }
 
 /** The flatcars with a car on them, front to back. */

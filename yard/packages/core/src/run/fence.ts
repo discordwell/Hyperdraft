@@ -76,7 +76,8 @@ export function secondShelfPrice(game: Game, card: RewardCard): number {
  * offer odds (rule 123) without pity, or the odds `fence.odds` names; relics are
  * any non-boss relic not owned. The last `fence.shopOnly` cards are drawn from
  * the cards sold only here (content `shopOnly`; ask only-skating T3-coin-shop),
- * the rest from the reward pool, which never holds them.
+ * the rest from the reward pool, which never holds them; the first
+ * `fence.attacks` of those are attacks.
  * Where the game gives the Fence a second shelf (LN538), its cards are the
  * Fence's own (content `fenceOnly`), drawn at a normal case's odds on
  * rngKeys.fenceSecond(act, visit), so the first shelf, the half price and the
@@ -87,8 +88,10 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const key = rngKeys.fence(run.act, run.fenceVisits);
   const fromReward = eco.fence.cards - (eco.fence.shopOnly ?? 0);
   if (fromReward < 0 || fromReward > eco.fence.cards) throw new Error(`fence.shopOnly is ${eco.fence.shopOnly}: from 0 to the stock's ${eco.fence.cards} cards`);
-  const pools = { reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
-  const cards = shelfCards(game, run, key, (i) => pools[i < fromReward ? "reward" : "shopOnly"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity]);
+  const attacks = eco.fence.attacks ?? 0;
+  if (attacks < 0 || attacks > fromReward) throw new Error(`fence.attacks is ${attacks}: from 0 to the ${fromReward} cards drawn from the rewards'`);
+  const pools = { attack: rewardCards(game).filter((c) => c.type === "attack"), reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
+  const cards = shelfCards(game, run, key, (i) => pools[i < attacks ? "attack" : i < fromReward ? "reward" : "shopOnly"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity]);
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
     const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);

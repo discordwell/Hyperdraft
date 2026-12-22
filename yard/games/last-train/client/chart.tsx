@@ -421,10 +421,14 @@ export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: 
       {what === "rest" ? (
         // What the drink does, said on its control: Daisy's health rises by the board's own heal (B5.29-page-says).
         <span className="display" {...saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: props.heal, on: [key] })}>
-          {name} +<span data-value-of={VALUE.restHeal}>{props.heal}</span>
+          {name} <Glyph name="health" size={20} style={{ verticalAlign: "-3px", margin: "0 1px 0 4px" }} />+<span data-value-of={VALUE.restHeal}>{props.heal}</span>
         </span>
       ) : (
-        <span className="display">{name}</span>
+        // Regression (a player's run, 2026-12-22): it said its name alone, and what it does was behind a hover.
+        <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1 }}>
+          <span className="display">{name}</span>
+          <span style={{ fontSize: 13 }}>{cap(W.dayOffAction[what])}</span>
+        </span>
       )}
     </ActionButton>
   );

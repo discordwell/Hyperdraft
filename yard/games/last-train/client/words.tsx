@@ -18,7 +18,7 @@ function rule(id: string): string {
 /** Each keyword a card's text marks (shell card/keywords.ts matches it in any case, with a plural s), and its meaning. */
 export const KEYWORDS: Readonly<Record<string, string>> = {
   Block: "Taken off a hit before it lands. A hit on one of your carriages meets your Block first.",
-  Heat: "Steam in the boiler: carriages make it and cards spend it. It stays between turns and is gone when the fight ends.",
+  Heat: "Steam in the boiler. Some cards make it and some spend it. It stays between turns and is gone when the fight ends.",
   Drag: "Laid on the train by trouble ahead. The carriages at the back, as many as the Drag, sit out each pass.",
   Cinder: cinderWords(),
   Strength: "Each of its hits lands harder by this much. It never wears off.",

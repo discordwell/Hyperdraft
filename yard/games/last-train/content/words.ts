@@ -37,7 +37,7 @@ export const words: Partial<Words> = {
   dayOff: "stop",
   daysOff: "stops",
   dayOffName: { rest: "Water tower", study: "Engine shed", fence: "Shop" },
-  dayOffAction: { rest: "take on water", study: "work on a card", fence: "shop" },
+  dayOffAction: { rest: "take on water", study: "make a card better", fence: "shop" },
   finishUpgrades: "leave the engine shed",
   leaveShop: "leave the shop",
   passDay: "roll on",
@@ -47,7 +47,8 @@ export const words: Partial<Words> = {
   notesOnIntent: true,
   statusEnds: "ends",
   hits: "reached",
-  money: "scrip",
+  // One word for it on the bar, in the shop and at The Offer (a player's run, 2026-12-22: it was "scrip" in two of the three).
+  money: "money",
   relic: "fitting",
   junkRefused: "it can't be played",
   // Ask T7-ear-tag-words (early slice, verifier r1 finding 9): "Hard puts it in your deck, and nothing takes it out" read

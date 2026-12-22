@@ -57,7 +57,7 @@ export function freshState(flatcars: number): TrainState {
     weakest: false,
     built: 0,
     run: { fired: {}, repeats: 0, heatBy: {}, damage: {} },
-    turn: { woke: [], laid: [], drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, named: [], hitFoes: [], lineup: null },
+    turn: { woke: [], laid: [], drawn: 0, drawnPast: 0, repeats: 0, boilers: 0, highballs: [], thrown: 0, third: [], played: 0, hitFoes: [], lineup: null },
     lastRun: {},
     berthsDone: true,
   };

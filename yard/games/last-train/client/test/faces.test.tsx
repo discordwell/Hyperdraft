@@ -25,7 +25,7 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FaceMetrics } from "../../art/faces.ts";
-import { KEYWORD_WORDS, LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, padOf } from "../../art/faces.ts";
+import { KEYWORD_WORDS, LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, padOf, PLUS_CLEAR, wordsWide } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
 import { FACE_LEAST, FACE_RATIO, SHOP_CARD, drawerFace } from "../faces.ts";
 import { BERTH_FACE, deckRow } from "../chart.tsx";
@@ -39,11 +39,11 @@ const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, "faces.json"),
 const M = FIXTURE.metrics;
 
 /** A face's words as the test reads them: the browser's measure where there is one, else the estimate. */
-type Face = { readonly title: string; readonly rarity: string; readonly measured: boolean; readonly titleAt10: number; at(w: number): Heights & { readonly widest: number } };
+type Face = { readonly title: string; readonly tier: number; readonly rarity: string; readonly measured: boolean; readonly titleAt10: number; at(w: number): Heights & { readonly widest: number } };
 
 /** The estimate of a text at a face `w` wide: its lines at 11 px in each line box, and its widest line. */
-function estimated(text: string, w: number): Heights & { readonly widest: number } {
-  const e = estimateText(M, text, w - 2 * padOf(w), KEYWORD_WORDS);
+function estimated(text: string, w: number, tier: number): Heights & { readonly widest: number } {
+  const e = estimateText(M, text, wordsWide(w, tier), KEYWORD_WORDS);
   return { whole: e.lines * LINE_AT_11.whole, cut: e.lines * LINE_AT_11.cut, widest: e.widest };
 }
 
@@ -52,12 +52,13 @@ const FACES: readonly Face[] = faceTexts().map((f) => {
   const m = FIXTURE.faces.find((x) => x.card === f.card && x.tier === f.tier && x.title === f.title && x.text === f.text);
   return {
     title: f.title,
+    tier: f.tier,
     rarity: f.rarity,
     measured: m !== undefined,
     titleAt10: m?.titleAt10 ?? estimateTitle(M, f.title),
     at: (w) => {
       const got = m?.at[String(w)];
-      return got === undefined ? estimated(f.text, w) : { ...got, widest: 0 };
+      return got === undefined ? estimated(f.text, w, f.tier) : { ...got, widest: 0 };
     },
   };
 });
@@ -80,11 +81,11 @@ function barHeight(f: Face, w: number): number {
 function stepOf(f: Face, w: number, h: number): number {
   const at = f.at(w);
   const pad = padOf(w);
-  if (at.widest > w - 2 * pad) return 5;
+  if (at.widest > wordsWide(w, f.tier)) return 5;
   const gap = w < 136 ? 2 : 3;
   for (let step = 0; step < 5; step++) {
     const win = windowHeight(w - 2 * pad, h, pad, step);
-    const room = h - 2 * pad - barHeight(f, w) - 2 * gap - win - windowGap(win);
+    const room = h - 2 * pad - barHeight(f, w) - 2 * gap - win - windowGap(win) - (f.tier > 0 ? PLUS_CLEAR.foot : 0);
     if ((step === 0 ? at.whole : at.cut) <= room + 0.3) return step;
   }
   return 5;
@@ -131,7 +132,7 @@ describe("a card's face, at every size the client draws one", () => {
     for (const f of FIXTURE.faces) {
       if (estimateTitle(M, f.title) < f.titleAt10 - 0.15) under.push(`${f.title}: title ${estimateTitle(M, f.title).toFixed(1)} under ${f.titleAt10}`);
       for (const w of FIXTURE.widths) {
-        const e = estimated(f.text, w);
+        const e = estimated(f.text, w, f.tier);
         const got = f.at[String(w)]!;
         if (e.whole < got.whole - 0.15 || e.cut < got.cut - 0.15) under.push(`${f.title} at ${w}: ${e.whole.toFixed(1)} under ${got.whole}`);
       }

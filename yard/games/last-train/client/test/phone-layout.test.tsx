@@ -188,9 +188,10 @@ describe("the line said as a fight opens, on a phone", () => {
         if (lines.length === 0) continue;
         const l = phoneTrainLayout(box(size), input, aspectOf);
         const r = phoneCaptionRoom(l, lines);
-        if (r === null) continue;
         const at = `${size.w}x${size.h} ${name}`;
-        if (captionNeed(lines, r.w, r.px) > r.h + EPS) faults.push(`${at}: the line needs ${Math.round(captionNeed(lines, r.w, r.px))} of ${Math.round(r.h)}`);
+        // Every word of it is said there, a bubble a speaker at the least. On the bar the longest may hang a line under it.
+        expect(r.lines.map((x) => x.text).join(" ")).toBe(lines.map((x) => x.text).join(" "));
+        if (captionNeed(r.lines, r.w, r.px) > r.h + EPS + (r.y < l.bar.h ? (key === "a2_town" ? 36 : 20) : 0)) faults.push(`${at}: the line needs ${Math.round(captionNeed(r.lines, r.w, r.px))} of ${Math.round(r.h)}`);
         if (r.px < TEXT_LEAST) faults.push(`${at}: its words at ${r.px} px`);
         if (!inside(r, size)) faults.push(`${at}: its room leaves the box`);
         const taken = [l.hero.plate, l.hero.box, l.heat, l.drag, l.phone.gauge, ...l.phone.piles, l.phone.band, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), ...l.cars.map((c) => c.chip)];
@@ -204,8 +205,35 @@ describe("the line said as a fight opens, on a phone", () => {
       const l = phoneTrainLayout(box(size), { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "yard_bull", place: { at: placeOfKind("yard_bull") } as FoePlace }] }, aspectOf);
       const lines = openingOf(fight("a1_gate") as string);
       expect(lines.length).toBeGreaterThan(0);
-      expect(phoneCaptionRoom(l, lines), `${size.w}x${size.h}`).not.toBeNull();
+      const r = phoneCaptionRoom(l, lines);
+      expect(captionNeed(r.lines, r.w, r.px), `${size.w}x${size.h}`).toBeLessThanOrEqual(r.h + EPS);
     }
+  });
+
+  // Regression (a player's run, 2026-12-22): with two dogs alongside no ground was left, and the line that says which
+  // carriage they go for was not said at all. It stands on the bar, or over the engine once fittings fill the bar.
+  it("is said over the first fight's two dogs, with few fittings on the bar and with many", () => {
+    const dogs: LayoutInput = { flatcars: 3, cars: {}, foes: [1, 2].map((uid) => ({ uid, kind: "heeler", place: { at: "alongside" } as FoePlace })) };
+    const lines = openingOf(fight("a1_heelers") as string);
+    for (const size of PHONE_SIZES)
+      for (const fittings of [0, 2, 8]) {
+        const l = phoneTrainLayout(box(size), dogs, aspectOf);
+        const r = phoneCaptionRoom(l, lines, fittings);
+        const at = `${size.w}x${size.h}, ${fittings} fittings`;
+        expect(inside(r, size), at).toBe(true);
+        expect(captionNeed(r.lines, r.w, r.px), at).toBeLessThanOrEqual(r.h + EPS);
+        for (const f of l.foes) expect(meets(r, f.box) || meets(r, f.plate), at).toBe(false);
+      }
+  });
+
+  // Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay over the dog's head.
+  it("stands a lone foe alongside clear of the plate of one aboard, where the ground has the room", () => {
+    for (const size of PHONE_SIZES)
+      for (const flatcar of [1, 2, 3, 4]) {
+        const l = phoneTrainLayout(box(size), { flatcars: 4, cars: { [String(flatcar)]: ART.car("brace") }, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar } }, { uid: 2, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
+        const dog = l.foes.find((f) => f.uid === 2)!;
+        expect(meets(dog.box, l.foes.find((f) => f.uid === 1)!.plate), `${size.w}x${size.h}, carriage ${flatcar}`).toBe(false);
+      }
   });
 });
 

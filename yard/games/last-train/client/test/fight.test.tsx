@@ -92,6 +92,7 @@ function look(s: LtState): LtObs {
       end: ahead(endKey(lays, false)),
       highball: ahead(endKey(lays, true)),
       aim: aimOf(ctx),
+      aimed: [],
     },
   };
 }
@@ -362,6 +363,20 @@ describe("a hand card's drop", () => {
       expect(dropKey(o.legal, h.uid as unknown as number, DROP.flatcar(99))).toBeNull();
       expect(dropKey(o.legal, h.uid as unknown as number, null)).toBeNull();
     }
+  });
+
+  // Regression (a player's run, 2026-12-22): the Brand Inspector stood on a carriage in bright corners, and three
+  // Headbutts dropped on that carriage went back to the hand with nothing said.
+  it("plays at the foe a carriage carries where the carriage takes no card", () => {
+    const o = look(twoFoes);
+    const play = o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, card: l.action.action.card as unknown as number, target: l.action.action.target as unknown as number }] : []))[0]!;
+    const full = o.legal.filter((l) => l.action.t !== "lay");
+    expect(dropKey(full, play.card, DROP.flatcar(1))).toBeNull();
+    expect(dropKey(full, play.card, DROP.flatcar(1), new Map([[1, play.target]]))).toBe(play.key);
+    // Where it takes the card (an empty carriage, or a Swing Coupling), the card is laid.
+    const lay = o.legal.find((l) => l.action.t === "lay" && l.action.card === play.card)!;
+    if (lay.action.t !== "lay") throw new Error("no lay");
+    expect(dropKey(o.legal, play.card, DROP.flatcar(lay.action.flatcar), new Map([[lay.action.flatcar, play.target]]))).toBe(lay.key);
   });
 
   // T7 r1 integrator: a hand card with one play was an action button a press played, so a double click on a card held

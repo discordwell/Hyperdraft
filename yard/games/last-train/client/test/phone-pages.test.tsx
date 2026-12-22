@@ -119,8 +119,10 @@ describe("the fight on a phone", () => {
     const mouse = onPhone("fight", PHONES[1]!, "mouse").markup;
     const touch = onPhone("fight", PHONES[1]!, "touch").markup;
     const lines = (m: string) => tagsWith(m, { "data-tab": null }).map((t) => attr(t, "data-tip-line") ?? "");
-    expect(lines(mouse).some((x) => x.startsWith("Drag it"))).toBe(true);
-    expect(lines(touch).some((x) => x.startsWith("Tap it"))).toBe(true);
+    // Held, a tab says what its card does, whose words it has no room for. Regression (a player's run, 2026-12-22): it said
+    // how a card is played and never what it does.
+    expect(lines(touch).length).toBeGreaterThan(0);
+    for (const x of lines(touch)) expect(faceTexts().some((f) => x.startsWith(f.text)), x).toBe(true);
     expect(lines(touch).some((x) => x.includes("Drag it"))).toBe(false);
     const free = (m: string) => tagsWith(m, { "data-free-flatcar": null }).map((t) => attr(t, "data-tip-line") ?? "");
     expect(free(mouse).every((x) => x.startsWith(FREE_FLATCAR_LINE.mouse))).toBe(true);

@@ -438,12 +438,12 @@
      "cut": 38
     },
     "134": {
-     "whole": 26.9,
-     "cut": 25.3
+     "whole": 40.3,
+     "cut": 38
     },
     "141": {
-     "whole": 26.9,
-     "cut": 25.3
+     "whole": 40.3,
+     "cut": 38
     },
     "149": {
      "whole": 26.9,
@@ -546,12 +546,12 @@
      "cut": 38
     },
     "126": {
-     "whole": 26.9,
-     "cut": 25.3
+     "whole": 40.3,
+     "cut": 38
     },
     "128": {
-     "whole": 26.9,
-     "cut": 25.3
+     "whole": 40.3,
+     "cut": 38
     },
     "134": {
      "whole": 26.9,
@@ -646,8 +646,8 @@
    "titleAt10": 58.5,
    "at": {
     "96": {
-     "whole": 40.3,
-     "cut": 38
+     "whole": 53.7,
+     "cut": 50.6
     },
     "104": {
      "whole": 40.3,
@@ -770,8 +770,8 @@
      "cut": 88.5
     },
     "111": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "120": {
      "whole": 80.5,
@@ -790,8 +790,8 @@
      "cut": 75.9
     },
     "141": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "149": {
      "whole": 67.1,
@@ -890,8 +890,8 @@
      "cut": 63.3
     },
     "120": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "126": {
      "whole": 53.7,
@@ -998,16 +998,16 @@
      "cut": 88.5
     },
     "104": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "111": {
      "whole": 80.5,
      "cut": 75.9
     },
     "120": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "126": {
      "whole": 67.1,
@@ -1018,8 +1018,8 @@
      "cut": 63.3
     },
     "134": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "141": {
      "whole": 53.7,
@@ -1048,7 +1048,7 @@
    "tier": 0,
    "rarity": "rare",
    "title": "Dead Man's Switch",
-   "text": "Play: Knock your back carriage loose and activate every other carriage. Couple: When this carriage is destroyed, activate every other carriage.",
+   "text": "Play: Destroy your back carriage and activate every other carriage. Couple: When this carriage is destroyed, activate every other carriage.",
    "titleAt10": 80.2,
    "at": {
     "96": {
@@ -1056,12 +1056,12 @@
      "cut": 126.5
     },
     "104": {
-     "whole": 134.1,
-     "cut": 126.5
-    },
-    "111": {
      "whole": 120.7,
      "cut": 113.8
+    },
+    "111": {
+     "whole": 107.3,
+     "cut": 101.2
     },
     "120": {
      "whole": 93.9,
@@ -1106,7 +1106,7 @@
    "tier": 1,
    "rarity": "rare",
    "title": "Dead Man's Switch+",
-   "text": "Play: Knock your back carriage loose and activate every other carriage. Couple for 1: When this carriage is destroyed, activate every other carriage.",
+   "text": "Play: Destroy your back carriage and activate every other carriage. Couple for 1: When this carriage is destroyed, activate every other carriage.",
    "titleAt10": 87.1,
    "at": {
     "96": {
@@ -1114,20 +1114,20 @@
      "cut": 139.1
     },
     "104": {
-     "whole": 134.1,
-     "cut": 126.5
+     "whole": 147.5,
+     "cut": 139.1
     },
     "111": {
      "whole": 134.1,
      "cut": 126.5
     },
     "120": {
-     "whole": 107.3,
-     "cut": 101.2
+     "whole": 120.7,
+     "cut": 113.8
     },
     "126": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "128": {
      "whole": 93.9,
@@ -1230,8 +1230,8 @@
      "cut": 101.2
     },
     "104": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "111": {
      "whole": 93.9,
@@ -1250,20 +1250,20 @@
      "cut": 75.9
     },
     "134": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "141": {
      "whole": 67.1,
      "cut": 63.3
     },
     "149": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "150": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "167": {
      "whole": 53.7,
@@ -1342,8 +1342,8 @@
    "titleAt10": 52.5,
    "at": {
     "96": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "104": {
      "whole": 93.9,
@@ -1358,12 +1358,12 @@
      "cut": 75.9
     },
     "126": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "128": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "134": {
      "whole": 67.1,
@@ -1466,12 +1466,12 @@
      "cut": 101.2
     },
     "111": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "120": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "126": {
      "whole": 80.5,
@@ -1486,8 +1486,8 @@
      "cut": 75.9
     },
     "141": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "149": {
      "whole": 67.1,
@@ -1574,28 +1574,28 @@
    "titleAt10": 42.3,
    "at": {
     "96": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "104": {
      "whole": 93.9,
      "cut": 88.5
     },
     "111": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "120": {
      "whole": 80.5,
      "cut": 75.9
     },
     "126": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "128": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "134": {
      "whole": 67.1,
@@ -1690,8 +1690,8 @@
    "titleAt10": 45.8,
    "at": {
     "96": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "104": {
      "whole": 93.9,
@@ -1702,8 +1702,8 @@
      "cut": 88.5
     },
     "120": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "126": {
      "whole": 80.5,
@@ -1714,12 +1714,12 @@
      "cut": 75.9
     },
     "134": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "141": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "149": {
      "whole": 67.1,
@@ -1744,36 +1744,36 @@
    "tier": 0,
    "rarity": "uncommon",
    "title": "Armour Plate",
-   "text": "Play: Gain 10 Block. Couple: Gain 4 Block for each carriage a foe's intent names this turn.",
+   "text": "Play: Gain 10 Block. Couple: Gain 4 Block for each carriage a foe is going for.",
    "titleAt10": 58.2,
    "at": {
     "96": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "104": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "111": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "120": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "126": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "128": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "134": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "141": {
      "whole": 53.7,
@@ -1788,8 +1788,8 @@
      "cut": 50.6
     },
     "167": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 40.3,
+     "cut": 38
     },
     "188": {
      "whole": 40.3,
@@ -1802,7 +1802,7 @@
    "tier": 1,
    "rarity": "uncommon",
    "title": "Armour Plate+",
-   "text": "Play: Gain 13 Block. Couple: Gain 5 Block for each carriage a foe's intent names this turn.",
+   "text": "Play: Gain 13 Block. Couple: Gain 5 Block for each carriage a foe is going for.",
    "titleAt10": 65.2,
    "at": {
     "96": {
@@ -1810,28 +1810,28 @@
      "cut": 75.9
     },
     "104": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "111": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "120": {
      "whole": 67.1,
      "cut": 63.3
     },
     "126": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "128": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "134": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "141": {
      "whole": 53.7,
@@ -1846,8 +1846,8 @@
      "cut": 50.6
     },
     "167": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 40.3,
+     "cut": 38
     },
     "188": {
      "whole": 40.3,
@@ -2070,12 +2070,12 @@
      "cut": 38
     },
     "149": {
-     "whole": 26.9,
-     "cut": 25.3
+     "whole": 40.3,
+     "cut": 38
     },
     "150": {
-     "whole": 26.9,
-     "cut": 25.3
+     "whole": 40.3,
+     "cut": 38
     },
     "167": {
      "whole": 26.9,
@@ -2154,20 +2154,20 @@
    "titleAt10": 63.5,
    "at": {
     "96": {
-     "whole": 134.1,
-     "cut": 126.5
+     "whole": 147.5,
+     "cut": 139.1
     },
     "104": {
      "whole": 134.1,
      "cut": 126.5
     },
     "111": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 134.1,
+     "cut": 126.5
     },
     "120": {
-     "whole": 107.3,
-     "cut": 101.2
+     "whole": 120.7,
+     "cut": 113.8
     },
     "126": {
      "whole": 107.3,
@@ -2182,8 +2182,8 @@
      "cut": 101.2
     },
     "141": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "149": {
      "whole": 93.9,
@@ -2386,28 +2386,28 @@
    "titleAt10": 48.2,
    "at": {
     "96": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 134.1,
+     "cut": 126.5
     },
     "104": {
      "whole": 120.7,
      "cut": 113.8
     },
     "111": {
-     "whole": 107.3,
-     "cut": 101.2
+     "whole": 120.7,
+     "cut": 113.8
     },
     "120": {
      "whole": 107.3,
      "cut": 101.2
     },
     "126": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 107.3,
+     "cut": 101.2
     },
     "128": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "134": {
      "whole": 80.5,
@@ -2440,56 +2440,56 @@
    "tier": 0,
    "rarity": "uncommon",
    "title": "Open Her Up",
-   "text": "Play: Highball now: your coupled carriages run again, the Drag clears, and each throws a Cinder. Couple: Activate the next carriage and throw 1 Cinder onto your next draw.",
+   "text": "Play: Highball now. Couple: Activate the next carriage and throw 1 Cinder onto your next draw.",
    "titleAt10": 51.9,
    "at": {
     "96": {
-     "whole": 174.3,
-     "cut": 164.4
-    },
-    "104": {
-     "whole": 160.9,
-     "cut": 151.7
-    },
-    "111": {
-     "whole": 147.5,
-     "cut": 139.1
-    },
-    "120": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "126": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "128": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "134": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "141": {
-     "whole": 107.3,
-     "cut": 101.2
-    },
-    "149": {
-     "whole": 107.3,
-     "cut": 101.2
-    },
-    "150": {
-     "whole": 107.3,
-     "cut": 101.2
-    },
-    "167": {
      "whole": 93.9,
      "cut": 88.5
     },
-    "188": {
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
      "whole": 80.5,
      "cut": 75.9
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
     }
    }
   },
@@ -2498,56 +2498,56 @@
    "tier": 1,
    "rarity": "uncommon",
    "title": "Open Her Up+",
-   "text": "Play: Highball now: your coupled carriages run again, the Drag clears, and each throws a Cinder. Couple for 1: Activate the next carriage and throw 1 Cinder onto your next draw.",
+   "text": "Play: Highball now. Couple for 1: Activate the next carriage and throw 1 Cinder onto your next draw.",
    "titleAt10": 58.9,
    "at": {
     "96": {
-     "whole": 174.3,
-     "cut": 164.4
+     "whole": 107.3,
+     "cut": 101.2
     },
     "104": {
-     "whole": 174.3,
-     "cut": 164.4
-    },
-    "111": {
-     "whole": 147.5,
-     "cut": 139.1
-    },
-    "120": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "126": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "128": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "134": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "141": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "149": {
-     "whole": 107.3,
-     "cut": 101.2
-    },
-    "150": {
-     "whole": 107.3,
-     "cut": 101.2
-    },
-    "167": {
      "whole": 93.9,
      "cut": 88.5
     },
-    "188": {
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
      "whole": 80.5,
      "cut": 75.9
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
     }
    }
   },
@@ -2618,16 +2618,16 @@
    "titleAt10": 56.1,
    "at": {
     "96": {
-     "whole": 160.9,
-     "cut": 151.7
+     "whole": 187.7,
+     "cut": 177
     },
     "104": {
      "whole": 147.5,
      "cut": 139.1
     },
     "111": {
-     "whole": 134.1,
-     "cut": 126.5
+     "whole": 147.5,
+     "cut": 139.1
     },
     "120": {
      "whole": 120.7,
@@ -2642,8 +2642,8 @@
      "cut": 113.8
     },
     "134": {
-     "whole": 107.3,
-     "cut": 101.2
+     "whole": 120.7,
+     "cut": 113.8
     },
     "141": {
      "whole": 107.3,
@@ -2734,16 +2734,16 @@
    "titleAt10": 68,
    "at": {
     "96": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 147.5,
+     "cut": 139.1
     },
     "104": {
      "whole": 120.7,
      "cut": 113.8
     },
     "111": {
-     "whole": 107.3,
-     "cut": 101.2
+     "whole": 120.7,
+     "cut": 113.8
     },
     "120": {
      "whole": 93.9,
@@ -2762,8 +2762,8 @@
      "cut": 88.5
     },
     "141": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "149": {
      "whole": 80.5,
@@ -2778,8 +2778,8 @@
      "cut": 63.3
     },
     "188": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     }
    }
   },
@@ -2866,12 +2866,12 @@
      "cut": 38
     },
     "126": {
-     "whole": 26.9,
-     "cut": 25.3
+     "whole": 40.3,
+     "cut": 38
     },
     "128": {
-     "whole": 26.9,
-     "cut": 25.3
+     "whole": 40.3,
+     "cut": 38
     },
     "134": {
      "whole": 26.9,
@@ -2966,16 +2966,16 @@
    "titleAt10": 55,
    "at": {
     "96": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "104": {
      "whole": 80.5,
      "cut": 75.9
     },
     "111": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "120": {
      "whole": 67.1,
@@ -2998,12 +2998,12 @@
      "cut": 63.3
     },
     "149": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "150": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "167": {
      "whole": 53.7,
@@ -3086,16 +3086,16 @@
      "cut": 88.5
     },
     "104": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "111": {
      "whole": 80.5,
      "cut": 75.9
     },
     "120": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "126": {
      "whole": 67.1,
@@ -3114,20 +3114,20 @@
      "cut": 63.3
     },
     "149": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "150": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "167": {
      "whole": 53.7,
      "cut": 50.6
     },
     "188": {
-     "whole": 40.3,
-     "cut": 38
+     "whole": 53.7,
+     "cut": 50.6
     }
    }
   },
@@ -3202,16 +3202,16 @@
      "cut": 75.9
     },
     "104": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "111": {
      "whole": 67.1,
      "cut": 63.3
     },
     "120": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "126": {
      "whole": 53.7,
@@ -3226,8 +3226,8 @@
      "cut": 50.6
     },
     "141": {
-     "whole": 40.3,
-     "cut": 38
+     "whole": 53.7,
+     "cut": 50.6
     },
     "149": {
      "whole": 40.3,
@@ -3314,12 +3314,12 @@
    "titleAt10": 67.9,
    "at": {
     "96": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "104": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "111": {
      "whole": 67.1,
@@ -3338,12 +3338,12 @@
      "cut": 63.3
     },
     "134": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "141": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "149": {
      "whole": 53.7,
@@ -3354,8 +3354,8 @@
      "cut": 50.6
     },
     "167": {
-     "whole": 40.3,
-     "cut": 38
+     "whole": 53.7,
+     "cut": 50.6
     },
     "188": {
      "whole": 40.3,
@@ -3430,12 +3430,12 @@
    "titleAt10": 59.6,
    "at": {
     "96": {
-     "whole": 134.1,
-     "cut": 126.5
+     "whole": 147.5,
+     "cut": 139.1
     },
     "104": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 134.1,
+     "cut": 126.5
     },
     "111": {
      "whole": 120.7,
@@ -3446,12 +3446,12 @@
      "cut": 101.2
     },
     "126": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "128": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "134": {
      "whole": 93.9,
@@ -3462,16 +3462,16 @@
      "cut": 88.5
     },
     "149": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "150": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "167": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "188": {
      "whole": 67.1,
@@ -3546,20 +3546,20 @@
    "titleAt10": 70.6,
    "at": {
     "96": {
-     "whole": 107.3,
-     "cut": 101.2
+     "whole": 120.7,
+     "cut": 113.8
     },
     "104": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "111": {
      "whole": 93.9,
      "cut": 88.5
     },
     "120": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "126": {
      "whole": 80.5,
@@ -3570,8 +3570,8 @@
      "cut": 75.9
     },
     "134": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "141": {
      "whole": 67.1,
@@ -3670,20 +3670,20 @@
      "cut": 126.5
     },
     "111": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "120": {
      "whole": 120.7,
      "cut": 113.8
     },
-    "120": {
+    "126": {
      "whole": 107.3,
      "cut": 101.2
     },
-    "126": {
-     "whole": 93.9,
-     "cut": 88.5
-    },
     "128": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "134": {
      "whole": 93.9,
@@ -3702,8 +3702,8 @@
      "cut": 88.5
     },
     "167": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "188": {
      "whole": 67.1,
@@ -3786,8 +3786,8 @@
      "cut": 113.8
     },
     "111": {
-     "whole": 107.3,
-     "cut": 101.2
+     "whole": 120.7,
+     "cut": 113.8
     },
     "120": {
      "whole": 93.9,
@@ -3802,12 +3802,12 @@
      "cut": 88.5
     },
     "134": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "141": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "149": {
      "whole": 80.5,
@@ -3822,8 +3822,8 @@
      "cut": 63.3
     },
     "188": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     }
    }
   },
@@ -3894,12 +3894,12 @@
    "titleAt10": 35.9,
    "at": {
     "96": {
-     "whole": 134.1,
-     "cut": 126.5
+     "whole": 160.9,
+     "cut": 151.7
     },
     "104": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 134.1,
+     "cut": 126.5
     },
     "111": {
      "whole": 120.7,
@@ -3910,12 +3910,12 @@
      "cut": 101.2
     },
     "126": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "128": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "134": {
      "whole": 93.9,
@@ -3934,8 +3934,8 @@
      "cut": 75.9
     },
     "167": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "188": {
      "whole": 67.1,
@@ -4010,16 +4010,16 @@
    "titleAt10": 37.5,
    "at": {
     "96": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 107.3,
+     "cut": 101.2
     },
     "104": {
      "whole": 93.9,
      "cut": 88.5
     },
     "111": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 93.9,
+     "cut": 88.5
     },
     "120": {
      "whole": 80.5,
@@ -4030,8 +4030,8 @@
      "cut": 75.9
     },
     "128": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 80.5,
+     "cut": 75.9
     },
     "134": {
      "whole": 67.1,
@@ -4042,12 +4042,12 @@
      "cut": 63.3
     },
     "149": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "150": {
-     "whole": 53.7,
-     "cut": 50.6
+     "whole": 67.1,
+     "cut": 63.3
     },
     "167": {
      "whole": 53.7,

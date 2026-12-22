@@ -39,9 +39,9 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
-import { swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
+import { playAhead, swingAhead, turnAhead } from "../mechanics/train/forecast.ts";
 import { highballCost, layCost, parsePayload, payloadOf, swingPayload, whistleEnds } from "../mechanics/train/payload.ts";
-import { ctxOf, trainIn } from "../mechanics/train/port.ts";
+import { carsAimed, ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { TrainRun } from "../mechanics/types.ts";
@@ -169,9 +169,11 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     end: ahead(false),
     highball: ahead(true),
     aim: aimOf(ctx),
+    aimed: carsAimed(es, { ...ts, cars: { ...ts.cars, ...Object.fromEntries(s.lays.map((l) => [String(l.flatcar), l.card])) } }),
   };
-  // Any other end of the turn (a card held over a carriage) is read when the page asks for it, from this state.
-  keepAhead(fight, (w) => (w.swing === undefined ? turnAhead(g, s.inner, payloadOf(w)) : swingAhead(g, s.inner, swingPayload(w.swing), payloadOf(w))));
+  // Any other end of the turn (a card held over a carriage, a foe or the ground) is read when the page asks for it, from
+  // this state.
+  keepAhead(fight, (w) => (w.play !== undefined ? playAhead(g, s.inner, w.play, payloadOf(w)) : w.swing === undefined ? turnAhead(g, s.inner, payloadOf(w)) : swingAhead(g, s.inner, swingPayload(w.swing), payloadOf(w))));
   return fight;
 }
 

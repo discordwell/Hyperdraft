@@ -22,6 +22,12 @@ export const TAKE_BACK = { mouse: "Press it to take it back.", touch: "Tap it to
 export const playHereLine = (kind: InputKind, card: string): string => `${kind === "touch" ? "Tap" : "Press"} here to play ${card}.`;
 
 /**
+ * What a finger held on a card's tab in a phone's hand reads: the card's own words, which the tab has no room for, then
+ * how it is taken from there. Regression (a player's run, 2026-12-22): it said how the card is played and never what it does.
+ */
+export const heldTabLine = (text: string, can: boolean): string => `${text} ${can ? "Tap it, then where it goes, or slide it there." : "It can't be played or laid now."}`;
+
+/**
  * A hand card's words for a finger (fight.tsx `handLine`'s, the tap first): how it is played (a tap on it, then a tap on
  * its foe or the open ground) and laid (the same onto a free flatcar), and once it is picked up, where to tap.
  */

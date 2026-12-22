@@ -456,12 +456,17 @@ export function endsOf(legal: readonly Legal<Shape>[]): { readonly endTurn: Acti
 
 /**
  * What a drop of a hand card means: the lay on that flatcar, the play at that foe, and a play with no target wherever
- * on the stage it is dropped, a foe's place included (as the client template's); null for none.
+ * on the stage it is dropped, a foe's place included (as the client template's); null for none. `aboard`: who stands on
+ * each flatcar. A carriage a foe stands on takes a play at that foe where it takes no lay. Regression (a player's run,
+ * 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to the hand with no word why.
  */
-export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null): ActionKey | null {
+export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null, aboard: ReadonlyMap<number, number> = new Map()): ActionKey | null {
   if (target === null) return null;
   const flat = /^flatcar:([1-9][0-9]*)$/.exec(target);
-  if (flat !== null) return layOf(legal, card, Number(flat[1]));
+  if (flat !== null) {
+    const foe = aboard.get(Number(flat[1]));
+    return layOf(legal, card, Number(flat[1])) ?? (foe === undefined ? null : (playsOf(legal, card).find((p) => p.target === foe)?.key ?? null));
+  }
   return playsOf(legal, card).find((p) => (p.target === null ? true : DROP.foe(p.target) === target))?.key ?? null;
 }
 
