@@ -63,7 +63,7 @@ function played(seed: number, difficulty: Difficulty): Step[] {
       const r = engine.step(q, key);
       if (!r.ok) throw new Error(`${key} was refused: ${r.reason}`);
       const to = tough(r.state);
-      steps.push({ key, from: q, to, before: engine.observe(q), after: engine.observe(to) });
+      steps.push({ key, from: q, to, before: steps.at(-1)?.after ?? engine.observe(q), after: engine.observe(to) });
       q = to;
       if (q.inner.screen.screen === "over") break;
     }

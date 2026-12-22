@@ -5,6 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -14,6 +15,7 @@ import { dueOf, handUp } from "./shape.tsx";
 import type { CageThing, FoeSign, PlayPreview, ThingAfter } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
+import { tipOf } from "./who.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent. */
 export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number } };
@@ -187,19 +189,19 @@ function Hush(props: { readonly who: string; readonly inside: boolean; readonly 
   );
 }
 
-/** Who a card aimed at a thing lands on instead, of the signs of its play: the guard that steps in front (mechanics/cage/foes/gate_guard.ts). */
+/** Who a card aimed at a thing lands on instead, of the signs of its play: the one that steps in front (mechanics/cage/foes/runner.ts `stepsIn`). */
 export const landsOn = (pv: PlayPreview | null): { readonly from: number; readonly to: number } | null => {
   const s = pv?.does.find((x) => x.kind === "stepsIn");
   return s === undefined || !("thing" in s.on) ? null : { from: s.on.thing, to: s.foe };
 };
 
-/** The aim that bends: his chalk from his hand to the thing he aims at, dashed, and from there to the one that steps in front, whole. */
-function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly guard: Rect; readonly stage: Rect; readonly u: number }) {
-  const { hand, aimed, guard, stage, u } = props;
+/** The aim that bends: his chalk from his hand to the thing he aims at, dashed, and from there to the one in the way, whole. */
+function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly big: Rect; readonly stage: Rect; readonly u: number }) {
+  const { hand, aimed, big, stage, u } = props;
   const mid = (r: Rect, k: number): Point => ({ x: r.x + r.w / 2, y: r.y + r.h * k });
   const from = mid(aimed, 0.16);
-  const to = mid(guard, 0.3);
-  const over = Math.min(hand.y, from.y, guard.y) - 70 * u;
+  const to = mid(big, 0.3);
+  const over = Math.min(hand.y, from.y, big.y) - 70 * u;
   const aim = `M${hand.x} ${hand.y}Q${(hand.x + from.x) / 2} ${over} ${from.x} ${from.y}`;
   const turn = { x: from.x + (from.x > to.x ? 46 : -46) * u, y: Math.max(from.y, to.y) + 70 * u };
   const bend = `M${from.x} ${from.y}C${turn.x} ${from.y + 20 * u} ${turn.x} ${turn.y} ${to.x} ${to.y}`;
@@ -367,8 +369,8 @@ export function Signs(props: SignsProps) {
   const loose = props.things.filter((t) => !t.x.inCage);
   const w = 48 * u;
   const lands = landsOn(props.preview);
-  const [aimed, guard] = [loose.find((t) => t.x.uid === lands?.from), loose.find((t) => t.x.uid === lands?.to)];
-  const bend = aimed === undefined || guard === undefined ? null : ([aimed, guard] as const);
+  const [aimed, big] = [loose.find((t) => t.x.uid === lands?.from), loose.find((t) => t.x.uid === lands?.to)];
+  const bend = aimed === undefined || big === undefined ? null : ([aimed, big] as const);
   // What leans now, or with nothing leaning yet, what would once the card held has run something in.
   const leaning = loose.filter((t) => t.x.leans === true);
   const wouldLean = loose.filter((t) => props.preview !== null && t.after?.leans === true);
@@ -397,7 +399,7 @@ export function Signs(props: SignsProps) {
   return (
     <>
       {hushes.map((x) => <Hush key={String(x.inCage)} who={x.name} inside={x.inCage} eats={ate(x.uid)} cage={props.cage} stage={props.stage} mouth={props.mouth} u={u} />)}
-      {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} guard={bend[1].box} stage={props.stage} u={u} />}
+      {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} big={bend[1].box} stage={props.stage} u={u} />}
       {leanN > 0 && <Leans n={leanN} who={(leaning.length > 0 ? leaning : wouldLean).map((t) => t.x.name)} faint={leaning.length === 0} cage={props.cage} u={u} />}
       {loose.map((t) => {
         const cards = (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);
@@ -464,7 +466,7 @@ export function Signs(props: SignsProps) {
         if (!now && !then) return null;
         const tip = { title: now ? "It's waiting" : "It will wait", line: `Its nerve is gone, and ${t.x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is panic.` };
         return (
-          <Said key={t.x.uid} tip={tip} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
+          <Said key={t.x.uid} tip={tipOf(t.x.name, tip)} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
             <HandUp w={w} faint={!now} />
           </Said>
         );
@@ -526,6 +528,19 @@ export function FiledTab(props: { readonly x: number }) {
   return (
     <span {...tip} data-hand-filed="" role="img" aria-label="Your hand lies from A to Z" className="display" style={{ position: "absolute", left: props.x - 20, top: -13, zIndex: 60, display: "inline-flex", alignItems: "center", height: 24, padding: "0 7px", borderRadius: 4, border: `2px solid ${PALETTE.greaseRed}`, background: "var(--chip)", color: PALETTE.greaseRed, fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", transform: "rotate(-4deg)" }}>
       A TO Z
+    </span>
+  );
+}
+
+/**
+ * On the card that stays in his hand as the turn ends: the trophy that keeps it, stuck on its top edge. The words say
+ * "the leftmost card", and in a hand the Clerk has filed that is not the one that lies leftmost (a player, 2026-12-22).
+ */
+export function StaysNote(props: { readonly by: { readonly relic: string; readonly name: string }; readonly filed: boolean; readonly w: number; readonly size: number }) {
+  const tip = useTip({ title: "Stays in your hand", line: `${props.by.name} keeps this card as your turn ends. ${props.filed ? "You drew it first of those you can play; the Clerk only laid them from A to Z." : "It's the leftmost you can play."}` }, { focusable: false });
+  return (
+    <span {...tip} data-stays="" role="img" aria-label="Stays in your hand" style={{ position: "absolute", left: (props.w - props.size) / 2, top: -props.size / 2, width: props.size, height: props.size, transform: "rotate(-5deg)", zIndex: 2, pointerEvents: "auto", lineHeight: 0 }}>
+      <Art artKey={`relic/${props.by.relic}`} w={props.size} h={props.size} fit="contain" />
     </span>
   );
 }

@@ -419,7 +419,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "next-move": {
     says: "fact",
     shows: "What each thing's sign says is what it then does: they wind up and hit nobody, the 18 and the 15 they said take 33, and then the Third Chair's 4×2 and the Night Guard's 6 take 14. The example's own move is one of the first boss's, 4 twice. How the sign draws it is the client's test.",
-    plays: [{ setup: fight(room("third_chair"), { Chair: 1, G: 2 }, some(10, "Bars", "put_up_bars")), script: [now(intent("Chair", "Glare at You: winds up, and hits for 18 next turn (does nothing now)")), end(), now(hp(70), intent("Chair", "Charge Right Over You 18"), intent("G", "Baton and Net 15")), end(), now(hp(37), intent("Chair", "Wheel Round 4x2"), intent("G", "Baton 6")), end(), now(hp(37 - 4 * 2 - 6), intent("G", "Throw the Net 9"))] }],
+    plays: [{ setup: fight(room("third_chair"), { Chair: 1, G: 2 }, some(10, "Bars", "put_up_bars")), script: [now(intent("Chair", "Glare at You: winds up, and hits for 18 next turn")), end(), now(hp(70), intent("Chair", "Charge Right Over You 18"), intent("G", "Baton and Net 15")), end(), now(hp(37), intent("Chair", "Wheel Round 4x2"), intent("G", "Baton 6")), end(), now(hp(37 - 4 * 2 - 6), intent("G", "Throw the Net 9"))] }],
     holds: () => {
       expect(answer("next-move")).toContain("2×4 is two hits of 4");
       expect(THINGS.find((e) => e.id === "beast_grey")!.pattern.actions.flatMap((a) => a.effect)).toContainEqual({ op: "attack", amount: 4, times: 2 });
@@ -427,11 +427,15 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "winds-up": {
     says: "fact",
-    shows: "Of three moths one hits for 4 on turn one and two wind up for 10 each. Those two hit nobody that turn, and hit for 10 on the next. Two Guards both wind up for 15: with one shut in only 15 comes, and with both loose two Ducks take 10 of the 30.",
+    shows: "Of three moths one hits for 4 on turn one and two wind up for 10 each. Those two hit nobody that turn, and hit for 10 on the next. Two Guards both wind up for 15: with one shut in only 15 comes, and with both loose two Ducks take 10 of the 30. In Cell Nine the second hands' sign says the turn after next, and they hit on turn three.",
     plays: [
       {
         setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, some(20, "Quiet", "wait_for_it")),
-        script: [now(intent("M1", "Batter 4"), intent("M2", "Circle the Light: winds up, and hits for 10 next turn (does nothing now)")), end(), now(hp(66), intent("M2", "Drop from the Ceiling 10"), intent("M3", "Drop from the Ceiling 10"))],
+        script: [now(intent("M1", "Batter 4"), intent("M2", "Circle the Light: winds up, and hits for 10 next turn")), end(), now(hp(66), intent("M2", "Drop from the Ceiling 10"), intent("M3", "Drop from the Ceiling 10"))],
+      },
+      {
+        setup: fight(room("cell_nine"), { H1: 1, H2: 2 }, some(20, "Quiet", "wait_for_it")),
+        script: [now(intent("H1", "Feel for You: winds up, and hits for 13 next turn"), intent("H2", "Feel for You: winds up, and hits for 13 the turn after next")), end(), now(intent("H1", "Grab and Pull 13")), end(), now(intent("H2", "Grab and Pull 13"))],
       },
       {
         setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise1", "surprise"), card("Surprise2", "surprise"), card("Surprise3", "surprise"), card("Bars1", "put_up_bars"), card("Bars2", "put_up_bars"), ...some(5, "Quiet", "wait_for_it")]),
@@ -445,7 +449,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for, and a Masked Man, whose rule has him burn a cell open once.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for, a Masked Man, whose rule has him burn a cell open once, and SCP-914, which copies you once you aim at it on 1:1.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
@@ -459,7 +463,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const windUps = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.flatMap((slot) => slot.opensWith ?? [])));
       expect(windUps.size, "many wind up").toBeGreaterThan(10);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...windUps, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "The Extra Dog", "Spider Entity"]);
+      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "SCP-914", "The Extra Dog", "SCP-682", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);
@@ -477,8 +481,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "fact",
     shows: "The shoes hiding in the crates show no move, and none after a card's Loud. A card aimed at them shows it, even while they are in the air. Found You! aimed at a moth shows it too.",
     plays: [
-      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Hello", "hello"), card("Bed", "under_bed"), ...some(3, "Duck", "duck")]), script: [now(intent("Shoes", "none")), play("Hello"), now(intent("Shoes", "none")), play("Bed", "Shoes"), now(intent("Shoes", "Line Up in Pairs: winds up, and hits for 6 next turn (does nothing now)"))] },
-      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Surprise", "surprise"), card("Found", "found_you"), ...some(3, "Duck", "duck")]), script: [play("Surprise", "M2"), now(intent("Shoes", "none")), play("Found", "M1"), now(intent("Shoes", "Line Up in Pairs: winds up, and hits for 6 next turn (does nothing now)"))] },
+      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Hello", "hello"), card("Bed", "under_bed"), ...some(3, "Duck", "duck")]), script: [now(intent("Shoes", "none")), play("Hello"), now(intent("Shoes", "none")), play("Bed", "Shoes"), now(intent("Shoes", "Line Up in Pairs: winds up, and hits for 6 next turn"))] },
+      { setup: fight(room("crates"), { M1: 1, M2: 2, Shoes: 3 }, [card("Surprise", "surprise"), card("Found", "found_you"), ...some(3, "Duck", "duck")]), script: [play("Surprise", "M2"), now(intent("Shoes", "none")), play("Found", "M1"), now(intent("Shoes", "Line Up in Pairs: winds up, and hits for 6 next turn"))] },
     ],
   },
   "hype-use": {

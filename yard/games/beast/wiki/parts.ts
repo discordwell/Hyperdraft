@@ -38,7 +38,7 @@ function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): string {
   return paysWords(game, { maxHp: game.content.economy.maxHp } as RunState, pays);
 }
 
-/** The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each. */
+/** The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says `again`. */
 function callsIn(game: Game, c: CaseDef): string[] {
   const calls = caseDataOf(game, c.id).calls ?? [];
   if (calls.length === 0) return [];
@@ -51,7 +51,7 @@ function callsIn(game: Game, c: CaseDef): string[] {
       if (brings.length > 0) out.push(`${cap(thingSaid(game, id))}'s “${a.name}” calls in ${and(brings.map((b) => aName(enemyOf(game, b)?.name ?? b)))}.`);
     }
   }
-  return out.length === 0 ? [] : [...out, "Each call brings its thing in once a fight."];
+  return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
 /** A room one hand long: what the hand is, and what each of its prizes asks (mechanics/cage/one-hand.ts). */
@@ -144,6 +144,24 @@ export function mapStops(game: Game): OwnStop[] {
   return out;
 }
 
+/** Where every act's map is sure to have its Hard fights and its Rests, by the row the map shows (content/map.ts `PLAN`, whose rows count from 0). */
+function plannedStops(game: Game): string[] {
+  const map = game.content.map;
+  const hard = map?.counts?.["hard"];
+  const rest = map?.counts?.["rest"];
+  const from = map?.spacing?.from;
+  if (hard?.before === undefined || hard.then === undefined || rest?.before === undefined) return [];
+  const rows = (from: number, to: number): string => (from === to ? `row ${from + 1}` : `row ${from + 1} or ${to + 1}`);
+  const n = (x: number): string => ["no", "one", "two", "three"][x] ?? String(x);
+  const early = hard.before.most ?? 0;
+  const late = (hard.most ?? 0) - early;
+  const acts = rest.acts === undefined ? "In every act" : `In ${rest.acts.length === 1 ? "Act" : "Acts"} ${and(rest.acts.map(String))}`;
+  return [
+    `Each act has ${n(early)} Hard fight on ${rows(from?.["hard"] ?? 0, hard.before.row - 1)} and ${n(late)} more after row ${hard.before.row + 1}. No stop leads only to a Hard fight, and from each one some path passes a Rest before row ${hard.then.before + 1}.`,
+    `${acts} at least ${n(rest.before.least ?? 0)} Rest stands on ${rows(from?.["rest"] ?? 0, rest.before.row - 1)}, and every act's last stop before its boss is a Rest.`,
+  ];
+}
+
 /** The run between fights, as the manual tells it: the map's stops and what each gives, Nan's opening, and the starter deck. */
 export function runParts(game: Game): OwnPart[] {
   const eco = game.content.economy;
@@ -167,6 +185,7 @@ export function runParts(game: Game): OwnPart[] {
         "A Fight or Hard fight stop holds a fight; every Unknown stop holds a fight too.",
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`,
+        ...plannedStops(game),
         `At a Shop stop Nan's lift brings ${eco.fence.relics + (eco.fence.secondShelf?.cards ?? 0)} trays with two things on each, and you buy a tray whole or not at all. ${eco.fence.relics} hold a trophy and a card, and ${eco.fence.secondShelf?.cards ?? 0} hold a card only she sells and another card. A tray costs what the dearer of its two things costs, and one tray is at half price. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}; her own cards cost ${pct(eco.fence.secondShelf?.price?.markup ?? 0)} more. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. She takes a card out of your deck for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card she has taken before.`,
         ...(nan === null ? [] : [nan]),
         `Between the acts you heal ${pct(eco.bossHealMissing.regular)} of the health you are missing (on Hard ${pct(eco.bossHealMissing.hard)}).`,

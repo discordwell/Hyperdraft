@@ -10,12 +10,6 @@ const OPENINGS = 10;
 /** States of a turn searched. A room fails here on a loss the search did not get past, so it is given enough to find most of what a turn holds. */
 const NODES = 250;
 
-/** The rooms of Act 1 that break the rule today. Each comes out of the list as it is mended. */
-const NOT_YET: readonly string[] = [
-  "moths", "guards", "drain", "coat_rack", "drains", "chairs", "barricade", "prizes", "showers", "fire_door", "crates", "lockers", "third_chair",
-  "room_173", "pair", "gym", "years", "cell_nine",
-];
-
 /** Whether the room loses more than it may in more than one of the openings, looked at no further than the answer. */
 function breaks(key: string): boolean {
   const p = ROOMS.find((x) => x.key === key)!;
@@ -29,11 +23,17 @@ function breaks(key: string): boolean {
 describe("turn one of Act 1's rooms", () => {
   const rooms = ROOMS.filter((p) => p.act === 1).map((p) => p.key);
 
-  it.each(rooms.filter((k) => !NOT_YET.includes(k)))("%s takes no health that a play could not have saved", (key) => {
+  it.each(rooms)("%s takes no health that a play could not have saved", (key) => {
     expect(breaks(key)).toBe(false);
   });
+});
 
-  it.each(NOT_YET)("%s still does, or it leaves the list", (key) => {
-    expect(breaks(key)).toBe(true);
+// Regression (the players' runs, 2026-12-22): both guards of Act 2's last guard post shot on turn one, for 14. A third of
+// the real decks had no play that lost less than 7 there, and seven runs that came in with 15 health or less ended in it.
+describe("turn one of the Control Room", () => {
+  it("leaves a play that loses no more than one Duck stops, a held door's price counted", () => {
+    const p = ROOMS.find((x) => x.key === "a2_late")!;
+    const least = Array.from({ length: OPENINGS }, (_, nth) => leastLoss(game, openingOf(game, p, nth, "hard"), NODES, "counted", 5).loss);
+    expect(least.filter((x) => x > 5)).toEqual([]);
   });
 });

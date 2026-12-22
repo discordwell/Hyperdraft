@@ -94,7 +94,7 @@ export type Foe = {
   /** Cards have come to his hand after the deal: he drew, or a thing gave some back. */
   readonly drew?: (x: FoeCtx) => void;
   /** Why this card of his hand cannot be played now, in words after "cannot play:"; null where it can. */
-  readonly shuts?: (x: FoeCtx, card: CardInfo) => string | null;
+  readonly shuts?: (x: FoeSelf, card: Pick<CardInfo, "aimed">) => string | null;
   /** Where a card aimed at a thing lands, by uid: on others, on more, or on none; null where it is meant to. Read once a card, as it is aimed. */
   readonly reaches?: (x: FoeCtx, card: CardInfo, at: ThingView) => readonly number[] | null;
   /**
@@ -147,6 +147,8 @@ export type Foe = {
    * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
    */
   readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
+  /** Its hits break his bars first, a bar for each point, as a hit of one that has just burst out does (rules.ts `breakBars`). */
+  readonly breaks?: true;
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */

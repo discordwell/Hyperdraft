@@ -10,15 +10,18 @@ import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { art, titleSky } from "../art.tsx";
 import { Harbour } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
+import { overWindow } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle } from "../skin/harbour.ts";
+import { scaled } from "../skin/phone.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -38,10 +41,12 @@ export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
   const go = save.kind === "ok";
   return (
-    <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, background: `url("${titleSky}") center/cover`, ["--u" as string]: `${unitOf(box)}px` }}>
-      <Harbour still={levelOf(model.shell.settings.motion) === "off"} />
+    <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
+      <div aria-hidden="true" style={{ ...overWindow(box), background: `url("${titleSky}") center/cover` }}>
+        <Harbour still={levelOf(model.shell.settings.motion) === "off"} />
+        <div className="title-shade" />
+      </div>
       <style>{harbourStyle}</style>
-      <div className="title-shade" />
       <div className="title-side">
         <Name />
         <nav>
@@ -55,6 +60,9 @@ export function Title({ box, model, send }: Props) {
           </TipButton>
           <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             Settings
+          </TipButton>
+          <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
+            Rules
           </TipButton>
         </nav>
         <div className="before">

@@ -72,7 +72,6 @@ import { script } from "../facts.tsx";
 import { faceOf } from "../table.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import {
-  ENDS_VISIT,
   aheadNow,
   HALF_PRICE,
   NAN_TIP,
@@ -87,6 +86,7 @@ import {
   TAKE_TIP,
   choiceParts,
   DECK_HEAD,
+  DECK_LEAST,
   deckFit,
   deckGroups,
   endingLines,
@@ -97,7 +97,6 @@ import {
   offerWords,
   overOf,
   owedNow,
-  removalEnds,
   rewardHeading,
   rewardParts,
   route,
@@ -1242,7 +1241,7 @@ describe("the pages between fights", () => {
     const offer = /<button[^>]*data-control="take-out-open"[^>]*>/.exec(rest)?.[0] ?? "";
     expect(offer).not.toBe("");
     expect(offer).not.toContain("disabled");
-    expect(html2text(/data-tip-line="([^"]*)"/.exec(offer)?.[1] ?? "")).toBe(takeOutOfferTip("open", parts.removal!, 999, false).line);
+    expect(html2text(/data-tip-line="([^"]*)"/.exec(offer)?.[1] ?? "")).toBe(takeOutOfferTip("open", parts.removal!, 999).line);
     const open = renderPage(rich, 1440, 900, OPENED);
     expect(open).toContain('data-region="take-out"');
     expect(picks(open)).toEqual(taken(parts));
@@ -1286,9 +1285,9 @@ describe("the pages between fights", () => {
     // Pressed while out of reach, nothing opens.
     expect(shortPage).not.toContain('data-region="take-out"');
     expect(/<button[^>]*data-control="take-out-open"[^>]*>/.exec(shortPage)?.[0]).toMatch(/\sdisabled=""/);
-    expect(takeOutOfferTip("short", price, price - 1, false).line).toBe(`It costs ${price} prize money, and you have ${price - 1}. Nan takes one card of your deck out for good.`);
+    expect(takeOutOfferTip("short", price, price - 1).line).toBe(`It costs ${price} prize money, and you have ${price - 1}. Nan takes one card of your deck out for good.`);
     expect(takeOutOffer(o.screen, { remove: parts.remove.map((r) => ({ ...r, k: null })) }, 999)).toBe("none");
-    expect(takeOutOfferTip("none", price, 999, false).line).toMatch(/^Nan keeps every card of your deck in/);
+    expect(takeOutOfferTip("none", price, 999).line).toMatch(/^Nan keeps every card of your deck in/);
   });
 
   // LN169 (1), LN185 (2) (ask T7-keep-answer, answered: core `CardCommon.kept`): Nan never takes out the last Put Up
@@ -1321,34 +1320,6 @@ describe("the pages between fights", () => {
     const whys = grey.map((x) => html2text(/data-tip-line="([^"]*)"[^>]*data-rules-hover/.exec(x)?.[1] ?? ""));
     for (const [i, r] of kept.entries()) expect(whys[i], r.card.name).toBe(`${faceOf(r.card, r.uid, o).text} ${keptWhy(r.card, r.k, anyOut)}`);
     expect(markup).toContain(`>${html(TAKE_OUT_WORDS.stays)}<`);
-  });
-
-  // Ask beast T5-shop-remove-ends (harness HX-c, the template's): taking a card out where it leaves nothing to pay for
-  // ends the visit, and the take-out says so before it is pressed.
-  it("says the take-out ends the visit exactly where nothing would be left to pay for", () => {
-    const fence = PAGES.get("fence")!;
-    const o = obsOf(fence);
-    if (o.screen.view !== "fence") throw new Error("not the shop");
-    const cheapest = Math.min(...shopParts(modelOf(o)).trays.map((t) => t.price));
-    const price = o.screen.removalPrice;
-    const at = (gold: number): GameState => ({ ...fence, run: { ...fence.run, gold } });
-    expect(removalEnds(o.screen, price)).toBe(true);
-    expect(renderPage(at(price))).toContain(`data-removal-ends="true"`);
-    expect(renderPage(at(price))).toContain(`>${ENDS_VISIT}<`);
-    expect(takeOutOfferTip("open", price, price, true).line).toMatch(/so your visit ends\.$/);
-    expect(removalEnds(o.screen, price + cheapest)).toBe(false);
-    expect(renderPage(at(price + cheapest))).not.toContain("data-removal-ends");
-    // Said on her offer at rest, and again under the card picked, before the button that takes it.
-    expect(TAKE_OUT_WORDS.goneEnds).toMatch(/your visit ends\.$/);
-    // Regression (core-eco's report, de770c7ac): her own shelf was not read, so with one of its cards in reach and nothing
-    // else, the take-out said it ended the visit, and the visit went on (core's `fenceActions` sells both shelves).
-    const own = o.screen.secondShelf ?? [];
-    expect(own.length).toBeGreaterThan(0);
-    const allSold = { ...o.screen, cards: o.screen.cards.map((c) => ({ ...c, sold: true })), relics: o.screen.relics.map((r) => ({ ...r, sold: true })) };
-    const oneLeft = { ...allSold, secondShelf: own.map((c, i) => ({ ...c, sold: i > 0 })) };
-    expect(removalEnds(oneLeft, price + own[0]!.price)).toBe(false);
-    expect(removalEnds(oneLeft, price + own[0]!.price - 1)).toBe(true);
-    expect(removalEnds({ ...allSold, secondShelf: own.map((c) => ({ ...c, sold: true })) }, 999)).toBe(true);
   });
 
   it("gives every legal action of Ruth's page a control", () => {
@@ -1472,7 +1443,7 @@ describe("the pages between fights", () => {
     expect(shopParts(modelOf(obsOf(after))).removal).toBeNull();
     // Pressed once it is used, nothing opens: Nan takes one card out a visit.
     expect(renderPage(after, 1024, 768, OPENED)).not.toContain('data-region="take-out"');
-    expect(takeOutOfferTip("used", 15, 999, false, "Duck")).toEqual({ title: "Duck is taken out", line: "Nan takes one card out a visit, and she has." });
+    expect(takeOutOfferTip("used", 15, 999, "Duck")).toEqual({ title: "Duck is taken out", line: "Nan takes one card out a visit, and she has." });
     // Regression (the looker-screen, T7 r6, 2026-12-12): "A card is taken out" said not which.
     expect(takenOutWords("Duck")).toBe("Duck is taken out");
     expect(takenOutWords(null)).toBe("A card is taken out");
@@ -1514,7 +1485,9 @@ describe("the pages between fights", () => {
         const f = deckFit(n, h);
         const rows = Math.ceil(n / f.perRow);
         expect(f.perRow * (f.w + 6) - 6, `${n} at ${h}`).toBeLessThanOrEqual(320);
-        expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - DECK_HEAD));
+        // Whole in the column, or as small as a face is read at, and the drawer scrolls.
+        if (f.w > DECK_LEAST) expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - DECK_HEAD));
+        expect(f.w, `${n} at ${h}`).toBeGreaterThanOrEqual(DECK_LEAST);
       }
   });
 

@@ -32,7 +32,7 @@ import { cageOps, queueOf, ruleCtx, trophiesOf } from "./data.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
-import { askOf, barsOf, foeKeeps, foeMisses, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
+import { askOf, barsOf, foeKeeps, foeMisses, foeShutsAim, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
 import { nextHand } from "./box.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
@@ -710,7 +710,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   },
   { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each burst it got out in, until it is caged.` },
   // cage/foes (2026-12-22): rules.ts `getOut`.
-  { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most, and one that is squeezed out is not counted." },
+  { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most." },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cut to Black stops." },
   // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
@@ -718,7 +718,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.hype", text: "Hype is yours. It never falls but by a card that spends it, and only the cards and trophies that name it read it." },
   // TT-0.4 (A3 r1): no card is named here; the cards that read it say so.
   { id: "cage.big-noise", text: `The big noise is the Loud of every card of Loud ${t0.bigLoud} or more played this turn, as it landed, and the cards that name it read it. It is gone when the turn ends.` },
-  { id: "cage.winds", text: "A thing that winds up hits nobody that turn. Its sign says what it hits for on the next." },
+  { id: "cage.winds", text: "A thing that winds up hits nobody that turn. Its sign says what it hits for, and if that is next turn or the turn after next." },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
   { id: "cage.still", text: "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look." },
@@ -933,7 +933,9 @@ export function cageTell(ev: MechEvent, words: Words): string | null {
 
 /**
  * A thing by its name as the Enemies list names it: with its number beside another of its name ("Hall Moth 2"), and
- * under the game's `foeNumbers: "twins"` alone without one ("Night Guard"). "thing 2" once it is off the board.
+ * under the game's `foeNumbers: "twins"` alone without one ("Night Guard"). "thing 2" once it is off the board. The
+ * number is its place among those of its name, from 1. Regression (a first-time player, 2026-12-22): it was its place
+ * among all that came, so two moths beside SCP-173 were Hall Moth 2 and Hall Moth 3, and there was no Hall Moth 1.
  */
 export function thingName(es: EncSim, uid: number): string {
   // Those on the board and those shut in this fight, as core's `foeName` counts twins (T5 r7, looker-screen S5 and
@@ -946,8 +948,11 @@ export function thingName(es: EncSim, uid: number): string {
   ];
   const e = all.find((x) => x.uid === uid);
   if (e === undefined) return `thing ${uid}`;
-  const twin = all.some((x) => x.uid !== e.uid && x.name === e.name);
-  return wordsOf(es.game).foeNumbers === "twins" && !twin ? e.name : `${e.name} ${uid}`;
+  if (wordsOf(es.game).foeNumbers !== "twins") return `${e.name} ${uid}`;
+  if (!all.some((x) => x.uid !== e.uid && x.name === e.name)) return e.name;
+  // One that ran off for good has no uid here; it came before, and the others keep the numbers they had beside it.
+  const gone = es.enc.defeated.filter((d) => d.caged === undefined && nameOf(d) === e.name).length;
+  return `${e.name} ${1 + gone + all.filter((x) => x.name === e.name && x.uid < e.uid).length}`;
 }
 
 /**
@@ -1161,7 +1166,7 @@ export type CageThing = {
   /** The equal parts its nerve is in (types.ts `ThingData.parts`); absent for a nerve that is whole. */
   readonly parts?: number;
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
-  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true };
+  readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true };
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
   readonly worn?: true;
   /** Something keeps it out of the cage now, whatever its Fright (cage/foes `waits`). Absent: at its nerve it runs in. */
@@ -1347,7 +1352,7 @@ export function cageView(
       marks,
       family: family.get(th.uid) ?? [],
       ...(th.parts === undefined ? {} : { parts: th.parts }),
-      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
+      ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),
@@ -1625,6 +1630,8 @@ export function enemyOpText(ev: string, n: number): string {
       return "burns open the last cell you shut";
     case "winds":
       return `winds up, and hits for ${n} next turn`;
+    case "windsLong":
+      return `winds up, and hits for ${n} the turn after next`;
     // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
     case "fade":
       return "does not attack: unless it is in a cell when this turn ends, it fades out of this world";

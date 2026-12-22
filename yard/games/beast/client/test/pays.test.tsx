@@ -20,14 +20,14 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { OfferFan, fullestOf } from "../offer.tsx";
+import { OfferFan, cellRow, fullestOf } from "../offer.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
 
 const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" as const), "put_up_bars", "put_up_bars", "put_up_bars", "hello"];
 
-const start = (key: string, seed: number, trophies: readonly TrophyKey[] = []): GameState =>
-  encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: DECK.map((k) => ({ card: kindId(k), upgraded: false })), relics: trophies.map(trophyId), flags: [], hp: game.content.economy.maxHp }, seed);
+const start = (key: string, seed: number, trophies: readonly TrophyKey[] = [], deck: readonly KindKey[] = DECK): GameState =>
+  encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: trophies.map(trophyId), flags: [], hp: game.content.economy.maxHp }, seed);
 
 const seen = (s: GameState): BeastObs => engine.observe(s as unknown as BeastState);
 const pays = (o: BeastObs): CageView["pays"] => o.turn!.cage.pays;
@@ -98,6 +98,27 @@ describe("what the cage pays", () => {
     expect(rang).toBeGreaterThan(0);
   });
 
+  // Regression (a first-time player, 2026-12-22): the tag dashed the price of so many things as they stood before the
+  // play, so Knitted for You, whose Special Guest counts for two, promised 1 and paid 4.
+  it("rings the price the play itself makes of it: a Special Guest counts for two, one already in the cage too", () => {
+    let guests = 0;
+    for (const s of played(start("chairs", 3, [], [...DECK, "knitted", "knitted", "knitted", "knitted"]))) {
+      if (s.screen.screen !== "encounter") continue;
+      const o = seen(s);
+      const now = pays(o);
+      for (const l of o.legal.filter((x) => x.action.t === "play")) {
+        const then = o.turn!.previews[l.key as string]!;
+        const price = then.pays.rungs[then.pays.at - 1];
+        if (price === undefined) continue;
+        const was = now.rungs[then.pays.at - 1]!;
+        if (then.pays.at === now.at && was.least === price.least && was.most === price.most) continue;
+        if (was.least !== price.least) guests++;
+        expect(tag(now, then).replace(/<title>[^<]*<\/title>/g, "")).toMatch(new RegExp(`data-rung="${then.pays.at}" data-preview=""[^>]*><span[^>]*>${price.least}<`));
+      }
+    }
+    expect(guests, "plays that make a guest of what is in the cage or runs in").toBeGreaterThan(2);
+  });
+
   it("gives the least and the most where it hangs on which thing runs in", () => {
     const p = pays(seen(start("chairs", 1, ["mixed_bag"])));
     // Two chairs of one class and a guard of another: two of a kind pay 4, a chair with the guard 8.
@@ -151,4 +172,23 @@ describe("the cards a won fight gives", () => {
     }
     expect(more).toBeGreaterThan(0);
   });
+});
+
+// Regression (a first-time player, 2026-12-22): over the cards he won, the chairs stood with no eyes and the guards with
+// no caps, cut by the cell's top and its bars.
+it("the cell over the cards he won holds each thing whole, no bar across one, however many it holds", () => {
+  for (const [w, h] of [[648, 150], [864, 150], [1080, 120], [648, 56], [330, 44]] as const)
+    for (let n = 1; n <= 8; n++) {
+      const [rail, post] = [Math.max(5, Math.round(h * 0.1)), Math.max(4, Math.round(h * 0.08))];
+      const { size, bars } = cellRow(n, w, h - 2 * rail, post);
+      const at = `${n} things in ${w} by ${h}`;
+      expect(size, at).toBeLessThanOrEqual(h - 2 * rail);
+      expect(size, at).toBeGreaterThan(20);
+      expect([bars[0], bars.at(-1)], at).toEqual([0, w - post]);
+      for (let i = 0; i < n; i++) {
+        const mid = post / 2 + ((i + 0.5) * (w - post)) / n;
+        expect(bars.filter((x) => x + post > mid - size / 2 + 0.01 && x < mid + size / 2 - 0.01), at).toEqual([]);
+      }
+      for (const [i, x] of bars.entries()) if (i > 0) expect(x - bars[i - 1]!, at).toBeGreaterThanOrEqual(post);
+    }
 });

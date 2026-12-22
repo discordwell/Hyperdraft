@@ -402,8 +402,14 @@ function frightBlock(within: readonly Block<BeastEvent>[]): Block<BeastEvent> | 
   return within.find((b) => b.block === "play") ?? within.at(-1) ?? null;
 }
 
-/** A landing's pop, and its `panic` stamp where it ran past the nerve. */
-const popOf = (l: Landing, at: At): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
+/** Whom a play was aimed at, where the thing `uid` stepped in front and takes it (mechanics/cage/foes/gate_guard.ts); null where nobody did. */
+function steppedFor(play: Block<BeastEvent> | null, uid: number): number | null {
+  const s = play === null ? undefined : flat(play).flatMap((e) => signIn(e) ?? []).find((x) => x.kind === "stepsIn" && x.foe === uid);
+  return s !== undefined && "thing" in s.on ? s.on.thing : null;
+}
+
+/** A landing's pop, and its `panic` stamp where it ran past the nerve. `over`: whom the blow was aimed at, where this one stepped in front. */
+const popOf = (l: Landing, at: At, over: number | null = null): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(over === null ? {} : { over: thingFigure(over) }) }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -447,7 +453,7 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   if (head.events[0] !== cue.event) return [];
   const first = (uid: number): boolean => groups.find((x) => x.landings.some((l) => l.uid === uid)) === g;
   const rolls = rollsIn(cue).filter((s) => g.landings.some((l) => l.uid === s.foe) && first(s.foe)).flatMap((s) => ruleBeats(s, [], at));
-  const pops = [...g.landings.flatMap((l) => popOf(l, at)), ...rolls];
+  const pops = [...g.landings.flatMap((l) => popOf(l, at, g.kind === "blow" ? steppedFor(block, l.uid) : null)), ...rolls];
   return g.kind === "blow" ? pops : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
 }
 

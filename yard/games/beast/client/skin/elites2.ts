@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
+import type { Stance } from './foe-acts.ts';
 import { coat, cream, ink, pool, sides, steel, white } from './kit.ts';
 
 // Act 2's Hard rooms (LN703, LN709). The owner, 2026-12-21:
@@ -627,6 +628,8 @@ function clockworks(kit: Kit) {
     }
   });
   const knob = joint(body, 0, -14, 21);
+  // How far each setting is from 1:1, by the way the machine stands on it; on 1:1 its output is ajar, or gapes.
+  const settings: readonly (readonly [Stance, number])[] = [['rough', -2], ['coarse', -1], ['ajar', 0], ['gapes', 0], ['fine', 1], ['veryFine', 2]];
   knob.box(red, 0, 8, .6, 4.6, 13, 3);
   knob.shape(red, new THREE.ConeGeometry(5.7, 7.8, 4), 0, 13.3, 1);
   disc(knob, bronze, 0, 0, 2, 10.3, 5);
@@ -651,9 +654,14 @@ function clockworks(kit: Kit) {
     small.position.z = 2 + 7 * sin(PI * h);
     drive.rotation.z = rightAngle + PI + (20 * rightAngle + travel - PI) / 14;
     pulley.rotation.z = drive.rotation.z;
+    // It turns from the setting it was on to the one it is on, and stays there; with no fight to say one, it goes to and fro.
     const select = Math.min(1, a * 1.55);
-    knob.rotation.z = -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select;
-    output.rotation.y = 2.76 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2;
+    knob.rotation.z = kit.stance() === null
+      ? -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select
+      : -step * settings.reduce((at, [so, off]) => at + off * kit.stands(so, t), 0);
+    // On 1:1 its output stands open a crack, and wide once he has aimed at it (foe-acts.ts `STANCES`).
+    const open = .62 * kit.stands('ajar', t) * (1 + .07 * sin(t * 9)) + 1.9 * kit.stands('gapes', t);
+    output.rotation.y = Math.max(open, 2.76 * Math.min(1, Math.max(0, (a - .25) * 3.1)) ** 2);
     body.rotation.z += .066 * a ** 3 - .01 * sin(t * 12);
   });
 }

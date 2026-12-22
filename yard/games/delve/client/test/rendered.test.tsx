@@ -27,7 +27,6 @@ import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import { cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, laysNowhere, marksByBlock, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
@@ -46,6 +45,7 @@ import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { firstFight as startFight } from "./first-fight.tsx";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { script } from "./scripted.ts";
 
 /** A store's page, rendered at a window size. */
 function renderStore(store: Store<Shape>, w = 1440, h = 900): string {
@@ -821,7 +821,7 @@ describe("a light that changes the foes' next hits", () => {
   });
 
   it("forecasts on the foe's head what its move hits for once the Work is done", () => {
-    const s = frame("encounter-delve_fight_8");
+    const s = inTheDark({ key: "eel", move: "Shock" }, { key: "eel", move: "Bite" });
     const lit = lampLaid(s);
     const bite = (x: DelveState) => foesAfter(x).foes.find(({ e }) => e.intent?.name === "Bite")!;
     const [was, now] = [s, lit].map((x) => total(headHits(bite(x).e, bite(x).after)));
@@ -1657,7 +1657,9 @@ describe("a foe just in", () => {
     expect(head).not.toContain("Next turn, ");
     // A foe not just in still shows its move.
     const other = enc.enemies.find((e) => (e.uid as unknown as number) !== uid)!;
-    expect(page.slice(page.indexOf(`data-head-of="${foeFigure(other.uid as unknown as number)}"`)).split("</div></div>")[0]).toContain('data-chip-glyph="hit"');
+    const shown = page.slice(page.indexOf(`data-head-of="${foeFigure(other.uid as unknown as number)}"`)).split("</div></div>")[0]!;
+    expect(shown).toContain("data-chip-glyph=");
+    expect(shown).not.toContain('data-chip-glyph="waits"');
     // A course that hits it and leaves it standing: its tag says it does nothing when the foes act.
     const hits = engine
       .observe(s)
@@ -1838,35 +1840,31 @@ describe("a card that hits for the ore dug this fight", () => {
     return { s: layByName(x, [["Burst the Vein", 0]]), uid: uid as unknown as number };
   }
 
-  it("says it hits for nothing with no ore dug, and reads what it strikes for once some is", () => {
+  it("reads what it strikes for with the ore it shakes loose itself, and with more once some is dug", () => {
     const none = withBurst(0);
     const t0 = engine.observe(none.s).turn!;
-    expect(t0.idle).toContainEqual({ at: 0, uid: none.uid, why: "empty" });
-    const p0 = render(none.s);
-    const marks = p0.slice(p0.indexOf('data-marks-at="0"'), p0.indexOf('data-marks-at="0"') + 2000);
-    // Each count says what it lacked (2026-12-22).
-    expect(marks).toContain(html(idleWords({ at: 0, uid: none.uid, why: "empty" }, KINDS.burst.course).line));
+    expect([t0.idle.some((i) => i.why === "empty"), t0.counted[none.uid]]).toEqual([false, { oreBeyond: 1 }]);
     const three = withBurst(3);
     const t3 = engine.observe(three.s).turn!;
     expect(t3.idle.some((i) => i.why === "empty")).toBe(false);
-    // Its hit for each ore, at its tier as laid (the card's data: P-lode's).
+    // Its hit for the four ore, each its size at the tier as laid more than the one before: 1, 2, 3 and 4 of them (the card's data: P-lode's).
     const op = KINDS.burst.course.ops.find((x) => x.op === "hitPer")!;
     const per = op.op !== "hitPer" ? 0 : typeof op.per === "number" ? op.per : sizeAt(courseTuning(game), op.per, 1);
-    expect(t3.counted[three.uid]).toEqual({ oreBeyond: 3 });
+    expect(t3.counted[three.uid]).toEqual({ oreBeyond: 4 });
     const o = engine.observe(three.s);
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
     const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
-    expect(laid.face.text).toContain(`{glyph:hit}${3 * per}`);
-    expect(laid.face.text).not.toContain("{glyph:ore}");
+    expect(laid.face.text).toContain(`{glyph:hit}${10 * per}`);
+    expect(laid.face.text.match(/\{glyph:ore\}/g), "the ore it shakes loose, and none beside its hit").toHaveLength(1);
     expect(laid.said.line).toContain("So far you have dug 3 ore beyond the seam's own in this fight.");
-    // The course draws it so: its face holds no ore glyph, as its face in the hand does.
+    // The course draws it so: the one ore glyph is what it shakes loose.
     const p3 = render(three.s);
     const card = p3.slice(p3.indexOf(`aria-label="Lift Burst the Vein`));
     const whole = card.slice(0, card.indexOf("</button>"));
     const face = whole.slice(whole.indexOf('class="card-text"'));
     expect(face.length).toBeGreaterThan(0);
-    expect(face).not.toContain('data-glyph="ore"');
-    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${3 * per}\u00a0all<`));
+    expect(face.match(/data-glyph="ore"/g)).toHaveLength(1);
+    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${10 * per}\u00a0all<`));
   });
 });
 

@@ -51,9 +51,13 @@ describe("the Coiled Shell-Beast's shell", () => {
   });
 
   it("loses what rides on a stopped hit, and Cracks that need none bite through", () => {
-    expect(cracks(turn(["pick", "spalling"]))).toBe(0);
-    expect(cracks(turn(["spalling", "pick"]))).toBeGreaterThan(0);
+    const undermined = (t: ReturnType<typeof turn>): number => (t.foes[0]!.statuses as Record<string, number>)["exposed"] ?? 0;
+    expect(undermined(turn(["pick", "adze"]))).toBe(0);
+    expect(undermined(turn(["adze", "pick"]))).toBeGreaterThan(0);
     expect(cracks(turn(["pick", "wedge"]))).toBeGreaterThan(0);
+    // 2026-12-22: Spalling Hammer cracks before it hits.
+    const late = turn(["pick", "spalling"]);
+    expect([cracks(late) > 0, late.hits.length]).toEqual([true, 1]);
   });
 
   it("is open when the foes act, for every Buttress that hits back, and as her next turn starts", () => {

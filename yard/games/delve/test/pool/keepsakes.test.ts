@@ -270,11 +270,12 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect([atPoint("past", held(["oldapron"])), atPoint("past", held([]))]).toEqual([KEEP.oldapron.times, 0]);
   });
 
-  it("snap, stay, foeHit: Leather Apron halves a snap; Salt Pouch has one card stay; Hard Hat meets the dark with Guard, and leaves no night thing Ravenous", () => {
-    expect([7, 1].map((n) => atPoint("snap", held(["apron"], { n })))).toEqual([3, 0]);
+  it("snap, stay, foeHit, foeSize: Leather Apron takes 3 off a snap and off a hit that reaches past walls; Salt Pouch has one card stay; Hard Hat meets the dark with Guard, and takes 3 off each hit from it", () => {
+    expect([7, 1].map((n) => atPoint("snap", held(["apron"], { n })))).toEqual([7 - KEEP.apron.less, 0]);
     expect([atPoint("stay", held(["saltpouch"])), atPoint("stay", held([]))]).toEqual([KEEP.saltpouch.cards, 0]);
     expect((["fell", "salt", "hall"] as const).map((place) => atPoint("foeHit", held(["hardhat"], { c: courseOf(place), n: 1 })))).toEqual([0, 0, 0]);
-    expect([held(["hardhat"], { n: 2 }), held([], { n: 2 })].map((x) => atPoint("ravenous", x))).toEqual([0, 2]);
+    const size = (keys: readonly CourseKeepsake[], unlit: boolean, past: boolean) => atPoint("foeSize", held(keys, { n: 10, unlit, past }));
+    expect([size([], true, true), size(["hardhat"], true, false), size(["hardhat"], false, true), size(["apron"], true, false), size(["apron"], false, true)]).toEqual([10, 10 - KEEP.hardhat.less, 10, 10, 10 - KEEP.apron.less]);
     expect(atPoint("foeHit", held([], { c: courseOf("fell"), n: 1 }))).toBe(1);
   });
 
@@ -493,14 +494,14 @@ describe("P-keepsakes: each point read through the course (the caller is the par
 });
 
 describe("P-keepsakes: the course's calls, played through a Work", () => {
-  it("snap (port.ts, P-rules): with Leather Apron a wolf struck in the open snaps back for half", () => {
+  it("snap (port.ts, P-rules): with Leather Apron a wolf struck in the open snaps back for 3 less, half of its snap", () => {
     const snapped = (keys: readonly CourseKeepsake[]): number[] => {
       const s = fightWith(5, keys);
       return courseEvents(endTurn(s, `${inHand(s, "delve_pick")}@0`).events, "snapped");
     };
     const bare = snapped([]);
     expect(bare.length).toBeGreaterThan(0);
-    expect(snapped(["apron"])).toEqual(bare.map((n) => Math.floor(n / KEEP.apron.share)));
+    expect(snapped(["apron"])).toEqual(bare.map((n) => n - KEEP.apron.less));
   });
 
   it("hit (port.ts, P-rules): with Stonemason's Gloves a Pick beside the Mallet's Cairn hits 1 harder", () => {

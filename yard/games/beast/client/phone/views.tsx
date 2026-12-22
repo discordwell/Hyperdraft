@@ -39,7 +39,7 @@ import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MapButton, MadeMark, madeTip, useStudyPlaces, ENDS_VISIT, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, takesOut, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTip, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, leaveTip, nanSays, NanTakeOut, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, takesOut, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered } from "../views.tsx";
 import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
@@ -541,7 +541,6 @@ export function PhoneShop(props: Dressed) {
   const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), trays: parts.trays.length, removal: true, story: nan === null ? null : `${nan.by} ${nan.text}` });
   // A tray bought takes its sheet with it.
   const shown = parts.trays.find((t) => t.id === sheet && !t.sold) ?? null;
-  const ends = removalEnds(f, o.run.gold, gameAt(o));
   const offer = takeOutOffer(f, parts, o.run.gold);
   const opened = m.removing === true && offer === "open";
   const room = { x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar };
@@ -568,12 +567,12 @@ export function PhoneShop(props: Dressed) {
               <Words text={takenOutWords(gone)} />
             </span>
           ) : (
-            <TakeOutOpen r={rectOf(l, "take out")!} n={f.removalPrice} offer={offer} gold={o.run.gold} ends={ends} open={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} />
+            <TakeOutOpen r={rectOf(l, "take out")!} n={f.removalPrice} offer={offer} gold={o.run.gold} open={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} />
           ))}
         <Ways l={l} legal={parts.plain} names={parts.plain.map(() => "leave")} />
         {shown !== null && <TraySheet key={shown.id} t={shown} o={o} room={room} close={() => setSheet(null)} />}
       </div>
-      {opened && <NanTakeOut o={o} parts={parts} ends={ends} top={PHONE.bar} send={props.send} onTaken={setGone} />}
+      {opened && <NanTakeOut o={o} parts={parts} top={PHONE.bar} send={props.send} onTaken={setGone} />}
     </PhonePage>
   );
 }
@@ -662,9 +661,9 @@ function NanFace(props: { readonly r: Rect }) {
   );
 }
 
-/** TAKE A CARD OUT in the column: it opens his deck over the hatch to pick from; its price, and where it ends the visit. Shut, it says why. */
-function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly offer: TakeOutState; readonly gold: number; readonly ends: boolean; readonly open: () => void }) {
-  const tip = useTip(takeOutOfferTip(props.offer, props.n, props.gold, props.ends));
+/** TAKE A CARD OUT in the column: it opens his deck over the hatch to pick from, and its price. Shut, it says why. */
+function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly offer: TakeOutState; readonly gold: number; readonly open: () => void }) {
+  const tip = useTip(takeOutOfferTip(props.offer, props.n, props.gold));
   return (
     <span {...(props.offer === "open" ? {} : { ...tip, "data-not-now": "" })} style={box(props.r)}>
       <UiButton control={TAKE_OUT.open} label={`Take a card out, for ${props.n}`} tip={tip} disabled={props.offer !== "open"} onClick={props.open} style={{ width: props.r.w, height: props.r.h, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2, padding: "0 8px", minHeight: TAP, textTransform: "none", ...(props.offer === "open" ? {} : { opacity: 0.6 }) }}>
@@ -673,11 +672,6 @@ function TakeOutOpen(props: { readonly r: Rect; readonly n: number; readonly off
           Take a card out
           <Price n={props.n} />
         </span>
-        {props.ends && (
-          <span data-removal-ends="true" style={{ fontSize: 11 }}>
-            {ENDS_VISIT}
-          </span>
-        )}
       </UiButton>
     </span>
   );

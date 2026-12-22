@@ -18,6 +18,7 @@ import { ACT_TWO_THINGS, ACT_TWO_THING_KEYS, BIG_TURN, actTwoThingId } from "../
 import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck, undoBounds } from "../mechanics/cage/data.ts";
+import { putsOf } from "../mechanics/cage/foes/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 
 /** The pack, which joins the three acts (content/index.ts). */
@@ -62,23 +63,24 @@ describe("act two's encounters", () => {
   // Regression (A4 r1, the act-two author): a call's intent says "calls one more in" whichever thing it calls, and each
   // of the case's calls comes once (mechanics/cage/index.ts `call`), so a call in a cycle would promise one more on a
   // turn nothing comes. Every call is in its thing's opener, names a call its case lists, and no two moves call the same.
+  // SCP-914's (2026-12-22) is the move its rule shows once he has aimed at it, and its room's calls come `again`.
   it("call only in a thing's opener, each of its case's calls once, and each call the case lists is made", () => {
     // In a room one hand long everything is asleep, so nobody in it calls.
     for (const p of ACT_TWO_PIECES.filter((x) => x.oneHand === undefined)) {
       const c = ACT_TWO.cases.find((x) => x.id === pieceCaseId(p))!;
-      const listed = ((c.mech?.[CAGE] as { readonly calls?: readonly string[] } | undefined)?.calls ?? []).length;
+      const { calls = [], again } = (c.mech?.[CAGE] ?? {}) as { readonly calls?: readonly string[]; readonly again?: true };
       const made: number[] = [];
       for (const k of p.things) {
         const def = ACT_TWO.enemies.find((e) => e.id === actTwoThingId(k))!;
         for (const a of def.pattern.actions)
           for (const o of cageOpsOf(a).filter((x) => x.ev === "call")) {
-            expect([def.name, a.name, def.pattern.opener.includes(a.id)]).toEqual([def.name, a.name, true]);
+            expect([def.name, a.name, again === true ? putsOf(def.id)?.move === a.name : def.pattern.opener.includes(a.id)]).toEqual([def.name, a.name, true]);
             made.push(o.n);
           }
       }
       // Two of one kind would make its calls twice: a caller stands once in its room.
       expect([p.key, new Set(made).size, made.length]).toEqual([p.key, made.length, made.length]);
-      expect([p.key, [...made].sort()]).toEqual([p.key, Array.from({ length: listed }, (_, i) => i)]);
+      expect([p.key, [...made].sort()]).toEqual([p.key, calls.map((_, i) => i)]);
     }
   });
 

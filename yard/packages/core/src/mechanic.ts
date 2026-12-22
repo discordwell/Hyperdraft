@@ -50,6 +50,8 @@ export type MechAbout = {
   readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
   /** The whole of the event as the module holds it, for its own readers alone (its screen, its text, its log). */
   readonly own?: Json;
+  /** It comes so whatever cards nobody has seen are drawn before it, so what an action would do can say it past them. */
+  readonly sure?: true;
 };
 
 /**
@@ -118,8 +120,9 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
 /**
  * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
  * Block. `to`: the whole hit lands on that foe and never on the hero, so no step after it is asked and no `afterHit` hears it.
+ * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
  */
-export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid };
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number };
 
 /** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
 export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
@@ -184,6 +187,8 @@ export type EndTurnPayloads = {
   readonly none: (es: EncSim) => string;
   /** What `legalActions` lists, in order. It may list only some of what the module takes; `problem` takes the rest. */
   readonly menu: (es: EncSim) => readonly string[];
+  /** The first payload `menu` lists is the turn as the screen has it ready, so a bare "end turn" typed is that one. Absent: a bare one names no payload, and `problem` may refuse it (beast: which end of the cage). */
+  readonly ready?: true;
   /** Why the module does not take this payload now, or null. */
   readonly problem: (es: EncSim, payload: string) => string | null;
   /** The payload's name in the text game and the client: "spend Jab #2 + Duck #3". `card` names a card as the screen does. */
@@ -206,9 +211,9 @@ export type EndTurnPayloads = {
    * `card` reads a card as the screen names it ("Mattock+ #3", "Mattock", "#3"), each card once, or null. `step` still
    * checks the payload with `problem`. Text in `name`'s words that names what the module refuses before any payload
    * exists (a card not in the hand, a block off the course) is answered `{ refused }` in the module's words: it read
-   * "unknown command" (T5 r3, LN32 (3)).
+   * "unknown command" (T5 r3, LN32 (3)). `view`: what the module shows of itself (`observe`), for the names on it.
    */
-  readonly read?: (typed: string, card: (named: string) => CardUid | null) => string | { readonly refused: string } | null;
+  readonly read?: (typed: string, card: (named: string) => CardUid | null, view?: Json) => string | { readonly refused: string } | null;
   /**
    * What ending the turn on this payload would fire, in the order it fires (HG; ask T5-forecast-member; delve's rule 2.3
    * and promise 3, "what is shown is what happens"): each fire's place in the module's own order, its card, the tier it
@@ -276,8 +281,11 @@ export type OfferPlace = {
  * `instead`: one of the choices of the stop the run stands on (content `StopDoes` either, its `acts`), listed only while
  * that stop waits (`choosingAt`): taking it is the stop's one choice, so it ends the day as the stop's rest would
  * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
+ * `leave`: this one may be left, in a module whose other offers are only to be taken (`HubActs.leave` says it of them
+ * all): delve's dig on stands beside its forge. `worth`: its price for the sim's players, as `HubActs.leave.worth` is,
+ * read on the run it is offered on. 0 or less: the cheap policy leaves it.
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number } };
 
 /**
  * Where a module's acts between fights are listed (`HubActs.menu`): the board; a reward screen, the run's opening
@@ -634,6 +642,14 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }) => void;
     readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
   };
+  /**
+   * What of its state in the fight decides what the rest of the fight can come to, for the players that search a turn
+   * (sim model.ts outcomeKey): two positions it says the same of are one to them, and they go on from the first they
+   * found. A count kept for telling, a number that only names a follower and an order nothing reads each make every order
+   * of the same cards a position of its own, and leaving them out is what lets a search look at more turns. What it gives
+   * is read and never kept. Absent: all of its state.
+   */
+  readonly position?: (es: EncSim, s: S) => Json;
   /** How a card of the hand may be played (`Plays`). Absent: at the foe its face aims at, or at none. */
   /**
    * This module's own operations from any source: a card, a card in play, a relic, a line set for next turn. `ctx` says
@@ -782,7 +798,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * rolled card. The shop's stock does not (its shelves are the trunk's). The rarity is rolled first, as before; then
    * each card of that rarity is drawn with odds in proportion to its weight (rng.ts `drawWeighted`). A weight is a
    * whole number from 1 to `WEIGHT_MOST` (1000), or 0 for a card that may not stand at this place: the place then holds
-   * one of the others, of the rarity rolled where one is left and of any where none is, and where every card weighs 0 the
+   * one of the others, of the rarity rolled or the nearest to it, and where every card weighs 0 the
    * place is drawn as if none did. A module whose every weight is 1 rolls what a module with no weight rolls. Absent:
    * every card even, the draw as before.
    */
@@ -850,9 +866,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * What a face costs and is, in the game's words, for a game whose cost is no energy number (X4b): pelagic's
    * "1 Glow, 1/1 follower". Every face the observation shows carries it (`CardFaceView.head`) and the text game prints
    * it beside the name; null, or no member, leaves the energy cost alone. (Pelagic T4 fixer, 2026-12-19: the text game
-   * showed a card's cost only once it could not be paid.)
+   * showed a card's cost only once it could not be paid.) `now`: the hand it is read in, so a card that costs less or has
+   * grown there says what it is as she would play it; absent, the card as printed.
    */
-  readonly cardHead?: (game: Game, card: CardDef, tier: number) => string | null;
+  readonly cardHead?: (game: Game, card: CardDef, tier: number, now?: CardNow) => string | null;
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
@@ -947,7 +964,7 @@ export const COUNT_MOVES: readonly CountMove[] = ["out", "keeps", "stops", "spur
 export type CountGate = "card" | "turn-end" | "foes" | "turn-start";
 export const COUNT_GATES: readonly CountGate[] = ["card", "turn-end", "foes", "turn-start"];
 
-/** What raises or lowers a count: a card's play, or the turn (its end's rule, the foes' turn, the next turn's start). */
+/** What raises or lowers a count: a card's play or another act of the player's in the turn, or the turn (its end's rule, the foes' turn, the next turn's start). */
 export type CountSource = "card" | "turn";
 
 /**
@@ -1472,6 +1489,7 @@ export function mechRefusal(es: EncSim, card: CardUid, face: CardFace): string |
 export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let pass = hit.amount;
   let block = true;
+  let { amount } = hit;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
@@ -1479,8 +1497,9 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     if (a.to !== undefined) return { pass: Math.max(0, Math.min(pass, a.pass)), block, to: a.to };
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
+    amount = a.amount ?? amount;
   }
-  return { pass, block };
+  return { pass, block, amount };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. */
@@ -1911,9 +1930,9 @@ export function mechCardText(game: Game, card: CardDef, tier: number, held?: rea
 }
 
 /** A face's cost and kind in the game's words (Mechanic.cardHead), the defining module's first, or null. */
-export function mechCardHead(game: Game, card: CardDef, tier: number): string | null {
+export function mechCardHead(game: Game, card: CardDef, tier: number, now?: CardNow): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.cardHead?.(game, card, tier) ?? risk?.cardHead?.(game, card, tier) ?? null;
+  return defining.cardHead?.(game, card, tier, now) ?? risk?.cardHead?.(game, card, tier, now) ?? null;
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */

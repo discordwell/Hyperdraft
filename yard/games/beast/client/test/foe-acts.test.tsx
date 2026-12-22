@@ -14,6 +14,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
+import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { game } from "../../content/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
@@ -25,7 +26,7 @@ import client from "../index.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, FOE_ACTS, FOE_LEAD, STANCES, foeActOf, stanced, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, STANCES, foeActOf, stanced, unstanced } from "../skin/foe-acts.ts";
 import { sceneOf } from "../table.tsx";
 
 const NAMES = [...Object.keys(FOE_ACTS), ANSWERS];
@@ -57,7 +58,7 @@ describe("a thing's own acts", () => {
   });
 
   it("keep its foot on the floor however it tips or grows", () => {
-    for (const name of ["forgets", "squeezed", "caps"]) {
+    for (const name of ["forgets", "barks", "caps"]) {
       const { root, animate } = makeCast("enemy/beast_a2_clerk");
       animate(0, 0, 0, { name, began: 1, at: 0.2, to: null, blows: { landed: 0, of: 0, next: 0 } });
       root.updateMatrixWorld(true);
@@ -102,17 +103,45 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight(["patient", { key: "patient", in: true }], ["duck"]))).toEqual([null, "lies"]);
     expect(stance(foeFight(["big_moth", "clerk"], ["duck"]))).toEqual([null, null]);
     expect(stance(foeFight(["big_moth", { key: "clerk", in: true }], ["duck"]))).toEqual(["leans", null]);
-    expect(stance(foeFight(["head", "clerk"], ["duck"]))).toEqual(["waits", null]);
-    expect(stance(foeFight(["head"], ["duck"]))).toEqual([null]);
+    const h = foeFight(["head", "clerk"], ["surprise", "duck"]);
+    expect([h, playIn(h, 0, 1), playIn(playIn(h, 0, 1), 1)].map((g) => stance(g)[0])).toEqual([null, "order", null]);
+    const v = foeFight(["vents", "clerk"], ["surprise", "duck"]);
+    expect([v, playIn(v, 1), playIn(playIn(v, 1), 0, 1)].map((g) => stance(g)[0])).toEqual([null, null, "hides"]);
+    // Its stilt is up at him only while its move will land: not in the cage, nor once it has lost the move.
+    expect(stance(foeFight(["fence_walker", { key: "fence_walker", in: true }], ["duck"], { bars: 40 }))).toEqual(["stalks", null]);
+    const lost = foeFight(["fence_walker"], ["duck"], { before: (es) => void es.enc.enemies.forEach((e) => (e.intent = { ...e.intent!, hesitate: true })) });
+    expect(stance(lost)).toEqual([null]);
     expect(stance(foeFight(["hands", "clerk"], ["duck"]))).toEqual(["holds", null]);
     expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
+    const dial = foeFight(["scp_914"], ["surprise"]);
+    expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
+  });
+
+  // Regression (2026-12-22): off 1:1 its dial went to and fro between 1:1 and Fine, so on Rough it still pointed at the
+  // one setting its rule is about.
+  it("has SCP-914's dial at the setting of its next move", () => {
+    const moves = game.content.enemies["beast_a2_scp_914" as keyof typeof game.content.enemies]!.pattern;
+    const order = moves.then.kind === "cycle" ? moves.then.order.map((id) => moves.actions.find((a) => a.id === id)!.name) : [];
+    expect(order.map((move) => [move, ...stance(foeFight([{ key: "scp_914", move }], ["duck"]))])).toEqual([["1:1", "ajar"], ["Fine", "fine"], ["Very Fine", "veryFine"], ["Rough", "rough"], ["Coarse", "coarse"]]);
+  });
+
+  // 2026-12-22: only the signs over the Doorman's head said what he does next; he stood the same before a small hit and his hardest.
+  it("says the Doorman's next move, in both his forms, and nothing once he is in the cage", () => {
+    for (const k of ["gate_one", "gate_two"] as const) {
+      const { opener, moves } = ACT_THREE_THINGS[k];
+      for (const m of [...(opener ?? []), ...moves]) {
+        expect(DOORMAN_READY[m.name], m.name).toBeDefined();
+        expect(stance(foeFight([{ key: k, move: m.name }], ["duck"])), m.name).toEqual([DOORMAN_READY[m.name]]);
+      }
+    }
+    expect(stance(foeFight([{ key: "gate_two", in: true, move: "Every Door at Once" }], ["duck"]))).toEqual([null]);
   });
 
   it("is as big as the push its rule has given it", () => {
-    const f = foeFight(["vents"], ["surprise", "surprise"], { bars: 14 });
-    const [one, two] = [playIn(f, 0, 0), playIn(playIn(f, 0, 0), 1, 0)];
+    const f = foeFight([{ key: "rats", in: true }, "clerk"], ["duck", "duck"], { bars: 14, hard: true });
+    const [one, two] = [playIn(f, 0), playIn(playIn(f, 0), 1)];
     const [h0, h1, h2] = [f, one, two].map((g) => drawn(g)[0]!.height);
     expect([h1! > h0!, h2! > h1!]).toEqual([true, true]);
   });
@@ -127,6 +156,53 @@ describe("how a thing stands while its rule holds it so", () => {
       expect(Math.abs(held!.root.rotation.z) + Math.abs(held!.root.scale.y - 1), name).toBeGreaterThan(0.03);
       expect(castKind(stanced("enemy/beast_a2_patient", name))).toBe("a2_patient");
     }
+  });
+
+  // 2026-12-22: the Doorman stands another way every turn, and the shell built his whole figure anew for each: a frame or
+  // more lost as his turn ended, and his limbs jumped from one stance to the next.
+  it("goes from one stance to the next as the same figure, with no jump, and ends as one built so", () => {
+    const at = (f: ReturnType<typeof makeCast>, time: number): number[] => {
+      f.root.position.set(0, 0, 0);
+      f.root.rotation.set(0, 0, 0);
+      f.root.scale.set(1, 1, 1);
+      f.animate(time, 0, 0);
+      f.root.updateMatrixWorld(true);
+      const out: number[] = [];
+      f.root.traverse((x) => out.push(x.matrixWorld.elements[12]!, x.matrixWorld.elements[13]!, x.matrixWorld.elements[14]!));
+      return out;
+    };
+    const far = (a: readonly number[], b: readonly number[]): number => Math.max(...a.map((x, i) => Math.abs(x - b[i]!)));
+    const key = "enemy/beast_a3_gate_two";
+    const [goes, built] = [makeCast(stanced(key, "opens")), makeCast(stanced(key, "winds"))];
+    at(goes, 1);
+    const last = at(goes, 3);
+    // Both wind up from the same moment, so they tremble together.
+    at(built, 3);
+    expect(goes.becomes!(stanced(key, "winds"))).toBe(true);
+    expect(far(at(goes, 3), last)).toBeLessThan(0.02);
+    expect(far(at(goes, 5), last)).toBeGreaterThan(0.1);
+    expect(far(at(goes, 5), at(built, 5))).toBeLessThan(0.001);
+    expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
+  });
+
+  it("turns SCP-914's dial from the setting it was on to the one it is on, and to and fro in no fight", () => {
+    const key = "enemy/beast_a2_scp_914";
+    const knob = (f: ReturnType<typeof makeCast>, time: number): number => {
+      f.animate(time, 0, 0);
+      const dial: THREE.Object3D[] = [];
+      f.root.traverse((x) => void (x.position.y === -14 && x.position.z === 21 && dial.push(x)));
+      return dial[0]!.rotation.z;
+    };
+    const f = makeCast(stanced(key, "rough"));
+    knob(f, 1);
+    const rough = knob(f, 3);
+    expect(f.becomes!(stanced(key, "coarse"))).toBe(true);
+    const [first, half, coarse] = [knob(f, 3), knob(f, 3.175), knob(f, 5)];
+    expect(first).toBeCloseTo(rough, 5);
+    expect(half).toBeCloseTo(rough * 0.75, 5);
+    expect(coarse).toBeCloseTo(rough / 2, 5);
+    const free = makeCast(key);
+    expect(new Set([1, 2, 3, 4].map((t) => knob(free, t).toFixed(3))).size).toBeGreaterThan(1);
   });
 });
 
@@ -206,10 +282,16 @@ describe("the rules as they are played", () => {
     expect(acts(laid, "swells")).toEqual([{ who: rats, at: [], answers: [], waits: true }]);
   });
 
-  it("have the Gate Guard step before the one he aims at, and everything that hears the Kennel Dog start at its bark", () => {
-    const g = foeFight(["gate_guard", "monitor"], ["surprise"], { bars: 14 });
-    const [guard, aimed] = g.things.map(thingFigure);
-    expect(acts(cuesOf(g, playKey(g, 0, 1)), "stepsIn")).toEqual([{ who: guard, at: [aimed], answers: [aimed], waits: true }]);
+  it("have the Thing from the Bottom step before the one he aims at, the Gatehouse Guard keep his bars down, and everything that hears the Kennel Dog start at its bark", () => {
+    const g = foeFight(["runner", "monitor"], ["surprise"], { bars: 14 });
+    const [big, aimed] = g.things.map(thingFigure);
+    const stepped = cuesOf(g, playKey(g, 0, 1));
+    expect(acts(stepped, "stepsIn")).toEqual([{ who: big, at: [aimed], answers: [aimed], waits: true }]);
+    // Regression (2026-12-22): he went to the own place of the thing that steps in, which it had just left, and scared nobody there.
+    expect(stepped.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" ? [b.who] : [])))[0]).toBe(big);
+    expect([...new Set(stepped.flatMap((c) => (c.blows?.[HERO] ?? []).map((b) => b.who)))]).toEqual([aimed]);
+    const b = foeFight(["gate_guard", { key: "monitor", in: true }], ["put_up_bars"], { bars: 14 });
+    expect(acts(cuesOf(b, playKey(b, 0)), "noBars")).toMatchObject([{ who: thingFigure(b.things[0]!), waits: true }]);
     const d = foeFight(["kennel_dog", "monitor", "clerk"], ["encore"], { bars: 14 });
     const [dog, ...others] = d.things.map(thingFigure);
     expect(acts(cuesOf(d, playKey(d, 0)), "barks")).toEqual([{ who: dog, at: [], answers: others, waits: true }]);

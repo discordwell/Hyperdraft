@@ -104,6 +104,8 @@ export type Piece = {
   readonly then?: { readonly things: NonEmpty<Foe>; readonly via: Way };
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
+  /** What winds up in it after the first strikes a turn after it, so that no two blows land at once (`slotsOf`). */
+  readonly inTurn?: true;
   /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
   readonly calls?: readonly Foe[];
   /** The room is one hand long, and which of the two it is (content/one-hand.ts). */
@@ -198,8 +200,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The thing in the old wing, alone at its bars.
   { key: "years", scene: "a1-years", kind: "odd", things: ["old_wing"], people: [RUTH_BEHIND] },
   // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell. In order: the hands, then the swarm out
-  // of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn, whatever he did).
-  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
+  // of the wall behind them (2026-12-22: the three at once hit for 21 on the first turn, whatever he did; and the two
+  // hands' wound-up blows landed together on the second, 26 to 38, so each strikes on a turn of its own).
+  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands"], inTurn: true, then: { things: ["rats"], via: CELL_WALL }, people: [RUTH_BEHIND] },
   // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
@@ -252,7 +255,7 @@ function slotsOf(p: Piece): EnemySlot[] {
   // The probe's two rooms are measured as they are, and no map deals them.
   // Nothing in a room one hand long is awake to hit him first.
   const { things, hits } = p.kind === "probe" || p.oneHand !== undefined ? { things: Infinity, hits: Infinity } : TURN_ONE[TIER[p.kind]];
-  const now = { things: 0, hits: 0 };
+  const now = { things: 0, hits: 0, wound: 0 };
   return p.things.map((k): EnemySlot => {
     const slot: EnemySlot = { enemy: foeId(k), cast: null, ownStep: null };
     const n = opensFor(k);
@@ -263,7 +266,8 @@ function slotsOf(p: Piece): EnemySlot[] {
       return slot;
     }
     if (!windsUp(k)) throw new Error(`content/act1: ${p.key} has ${k} hit on turn one past what a room may, and it has no way to wind up`);
-    return { ...slot, opensWith: hides ? waitIds(k) : windUpIds(k) };
+    now.wound += 1;
+    return { ...slot, opensWith: hides ? waitIds(k) : windUpIds(k, p.inTurn === true && now.wound > 1) };
   });
 }
 

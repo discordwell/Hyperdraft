@@ -46,6 +46,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return "card" in on ? `${foe} rolls into ${at}${for_}.` : `${foe} rolls down ${at} at you${for_}.`;
     case "digs":
       return `${foe} digs ${n} ore out of your seam.`;
+    case "loosens":
+      return `${foe} shakes ${n} ore loose into the seam.`;
     case "throws":
       return `${foe} throws down ${at}.`;
     case "cracks":
@@ -62,6 +64,10 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} eats ${at}'s light.`;
     case "stretch":
       return `${foe}'s shock runs ${at}${for_}.`;
+    case "drops":
+      return `${foe} drops on you${for_} as it falls.`;
+    case "runs":
+      return `${foe}'s last shock runs ${at}${for_}.`;
     case "calls":
       return "foe" in on && on.foe === s.foe ? `${foe} calls another in.` : `${foe} calls ${at}.`;
     case "raises":
@@ -72,6 +78,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${at} shakes a light out of ${foe}'s sack.`;
     case "turns":
       return `${foe} turns his shield to ${at}.`;
+    case "lowers":
+      return `${foe} lowers his shield.`;
     case "rounds":
       return `${foe} goes to the back of the ring.`;
     case "hands":

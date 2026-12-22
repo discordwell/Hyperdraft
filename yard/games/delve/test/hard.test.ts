@@ -55,6 +55,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
+  // Its Break is less for the ore she digs, and never more than its move says.
+  maren: {},
   // Two of them together strike half as hard.
   hungry: {},
 };
@@ -109,9 +111,12 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
 }
 
 describe("Hard's foes", () => {
-  it("are Regular's or stronger: no move hits for less, none has less health", () => {
+  // 2026-12-22, as asked: a few points off the Menders' hits, on Hard alone.
+  const SOFTER = ["delve_tender", "delve_tender2"];
+  it("are Regular's or stronger: none has less health, and no move hits for less but the Menders'", () => {
     for (const e of ENEMIES) {
       expect(enemyMaxHp(game, run("hard"), e), e.name).toBeGreaterThanOrEqual(enemyMaxHp(game, run("regular"), e));
+      if (SOFTER.includes(e.id)) continue;
       const [hard, regular] = [movesOf(e, "hard"), movesOf(e, "regular")];
       regular.forEach((r, i) => {
         const [h, move] = [hard[i]!, `${e.name}: ${e.pattern.actions[i]!.name}`];

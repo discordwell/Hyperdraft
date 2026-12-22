@@ -12,6 +12,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
   follows: ({ who }) => `${who} flies in right behind.`,
   cutsBars: ({ who, n }) => `${who} cuts ${n} ${n === 1 ? "bar" : "bars"} off the cage.`,
+  noBars: ({ who, n }) => `${who} lets no more bars go up, so the ${n} of your card ${n === 1 ? "doesn't" : "don't"}.`,
   stepsOut: ({ on }) => `${on} steps back out of the other doorway as the door shuts.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
   rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,
@@ -26,7 +27,6 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   forgets: ({ on, n }) => `${on} forgets: the ${n} Fright on it is gone.`,
   caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
   pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
-  squeezed: ({ who, on }) => `${who} squeezes ${on} out of the cage.`,
   takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
   burns: ({ who }) => `${who} burns open the last cell you shut.`,
@@ -35,6 +35,8 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   stepsIn: ({ who, on }) => `${who} steps in front of ${on} and takes the card.`,
   swells: ({ on, n }) => `${on} swells: in the cage it pushes ${n} harder.`,
   copies: ({ who, n }) => `${who} copies your scare: half of it is ${n}, and that is its hit.`,
+  winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
+  windsLong: ({ who, n }) => `${who} winds up, and hits for ${n} the turn after next.`,
   tomorrow: ({ who }) => `${who} waits until tomorrow. It runs in with your next turn's first card.`,
 };
 

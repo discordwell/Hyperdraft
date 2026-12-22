@@ -26,6 +26,9 @@ import { masked } from "./masked.ts";
 import { moth } from "./moth.ts";
 import { oldWing } from "./old_wing.ts";
 import { patient } from "./patient.ts";
+import { scp079 } from "./scp_079.ts";
+import { scp682 } from "./scp_682.ts";
+import { scp914 } from "./scp_914.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
@@ -78,6 +81,9 @@ export const FOES: Readonly<Record<string, Foe>> = {
   tapper,
   twin,
   old_wing: oldWing,
+  scp_079: scp079,
+  scp_682: scp682,
+  scp_914: scp914,
   scp_173: scp173,
   scp_096: scp096,
 };
@@ -90,6 +96,9 @@ export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyO
 
 /** What a thing asks now: its rule, or that it is done for this fight. */
 export const saysNow = (s: CageState, th: Pick<ThingView, "uid" | "enemy">, hard: boolean): string | null => (s.foes?.[th.uid]?.spent === true ? (FOES[keyOf(th.enemy)]?.spent ?? null) : saysOf(th.enemy, hard));
+
+/** Whether a thing's hits break his bars before they reach him (`Foe.breaks`). */
+export const foeBreaks = (s: CageState, uid: number): boolean => FOES[s.foes?.[uid]?.ask ?? ""]?.breaks === true;
 
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
@@ -241,6 +250,12 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
 export function foeMisses(s: CageState, uid: number): boolean {
   const a = asking(s).find((y) => y.uid === uid);
   return a?.foe.misses?.(selfOf(s, a)) === true;
+}
+
+/** Whether a thing's own rule lets him play no card he aims now (`Foe.shuts`). */
+export function foeShutsAim(s: CageState, uid: number): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return (a?.foe.shuts?.(selfOf(s, a), { aimed: true }) ?? null) !== null;
 }
 
 /** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */

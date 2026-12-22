@@ -876,7 +876,7 @@ describe("a card a thing took", () => {
     const { markup } = render(s);
     expect(markup).not.toContain('data-card-zone="box"');
     expect(markup).toMatch(new RegExp(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`));
-    expect(markup).toContain("It holds Put Up Bars.");
+    expect(markup).toContain("He holds Put Up Bars.");
   });
 });
 
@@ -966,10 +966,10 @@ describe("a thing that holds a prize", () => {
   // Regression (T7 r10 p1, looker-rules 6, 2026-12-15): the chip said "it does nothing on its next turn", while the
   // Grey Man's Counted went from +2 to +3 on the move he lost.
   it("loses its next move, and the Grey Man still counts it", () => {
-    const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0])!.chips[0]!;
+    const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0], false, game, [], "prize")!.chips[0]!;
     const boss = lost(thingId("grey"));
     expect(boss.glyph).toBe("lost");
-    expect(boss.tip).toMatch(/loses its next move\. It still counts that move: its Counted goes up by \d+\./);
+    expect(boss.tip).toMatch(/loses his next move\. He still counts that move: his Counted goes up by \d+\./);
     expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });
@@ -988,7 +988,7 @@ describe("a thing whose own rule stops or changes its move", () => {
     expect(looked).toContain("SCP-173 can&#x27;t move while you look at it. You aimed a card at it, so it loses its next move.");
     expect(looked).not.toContain("prize");
     const lost = { intent: { hesitate: true, parts: [] } as never, enemy: thingId("scp_173" as ThingKey) as never } as Parameters<typeof intentOf>[0];
-    expect(intentOf(lost, false, game, [], true)!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
+    expect(intentOf(lost, false, game, [], "prize")!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
   });
 
   it("shows a card held what aiming it there does to the next move: SCP-173's lost, SCP-096's two harder", () => {
@@ -1187,6 +1187,8 @@ describe("a thing's hover", () => {
     const g = gameAt(null);
     const doorman = g.content.enemies[BOSSES_LATER.enemies.doorman]!;
     expect(traitsLine(doorman.id as string)).toContain(HUNDRED_DAYS_ON.gate_one.says);
+    // Regression (2026-12-22): a trait that ends in his own words had a second full stop after them.
+    expect(traitsLine(doorman.id as string)).not.toMatch(/[.!?]"\./);
     expect(render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1))).markup).toContain(HUNDRED_DAYS_ON.gate_one.says);
     const boss = laterFight(fightId("boss"));
     const grey = encOf(boss).enemies.find((e) => g.content.enemies[e.enemy]!.traits?.some((t) => t.name === FIELD_NAME) === true);

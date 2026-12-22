@@ -31,7 +31,7 @@ import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
-import { script } from "../facts.tsx";
+import { PIECE } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
@@ -58,7 +58,7 @@ import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { nextFace } from "../peek.tsx";
-import { PIECE } from "../fixtures.ts";
+import { script } from "./scripted.ts";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -638,40 +638,48 @@ describe("the press of Work", () => {
   // the Work's end. An arrival the Work's own noise told made the foes jump to a smaller line-up at the press, their
   // plates, statuses and intents blinking out, before the replay reached the tell.
   const modelOf = (obs: DelveObs, shown: DelveObs | null, st: DelveState): Model => ({ obs, shown, view: engine.present(st), legal: obs.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
+  /** The Works pressed from seven frames, six from each: the page before each as it stands and at the press. Played once for both sizes. */
+  let works: readonly { readonly where: string; readonly toldMore: boolean; readonly rest: Model; readonly press: Model }[] | null = null;
+  const worked = () => (works ??= play());
+  function play() {
+    const out: { where: string; toldMore: boolean; rest: Model; press: Model }[] = [];
+    for (const id of ["fight", "fell-lit", "fell-told", "beside", "salt-row", "hall-row", "tor"]) {
+      let s = frameState(id);
+      for (let i = 0; i < 6; i++) {
+        // Each card laid on the furthest block that takes it, so the seam is dug and its noise tells what comes.
+        for (let k = 0; k < 10; k++) {
+          const lays = engine.observe(s).legal.filter((l) => l.key.startsWith("lay:"));
+          if (lays.length === 0) break;
+          const far = lays.reduce((a, b) => (Number(b.key.split("@")[1]) > Number(a.key.split("@")[1]) ? b : a));
+          const laid = engine.step(s, far.key);
+          if (!laid.ok) break;
+          s = laid.state;
+        }
+        const ob = engine.observe(s);
+        if (ob.turn === null) break;
+        const r = engine.step(s, KEY.work);
+        if (!r.ok) throw new Error(r.reason);
+        const oa = engine.observe(r.state);
+        if (oa.turn === null) break;
+        const toldMore = (oa.turn.noise?.told.length ?? 0) > (ob.turn.noise?.told.length ?? 0);
+        // At the press: the page the Work started on is presented, the newest is the Work's end, nothing folded yet.
+        out.push({ where: `${id} Work ${i + 1}`, toldMore, rest: modelOf(ob, null, s), press: modelOf(oa, ob, s) });
+        s = r.state;
+      }
+    }
+    return out;
+  }
   for (const { name, box } of [boxes[0]!, boxes[2]!])
     it(`keeps every foe standing at rest in its place at the press, at ${name}`, () => {
-      let toldMore = 0;
-      for (const id of ["fight", "fell-lit", "fell-told", "beside", "salt-row", "hall-row", "tor"]) {
-        let s = frameState(id);
-        for (let i = 0; i < 6; i++) {
-          // Each card laid on the furthest block that takes it, so the seam is dug and its noise tells what comes.
-          for (let k = 0; k < 10; k++) {
-            const lays = engine.observe(s).legal.filter((l) => l.key.startsWith("lay:"));
-            if (lays.length === 0) break;
-            const far = lays.reduce((a, b) => (Number(b.key.split("@")[1]) > Number(a.key.split("@")[1]) ? b : a));
-            const laid = engine.step(s, far.key);
-            if (!laid.ok) break;
-            s = laid.state;
-          }
-          const ob = engine.observe(s);
-          if (ob.turn === null) break;
-          const r = engine.step(s, KEY.work);
-          if (!r.ok) throw new Error(r.reason);
-          const oa = engine.observe(r.state);
-          if (oa.turn === null) break;
-          if ((oa.turn.noise?.told.length ?? 0) > (ob.turn.noise?.told.length ?? 0)) toldMore++;
-          const rest = layoutOfModel(modelOf(ob, null, s), box);
-          // At the press: the page the Work started on is presented, the newest is the Work's end, nothing folded yet.
-          const press = layoutOfModel(modelOf(oa, ob, s), box);
-          for (const f of rest.figures) {
-            const p = press.figures.find((x) => x.id === f.id);
-            expect([p?.feet, p?.plate, p?.height], `${id} Work ${i + 1}: ${f.id}`).toEqual([f.feet, f.plate, f.height]);
-          }
-          s = r.state;
+      for (const w of worked()) {
+        const press = layoutOfModel(w.press, box);
+        for (const f of layoutOfModel(w.rest, box).figures) {
+          const p = press.figures.find((x) => x.id === f.id);
+          expect([p?.feet, p?.plate, p?.height], `${w.where}: ${f.id}`).toEqual([f.feet, f.plate, f.height]);
         }
       }
       // The case the finding names happened: a Work told an arrival the page before it did not.
-      expect(toldMore).toBeGreaterThan(0);
+      expect(worked().some((w) => w.toldMore)).toBe(true);
     });
 });
 
@@ -731,7 +739,7 @@ describe("what waits past the light", () => {
 });
 
 describe("a waiting figure's words", () => {
-  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", carried: false };
+  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", waited: null, carried: false };
   // T7 r3 fixer, 2026-12-09 (looker-rules 7): the Woken Bear and the Great Tor opened on a told wolf before any card was
   // laid, and its chip said only when it comes; the act's count carried in is why. T7 r5 fixer, 2026-12-09
   // (looker-rules 5): only the arrival the act's noise told says so.
@@ -741,7 +749,14 @@ describe("a waiting figure's words", () => {
   });
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
   // next turn or the turn after; a won fight cancels it (2.10).
-  it("says a row that ends the fight cancels what waits", () => {
+  // 2026-12-22 (noise/waits.ts): what the noise told goes on to the act's boss.
+  it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
+    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
+    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
+    expect(waitingWords({ ...wolf, waited: "boss", rise: 2, latest: 1 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
+    expect(waitingWords({ ...wolf, waited: "next", latest: 1 }, false)).toBe("It has waited here for you, and it comes in next turn, with 20 health.");
+  });
+  it("says a row that ends the fight keeps out what waits", () => {
     for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
       expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
       expect(waitingWords(w, false)).toMatch(/gets here|comes in/);
@@ -1286,7 +1301,7 @@ describe("a card's line of glyphs, op by op", () => {
     twice: { op: "twice", at: "next" },
     widen: { op: "widen", n: 1 },
     muffle: { op: "muffle", at: "right" },
-    topple: { op: "topple", who: "front", more: { m: 1, plus: 0 } },
+    topple: { op: "topple", who: "front", again: 0 },
     stone: { op: "stone", who: "night", size: one },
     light: { op: "light" },
     edgeTier: { op: "edgeTier", count: "edges" },

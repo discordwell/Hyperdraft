@@ -435,7 +435,8 @@ export class Tips {
    * scroll). Anywhere else it closes the popout, and it is swallowed: it presses nothing under it, not even its click
    * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
-   * explains goes on, and opens that one's words: reading the statuses of a row is a tap each.
+   * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
+   * game marks `data-tip-through`, whose press can be taken back (a card in a phone's hand, which it only lifts).
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
    * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
@@ -447,6 +448,7 @@ export class Tips {
     const open = this.open;
     this.hide(id);
     const mouse = (e as Partial<globalThis.PointerEvent>).pointerType === "mouse";
+    if (!mouse && t?.closest("[data-tip-through]") != null) return;
     if (mouse && (e as Partial<globalThis.PointerEvent>).button === 2) return;
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
@@ -1104,6 +1106,34 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? first;
 }
 
+/** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
+export const TIP_OVER = "data-tip-over";
+
+/**
+ * Where the tooltip of an anchor that says `TIP_OVER` stands: over it, past what is kept clear there, as near as it can;
+ * else against the box's left or right edge, no lower than the anchor's foot; null where each of those would cover the
+ * anchor or a part kept clear, so that the words wait. For a target while a card is held: what the player weighs then is
+ * the numbers on the page. Regression (a first-time player, 2026-12-22): with a card held over a thing, its words stood on
+ * what the card would do to it, on the next thing's numbers and on END TURN.
+ */
+export function placeOver(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } | null {
+  type At = { readonly x: number; readonly y: number };
+  const kept = [anchor, ...clear];
+  const low = anchor.y + anchor.h - tip.h;
+  const free = (at: At): boolean => at.x >= GAP && at.x + tip.w <= room.w - GAP && at.y >= GAP && at.y <= low && !kept.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c));
+  const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
+  const mid = anchor.x + anchor.w / 2;
+  const rows = kept.map((c) => c.y - GAP - tip.h).filter((y) => y <= anchor.y - GAP - tip.h);
+  const cols = [mid - tip.w / 2, ...kept.flatMap((c) => [c.x + c.w + GAP, c.x - GAP - tip.w])].map(inX);
+  const off = (at: At): number => Math.hypot(at.x + tip.w / 2 - mid, anchor.y - at.y - tip.h);
+  const near = (at: At): boolean => at.x - ASIDE < mid && mid < at.x + tip.w + ASIDE;
+  const over = rows.flatMap((y) => cols.map((x) => ({ x, y }))).filter((at) => near(at) && free(at));
+  if (over.length > 0) return over.sort((a, b) => off(a) - off(b))[0]!;
+  const edges = [GAP, room.w - tip.w - GAP].sort((a, b) => Math.abs(a + tip.w / 2 - mid) - Math.abs(b + tip.w / 2 - mid));
+  const heights = [...rows, GAP, ...kept.map((c) => c.y + c.h + GAP), low].sort((a, b) => a - b);
+  return edges.flatMap((x) => heights.map((y) => ({ x, y }))).find(free) ?? null;
+}
+
 /**
  * Where an explanation opened inside another stands (rule 3): beside the one it opened from (`prev`), level with the word
  * that opened it (`word`), so neither covers the other where the box allows: right, then left, then below, then above;
@@ -1514,7 +1544,10 @@ export function TipLayer() {
       if (i === 0) {
         const card = !phone && root.pinned && store?.skin.card?.upgrade !== undefined ? cardFaceOf(root.from ?? root.el) : null;
         const beside = card !== null && (store?.game.upgradesOf?.(card.face, store.getSnapshot().model)?.length ?? 0) > 0;
-        const p = placeTip(rel(root.el.getBoundingClientRect()), size, room, clear, beside);
+        const anchor = rel(root.el.getBoundingClientRect());
+        const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
+        const p = over ? placeOver(anchor, size, room, clear) : placeTip(anchor, size, room, clear, beside);
+        if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
       }

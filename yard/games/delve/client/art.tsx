@@ -54,8 +54,8 @@ function courseBlock(b: BlockLook): Drawn {
   return size => courseStone(b).svg(size, "xMidYMax meet");
 }
 
-/** The keepsake an art key (`relic/<id>`) draws; a frame's stand-in (fixtures.ts) wears the picture of the one it is named for. */
-const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_(keepsake_)?/, ""));
+/** The keepsake an art key (`relic/<id>`) draws. */
+const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_/, ""));
 
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const missing: Drawn = (size) => svg(size, rect(1, 1, size.w - 2, size.h - 2, INK.panelHi, ` stroke="${INK.key}" stroke-width="2"`) + `<path d="M0 0L${n(size.w)} ${n(size.h)}" stroke="${INK.key}" stroke-width="1"/>`);

@@ -175,7 +175,7 @@ describe("the glyphs", () => {
   // his thumb, the trophy's ribbon, his pin on the plan, his pick, the prize he hands out.
   it("puts his pink on his own things alone", () => {
     const pink = PALETTE.pink.toUpperCase();
-    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "chalk", "pick", "gift"];
+    const his = ["days", "runs", "left", "play", "cage", "shut", "liked", "trophy", "map", "scare", "mend", "chalk", "pick", "gift"];
     expect(DRAWN.filter((nm) => coloursIn(glyphs[nm].svg).includes(pink)).sort()).toEqual([...his].sort());
     expect(CHALK).toBe(PALETTE.pink);
   });
@@ -564,6 +564,12 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     // The control room: the office security, and the Thing from the Bottom behind him ("Don't let him near me").
     expect(who(at("scene/a2-late"))).toEqual(["player", "runner", "sentry"]);
     expect(at("scene/a2-late")).toMatch(/data-who-painted="runner"/);
+    // "Two of her guards" (2026-12-22): the one who speaks and one more. Caged, neither stands there, nor what hid behind them.
+    expect(at("scene/a2-late")).toContain('data-crowd="beast_guard"');
+    expect(at("scene/a2-late.after")).not.toContain("data-crowd");
+    expect(who(at("scene/a2-late.after"))).toEqual(["player"]);
+    expect(who(at("scene/a2-mid.after"))).toEqual(["keeper", "player"]);
+    expect(who(at("scene/a3-late.after"))).toEqual(["keeper", "player"]);
     // The Director over the speakers, and the Doorman over her open microphone: heard, not seen.
     expect(who(at("scene/a2-call"))).toEqual(["player", "speaker"]);
     // At the close of Act 2 she is in her cell: her own drawing, the shut cell over her.

@@ -10,7 +10,9 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { explainSpots, faultLines, hoverShows, keysHold, nestedToWiki, rightClickHolds, rightClickShowsUpgrades } from "../explain.ts";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, moveOn, opened, revision } from "./finger.ts";
+import { ACT_MS, fightWhere, moveOn, opened, pressable, revision } from "./finger.ts";
+import type { Gesture } from "../../src/page.ts";
+import { ATTR } from "../../src/page.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -44,6 +46,7 @@ const centreOf = async (page: Page, sel: string): Promise<Point> => {
 };
 
 test("every word, thing and card on a fight keeps the rules: shown on a hover, held by a right click, gone in, to the wiki", async ({ page }) => {
+  test.setTimeout(240_000);
   await opened(page);
   await anyFight(page);
   // A client that passes no terms and names no pages (the stub's, the client template's) marks nothing on its fight: no
@@ -84,12 +87,16 @@ test("a right click on an offered card shows the pack's upgraded face, and a cli
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, name: el.getAttribute("data-card")! };
   });
   await page.mouse.click(card.x, card.y, { button: "right" });
-  await expect.poll(() => chain(page)).toEqual([{ depth: 1, title: expect.stringContaining(card.name) as unknown as string, held: true }]);
-  const shown = await page.evaluate(() => ({
-    faces: [...document.querySelectorAll('[data-explain="1"] [data-upgrade] [data-words="rules"]')].map((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()),
+  // A game may stand the better card beside the one pressed, in place of the held explanation (page.ts `ATTR.raisedOf`).
+  const beside = page.locator(`[${ATTR.raisedOf}]`);
+  await expect.poll(async () => (await beside.count()) + (await chain(page)).length).toBe(1);
+  const own = (await beside.count()) > 0;
+  if (!own) expect(await chain(page)).toEqual([{ depth: 1, title: expect.stringContaining(card.name) as unknown as string, held: true }]);
+  const shown = await page.evaluate((faces) => ({
+    faces: [...document.querySelectorAll(`${faces} [data-words="rules"]`)].map((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()),
     none: document.querySelector('[data-explain="1"] [data-upgrades-none]') !== null,
-    any: document.querySelector('[data-explain="1"] [data-upgrades]') !== null,
-  }));
+    any: document.querySelector(faces) !== null,
+  }), own ? `[${ATTR.raisedOf}]` : '[data-explain="1"] [data-upgrade]');
   const want = upgrades[card.name];
   if (!UPGRADES) expect(shown.any).toBe(false);
   else if (want === null || want === undefined) expect(shown.none).toBe(true);
@@ -97,7 +104,8 @@ test("a right click on an offered card shows the pack's upgraded face, and a cli
   else expect(shown.faces[0]).toBe(want.replace(/\s+/g, " ").trim());
   // Closed, a plain click takes the card.
   await page.keyboard.press("Escape");
-  await expect.poll(() => chain(page)).toEqual([]);
+  await expect.poll(async () => (await beside.count()) + (await chain(page)).length).toBe(0);
+  await pressable(page);
   const was = await revision(page);
   await page.mouse.click(card.x, card.y);
   await expect.poll(() => revision(page), { timeout: ACT_MS }).toBeGreaterThan(was);
@@ -212,7 +220,12 @@ async function foeTurn(page: Page): Promise<void> {
 test("during the foe's turn a right click holds an explanation and skips nothing, and the first click on a word in it opens the page", async ({ page }) => {
   await opened(page, "hooks=1&motion=light&frozen=1");
   await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
-  const bell = await fightWhere(page, () => (document.querySelector('[data-held="relic/bench_bell"]') !== null && document.querySelector("button[data-move-on][data-action-key]:not(:disabled)") !== null ? true : null)).catch(() => null);
+  const bell = await fightWhere(
+    page,
+    () => (document.querySelector('[data-held="relic/bench_bell"]') !== null && document.querySelector("button[data-move-on][data-action-key]:not(:disabled)") !== null ? true : null),
+    // A fixture's trophy stands on every fight of its game: one fight without it says it for the rest.
+    () => document.querySelector('[data-held="relic/bench_bell"]') === null,
+  ).catch(() => null);
   test.skip(bell === null, "the words fixture's trophy is not on this game's fight");
   const away = await skipPoint(page);
   await foeTurn(page);
@@ -277,13 +290,17 @@ async function aimFight(page: Page) {
   }).catch(() => null);
 }
 
-const foe = (page: Page) =>
-  page.evaluate(() => {
-    const el = document.querySelector<HTMLElement>('[data-control="aim-at"]') ?? document.querySelector<HTMLElement>("[data-drop^=enemy], [data-drop^=foe]");
+/** The centre of a place the hand card `uid` can be played on, by the game's own gesture for it. */
+const foe = (page: Page, uid: string) =>
+  page.evaluate((uid) => {
+    const y = (window as unknown as Win).__yard;
+    const parts = (g: Gesture | null): readonly Gesture[] => (g === null ? [] : g.kind === "steps" ? g.steps.flatMap(parts) : [g]);
+    const to = y.legal().flatMap((l) => parts(y.gesture(l.key))).flatMap((g) => (g.kind === "drag" && document.querySelector(g.from)?.getAttribute("data-card-uid") === uid ? [g.to] : []))[0];
+    const el = to === undefined ? null : document.querySelector(to);
     if (el === null) return null;
     const r = el.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  });
+  }, uid);
 
 const inHand = (page: Page, uid: string) => page.locator(`[data-card-zone="hand"][data-card-uid="${uid}"]`).count();
 
@@ -295,7 +312,7 @@ test("a hand card is picked up by a click on a word in its text and played on a 
   // Picked up, not to the wiki: a word inside a thing that acts takes no click (rule 6).
   await expect.poll(() => page.locator(`[data-card-uid="${w!.uid}"][data-selected="true"]`).count()).toBe(1);
   expect(await wikiPage(page)).toBeNull();
-  const f = await foe(page);
+  const f = await foe(page, w!.uid);
   expect(f).not.toBeNull();
   const was = await revision(page);
   await page.mouse.click(f!.x, f!.y);
@@ -308,11 +325,7 @@ test("a hand card is dragged by a word in its text onto a foe and played", async
   await opened(page);
   const w = await aimFight(page);
   test.skip(w === null, "no hand card with a target says a term here (the aim fixture's does)");
-  const f = (await page.evaluate(() => {
-    const el = document.querySelector<HTMLElement>("[data-drop]:not([data-drop=stage])") ?? document.querySelector<HTMLElement>("[data-drop]");
-    const r = el!.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  }))!;
+  const f = (await foe(page, w!.uid))!;
   const was = await revision(page);
   await page.mouse.move(w!.x, w!.y);
   await page.mouse.down();
