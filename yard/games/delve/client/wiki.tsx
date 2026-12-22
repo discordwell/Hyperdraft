@@ -31,7 +31,7 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const t = courseTuning(g);
   const w = def.type === "junk" ? 1 : data?.kind === "spike" ? t.spikeWidth : def.base.cost;
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id));
-  return { uid: 0, id: def.id, tier, title: def.name, text: faceLine(data, shown, w, t), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false };
+  return { uid: 0, id: def.id, tier, title: def.name, text: faceLine(data, shown, w, t, undefined, undefined, tier), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false };
 }
 
 /** A card's face by its pack id at the starter's tier, as an offer draws it: the wiki's page `c:<id>`. */

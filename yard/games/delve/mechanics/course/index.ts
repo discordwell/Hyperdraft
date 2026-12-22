@@ -13,7 +13,7 @@ import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
-import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
+import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
 import { isLight, isLit, lightsLit } from "./ops/counts.ts";
@@ -559,7 +559,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.work-order", text: "Work fires the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
   { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left unless its words say so." },
-  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top." },
+  { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs. The tiers, the lights and the cards a card gives go by the card's own metal, so a card hands on none of the tiers it was given." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
   // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room kept its block (LN99) until T5 r8 retuned it
@@ -636,10 +636,12 @@ export const course: Mechanic = {
   run: {
     init: () => ({ ore: {} }) satisfies CourseRun,
     // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
-    // The run state's other fields (the forge's free raises, forge.ts `freeOf`) are carried through as they stand.
+    // The run state's other fields (the forge's free raises, forge.ts `freeOf`) are carried through as they stand, with one
+    // raise more owed where Keld's Commission fired in the fight (`freeRaise`).
     close: (es, s, r): CourseRun => {
       const ore = oreOf(r);
-      const keep = (o: CourseRun["ore"]): CourseRun => ({ ...((r ?? {}) as object), ore: o });
+      const owed = s !== null && st(s).freeRaise === true ? withFree(r, 1) : ((r ?? {}) as object);
+      const keep = (o: CourseRun["ore"]): CourseRun => ({ ...owed, ore: o });
       if (s === null) return keep(ore);
       const c = st(s);
       // ADDENDUM-16 item 1 (2026-12-20): the cards a Work did not fire because Wren went down in it, after "You go down".

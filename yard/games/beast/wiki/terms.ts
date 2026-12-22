@@ -2,14 +2,14 @@
 // and popouts, and the ask box read. Each term is a word the game's cards, trophies, foes or rules say with one meaning.
 //
 // - `short` is the popout, `page` the mechanic's page, a line each, in the rules' own words. Every number is read from
-//   the game's tuning (`cageTuning`, `dareTuning`), and the rules a term names state it (`wiki.term-figures`).
+//   the pack and the game's tuning (pack.ts), and the rules a term names state it (`wiki.term-figures`).
 // - `makes` and `reads` come from the pack's data through `reading`: what each word a card says to the cage or the
 //   dare makes and reads (`CARD_WORDS`, one row for every word, so a new word states its terms), and what each trophy
 //   does (`TROPHY_TERMS`). `wiki.term-makers` holds them to the engine's fights.
 // - A status's page says how a player comes by it in the lines `makerLines` writes from the reading.
 
 import type { CardDef, Game, RelicDef } from "../../../packages/core/src/index.ts";
-import { goldText, topTier } from "../../../packages/core/src/index.ts";
+import { topTier } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
@@ -19,9 +19,8 @@ import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
-import { cageTuning } from "../mechanics/cage/tuning.ts";
-import { dareTuning } from "../mechanics/dare/tuning.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
+import { acts, actsNamed, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -67,6 +66,10 @@ export const T = {
   rest: "rest",
   read: "read",
   shop: "shop",
+  map: "map",
+  trophy: "trophy",
+  hard: "hard",
+  bonus: "bonus",
 } as const;
 type TermId = (typeof T)[keyof typeof T];
 
@@ -226,9 +229,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   unstarLoose: { reads: [T.starstruck] },
   blockByLoose: { makes: [T.block], reads: [T.loose] },
 };
-
-const cage = cageTuning(game);
-const dare = dareTuning(game);
 
 /** Core's ops that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile. */
 const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry"]);
@@ -472,16 +472,9 @@ const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles
 const starCounters = Object.values(game.content.cards)
   .filter((def) => def.type !== "junk" && [def.base, def.upgraded].some((f) => f.effect.some((o) => (o as { readonly op: string; readonly ev?: string }).op === "mech" && (o as { readonly ev?: string }).ev === "scareByStar")))
   .map((def) => def.name);
-const listedAnd = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 type Row = Omit<GameTerm, "makes" | "reads">;
 const row = (r: Row): GameTerm => ({ ...r, ...of(r.id as TermId) });
-
-const doorPrice = cage.doorPrice;
-
-/** What a Rest stop gives, from the pack's economy: the share of full health a rest heals, and the cards a Read makes better. */
-const restHeals = `${game.content.economy.restHeal / 100}%`;
-const readMakes = game.content.economy.studyUpgrades;
 
 /**
  * What a player calls a thing here before they know the game's word for it, the genre's own words among them (exhaust,
@@ -492,23 +485,29 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.burst}`]: ["get out", "gets out", "getting out", "escape", "escapes", "cage breaks", "cage broke", "breach"],
   // "Break" is the marks' own word on a thing's line ("3 more Fright to break"), and what he says of it: "without terrifying it".
   [`t:${T.nerve}`]: ["health", "hit points", "HP", "break a thing", "break an enemy", "break it", "to break", "exact break"],
-  [`t:${T.panic}`]: ["terrify", "terrified", "terrifying", "too scared", "too much Fright", "overkill"],
+  [`t:${T.panic}`]: ["terrify", "terrified", "terrifying", "too scared", "too much Fright", "overkill", "more than it needs"],
   "u:cage.nerve": ["kill", "killed", "die"],
-  [`t:${T.cage}`]: ["catch", "trap", "capture", "contain"],
+  [`t:${T.cage}`]: ["catch", "trap", "capture", "contain", "jail"],
   [`t:${T.fright}`]: ["scare", "scared", "fear", "damage", "attack", "hurt"],
   [`t:${T.starstruck}`]: ["weak", "weaker", "softer"],
   [`t:${T.spooked}`]: ["vulnerable"],
   [`t:${T.push}`]: ["how strong", "strength"],
   [`t:${T.hold}`]: ["pay health"],
   [`t:${T.loud}`]: ["noise", "noisy"],
-  [`t:${T.intent}`]: ["do next", "next move", "next attack"],
+  [`t:${T.intent}`]: ["do next", "next move", "next attack", "going to do", "will do", "about to do", "sign over", "over a monster", "over its head"],
+  [`t:${T.hiding}`]: ["question mark", "hidden"],
+  [`t:${T.cell}`]: ["views", "viewers", "watching", "eye number", "subscribers"],
+  [`t:${T.map}`]: ["red circle", "red circles", "red ring", "elite", "elites", "acts", "floors", "crate"],
+  [`t:${T.trophy}`]: ["relic", "relics", "artifact"],
+  [`t:${T.hard}`]: ["difficulty", "on hard", "hard mode", "harder"],
+  [`t:${T.bonus}`]: ["thumbs up", "thumb"],
   [`t:${T.dare}`]: ["bet", "wager"],
-  [`t:${T.block}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
+  [`t:${T.block}`]: ["shield", "armor", "armour", "defend", "defence", "defense", "dodge", "avoid"],
   [`t:${T.used}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
   [`t:${T.money}`]: ["gold", "money", "coins", "cash"],
-  [`t:${T.rest}`]: ["heal", "healing", "recover", "health back", "more health"],
+  [`t:${T.rest}`]: ["heal", "healing", "recover", "health back", "more health", "hp back", "after a boss"],
   [`t:${T.read}`]: ["upgrade", "upgrades", "upgraded", "improve"],
-  [`t:${T.shop}`]: ["store", "merchant", "buy", "remove a card"],
+  [`t:${T.shop}`]: ["store", "merchant", "buy", "remove a card", "take a card out", "taking a card out", "cards from my deck", "expensive"],
   "u:cage.hand": ["energy", "mana", "cost", "how many cards"],
 };
 
@@ -596,7 +595,7 @@ export const terms: GameTerms = {
       page: [
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
         "No card can aim at a thing in the cage.",
-        "As your turn ends, the door shuts on everything in the cage, or it is held, or the cage bursts.",
+        "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
         "Nothing is in the cage during the things' turn.",
         // W1 r1, looker-rules F17: "until it is caged" means until a door shuts on it.
         "A thing is caged when a door shuts on it. In the open cage it is not caged yet.",
@@ -680,7 +679,10 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Loud"],
       short: "When the card has done its act, everything not shut in takes its Loud number as Fright, its own target too.",
-      page: ["When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too."],
+      page: [
+        "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too.",
+        "A loud card makes the cage harder to hold: its Loud is panic on what is in there, and each point needs one more bar.",
+      ],
       rules: ["cage.loud"],
     }),
     row({
@@ -716,7 +718,12 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["intents?"],
       short: "What a thing will do on its next move, shown over it.",
-      page: ["A thing's intent shows what it does on its next move.", "A hider's intent shows from the moment a card is aimed at it."],
+      page: [
+        "A thing's intent shows what it does on its next move.",
+        "A hider's intent shows from the moment a card is aimed at it.",
+        // The signs the client draws and no page named (client/glyphs.tsx `cut`, `lost`); the hit, the door and the question mark are its questions'.
+        "The other signs over a thing: two bars with a cross between them cut that many of your bars, and a spiky mark with a line through it is a move lost.",
+      ],
       rules: ["cage.hider"],
     }),
     row({
@@ -744,8 +751,8 @@ export const terms: GameTerms = {
       name: "Hype",
       kind: "term",
       forms: ["Hype"],
-      short: "A count you build up in a fight. It never falls but by a card that spends it, and only the cards and trophies that name it read it.",
-      page: ["Hype is yours.", "It never falls but by a card that spends it.", "Only the cards and trophies that name it read it."],
+      short: "A count you build up in a fight. It stays from turn to turn, and only the cards and trophies that say Hype use it.",
+      page: ["Your Hype stays from turn to turn, and falls only when a card spends it.", "Only the cards and trophies that say Hype use it."],
       rules: ["cage.hype"],
     }),
     row({
@@ -785,7 +792,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["On Camera"],
       short: "Each card whose Fright or Loud reaches it gives you Hype, as much as the On Camera on it.",
-      page: ["Thumbnail Face puts a thing On Camera: each card whose Fright or Loud reaches it gives you 1 Hype for each On Camera on it."],
+      page: ["Each time a card's Fright or Loud reaches a thing On Camera, you gain 1 Hype for each On Camera on it."],
       rules: [],
     }),
     row({
@@ -793,9 +800,9 @@ export const terms: GameTerms = {
       name: "Creeped Out",
       kind: "term",
       forms: ["Creeped Out"],
-      short: "With your first card each turn, the thing takes as much Fright as its Creeped Out. It stays until it is shut in or a card cashes it in.",
+      short: "With your first card each turn, the thing takes as much Fright as its Creeped Out. It stays until it is shut in or a card turns it into Fright.",
       // W1 r1, looker-rules F16: a burst halves it, rounded down (mechanics/cage/ops/dread.ts), as the burst's rule halves.
-      page: ["With your first card each turn, a Creeped Out thing takes as much Fright as its Creeped Out.", "It stays until the thing is shut in or a card cashes it in.", "A burst halves it, rounded down."],
+      page: ["With your first card each turn, a Creeped Out thing takes as much Fright as its Creeped Out.", "It stays until the thing is shut in or a card turns it into Fright.", "A burst halves it, rounded down."],
       rules: ["cage.short"],
     }),
     row({
@@ -841,8 +848,8 @@ export const terms: GameTerms = {
         "A dare card bets that the next door you shut holds a number of things or more.",
         "The next door that shuts after you take it judges it, held or not.",
         "A burst before its door loses it.",
-        `Won, a dare pays ${dare.paysPerHead} prize money for each thing it bets on.`,
-        "Lost, its forfeit of health lands on you at the start of the next turn.",
+        `A dare you win pays ${dare.paysPerHead} prize money for each thing it bets on: ${dareSizes.map((n) => `${dare.paysPerHead * n} for ${numberWord(n)}`).join(", ")}.`,
+        `Lost, a dare costs you ${dare.forfeit} health at the start of the next turn, and ${dare.step} more for each dare that was still open when you took it.`,
         "Lost by the door that clears the room, its forfeit lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health.",
       ],
       rules: ["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step", "dare.cleared", "dare.cage"],
@@ -878,9 +885,9 @@ export const terms: GameTerms = {
       // The run bar's own words for the two (client/fight.tsx `PRIZE_LINE`). Regression (2026-12-21): the page left them
       // out, so the ask said the wiki does not cover what a Hard fight pays.
       page: [
-        "As a fight closes, each cell pays prize money by the square of its head count.",
-        `A Hard fight pays ${goldText(game.content.economy.gold.elite)} more, and the boss of each floor but the last ${goldText(game.content.economy.gold.boss)} more.`,
-        "A won dare pays it too.",
+        `As a fight closes, each cell pays prize money by how many are in it: ${[1, 2, 3, 4].map((n) => `${cellOf(n)} for ${n === 1 ? "one thing" : numberWord(n)}`).join(", ")}.`,
+        `A Hard fight pays ${hardPays} more, and the boss of each floor but the last ${bossPays} more.`,
+        "A won dare pays it too, and so do a few rooms' bonuses.",
       ],
       rules: ["cage.win", "dare.won"],
     }),
@@ -923,7 +930,7 @@ export const terms: GameTerms = {
       // W1 r1, looker-rules F7: the bare word "count" is Hype's and head's too, so only a thing's own count links here.
       forms: ["Counted", "(?<=thing that )counts", "(?<=It )counts", "(?<=its )count"],
       short: "A thing that counts raises its count after each of its moves. Each of its hits lands harder by its count.",
-      page: ["A thing that counts raises its count after each of its moves, a move a prize takes too.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
+      page: ["A thing that counts raises its count after each of its moves, even one it loses to a prize.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
       rules: ["cage.count"],
     }),
     row({
@@ -953,6 +960,57 @@ export const terms: GameTerms = {
       forms: ["Shop", "shop"],
       short: "Nan's hatch: buy cards and trophies, or pay to take a card out of your deck.",
       page: ["The Shop sells cards and trophies for prize money.", "The Shop takes a card out of your deck for prize money, and the price rises each time."],
+      rules: [],
+    }),
+    // The run round the fights: the map's signs, trophies, the two settings and a room's bonus. Nothing here names the last
+    // act, whose foes the wiki keeps to itself (packages/wiki/src/ask.ts `hiddenAct`).
+    row({
+      id: T.map,
+      name: "Map",
+      kind: "term",
+      forms: ["Map", "map"],
+      short: "The plan of the act: every room and every way between them, seen from the start.",
+      page: [
+        `A run is ${acts} acts, one map each. First come ${actsNamed.join(", then ")}. Each act ends with its boss.`,
+        // The signs as the client draws them (client/glyphs.tsx); the last act's boss has a sign of its own.
+        `The signs on the map: a cross is a fight, and a cross in a red ring is a Hard fight. A question mark is an Unknown room. A crossed box is Stores, where you pick one trophy of ${storesOffer}. A bed is Rest, and a hatch with an arrow is the Shop. Stairs lead to the boss of the first ${bossesBefore} acts.`,
+        "An Unknown room is always a fight. You see which one when you go in.",
+      ],
+      rules: [],
+    }),
+    row({
+      id: T.trophy,
+      name: "Trophy",
+      kind: "term",
+      forms: ["Trophy", "trophy", "Trophies", "trophies"],
+      short: "A thing you keep for the whole run. Its words say what it does for you.",
+      page: ["You keep a trophy for the whole run. Its words say what it does for you."],
+      rules: [],
+    }),
+    row({
+      id: T.hard,
+      name: "Regular and Hard",
+      kind: "term",
+      // Never a Hard fight's word, nor a name that opens with it (Hard Hat, Hard to Destroy).
+      forms: ["Regular and Hard", "Regular", "Hard(?! (?:fight|room|Hat|to)\\b)"],
+      short: "The two settings of a run. You choose one as the run starts.",
+      page: [
+        `On Hard, bosses and other big things have ${hardNerve} more nerve.`,
+        `On Hard, your deck starts with ${hardCard}, a card that can't be played.`,
+        `On Hard, you heal ${bossHeals("hard")} your missing health after an act's boss, not all of it.`,
+      ],
+      rules: [],
+    }),
+    row({
+      id: T.bonus,
+      name: "Bonus",
+      kind: "term",
+      forms: ["Bonus", "bonus", "Bonuses", "bonuses"],
+      short: "An extra thing to do in a room, for a small reward.",
+      page: [
+        "A thumbs up beside you in a fight means the room has a bonus. Its words say what to do and what it pays: a little health, a little prize money, one more card to pick, or the name of a fight ahead. Some ask for the room's prize money in return.",
+        "Missing a bonus costs nothing.",
+      ],
       rules: [],
     }),
   ],
