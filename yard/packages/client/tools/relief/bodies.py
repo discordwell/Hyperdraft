@@ -188,7 +188,7 @@ def cut(cutter, name, spec):
             continue
         m = np.zeros((H, W), bool)
         for q in [c, *c.get("more", [])]:
-            if q["in"]:
+            if q.get("in"):
                 got = cutter.mask(name, (W, H), q["in"], q.get("out", [])) & solid
                 if "within" in q:
                     got &= drawn(q["within"], H, W)
@@ -199,7 +199,7 @@ def cut(cutter, name, spec):
         if "near" in c:
             _, _, far = reach_of(chain_of(part, spec["joints"]), H, W)
             m &= far < c["near"]
-        if any(q["in"] for q in [c, *c.get("more", [])]):
+        if c.get("snap") or any(q.get("in") for q in [c, *c.get("more", [])]):
             m = snap(m, im[..., :3], solid)
         for o in parts.values():
             m &= ~o
@@ -389,8 +389,8 @@ def along(P, chain):
     return seg, t, [np.hypot(*(chain[i + 1] - chain[i])) for i in range(len(chain) - 1)]
 
 
-def weigh(part, P, j, tall, foot):
-    """How much each joint carries each point of a part."""
+def weigh(part, P, j, tall, foot, skirt=False):
+    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with them."""
     hip, chest = np.array(j["hip"], float), np.array(j["chest"], float)
     # One whose back runs more across than up (a beast, a man on his hands) is bent along it.
     lies = abs(chest - hip)[0] > abs(chest - hip)[1]
@@ -400,14 +400,6 @@ def weigh(part, P, j, tall, foot):
         t = ramp(0, 1, (P - hip) @ (chest - hip) / ((chest - hip) @ (chest - hip)) if lies else (P[:, 1] - hip[1]) / (chest[1] - hip[1]))
         leg = ramp(foot - 0.03 * tall, j["hip"][1], P[:, 1])
         o[:, BONE["chest"]], o[:, BONE["hips"]], o[:, BONE["root"]] = t, (1 - t) * leg, (1 - t) * (1 - leg)
-        if "legA" in j and "legB" in j:
-            # A long coat's skirt goes some way with the legs that walk in it, each side with its own.
-            k = 0.6 * ramp(j["hip"][1], j["hip"][1] + 0.2 * tall, P[:, 1])
-            b = ramp(j["legA"][0][0], j["legB"][0][0], P[:, 0]) if j["legA"][0][0] < j["legB"][0][0] else ramp(j["legB"][0][0], j["legA"][0][0], P[:, 0])
-            # Three joints carry a corner at most: with the floor as a fourth, one of them drops out from corner to corner and the hem tears.
-            o[:, BONE["hips"]], o[:, BONE["root"]] = (1 - t) * (1 - k), 0
-            o[:, BONE["chest"]] = t
-            o[:, BONE["legA"]], o[:, BONE["legB"]] = (1 - t) * k * (1 - b), (1 - t) * k * b
         return o
 
     w = np.zeros((len(P), len(BONES)))
@@ -417,8 +409,29 @@ def weigh(part, P, j, tall, foot):
     if part[:4] == "prop" or part == "pack":
         w[:, BONE["chest" if part == "pack" else "hand" + part[-1]]] = 1
         return w
+
+    def leg(side):
+        """Hip, knee, ankle: his seat stays with him, his shin and shoe go together."""
+        o = np.zeros((len(P), len(BONES)))
+        hip, knee, ankle = (np.array(q, float) for q in j["leg" + side])
+        # Down his thigh from the hip: all that is level with the joint goes with his seat, or a wide thigh's corner swings out of his coat.
+        up = np.maximum(0, (P - hip) @ (knee - hip) / np.hypot(*(knee - hip)))
+        bend = ramp(-0.03 * tall, 0.03 * tall, (P - knee) @ (ankle - hip) / np.hypot(*(ankle - hip)))
+        top = ramp(0.09 * tall, 0.02 * tall, up)
+        o[:, BONE["hips"]], o[:, BONE["leg" + side]], o[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
+        return o
+
     if part == "body":
-        return trunk()
+        w = trunk()
+        if skirt and not lies:
+            # A coat's skirts, a robe or a gown go with the legs under them: each side with its own, and the cloth between
+            # them stretches from one to the other. So nobody's knee comes through his coat, and a long coat walks.
+            at = [np.interp(P[:, 1], [q[1] for q in j[k]], [q[0] for q in j[k]]) for k in ("legA", "legB")]
+            b = ramp(0, 1, (P[:, 0] - at[0]) / np.maximum(at[1] - at[0], 0.04 * tall))[:, None]
+            low = max(j["legA"][0][1], j["legB"][0][1])
+            t = 0.94 * ramp(low - 0.05 * tall, low + 0.1 * tall, P[:, 1])[:, None]
+            w = w * (1 - t) + t * ((1 - b) * leg("A") + b * leg("B"))
+        return w
     if part == "head":
         t = ramp(j["neck"][1] + 0.012 * tall, j["neck"][1] - 0.03 * tall, P[:, 1])
         if lies:
@@ -433,14 +446,7 @@ def weigh(part, P, j, tall, foot):
         return w
     side = part[-1]
     if part[:3] == "leg":
-        # Hip, knee, ankle: his seat stays with him, his shin and shoe go together.
-        hip, knee, ankle = (np.array(q, float) for q in j[part])
-        # Down his thigh from the hip: all that is level with the joint goes with his seat, or a wide thigh's corner swings out of his coat.
-        up = np.maximum(0, (P - hip) @ (knee - hip) / np.hypot(*(knee - hip)))
-        bend = ramp(-0.03 * tall, 0.03 * tall, (P - knee) @ (ankle - hip) / np.hypot(*(ankle - hip)))
-        top = ramp(0.09 * tall, 0.02 * tall, up)
-        w[:, BONE["hips"]], w[:, BONE[part]], w[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
-        return w
+        return leg(side)
     seg, t, long = along(P, j[side])
     r = 0.028 * tall
     b = [BONE["up" + side], BONE["lo" + side], BONE["hand" + side]]
@@ -525,19 +531,38 @@ def reaches(part, parts, m, z, over, j, tall):
         under |= reach & (np.hypot(yy - j["neck"][1], xx - j["neck"][0]) < 0.06 * tall)
         under |= seat(parts, j, tall)
     if part[:4] == "prop":
-        under |= shut & solid & ~m & over
+        # It is whole behind the hand, the head or the shoulder it passes, and runs in under nothing else.
+        under = (under & over) | (shut & solid & ~m & over)
         rod = rod_of(m) if m.any() else None
         if rod is not None:
             # A pole goes on straight behind the hands and sleeves on it, and nowhere else.
             off, on, half = rod
             arms = sum((q for p, q in parts.items() if p[:3] == "arm" or p[:4] == "hand"), np.zeros((H, W), bool)) > 0
             under = on & (off < half + 1) & arms & ~m
+        under |= joined(m, parts, part)
     if part == "head":
         # The neck goes on down inside the collar, no wider than it shows.
         q = np.where((m & (yy > j["neck"][1] - 0.05 * tall)).any(0))[0]
         if len(q) > 8:
             under |= grown & solid & (yy > j["neck"][1] - 0.02 * tall) & (xx > q[0] + 3) & (xx < q[-1] - 3)
     return under
+
+
+def joined(m, parts, part):
+    """What a thing hides behind each part that breaks it in two: straight across, from one broken edge to the other."""
+    out = np.zeros_like(m)
+    _, bits = cv2.connectedComponents(m.astype(np.uint8))
+    near = grow(m, 4)
+    for p, q in parts.items():
+        if p == part or not (q & near).any():
+            continue
+        ends = m & grow(q, 5)
+        if len(np.unique(bits[ends])) < 2:
+            continue
+        hull = np.zeros(m.shape, np.uint8)
+        cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(ends)[:, ::-1].astype(np.int32)), 1)
+        out |= (hull > 0) & ~m
+    return out & (sum(parts.values(), np.zeros(m.shape, int)) > 0)
 
 
 def rod_of(m):
@@ -718,6 +743,8 @@ def build(name, spec, cutter, readings, out):
                 k = cv2.GaussianBlur(q.astype(np.float32), (0, 0), 5)
                 z = np.where(arm, z * (1 - k) + k * (mid + most * np.tanh((z - mid) / most)), z)
     low = ndi.minimum_filter(z, size=15)
+    # A leg under a coat swings, so it lies behind all of the coat that is near it.
+    deep = ndi.minimum_filter(np.where(visible, z, z[visible].max()), size=max(15, round(0.07 * tall)))
 
     points, back_, other_, weights, whose, triangles, tiles = [], [], [], [], [], [], []
     base, over = 0, np.zeros((H, W), bool)
@@ -734,6 +761,8 @@ def build(name, spec, cutter, readings, out):
                 z = np.where(m, np.median(z[far < far.min() + 12]), z)
         # What stands on the floor beside him (a barrel, a cage's wire) ends where it shows.
         under = np.zeros((H, W), bool) if j.get(part) == "root" else reaches(part, parts, m, z, over, j, tall)
+        for line in spec["parts"].get(part, {}).get("under", []):
+            under |= drawn(line, H, W) & visible & ~m
         over = over | m
         # What runs in under others has no hairs; what shows keeps every one.
         full = m | (cv2.morphologyEx((m | under).astype(np.uint8), cv2.MORPH_OPEN, disc(9 if part == "body" else 3)) > 0)
@@ -749,9 +778,7 @@ def build(name, spec, cutter, readings, out):
         # A little past the seat's own edge too, or its rim is a thread of coat between his thighs.
         same = grow(seat(parts, j, tall), 10) & (parts["legA"] | parts["legB"]) if part == "body" and "legA" in parts and "legB" in parts else np.zeros((H, W), bool)
         unlike = sum((drawn(q, H, W) for q in spec["parts"].get(part, {}).get("unlike", [])), np.zeros((H, W), bool)) > 0
-        front, back, edge, paint, hind = solid_part(part, full, m, z[c], low[c], rgb[c], whole[c], same[c], unlike[c])
-        # What runs in later runs in beneath this, or a thigh comes through the coat where a fist over both has lifted.
-        low[c] = np.where(full & ~m, np.minimum(low[c], front), low[c])
+        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c])
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)
@@ -775,7 +802,7 @@ def build(name, spec, cutter, readings, out):
         points.append(np.c_[G, np.r_[zf, zb]])
         back_.append(np.r_[np.zeros(n), np.ones(len(P2))])
         other_.append(np.r_[hid, np.zeros(len(P2))])
-        weights.append(weigh(part, G, j, tall, foot))
+        weights.append(weigh(part, G, j, tall, foot, "legA" in parts and "legB" in parts))
         whose.append(np.full(len(G), len(tiles) - 1))
         triangles.append(np.r_[T, T2[:, [0, 2, 1]] + n] + base)
         base += len(G)
@@ -783,8 +810,11 @@ def build(name, spec, cutter, readings, out):
 
     shadow, pad = shade(im[..., 3] / 255.0, tall)
     sheet, places, spot = lay(tiles, shadow)
-    three = np.argsort(-w, axis=1, kind="stable")[:, :3]
-    w = np.take_along_axis(w, three, 1)
+    # A corner hangs on three joints. Each gives up what the fourth would have had, so none drops out from one corner to the
+    # next: that shears a gown across at the knee and tears a coat's hem.
+    four = np.argsort(-w, axis=1, kind="stable")[:, :4]
+    three, w = four[:, :3], np.take_along_axis(w, four, 1)
+    w = np.where(w[:, :1] - w[:, 3:] > 1e-3, w - w[:, 3:], w)[:, :3]
     w = np.rint(w / w.sum(1, keepdims=True) * 50)
     three[w == 0] = 0
 
