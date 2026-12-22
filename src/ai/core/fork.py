@@ -25,6 +25,9 @@ pickled by value, as cloudpickle pickles it. A reference names the table's
 process by a token, so a blob loaded in another process, or in a child forked
 after the dump, fails instead of binding other code.
 
+A game whose class has a ``copied()`` method (plain data, whose cards never change) is copied by that instead, in all
+of the functions below.
+
 A plain fork still holds the true hidden future (both libraries' order and the
 state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
 only fork of a true game the planner may call. Its copy is a world, marked by an
@@ -44,7 +47,7 @@ import re
 import sys
 import threading
 import types
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import TYPE_CHECKING, Any
 
 import cloudpickle
@@ -258,17 +261,27 @@ def _dumps(game: Game) -> bytes:
     return buf.getvalue()
 
 
+def _copier(game: Game) -> Callable[[], Game]:
+    """What makes one copy after another of ``game`` as it is now."""
+    own = getattr(game, "copied", None)
+    if own is not None:
+        return own().copied
+    blob = _dumps(game)
+    return lambda: pickle.loads(blob)
+
+
 def fork(game: Game) -> Game:
-    return pickle.loads(_dumps(game))
+    own = getattr(game, "copied", None)
+    return own() if own is not None else pickle.loads(_dumps(game))
 
 
 def worlds_for_seat(game: Game, seat: str, port: GamePort, rngs: Iterable[random.Random]) -> Iterator[Game]:
     """One world for each of ``rngs``: a fork with everything hidden from ``seat`` dealt again from it. The game is
     pickled once for all of them."""
-    blob = None
+    copier = None
     for rng in rngs:
-        blob = blob or _dumps(game)
-        copy = pickle.loads(blob)
+        copier = copier or _copier(game)
+        copy = copier()
         port.redeal(copy, seat, rng)
         object.__setattr__(copy, _WORLD_MARK, seat)
         yield copy
@@ -287,15 +300,12 @@ class Mold:
     true hidden future.
     """
 
-    __slots__ = ("_blob",)
+    __slots__ = ("cast",)
 
     def __init__(self, world: Game):
         if getattr(world, _WORLD_MARK, None) is None:
             raise ValueError("only a world that fork_for_seat dealt is copied here; this game is not one")
-        self._blob = _dumps(world)
-
-    def cast(self) -> Game:
-        return pickle.loads(self._blob)
+        self.cast: Callable[[], Game] = _copier(world)
 
 
 def fork_world(world: Game) -> Game:
