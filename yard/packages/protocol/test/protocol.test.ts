@@ -18,7 +18,8 @@ describe("action names", () => {
     ]);
   });
 
-  it("keeps names unique: two actions that would share a name get their keys", () => {
+  // Regression (ask mothlight, 2026-12-22): burning one of two alike read "… [mech:wick:light:1]" in the list of choices.
+  it("keeps names unique: actions that would share a name are numbered, and none shows its key", () => {
     const obs = encounterObservation();
     const twice: Observation = {
       ...obs,
@@ -28,8 +29,8 @@ describe("action names", () => {
     const names = actionNames(twice).map((n) => n.name);
     expect(new Set(names).size).toBe(names.length);
     expect(names).toContain("end turn, optional step first");
-    expect(names).toContain("end turn [endTurn::]");
-    expect(names).toContain("end turn [endTurn::b]");
+    expect(names).toContain("end turn (1)");
+    expect(names).toContain("end turn (2)");
   });
 
   it("names board, reward and fence actions from what the screen shows", () => {

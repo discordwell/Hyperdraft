@@ -51,7 +51,7 @@ export function PhoneRoad(props: Props) {
   if (lit?.run.map !== undefined && model.shell.settings.speed !== "instant") return <><PhoneChart key={`lit-${lit.run.act}`} box={box} map={lit.run.map} road={lit.road} lantern={lit.lantern} act={lit.run.act} open={{}} moving={moves(props)} onLit={() => send({ kind: "local", msg: { t: "swept" } })} />{bar}</>;
   if (o.road.choice !== null) return <PhoneDark key={o.road.choice.stop} box={box} model={model} bar={bar} act={act} choice={o.road.choice} deck={o.run.deck} />;
   const off = (what: string) => keyOf(legal, (a) => a.t === "offDuty" && a.what === what);
-  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
+  if (off("rest") !== null || off("study") !== null) return <PhoneCove box={box} model={model} bar={bar} act={act} rest={off("rest")} study={off("study")} bed={bedShown(legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (map === undefined) return bar;
   return <><PhoneChart key={act} box={box} map={map} road={o.road} lantern={o.lantern} act={act} open={stopsOpen(legal)} moving={moves(props)} note={model.rest === null ? null : `+${model.rest.heal} health`} />{bar}</>;
 }
@@ -164,8 +164,8 @@ function PhoneCove(props: PageProps & { readonly act: number; readonly rest: Act
     <Shore box={props.box} model={props.model} bar={props.bar} region="cove" wide head="A quiet cove" ground={<Ground box={props.box} of={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`} />}
       foot={
         <div className="ph-three">
-          {stay("rest", props.rest, "Rest", props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt", "Rest here")}
           {stay("bed", props.bed.key, "A warm bed", props.bed.does, "Sleep here")}
+          {stay("rest", props.rest, "Rest", props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt", "Rest here")}
           <div>
             <ActionButton actionKey={props.study} control="study" moveOn="study" className="ph-answer">
               <b className="display">Mend your wings</b>
