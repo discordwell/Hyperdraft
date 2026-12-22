@@ -107,7 +107,10 @@ function deckLine(d: Decks): string {
   const shown = d.tried.map((t) => (again?.name === t.name ? { ...again, on: " on seeds it was not picked on" } : { ...t, on: "" })).sort((a, b) => b.won * a.runs - a.won * b.runs);
   const each = ` ${list(shown.map((t) => `${t.name} ${share(t)}${t.on}`))}; its own choice ${share(d.own)}. Each kind was forced: its cards always taken, the other kinds' never.`;
   const bar = `the bar is ${number(BAR)}`;
-  if (d.own.won + d.tried.reduce((s, t) => s + t.won, 0) === 0) return `${bold(`No kind of deck wins yet; ${bar}:`)}${each}`;
+  const left = Math.max(0, (d.kinds ?? 0) - d.tried.length);
+  const [the, inTime] = left === 0 ? ["", ""] : ["the ", "there was time for "];
+  const some = left === 0 ? "" : ` There was no time for the other ${number(left)}.`;
+  if (d.own.won + d.tried.reduce((s, t) => s + t.won, 0) === 0) return `${bold(`No kind of deck ${inTime}wins yet; ${bar}:`)}${each}${some}`;
   /** Where few runs are won, how far a deck got is what says it does better or worse. */
   const few = d.by === "far";
   const which = (ts: readonly DeckFacts[]): string => {
@@ -117,13 +120,26 @@ function deckLine(d: Decks): string {
   const its = few ? `the ${d.own.fights} of its own choice` : "its own choice";
   const are = (s: Stands): DeckFacts[] => d.tried.filter((t) => t.stands === s);
   const [win, short, unclear, better] = [[...are("better"), ...are("wins")], are("short"), are("unclear"), are("better")];
-  const said = bold(`${capital(number(win.length))} of ${number(d.tried.length)} kinds of deck ${win.length < 2 ? "wins" : "win"} about as often as the player's own choice, or more; ${bar}:`);
+  const said = bold(`${capital(number(win.length))} of ${the}${number(d.tried.length)} kinds of deck ${inTime}${win.length < 2 ? "wins" : "win"} about as often as the player's own choice, or more; ${bar}:`);
   const than = better.length === 0 ? "" : `${which(better)} ${better.length === 1 ? "does" : "do"} better than ${its}.`;
   const falls = short.length === 0 ? "" : `${which(short)} ${short.length === 1 ? "falls" : "fall"} short${few ? ` of ${its}` : ""}.`;
   const may = unclear.length === 0 ? "" : ` ${capital(list(unclear.map((t) => t.name)))} may fall short, too few runs to tell.`;
   const top = d.tried[0]!;
   const luck = again === null && top.won * d.own.runs > d.own.won * top.runs ? ` The best of ${number(d.tried.length)} is partly luck, and there was no time to play it on other seeds.` : "";
-  return `${said}${each}${than}${falls}${may}${luck}${few ? " So few runs are won that this is a first sign and no more." : ""}`;
+  return `${said}${each}${than}${falls}${may}${luck}${some}${few ? " So few runs are won that this is a first sign and no more." : ""}`;
+}
+
+/** Runs with a kind of deck forced, all kinds together, before anything is said of them. */
+const forcedRuns = (d: Decks | null): number => (d === null ? 0 : (d.all?.runs ?? d.tried.reduce((s, t) => s + t.runs, 0)));
+
+/** What forcing a kind of deck does, whichever it is, where too few runs of each were played to tell one from another. */
+function forcedLine(d: Decks): string | null {
+  if (d.all === undefined || Math.min(d.all.runs, d.own.runs) < FEW) return null;
+  const each = `${d.tried.length === 1 ? "They were all of one kind" : `They were of ${number(d.tried.length)} kinds, ${fromTo(d.tried.map((t) => t.runs))} runs each: too few to rank them`}.`;
+  const s = sureOf(d.all.p);
+  const sides = `${share(d.all)} against ${share(d.own)}`;
+  if (s === "close") return `${bold("Whether a kind of deck forced wins less often than the player's own choice is too close to call:")} ${sides}. ${each}`;
+  return `${bold(`Runs with a kind of deck forced win ${d.all.won * d.own.runs < d.own.won * d.all.runs ? "less" : "more"} often than the player's own choice (${s}):`)} ${sides}. ${each}`;
 }
 
 /** What the player's own picks are worth beside cards drawn at random. */
@@ -231,8 +247,12 @@ function sinceLine(since: Since, was: Before, quick: boolean, fought: boolean): 
   const { all, won, fights, own, alone, longer } = v;
   if (all.alike === all.now.runs) return `${bold(`Nothing changed for these players since ${theBuildBefore(was)}:`)} ${runs(all.now.runs)} of both on the same seeds came out alike to the last card and point of health.${unlike}`;
   const moved = called(won) || called(fights) || alone.length > 0;
+  const [up, judging] = [all.onlyNow > all.onlyThen, (was.judged ?? []).length > 0];
+  // Where the players judge a move otherwise than they did, that they win more is no word on the game.
   const verdict = called(won)
-    ? `${all.onlyNow > all.onlyThen ? "Easier" : "Harder"} than ${theBuildBefore(was)}, ${sureOf(won)}`
+    ? judging
+      ? `The test players win ${up ? "more" : "less"} than on ${theBuildBefore(was)}, ${sureOf(won)}: the game changed, or their judgement did`
+      : `${up ? "Easier" : "Harder"} than ${theBuildBefore(was)}, ${sureOf(won)}`
     : called(fights)
       ? `Runs get ${all.now.fights > all.then.fights ? "further" : "less far"} than in ${theBuildBefore(was)}, ${sureOf(fights)}`
       : alone.length > 0
@@ -243,7 +263,7 @@ function sinceLine(since: Since, was: Before, quick: boolean, fought: boolean): 
   const theirs = (own.length > 0 ? own.map((o) => o.p) : [all]).map((p) => `${p.who === null ? "the two players" : PLAYER[p.who]} won ${p.now.won} of ${p.now.runs} where ${p.who === null ? "they" : "it"} had won ${p.then.won}${alone.length > 0 && longer === null ? ` (${p.now.fights} fights a run, and ${p.then.fights} then)` : ""}`);
   const further = longer !== null ? ` A whole run is ${longer.now} acts now, and was ${longer.then}.` : all.now.fights === all.then.fights ? "" : ` A run wins ${all.now.fights} fights, and won ${all.then.fights}.`;
   const twins = 2 * all.alike < all.now.runs ? "" : ` ${all.alike} of the ${all.now.runs} came out alike to the last card.`;
-  const judged = !moved || !was.judged?.length ? "" : ` ${capital(list(was.judged.map((j) => (j === "value" ? "the game's own value.ts" : "the test player's code"))))} changed too, so part of this may be how it plays and not the game.`;
+  const judged = !moved || !judging ? "" : ` ${capital(list(was.judged!.map((j) => (j === "value" ? "the game's own value.ts" : "the test player's code"))))} changed too, so part of this may be how it plays and not the game.`;
   return `${bold(`${verdict}.`)}${was.drawn === null ? "" : DRAWN} On the same seeds ${list(theirs)}.${further}${twins}${judged}${unlike}`;
 }
 
@@ -309,6 +329,8 @@ const MET = 5;
 const MET_SORT = 10;
 /** Health a hard fight may take more than an ordinary one, for all these runs can tell, and still be called no harder. */
 const NO_HARDER = 5;
+/** Said where what these runs show beside the build before may be the player's doing: its judgement of a move changed too. */
+const OR_THEY = "The test players' judgement changed too, so this may be how they fight.";
 const whole100 = (x: number): number => Math.round(100 * x);
 const health = (t: Took): number => Math.max(0, Math.round(t.takes));
 const SORT: Readonly<Record<string, string>> = { normal: "ordinary fights", elite: "hard fights", boss: "boss" };
@@ -350,8 +372,8 @@ function movedIn(f: Fights): { readonly sorts: readonly { readonly t: Beside<Tol
 /** Shares of 100 that lie this far apart or more are worth setting side by side. */
 const APART = 5;
 
-/** What each sort of fight takes, act by act, and how many cost nothing or are over at once; the build before beside it where it differs. First the sorts that surely changed, and the acts whose hard fights are no harder than the rest. */
-function actsLine(f: Fights): string | null {
+/** What each sort of fight takes, act by act, and how many cost nothing or are over at once; the build before beside it where it differs. First the sorts that surely changed, and the acts whose hard fights take no more than the rest, or hardly. `judged`: the players' judgement of a move is not what it was on the build before. */
+function actsLine(f: Fights, judged: boolean): string | null {
   const { sorts } = movedIn(f);
   const moved = [true, false].flatMap((up): string[] => {
     const its = sorts.filter((m) => m.t.takes > m.t.then!.takes === up);
@@ -359,12 +381,16 @@ function actsLine(f: Fights): string | null {
     const one = its.length === 1 && its[0]!.t.tier === "boss";
     return [bold(`${capital(list(its.map(({ t, p }) => `Act ${t.act}'s ${SORT[t.tier] ?? t.tier} (${sureOf(p)})`)))} take${one ? "s" : ""} ${up ? "more" : "less"} than before.`)];
   });
-  const noHarder = acts(f).filter((act) => {
+  const near = acts(f).flatMap((act) => {
     const [normal, elite] = [tollOf(f, act, "normal"), tollOf(f, act, "elite")];
-    if (normal === undefined || elite === undefined || elite.takes >= normal.takes + FELT) return false;
-    return elite.takes - normal.takes + 1.96 * Math.hypot(elite.se, normal.se) <= NO_HARDER;
+    if (normal === undefined || elite === undefined || elite.takes >= normal.takes + FELT) return [];
+    return elite.takes - normal.takes + 1.96 * Math.hypot(elite.se, normal.se) > NO_HARDER ? [] : [{ act, hard: health(elite), rest: health(normal) }];
   });
-  const flat = noHarder.length === 0 ? [] : [bold(`The hard fights of ${list(noHarder.map((act) => `Act ${act}`))} are no harder than ${noHarder.length === 1 ? "its" : "their"} ordinary ones.`)];
+  const [none, hardly] = [near.filter((x) => x.hard <= x.rest), near.filter((x) => x.hard > x.rest)];
+  const flat = [
+    ...(none.length === 0 ? [] : [bold(`The hard fights of ${list(none.map((x) => `Act ${x.act}`))} are no harder than ${none.length === 1 ? "its" : "their"} ordinary ones.`)]),
+    ...(hardly.length === 0 ? [] : [bold(`The hard fights of ${list(hardly.map((x) => `Act ${x.act} (${x.hard} health against ${x.rest})`))} take hardly more than ${hardly.length === 1 ? "its" : "their"} ordinary ones.`)]),
+  ];
   const then = (t: Beside<Took>, least: number): Took | null => (t.then !== null && t.then.runs >= MET_SORT && t.then.fights >= least ? t.then : null);
   const takes = acts(f).flatMap((act): string[] => {
     const its = Object.keys(SORT).flatMap((tier) => tollOf(f, act, tier) ?? []);
@@ -384,7 +410,7 @@ function actsLine(f: Fights): string | null {
     const far = was !== null && of(was).some((x, i) => Math.abs(x - of(t)[i]!) >= APART);
     return [`Act ${act} ${of(t).join(" and ")}${far ? ` (was ${of(was).join(" and ")})` : ""}`];
   });
-  const said = [...moved, ...flat, ...(takes.length === 0 ? [] : [`${bold("Health a fight takes")}${f.tolls.some((t) => then(t, 1) !== null) ? " (was, where that is 2 or more apart)" : ""}: ${takes.join("; ")}.`]), ...(soft.length === 0 ? [] : [`Of 100 fights, those that cost nothing and those won by the second turn: ${soft.join("; ")}.`])];
+  const said = [...moved, ...(judged && moved.length > 0 ? [OR_THEY] : []), ...flat, ...(takes.length === 0 ? [] : [`${bold("Health a fight takes")}${f.tolls.some((t) => then(t, 1) !== null) ? " (was, where that is 2 or more apart)" : ""}: ${takes.join("; ")}.`]), ...(soft.length === 0 ? [] : [`Of 100 fights, those that cost nothing and those won by the second turn: ${soft.join("; ")}.`])];
   return said.length === 0 ? null : said.join(" ");
 }
 
@@ -395,7 +421,7 @@ const SOFTEST = 3;
 const SOFT = 1 / 3;
 
 /** The fights that take the most, and those the build before had too that surely take more or less than they did; then the hard ones and the bosses that were hardly a fight. A new one that is told of already is left out of the first. */
-function dearestLine(f: Fights): string | null {
+function dearestLine(f: Fights, judged: boolean): string | null {
   const moved = movedIn(f).foes.slice(0, 2);
   const dear = f.foes.filter((x) => !x.fresh && x.runs >= MET_SORT && x.takes >= FELT).sort((a, b) => b.takes - a.takes).slice(0, DEAREST);
   const others = moved.flatMap(({ x }) => (dear.includes(x) ? [] : [x]));
@@ -414,6 +440,7 @@ function dearestLine(f: Fights): string | null {
   const said = [
     ...(dear.length === 0 ? [] : [`${bold("The dearest fights:")} ${dear.map((x, i) => told(x, i === 0)).join("; ")}.`]),
     ...(others.length === 0 ? [] : [`${bold("Changed too:")} ${others.map((x, i) => told(x, i === 0)).join("; ")}.`]),
+    ...(judged && moved.length > 0 && movedIn(f).sorts.length === 0 ? [OR_THEY] : []),
     ...(soft.length === 0 ? [] : [`${bold("Hardly a fight:")} ${soft.map((x, i) => `${fightAt(x)}, ${i === 0 ? "won for no health in " : ""}${Math.round(x.free * x.fights)} of ${x.fights}${i === 0 ? " fights" : ""} and by the second turn in ${Math.round(x.short * x.fights)}`).join("; ")}.`]),
   ];
   return said.length === 0 ? null : said.join(" ");
@@ -444,9 +471,12 @@ const likeStrongest = (f: Facts): boolean => {
 /** How the page was read, and what its two words mean. */
 function howLine(f: Facts, { decks, cards }: { readonly decks: Decks | null; readonly cards: Cards | null }): string {
   const habits = f.players.some((p) => p.who === "habits") ? ` The player with habits is the strongest one made to choose as people do: it improves cards at most rests, takes most hard fights and every gift, passes more cards act by act, and learns a foe's own rule only by meeting it.${likeStrongest(f) ? "" : " It lacks a setting that the strongest one has for this game alone, so the two are not set beside each other."}` : "";
-  const unasked = [...(decks === null && f.kinds.length > 1 ? ["kinds of deck"] : []), ...(cards === null ? ["single cards"] : [])];
+  const forced = forcedRuns(f.decks);
+  const noDecks = decks === null && f.kinds.length > 1 && (f.decks === null || forcedLine(f.decks) === null);
+  const unasked = [...(noDecks ? [forced === 0 ? "kinds of deck" : `enough runs of each kind of deck (${forced} played)`] : []), ...(cards === null ? ["single cards"] : [])];
   const none = cards !== null && cardLines(cards).length === 0 ? ` Of ${cards.pool} cards the ${cards.tried.length} likeliest to matter were tried, and none stands out.` : "";
-  return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${unasked.length === 0 ? "" : ` There was no time for ${list(unasked, "or")}.`}${none}${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " It is set beside no earlier build." : ""}`;
+  const older = !f.older ? "" : ` ${bold(`${f.older === f.runs ? "They" : `${capital(number(f.older))} of them`} were played by an earlier version of the test players`)}, whose faults mended since may be in these numbers.`;
+  return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${older}${unasked.length === 0 ? "" : ` There was no time for ${list(unasked, "or")}.`}${none}${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " It is set beside no earlier build." : ""}`;
 }
 
 /** Asked of the game's lead at the foot of the page, until the build states its kinds of deck itself. */
@@ -459,7 +489,7 @@ type Said = { readonly text: string; readonly worth: number };
 /** Where a line was read on an earlier build. */
 const readOn = (f: Facts, q: Kept): string => {
   const on = f.kept?.[q];
-  return on === undefined ? "" : ` (This was read on ${short(on.commit)}, the build of ${dayOf(on.built)}; there was no time to ask it again.)`;
+  return on === undefined ? "" : ` (This was read on ${short(on.commit)}, the build of ${dayOf(on.built)}${on.older === true ? ", by an earlier version of the test players" : ""}; there was no time to ask it again.)`;
 };
 
 /** What opens the page of a build that plays as the one before: what broke in its own runs, which nothing read of that one tells, and that the rest is of that one. */
@@ -471,11 +501,23 @@ const sameLines = (same: NonNullable<Facts["same"]>): string[] => [
 /** What broke, on one line. */
 const brokenLines = (bs: readonly Broken[]): string[] => (bs.length === 0 ? [] : [bs.slice(0, 2).map(brokenLine).join(" ")]);
 
-export function lines(f: Facts): string[] {
+/** How a line begins that a person put on a page to take back what it said. */
+const PUT_RIGHT = /^(PUT RIGHT|CORRECTED)\b/i;
+
+/** What a person put right on the page of the build before, which the lines on what changed since are set against. `old`: the words of the page there was. */
+function putRight(f: Facts, old: string | null): string[] {
+  const on = titled(old ?? "");
+  if (old === null || on === null || f.before?.commit.startsWith(on) !== true) return [];
+  const its = old.split("\n").flatMap((l) => (l.startsWith("- ") ? [l.slice(2).replaceAll("**", "")] : []));
+  return its.filter((l) => PUT_RIGHT.test(l)).map((l) => `${bold(`On the page of that build (${short(f.before!.commit)}) a person put this right:`)} "${l}"`);
+}
+
+/** The lines of a page. `old`: the words of the page there was before it. */
+export function lines(f: Facts, old: string | null = null): string[] {
   const broken = brokenLines(f.broken);
   if (f.runs === 0) return [...broken, "No run of this build came to an end, so there is nothing else to say about it."];
   const strongest = f.players.find((p) => p.who === "strongest");
-  const [decks, cards] = [enoughDecks(f.decks) ? f.decks : null, enoughCards(f.cards)];
+  const [decks, cards] = [enoughDecks(f.decks), enoughCards(f.cards)];
   const since = f.before?.since ?? null;
   const fought = f.fights !== undefined && (freshLine(f.fights) !== null || movedIn(f.fights).sorts.length > 0);
   const told = since === null ? null : sinceLine(since, f.before!, f.pilot?.quick ?? false, fought);
@@ -486,12 +528,14 @@ export function lines(f: Facts): string[] {
   say(9, ...broken);
   if (told !== null) say(9, `${told}${noLongerBroken(f, f.before!)}`);
   else if (f.before !== null) say(9, ...changes(f, f.before));
+  say(9, ...putRight(f, old));
   if (f.signs) say(9, signLine(f.signs, verdict !== null && fell(verdict), f.names ?? {}));
   const fights = (): void => {
     if (f.fights === undefined) return;
-    const its = actsLine(f.fights);
+    const judged = (f.before?.judged ?? []).length > 0;
+    const its = actsLine(f.fights, judged);
     say(8, freshLine(f.fights), its === null || !f.before?.drawn ? its : `With cards drawn at random: ${its}`);
-    say(6, dearestLine(f.fights));
+    say(6, dearestLine(f.fights, judged));
   };
   for (const p of f.players) {
     const best = p.who === "strongest" && decks !== null && f.kept?.decks === undefined ? bestLine(p, decks) : null;
@@ -502,6 +546,7 @@ export function lines(f: Facts): string[] {
   const held = f.held === null || f.held.wins < WINNERS || f.held.cards.length === 0 ? null : heldLine(f.held);
   // Every page has the kinds of deck where they were played: asked for on 2026-12-22.
   if (decks !== null) say(9, `${deckLine(decks)}${readOn(f, "decks")}`);
+  else if (f.decks !== null) say(5, forcedLine(f.decks));
   say(4, held);
   const blind = f.blind === null ? null : blindLine(f.blind);
   const choosing = [f.picks === null ? "" : `${picksLine(f.picks)}${readOn(f, "picks")}`, blind === null ? "" : `${blind}${readOn(f, "blind")}`].filter((x) => x !== "");
@@ -538,20 +583,23 @@ function unread(f: Facts, last: Facts, words: string): string {
 }
 
 /** How a line on the kinds of deck begins, or that there is none, on a page of today or of before. */
-const DECKS = /^(\*\*.* kinds? of deck wins? |Each kind of deck forced|There was no time for enough runs)/;
+const DECKS = /^(\*\*.* kinds? of deck (there was time for )?wins? |\*\*(Runs with|Whether) a kind of deck forced |Each kind of deck forced|There was no time for enough runs)/;
+/** The same in the line on how it was read. */
+const NO_DECKS = /(kinds of deck|enough runs of each kind of deck \(\d+ played\))/;
 
 /**
- * The page. `old`: the page of the build before as it stands, where this build plays the same: its lines are kept word for
- * word, those a person wrote there too, under one that says so.
+ * The page. `old`: the words of the page there was. Where this build plays as that one's its lines are kept word for word,
+ * those a person wrote there too, under one that says so; else what a person put right there is told again.
  */
 export function page(f: Facts, old: string | null = null): string {
   const its = f.same === null || old === null ? [] : old.split("\n").filter((l) => /^- \S/.test(l));
-  if (its.length === 0) return bulleted(f, lines(f));
-  const anew = f.same?.decks === true && f.decks !== null ? [deckLine(f.decks)] : [];
+  if (its.length === 0) return bulleted(f, lines(f, old));
+  const decks = enoughDecks(f.decks);
+  const anew = f.same?.decks === true && decks !== null ? [deckLine(decks)] : [];
   const above = its
     .map((l) => l.slice(2))
     .filter((l) => !l.startsWith("The same game as ") && !STANDS.test(l) && !UNREAD.test(l) && !(anew.length > 0 && DECKS.test(l)))
-    .map((l) => (anew.length > 0 && l.startsWith("How: ") ? l.replace(" There was no time for kinds of deck.", "").replace("no time for kinds of deck or ", "no time for ") : l));
+    .map((l) => (anew.length > 0 && l.startsWith("How: ") ? l.replace(new RegExp(` There was no time for ${NO_DECKS.source}\\.`), "").replace(new RegExp(`no time for ${NO_DECKS.source} or `), "no time for ") : l));
   const foot = above.findIndex((l) => l.startsWith("How: "));
   const at = foot === -1 ? above.length : foot;
   const kept = [...above.slice(0, at), ...anew, ...above.slice(at)];

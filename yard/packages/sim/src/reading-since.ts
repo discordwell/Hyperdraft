@@ -85,6 +85,9 @@ export function kitIn({ arm, row }: Played): string {
   return [row.kit, ...(asked === -1 ? words : words.slice(0, asked))].join(" ");
 }
 
+/** The kits of a set of runs, by what `kitIn` says of each: their own marks, without the flags. */
+export const kitsIn = (kits: string): string => [...new Set(kits.split("+").map((k) => k.split(" ")[0]!))].sort().join("+");
+
 /** The runs by the player that played them. A run that failed does not say by which kit: it is with those of its player's that did, or by itself. */
 export function bySeed(played: readonly Played[], failed: readonly Failed[]): BySeed[] {
   const player = (x: Played | Failed): string => `${x.arm.who} ${x.arm.quick}`;

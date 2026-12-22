@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
 import type { Facts } from "../src/reading.ts";
 import { COMMITTED } from "./committed.ts";
+import { row } from "./reading-world.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const dir = testDir("yard-reading-");
@@ -91,6 +92,27 @@ describe.skipIf(!COMMITTED)("reading", () => {
     const its = readdirSync(join(dir, "f"));
     expect(its).not.toContain("plain-strongest-0.jsonl");
     expect(its.filter((f) => f.startsWith("plain-strongest-quick-"))).not.toEqual([]);
+  });
+
+  it("runs that an earlier version of the players left are owned up to where nothing is played, and else set aside and played again", async () => {
+    // 2026-12-22: a page was written from forced runs whose player had been mended since, and what it was surest of did not hold.
+    mkdirSync(join(dir, "h"));
+    const file = "plain-strongest-0";
+    const old = Array.from({ length: 30 }, (_, seed) => `${JSON.stringify(row({ seed, kit: "older" }))}\n`).join("");
+    writeFileSync(join(dir, "h/given.jsonl"), `${JSON.stringify({ file, arm: { arm: "plain", who: "strongest", quick: false }, seeds: "confirm", from: 0, runs: 30 })}\n`);
+    writeFileSync(join(dir, "h", `${file}.jsonl`), old);
+    writeFileSync(join(dir, "h/spent.json"), JSON.stringify({ ms: 60_000 }));
+    expect(await reading("h", 0)).toMatchObject({ code: 0 });
+    expect(readFileSync(join(dir, "h-page/stub-map.md"), "utf8")).toContain("How: 30 runs on Hard in 1 minute. **They were played by an earlier version of the test players**");
+    const r = await reading("h", 0.25);
+    expect(r).toMatchObject({ code: 0 });
+    expect(r.said).toContain("the 30 runs there were played by an earlier version of the test players: they are set aside in earlier-1");
+    expect(readFileSync(join(dir, "h/earlier-1", `${file}.jsonl`), "utf8")).toBe(old);
+    const facts = JSON.parse(readFileSync(join(dir, "h-page/stub-map.json"), "utf8")) as Facts;
+    expect([facts.kit.includes("older"), facts.older]).toEqual([false, undefined]);
+    // Its own runs it goes on from.
+    expect(await reading("h", 0.25)).toMatchObject({ code: 0 });
+    expect(readdirSync(join(dir, "h")).filter((f) => f.startsWith("earlier-"))).toEqual(["earlier-1"]);
   });
 
   it("a reading that ended before it had drawn enough to name a card draws on when it is given more time", async () => {

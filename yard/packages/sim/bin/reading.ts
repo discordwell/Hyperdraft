@@ -9,7 +9,9 @@
 //                   nothing of it). A rows folder keeps to the one it was begun with
 //   --minutes M     the time it plays for, all told, from its first worker slot (default 35). 0: read the rows that are there and play nothing
 //   --workers W     runs at once, at most (default: the machine's worker slots): fewer while other jobs want theirs
-//   --rows DIR      where the rows go. A reading stopped half way goes on from them, with the time it had left
+//   --rows DIR      where the rows go. A reading stopped half way goes on from them, with the time it had left. Rows that
+//                   an earlier version of the test players left there are set aside, in earlier-N, and the build is played
+//                   again; with --minutes 0 they are read, and the page says whose they are
 //   --to DIR        writes DIR/ID.md, the page, and DIR/ID.json, its facts
 //   --last FILE     the facts of the game's page as it stands (default: DIR/ID.json as it was). Where it is that build's
 //                   page, by the same players, the runs it kept are not played again, and where the new build plays the
@@ -26,15 +28,17 @@ import { git, gitTry } from "../../../harness/run/lanes.ts";
 import type { Lease } from "../../lock/src/index.ts";
 import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
+import { kitHash } from "../src/kit.ts";
 import { readRows } from "../src/kit-row.ts";
 import type { Before, BySeed, DeckKind, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
 import { alike, enoughDecks, factsOf, gaveUp, kitOf, knownFrom, pilotOf } from "../src/reading.ts";
 import type { Ask, Chunk, Design } from "../src/reading-plan.ts";
-import { SHAPE, deckKinds, design, fitting, flagsOf, next } from "../src/reading-plan.ts";
-import { asThisKit, bySeed, joined } from "../src/reading-since.ts";
+import { SHAPE, deckKinds, design, fitting, flagsOf, inTurn, next } from "../src/reading-plan.ts";
+import { asThisKit, bySeed, joined, kitsIn } from "../src/reading-since.ts";
 import { filed, page } from "../src/reading-words.ts";
 import { brought, hostedEarlier, judgedOtherwise, readOn } from "../src/readings-watch.ts";
 import { SEED_POOLS } from "../src/seeds.ts";
+import { flagsTakenUp } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -80,7 +84,7 @@ function fail(why: string): never {
 }
 const asked = tree ? "HEAD" : (args.get("commit") ?? (JSON.parse(git(REPO, ["show", `${HOSTED}:yard/games/${game}/release.json`])) as { commit: string }).commit);
 const commit = brought(REPO, "origin", asked) ?? fail(`no commit ${asked} here or at origin`);
-const whose = readJson<{ readonly game: string; readonly commit: string; readonly before?: string }>("of.json");
+const whose = readJson<{ readonly game: string; readonly commit: string; readonly before?: string; /** Who played the rows. */ readonly by?: string }>("of.json");
 if (whose !== null && !tree && (whose.game !== game || whose.commit !== commit)) throw new Error(`${need("rows")} holds rows of ${whose.game} ${whose.commit.slice(0, 9)}: give this build a folder of its own`);
 const lastFile = args.get("last") ?? join(to, `${game}.json`);
 const words = (json: string): string => json.replace(/\.json$/, ".md");
@@ -147,6 +151,7 @@ const { deckKindsOf } = (await load(at("packages/core/src/index.ts"))) as { read
 const stated = (deckKindsOf?.(content) ?? []).map(({ name, cards }): DeckKind => ({ name, cards }));
 const names = stated.length > 0 ? [] : await deckNames();
 const kinds: readonly DeckKind[] = stated.length > 0 ? stated : (deckKinds(content, names, names.length > 0 ? [] : await cardFiles())?.kinds ?? []);
+const turned = inTurn(kinds, commit);
 
 // ---- what has been played ------------------------------------------------------------------------------------------
 
@@ -170,7 +175,26 @@ const jsonLines = <T>(name: string): T[] =>
         })
     : [];
 
-if (whose?.before === undefined) writeWhole(file("of.json"), JSON.stringify({ game, commit, before: before ?? beforeAsked }));
+/** The test players as they are now: a newer kit mends what an older one did wrong, and what the strongest was measured to win more by makes it another. */
+const KIT = kitHash();
+const players = [KIT, ...flagsTakenUp(YARD, game)].join(" ");
+/** What a folder keeps when the build is played again: the page it is set beside. */
+const STAYS = ["of.json", "last.json", "last.md"];
+/** Runs of two versions of the players say nothing together, so where the rows there are of an earlier one they are set aside. */
+function setAside(): void {
+  const there = readdirSync(rowsDir, { withFileTypes: true }).flatMap((f) => (f.isFile() && !STAYS.includes(f.name) ? [f.name] : []));
+  const rows = jsonLines<Chunk>("given.jsonl").flatMap((c) => (existsSync(file(`${c.file}.jsonl`)) ? readRows(readFileSync(file(`${c.file}.jsonl`), "utf8")) : []));
+  const theirs = whose?.by === undefined ? rows.some((r) => r.kit !== KIT) : whose.by !== players;
+  if (!theirs || there.length === 0) return;
+  const to = `earlier-${1 + readdirSync(rowsDir).filter((f) => f.startsWith("earlier-")).length}`;
+  mkdirSync(file(to));
+  for (const f of there) renameSync(file(f), join(file(to), f));
+  console.error(`the ${rows.length} runs there were played by an earlier version of the test players: they are set aside in ${to}, and the build is played again`);
+}
+if (minutes > 0) {
+  setAside();
+  writeWhole(file("of.json"), JSON.stringify({ game, commit, before: whose?.before ?? before ?? beforeAsked, by: players }));
+} else if (whose?.before === undefined) writeWhole(file("of.json"), JSON.stringify({ game, commit, before: before ?? beforeAsked }));
 
 const given: Chunk[] = jsonLines<Chunk>("given.jsonl");
 let pilot: Pilot | null = readJson<Pilot>("pilot.json");
@@ -265,8 +289,8 @@ function sameAsBefore(): Ask["alike"] {
   const { same } = alike(seedsOf("plain"), joined([...lastSeeds, ...replayed()]));
   return same === null ? { is: "ask", quick: most?.quick ?? true, both } : { is: same ? "same" : "no" };
 }
-/** The kinds of deck left to play where that page stands: none, if it has them. */
-const kindsLeft = (): readonly DeckKind[] => (enoughDecks(pageBefore?.decks ?? null) && JSON.stringify(pageBefore?.kinds) === JSON.stringify(kinds) ? [] : kinds);
+/** The kinds of deck left to play where that page stands: none, if it has them by these players. */
+const kindsLeft = (): readonly DeckKind[] => (pageBefore !== null && enoughDecks(pageBefore.decks) !== null && kitsIn(pageBefore.kit) === KIT && JSON.stringify(pageBefore.kinds) === JSON.stringify(kinds) ? [] : turned);
 function take(): Job | null {
   while (left.length > 0 && moot(left[0]!)) left.shift();
   if (left.length > 0) {
@@ -282,7 +306,7 @@ function take(): Job | null {
     writeWhole(file("pilot.json"), JSON.stringify(pilot));
   }
   const whos = (["strongest", "habits"] as const).filter((w) => !refused.has(w));
-  const ask = () => next({ whos, kinds: plainOnly ? [] : twin.is === "same" ? kindsLeft() : kinds, given, played: allPlayed(), pilot, alike: twin, own: twin.is === "same" ? lastSeeds : [], before: before !== null && beforeCannot === null && (known() === null || lastSeeds.length > 0) && !(plainOnly && otherList), known: knownRuns, byDrawn: otherList, design: settled, gone: spent() / limit });
+  const ask = () => next({ whos, kinds: plainOnly ? [] : twin.is === "same" ? kindsLeft() : turned, given, played: allPlayed(), pilot, alike: twin, own: twin.is === "same" ? lastSeeds : [], before: before !== null && beforeCannot === null && (known() === null || lastSeeds.length > 0) && !(plainOnly && otherList), known: knownRuns, byDrawn: otherList, design: settled, gone: spent() / limit, fits: roomFor(pilot?.quick ?? false) });
   let c = ask();
   if (c === "pilot") {
     pilot = pilotOf(allPlayed());
@@ -320,6 +344,13 @@ atEnd(() => children.forEach((_, c) => c.kill("SIGTERM")));
 const took = new Map(readJson<Spent>("spent.json")?.took ?? [true, false].map((quick): [boolean, number[]] => [quick, []]));
 /** How many of a chunk's runs still fit; by a guess, until one is done. */
 const fits = (c: Chunk, runs: number): number => fitting(runs, limit - spent(), took.get(c.arm.quick)!.length > 0 ? took.get(c.arm.quick)! : [Math.min(20_000, limit / 4)]);
+/** How many runs of a player's form end in the time that is left, about, on the slots it has, beside those that are out. */
+function roomFor(quick: boolean): number {
+  const its = took.get(quick)!;
+  if (its.length === 0) return Infinity;
+  const out = [...children.values()].reduce((s, c) => s + Math.max(0, c.runs - (results.get(c.file)?.played.length ?? 0) - (results.get(c.file)?.failed.length ?? 0)), 0);
+  return Math.floor((slotsHeld * (limit - spent()) * its.length) / its.reduce((s, x) => s + x, 0)) - out;
+}
 /** Notes what the runs of a chunk took: together `ms`, each its share by the work it was. */
 function timed(c: Chunk, had: ReadonlySet<number>, ms: number): void {
   const its = results.get(c.file)!.played.flatMap((p) => (had.has(p.row.seed) ? [] : [p.row.seconds]));
@@ -377,6 +408,7 @@ function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
 }
 
 let stopping = false;
+let slotsHeld = 1;
 /**
  * Plays chunks on as many worker slots as the machine gives it, up to `workers`, and gives back one it holds above its
  * share as a chunk ends. It holds them as one job from first to last: asking anew for each chunk, it stood behind every
@@ -405,6 +437,7 @@ async function play(): Promise<void> {
   try {
     for (let [over, stood] = [false, false]; ; ) {
       while (!over && running.size < slots.held) {
+        slotsHeld = slots.held;
         const c = stopping ? null : take();
         if (c === null) [over, stood] = [true, sameAsBefore().is === "same"];
         else {
@@ -457,6 +490,7 @@ const facts = factsOf({
   before: before === null ? null : { commit: before, built: builtOn(before), known: known(), otherList, judged, between: Math.max(0, earlier.indexOf(before)), cases: sameAsBefore().is === "same" ? null : await casesOf(before) },
   last,
   paid,
+  kit: KIT,
   kinds,
   stated: stated.length > 0,
   cardName,

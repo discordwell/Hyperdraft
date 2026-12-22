@@ -79,7 +79,8 @@ again. A reading advises; nothing waits for it.
 A line a reading had no time to ask anew stays, with the build it was read on. Where a build plays as the one before did,
 its page stays word for word, lines a person wrote too, under one that says so. So it does where a build was read
 for too few runs to say anything of it, which a full machine can do: then the first line names that build, and what broke
-in those few runs.
+in those few runs. To take back what a page says, begin a line on it with `PUT RIGHT`: the next build's page, which is set
+beside that one, says it again. A page a person pushes for a build while it is being read is left as it is.
 
 Nobody asks for one. `packages/sim/bin/readings-watch.ts` sees a release move on `main`, plays the build for about 35
 minutes, and pushes the page to the trunk. A build that differs only in what is seen or heard is not played: the page gets

@@ -27,11 +27,11 @@
 // told to do with it, so the two sides differ in nothing else.
 
 import type { KitRow } from "./kit-row.ts";
-import type { Count } from "./how-sure.ts";
-import { beyond, fisher, groupBy, holm, midranks, rankTest, sureOf } from "./how-sure.ts";
+import type { Count, InLot } from "./how-sure.ts";
+import { apartInLots, beyond, fisher, groupBy, holm, midranks, rankTest, sureOf } from "./how-sure.ts";
 import { mix, unit } from "./model.ts";
 import type { BySeed, Fights, Met, SeedRun, Signs, Since } from "./reading-since.ts";
-import { alike, asThisKit, bySeed, cameOf, ended, fightsOf, fightsWon, gaveUp, joined, kitIn, metJoined, metOf, signsOf, sinceOf, tenth, won } from "./reading-since.ts";
+import { alike, asThisKit, bySeed, cameOf, ended, fightsOf, fightsWon, gaveUp, joined, kitIn, kitsIn, metJoined, metOf, signsOf, sinceOf, tenth, won } from "./reading-since.ts";
 
 export type { Count } from "./how-sure.ts";
 export { fisher, groupBy, holm, rankTest, room, signFlip, sureOf } from "./how-sure.ts";
@@ -170,9 +170,18 @@ export type DeckFacts = Came & { readonly name: string; readonly stands: Stands;
 
 /**
  * Best first. `own`: the same player's own choice, on the same seeds. `again`: the best of them on every seed it was
- * not picked on, played for that or not, since the best of six looks better by luck than it is.
+ * not picked on, played for that or not, since the best of six looks better by luck than it is. `all`: every kind's runs
+ * together, but for those of `again`, and the chance that luck alone sets their wins this far from the own choice's.
  */
-export type Decks = { readonly by: Measure; readonly own: Came; readonly tried: readonly DeckFacts[]; readonly again?: (Came & { readonly name: string }) | null };
+export type Decks = {
+  readonly by: Measure;
+  readonly own: Came;
+  readonly tried: readonly DeckFacts[];
+  readonly again?: (Came & { readonly name: string }) | null;
+  readonly all?: Count & { readonly p: number };
+  /** How many kinds the build has, tried or not. */
+  readonly kinds?: number;
+};
 
 /** A kind of deck: what a player would call it, and its cards. A card two kinds want is in both. */
 export type DeckKind = { readonly name: string; readonly cards: readonly string[] };
@@ -209,6 +218,8 @@ export type Facts = {
   readonly runs: number;
   /** The test players' own version: two readings by different ones differ by the player too. */
   readonly kit: string;
+  /** How many of `runs` an earlier version of the test players played than the one that wrote the page. */
+  readonly older?: number;
   readonly pilot: Pilot | null;
   readonly players: readonly PlayerFacts[];
   /** Every plain run, and what they met, for the reading of the next build. Missing in a page from before they were kept. */
@@ -219,7 +230,7 @@ export type Facts = {
   /** Signs that the player, and not the game, is what these runs show. */
   readonly signs?: Signs | null;
   /** The questions this reading had no time to ask, whose answers here are those of an earlier build's. */
-  readonly kept?: Readonly<Partial<Record<Kept, { readonly commit: string; readonly built: string }>>>;
+  readonly kept?: Readonly<Partial<Record<Kept, { readonly commit: string; readonly built: string; /** By an earlier version of the test players than this reading's. */ readonly older?: true }>>>;
   /** What the lines call the cards and the parts they speak of. */
   readonly names?: Readonly<Record<string, string>>;
   /** Null: no build was hosted before this one, or these players cannot play it. */
@@ -373,6 +384,11 @@ export function deckFacts(played: readonly Played[], quick: boolean, kept: reado
   if (own.came.runs === 0) return null;
   const sides = [...forced].map(([name, xs]) => ({ name, it: side(xs.map((x) => x.row)) }));
   const by = measureOf([own, ...sides.map((x) => x.it)], FEW_WON);
+  const inLots = (runs: readonly (readonly [seed: number, won: boolean])[]): InLot[] => runs.map(([lot, w]) => ({ lot, x: w ? 1 : 0 }));
+  // The kinds share their seeds, so a seed is one toss, however many kinds were played on it.
+  const all = [...forced.values()].flat().map((x) => x.row);
+  const ownRuns = old !== undefined && old.runs.length > plain.length ? old.runs.map(([seed, w]) => [seed, w === 1] as const) : plain.map((r) => [r.seed, won(r)] as const);
+  const pAll = all.length === 0 ? 1 : apartInLots([{ weight: 1, a: inLots(all.map((r) => [r.seed, won(r)])), b: inLots(ownRuns) }]);
   const once = its.filter((x) => x.arm.again !== undefined);
   const later = [...(forced.get(once[0]?.arm.deck ?? "") ?? [])].sort((a, b) => a.row.seed - b.row.seed).slice(PICKED_ON);
   const again = once.length === 0 ? null : { name: once[0]!.arm.deck, it: side([...once, ...later].map((x) => x.row)) };
@@ -383,7 +399,7 @@ export function deckFacts(played: readonly Played[], quick: boolean, kept: reado
     const often = by === "none" || (fair.came.won > 0 && fair.came.won * own.came.runs >= AS_OFTEN * own.came.won * fair.came.runs);
     return { name, ...it.came, p, stands: apartBy > 0 && often ? "better" : apartBy < 0 ? "short" : often ? "wins" : "unclear" };
   });
-  return { by, own: own.came, tried: tried.sort((a, b) => ahead("won", b, a) || ahead("far", b, a) || a.name.localeCompare(b.name)), again: again === null ? null : { name: again.name, ...again.it.came } };
+  return { by, own: own.came, tried: tried.sort((a, b) => ahead("won", b, a) || ahead("far", b, a) || a.name.localeCompare(b.name)), again: again === null ? null : { name: again.name, ...again.it.came }, all: { won: all.filter(won).length, runs: all.length, p: pAll } };
 }
 
 /** Runs of each kind of deck before one of them may be called the best. */
@@ -564,6 +580,8 @@ export type Read = {
   readonly last?: Facts | null;
   /** Passing a card pays something in this build. */
   readonly paid: boolean;
+  /** The version of the test players that writes the page. Missing: that of the runs. */
+  readonly kit?: string;
   /** See `Facts`. With two or more to tell apart, nothing need be said of what winning decks held instead. */
   readonly kinds: readonly DeckKind[];
   readonly stated: boolean;
@@ -604,12 +622,15 @@ export function factsOf(r: Read): Facts {
   const was = known ?? (r.before === null || (before.length === 0 && since === null) ? null : { commit: r.before.commit, built: r.before.built, players: before, broke: brokenOf(then(r.played), then(r.failed)).reduce((s, b) => s + b.runs, 0), drawn: drew ? facts("drawn") : null });
   const partName = r.partName ?? ((id: string): string => id);
   const twin = page === null || drew ? null : alike(plain, joined([...kept, ...replayed]), true);
+  const decks = deckFacts(its, quick, twin?.same === true ? page?.seeds : []);
+  const older = r.kit === undefined ? 0 : rows.filter((p) => p.row.kit !== r.kit).length;
   const now: Facts = {
     v: 2,
     same: null,
     ...{ game: r.game, title: r.title, commit: r.commit, built: r.built, read: r.read, minutes: r.minutes },
     runs: rows.length,
     kit: kitOf(its),
+    ...(older === 0 ? {} : { older }),
     pilot: r.pilot,
     players,
     seeds: plain,
@@ -624,7 +645,7 @@ export function factsOf(r: Read): Facts {
     blind: blindOf(its, r.paid),
     kinds: r.kinds,
     stated: r.stated,
-    decks: deckFacts(its, quick, twin?.same === true ? page?.seeds : []),
+    decks: decks === null ? null : { ...decks, kinds: r.kinds.length },
     held: r.kinds.length > 1 || base === undefined ? null : heldFacts(base, of("plain", base), r.cardName),
     cards: cardFacts(its, r.cardName),
   };
@@ -633,7 +654,11 @@ export function factsOf(r: Read): Facts {
 
 /** The fewest runs of each kind of deck, and of each side of a card, that are worth a word. */
 const ENOUGH = { deck: 12, card: 4 } as const;
-export const enoughDecks = (d: Decks | null): d is Decks => d !== null && d.tried.length > 1 && d.tried.every((t) => t.runs >= ENOUGH.deck);
+/** The kinds of deck that were played often enough to be told of. Null: fewer than two were. */
+export const enoughDecks = (d: Decks | null): Decks | null => {
+  const tried = (d?.tried ?? []).filter((t) => t.runs >= ENOUGH.deck);
+  return d === null || tried.length < 2 ? null : { ...d, tried };
+};
 export const enoughCards = (c: Cards | null): Cards | null => {
   const tried = (c?.tried ?? []).filter((x) => Math.min(x.always.runs, x.never.runs) >= ENOUGH.card);
   return c === null || tried.length === 0 ? null : { ...c, tried };
@@ -642,7 +667,7 @@ export const enoughCards = (c: Cards | null): Cards | null => {
 /** What was found of the build before, for one that plays as it does: all of it, and what this reading found beside. */
 function standing(now: Facts, page: Facts, runs: number): Facts {
   const { decks: _asked, ...kept } = page.kept ?? {};
-  const anew = enoughDecks(now.decks);
+  const anew = enoughDecks(now.decks) !== null;
   return {
     ...page,
     ...{ commit: now.commit, built: now.built, read: now.read, minutes: page.minutes + now.minutes, runs: page.runs + now.runs, kinds: now.kinds, stated: now.stated },
@@ -656,13 +681,13 @@ function standing(now: Facts, page: Facts, runs: number): Facts {
 function keeping(now: Facts, page: Facts | null): Facts {
   if (page === null || page.v !== 2 || page.commit === now.commit) return now;
   const told: Readonly<Record<Kept, (f: Facts) => boolean>> = {
-    decks: (f) => enoughDecks(f.decks),
+    decks: (f) => enoughDecks(f.decks) !== null,
     picks: (f) => f.picks !== null,
     blind: (f) => f.blind !== null,
     cards: (f) => (enoughCards(f.cards)?.tried ?? []).some((c) => sureOf(c.p) !== "close"),
   };
   const old = (Object.keys(told) as Kept[]).filter((q) => (q === "cards" ? enoughCards(now.cards) === null : !told[q](now)) && told[q](page));
-  return { ...now, ...Object.fromEntries(old.map((q) => [q, page[q]])), kept: Object.fromEntries(old.map((q) => [q, page.kept?.[q] ?? { commit: page.commit, built: page.built }])) };
+  return { ...now, ...Object.fromEntries(old.map((q) => [q, page[q]])), kept: Object.fromEntries(old.map((q) => [q, { ...(page.kept?.[q] ?? { commit: page.commit, built: page.built }), ...(kitsIn(page.kit) === kitsIn(now.kit) ? {} : { older: true as const }) }])) };
 }
 
 /** The kits these runs count as. */

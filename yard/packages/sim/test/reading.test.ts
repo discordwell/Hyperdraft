@@ -7,7 +7,7 @@ import { ALIKE, alike, bySeed } from "../src/reading-since.ts";
 import { apartInLots, student } from "../src/how-sure.ts";
 import { candidates, hints } from "../src/reading.ts";
 import type { Chunk } from "../src/reading-plan.ts";
-import { SHAPE, deckKinds, fitting, flagsOf, mixes, next } from "../src/reading-plan.ts";
+import { SHAPE, deckKinds, fitting, flagsOf, inTurn, mixes, next } from "../src/reading-plan.ts";
 import { mix, unit } from "../src/model.ts";
 import { MOST_LINES, filed, lines as marked, page } from "../src/reading-words.ts";
 import type { World } from "./reading-world.ts";
@@ -75,6 +75,9 @@ describe("what a page says", () => {
     const came = (hpIn: number, i: number): Played => ({ arm: PLAIN, row: { ...lostTo(2, 2), seed: i, end: { ...lostTo(2, 2).end!, hpIn }, fights: lostTo(2, 2).fights.map((f) => ({ ...f, hpIn })) } });
     const few = lines(read([...[20, 24, 68, 70].map(came), ...plain("strongest", 7, 0).map((p, i) => ({ ...p, row: { ...p.row, seed: 50 + i } })), ...Array.from({ length: 9 }, (_, i) => ({ arm: PLAIN, row: { ...beat, seed: 100 + i, fights: beat.fights.map((f) => ({ ...f, hpIn: 70 - 3 * i })) } }))]))[0]!;
     expect(few).toMatch(/ended the most, 4 of the 13 that met it\.$/);
+    // Nor of eight and nine whose health lies as wide apart among themselves as the two means do from each other.
+    const wide = lines(read([...[2, 4, 6, 8, 60, 64, 66, 70].map(came), ...plain("strongest", 7, 0).map((p, i) => ({ ...p, row: { ...p.row, seed: 50 + i } })), ...[4, 8, 60, 62, 64, 66, 68, 70, 70].map((hpIn, i) => ({ arm: PLAIN, row: { ...beat, seed: 100 + i, fights: beat.fights.map((f) => ({ ...f, hpIn })) } }))]))[0]!;
+    expect(wide).toMatch(/ended the most, 8 of the 17 that met it\.$/);
   });
 
   it("a handful of runs: how few, and nothing else", () => {
@@ -119,6 +122,13 @@ describe("what a page says", () => {
     const f = read(plain("strongest", 5, 5), { failed: [1, 2, 3].map((d) => ({ arm: PLAIN, seed: d, why: why(d) })) });
     expect(lines(f)[0]).toBe("BROKEN: 3 runs stopped with an error: the game refused play:3. Seed 1 shows it.");
     expect(plainWhy("cannot open /home/someone/yard/packages/core/x.ts: gone")).toBe("cannot open x.ts: gone");
+  });
+
+  it("says whose the runs are where an earlier version of the players played them, all or some", () => {
+    const foot = (kits: readonly string[]): string => lines(read(plain("strongest", 20, 20).map((p, i) => ({ ...p, row: { ...p.row, kit: kits[i % kits.length]! } })), { kit: "k2" })).at(-1)!;
+    expect(foot(["k1"])).toContain("How: 40 runs on Hard in 35 minutes. They were played by an earlier version of the test players, whose faults mended since may be in these numbers.");
+    expect(foot(["k1", "k2", "k2", "k2"])).toContain(" Ten of them were played by an earlier version of the test players,");
+    expect(foot(["k2"])).not.toContain("earlier version");
   });
 
   it("runs given up for the time they took are never called broken, and are owned up to beside the wins once they are more than one in twenty", () => {
@@ -265,12 +275,25 @@ describe("kinds of deck", () => {
 
   it("says nothing of decks or cards that a few runs tried", () => {
     const l = lines(read([...plain("strongest", 25, 25), ...went("ember", 4, 12), ...went("tide", 0, 3), ...told("c_axe", "always", 1, 3)], { kinds: KINDS }));
-    expect(l.at(-1)).toContain("There was no time for kinds of deck or single cards.");
+    expect(l.at(-1)).toContain("There was no time for enough runs of each kind of deck (15 played) or single cards.");
     expect(l.join("\n")).not.toMatch(/ember|Long Axe/);
     // Not even a kind of deck was tried yet, or the game has none and one run was won.
     const foot = (kinds: Read["kinds"]): string => lines(read(told("c_axe", "always", 1, 6).map((p) => ({ ...p, arm: PLAIN })), { kinds })).at(-1)!;
     expect(foot(KINDS)).toContain("There was no time for kinds of deck or single cards.");
     expect(foot([])).toContain("There was no time for single cards.");
+  });
+
+  it("where there was time for some of the kinds alone, it says how many there are, and tells those that were played enough", () => {
+    const kinds = Array.from({ length: 7 }, (_, i) => ({ name: `kind ${i}`, cards: [] }));
+    const its = (played: readonly Played[]): string[] => lines(read([...plain("strongest", 20, 20), ...played], { kinds }));
+    const two = its([...went("kind 0", 20), ...went("kind 1", 0), ...went("kind 2", 1, 3)]);
+    expect(two.find((l) => l.includes("of deck"))).toMatch(/^One of the two kinds of deck there was time for wins about as often as the player's own choice, or more; the bar is three: kind 0 20 of 40 and kind 1 0 of 40; .* There was no time for the other five\.$/);
+    expect(two.join("\n")).not.toContain("kind 2");
+    // Too few of each to tell one from another: what they came to all the same, together.
+    const few = its(kinds.flatMap((k, i) => went(k.name, i % 2, 7 + (i % 3))));
+    expect(few.find((l) => l.includes("of deck"))).toBe("Runs with a kind of deck forced win less often than the player's own choice (likely): 3 of 55 against 20 of 40. They were of seven kinds, 7 to 9 runs each: too few to rank them.");
+    expect(few.at(-1)).toContain("There was no time for single cards.");
+    expect(its(kinds.flatMap((k) => went(k.name, 4, 8))).find((l) => l.includes("of deck"))).toBe("Whether a kind of deck forced wins less often than the player's own choice is too close to call: 28 of 56 against 20 of 40. They were of seven kinds, 8 runs each: too few to rank them.");
   });
 
   it("a build that states its kinds has them by the names a player would call them; one that does not is asked to", () => {
@@ -338,7 +361,8 @@ describe("what the last change did", () => {
     const l = lines(read(now, { ...by, before: { ...THEN, commit: old.commit, known: knownFrom(old, { kit: "k1", quick: true }, 40) }, last: old }));
     expect(l[0]).toMatch(/^Harder than the build before \(a1b2c3d4e\), (likely|sure)\. On the same seeds the strongest test player won 27 of 40 where it had won 34 and the player with a person's habits won 29 of 44 where it had won 37\./);
     const first = (more: object): string => lines(read(now, { ...by, before: { ...THEN, commit: old.commit, known: knownFrom(old, { kit: "k1", quick: true }, 40), ...more }, last: old }))[0]!;
-    expect(first({ judged: ["value", "player"] })).toBe(`${l[0]} The game's own value.ts and the test player's code changed too, so part of this may be how it plays and not the game.`);
+    // Where the players judge a move otherwise than they did, that they win less is no word on the game.
+    expect(first({ judged: ["value", "player"] })).toBe(`${l[0]!.replace("Harder than", "The test players win less than on").replace(/, (likely|sure)\./, ", $1: the game changed, or their judgement did.")} The game's own value.ts and the test player's code changed too, so part of this may be how it plays and not the game.`);
     // Builds came between that nobody read.
     expect(first({ between: 2 })).toBe(l[0]!.replace("the build before", "the build last read"));
     // The page of a build from before the runs were kept has the counts alone.
@@ -515,6 +539,10 @@ describe("what the fights take", () => {
     expect(l[0]).toBe("The fights changed since the build before (999999999), and how often runs are won did not, as far as these runs tell. On the same seeds the strongest test player won 40 of 40 where it had won 40.");
     expect(l[2]).toBe("Act 2's hard fights (sure) take more than before. Health a fight takes (was, where that is 2 or more apart): Act 1 ordinary 3, hard 10; Act 2 ordinary 6, hard 27 (was 16).");
     expect(l[3]).toBe("The dearest fights: The Bear (Act 2's hard fight) takes 27 health (was 16, sure); The Ogre (Act 1's hard fight) takes 10; The Owl (Act 2) takes 6; The Rat (Act 1) takes 3.");
+    // Where the players judge a move otherwise too, it says so beside what changed, once.
+    const judged = lines(read([...build(27), ...then(build(16))], { before: { ...THEN, judged: ["value"] } }));
+    expect(judged[2]).toBe(l[2]!.replace("than before.", "than before. The test players' judgement changed too, so this may be how they fight."));
+    expect(judged[3]).toBe(l[3]);
     // With no build before, the same numbers alone, after how hard the build is.
     const alone = with_(build(27), null);
     expect(alone[0]).toMatch(/^On Hard the strongest test player won all 40 runs/);
@@ -538,10 +566,14 @@ describe("what the fights take", () => {
     const line = with_(now, null).find((x) => x.includes("Of 100 fights"))!;
     const free = now.flatMap((p) => p.row.fights).filter((f) => f.hpOut >= f.hpIn).length;
     expect(line).toBe(`The hard fights of Act 1 are no harder than its ordinary ones. Health a fight takes: Act 1 ordinary 3, hard 3. Of 100 fights, those that cost nothing and those won by the second turn: Act 1 ${Math.round((100 * free) / 80)} and 13.`);
+    // Half as much again of next to nothing: hardly more, and not called no more. A little less is no harder.
+    const second = (hard: number): string => with_(all((i) => met(i, [{ act: 1, case: "Rat", takes: 2 + (i % 2) }, { act: 1, case: "Thief", tier: "elite", takes: hard + (i % 2) }])), null).find((x) => x.includes("Health a fight takes"))!;
+    expect(second(3.5)).toMatch(/^The hard fights of Act 1 \(4 health against 3\) take hardly more than its ordinary ones\. Health a fight takes: Act 1 ordinary 3, hard 4\./);
+    expect(second(1)).toMatch(/^The hard fights of Act 1 are no harder than its ordinary ones\. /);
     const harder = all((i) => met(i, [{ act: 1, case: "Rat", takes: 2 }, { act: 1, case: "Thief", tier: "elite", takes: 12 }]));
     // Twelve runs whose hard fight took anything from none to 36 cannot tell, and nor do nine runs of the build before.
     const unclear = harder.slice(0, 12).map((_, i) => met(i, [{ act: 1, case: "Rat", takes: 6 }, { act: 1, case: "Thief", tier: "elite", takes: i % 6 === 0 ? 36 : 0 }]));
-    for (const runs of [harder, unclear]) expect(with_(runs, null).join("\n")).not.toContain("no harder");
+    for (const runs of [harder, unclear]) expect(with_(runs, null).join("\n")).not.toMatch(/no harder|hardly more/);
     expect(with_(harder, harder.slice(0, 9)).join("\n")).toContain("Act 1 ordinary 2, hard 12.");
   });
 
@@ -645,6 +677,9 @@ describe("the page before, and this one", () => {
     const old = onFile(read([...plain("strongest", 40, 40), ...went("ember", 30), ...went("tide", 2)], { kinds: KINDS }));
     const second = onFile(read(other(30, 50), next_(old)));
     const its = deckLine(second);
+    // By players that have been mended since, it says so.
+    const byNewer = other(30, 50).map((p) => ({ ...p, row: { ...p.row, kit: "k2" } }));
+    expect(deckLine(read(byNewer, next_(old)))).toContain("the build of 20 December 2026, by an earlier version of the test players; there was no time");
     expect(its).toMatch(/ember 30 of 40 and tide 2 of 40; its own choice 40 of 80\. .* \(This was read on a1b2c3d4e, the build of 20 December 2026; there was no time to ask it again\.\)$/);
     expect(lines(second).join("\n")).not.toMatch(/no time for .*kinds of deck/);
     const third = read(plain("strongest", 20, 60), next_(second, { commit: "c".repeat(40), before: { commit: "b".repeat(40), built: "2026-12-21", known: null, otherList: false } }));
@@ -673,6 +708,18 @@ describe("the page before, and this one", () => {
     expect(foot("There was no time for kinds of deck.")).toBe("- How: 80 runs. The rest.");
     // And the build after it is set beside all the runs there are.
     expect(decks.seeds![0]!.runs).toHaveLength(80);
+  });
+
+  it("what a person put right on the page of the build before is told on this one's, and on no page after", () => {
+    const old = onFile(read(plain("strongest", 5, 35)));
+    const words = page(old).replace("\n\n- ", "\n\n- **PUT RIGHT at 13:57: The Queen was our player's fault.** Take the wins below as too low.\n- **A line a person wrote.** It stands.\n- ");
+    const second = read(other(30, 10), next_(old));
+    const text = page(second, words);
+    expect(text.split("\n").filter((l) => l.includes("person"))).toEqual([`- **On the page of that build (a1b2c3d4e) a person put this right:** "PUT RIGHT at 13:57: The Queen was our player's fault. Take the wins below as too low."`]);
+    const third = next_(onFile(second), { commit: "c".repeat(40), before: { commit: "b".repeat(40), built: "2026-12-21", known: null, otherList: false } });
+    expect(page(read(plain("strongest", 20, 20), third), text)).not.toContain("put this right");
+    // Nor where the build this one is set beside is another than that page's.
+    expect(page(read(other(30, 10), { ...next_(old), before: { commit: "9".repeat(40), built: "2026-12-18", known: null, otherList: false } }), words)).not.toContain("put this right");
   });
 
   it("a reading of too few runs leaves the page there is, under one line that names its build and what broke in it", () => {
@@ -853,6 +900,26 @@ describe("which runs are played", () => {
     expect(of("plain")).toBeGreaterThanOrEqual(SHAPE.first);
     expect(of("plain")).toBeLessThan(SHAPE.plainLeast);
     expect(of("deck") / 2).toBeGreaterThanOrEqual(12);
+  });
+
+  it("begins no more kinds of deck than there is time to play often enough, not always the same ones, and none where there is time for one alone", () => {
+    const names = Array.from({ length: 15 }, (_, i) => `kind ${i}`);
+    const w: World = { base: 0, habits: 0, rewards: 13, seconds: 60, cards: names.flatMap((kind, i) => Array.from({ length: 5 }, (_, k) => ({ id: `x${i}_${k}`, worth: 0, kind }))) };
+    const kindsAt = (seconds: number): number[] => {
+      const { played } = readWorld(w, seconds, seeds(14));
+      return names.map((n) => played.filter((p) => p.arm.arm === "deck" && p.arm.deck === n && !p.arm.again).length).filter((n) => n > 0);
+    };
+    // Room for some forty runs after each player's twenty, then for a hundred, for five hundred, and for next to none.
+    expect(kindsAt(6_000).every((n) => n >= 12)).toBe(true);
+    expect(kindsAt(6_000).length).toBeGreaterThanOrEqual(2);
+    expect(kindsAt(10_000).every((n) => n >= 12)).toBe(true);
+    expect(kindsAt(10_000).length).toBeGreaterThan(kindsAt(6_000).length);
+    expect(kindsAt(40_000)).toHaveLength(15);
+    expect(kindsAt(4_000)).toEqual([]);
+    const kinds: Read["kinds"] = names.map((name) => ({ name, cards: [] }));
+    const first = new Set(Array.from({ length: 40 }, (_, i) => inTurn(kinds, `commit ${i}`)[0]!.name));
+    expect(first.size).toBeGreaterThan(7);
+    expect([...inTurn(kinds, "a")].sort((a, b) => kinds.indexOf(a) - kinds.indexOf(b))).toEqual(kinds);
   });
 
   it("the kind of deck that did best is played again before any kind gets a second go, and while the kinds are still being played the plain runs go on", () => {
