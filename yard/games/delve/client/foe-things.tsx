@@ -115,10 +115,11 @@ export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
   done.thrown.has(uid) ? THROWN : done.gnawn.has(uid) ? GNAWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : done.rolledAt.has(uid) ? JOLTED : null;
 
-/** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has turned it; null before he has set it, and for any other foe. */
+/** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has set it; null while he has it down, and for any other foe. */
 export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
   if (f.ask !== "bearer") return null;
-  const on = signs.findLast((s) => s.foe === f.uid && s.kind === "turns")?.on;
+  const did = signs.findLast((s) => s.foe === f.uid && (s.kind === "turns" || s.kind === "lowers")), on = did?.on;
+  if (did?.kind === "lowers") return null;
   if (on !== undefined && "block" in on) return { from: on.block, to: on.to ?? on.block };
   return f.from === undefined || f.to === undefined ? null : { from: f.from, to: f.to };
 }

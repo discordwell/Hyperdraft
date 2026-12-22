@@ -1,26 +1,29 @@
 // What the players that measure the game make of a deck and of a turn that has ended. Nothing a person sees reads it.
 
-import type { Amount, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
-import { caseDef } from "../../../packages/core/src/index.ts";
-import { DECK_KINDS } from "../content/deck-kinds.ts";
+import type { Amount, CardDef, CardId, CardInstance, DeckCard, Effect, EncSim, Game, RelicId } from "../../../packages/core/src/index.ts";
+import { opsIn } from "../../../packages/core/src/index.ts";
+import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
+import { healthToCome } from "./foes.ts";
 import { CARDS, RELICS } from "./measured.ts";
 
-/** This many cards of a kind make a deck of that kind, and a card of it is worth what it is worth there. */
-const PLAN = 5;
 /** What another copy of a card is worth beside the one before it; of a Power, whose rule is often in play already. */
 const AGAIN = 0.8;
 const POWER_AGAIN = 0.4;
+/** What a relic gives that the measured fights do not show: a light kept, a rest, cards that come upgraded, Soot. */
+const BESIDE: Readonly<Record<string, number>> = { fee: 1, stone: 1, reading: 2, chart: -2 };
 /**
- * What a relic gives that the measured fights do not show: a light kept, a rest, cards that come upgraded, Soot. Those
- * fights begin with the lantern lit, as fewer than half of a run's do.
+ * Set by hand, in place of the table (2026-12-22): what these saved in fights with the decks that whole runs hold. The bench
+ * gives a relic of energy or cards several times as much, and a relic that costs a card a turn ten times.
  */
-const BESIDE: Readonly<Record<string, number>> = { fee: 1.5, stone: 0.8, reading: 3, chart: -2, porch: -9, owl: 3 };
+const BY_HAND: Readonly<Record<string, number>> = {
+  dark: 6.1, star: 6.1, shell: 5.8, chart: 5.8, flint: 5.7, chime: 3.9, warmnest: 3.8, fireflyjar: 3.7, candle: 3.5, owl: 2.9, spyglass: 2.6, tide: 2.6,
+  trimmer: 2.5, kite: 2.4, wick: 2.4, whale: 2.3, vane: 2.3, storm: 2.1, honey: 2, rope: 2, bell: 1.9, coat: 1.8, hook: 1.8, paper: 1.6, flame: 1.5, ashpan: 1.4,
+  dial: 1.3, clock: 1.2, coal: 1, jar: 1, crown: 1, porch: 0.8, lens: 0.8, table: 0.8, lamp: 0.5,
+};
 
 const short = (id: string): string => id.slice("moth_".length);
 
 /** How much of each kind a deck is, from 0 to 1. */
-const kindsIn = (deck: readonly DeckCard[]): number[] => DECK_KINDS.map((k) => Math.min(1, deck.filter((c) => k.cards.includes(c.card)).length / PLAN));
-
 /** The health a fight a deck's cards are worth to it, as players/worth.ts measured them: between a deck of no plan and one of a card's kind. */
 export function deckWorth(game: Game, deck: readonly DeckCard[]): number {
   const kinds = kindsIn(deck);
@@ -39,6 +42,8 @@ export function deckWorth(game: Game, deck: readonly DeckCard[]): number {
 
 /** The same of a relic: in a deck of no plan, and in one of each kind the deck is made of. */
 export function relicInDeck(_game: Game, relic: RelicId, deck: readonly DeckCard[]): number {
+  const byHand = BY_HAND[short(relic)];
+  if (byHand !== undefined) return byHand + (BESIDE[short(relic)] ?? 0);
   const [none = 0, ...each] = RELICS[short(relic)] ?? [];
   const kinds = kindsIn(deck);
   const most = Math.max(...kinds);
@@ -52,16 +57,21 @@ const A_TURN = [30, 50, 90] as const;
 
 /** How many turns a fight has left at that. A beacon's keeper stands up again as something else. */
 export function turnsLeft(es: EncSim): number {
-  const health = es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0);
-  return Math.min(6, health / A_TURN[es.run.act - 1]! + (caseDef(es.game.content, es.enc.caseId).tier === "boss" ? 2 : 0));
+  return Math.min(6, (healthToCome(es) + es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0)) / A_TURN[es.run.act - 1]!);
 }
 
 /** A health of a foe's, as the searching player counts it (sim eval.ts `enemyHp`), and what it already counts for a stack of Bleeding. */
 const FOE = 0.6;
 const COUNTED = 1;
 /** The damage a card is taken to deal on its last play, its burning included, and the health each point it leaves a foe with costs who has no cards. */
-const LAST = 22;
-const OUT = 0.35;
+const LAST = 18;
+const OUT = 1;
+/** What it costs to go on with no card left that deals damage, with one, and with two; all of it against this much health still to fell. */
+const UNARMED = [40, 16, 6] as const;
+const A_FIGHT = 60;
+
+/** What an energy that stays for the next turn is worth beside what every game's search counts for it. */
+const KEPT = 2.5;
 
 /** The share of a card's worth that a fight loses with it when it is burned and would have come round again. */
 const GONE = 0.6;
@@ -76,7 +86,7 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
   let hp = 0;
   for (const line of delayed) {
     const turns = Math.min(3, line.turns ?? 1);
-    hp += (turns === 1 ? 1 : turns === 2 ? 1.6 : 2.2) * ahead(line.effect, enemies.length, Math.max(0, ...enemies.map((e) => e.hp)), player.statuses.grit);
+    hp += (turns === 1 ? 1 : turns === 2 ? 1.6 : 2.2) * ahead(es, line.effect);
   }
   // Its foe is taken to fall in as many turns as its health is thirties.
   for (const e of enemies) {
@@ -85,13 +95,25 @@ export function leftStanding(es: EncSim, keeps: boolean, burnsAll: boolean): num
     if (n > 0) hp += Math.max(0, FOE * Math.min(e.hp, (life * (2 * n - life + 1)) / 2) - COUNTED * life);
   }
   if (keeps) hp += 0.45 * Math.min(player.block, 24);
-  if (burnsAll) hp -= OUT * Math.max(0, enemies.reduce((n, e) => n + e.hp, 0) - LAST * (piles.unseen.length + piles.window.length + piles.hand.length + piles.discard.length));
+  hp += KEPT * Math.min(6, player.energy);
+  const toFell = healthToCome(es) + enemies.reduce((n, e) => n + e.hp, 0);
+  const cards = [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid), ...piles.discard];
+  if (burnsAll) hp -= OUT * Math.max(0, toFell - LAST * cards.length);
+  const armed = [...cards, ...piles.habits].filter((uid) => deals(es.game.content.cards[es.run.deck[uid]!.card]!)).length;
+  hp -= (UNARMED[armed] ?? 0) * Math.min(1, toFell / A_FIGHT);
   // The search lays a Power it tries the fight without among the burned cards.
   const burned = piles.exhausted.map((uid) => es.run.deck[uid]!).filter((c) => es.game.content.cards[c.card]!.type !== "habit");
   for (const c of burned) hp -= burnedLoss(es, c);
   let readers = 0;
   for (const uid of [...piles.unseen, ...piles.window, ...piles.discard]) if (BURNED.has(es.run.deck[uid]!.card)) readers++;
   return hp + Math.min(4, readers) * 0.9 * Math.min(burned.length, 12);
+}
+
+/** Whether playing this deals damage, now or as the fight goes on. */
+function deals(def: CardDef): boolean {
+  if (def.type === "junk") return false;
+  const ops = def.type === "habit" ? def.base.passives.triggers.flatMap((t) => opsIn(t.effect)) : opsIn(def.base.effect);
+  return ops.some((op) => op.op === "damage" || (op.op === "mech" && op.ev === "firefly"));
 }
 
 /** A card that burns by its own word is worth what it is with that; Soot and the starting cards are little missed. */
@@ -105,17 +127,20 @@ function burnedLoss(es: EncSim, { card, tier }: CardInstance): number {
 }
 const BURNED: ReadonlySet<string> = new Set(["ember", "moult", "cinders", "sunrise", "sootfall"].map((k) => `moth_${k}`));
 
-/** What the effect of a line that waits is worth now: its numbers were fixed as it was set. */
-function ahead(effect: Effect, foes: number, most: number, flame: number): number {
+/** What the effect of a line that waits is worth now: its numbers were fixed as it was set, but for the cards the turn still counts. */
+function ahead(es: EncSim, effect: Effect, times = 1): number {
+  const { enemies, player, turnState } = es.enc;
+  const n = (a: Amount): number => (typeof a === "number" ? a : a.base + a.per * (a.of.count === "playedThisTurn" ? turnState.played : 2));
   let hp = 0;
-  const n = (a: Amount): number => (typeof a === "number" ? a : a.base + a.per * 2);
   for (const op of effect) {
-    if (op.op === "damage") hp += FOE * 0.9 * Math.min(most, (n(op.amount) + flame) * n(op.times)) * (op.target.sel === "allEnemies" ? foes : 1);
-    else if (op.op === "block") hp += 0.6 * n(op.amount);
-    else if (op.op === "draw") hp += 2.2 * n(op.n);
-    else if (op.op === "gainEnergy") hp += 4 * n(op.n);
-    else if (op.op === "gainGrit") hp += 2 * n(op.n);
-    else if (op.op === "repeat") hp += n(op.times) * ahead(op.effect, foes, most, flame);
+    if (op.op === "damage") {
+      const dealt = enemies.map((e) => Math.min(e.hp, (n(op.amount) + player.statuses.grit) * n(op.times) * times));
+      hp += FOE * 0.9 * (op.target.sel === "allEnemies" ? dealt.reduce((sum, x) => sum + x, 0) : Math.max(0, ...dealt));
+    } else if (op.op === "block") hp += 0.6 * times * n(op.amount);
+    else if (op.op === "draw") hp += 2.2 * times * n(op.n);
+    else if (op.op === "gainEnergy") hp += 4 * times * n(op.n);
+    else if (op.op === "gainGrit") hp += 2 * times * n(op.n);
+    else if (op.op === "repeat") hp += ahead(es, op.effect, times * n(op.times));
   }
   return hp;
 }

@@ -20,7 +20,7 @@ import { cues } from "../beats.tsx";
 import { ROLLS_INTO } from "../foe-looks.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
-import { HERO, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
+import { HERO, HERO_OUT, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { intoFirstFight } from "./first-fight.tsx";
 
@@ -137,11 +137,13 @@ describe("delve's cue table", () => {
     expect(wren.at).toEqual([beatsOf(blow, "hit")[0]!.who]);
     expect(beatsOf(blow, "hit")[0]!.by).toBe("medium");
 
-    // The wolf struck bites back: its attack on the snap's cue, its blow on Wren's hit after it.
+    // The wolf struck bites back: its attack on the snap's cue, its blow on Wren's hit after it. It finds her out in her
+    // row, and the number rises from there (2026-12-22: it rose over her plate, at home).
+    const her = level === "off" ? HERO : HERO_OUT;
     const snapAt = work.findIndex((c) => eventOf(c)?.e === "mech" && (eventOf(c) as { ev: string }).ev === "snapped");
     expect(snapAt).toBeGreaterThan(blowAt);
-    expect(beatsOf(work[snapAt]!, "attack")).toEqual([{ beat: "attack", who: wren.at[0], at: [HERO], hits: 1, swing: "bite", weight: "medium" }]);
-    const bitAt = work.findIndex((c, i) => i > snapAt && beatsOf(c, "hit").some((b) => b.who === HERO));
+    expect(beatsOf(work[snapAt]!, "attack")).toEqual([{ beat: "attack", who: wren.at[0], at: [her], hits: 1, swing: "bite", weight: "medium" }]);
+    const bitAt = work.findIndex((c, i) => i > snapAt && beatsOf(c, "hit").some((b) => b.who === her));
     expect(work[bitAt]!.at).toBeGreaterThanOrEqual(work[snapAt]!.at);
   });
 

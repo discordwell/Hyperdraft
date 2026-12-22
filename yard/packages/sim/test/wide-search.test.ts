@@ -107,6 +107,17 @@ describe("the search of a turn with ways of playing a card and acts", () => {
     expect(plan.plays.map(actionKey)).toEqual(["play:2:e1>true"]);
   });
 
+  it("strikes where it would guard, once a fight has gone on too long (clock.ts)", () => {
+    const at = (turn: number) => {
+      const s = smithyTurn(game, [GUARD, SWING], { edit: (st, k) => {
+        foe(30)(st, k);
+        if (st.screen.screen === "encounter") Object.assign(st.screen.enc, { turn }).player.energy = 1;
+      } });
+      return best(game, s).plays.map(actionKey);
+    };
+    expect([at(1), at(40)]).toEqual([["play:1"], ["play:2:e1"]]);
+  });
+
   it("finds a long kill on the one foe whose fall ends the fight, with a stronger foe beside it", () => {
     const g = smithyGame({ spare: 3, helpers: 2 });
     const s = smithyTurn(g, [CALL, JAB, CALL, JAB, JAB, SWING, JAB, SWING], {
