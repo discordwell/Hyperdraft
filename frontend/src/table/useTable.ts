@@ -7,6 +7,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TableError, table } from './api';
+import { patched } from './kit/compare';
+import type { GameModule } from './module';
 import type { Beat, Board, Move, Page, Preview, Step } from './types';
 
 /** From one of the opponent's moves to the next. */
@@ -19,13 +21,14 @@ const RETRY_MS = 1500;
 export interface Table<B extends Board = Board> {
   page: Omit<Page<B>, 'steps'> | null;
   steps: Step<B>[];
-  /** The step on the screen, and its board. */
+  /** The step on the screen, and its board; while the next step's beats are shown, the board as they have left it. */
   step: Step<B> | null;
   board: B | null;
   /** A step of the other side (or, when watching, of either) about to be shown: it is announced over the board as it stands,
    * and then it happens. */
   coming: Step<B> | null;
-  /** The one of `coming.beats` that is happening now. */
+  /** What has happened of `coming` so far; `beat` is the last of them, happening now. */
+  beats: Beat[];
   beat: Beat | null;
   /** Steps are still being shown, or somebody else is thinking. */
   watching: boolean;
@@ -49,6 +52,11 @@ export interface Table<B extends Board = Board> {
   concede: () => Promise<string | null>;
   /** Show the next step now. */
   next: () => void;
+  /** While paused no step follows by itself: `next` still shows one. */
+  paused: boolean;
+  pause: (on: boolean) => void;
+  /** The same, for a panel that stands over the board. */
+  wait: (on: boolean) => void;
   /** Show the newest board now. */
   skip: () => void;
   /** Look back at an earlier step; null returns to now. */
@@ -62,7 +70,22 @@ export interface Table<B extends Board = Board> {
 /** More is to come without a move of ours: the other side's, or an AI that sits down at an empty seat. */
 const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || page.guest?.name === null);
 
-export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): Table<B> {
+/** A step's beats as the game shows them, each with the board it leaves. */
+function played<B extends Board>(step: Step<B> | undefined, before: B | undefined, read: GameModule<B>['beat']): { beat: Beat; board: B }[] {
+  if (!step || !before || step.undoes !== null) return [];
+  const out: { beat: Beat; board: B }[] = [];
+  let board = before;
+  for (const raw of step.beats) {
+    const beat = read ? read(raw, board, step) : raw;
+    if (!beat) continue;
+    board = patched(board, beat.set);
+    out.push({ beat, board });
+  }
+  return out;
+}
+
+/** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
+export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat'> | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
@@ -73,6 +96,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   const [gone, setGone] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [paused, pause] = useState(false);
+  const [waits, wait] = useState(false);
   const held = useRef<Step<B>[]>([]);
   const looks = useRef(new Map<string, Promise<Preview<B>>>());
 
@@ -129,27 +154,38 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   const last = steps.length - 1;
   const watch = !!page?.watch;
   const show = useCallback((n: number) => setShown((s) => Math.max(s, n)), []);
+  const current = steps[shown] as Step<B> | undefined;
+  const next = steps[shown + 1] as Step<B> | undefined;
+  const inside = useMemo(() => played(next, current?.board, game?.beat as GameModule<B>['beat']), [next, current, game]);
+  const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
+  const stopped = paused || waits || game === null;
   useEffect(() => {
-    if (shown >= last) return;
-    const next = steps[shown + 1];
+    if (!next || stopped) return;
     const others = (s: Step<B> | undefined) => s?.by === 'foe' || (watch && s?.by === 'you');
-    const beats = next.undoes === null ? next.beats.length : 0;
-    const beat = beaten.step === next.n ? beaten.beat : -1;
-    const [wait, then]: [number, () => void] =
-      announced < next.n && others(next) ? (
-        next.source === null && next.placement === null && next.targets.length === 0 && !beats ? [pace * 0.5, () => show(next.n)]
-          : [others(steps[shown]) ? pace * 0.45 : pace * 0.2, () => setAnnounced(next.n)])
-        : announced < next.n && beats ? [0, () => setAnnounced(next.n)]
-          : announced < next.n ? [0, () => show(next.n)]
-            : beat + 1 < beats ? [beat < 0 ? (others(next) ? pace * 0.5 : 0) : beatMs(pace, beats), () => setBeaten({ step: next.n, beat: beat + 1 })]
-              : [beats ? beatMs(pace, beats) : pace * 0.55, () => show(next.n)];
-    if (wait === 0) {
+    const count = inside.length;
+    const bare = next.source === null && next.placement === null && next.targets.length === 0;
+    let ms: number;
+    let then = () => setAnnounced(next.n);
+    if (announced < next.n) {
+      if (!others(next)) ms = 0;
+      else if (bare && !count) ms = pace * 0.5;
+      else ms = pace * (others(current) ? 0.45 : 0.2);
+      if (!count && (bare || !others(next))) then = () => show(next.n);
+    } else if (begun < count) {
+      ms = begun > 0 ? beatMs(pace, count) : others(next) ? pace * 0.5 : 0;
+      then = () => setBeaten({ step: next.n, beat: begun });
+    } else {
+      ms = count ? beatMs(pace, count) : pace * 0.55;
+      then = () => show(next.n);
+    }
+    if (ms === 0) {
       then();
       return;
     }
-    const timer = setTimeout(then, wait);
+    const timer = setTimeout(then, ms);
     return () => clearTimeout(timer);
-  }, [shown, announced, beaten, last, steps, pace, watch, show]);
+    // Not on `steps`: one that arrives while another is shown must not hold it up.
+  }, [current, next, inside, begun, announced, stopped, pace, watch, show]);
 
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && caughtUp && back === null && !busy;
@@ -174,10 +210,11 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   const at = back ?? Math.min(shown, last);
   const step = steps[at] ?? null;
   const coming = back === null && announced === shown + 1 ? steps[announced] ?? null : null;
-  const beat = coming && beaten.step === coming.n ? coming.beats[beaten.beat] ?? null : null;
+  const beats = useMemo(() => (coming ? inside.slice(0, begun).map((b) => b.beat) : []), [coming, inside, begun]);
+  const board = (coming && begun ? inside[begun - 1]?.board : null) ?? step?.board ?? null;
 
   return useMemo<Table<B>>(() => ({
-    page, steps, step, board: step?.board ?? null, coming, beat,
+    page, steps, step, board, coming, beats, beat: beats[beats.length - 1] ?? null,
     watching: page !== null && (page.turn === 'foe' || !caughtUp),
     thinking: page?.turn === 'foe' && caughtUp,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],
@@ -199,8 +236,9 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
     undo: { can: yours && !!page?.undo.can, why: page?.undo.why ?? null, take: () => send((n) => table.undo<B>(id, n)) },
     concede: () => send((n) => table.concede<B>(id, n)),
     next: () => show(Math.min(shown + 1, held.current.length - 1)),
+    paused, pause, wait,
     skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [page, steps, step, coming, beat, back, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send]);
+  }), [page, steps, step, board, coming, beats, back, paused, shown, show, caughtUp, yours, busy, watch, refused, gone, offline, id, send]);
 }

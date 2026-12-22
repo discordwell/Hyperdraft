@@ -12,19 +12,22 @@ import { CloseSign } from './icons';
 import { Words, termsIn } from './Words';
 
 export function Inspect() {
-  const { looking, hold, game, board, card: find, look, el, pointer } = usePlay();
+  const { looking, hold, game, board, card: find, look, el, pointer, table } = usePlay();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
   const id = hold ? null : looking?.id ?? null;
   const pinned = !!looking?.pinned;
-  const card = id === null ? undefined : find(id);
+  // One the log names may be gone from the board: as it was last seen.
+  const card = id === null ? undefined : find(id) ?? [...table.steps].reverse().find((s) => id in s.board.cards)?.board.cards[id];
+  const beside = looking?.at;
   useEffect(() => setAsked([]), [id]);
 
   // Beside the card, on the side with room, wholly inside the window.
   useLayoutEffect(() => {
     const own = box.current;
     if (!own || id === null) return;
-    const at = el(thing(id))?.getBoundingClientRect();
+    const what = beside ?? el(thing(id));
+    const at = what?.getBoundingClientRect();
     const { offsetWidth: w, offsetHeight: h } = own;
     const W = window.innerWidth;
     const H = window.innerHeight;
@@ -33,7 +36,7 @@ export function Inspect() {
       own.style.top = `${Math.max(8, (H - h) / 2)}px`;
       return;
     }
-    if (el(thing(id))?.closest('[data-hand]')) { // over the hand, not over the cards beside it
+    if (what?.closest('[data-hand], .t-choice')) { // over the hand, not over the cards beside it
       own.style.left = `${Math.min(Math.max(8, at.left + at.width / 2 - w / 2), W - w - 8)}px`;
       own.style.top = `${Math.max(48, at.top - h - 12)}px`;
       return;
@@ -42,7 +45,7 @@ export function Inspect() {
     const left = right ? at.right + 14 : Math.max(8, at.left - 14 - w);
     own.style.left = `${left}px`;
     own.style.top = `${Math.min(Math.max(48, at.top + at.height / 2 - h / 2), Math.max(8, H - h - 8))}px`;
-  }, [id, pinned, el, card, asked]);
+  }, [id, pinned, beside, el, card, asked]);
 
   if (id === null || !card) return null;
   const about: About = game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
@@ -54,7 +57,7 @@ export function Inspect() {
   const { Face } = game;
   return (
     <>
-      {pinned && <div className="t-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch ? undefined : ''} />}
+      {pinned && <div className="t-shade t-inspect-shade" onPointerDown={() => look(null)} data-clear={pointer.current.touch ? undefined : ''} />}
       <div ref={box} className="t-inspect" data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
         <div className="t-inspect-face"><Face id={id} card={card} size="large" /></div>
         <div className="t-inspect-words">

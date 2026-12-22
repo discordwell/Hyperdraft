@@ -1,0 +1,113 @@
+/**
+ * Holding a card up to be read: a hover, a right click, the keyboard's focus, and a long press on a card drawn in a panel.
+ * (On the board a long press is one of the things a finger may turn out to be doing: `play.tsx`.)
+ */
+import { useEffect, type MutableRefObject } from 'react';
+import type { Look } from './here';
+
+const HOVER_MS = 380;
+export const PRESS_MS = 430;
+
+/** The card an element is about: a thing of the board, or one drawn in a panel (`data-look`). */
+const readable = (el: Element | null): { id: string; at: HTMLElement } | null => {
+  const at = el?.closest<HTMLElement>('[data-thing], [data-look]');
+  const id = at?.dataset.thing ?? at?.dataset.look;
+  return at && id ? { id, at } : null;
+};
+export const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
+
+export function useReading({ parts: [mount, panels], live, pointer, setLooking, setRaised, drop }: {
+  /** The board, and what lies over it. */
+  parts: [HTMLElement | null, HTMLElement | null];
+  live: MutableRefObject<{ hold: unknown; looking: Look | null }>;
+  pointer: MutableRefObject<{ touch: boolean }>;
+  setLooking: (look: Look | null) => void;
+  setRaised: (id: string | null) => void;
+  drop: () => void;
+}): void {
+  useEffect(() => {
+    const parts = [mount, panels].filter((p): p is HTMLElement => p !== null);
+    let hover: ReturnType<typeof setTimeout> | undefined;
+    let press: ReturnType<typeof setTimeout> | undefined;
+    let pressed = false; // the click that ends a long press is not one
+    const soon = (card: ReturnType<typeof readable>) => {
+      clearTimeout(hover);
+      const s = live.current;
+      if (s.looking?.pinned) return;
+      if (s.looking && s.looking.id !== card?.id) setLooking(null);
+      if (!card || s.hold) return;
+      hover = setTimeout(() => {
+        const t = live.current;
+        if (!t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
+      }, HOVER_MS);
+    };
+    const over = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const target = e.target as Element;
+      setRaised(dataset(target, 'hand') !== null ? dataset(target, 'thing') : null);
+      soon(e.buttons ? null : readable(target));
+    };
+    const out = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      setRaised(null);
+      soon(null);
+    };
+    const focus = (e: FocusEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.matches?.(':focus-visible') && target.dataset.thing !== undefined) soon(readable(target));
+    };
+    const down = (e: PointerEvent) => {
+      clearTimeout(hover);
+      pressed = false;
+      const card = readable(e.target as Element);
+      if (e.pointerType === 'mouse' || !card || card.at.dataset.look === undefined) return;
+      press = setTimeout(() => {
+        pressed = true;
+        setLooking({ ...card, pinned: true });
+      }, PRESS_MS);
+    };
+    const up = () => clearTimeout(press);
+    const click = (e: MouseEvent) => {
+      if (!pressed) return;
+      pressed = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const menu = (e: MouseEvent) => {
+      const card = readable(e.target as Element);
+      if (!card && !mount?.contains(e.target as Element)) return; // a link in a panel keeps its own
+      e.preventDefault();
+      if (live.current.hold) drop();
+      else if (!pointer.current.touch) { // a long press has done it already
+        clearTimeout(hover);
+        setLooking(card && { ...card, pinned: true });
+      }
+    };
+    for (const part of parts) {
+      part.addEventListener('pointerover', over);
+      part.addEventListener('pointerleave', out);
+      part.addEventListener('focusin', focus);
+      part.addEventListener('pointerdown', down);
+      part.addEventListener('contextmenu', menu);
+      part.addEventListener('click', click, true);
+    }
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      clearTimeout(hover);
+      clearTimeout(press);
+      for (const part of parts) {
+        part.removeEventListener('pointerover', over);
+        part.removeEventListener('pointerleave', out);
+        part.removeEventListener('focusin', focus);
+        part.removeEventListener('pointerdown', down);
+        part.removeEventListener('contextmenu', menu);
+        part.removeEventListener('click', click, true);
+      }
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    // `live` and `pointer` are refs, the setters are React's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mount, panels, drop]);
+}

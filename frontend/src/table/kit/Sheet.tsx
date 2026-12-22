@@ -16,15 +16,15 @@ export function Sheet({ title, count, onClose, children, className = '', side }:
 }) {
   const own = useRef<HTMLDivElement>(null);
   const play = useMaybePlay();
-  const close = useRef(onClose);
-  close.current = onClose;
+  const live = useRef({ close: onClose, reading: false });
+  live.current = { close: onClose, reading: !!play?.looking?.pinned };
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     own.current?.querySelector<HTMLElement>('[autofocus], .t-close')?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || live.current.reading) return; // first the card held up over it is put away
       e.stopImmediatePropagation();
-      close.current();
+      live.current.close();
     };
     window.addEventListener('keydown', key, true);
     return () => {

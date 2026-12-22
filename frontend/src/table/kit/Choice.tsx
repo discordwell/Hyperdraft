@@ -17,11 +17,18 @@ export interface ChoiceProps {
 export function Choice({ moves, title, children, onClose }: ChoiceProps) {
   const { game, board, card } = usePlay();
   const { Face } = game;
+  // Of different cards: their faces. Several ways of one thing: numbers, or words.
+  const cardOf = (m: Move) => (m.source !== null && moves.some((o) => o.source !== m.source) ? m.source : m.targets[m.targets.length - 1]);
+  const differ = (of: (m: Move) => unknown) => moves.length > 1 && new Set(moves.map(of)).size === moves.length;
+  const faces = differ(cardOf) && moves.every((m) => card(cardOf(m) ?? '') !== undefined);
+  const numbers = differ((m) => m.x) && moves.every((m) => m.x !== null);
   const face = (m: Move): ReactNode => {
-    const id = m.source !== null && moves.some((o) => o.source !== m.source) ? m.source : m.targets[m.targets.length - 1];
-    const c = id === undefined ? undefined : card(id);
-    return c && moves.length > 1 && !game.modeName ? <><Face id={id} card={c} size="hand" /><span className="t-choice-name">{c.name}</span></>
-      : <span className="t-choice-word">{game.modeName?.(m, board) ?? m.label}</span>;
+    if (faces) {
+      const id = cardOf(m);
+      return <><span data-look={id}><Face id={id} card={card(id)} size="hand" /></span><span className="t-choice-name">{card(id)!.name}</span></>;
+    }
+    const word = game.modeName?.(m, board);
+    return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? m.label}</span>;
   };
   return (
     <div className="t-choice" role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>

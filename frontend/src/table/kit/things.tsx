@@ -37,7 +37,8 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
       data-held={hold?.source === id ? play.by ?? '' : undefined}
       data-fate={fate?.kind}
       data-acting={doing?.source === id ? '' : undefined}
-      data-struck={doing?.targets?.includes(id) ? '' : undefined}
+      data-spent={table.coming?.source === id ? '' : undefined}
+      data-struck={doing?.targets?.includes(id) ? (table.beat?.good ? 'good' : '') : undefined}
       role={live ? 'button' : 'group'}
       tabIndex={live ? 0 : undefined}
       aria-label={label ?? play.card(id)?.name}
@@ -196,14 +197,14 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const stop = hold && !sent && asked.whole.length > 0 && asked.spots.size > 0 && !asked.spots.has('table') ? asked.whole : null;
   return (
     <div ref={own} className={`t-controls ${className}`}>
-      <button
+      {!table.page?.watch && <button
         type="button" className="t-button t-undo" aria-disabled={!undo.can || undefined}
         title={undo.can ? 'Take the last move back' : undo.why ?? undefined}
         onClick={() => (undo.can ? void undo.take() : note(undo.why ?? 'Nothing to undo', 'controls'))}
       >
         <span aria-hidden>↶</span> Undo
         {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}
-      </button>
+      </button>}
       {children}
       {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop[0])}>Done</button>
         : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
@@ -211,6 +212,9 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
             )}
+      {table.page?.watch && !table.over && (
+        <button type="button" className="t-button t-pause" aria-pressed={table.paused} onClick={() => table.pause(!table.paused)}>{table.paused ? 'Go on' : 'Pause'}</button>
+      )}
     </div>
   );
 }
