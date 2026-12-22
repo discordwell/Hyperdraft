@@ -9,7 +9,7 @@ import { besideLast, book, calledBy, exactOf, nameOf, sheetOf } from "../../wiki
 import { NEVER } from "../../wiki/shape.ts";
 import type { Sheet } from "../../wiki/shape.ts";
 import { standing } from "../../wiki/waters.ts";
-import { SHIPS_SAY, STOPS_SAY, oneIn, percents, words } from "../../wiki/words.ts";
+import { CITY, SHIPS_SAY, STOPS_SAY, oneIn, percents, words } from "../../wiki/words.ts";
 import { FoeShape, Mark } from "../marks.tsx";
 import { ARM_IDS, Exactly } from "./people.tsx";
 import { Shut } from "./stops.tsx";
@@ -33,7 +33,7 @@ function InRank({ act, rank }: { readonly act: number; readonly rank: Rank }) {
       <div>{ids.map((f) => {
         const sheet = sheetOf(f), held = holdsBack(f), others = onlyWith(f);
         if (held === "all") return <To key={f} to={`e:${f}`} quiet className="hb-foe"><Mark name="gate" size={84} /><b>{entryAt.get(`e:${f}`)?.title}</b></To>;
-        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><FoeArt id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null)}</small>{held === null && firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{held === null ? sheet.rule : sheet.looks}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
+        return <To key={f} to={`e:${f}`} quiet className="hb-foe"><FoeArt id={f} w={rank === "fight" ? 168 : 214} /><b>{nameOf(f)}</b><small>{SHIPS_SAY.size(sheet.hull, holdable(f) ? sheet.pull : null, sheet.wreck)}</small>{held === null && firesOf(sheet) !== null && <small>{firesOf(sheet)}</small>}<span>{held === null ? sheet.rule : sheet.looks}</span>{others.length > 0 && <i>{SHIPS_SAY.onlyWith(others.map(nameOf))}</i>}</To>;
       })}</div>
     </div>
   );
@@ -63,6 +63,7 @@ function Does({ id }: { readonly id: string }) {
   const say = (text: string) => <Say text={text} own={own} inFight />;
   const all = <>
     <p className="hb-does">{say(sheet.rule)}</p>
+    {sheet.last && !besideLast(id) && <p><Say text={CITY.say(numbers.relights)} /></p>}
     {sheet.always.map((a) => <p key={a}>{say(a)}</p>)}
     {sheet.rounds.map((r, i) => (
       <div key={i} className="hb-round">

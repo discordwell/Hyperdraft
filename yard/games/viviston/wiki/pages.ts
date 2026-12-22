@@ -37,11 +37,13 @@ const { numbers, cards, people, arms, foes, groups, signals } = book;
 export const ACTS: readonly string[] = ACT_NAMES;
 const asked = (id: string): string[] => (QUESTIONS[id as keyof typeof QUESTIONS] ?? []).flatMap((q) => [q.q, q.a, ...q.also]);
 
+/** How many of this part she sets out with. */
+export const startsWith = (id: string): number => book.starter.filter((x) => x === id).length;
 export const RULE_LIST: readonly Rule[] = [
   ...RULES({
     start: numbers.start, eat: numbers.eat, strip: numbers.rules.strip, heal: numbers.heal, mend: numbers.mend.hard, dark: numbers.dark, softer: 1 - numbers.foeHits.regular / numbers.foeHits.hard,
     crate: LAW.crate, shows: numbers.shows, weight: [numbers.weight.common, numbers.weight.uncommon, numbers.weight.rare], furthered: numbers.furthered, acts: ACTS, relights: numbers.relights, lifeboat: numbers.lifeboat, grown: numbers.rules.grown,
-    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, starters: book.starter.length, siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })),
+    arms: numbers.start.arms, armKinds: 3, noPerson: numbers.noPerson, starters: book.starter.length, outset: [...new Set(book.starter)].map((id) => `${nameOf(id)} ×${startsWith(id)}`).join(", "), siege: SIEGE.map(({ lights, harder }) => ({ lights, harder })),
   }),
 ];
 /** The words of the fight, and how a fight can begin: rules too, under headings of their own. */
@@ -62,7 +64,7 @@ const { shows, eat, rules, port, graveyard } = numbers;
 export const linesOf: Readonly<Record<Stop, readonly string[]>> = {
   fight: STOP_LINES.fight(shows.fight, eat, rules.strip), hard: STOP_LINES.hard(shows.hard, numbers.noPerson), port: STOP_LINES.port(port, ACTS), quiet: STOP_LINES.quiet(numbers.heal, rules.grown),
   lifeboat: STOP_LINES.lifeboat(numbers.lifeboat), graveyard: [...STOP_LINES.graveyard(graveyard.parts, graveyard.salvage, numbers.start.arms), HANDS_BY(graveyard.hands.common, graveyard.hands.uncommon, graveyard.hands.rare)],
-  signal: STOP_LINES.signal(), boss: STOP_LINES.boss(shows.boss, 3),
+  signal: STOP_LINES.signal(), boss: STOP_LINES.boss(shows.boss, 3, numbers.relights),
 };
 
 /** The groups a kind of foe stands in, and of what rank: a ship that only stands alone and hard is a named one. */

@@ -100,10 +100,12 @@ float domeOf(vec2 q,float n){vec2 j=q-J;return own(n).w*exp(-dot(j,j)*.30);}
 float edge(vec2 q){float e=rimOf(q,seed);for(int i=0;i<2;i++)if(beside[i].z>0.)e=smax(e,rimOf((q-beside[i].xy)/beside[i].z,beside[i].w)*beside[i].z,.70);return e;}
 float reachOf(vec2 q){float e=-nearOf(q,seed);for(int i=0;i<2;i++)if(beside[i].z>0.)e=smax(e,-nearOf((q-beside[i].xy)/beside[i].z,beside[i].w),.80);return -e;}
 /* the cords of the muscle: they come up out of the arm nearly side by side, and deepen as she grows */
+/* where they all meet they are smooth: the arm hides that place, but not while it swings */
+float apart(vec2 j){return smoothstep(.15,1.,length(j-way*1.5));}
 float fan(vec2 j){vec2 v=j-way*1.5;return atan(v.x*way.y-v.y*way.x,-dot(v,way));}
-float cord(vec2 j){float f=fan(j)*1.7,w=grain(j*.9+seed*5.)*2.;return sin(f*4.2+seed*9.+w)*mix(1.,.7,tone)+sin(f*9.7+seed*4.+w*1.7)*.3*tone;}
+float cord(vec2 j){float f=fan(j)*1.7,w=grain(j*.9+seed*5.)*2.;return (sin(f*4.2+seed*9.+w)*mix(1.,.7,tone)+sin(f*9.7+seed*4.+w*1.7)*.3*tone)*apart(j);}
 /* the ends of the cords, 0 to 1: they reach further onto her than what is between them */
-float strand(vec2 j){float f=fan(j)*1.7,w=grain(j*.5+seed*5.)*1.6;return pow(.5+.5*sin(f*6.4+seed*9.+w),1.6)*(.65+.35*sin(f*2.3+seed*17.));}
+float strand(vec2 j){float f=fan(j)*1.7,w=grain(j*.5+seed*5.)*1.6;return pow(.5+.5*sin(f*6.4+seed*9.+w),1.6)*(.65+.35*sin(f*2.3+seed*17.))*apart(j);}
 float hump(vec2 q){float e=edge(q),k=1.-clamp(e/1.25,0.,1.),dome=domeOf(q,seed);for(int i=0;i<2;i++)if(beside[i].z>0.)dome=smax(dome,domeOf((q-beside[i].xy)/beside[i].z,beside[i].w)*beside[i].z,.35);
  vec2 j=q-J;float r=length(j);return sqrt(max(0.,1.-k*k))*1.05+dome+(cord(j)*(.10+.06*pull)+strand(j)*.36*smoothstep(.12,.55,tone))*smoothstep(.6,1.5,r);}
 void main(){float e=edge(p),near=reachOf(p);vec2 b=p-J;/* the way the arm goes she is always whole, up to where it stands clear of her */near=min(near,length(b-way*clamp(dot(b,way),0.,1.6))/2.3);float old=smoothstep(.12,.55,tone),line=near+(.10-.24*strand(p-J))*old+(grain(p*mix(.9,2.6,old)+seed*30.)-.5)*mix(.34,.12,old)+/* all of it has run out before the sheet it is drawn on ends */1.5*smoothstep(2.,3.,length(vec2(p.x,min(0.,p.y+1.2)*.94))),a=smoothstep(0.,2./seat.z,e)*(1.-smoothstep(mix(.44,.90,old),1.,line));
@@ -129,7 +131,7 @@ vec4 of(sampler2D t,vec2 p){vec2 i=step(vec2(0),p)*step(p,vec2(1));return textur
 void main(){float m=smoothstep(.28,.62,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.10);m=shut<=.01?0.:shut>=.99?1.:m;
  if(shadow>0.){vec2 ea=min(a,1.-a),eb=min(b,1.-b);float s=mix(textureLod(skinA,a,4.).a*smoothstep(0.,.07,min(ea.x,a.y)),textureLod(skinB,b,4.).a*smoothstep(0.,.07,min(eb.x,b.y)),m);s=smoothstep(.02,.75,s)*.6*smoothstep(.0,.14,loc.y);o=vec4(vec3(.004,.008,.012)*s,s);return;}
  vec4 ca=of(skinA,a),cb=of(skinB,b),c=mix(ca,cb,m);c.rgb=mix(ca.rgb*ca.a,cb.rgb*cb.a,m)/max(.001,mix(ca.a,cb.a,m));vec4 r=mix(texture(reliefA,a),texture(reliefB,b),m*cb.a/max(.001,c.a));
- float al=c.a*smoothstep(.0,.13,loc.y+(grain(vec2(loc.x*60.,3.))-.5)*.05);if(al<.01)discard;vec3 n0=unpack(r),n=n0;n.x*=flip;float ct=cos(seat.w),st=sin(seat.w);n.xy=vec2(ct*n.x-st*n.y,st*n.x+ct*n.y);
+ float al=/* one outline gives way to the other quickly: both at once are ghosts of fingers */mix(ca.a,cb.a,smoothstep(.38,.62,m))*smoothstep(.0,.13,loc.y+(grain(vec2(loc.x*60.,3.))-.5)*.05);if(al<.01)discard;vec3 n0=unpack(r),n=n0;n.x*=flip;float ct=cos(seat.w),st=sin(seat.w);n.xy=vec2(ct*n.x-st*n.y,st*n.x+ct*n.y);
  vec4 wa=textureLod(skinA,vec2(wrists.x,wrists.y-.06),4.5);vec3 like=clamp(textureLod(armSkin,vec2(.5),6.).rgb/max(vec3(.02),wa.rgb),.3,1.8);
  if(metal>0.){float s=smoothstep(.05,-.05,loc.y-palmY*.62+(fbm(loc*vec2(16.,12.)+seed*7.)-.5)*.16)*smoothstep(.150,.110,abs(loc.x));vec3 band=texture(armSkin,vec2(fract(seed*3.+loc.y*1.05),.5+clamp(loc.x/.115,-1.,1.)*.45)).rgb;c.rgb=mix(c.rgb,band,s);like=mix(like,vec3(1),s);}
  float t=tone*.66*flesh(c.rgb);vec3 k=grown(c.rgb*tint*mix(like,vec3(1),smoothstep(.02,.55,loc.y)*.75),t,loc*4.),e=lit(k,n0,n,r.a*.6*(1.-.5*gone(t)),1.+.6*gone(t),1.);e+=COLD*pow(1.-clamp(n.z,0.,1.),2.)*smoothstep(-.4,.8,n.y)*.22;e=steel(e,(1.-flesh(c.rgb))*.85);

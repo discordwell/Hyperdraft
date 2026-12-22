@@ -112,7 +112,7 @@
  "hand/hook-shut": {
   "w": 768,
   "h": 768,
-  "top": 0.1204,
+  "top": 0.1559,
   "hand": [
    0.483,
    0.66,
@@ -121,7 +121,7 @@
    0.49,
    0.137
   ],
-  "folded": true
+  "painted": true
  },
  "hand/seam-open": {
   "w": 768,

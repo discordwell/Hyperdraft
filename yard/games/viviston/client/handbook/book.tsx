@@ -87,7 +87,8 @@ export function Book({ at, go, back, close, hers = null }: BookProps) {
   return (
     <HersNow.Provider value={hers}><Hovers go={open}>
       <div ref={root} className="hb" data-shelf={on} tabIndex={-1}>
-        <header className="hb-top">
+        {/* The wheel turns the page over a tab too. */}
+        <header className="hb-top" onWheel={(e) => body.current?.scrollBy({ top: e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 * e.deltaY : e.deltaY })}>
           <h1>{BOOK.title}</h1>
           <nav>{SHELVES.map((s) => <button key={s} type="button" data-shelf={s} aria-pressed={s === on && !looking} onClick={() => { setTyped(""); setShelf(s); go(null); }}>{BOOK.shelves[s]}</button>)}</nav>
           <form role="search" onSubmit={(e) => { e.preventDefault(); const [first] = found; if (first !== undefined) open(first.id); }}>

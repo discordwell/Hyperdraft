@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { KINDS } from "../content/foes.ts";
 import type { Json } from "../rules/types.ts";
 import type { State } from "../fight/types.ts";
-import { ask, board, end, events, press } from "./board.ts";
+import { forecast, keys, step } from "../fight/engine.ts";
+import { ask, board, end, events, K, press } from "./board.ts";
 
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
@@ -77,4 +78,30 @@ describe("a ship's line is true however dark the city is", () => {
   });
   // How hard a shot hits is on its sign, which knows the lights and the difficulty. A line knows neither.
   it.each(Object.keys(KINDS))("%s names no size of a shot", (kind) => expect(KINDS[kind]!.text).not.toMatch(/\{(hit|first|big|small|thrown)\b/));
+});
+
+// A light went out and a person had seen no sign of it (2026-12-22). What the page draws, it draws from the forecast.
+describe("whatever the end of a turn takes from her was in the forecast", () => {
+  const has = (s: State): Readonly<Record<string, string | number>> => ({
+    blood: s.blood, wounds: s.wounds.map((w) => w.n).join(), lights: s.lights,
+    containers: s.things.filter((x) => x.kind === "crate").map((x) => `${x.id}:${x.n}`).sort().join(),
+    hands: [...s.arms, ...s.gone, ...s.deck].map((a) => a.id).sort().join(),
+  });
+  it.each(Object.keys(KINDS))("%s", (kind) => {
+    let x = 7;
+    const die = (n: number): number => ((x = (Math.imul(x, 1103515245) + 12345) >>> 0) >>> 8) % n;
+    for (let seed = 1; seed <= 4; seed++) {
+      let s = board({ hand: ["palm:4", "palm:3", "palm:5", "palm:2"], deck: ["palm:4", "palm:3", "palm:3", "palm:5"], foes: [kind, "picket"], crates: 5, lights: 25, blood: 400, wounds: { 1: 4 }, seed });
+      for (let turn = 0; turn < 10 && s.over === null; turn++) {
+        for (let i = die(5); i > 0 && s.over === null; i--) { const may = keys(K, s).filter((k) => k !== "end" && !k.startsWith("drop")); if (may.length > 0) s = step(K, s, may[die(may.length)]!).state; }
+        if (s.over !== null) break;
+        const told = forecast(K, s), came = end(s), { blood, wounds, containers, ...rest } = has(told.state), now = has(came);
+        // Where a shot goes that she cannot see is not told; and what she put off herself is done as the next turn begins.
+        const blind = (told.events as readonly Seen[]).some((e) => e.t === "unknown"), late = s.arms.some((a) => a.waits !== null);
+        expect({ turn: s.turn, ...now }).toMatchObject({ turn: s.turn, ...rest, ...(blind ? {} : { blood, wounds }), ...(blind || late ? {} : { containers }) });
+        expect((told.events as readonly Seen[]).some((e) => e.t === "dark")).toBe(told.state.lights < s.lights);
+        s = came;
+      }
+    }
+  });
 });

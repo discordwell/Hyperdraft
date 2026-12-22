@@ -373,8 +373,8 @@ describe("what an offer says before the press is what comes of it", () => {
   /** What the words promise, read as a player reads them. */
   const promised = (text: string) => ({
     containers: sum(text, /[Tt]ake on (\d+) container/g) - sum(text, /Give (\d+) container/g),
-    blood: sum(text, /Get (\d+) blood back/g) + sum(text, /She can hold (\d+) more blood/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no quarter/g),
-    lights: sum(text, /(\d+) quarters? of the city (?:is|are) lit/g) - sum(text, /(\d+) quarters? of the city goe?s? dark/g) - sum(text, /(\d+) days?/g),
+    blood: sum(text, /Get (\d+) blood back/g) + sum(text, /She can hold (\d+) more blood/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no light/g),
+    lights: sum(text, /(\d+) lights? of the city (?:is|are) lit/g) - sum(text, /(\d+) lights? of the city goe?s? out/g) - sum(text, /(\d+) days?/g),
     over: sum(text, /(\d+) things go overboard/g) + [...text.matchAll(/one thing goes overboard/g)].length,
   });
   function came(from: RunState, key: string) {

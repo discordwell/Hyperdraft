@@ -3,6 +3,7 @@
 
 import { RULES as LAW, STACKING } from "../fight/engine.ts";
 import type { Term } from "./shape.ts";
+import { CITY } from "./words.ts";
 
 const nth = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 const turns = (n: number): string => (n === 1 ? "one turn" : `${["", "", "two", "three", "four"][n] ?? n} turns`);
@@ -33,7 +34,7 @@ export const TURN = {
   ],
   ends: [
     "Every hand works on what it holds, all at once. A ship loses hull by all the grip on it, a wound gets smaller by it. Containers, wrecks, shells and plates lose nothing.",
-    "In the last fight the city fires.",
+    CITY.fires,
     "Every wound bleeds what the hands have left of it. Ships that bleed lose hull if no hand is on them.",
     "If no ship is left, she has won. If her blood is at 0 she is lost, even when no ship is left.",
     "What is in the air comes down. Then each ship that was not caught when you ended the turn does what it showed. A caught one does only what its line says it does \"even caught\", or \"caught or not\". If that takes the last of her blood, she is lost.",

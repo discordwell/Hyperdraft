@@ -31,7 +31,8 @@ export function Holding({ arms: kinds, edge }: { readonly arms: readonly string[
         roots.sort((a, b) => Math.abs(a.x - on.x) - Math.abs(b.x - on.x));
         const root = roots.shift();
         if (root === undefined) return [];
-        return [{ id: `hold${i}`, looks: root.kind, metal: false, root: { x: Math.max(20, Math.min(w - 20, root.x)), y: Math.min(edge - 14, root.y) - 26 }, palm: { x: on.x, y: r.top + r.height * 0.2 }, on, size: r.height * 0.24, shut: 1, tremble: 0, tired: 0, limp: 0, lit: 0 }];
+        const skin = ship.under(root.x);
+        return [{ id: `hold${i}`, looks: root.kind, metal: false, root: { x: Math.max(20, Math.min(w - 20, root.x)), y: Math.min(edge - 14, root.y) - 26 }, palm: { x: on.x, y: r.top + r.height * 0.2 }, on, size: r.height * 0.24, shut: 1, tremble: 0, tired: 0, limp: 0, lit: 0, ...(skin === null ? {} : { tone: skin.tone }) }];
       }), t / 1000, calm);
     };
     frame = requestAnimationFrame(draw);

@@ -431,7 +431,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   seenAndNotHeard: ["A hand that has stayed on it from the turn before does not tell where it will fire, and taking over from another hand does not either. If the hand that told lets go again, it has still told, and the shots are smaller again."],
   ifEveryoneDidThat: ["For a throw or a hit it fires once more. For a hand laid on a ship, every hand that holds loses more grip. For a hand laid on anything else, it takes a container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
   handsToYourself: ["The hands squeeze first, and then they have let go. One wound after another comes at the rib that has none, or the smallest."],
-  kettle: ["Each time it is {times:times} as large as before, and it stays so. What the siege adds comes on top and is not doubled."],
+  kettle: ["Each time it is {times:times} as large as before, and it stays so. What the siege adds is added after that."],
   turretB: [HARDER],
   turretC: [HARDER],
   turretD: [HARDER],

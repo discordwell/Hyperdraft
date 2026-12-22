@@ -8,7 +8,7 @@ import type { Hers } from "../../wiki/hers.ts";
 import type { Made, Step } from "../../wiki/odds.ts";
 import { EXACT_PARTS } from "../../wiki/exact.ts";
 import { RULED_PARTS } from "../../wiki/rulings.ts";
-import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, actsOf, carriersOf, entryAt, leadsTo, rankOf, signalsWith } from "../../wiki/pages.ts";
+import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, actsOf, carriersOf, entryAt, leadsTo, rankOf, signalsWith, startsWith } from "../../wiki/pages.ts";
 import { book, nameOf, tongue } from "../../wiki/source.ts";
 import { USUAL } from "../../wiki/usual.ts";
 import { HERS_SAY, PARTS_SAY, words } from "../../wiki/words.ts";
@@ -87,31 +87,34 @@ export function PartsShelf() {
         <fieldset className="hb-views">{(["list", "faces"] as const).map((v) => <button key={v} type="button" aria-pressed={sift.view === v} onClick={() => set({ view: v })}>{PARTS_SAY.views[v]}</button>)}</fieldset>
         <p>{PARTS_SAY.count(list.length, ALL.length)}{hers !== null && sift.hers && HERS_SAY.inAll(list.reduce((n, id) => n + (hers.parts.get(id)?.all ?? 0), 0))}{sifted && <button type="button" onClick={() => set({ ...OPEN, sort: sift.sort, view: sift.view })}>{PARTS_SAY.clear}</button>}</p>
       </div>
-      {list.length === 0 ? <p className="hb-nothing">{PARTS_SAY.none}</p> : sift.view === "faces" ? <div className="hb-leaves">{list.map((id) => <To key={id} to={`c:${id}`} className="hb-lift"><Leaf id={id} w={172} foot={hers?.parts.has(id) ? <OnNow id={id} /> : book.starter.includes(id) ? PARTS_SAY.has(book.starter.filter((x) => x === id).length) : undefined} /></To>)}</div> : <Side list={list} />}
+      {list.length === 0 ? <p className="hb-nothing">{PARTS_SAY.none}</p> : sift.view === "faces" ? <div className="hb-leaves">{list.map((id) => <To key={id} to={`c:${id}`} className="hb-lift"><Leaf id={id} w={172} foot={hers?.parts.has(id) ? <OnNow id={id} /> : startsWith(id) > 0 ? PARTS_SAY.has(startsWith(id)) : undefined} /></To>)}</div> : <Side list={list} />}
     </div>
   );
 }
 
 /** Every part a line: its grip and what it says as it comes and both ways further, one beside the other. */
-const Side = ({ list }: { readonly list: readonly string[] }) => (
-  <div className="hb-scroll"><table className="hb-side">
-    <thead><tr><th /><th>{PARTS_SAY.as.null}</th><th><Mark name="own" size={18} />{PARTS_SAY.as.own}</th><th><Mark name="metal" size={18} />{PARTS_SAY.as.metal}</th><th>{PARTS_SAY.source}</th></tr></thead>
-    <tbody>{list.map((id) => (
-      <tr key={id}>
-        <th><To to={`c:${id}`} className="hb-row"><span className="hb-art"><PartArt id={id} /></span><span><b>{nameOf(id)}</b><small><Grain rarity={cards[id]?.rarity ?? ""} /><OnNow id={id} /></small></span></To></th>
-        {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <span className="hb-way-line"><Weighs id={id} way={way} size={14} /><span><Changed id={id} way={way} /> <OnNow id={id} way={way} /></span>{way !== null && <Mark name={way} size={16} />}</span> : null}</td>)}
-        <td className="hb-from">{sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
-      </tr>
-    ))}</tbody>
-  </table></div>
-);
+function Side({ list }: { readonly list: readonly string[] }) {
+  const hers = useContext(HersNow);
+  return (
+    <div className="hb-scroll"><table className="hb-side">
+      <thead><tr><th /><th>{PARTS_SAY.as.null}</th><th><Mark name="own" size={18} />{PARTS_SAY.as.own}</th><th><Mark name="metal" size={18} />{PARTS_SAY.as.metal}</th><th>{PARTS_SAY.source}</th></tr></thead>
+      <tbody>{list.map((id) => (
+        <tr key={id}>
+          <th><To to={`c:${id}`} className="hb-row"><span className="hb-art"><PartArt id={id} /></span><span><b>{nameOf(id)}</b><small><Grain rarity={cards[id]?.rarity ?? ""} /><OnNow id={id} />{startsWith(id) > 0 && !hers?.parts.has(id) && <span>{PARTS_SAY.has(startsWith(id))}</span>}</small></span></To></th>
+          {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <span className="hb-way-line"><Weighs id={id} way={way} size={14} /><span><Changed id={id} way={way} /> <OnNow id={id} way={way} /></span>{way !== null && <Mark name={way} size={16} />}</span> : null}</td>)}
+          <td className="hb-from">{sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
+        </tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
 
 // ---------------------------------------------------------------------------
 // One part.
 
 function Sources({ id }: { readonly id: string }) {
   const { port } = numbers, rarity = cards[id]?.rarity as Shown;
-  const starts = book.starter.filter((x) => x === id).length;
+  const starts = startsWith(id);
   const carriers = shown.has(id) ? carriersOf(id).map((f) => ({ f, p: among(book, book.foes[f]?.parts ?? [], showsOf(book, rankOf(f))).get(id) ?? 0 })).sort((a, b) => (actsOf(a.f)[0] ?? 0) - (actsOf(b.f)[0] ?? 0) || b.p - a.p) : [];
   /** Graveyards of the later acts hold more, so an act without it does not count. */
   const grave = ACTS.findIndex((_, i) => poolOf(book, "graveyard", i + 1).includes(id)) + 1;

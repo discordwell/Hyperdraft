@@ -16,7 +16,7 @@ import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { buried, layGraveyard, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
-import { BEGIN_RULES, ENTRIES, PART_IDS, STOPS, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
+import { BEGIN_RULES, ENTRIES, PART_IDS, RULE_LIST, STOPS, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { EXAMPLE, RIBS } from "../wiki/fight.ts";
 import { nameOf as inFight } from "../fight/words.ts";
@@ -29,7 +29,7 @@ import { exactOf, nameOf, sheetOf, signalName, taleOf } from "../wiki/source.ts"
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
-import { ARMS_SHOWN, FOLLOWS_SAY, PEOPLE_SAY, QUESTIONS, SHIPS_SAY, percents } from "../wiki/words.ts";
+import { ARMS_SHOWN, CITY, FOLLOWS_SAY, PEOPLE_SAY, QUESTIONS, SHIPS_SAY, percents } from "../wiki/words.ts";
 import { begin, press as play, quick } from "./quick.ts";
 import { K, ask, board, end, night, press, allowed } from "./board.ts";
 
@@ -207,6 +207,12 @@ describe("the wiki", () => {
       expect(lookUp(at(`e:${id}`).title)[0]).toMatchObject({ id: `e:${id}`, title: at(`e:${id}`).title });
       expect(at(`e:${id}`).title).not.toContain(nameOf(id));
     }
+  });
+
+  it("says how many of each part she sets out with, and links them, as one list", () => {
+    const listed = [...(RULE_LIST.find((r) => r.id === "part")?.more[0] ?? "").matchAll(/([A-Z][^,:×]*) ×(\d+)/g)].map(([, name, n]) => [name, Number(n)]);
+    expect(listed).toEqual([...new Set(book.starter)].map((id) => [nameOf(id), book.starter.filter((x) => x === id).length]));
+    expect(leadsTo(at("t:part").text)).toEqual(expect.arrayContaining([...new Set(book.starter)].map((id) => `c:${id}`)));
   });
 
   it("rounds shares so that they add up", () => {
@@ -477,6 +483,14 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     const { s, id } = before("port", start({ blood: 60, lights: 0 }));
     const there = go(s, `go:${id}`);
     expect(60 - there.blood).toBe((there.day - s.day) * book.numbers.dark);
+  },
+  "city-fires": () => {
+    const { relights, acts } = book.numbers, s = start({ containers: CITY.containers }), id = s.chart.stops.find((x) => x.kind === "boss")?.id as string;
+    const near = (lights: number): RunState => ({ ...s, lights, act: acts, been: s.chart.stops.filter((x) => x.id !== id).map((x) => x.id) }), days = run.observe(near(30)).chart.stops.find((x) => x.id === id)?.days ?? 0;
+    const there = go(near(CITY.lights + days), `go:${id}`), hulls = (x: RunState): number[] => (x.place.at === "fight" ? (x.place.fight as ReturnType<typeof board>).foes.map((f) => f.hull) : []);
+    const [was, now] = [hulls(there), hulls(go(there, "f:end"))], most = Math.max(...was);
+    expect(was.map((n, i) => n - (now[i] ?? 0))).toEqual(was.map((n) => (n === most ? CITY.turn(relights) : 0)));
+    expect(at("t:light").text).toContain(`${CITY.turn(relights)} a turn`);
   },
   "lit-again": () => {
     const s = start({ lights: 20, containers: 5 }), id = s.chart.stops.find((x) => x.kind === "boss")?.id as string;

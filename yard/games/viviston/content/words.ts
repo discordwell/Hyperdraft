@@ -45,11 +45,11 @@ export const RUN_WORDS: RunWords = {
   // "10 more blood at most" was read as "up to 10". The wording is the lead's, 2026-12-22.
   bloodMax: (n) => `She can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood`,
   racks: (n, came) => `${many(Math.abs(n), "rack")} ${n > 0 ? "more" : "fewer"}${(now(came)?.over ?? 0) > 0 ? `: ${goes(now(came)?.over ?? 0)}` : ""}`,
-  days: (n, came) => `${many(n, "day")}${(now(came)?.blood ?? 0) < 0 ? `, and ${-(now(came)?.blood ?? 0)} blood, for no quarter is lit` : ""}`,
+  days: (n, came) => `${many(n, "day")}${(now(came)?.blood ?? 0) < 0 ? `, and ${-(now(came)?.blood ?? 0)} blood, for no light is lit` : ""}`,
   lights: (n, came) => {
     const got = now(came)?.lights ?? n;
-    if (n < 0) return `${many(-n, "quarter")} of the city ${n === -1 ? "goes" : "go"} dark`;
-    return got === 0 ? "Every quarter is lit: none" : `${many(got, "quarter")} of the city ${got === 1 ? "is" : "are"} lit again${got === n ? "" : " (then all are)"}`;
+    if (n < 0) return `${many(-n, "light")} of the city ${n === -1 ? "goes" : "go"} out`;
+    return got === 0 ? "Every light is lit: none" : `${many(got, "light")} of the city ${got === 1 ? "is" : "are"} lit again${got === n ? "" : " (then all are)"}`;
   },
   card: (name, way, came) => `${name}${further(way)} joins us${(now(came)?.over ?? 0) > 0 ? `: no rack is free, ${goes(now(came)?.over ?? 0)}` : ""}`,
   lose: (name) => `${name} leaves us`,
