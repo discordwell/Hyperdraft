@@ -60,7 +60,7 @@ const HANGMAN = healthOf("hangman");
 const DROVERS = healthOf("drover");
 const TOWN_HP = healthOf("company_town");
 const FIRST_MODEL = FOES.company_town.data.town!.hp;
-const [MAN_FRONT, MAN_YOU] = [blow("committee_man", 1), blow("committee_man", 1, 1)];
+const [MAN_FRONT, MAN_YOU] = [blow("committee_man", 1), blow("chair", 1)];
 
 // ---- the setups --------------------------------------------------------------------------------------------------------
 
@@ -598,7 +598,7 @@ export const PROOFS: Proofs = {
   },
   "catcher-when": {
     says: "fact",
-    shows: `Cowcatcher coupled, and the Drovers' ${blow("drover", 1)}: ${2 * COW_BETTER + COW_CAR} Block stops all of it and a cow climbs aboard, ${COW_BETTER + COW_CAR} lets some through and none does. Of two Committee Men's hits, the ${MAN_FRONT} on the carriage is stopped and the ${MAN_YOU} on you isn't: one cow.`,
+    shows: `Cowcatcher coupled, and the Drovers' ${blow("drover", 1)}: ${2 * COW_BETTER + COW_CAR} Block stops all of it and a cow climbs aboard, ${COW_BETTER + COW_CAR} lets some through and none does. Of the Committee's two hits, the ${MAN_FRONT} on the carriage is stopped and the ${MAN_YOU} on you isn't: one cow.`,
     plays: [
       ...[2, 1].map((big): Play => ({
         setup: drovers([c("Catch", "cowcatcher"), c("Big1", "cowcatcher", true), c("Big2", "cowcatcher", true), ...spare(7)]),

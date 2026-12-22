@@ -35,6 +35,6 @@ const each = (f: (k: keyof typeof SIX) => ActBuild): Readonly<Record<string, Act
 
 export const ACT_SETS: Readonly<Record<string, ActSet>> = {
   act1: { hp: 80, fights: ["a1_inspector", "a1_hangman"], builds: each((k) => ({ deck: ["brace", ...NINE, ...SIX[k].slice(0, 4)], flatcars: 4, fittings: [] })) },
-  act2: { hp: 80, fights: ["a2_gang", "a2_committee", "a2_repo", "a2_town"], builds: each((k) => ({ deck: [...NINE, ...SIX[k]], flatcars: 5, fittings: ["brass_bell"] })) },
+  act2: { hp: 80, fights: ["a2_model", "a2_gang", "a2_committee", "a2_wire", "a2_repo", "a2_slag", "a2_band", "a2_cold", "a2_second", "a2_sums", "a2_table", "a2_town"], builds: each((k) => ({ deck: [...NINE, ...SIX[k]], flatcars: 5, fittings: ["brass_bell"] })) },
   act3: { hp: 80, fights: ["a3_outriders", "a3_ties", "a3_coyotes", "a3_drovers", "a3_devil"], builds: each((k) => ({ deck: [...EIGHT, ...SIX[k], ...SIX_MORE[k]], flatcars: 6, fittings: ["brass_bell", "bigger_whistle"] })) },
 };

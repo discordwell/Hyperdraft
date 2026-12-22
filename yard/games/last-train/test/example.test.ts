@@ -141,7 +141,7 @@ describe("section 9's fight, card for card", () => {
     expect(t1.hand).toEqual(kinds("coal_shovel", "steam_hammer", "headbutt", "brace", "brace"));
     expect(t2.hand).toEqual(kinds("salvage_crew", "headbutt", "headbutt", "headbutt", "brace"));
     expect(t3.hand).toEqual(kinds("headbutt", "headbutt", "headbutt", "brace", "brace"));
-    expect([t1.strength, t2.strength, t3.strength, t4.strength]).toEqual([0, 0, 1, 1]);
+    expect([t1.strength, t2.strength, t3.strength, t4.strength]).toEqual([0, 0, 2, 2]);
   });
 
   it("promise 3: at the whistle the laid cards couple and each activates once in carriage order: the Shovel's 3 Heat, then the Hammer spends 2 for 16", () => {

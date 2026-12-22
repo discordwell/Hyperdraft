@@ -1,42 +1,110 @@
-// The foes of Act 2, the Steerworks, at Hard's numbers (rows.ts).
+// The foes of Act 2, the Steerworks, at Hard's numbers (rows.ts). A row's comment ends with the numbers the design drew for
+// it (`grown:`) and, for a foe the build of 41 kinds of card had, that build's (`small:`): its health, then its hits in the
+// order of its moves. Between the two a hit stands about half way.
 
 import type { FoeRows } from "./rows.ts";
-import { drag, hit, move, onCar, word } from "./rows.ts";
+import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
 
 export const ACT2_FOES = {
+  // ---- the openings ----
+  // 3 Strength with every move, and it does nothing but hit: the fight is as long as she lets it be. grown: 116; 10
+  model_one: {
+    name: "Model One", role: "regular", hp: 116, data: { at: "alongside" },
+    cycle: [move("Break In", "club", [hit(10)], 3)],
+  },
+  // grown: 120; 10, 15 and 2 Strength. small: 116; 6, 9 and 1
   rail_gang: {
-    name: "The Rail Gang", role: "regular", hp: 116, data: { at: "ahead" }, // grown: 116; 9, 13
-    cycle: [move("Spike the Line", "club", [drag(1), hit(6)]), move("Sledgehammer", "club", [hit(9)], 1)],
+    name: "The Rail Gang", role: "regular", hp: 120, data: { at: "ahead" },
+    cycle: [move("Spike the Line", "club", [drag(1), hit(9)]), move("Sledgehammer", "club", [hit(13)], 2)],
   },
+  // ---- the plain fights ----
+  // grown: 54; 11, 12. small: 39; 8, 7
   committee_man: {
-    name: "Committee Man", role: "regular", hp: 39, data: { at: "alongside" }, // grown: 50; 10, 9
-    cycle: [move("Move to Strike", "club", [onCar(8, "car:front")], 1), move("Point of Udder", "club", [hit(7)], 1)],
+    name: "Committee Man", role: "regular", hp: 54, data: { at: "alongside" },
+    cycle: [move("Move to Strike", "club", [onCar(8, "car:front")], 1), move("Point of Udder", "club", [hit(9)], 1)],
   },
+  // It hits as its committee man goes for the front carriage, and goes for the third as he hits. grown: 54; 12, 11
+  chair: {
+    name: "The Chair", role: "regular", hp: 54, data: { at: "alongside" },
+    cycle: [move("Call to Order", "club", [hit(9)], 1), move("Strike the Third", "club", [onCar(9, "car:third")], 1)],
+  },
+  // grown: 86; 15 with a Fence up, 9, 14
+  wire_stringer: {
+    name: "Wire-Stringer", role: "regular", hp: 82, data: { at: "ahead", calls: { foe: "fence", hp: 24 } },
+    cycle: [move("Stay of Execution", "reach", [word("call", 13), hit(8)], 1), move("Barbed Remark", "reach", [hit(11)], 2)],
+  },
+  // It hits nobody: its wire is what hurts. grown: 24
+  fence: {
+    name: "The Fence", role: "regular", hp: 24, data: { at: "ahead", inWay: true, pricks: 2 },
+    cycle: [move("Hold the Line", null, [block(4)])],
+  },
+  // grown: 78; 13, 14. small: 59; 9, 9
   repo_man: {
-    name: "Repossessor", role: "regular", hp: 59, data: { at: "aboard" }, // grown: 76; 12, 12
+    name: "Repossessor", role: "regular", hp: 62, data: { at: "aboard" },
     first: move("Serve Papers", null, [word("board:third")], 1),
-    cycle: [move("Tag the Carriage", "hook", [onCar(9, "car:mine")], 1), move("Collect", "fist", [hit(9)], 1)],
+    cycle: [move("Tag the Carriage", "hook", [onCar(9, "car:mine")], 1), move("Collect", "fist", [hit(8)], 1)],
+  },
+  // He climbs onto nothing: he walks beside the line with his bag out. grown: 50; 10, 11
+  bailiff: {
+    name: "Bailiff", role: "regular", hp: 42, data: { at: "alongside" },
+    cycle: [move("Pass the Bag", "reach", [hit(7), word("rob", 8)], 1), move("Strong Arm", "fist", [hit(9)], 1)],
   },
   // It sets a carriage alight, the one that hit hardest or the front one, and hits. Two of them make both on turn 1.
   slag_ladle: {
     name: "Slag Ladle", role: "regular", hp: 60, data: { at: "ahead" }, apart: 2,
     cycle: [move("Pour on the Best", "flame", [word("light:hardest"), hit(7)]), move("Splash", "flame", [hit(14)], 1), move("Pour on the Front", "flame", [word("light:front"), hit(9)])],
   },
+  // grown: 78; 7, 16, 12
+  tuba: {
+    name: "The Tuba", role: "regular", hp: 80, data: { at: "aboard" },
+    first: move("Take the Back Seat", "club", [word("board:rear"), hit(6)]),
+    cycle: [move("Low Note", "club", [hit(12)], 1), move("Blow the Doors Off", "club", [onCar(10, "car:mine")], 1)],
+  },
+  // Every hit of both grows by what it plays. grown: 46; 7
+  drum: {
+    name: "The Drum", role: "regular", hp: 36, data: { at: "aboard" },
+    first: move("Take the Front Seat", null, [word("board:front")]),
+    cycle: [move("Drum Up Trouble", null, [everyFoe(3), block(5)]), move("Beat It", "club", [hit(6)])],
+  },
+  // grown: 122; 11, 17, 11
+  cold_front: {
+    name: "The Cold Front", role: "regular", hp: 115, data: { at: "alongside" },
+    cycle: [move("Cold Snap", "reach", [word("halve"), word("freeze:newest"), hit(10)], 1), move("Whiteout", "reach", [hit(14)], 2), move("Pack It Hard", "club", [block(8), hit(10)], 1)],
+  },
+  // ---- the hard fights ----
+  // 32 is three carriages and 2 health where nothing meets it (foe-words/hurt.ts `through`). grown: 195; 13, 32, 20
+  model_two: {
+    name: "Model Two", role: "elite", hp: 170, data: { at: "alongside" },
+    cycle: [move("Warm Up", "club", [block(10), hit(10)], 2), move("Roll Out", "club", [onCar(25, "car:front", true)], 1), move("Flatten", "club", [hit(15)], 1)],
+  },
+  // His bill is one hit, so Block meets the whole of it. grown: 195; 12, 4 a carriage, 9, 14, 24
+  auditor: {
+    name: "The Auditor", role: "elite", hp: 175, data: { at: "aboard" },
+    first: move("Open the Books", "reach", [word("board:third"), hit(8)]),
+    cycle: [move("Carriage Charge", null, [word("bill", 4)], 1), move("Carry the One", "reach", [block(12), hit(10)], 2), move("Final Demand", null, [word("bill", 6)], 1)],
+  },
+  // grown: 190; 17, 14, 12
+  turntable: {
+    name: "The Turntable", role: "elite", hp: 190, data: { at: "ahead" },
+    cycle: [move("Skip a Groove", "club", [hit(17)], 1), move("Turn the Tables", "club", [word("turn"), hit(14)], 1), move("Slow Number", "club", [drag(2), hit(12), block(10)])],
+  },
+  // ---- the boss ----
   // Its move is one word to the train, whose words say both ways: with fewer than two of its models standing it builds the
   // next out of its own health, else it shells Daisy and the back carriage (mechanics/train/foe-words/first.ts
   // `townBuilds`), so its health is the length of its fight. A model's health goes by how many were built before it, never
-  // by the turn; the train brings a model in at its health and gives it no Strength. The Town has none of its own, as its
-  // one word says the number it shells for.
-  // grown: 220, and models of 23 and 6 more each, that cost it nothing and hit for 6, 6.
+  // by the turn, and so does how hard it hits (`harder`). The Town has no Strength of its own, as its one word says the
+  // number it shells for.
+  // grown: 285, shells of 11, and models of 28 and 7 more each that cost it nothing, 2 harder each. small: 300, shells of 8,
+  // models of 23 and 10 more each, none harder
   company_town: {
-    name: "The Company Town", role: "boss", hp: 300, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 23, step: 10, shell: 8 } },
-    cycle: [move("Production Line", null, [word("town", 8)])],
+    name: "The Company Town", role: "boss", hp: 300, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 28, step: 7, shell: 10, harder: 2 } },
+    cycle: [move("Production Line", null, [word("town", 10)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
   // Town still calls each a model. It is `inWay`: a carriage's single hits land on it before the Town. It grows while it
-  // stands.
+  // stands. grown: 28; 6, 7. small: 23; 8, 8
   town_model: {
-    name: "Model T-Bone", role: "regular", hp: 23, data: { at: "ahead", role: "model", inWay: true },
-    cycle: [move("Stamp", "club", [hit(8)], 2), move("Crush the Back Carriage", "club", [onCar(8, "car:rear")], 2)],
+    name: "Model T-Bone", role: "regular", hp: 28, data: { at: "ahead", role: "model", inWay: true },
+    cycle: [move("Stamp", "club", [hit(7)], 2), move("Crush the Back Carriage", "club", [onCar(7, "car:rear")], 2)],
   },
 } as const satisfies FoeRows;

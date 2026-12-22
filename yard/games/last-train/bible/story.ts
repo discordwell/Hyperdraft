@@ -409,9 +409,14 @@ const act2: Scene[] = [
     say("villain", "A little moosic for the journey, ma'am."),
     say("player", "They've stopped playing. The tuba's still on the back carriage."),
     { lines: [say("stoker", "He's been saving that one.")], optional: step("Keep the tuba", "gold") }),
-  // The Town makes worse as she gets closer (LN220): a run that met Model One can meet Model Two.
+  // Hell's own cold day, and the wages he was promised on it (The Pay Window).
+  fight("a2-cold", 2, 3, "The Cold Front",
+    say("stoker", "They always told me I'd get paid on a cold day in Hell. Well, it's snowing."),
+    say("stoker", "He's melted, and I still haven't been paid.")),
+  // The Town makes worse as she gets closer (LN220): a run that met Model One can meet Model Two. One that opened on the
+  // Rail Gang can too, so his line is true whether or not she has met the first.
   hard("a2-second", 2, 7, "Model Two",
-    say("boss-2", "The Company Town thanks you for your feedback on Model One. Here is Model Two."),
+    say("boss-2", "The Company Town has heard every complaint about Model One. Here is Model Two."),
     say("stoker", "If there's a Model Three, I don't want to see it."),
     { follows: "a2-first-model", names: { people: ["boss-2"] } }),
   // A price on the long train: he charges for every car.
@@ -698,6 +703,7 @@ export const chart: Readonly<Record<string, ChartStop>> = {
   "a2-paper": { stop: "fight", trouble: "aboard" },
   "a2-slag": { stop: "fight", trouble: "ahead" },
   "a2-band": { stop: "fight", trouble: "aboard" },
+  "a2-cold": { stop: "fight", trouble: "alongside" },
   "a2-second": { stop: "hard-fight", trouble: "alongside" },
   "a2-sums": { stop: "hard-fight", trouble: "aboard" },
   "a2-table": { stop: "hard-fight", trouble: "ahead" },
