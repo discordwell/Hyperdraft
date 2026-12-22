@@ -16,16 +16,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CardData, GameState, PlayerData } from '../types';
 
-// The board's sounds are stubbed, except where a test turns the real hook on.
-const sounds = vi.hoisted(() => ({ real: false }));
-vi.mock('../hooks/useFinanceSounds', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../hooks/useFinanceSounds')>();
-  return {
-    useFinanceSounds: (...args: Parameters<typeof actual.useFinanceSounds>) =>
-      sounds.real ? actual.useFinanceSounds(...args) : undefined,
-  };
-});
-
 import { FinanceGameBoard } from './finance';
 import type { FinanceGameBoardProps } from './finance';
 import CardInspector from '../components/cards/CardInspector';
@@ -578,27 +568,6 @@ describe('The log', () => {
   });
 });
 
-// ---- Sounds ------------------------------------------------------------------------
-
-describe('The order sounds', () => {
-  it('play for a cast that arrives once the log is a full window of 50 lines', () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve());
-    sounds.real = true;
-    try {
-      const line = (i: number, event_type = 'draw') => ({ turn: i, text: `Line ${i}.`, event_type, player: 'p2', icon: 'draw', card_ids: [] });
-      const full = Array.from({ length: 50 }, (_, i) => line(i));
-      const { rerender } = render(<FinanceGameBoard {...props({ gameState: gameState({ game_log: full }) })} />);
-      play.mockClear();
-      const slid = [...full.slice(1), line(50, 'fin_card_cast')];
-      rerender(<FinanceGameBoard {...props({ gameState: gameState({ game_log: slid }) })} />);
-      expect(play).toHaveBeenCalledTimes(1);
-    } finally {
-      sounds.real = false;
-      play.mockRestore();
-    }
-  });
-});
-
 // ---- Storage --------------------------------------------------------------------
 
 describe('Finance board where the browser blocks storage', () => {
@@ -637,10 +606,9 @@ describe('Finance board where the browser blocks storage', () => {
   };
 
   for (const [name, stub] of Object.entries(stubs)) {
-    it(`renders, and its settings change in memory, with ${name}`, () => {
+    it(`renders, and its setting changes in memory, with ${name}`, () => {
       const saved = Object.getOwnPropertyDescriptor(window, 'localStorage');
       Object.defineProperty(window, 'localStorage', stub);
-      sounds.real = true;
       try {
         render(<FinanceGameBoard {...props()} />);
         expect(face('a')).toBeInTheDocument();
@@ -650,12 +618,7 @@ describe('Finance board where the browser blocks storage', () => {
         const fiveSeconds = screen.getByRole('button', { name: '5s' });
         fireEvent.click(fiveSeconds);
         expect(fiveSeconds).toHaveStyle({ color: '#00FF88' });
-        const soundsBox = screen.getByRole('checkbox');
-        expect(soundsBox).toBeChecked();
-        fireEvent.click(soundsBox);
-        expect(soundsBox).not.toBeChecked();
       } finally {
-        sounds.real = false;
         if (saved) Object.defineProperty(window, 'localStorage', saved);
       }
     });

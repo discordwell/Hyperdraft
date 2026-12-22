@@ -29,30 +29,32 @@ WIN = 1e6
 
 # What a position is made of, each with its worth.
 W = {
-    "atk": 1.11, "hp": 0.91, "health": 0.53, "low": 56.17, "bed": 2.5, "bedhp": 0.96, "wall": 0.1, "torch": 0.14, "card": 0.44,
-    "mat": 0.53, "foe_mat": 1.04, "threat": 0.08, "deadly_oil": 10, "rush": 0.5, "deadly_threat": 3.4, "oil": 1.76, "inside": 0.41, "prowl": 0.05, "dark": 0.71,
-    "darks": -0.02, "burn": 0.47, "frozen": 0.51, "guard": 0.58, "soon0": 1.11, "soon1": 0.6, "soon2": 0.06, "soon3": 0.02,
-    "soon4": -0.09, "shut": 0.46, "foe_shut": 0.24, "far_threat": 0.14, "deadly_far": 3.54, "far_dark": 0.69, "far_darks": -0.1,
-    "forest": 0.76, "hills": 1.01, "cave": 0.35,
+    "atk": 1.12, "hp": 0.91, "health": 0.72, "low": 71.66, "bed": 2.46, "bedhp": 1.66, "wall": 0.05, "torch": 0.18, "card": 0.7,
+    "mat": 0.5, "foe_mat": 0.92, "threat": 0.03, "deadly_oil": 9.87, "rush": 0.49, "smith": 4, "deadly_threat": 2.73, "oil": 1.29,
+    "inside": 0.37, "prowl": 0.1, "dark": 0.66, "darks": -0.04, "burn": 0.4, "frozen": 0.5, "guard": 0.6, "soon0": 1.16,
+    "soon1": 0.72, "soon2": 0.13, "soon3": -0.05, "soon4": -0.2, "shut": 0.32, "foe_shut": 0.2, "far_threat": 0.09, "deadly_far": 3.02,
+    "far_dark": 0.64, "far_darks": -0.11, "forest": 0.51, "hills": 0.41, "cave": 0.52,
 }
 SOON = ("soon0", "soon1", "soon2", "soon3", "soon4")
-MAT = (0.83, 0.34, 0.65, 0.71, 0.79)  # a wood, a stone, an iron, a redstone, a diamond
+MAT = (0.49, 0.35, 0.53, 0.93, 1.17)  # a wood, a stone, an iron, a redstone, a diamond
 KEY = {
-    "flies": 0.52, "ranged": 0.69, "reach": 0.17, "climbs": 0.3, "digs": 0.41, "quick": 0.1, "oil": 1.42, "deadly": 1.57,
-    "sentinel": 0.68, "hides": 0.82, "stalks": 0.64, "strides": 0.2, "dreads": 0.5, "floats": 0.64, "scorns": 0.56, "aims": 0.39,
-    "stops": 0.48, "runs": 1.05, "worker": 1.28,
+    "flies": 0.41, "ranged": 0.67, "reach": 0.17, "climbs": 0.29, "digs": 0.45, "quick": 0.08, "oil": 1.75, "deadly": 1.31,
+    "sentinel": 0.68, "hides": 0.87, "stalks": 0.7, "strides": 0.19, "dreads": 0.53, "floats": 0.64, "scorns": 0.58,
+    "aims": 0.38, "stops": 0.46, "runs": 0.85, "worker": 1.29,
 }
 SPECIAL = {
-    "Atraxa, Grand Unifier": -0.96, "Beacon": 3.14, "Blaze": 4.59, "Carnophage": -1.82, "Cave Dweller": 1.18, "Chest": 6.01,
-    "Compleated Steve": 4.42, "Compleated Villager": 1.57, "Crafting Table": 2, "Creeper": -2.67, "Diamond Armor": 17.42,
-    "Diamond Sword": 14.71, "Elder Guardian": 0.39, "Enchanting Table": 4.4, "Ender Dragon": 1.15, "Enderman": 1.15,
-    "Farm Plot": 2.5, "Furnace": 3, "Herobrine": -1.5, "Hidden Creeper": -3.92, "Hollowed Villager": 1.38, "Iron Door": 1.17,
-    "Iron Golem": -0.69, "Iron Pickaxe": 3.5, "Iron Sword": 0.64, "Lost Soul": -0.16, "Monster Spawner": 4.5, "Mycosynth Garden": 6.76,
-    "Panda Forager": -0.78, "Phantom": -0.49, "Phyrexian Arena": 3.5, "Phyrexian Crusader": 0.43, "Phyrexian Walker": -1.62,
-    "Pillager Patrol": 2.5, "Ravager": 2.84, "Sangromancer": 0.53, "Sheoldred, the Whispering One": 2.71, "Shulker Sentry": -0.94,
-    "Skeleton Archer": -0.41, "Sleep-Stealer": 2.05, "Snow Golem": -0.51, "Spider": 0.6, "Steve's Helper": -1.31, "The Old Watcher": -1.22,
-    "Village Guard": -1.51, "Village Watchtower": 7, "Vorinclex, Voice of Hunger": 2.05, "Warden": 0.93, "Whispering Wraith": -0.7,
-    "Wither": 0.44, "Wither Skeleton": -1.71, "Wolf Pack": -1.74, "Zombie": 0.27, "Zombie Child": -0.6,
+    "Alex's Scout": -0.53, "Allay Courier": 0.22, "Atraxa, Grand Unifier": -1.84, "Beacon": 4.46, "Blaze": 5.38, "Carnophage": -2.21,
+    "Cave Dweller": 0.15, "Chest": 5, "Compleated Steve": 6.06, "Compleated Villager": 0.94, "Crafting Table": 1.5,
+    "Creeper": -6, "Diamond Armor": 16.16, "Diamond Sword": 16.81, "Elder Guardian": 1.15, "Enchanting Table": 5.49,
+    "Ender Dragon": 0.2, "Enderman": 1.03, "Farm Plot": 3.14, "Furnace": 2.02, "Glissa, the Traitor": -0.6, "Herobrine": -1.02,
+    "Hidden Creeper": -6.5, "Hollowed Villager": 1.76, "Iron Golem": -0.72, "Iron Pickaxe": 2.72, "Iron Sword": 1.8,
+    "Lost Soul": -0.16, "Monster Spawner": 4.5, "Mycosynth Garden": 8.24, "Panda Forager": -0.8, "Phantom": -0.97, "Phyrexian Arena": 9,
+    "Phyrexian Crusader": 0.88, "Phyrexian Walker": -2.03, "Pillager Patrol": 2.13, "Ratman": 0.44, "Ravager": 3.99,
+    "Sangromancer": -0.37, "Shadow Crawler": 0.86, "Sheoldred, the Whispering One": 4.03, "Shulker Sentry": -0.92, "Skeleton Archer": -0.84,
+    "Sleep-Stealer": 2.7, "Snow Golem": 0.46, "Spider": 0.22, "Steve's Helper": -0.93, "The Man from the Fog": 0.44,
+    "The Old Watcher": -1.88, "Village Guard": -2.44, "Village Watchtower": 5.81, "Villager Mason": 0.23, "Vorinclex, Voice of Hunger": 2.06,
+    "Warden": 1.78, "Whispering Wraith": -0.85, "Wither": 0.4, "Wither Skeleton": -2.51, "Wolf Pack": -1.27, "Zombie": -0.44,
+    "Zombie Child": -0.94,
 }
 
 
@@ -150,7 +152,12 @@ def value(w: World, me: int) -> float:
         elif "bed" in spec.keys:
             side[s] += W["bed"] + W["bedhp"] * m.hp
         else:
-            side[s] += _worth(spec) * (0.5 + 0.5 * m.hp / m.top)
+            v = _worth(spec) * (0.5 + 0.5 * m.hp / m.top)
+            if spec.evening:
+                v *= _well_placed(w, m)
+            elif "masonry" in spec.keys and (g := w.seats[s].gear[0]) and w.card(g).token:
+                v += W["smith"]  # with an Iron Sword in hand
+            side[s] += v
     for s in (0, 1):
         x = w.seats[s]
         mats, grid, foe = x.mats, w.grid[s], 1 - s
@@ -165,7 +172,8 @@ def value(w: World, me: int) -> float:
         if s == me:
             for i in range(5):
                 n = mats[i]
-                v += W["mat"] * MAT[i] * (n if n < 5 else 5)
+                if w.uses[s][i]:
+                    v += W["mat"] * MAT[i] * (n if n < 5 else 5)
             depth, have = tuple(x.depth), tuple(mats)
             light = not fog and (not late or w.torch[0] or w.torch[1] or w.torch[2] or mats[0] > 0)
             for c in x.hand:
@@ -180,7 +188,8 @@ def value(w: World, me: int) -> float:
         else:
             for i in range(5):  # of the other hand only the size is looked at
                 n = mats[i]
-                v += W["foe_mat"] * MAT[i] * (n if n < 5 else 5)
+                if w.uses[s][i]:
+                    v += W["foe_mat"] * MAT[i] * (n if n < 5 else 5)
             if w.prowls[s] and not shade:
                 v -= W["foe_shut"] * len(x.hand)
         for g in x.gear:
@@ -219,6 +228,15 @@ def value(w: World, me: int) -> float:
             v -= W["dark" if near else "far_dark"] * (open_ > 0) + W["darks" if near else "far_darks"] * open_
         side[s] += v
     return side[me] - side[1 - me]
+
+
+def _well_placed(w: World, m: C.Piece) -> float:
+    """What is left of a building's worth in the column it stands in: a spawner wants a dark lane, a tower one that is walked."""
+    lane = m.sq % 3
+    if m.card.name == "Monster Spawner":
+        return 0.1 if w.torch[lane] else 1.0 if lane == C.CAVE else 0.5
+    near = sum(1 for e in w.pieces.values() if e.owner != m.owner and e.card.mob and (e.sq % 3 if e.lane is None else e.lane) == lane)
+    return 0.6 + 0.3 * min(near, 3)
 
 
 def _gaps(w: World, base: int) -> int:

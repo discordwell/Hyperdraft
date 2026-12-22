@@ -1916,8 +1916,8 @@ class PrioritySystem:
             )
             if not self._can_pay_cost_plan(std_plan, ctx):
                 continue
-            zone_label = candidate.zone.name.lower()
-            desc = f"Cast {candidate.name} (from {zone_label})"
+            place = "the top of your library" if candidate.zone == ZoneType.LIBRARY else candidate.zone.name.lower()
+            desc = f"Cast {candidate.name} (from {place})"
             actions.append(LegalAction(
                 type=ActionType.CAST_SPELL,
                 card_id=obj_id,
@@ -3700,6 +3700,7 @@ class PrioritySystem:
                 _spree_record_modes(self.state, card.id, action.data['spree_modes'])
                 _spree_record_targets(self.state, card.id, action.data.get('spree_targets') or {})
 
+            cast_from = card.zone  # the stack takes it from there
             stack_item_id_for_conspire: Optional[str] = None
             if self.stack:
                 from .stack import SpellBuilder
@@ -3819,6 +3820,7 @@ class PrioritySystem:
                     'types': list(card.characteristics.types),
                     'colors': list(card.characteristics.colors),
                     'mana_value': printed_cost.mana_value,
+                    'from_zone_type': cast_from,
                     'from_graveyard': from_graveyard,
                     'flashback': used_flashback,
                     'harmonize': used_harmonize,
@@ -4964,7 +4966,7 @@ class PrioritySystem:
 
             # Check creature toughness
             battlefield = self.state.zones.get('battlefield')
-            if battlefield:
+            if battlefield and self._a_creature_dies():
                 for obj_id in list(battlefield.objects):
                     obj = self.state.objects.get(obj_id)
                     if not obj:
@@ -5001,7 +5003,9 @@ class PrioritySystem:
             from .turn import (
                 check_planeswalker_zero_loyalty_sbas,
                 check_legend_rule_sbas,
+                tokens_cease,
             )
+            tokens_cease(self.state)
             pw_events = check_planeswalker_zero_loyalty_sbas(self.state, self.pipeline)
             if pw_events:
                 found_sba = True
@@ -5011,6 +5015,18 @@ class PrioritySystem:
 
             if not found_sba:
                 break
+
+    def _a_creature_dies(self) -> bool:
+        """Whether the check of the creatures below would find anything: one reading of a position nobody changes."""
+        state = self.state
+        with steady(state):
+            for obj_id in state.zones['battlefield'].objects:
+                obj = state.objects.get(obj_id)
+                if obj and is_creature(obj, state):
+                    toughness = get_toughness(obj, state)
+                    if toughness <= 0 or obj.state.damage >= toughness:
+                        return True
+        return False
 
     async def _put_triggers_on_stack(self) -> None:
         """Put the abilities that triggered since the last window on the stack (CR 603.3b)."""

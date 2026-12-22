@@ -8,18 +8,19 @@ import { blowOf } from './strikes';
 
 const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
 
-/** Go on with what is laid out, or let things happen, or end the turn. */
-const endMove = (moves: Move[]): Move | undefined => first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+/** Done with choosing, go on with what is laid out, let things happen, or end the turn. */
+const endMove = (moves: Move[]): Move | undefined => first(moves, 'done') ?? first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
 
 function endWord(move: Move): string {
+  if (move.kind === 'done') return /^Done/.test(move.label) || move.why_not ? 'Done' : 'None';
   if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
   if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
-  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : move.label;
+  return move.kind === 'end' ? 'End turn' : /^Let .* happen$/.test(move.label) ? 'Let it happen' : /^Go on/.test(move.label) ? 'Go on' : move.label;
 }
 
 const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
-  [/^Draw a new hand/, 'draws a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
+  [/^(Mulligan: |Draw a new hand).*/, 'takes a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
   [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^Let /, 'lets '], [/^On to the damage/, 'goes on to the damage'],
 ];
 
@@ -30,7 +31,7 @@ function tell(step: Step<MagicBoard>): string {
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'endMove' | 'endWord' | 'modeName' | 'dies'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'modeName' | 'dies'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => ({
@@ -39,9 +40,21 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
   }),
   beat: blowOf,
   tell,
-  turnName: (board) => `Turn ${Math.ceil(board.turn / 2)}`,
+  turnName: (board) => (board.turn ? `Turn ${Math.ceil(board.turn / 2)}` : 'The first hand'),
+  yourMove: (board) => {
+    const kind = board.ask?.kind, next = board.stack[0];
+    if (kind === 'mulligan') return 'Keep this hand?';
+    if (kind === 'block') return 'They attack';
+    if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}. Your answer?`;
+    return board.active === 'foe' ? 'Their turn, and you may act' : 'Your turn';
+  },
+  banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || board.ask?.kind === 'mulligan' ? null : 'Your turn'),
   endMove,
   endWord,
-  modeName: (move, board) => board.cards[move.source ?? '']?.modes?.[move.modes[0]] ?? (move.x !== null ? `X = ${move.x}` : move.label),
+  modeName: (move, board) => {
+    const card = board.cards[move.source ?? ''], mode = card?.modes?.[move.modes[0]];
+    if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
+    return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
+  },
   dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
 };

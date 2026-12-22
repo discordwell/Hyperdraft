@@ -115,8 +115,10 @@ describe('RulesSheet by game', () => {
   // A game's wiki unit deletes its sheet; from then on its `?` shows the wiki (the Cats case below).
   const WITH_SHEETS = GAME_MODES.map((m) => m.id).filter((id) => id in SHEETS);
 
-  it('holds a sheet for every game but the ones whose wiki replaced it', () => {
-    expect(GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS))).toEqual(['pokemon', 'cats']);
+  it('has a sheet or a wiki for every game', () => {
+    const wikis = Object.keys(import.meta.glob('../../../../src/wiki/*.py'));
+    const without = GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS));
+    expect(without.filter((id) => !wikis.some((path) => path.endsWith(`/${id}.py`)))).toEqual([]);
   });
 
   it.each(WITH_SHEETS)('shows the %s sheet on `?` while its file exists', (id) => {
@@ -147,11 +149,11 @@ describe('RulesSheet by game', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('The mtg sheet');
   });
 
-  it('shows the Cats wiki in the same slide-over, its sheet gone, without leaving the match', async () => {
+  it('shows the Cats wiki in the same slide-over, its sheet gone, without leaving the page', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => CATS_WIKI }));
     vi.stubGlobal('fetch', fetchMock);
     render(
-      <MemoryRouter initialEntries={['/game/m1/cats']}>
+      <MemoryRouter initialEntries={['/deckbuilder/cats']}>
         <RulesSheet />
         <Where />
       </MemoryRouter>,
@@ -165,6 +167,6 @@ describe('RulesSheet by game', () => {
     const full = screen.getByRole('link', { name: /Full wiki/ });
     expect(full).toHaveAttribute('href', '/draft/cats/wiki');
     expect(full).toHaveAttribute('target', '_blank');
-    expect(screen.getByTestId('where')).toHaveTextContent('/game/m1/cats');
+    expect(screen.getByTestId('where')).toHaveTextContent('/deckbuilder/cats');
   });
 });

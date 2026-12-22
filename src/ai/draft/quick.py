@@ -1,21 +1,20 @@
 """A match played on in a hurry, for both sides: how often does this position win?
 
 One player for both seats. It lays its land, casts whatever leaves it best off right away, and attacks and blocks as the
-strong bot does; it answers nothing. A match that is not over after ``TURNS`` turns is guessed from its position."""
+strong bot does; it answers nothing. After ``TURNS`` turns the ``judge`` says who stands better: far less is left to luck
+than by the end of the match, and it takes a quarter of the time."""
 from __future__ import annotations
 
-import math
 import random
 
 from src.ai.draft import combat
 from src.ai.draft.bot import Mind, missed, sensible, waits, worth_back
+from src.ai.draft.judge import chance
 from src.ai.draft.value import in_hand, value
 from src.engine import draft_core as D
 
-TURNS = 40
+TURNS = 4
 TRIED = 5           # spells and powers looked at for each step of a turn
-TILT = 0.25         # log-odds of winning for one point of position, once the turns are up
-NOBODY = frozenset()
 
 
 def play_out(g: D.Game, seat: int, dice: random.Random, turns: int = TURNS) -> float:
@@ -24,9 +23,7 @@ def play_out(g: D.Game, seat: int, dice: random.Random, turns: int = TURNS) -> f
     last = g.turn + turns
     while g.over is None and g.ask is not None and g.turn < last:
         D.apply(g, move(g, dice))
-    if g.over is None:
-        return 1 / (1 + math.exp(-TILT * value(g, seat, NOBODY)))
-    return 1.0 if g.over == seat else 0.0 if g.over == 1 - seat else 0.5
+    return chance(g, seat)
 
 
 def move(g: D.Game, dice: random.Random) -> tuple:
@@ -76,12 +73,13 @@ def _main(g: D.Game, seat: int) -> tuple:
             continue
         aim = sum(worth_back(g, r) for r in m[3] if r in g.obj and g.obj[r].zone == "bf" and g.obj[r].ctl != seat)
         points = aim + (in_hand(card) if m[0] == "cast" else 0.0)
-        for n in (0, 1):                # the two best aims of each spell
-            key = (m[0], card.name, n)
-            if key not in first or points > first[key][0]:
-                first[key], (points, m) = (points, m), first.get(key, (-99.0, None))
-            if m is None:
-                break
+        best, second = (m[0], card.name, 0), (m[0], card.name, 1)       # the two best aims of each spell
+        if best not in first or points > first[best][0]:
+            if best in first:
+                first[second] = first[best]
+            first[best] = (points, m)
+        elif second not in first or points > first[second][0]:
+            first[second] = (points, m)
     tries = [m for _, m in sorted(first.values(), key=lambda e: -e[0])[:TRIED]]
     return _best(g, seat, [D.PASS] + tries) if tries else D.PASS
 

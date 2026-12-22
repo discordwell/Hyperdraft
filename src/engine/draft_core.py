@@ -23,6 +23,8 @@ import itertools
 import random
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 COLORS = "WUBRG"
 BASIC = {"Plains": "W", "Island": "U", "Swamp": "B", "Mountain": "R", "Forest": "G"}
 PLAYERS = ("p1", "p2")
@@ -68,17 +70,25 @@ class Cost:
 FREE = Cost()
 
 
+def _ordinary(cls: type) -> type:
+    """Leaves the class as it is. Where this file is compiled a decorated class stays an ordinary Python one: ``faults``
+    copies such a thing, and it may grow from a class of another file."""
+    return cls
+
+
+@_ordinary
 class Spec:
     """What may be aimed at: ``ok(g, ctl, src, obj)`` over ``where`` ("bf", "grave", "stack"), players, or both."""
 
     __slots__ = ("ok", "where", "players", "optional", "label", "good")
 
-    def __init__(self, ok: Optional[Callable] = None, where: str = "bf", players: bool = False, optional: bool = False,
+    def __init__(self, ok: Optional[Callable] = None, where: str = "bf", players: bool = False, optional: Any = False,
                  label: str = "a target", good: bool = False):
         self.ok, self.where, self.players, self.optional = ok, where, players, optional
         self.label, self.good = label, good  # ``good``: one wants it on one's own side
 
 
+@_ordinary
 class Trigger:
     """``when(g, me, e)`` decides; ``do(c)`` resolves. ``zone`` is where the card must be to hear it."""
 
@@ -89,6 +99,7 @@ class Trigger:
         self.asks = may_ask(do)
 
 
+@_ordinary
 class Act:
     """An activated ability. ``zone``: where the card is ("bf", "hand", "grave"). ``slow``: only when a sorcery could
     be cast. ``pay(c)`` pays what is not mana or tapping, ``can(g, me, seat)`` says whether it could. ``swap``: what
@@ -107,6 +118,7 @@ class Act:
         self.asks = may_ask(do) or may_ask(pay)
 
 
+@_ordinary
 class Mode:
     """One way to cast a spell: what it aims at and what it does."""
 
@@ -117,20 +129,67 @@ class Mode:
         self.asks = may_ask(do)
 
 
+_CARD = ("cost", "mv", "colors", "types", "subs", "supers", "p", "t", "kw", "text", "rarity", "picture", "artist",
+         "token", "stat", "pt", "on", "acts", "modes", "taps", "kicker", "kick_pay", "kick_can", "flashback", "evoke",
+         "pay", "can", "less", "enters", "crew", "aura", "delve", "cascade", "rebound", "stops", "makes", "answer",
+         "uncounterable", "printed_cost", "type_line", "steady")
+
+
 class Card:
     """What a card prints (from ``cards.json``) and the rules that carry it out (from ``src/cards/cube``)."""
 
-    __slots__ = ("name", "cost", "mv", "colors", "types", "subs", "supers", "p", "t", "kw", "text", "rarity", "picture",
-                 "artist", "token", "stat", "pt", "on", "acts", "modes", "taps", "kicker", "kick_pay", "kick_can",
-                 "flashback", "evoke", "pay", "can", "less", "enters", "crew", "aura", "delve", "cascade",
-                 "rebound", "stops", "makes", "answer", "uncounterable", "printed_cost", "type_line", "steady")
+    __slots__ = ("name",) + _CARD
+    name: str
+    cost: Any
+    mv: int
+    colors: frozenset
+    types: frozenset
+    subs: frozenset
+    supers: frozenset
+    p: int
+    t: int
+    kw: frozenset
+    text: str
+    rarity: Any
+    picture: Any
+    artist: Any
+    token: Any
+    stat: Any
+    pt: Any
+    on: Any
+    acts: Any
+    modes: Any
+    taps: Any
+    kicker: Any
+    kick_pay: Any
+    kick_can: Any
+    flashback: Any
+    evoke: Any
+    pay: Any
+    can: Any
+    less: Any
+    enters: Any
+    crew: int
+    aura: Any
+    delve: Any
+    cascade: Any
+    rebound: Any
+    stops: Any
+    makes: Any
+    answer: Any
+    uncounterable: Any
+    printed_cost: Any
+    type_line: Any
+    steady: bool
 
     def __init__(self, name: str, **given: Any):
         self.name = name
-        for slot in self.__slots__[1:]:
+        for slot in _CARD:
             setattr(self, slot, given.get(slot, DEFAULTS.get(slot)))
         if isinstance(self.stops, str):
             self.stops = frozenset(self.stops.split())
+        faults.spare(self, name, ok=False, when=False, can=False, kick_can=False, less=0, enters=0, mana="",
+                     pt=lambda g, o: (o.card.p, o.card.t))
         CARDS[name] = self
 
     def __reduce__(self):
@@ -166,6 +225,8 @@ _ASKERS = frozenset({"choose", "may", "scry", "discard", "sacrifice", "pick", "c
 
 def may_ask(fn: Optional[Callable]) -> bool:
     """Whether a rule can reach ``c.choose``: read off its code, so that nobody has to remember to say so."""
+    if fn is not None and not hasattr(fn, "__code__") and getattr(fn, "__module__", "") == __name__:
+        return True  # one of ours, compiled: its code cannot be read, and to be ready for a question costs little
     seen, todo = set(), [fn]
     while todo:
         f = todo.pop()
@@ -189,6 +250,10 @@ class Obj:
 
     __slots__ = ("id", "card", "owner", "ctl", "zone", "stamp", "token", "tapped", "since", "dmg", "plus", "ep", "et",
                  "ekw", "att", "burnt", "regen", "base", "marks", "link", "kicked")
+    ekw: tuple[Any, ...]
+    link: tuple[Any, ...]
+    marks: frozenset
+    base: Any
 
     def __init__(self, oid: str, card: Card, owner: int, zone: str, stamp: int = 0, token: bool = False):
         self.id, self.card, self.owner, self.ctl, self.zone, self.stamp, self.token = oid, card, owner, owner, zone, stamp, token
@@ -197,16 +262,14 @@ class Obj:
         self.burnt, self.regen, self.base, self.marks, self.link, self.kicked = False, 0, None, frozenset(), (), False
 
     def copy(self) -> "Obj":
-        new = _new_obj(Obj)
-        new.id, new.card, new.owner, new.ctl, new.zone = self.id, self.card, self.owner, self.ctl, self.zone
-        new.stamp, new.token, new.tapped, new.since, new.dmg = self.stamp, self.token, self.tapped, self.since, self.dmg
+        new = Obj(self.id, self.card, self.owner, self.zone, self.stamp, self.token)
+        new.ctl, new.tapped, new.since, new.dmg = self.ctl, self.tapped, self.since, self.dmg
         new.plus, new.ep, new.et, new.ekw, new.att = self.plus, self.ep, self.et, self.ekw, self.att
         new.burnt, new.regen, new.base, new.marks = self.burnt, self.regen, self.base, self.marks
         new.link, new.kicked = self.link, self.kicked
         return new
 
 
-_new_obj = Obj.__new__
 
 
 class Seen:
@@ -218,18 +281,39 @@ class Seen:
         self.p, self.t, self.kw = p, t, kw
 
 
+_ITEM = ("id", "kind", "src", "card", "ctl", "do", "specs", "tg", "ev", "x", "kick", "mode", "how", "asks", "label",
+         "seen", "main", "data")
+
+
 class Item:
     """A spell or ability on the stack. Never changed once it is there."""
 
-    __slots__ = ("id", "kind", "src", "card", "ctl", "do", "specs", "tg", "ev", "x", "kick", "mode", "how", "asks",
-                 "label", "seen", "main", "data")
+    __slots__ = _ITEM
+    id: Any
+    kind: Any
+    src: Any
+    card: Any
+    ctl: Any
+    do: Any
+    specs: Any
+    tg: Any
+    ev: Any
+    x: Any
+    kick: Any
+    mode: Any
+    how: Any
+    asks: Any
+    label: Any
+    seen: Any
+    main: Any
+    data: Any
 
     def __init__(self, **given: Any):
-        for slot in self.__slots__:
+        for slot in _ITEM:
             setattr(self, slot, given.get(slot))
 
     def replace(self, **given: Any) -> "Item":
-        return Item(**{**{s: getattr(self, s) for s in self.__slots__}, **given})
+        return Item(**{**{s: getattr(self, s) for s in _ITEM}, **given})
 
 
 class Ask:
@@ -243,19 +327,39 @@ class Ask:
         self.resume, self.window, self.logged = resume, window, 0
 
 
-class NeedChoice(Exception):
+@_ordinary
+class NeedChoice(faults.NoFault):
     def __init__(self, ask: Ask):
         self.ask = ask
 
 
 _PLAIN = ("seed", "rolls", "count", "turn", "active", "step", "passed", "ask", "over", "cause", "died", "attacked",
-          "fs", "quiet", "wary", "mull", "sure", "sorted", "steal", "delayed", "free", "barred")
+          "fs", "quiet", "wary", "mull", "prize", "sorted", "steal", "delayed", "free", "barred")
 _LISTS = ("life", "exile", "bf", "stack", "pending", "att", "lands", "gained", "left", "drawn", "peeks", "wins")
 _PAIRS = ("lib", "hand", "grave")
 
 
+_GAME = _PLAIN + _LISTS + _PAIRS + ("obj", "blk", "pool", "known", "vw", "log")
+
+
 class Game:
-    __slots__ = _PLAIN + _LISTS + _PAIRS + ("obj", "blk", "pool", "known", "vw", "log", "witness")
+    __slots__ = _GAME + ("witness",)
+    quiet: Optional[int]
+    fs: tuple[Any, ...]
+    sorted: tuple[Any, ...]
+    delayed: tuple[Any, ...]
+    free: tuple[Any, ...]
+    barred: tuple[Any, ...]
+    steal: tuple[Any, ...]
+    exile: list[str]
+    bf: list[str]
+    stack: list[Any]
+    pending: list[Any]
+    att: list[str]
+    lib: tuple[list[str], list[str]]
+    hand: tuple[list[str], list[str]]
+    grave: tuple[list[str], list[str]]
+    known: Any
 
     def __init__(self, seed: int = 0):
         self.seed, self.rolls, self.count = seed, 0, 0
@@ -266,7 +370,7 @@ class Game:
         self.died, self.attacked, self.fs, self.quiet = 0, False, (), None
         self.wary = 0                     # a bit a seat: ask it whenever it could answer, not only where it matters
         self.mull = (0, 0)                # (whose hand is being looked at, how many it has sent back)
-        self.sure: tuple = ()             # the cards that lie in their owner's first hand, whatever is dealt
+        self.prize: tuple = ()            # cards that came to a first hand from outside the deck
         self.sorted: tuple = ()           # an attacker's id for each of its blockers whose place in line is settled
         self.steal: tuple = ()            # (creature, new controller, until: "end" or the id of what holds it)
         self.delayed: tuple = ()          # (when, whose, do, data, card, label)
@@ -286,9 +390,8 @@ class Game:
         self.witness: Optional[Callable] = None     # told of each thing as it happens: (kind, source, facts); never copied
 
     def become(self, other: "Game") -> None:
-        for slot in self.__slots__:
-            if slot != "witness":
-                setattr(self, slot, getattr(other, slot))
+        for slot in _GAME:
+            setattr(self, slot, getattr(other, slot))
 
 
 def clone(g: Game) -> Game:
@@ -363,7 +466,7 @@ def view(g: Game) -> dict[str, Seen]:
             p, t = card.pt(g, o) if card.pt is not None else (card.p, card.t)
             kw = card.kw
         p, t = p + o.plus + o.ep, t + o.plus + o.et
-        extra = o.ekw
+        extra = o.ekw + ("haste",) if "haste for good" in o.marks else o.ekw
         for me, fn in statics:
             got = fn(g, me, o)
             if got is not None:
@@ -468,7 +571,7 @@ def _match(pips: tuple[str, ...], have: list) -> Optional[list]:
 
 
 def _purse(g: Game, seat: int, without: Iterable[str] = ()) -> list[tuple[Optional[str], str, int]]:
-    have = [(None, c, -1) for c in g.pool[seat]]
+    have: list[tuple[Optional[str], str, int]] = [(None, c, -1) for c in g.pool[seat]]
     have += [s for s in sources(g, seat) if s[0] not in without]
     return have
 
@@ -650,7 +753,8 @@ def _undying(c: "Ctx") -> None:
 
 def settle_control(g: Game) -> None:
     """Everybody controls what is theirs, and what they hold for now."""
-    want = {i: None for i in g.bf}
+    want: dict[str, Any] = {i: None for i in g.bf}
+    seat: Any
     for oid, seat, _ in g.steal:
         if oid in want:
             want[oid] = seat
@@ -668,13 +772,14 @@ def settle_control(g: Game) -> None:
     g.vw = None
 
 
-def take_control(g: Game, oid: str, seat: int, until: str) -> None:
+def take_control(g: Game, oid: Optional[str], seat: int, until: str) -> None:
     g.steal += ((oid, seat, until),)
     settle_control(g)
 
 
 def enter(g: Game, oid: str, ctl: int, *, tapped: bool = False, plus: int = 0, x: int = 0, kicked: bool = False,
-          marks: frozenset = frozenset(), att: Optional[str] = None, attacking: bool = False) -> Obj:
+          marks: frozenset = frozenset(), att: Optional[str] = None, attacking: bool = False,
+          c: Optional["Ctx"] = None) -> Obj:
     """A card or token comes onto the battlefield under ``ctl``."""
     old = g.obj[oid]
     _drop(g, old)
@@ -688,6 +793,13 @@ def enter(g: Game, oid: str, ctl: int, *, tapped: bool = False, plus: int = 0, x
     plus += o.card.enters(g, o, x) if o.card.enters is not None else 0
     if "Creature" in o.card.types:
         plus += sum(max(0, seen(g, i).p) for i in g.bf if i != oid and g.obj[i].ctl == ctl and g.obj[i].card.makes == "strong young")
+        if not o.token:
+            for _ in range(sum(1 for i in g.bf if g.obj[i].ctl == ctl and g.obj[i].card.makes == "riot")):
+                if c is None or c.choose([("riot", "counter"), ("riot", "haste")], "Riot", kind="choice", source=oid,
+                                         seat=ctl)[1] == "counter":
+                    plus += 1
+                else:
+                    o.marks |= {"haste for good"}
     if plus:
         counters(g, oid, plus)
     if attacking and g.step in ("attack", "attacked", "blocks", "blocked", "damage"):
@@ -910,6 +1022,7 @@ class Ctx:
     """Handed to a card's rule. ``ctl`` is who controls it; ``me`` the source's id; ``ev`` what set it off."""
 
     __slots__ = ("g", "item", "ctl", "me", "card", "ev", "x", "kick", "mode", "data", "tg", "answers", "used", "snap", "what")
+    tg: tuple[Any, ...]
 
     def __init__(self, g: Game, item: Any, answers: tuple = (), snap: Optional[Game] = None, what: Any = None):
         self.g, self.item, self.answers, self.used, self.snap, self.what = g, item, answers, 0, snap, what
@@ -1058,7 +1171,7 @@ class Ctx:
         return self.back(self.exile(ref), ctl)
 
     def enter(self, oid: str, ctl: Optional[int] = None, **how: Any) -> Obj:
-        return enter(self.g, oid, self.ctl if ctl is None else ctl, **how)
+        return enter(self.g, oid, self.ctl if ctl is None else ctl, c=self, **how)
 
     def token(self, name: str, n: int = 1, *, ctl: Optional[int] = None, **how: Any) -> list[str]:
         return [token(self.g, name, self.ctl if ctl is None else ctl, **how) for _ in range(n)]
@@ -1131,11 +1244,13 @@ class Ctx:
 
 
 def uncounterable(g: Game, it: Item) -> bool:
-    return it.card.uncounterable is not None and it.card.uncounterable(it)
+    if it.card.uncounterable is not None and it.card.uncounterable(it):
+        return True
+    return it.card.creature and any(g.obj[i].ctl == it.ctl and g.obj[i].card.makes == "riot" for i in g.bf)
 
 
 # ---------------------------------------------------------------- moves
-PASS = ("pass",)
+PASS: tuple[Any, ...] = ("pass",)
 
 
 def sorcery_time(g: Game, seat: int) -> bool:
@@ -1333,12 +1448,14 @@ def _run(g: Game, what: tuple, answers: tuple, snap: Optional[Game] = None) -> N
         g.ask.logged = len(g.log) if g.log is not None else 0
     else:
         if kind == "resolve":
-            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell")
+            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell", at=tuple(t[0] for t in thing.tg if t is not None))
         else:
             tell(g, kind, thing[1], by=what[2])
 
 
 def _asks(g: Game, what: tuple) -> bool:
+    if any(g.obj[i].card.makes == "riot" for i in g.bf):
+        return True
     if what[0] == "resolve":
         return bool(what[1].asks)
     card = g.obj[what[1][1]].card
@@ -1355,7 +1472,7 @@ def _announce(g: Game, move: tuple, c: Ctx) -> None:
     if move[0] == "act":
         act = card.acts[move[2]]
         cost = act.cost.less(act.less(g, seat)) if act.less is not None else act.cost
-        tg = _stamped(g, move[3])
+        tg: tuple[Any, ...] = _stamped(g, move[3])
         was = o.copy()
         data = seen(g, o.id)
         if act.tap:
@@ -1473,7 +1590,7 @@ def _resolve(g: Game, c: Ctx) -> None:
     note(g, "resolve", it.src, it.kind, it.id)
     if it.kind != "spell":
         if not missed:
-            it.do(c)
+            faults.skips(it.do, it.card.name)(c)
         return
     permanent = not is_spellcard(it.card)
     if permanent:
@@ -1484,7 +1601,7 @@ def _resolve(g: Game, c: Ctx) -> None:
                 marks=frozenset({"evoked"}) if it.how == "evoke" else frozenset())
         return
     if not missed:
-        it.do(c)
+        faults.skips(it.do, it.card.name)(c)
     if g.obj[it.src].zone != "stack":
         return
     if it.how == "flashback":
@@ -1566,8 +1683,7 @@ def _place_trigger(g: Game) -> None:
         picked: tuple = it.tg
         n = len(picked)
         if n < len(it.specs):
-            options = legal_targets(g, it.specs[n], it.ctl, src, it.card)
-            options = [r for r in options if r not in picked]
+            options: list[Optional[str]] = [r for r in legal_targets(g, it.specs[n], it.ctl, src, it.card) if r not in picked]
             if it.specs[n].optional and options:
                 options.append(None)
             if not options:
@@ -1986,17 +2102,7 @@ def _mulligan(g: Game) -> None:
 
 
 def _deal(g: Game, seat: int) -> None:
-    """Shuffle and draw a first hand. A card won in a draft is always in it, in the place of another spell, so that the
-    lands stay as they fell; the other side knows it."""
     shuffle(g, seat)
-    lib = g.lib[seat]
-    sure = [i for i in g.sure if g.obj[i].owner == seat]
-    for oid in sure:
-        at = lib.index(oid)
-        if at >= HAND_SIZE:
-            to = min((k for k in range(HAND_SIZE) if lib[k] not in sure), key=lambda k: g.obj[lib[k]].card.land)
-            lib[at], lib[to] = lib[to], oid
-    g.known = tuple(k | set(sure) for k in g.known)
     draw(g, seat, HAND_SIZE)
     g.drawn[seat] = 0
 
@@ -2005,7 +2111,8 @@ def _hand_answer(g: Game, kind: str) -> None:
     seat, taken = g.mull
     if kind == "mulligan" and taken < 5:
         for oid in list(g.hand[seat]):
-            put_card(g, oid, "lib", shown=False)
+            if oid not in g.prize:
+                put_card(g, oid, "lib", shown=False)
         _deal(g, seat)
         g.mull = (seat, taken + 1)
     else:
@@ -2033,20 +2140,23 @@ STEP = {"mulligan": _mulligan, "untap": _untap, "draw": _draw_step, "main1": _ma
 STEP_ANSWER = {"trigger": _trigger_target, "order": _order_answer, "cleanup": _cleanup_answer, "bottom": _bottom_answer}
 
 
-def new_game(lists: tuple[list[str], list[str]], seed: int, sure: tuple[Iterable[str], Iterable[str]] = ((), ())) -> Game:
-    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand. ``sure``: cards of each list
-    that lie in that hand."""
+def new_game(lists: tuple[Any, Any], seed: int, prizes: tuple[Optional[str], Optional[str]] = (None, None)) -> Game:
+    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand. ``prizes``: a card for each
+    seat that is not in its list and lies in its first hand on top of the seven, for both to see."""
     g = Game(seed)
     for seat, names in enumerate(lists):
-        held = list(sure[seat])
         for name in rng(g).sample(names, len(names)):       # an id says nothing about its card
             oid = new_id(g)
             g.obj[oid] = Obj(oid, card_named(name), seat, "lib")
             g.lib[seat].append(oid)
-            if name in held:
-                held.remove(name)
-                g.sure += (oid,)
         _deal(g, seat)
+    for seat, prize in enumerate(prizes):
+        if prize is not None:
+            oid = new_id(g)
+            g.obj[oid] = Obj(oid, card_named(prize), seat, "hand")
+            g.hand[seat].append(oid)
+            g.prize += (oid,)
+    g.known = tuple(k | set(g.prize) for k in g.known)
     g.log = []
     advance(g)
     return g

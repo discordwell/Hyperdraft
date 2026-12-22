@@ -14,6 +14,7 @@ from typing import Optional
 
 from . import faults
 from .face_down import is_face_down
+from .steady import answers, kept
 from .types import (
     GameState, GameObject, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult,
     CardType, Color, Event, EventType, ZoneType,
@@ -53,7 +54,7 @@ def live_queries(state: GameState, subject_id: Optional[str]) -> list[Intercepto
     queries = state.interceptors.of(InterceptorPriority.QUERY)
     if not queries:
         return queries
-    known = state.known
+    known = answers(state)
     if known is None:
         return [i for i in queries if interceptor_is_live(i, state, subject_id)]
     by_subject = known.get("live queries")
@@ -284,6 +285,10 @@ def _make_query_event(query_type: str, obj: GameObject, current_value) -> Event:
 
 def _live_queries(query_type: str, obj: GameObject, state: GameState) -> list[Interceptor]:
     """The live QUERY interceptors that answer ``query_type`` for ``obj``, by timestamp."""
+    return kept(state, (query_type, obj.id), _answering, query_type, obj, state)
+
+
+def _answering(query_type: str, obj: GameObject, state: GameState) -> list[Interceptor]:
     live = live_queries(state, obj.id)
     if not live:
         return live

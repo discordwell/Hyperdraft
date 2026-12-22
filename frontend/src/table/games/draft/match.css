@@ -32,14 +32,18 @@
 [data-dress=car] .mx-life .t-then { left: calc(100% + 12px); top: -8px; }  [data-dress=car] .mx-life em svg { width: 24px; height: 24px; }
 [data-dress=car] .mx-player .dr-lamp { order: 2; width: 74px; height: 116px; margin: 0; } [data-dress=car] .mx-player .dr-lamp::before { inset: -60px -90px; }
 
-[data-dress=car] .mx-mana .t-then { left: -30px; bottom: auto; top: 50%; translate: 0 -50%; }
+[data-dress=car] .mx-mana .t-then { left: 0; bottom: auto; top: 50%; min-width: 1.2em; padding: 0 .2em; translate: 0 -50%; background: #fff5dc; color: #14243c; box-shadow: none; } [data-dress=car] .mx-mana .t-stat[data-change] .t-now { visibility: hidden; }
 [data-dress=car] .mx-player::after { display: none; } [data-dress=car] .mx-player[data-can=spot] .dr-die { filter: drop-shadow(0 0 2px var(--t-aim)) drop-shadow(0 0 2px var(--t-aim)); } [data-dress=car] .mx-player[data-aimed] .dr-die { filter: drop-shadow(0 0 3px var(--t-aim)) drop-shadow(0 0 3px var(--t-aim)) drop-shadow(0 0 12px var(--t-aim)); }
+
+/* what can be meant: a ring of two colours, seen on every frame; while a question stands, the rest steps back */
+.t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]::after { box-shadow: 0 0 0 3px #fffaf0, 0 0 0 6px var(--t-aim); opacity: 1; } .t-table[data-game=draft] .mx-land[data-can=spot]::after { border-radius: 16px 16px 9px 9px; }
+[data-dress=car]:is([data-asked=target], [data-asked=choice], [data-asked=divide]):has([data-can=spot]) :is(.mx-unit, .mx-other, .mx-land):not([data-can=spot]) { opacity: .62; }
 
 /* the piles and the hand across the table */
 [data-dress=car] .t-face.mx-back .t-face-in { border: 0; background: radial-gradient(circle at 50% 50%, #f6dcb4 0 13%, transparent 14%), repeating-radial-gradient(circle at 50% 50%, transparent 0 9%, rgb(241 201 160 / .55) 9.5% 11%, transparent 11.5% 19%), #8f1d38; box-shadow: inset 0 0 0 3cqw #8f1d38, inset 0 0 0 4.5cqw rgb(241 201 160 / .6); }
 [data-dress=car] .mx-far .mx-heaps { padding-bottom: calc(var(--sill) + 4px); } [data-dress=car] .mx-near .mx-heaps { padding-top: calc(var(--sill) + 6px); } [data-dress=car] .mx-heaps .t-pile { width: 6cqh; } [data-dress=car][data-fight] .mx-heaps .t-pile { width: 4.3cqh; }
 [data-dress=car] .mx-heaps .t-pile-count { background: #fdf6e6; color: var(--mx-ink); box-shadow: 0 0 0 2px var(--mx-ink); border-radius: 7px; font: 700 15px/1.2 var(--t-font); }
-[data-dress=car] .mx-backs { top: -18px; right: var(--right); } [data-dress=car] .mx-backs > .mx-back { width: 44px; }
+[data-dress=car] .mx-backs { top: -18px; right: var(--right); } [data-dress=car] .mx-backs > .mx-back { width: 44px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 74px; margin: 20px 0 0 2px; }
 
 /* a creature */
 .t-table[data-game=draft] .mx-unit { border-radius: 14px; } .t-table[data-game=draft] .mx-unit-in { border-width: 5px; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .55), 0 0 0 1.5px rgb(255 255 255 / .5), 3px 9px 12px rgb(44 37 84 / .5); }
@@ -52,7 +56,7 @@
 .t-table[data-game=draft] .mx-skull { background: none; } .t-table[data-game=draft] .mx-skull svg { width: 1.5em; height: 1.05em; padding: .1em .12em .1em .42em; clip-path: polygon(.28em 0, 100% 0, 100% 100%, .28em 100%, 0 68%, 0 32%); background: radial-gradient(circle at .3em 50%, #c8bfe0 0 .06em, #d9453a .07em .13em, transparent .14em), var(--mx-ink); color: #fff3cf; transform: rotate(-7deg) translateY(-22%); }
 
 /* the lanes, woven into the cloth */
-[data-dress=car] .mx-lane > .mx-end[data-open][data-open] { align-self: stretch; } [data-dress=car] .mx-through { width: var(--w); height: 100%; aspect-ratio: auto; } [data-dress=car] .mx-through i { inset: 4px calc(50% - 46px); clip-path: none; background: #e2453a; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='24'%3E%3Cpath d='M4 20L46 5L88 20' fill='none' stroke='%23000' stroke-width='7'/%3E%3C/svg%3E") center bottom / 92px 24px repeat-y, none; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='24'%3E%3Cpath d='M4 20L46 5L88 20' fill='none' stroke='%23000' stroke-width='7'/%3E%3C/svg%3E") center bottom / 92px 24px repeat-y; opacity: .8; }
+[data-dress=car] .mx-lane > .mx-end[data-open][data-open] { align-self: stretch; } [data-dress=car] .mx-through { width: var(--w); height: 100%; aspect-ratio: auto; } [data-dress=car] .mx-through i { inset: 4px calc(50% - min(46px, var(--w) / 2)); clip-path: none; background: #e2453a; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='24'%3E%3Cpath d='M4 20L46 5L88 20' fill='none' stroke='%23000' stroke-width='7'/%3E%3C/svg%3E") center bottom / min(92px, var(--w)) auto repeat-y, none; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='24'%3E%3Cpath d='M4 20L46 5L88 20' fill='none' stroke='%23000' stroke-width='7'/%3E%3C/svg%3E") center bottom / min(92px, var(--w)) auto repeat-y; opacity: .8; }
 [data-dress=car] .mx-lane[data-by=you] .mx-through i { background: #0f8a55; }
 [data-dress=car] .mx-through b, [data-dress=car] .mx-through[data-to=you] b { --dot: #d9453a; padding: .26em .45em .26em 1.05em; background: radial-gradient(circle at .56em 50%, #6d5b86 0 .14em, var(--dot) .16em .27em, transparent .28em), #ffc4b2; color: var(--mx-ink); clip-path: polygon(.44em 0, 100% 0, 100% 100%, .44em 100%, 0 68%, 0 32%); font: 700 clamp(14px, calc(var(--w) * .24), 34px)/1 var(--t-font); transform: rotate(-4deg); }
 [data-dress=car] .mx-lane[data-by=you] .mx-through b { --dot: #0f8a55; background-color: #c9f2d2; }
@@ -68,12 +72,13 @@
 [data-dress=car] .t-controls .t-end { width: 128px; min-height: 128px; font-size: 22px; line-height: 1; word-spacing: 100vw; overflow: hidden; } [data-dress=car] .t-controls .t-end:not(:disabled, [data-quiet]) { color: #fffaf0; background: radial-gradient(circle at 36% 26%, #4fc78a, #0f8a55 45%, #06553e) content-box, #fffaf0; background-clip: content-box, border-box; padding: 11px; }
 [data-dress=car] .mx-small.t-button { background: rgb(255 249 236 / .92); }
 @media (max-width: 700px) {
+  .t-table[data-game=draft] :is(.mx-unit, .mx-other, .mx-land)[data-can=spot]::after { inset: -2px; box-shadow: 0 0 0 1.5px #fffaf0, 0 0 0 4px var(--t-aim); } .t-table[data-game=draft] .mx-land[data-can=spot]::after { inset: 1px; border-radius: 9px 9px 5px 5px; }
   .mx[data-dress=car] { --rail: 88px; --right: 66px; --sill: 6px; --far: 10.4cqh; --near: 10.4cqh; --row: 18cqh; --mid: 4.4cqh; } .mx[data-dress=car][data-fight] { --far: 8cqh; --near: 8cqh; --row: 10cqh; --mid: 34cqh; }
   [data-dress=car] .mx-horizon { --lw: 42px; gap: 3px; } [data-dress=car] .mx-far .mx-horizon { padding: 5px 0 calc(var(--sill) + 4px); } [data-dress=car] .mx-near .mx-horizon { padding: calc(var(--sill) + 4px) 0 5px; }
   [data-dress=car] .mx-player { padding-left: 4px; gap: 0; } .dc-foe { width: 40px; } [data-dress=car] .dr-die, [data-dress=car][data-fight] .dr-die { width: 48px; } [data-dress=car] .dr-die > b, [data-dress=car][data-fight] .dr-die > b { font-size: 21px; -webkit-text-stroke-width: 3px; } [data-dress=car] .mx-player .dr-lamp { width: 32px; height: 50px; } [data-dress=car] .mx-player .mx-who { display: none; }
   [data-dress=car] .mx-life em, [data-dress=car] .mx-life .t-then { left: 34px; height: 30px; font-size: 19px; padding: 0 8px 0 24px; }
   [data-dress=car] .mx-mana { display: none; } [data-dress=car] .mx-heaps { gap: 9px; } [data-dress=car] .mx-heaps .t-pile { width: 24px; } [data-dress=car] .mx-heaps .t-pile-count { font-size: 11px; box-shadow: 0 0 0 1.5px var(--mx-ink); }
-  [data-dress=car] .mx-backs { top: -30px; right: auto; } [data-dress=car] .mx-backs > .mx-back { width: 30px; } .t-table[data-game=draft] .mx-unit-in { border-width: 3px; } .t-table[data-game=draft] .mx-unit { border-radius: 9px; }
+  [data-dress=car] .mx-backs { top: -30px; right: auto; } [data-dress=car] .mx-backs > .mx-back { width: 30px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 34px; margin: 28px 0 0; } .t-table[data-game=draft] .mx-unit-in { border-width: 3px; } .t-table[data-game=draft] .mx-unit { border-radius: 9px; }
   [data-dress=car] .mx-buttons { width: auto; right: 8px; bottom: 6px; } [data-dress=car] .t-controls .t-end { flex: none; width: 82px; min-height: 82px; font-size: 16px; padding: 7px; } [data-dress=car] .t-controls .t-undo { width: 58px; min-height: 58px; font-size: 14px; padding: 0; }
   .t-table[data-game=draft] .mx-name, .t-table[data-game=draft] :is([data-frame=W], [data-frame=M]) > .mx-unit-in > .mx-name { top: 0; bottom: auto; padding: .25em .4em .9em; background: linear-gradient(rgb(16 14 40 / .84) 45%, transparent); font-size: 11px; } .t-table[data-game=draft] .mx-signs { top: 19px; } .t-table[data-game=draft] .mx-counters { top: 19px; }
 }

@@ -11,7 +11,7 @@ from src.ai.depths.think import Effort, Thinker, redeal
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
 from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Held, Move
-from src.table.games.depths import board, tell
+from src.table.games.depths import GAME, board, tell
 from src.table.match import agreed
 
 
@@ -257,6 +257,30 @@ def test_the_bot_takes_the_shot_that_wins():
         if s.winner is None:
             C.do(s, move)
     assert s.winner == 0
+
+
+def _seen_of(s: C.Sea, move_id: str) -> list[dict]:
+    """What side 0's screen is told of this move."""
+    game = DepthsGame(s)
+    before, action = game.copied(), next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == move_id)
+    assert PORT.apply(game, action).ok
+    return [e for e in GAME.beats(before, game, action, "p1") if e["kind"] in ("fire", "run", "strike", "hurt")]
+
+
+def test_damage_is_seen_to_come_from_somewhere():
+    """Ahead of every number that goes down stands the torpedo that ran or the card that struck, once for all it hits."""
+    s = sea({"Triton": MID}, {"Bathyscaphe": DEEP, "Deep Lurker": DEEP, "Shadow Vector": DEEP}, hand=("Charge Pattern",))
+    s.find(s.boats["Bathyscaphe"])
+    for boat in s.of(1):
+        boat.loaded = False
+    beats = _seen_of(s.copy(), "play:Charge Pattern:3")
+    assert [e["kind"] for e in beats] == ["strike", "hurt", "hurt", "hurt"]
+    assert beats[0]["sources"] == [] and beats[0]["targets"] == [e["target"] for e in beats[1:]]
+    d = sea({"Drone": SURFACE, "Hammerhead": MID}, {"Shadow Vector": SURFACE}, hand=("Ditching Run",))
+    assert _seen_of(d, "play:Ditching Run:Drone:Shadow Vector")[0]["sources"] == ["Drone"]
+    beats = _seen_of(s, "fire:Triton:Bathyscaphe")
+    assert [e["kind"] for e in beats] == ["fire", "strike", "hurt", "hurt", "run", "hurt"]
+    assert beats[1]["sources"] == ["Triton"] and "Bathyscaphe" not in beats[1]["targets"]
 
 
 def test_the_board_is_plain_data():

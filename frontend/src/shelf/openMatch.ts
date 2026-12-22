@@ -1,20 +1,20 @@
 /** Deals a match by the old match route, for the games that have no board on the table yet (OldDoor.tsx). It goes when the
  * last of them has one. */
-import { DRAFT_GAMES, type DeckChoice, type DraftDifficulty } from '../draft';
-import { getMode, type GameModeId } from '../components/brand/modes';
+import { DRAFT_GAMES, type DeckChoice, type DraftDifficulty, type OldGameId } from '../draft';
+import { getMode } from '../components/brand/modes';
 import { matchAPI } from '../services/api';
 import { useGameStore } from '../stores/gameStore';
 import type { Dealt } from '../table/opening';
 
-export const isOldGame = (id: string): id is GameModeId => id in DRAFT_GAMES;
+export const isOldGame = (id: string): id is OldGameId => id in DRAFT_GAMES;
 
-export async function oldDecks(id: GameModeId): Promise<DeckChoice | null> {
+export async function oldDecks(id: OldGameId): Promise<DeckChoice | null> {
   const { decks } = DRAFT_GAMES[id];
   return decks.kind === 'fixed' ? decks.choice : decks.kind === 'served' ? decks.load() : null;
 }
 
 /** Its page finds the person's seat in the store. */
-export async function openOldMatch(id: GameModeId, seats: DeckChoice['initial'] | null, level: DraftDifficulty): Promise<Dealt> {
+export async function openOldMatch(id: OldGameId, seats: DeckChoice['initial'] | null, level: DraftDifficulty): Promise<Dealt> {
   const { variants } = DRAFT_GAMES[id];
   const variant = variants?.options.find((v) => v.id === variants.initial);
   const match = await matchAPI.create({

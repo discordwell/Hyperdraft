@@ -2,8 +2,7 @@
  * It goes when the last game is on the table (src/table/Door.tsx is the page of those that are). */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { GameModeId } from '../components/brand/modes';
-import { DIFFICULTY_LABEL, DRAFT_GAMES, type DeckChoice, type DeckList, type DraftDifficulty } from '../draft';
+import { DIFFICULTY_LABEL, DRAFT_GAMES, type DeckChoice, type DeckList, type DraftDifficulty, type OldGameId } from '../draft';
 import { DOOR, DRAFT } from '../routes';
 import { NOT_OPENED, useOpening } from '../table/opening';
 import { CARD_GAMES, type CardGame } from './cards';
@@ -11,7 +10,7 @@ import { oldDecks, openOldMatch } from './openMatch';
 import { Picture } from './Picture';
 import './shelf.css';
 
-export default function OldDoor({ id }: { id: GameModeId }) {
+export default function OldDoor({ id }: { id: OldGameId }) {
   const { decks: source } = DRAFT_GAMES[id];
   const game: CardGame = CARD_GAMES.find((g) => g.id === id) ?? { id, name: id, line: '' };
   const [decks, setDecks] = useState<DeckChoice | null>(null);

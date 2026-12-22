@@ -1,0 +1,152 @@
+/**
+ * One form for each number, hand-cut and painted: a red warhead for power, a white hull section that fills with water as
+ * it is hurt, a brass torpedo for the price in Torpedoes, a disc of sonar glass for the price in Sonar.
+ */
+import type { CSSProperties, ReactNode } from 'react';
+import { clamp, mix, rng } from './scene/maths';
+
+export type PlateKind = 'power' | 'hull' | 'torpedo' | 'sonar';
+
+type P = [number, number];
+const bezier = (p: number[], n = 9): P[] => Array.from({ length: n }, (_, k) => {
+  const t = (k + 1) / n;
+  const u = 1 - t;
+  return [0, 1].map((o) => u * u * u * p[o] + 3 * u * u * t * p[2 + o] + 3 * u * t * t * p[4 + o] + t * t * t * p[6 + o]) as P;
+});
+const outline = (...parts: number[][]): P[] => parts.flatMap((p) => (p.length === 8 ? bezier(p)
+  : Array.from({ length: 6 }, (_, i): P => [mix(p[0], p[2], (i + 1) / 6), mix(p[1], p[3], (i + 1) / 6)])));
+
+const FORMS: Record<PlateKind, { w: number; h: number; edge: P[]; fill: string; rim: string; rimWidth: number; wobble: number }> = {
+  hull: { w: 48, h: 46, fill: 'h', rim: '#14242b', rimWidth: 2.7, wobble: 0.8, edge: outline([3, 4, 45, 4], [45, 4, 45, 20], [45, 20, 45, 36, 36, 43, 24, 43], [24, 43, 12, 43, 3, 36, 3, 20], [3, 20, 3, 4]) },
+  power: { w: 58, h: 46, fill: 'l', rim: '#350d08', rimWidth: 2.7, wobble: 0.8, edge: outline([4, 4, 28, 4], [28, 4, 45, 4, 55, 15, 55, 23], [55, 23, 55, 31, 45, 42, 28, 42], [28, 42, 4, 42], [4, 42, 4, 4]) },
+  torpedo: { w: 86, h: 40, fill: 'b', rim: '#2a1b07', rimWidth: 2.7, wobble: 0.8, edge: outline([20, 5, 60, 5], [60, 5, 74, 5, 82, 13, 82, 20], [82, 20, 82, 27, 74, 35, 60, 35], [60, 35, 20, 35], [20, 35, 20, 5]) },
+  sonar: { w: 46, h: 46, fill: 's', rim: '#cdb47c', rimWidth: 3.4, wobble: 0.55, edge: outline([23, 3, 34, 3, 43, 12, 43, 23], [43, 23, 43, 34, 34, 43, 23, 43], [23, 43, 12, 43, 3, 34, 3, 23], [3, 23, 3, 12, 12, 3, 23, 3]) },
+};
+const INKS = '<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c95236"/><stop offset=".5" stop-color="#a83a25"/><stop offset="1" stop-color="#6f2216"/></linearGradient>'
+  + '<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f1de"/><stop offset="1" stop-color="#cfc6ab"/></linearGradient>'
+  + '<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c981"/><stop offset=".35" stop-color="#cda253"/><stop offset="1" stop-color="#7d5a25"/></linearGradient>'
+  + '<radialGradient id="s" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#2f8078"/><stop offset=".6" stop-color="#134c50"/><stop offset="1" stop-color="#0a2b30"/></radialGradient>';
+
+function brushed(edge: P[], seed: number, amount: number): string {
+  const R = rng(seed * 7919 + 13);
+  const waves = Array.from({ length: 5 }, () => [R() * 6.3, R() - 0.5]);
+  return `M${edge.map(([x, y], i) => {
+    const t = (i / edge.length) * 6.283;
+    const dx = waves.reduce((d, [p, m], j) => d + Math.sin(t * (j + 2) + p) * m, 0);
+    const dy = waves.reduce((d, [p, m], j) => d + Math.cos(t * (j + 2) + p * 2) * m, 0);
+    return `${(x + dx * amount).toFixed(1)} ${(y + dy * amount).toFixed(1)}`;
+  }).join('L')}Z`;
+}
+
+const made = new Map<string, string>();
+/** The plate as a picture. `flood`: how much of the hull is under water, 0 to 1; `spent`: the tube is empty. */
+function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, spent: boolean): string {
+  const step = Math.ceil(clamp(flood, 0, 1) * 12);
+  const key = `${kind}${seed}${foe}${step}${spent}`;
+  const known = made.get(key);
+  if (known) return known;
+  const { w, h, edge, fill, rim, rimWidth, wobble } = FORMS[kind];
+  const R = rng(seed + kind.length * 31);
+  const d = brushed(edge, seed + kind.length, wobble);
+  let paint = '';
+  for (let i = 0; i < 9; i++) {
+    const long = w * (0.25 + R() * 0.5);
+    paint += `<path d="M${(R() * w * 0.5).toFixed(1)} ${(5 + R() * (h - 9)).toFixed(1)}q${(long / 2).toFixed(1)} ${(R() * 2 - 1).toFixed(1)} ${long.toFixed(1)} 0" stroke="${R() < 0.5 ? '#fff' : '#000'}" stroke-width="${(0.6 + R() * 2).toFixed(1)}" opacity="${(0.06 + R() * 0.11).toFixed(2)}" fill="none"/>`;
+  }
+  const level = 42 - 37 * (step / 12);
+  const wave = `M0 ${level.toFixed(1)}q6 -3 12 0t12 0t12 0t12 0`;
+  const water = step ? `<path d="${wave}V48H0Z" fill="#3b8d92" opacity=".92"/><path d="${wave}" fill="none" stroke="#d6efe2" stroke-width="1.6" opacity=".8"/>` : '';
+  const marks = kind === 'power' ? '<path d="M8 9H27C37 9 45 13 49 19" fill="none" stroke="#f0a283" stroke-width="1.8" opacity=".6"/>'
+    : kind === 'torpedo' ? '<path d="M66 6V34" stroke="#4d350f" stroke-width="1.8"/><path d="M24 9.5H60" stroke="#fdeec4" stroke-width="1.8" opacity=".7"/>'
+      : kind === 'sonar' ? '<circle cx="23" cy="23" r="13" fill="none" stroke="#8fdcc8" stroke-width="1.1" opacity=".55"/><path d="M23 3V43M3 23H43" stroke="#8fdcc8" stroke-width=".9" opacity=".38"/>' : '';
+  const tail = kind === 'torpedo' ? `<path d="M22 8L13 1.5H5.5L11.5 14V26L5.5 38.5H13L22 32Z" fill="#86612a" stroke="${rim}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="6" cy="20" rx="2.4" ry="9" fill="#3a2a10"/>` : '';
+  const body = spent
+    ? `<path d="${d}" fill="#1c2b31" fill-opacity=".72" stroke="#b98a78" stroke-width="2.4" stroke-dasharray="5 3.2" stroke-linejoin="round"/>`
+    : `${tail}<clipPath id="c"><path d="${d}"/></clipPath><path d="${d}" fill="url(#${fill})"/><g clip-path="url(#c)">${water}${marks}${paint}</g><path d="${d}" fill="none" stroke="${rim}" stroke-width="${rimWidth}" stroke-linejoin="round"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 2}" height="${h * 2}"><defs>${INKS}</defs><g${foe ? ` transform="translate(${w} 0) scale(-1 1)"` : ''}>${body}</g></svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  made.set(key, url);
+  return url;
+}
+
+export interface PlateProps {
+  is: PlateKind;
+  children: ReactNode;
+  /** The warhead points at the other side. */
+  foe?: boolean;
+  /** Full, for a hull. */
+  max?: number;
+  spent?: boolean;
+  /** What it would become: shown larger, in red. */
+  then?: boolean;
+  /** What it was, before what it would become. */
+  was?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  title?: string;
+}
+
+export function Plate({ is, children, foe = false, max, spent = false, then, was, className = '', style, title }: PlateProps) {
+  const n = typeof children === 'number' ? children : null;
+  const seed = (n ?? 5) % 7;
+  const { w, h } = FORMS[is];
+  return (
+    <i
+      className={`dp-plate ${className}`} data-is={is} data-foe={foe ? '' : undefined} data-spent={spent ? '' : undefined}
+      data-then={then ? '' : undefined} data-was={was ? '' : undefined} title={title}
+      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, spent) }}
+    >
+      <b>{children}</b>
+    </i>
+  );
+}
+
+/** A price: Torpedoes, then Sonar; nothing at all is a torpedo with a nought. */
+export function Price({ of: [torpedoes, sonar], className = '' }: { of: readonly [number, number]; className?: string }) {
+  return (
+    <span className={`dp-price ${className}`}>
+      {(torpedoes > 0 || !sonar) && <Plate is="torpedo">{torpedoes}</Plate>}
+      {sonar > 0 && <Plate is="sonar">{sonar}</Plate>}
+    </span>
+  );
+}
+
+/** Seen by the other side, or out of its sight. */
+export const Eye = ({ shut = false, className = '' }: { shut?: boolean; className?: string }) => (
+  <svg className={`dp-eye ${className}`} viewBox="0 0 44 28" aria-hidden>
+    <path d="M2 14C10 3 34 3 42 14C34 25 10 25 2 14Z" fill={shut ? 'none' : '#f1ead3'} stroke={shut ? '#f1ead3' : '#17262c'} strokeWidth="2.6" />
+    {shut ? <path d="M7 25L37 3" stroke="#f1ead3" strokeWidth="3" /> : <><circle cx="22" cy="14" r="7" fill="#17262c" /><circle cx="24.5" cy="11.5" r="2" fill="#f1ead3" /></>}
+  </svg>
+);
+
+export const To = ({ foe = false }: { foe?: boolean }) => (
+  <svg className="dp-to" viewBox="0 0 16 20" style={foe ? { transform: 'scaleX(-1)' } : undefined} aria-hidden><path d="M2 2L14 10L2 18Z" fill="#f1ead3" stroke="#17262c" strokeWidth="1.5" /></svg>
+);
+
+/** What a torpedo loses on its way. */
+export const Loss = ({ n }: { n: number }) => <span className="dp-loss"><span>−{n}</span><small>distance</small></span>;
+
+/** It can step in and take the shot; `unsure` when nobody can know. */
+export const Guard = ({ unsure = false }: { unsure?: boolean }) => (
+  <svg className="dp-guard" viewBox="0 0 48 50" aria-hidden>
+    <path d="M5 5H43V21C43 36 34 45 24 45S5 36 5 21Z" fill={unsure ? '#16363f' : '#2d7377'} stroke="#f1ead3" strokeWidth="3.6" strokeDasharray={unsure ? '6 4' : undefined} />
+    {unsure ? <path d="M17 18a7 7 0 1 1 10 6.500c-2.300 1.200-3.200 2.300-3.200 4.500M23.800 34.500v.5" fill="none" stroke="#f1ead3" strokeWidth="4" strokeLinecap="round" />
+      : <path d="M14 22H32M25 14L33 22L25 30" fill="none" stroke="#f1ead3" strokeWidth="4" />}
+  </svg>
+);
+
+/** The back of a card: a folded sea chart. */
+export const Chart = ({ className = '' }: { className?: string }) => (
+  <svg className={`dp-chart ${className}`} viewBox="0 0 30 34" aria-hidden>
+    <rect x="2" y="2" width="26" height="30" rx="2" fill="#24434d" stroke="#d9cfb4" strokeWidth="2.6" />
+    <path d="M7 20q4 -4 8 0t8 0M7 13q4 -4 8 0t8 0M7 27q4 -4 8 0t8 0" fill="none" stroke="#d9cfb4" strokeWidth="1.6" opacity=".7" />
+  </svg>
+);
+
+export const Wreck = ({ className = '' }: { className?: string }) => (
+  <svg className={`dp-chart ${className}`} viewBox="0 0 40 34" aria-hidden>
+    <path d="M3 25L9 12L31 21L37 29Z" fill="#33454b" stroke="#d9cfb4" strokeWidth="2.2" strokeLinejoin="round" />
+    <path d="M16 15L19 6L25 9L23.500 17.500" fill="#33454b" stroke="#d9cfb4" strokeWidth="2.2" strokeLinejoin="round" />
+    <path d="M2 31q5 -4 9.500 0t9.500 0t9.500 0t8 -1" fill="none" stroke="#d9cfb4" strokeWidth="2" opacity=".7" />
+  </svg>
+);

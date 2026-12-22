@@ -14,11 +14,16 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   intro: [{ title, text, picture }, { title, text, picture }],
   // all of these have a default:
   Picture, DeckFace, DoorTop,                 // the door: its picture, a deck's face card, something above the decks
+  Art,                                        // a card's picture in the wiki, for a game that draws its own (its `art` is "cat:tabitha")
+  Run, after,                                 // a page over several matches (`/draft/<id>/run/<run>`), and where a match of one leads back to
   terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, line, flavour, terms }), wiki: true,   // hover
+  signs: (text) => withSigns(text),           // how "{2}{W}" in a text or a cost is drawn in the wiki
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
   beat: (raw, board, step) => raw.what === 'hit' ? { kind: 'strike', source: raw.by, targets: [raw.to], set: { [`${raw.to}.health`]: raw.left } } : null,   // see Beats
   cause: (over, last, page, whose) => `${whose(over.won ? 'foe' : 'you')} hero fell`,   // "Your hero fell", "Warrior's hero fell"
-  emptyDeck: 'Every draw from an empty deck hurts.', turnName: (board) => 'Round 3 of 9', banner: () => null,
+  emptyDeck: 'Every draw from an empty deck hurts.', calmDeck: false, // what running out does; `calmDeck` where it costs nothing
+  reminder: (board) => 'Each Debt costs 1 today', // the odd rule, a few words over the button that ends the turn; null: not now
+  turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
   endMove, endWord, modeName, dies,           // which move ends the turn; its word; what a mode is called; what counts as dead
 });
 ```
@@ -52,6 +57,9 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 - **A `placement` no `Place` or `Row` stands for is a choice in words**: "Summon" or "Set face-down", which colour a land gives. So leave such a place out, or draw it as a `Place` and it is dragged to.
 - A move with no source and a place or target lights that place or thing directly.
 - A disabled move's `why_not` is what the person reads when they touch the thing.
+- **A click or a tap never spends a card.** It takes a thing up, and again on the thing or over the hand puts it back; a drag into play or a second click there makes the move. A thing on the table with one use that needs no target has that use listed beside it. Something that is asked for (`kind: 'pick'`, no source) is pointed out by the first click and given by a second or by the big button; only marks that can be taken back (`toss`, `mark`, `stop`) go at once. A board that listens to the pointer itself keeps to this.
+- **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
+- **The reminder** stands over the end button (`.t-reminder`); where that covers something, move it in your CSS.
 - **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it.
 - **A move nothing on your board leads to is offered in a panel by the frame**, so nobody is ever stuck. If you see that panel and did not mean it, a `Thing`, `Place` or `MoveButton` is missing.
 
@@ -68,6 +76,7 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
 | `lasts` | How long it stays, against the others: 2 is twice as long. |
 | `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
+| `sound` | Which of the nine sounds it makes; null for none. Without it the numbers say (see Sounds). |
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
@@ -77,6 +86,12 @@ If the server's beats have other fields, the module's `beat(raw, board, step)` t
 The frame keeps how the person's matches went and shows it by itself: on the door (which decks they have won with too), at the end of a match and on the game's box. **A board needs nothing for it.** `frontend/src/table/record.ts` counts, `YourRecord.tsx` draws: a square is as full as what was won, Hard large, Regular small. A match given up is a loss; one that was only watched, broken off by the game or left standing does not count; one against the person's own AI is kept apart.
 
 A game whose matches come in a run says when a run has ended, and the strip then shows runs, not matches: `countRun('draft', { id, level, won: 2, lost: 1 })` from `record.ts`, once an id, and only for a run this browser played (the draft does it in `keep`, `games/draft/run/api.ts`). At the end of a run `<YourRecord game="draft" />` is the strip.
+
+## Sounds
+
+Nine for all games, behind one switch in the match's header: `draw play hit blocked block fall end win loss`. You need nothing for them. `heard.ts` reads them off the board: a card leaves a hand (`play`) or comes to one (`draw`); `life`, `health` and their like go down or `damage` up (`hit`); armour or a Shield goes instead, or a beat says "Guarded" or "Countered" (`blocked`); armour goes up or a guard steps in (`block`); a card dies by your `dies` (`fall`); the turn is ended (`end`).
+
+Where that reads your game badly, name it on the beat: `{'kind': 'lands', 'source': cat, 'sound': 'hit'}`, or `'sound': None` for silence. Do not play sounds of your own.
 
 ## Watching, and an AI in a seat
 

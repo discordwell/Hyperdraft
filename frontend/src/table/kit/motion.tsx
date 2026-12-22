@@ -24,6 +24,7 @@ export function copyOf(el: HTMLElement): HTMLElement {
   const copy = el.cloneNode(true) as HTMLElement;
   const from = el.querySelectorAll('canvas');
   copy.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d')?.drawImage(from[i], 0, 0));
+  copy.querySelectorAll('img').forEach((i) => { i.decoding = 'sync'; }); // it is there at once, not after a blank moment
   copy.removeAttribute('data-thing');
   copy.removeAttribute('data-fate');
   copy.removeAttribute('data-raised');
@@ -55,7 +56,8 @@ interface Drawn {
   beat: Beat | null;
 }
 
-const LUNGES = /attack|strike|fight/i;
+/** The kinds of a beat or a step in which its source goes at its target. */
+export const LUNGES = /attack|strike|fight/i;
 
 class Mover extends Component<Drawn & { play: Play }> {
   private over: HTMLDivElement | null = null;
@@ -101,9 +103,8 @@ class Mover extends Component<Drawn & { play: Play }> {
       const id = key.slice(6);
       const from = landed?.id === id ? landed.rect : (next ? stood.get(`held:${id}`)?.rect : undefined) ?? stood.get(key)?.rect ?? (next ? this.deck(fates.get(id)?.to) : undefined);
       if (from?.width) {
-        const a = centre(from);
         const b = centre(to);
-        const grown = Math.min(3, Math.max(0.3, from.width / to.width));
+        const { at: a, grown } = this.within(el, from, to, stood, stands);
         if (Math.hypot(a.x - b.x, a.y - b.y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0;
           if (leap) el.animate(arc(a.x - b.x, a.y - b.y, grown, leap), { duration: Math.min(720, 380 + Math.hypot(a.x - b.x, a.y - b.y) * 0.4), easing: 'cubic-bezier(.4,.1,.5,1)' });
@@ -155,10 +156,16 @@ class Mover extends Component<Drawn & { play: Play }> {
       const change = changeAt(prev.board, now, key.slice(5));
       const el = play.el(key)!;
       if (!change?.by || !r.width || (board && r.top > board.bottom)) continue;
+      // One that changes again while its last change is still in the air says both as one.
+      const last = [...this.over.querySelectorAll<HTMLElement>('.t-float')].find((f) => f.dataset.of === key);
+      const by = change.by + Number(last?.dataset.by ?? 0);
+      last?.remove();
+      if (!by) continue;
       const float = document.createElement('span');
+      Object.assign(float.dataset, { of: key, by: String(by) });
       float.className = 't-float';
-      float.dataset.way = (change.by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
-      float.textContent = `${change.by > 0 ? '+' : '−'}${Math.abs(change.by)}`;
+      float.dataset.way = (by > 0) === (el.dataset.good !== 'down') ? 'good' : 'bad';
+      float.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
       float.style.left = `${r.left + r.width / 2}px`;
       float.style.top = `${r.top + r.height / 2}px`;
       float.style.animationDelay = `${Math.min(nth++, 6) * 50}ms`;
@@ -166,6 +173,20 @@ class Mover extends Component<Drawn & { play: Play }> {
       this.over.append(float);
       within(float);
     }
+  }
+
+  /** Where a thing comes from and how much larger it was, as its own animation must say it: one that lies in another thing
+   * (a part on a robot) is carried along by that one's, and only moves by what it moved on it. */
+  private within(el: HTMLElement, from: DOMRect, to: DOMRect, stood: Map<string, Stood>, stands: Map<string, DOMRect>): { at: { x: number; y: number }; grown: number } {
+    const size = (was: DOMRect, is: DOMRect) => Math.min(3, Math.max(0.3, was.width / is.width));
+    const id = el.parentElement?.closest<HTMLElement>('[data-thing]')?.dataset.thing;
+    const was = id === undefined ? undefined : stood.get(thing(id))?.rect;
+    const is = id === undefined ? undefined : stands.get(thing(id));
+    const at = centre(from);
+    if (!was?.width || !is?.width) return { at, grown: size(from, to) };
+    const carried = size(was, is);
+    const [a, b] = [centre(was), centre(is)];
+    return { at: { x: b.x + (at.x - a.x) / carried, y: b.y + (at.y - a.y) / carried }, grown: size(from, to) / carried };
   }
 
   /** Where a card that is new in a hand was drawn from. */

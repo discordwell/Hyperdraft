@@ -1,5 +1,6 @@
 /** What each thing that happens inside a move changes on the board there and then (`beats` in `src/table/games/yugioh.py`). */
 import type { Beat, Step } from '../../types';
+import { weatherOf } from './Blow';
 import { SIDES, other, type Card, type DuelBoard, type Side } from './types';
 
 interface Happened {
@@ -75,6 +76,7 @@ export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<
       }, { targets: b.targets?.length ? b.targets : undefined, source: b.targets?.length ? id : undefined, shows: id === step.source && b.what === 'play' ? undefined : id! });
     }
     case 'use': case 'aim': return show({}, { source: id, targets: b.targets?.filter((t) => t !== id) });
+    case 'works': return weatherOf((after.cards[id!] ?? board.cards[id!])?.name) ? show() : null;
     case 'nothing': return show({}, { source: id, words: 'Nothing happens' });
     case 'negate': return show({ chain: board.chain.map((l) => (l.card === id ? { ...l, undone: true } : l)) });
     case 'attack': case 'clash': {

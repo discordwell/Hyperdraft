@@ -11,7 +11,7 @@ from src.ai.hearthstone import registry
 from src.ai.hearthstone.judge import judge
 from src.ai.hearthstone.master import carried_on, keeps, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, redeal
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, DRAWS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def,
                                          Game, Minion, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -104,7 +104,7 @@ class Hearthstone(TableGame):
                              can_attack=i == g.active and g.hero_ready(i) is None),
                 "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
                               options=[o.text for o in power.options]),
-                "power_used": s.power_used, "life": s.life, "armor": s.armor,
+                "power_used": s.power_used, "life": max(0, s.life), "armor": s.armor,
                 "mana": s.mana, "mana_next_turn": FIRE + len(s.hearth) - min(s.dim, len(s.hearth)),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
@@ -113,6 +113,7 @@ class Hearthstone(TableGame):
                 "weapon": weapon,
                 "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
                 "deck": len(s.deck), "next_empty_draw": s.tired + 1,
+                "next_turn_draw_hurts": sum(range(s.tired + 1, s.tired + 1 + max(0, DRAWS - len(s.deck)))),
                 "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
                 "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
             }

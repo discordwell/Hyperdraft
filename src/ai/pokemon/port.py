@@ -6,6 +6,7 @@ the reason, and ``chance`` worked out exactly (does this move show me a card or 
 from __future__ import annotations
 
 import random
+from collections import Counter
 from typing import Any, Iterable, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
@@ -54,7 +55,15 @@ def attack_words(g: Game, me: int, index: int) -> str:
     if a.damage == 0 and a.amount is None:
         return f"{a.name}: {a.text}" if a.text else a.name
     left = g.left(target)
-    return f"{a.name}: {n} damage to {name} ({left} → {max(0, left - n)})"
+    again = ", then it may attack again" if g.attacks_twice(me, m) else ""
+    return f"{a.name}: {n} damage to {name} ({left} → {max(0, left - n)}){again}"
+
+
+def counters_put(g: Game, me: int, last: str) -> str:
+    """Every damage counter of one spread, told once its ``last`` one lies: the others were no news by themselves."""
+    put = Counter((*g.asked.data[1], last))
+    each = ", ".join(f"{n} on {spot(g, m, me)}" for m in g.seats[1 - me].bench if (n := put[m.id]))
+    return f"Puts {sum(put.values())} damage counter{'s' if sum(put.values()) > 1 else ''}: {each}"
 
 
 def words(g: Game, me: int, move: Move) -> str:
@@ -99,8 +108,15 @@ def words(g: Game, me: int, move: Move) -> str:
     return f"Play {card.name}: {'send in' if card.name == 'Switch' else 'on'} {spot(g, aim, me)}"
 
 
-def _more_to_pick(a: Ask) -> bool:
-    """Whether another answer is asked for after the next one, to the same question ("discard 2")."""
+def _only_part(a: Ask) -> bool:
+    """Whether an answer is no news by itself: another one to the same question follows ("discard 2", six damage
+    counters), or the other side is not told what it was."""
+    if a.kind == "counter":
+        return a.data[0] > 1
+    if a.kind in ("opening", "opening_bench"):
+        return False
+    if a.secret:
+        return True
     if a.then is not C._pick_more:
         return False
     got, pool, _low, high = a.data[:4]
@@ -127,7 +143,7 @@ def _action(g: Game, me: int, move: Move, **more: Any) -> Action:
         if what == "ability" and active is not None and args[0] == active.id:
             source = f"{active.id}:ability"
     elif what == "pick":
-        kind = "part" if _more_to_pick(a) else "pick"
+        kind = "part" if _only_part(a) else "pick"
         if a.kind in ("opening", "opening_bench"):
             placement = "active" if a.kind == "opening" else "bench"
         else:
@@ -175,6 +191,11 @@ class Port:
     def legal(self, game: Game, d: Decision) -> list[Action]:
         me = SEATS.index(d.seat)
         return [self.action(game, me, move) for move in self.moves(game)]
+
+    def named(self, game: Game, move_id: str) -> Optional[Action]:
+        """The move of this id, for one that ``moves`` leaves out: a set of cards picked in another order."""
+        move, me = tuple(move_id.split("|")), C.mover(game)
+        return self.action(game, me, move) if me is not None and move in C.moves(game) else None
 
     def action(self, game: Game, me: int, move: Move) -> Action:
         return _action(game, me, move, chance=may_show(game, me, move))

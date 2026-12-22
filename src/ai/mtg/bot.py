@@ -10,7 +10,8 @@ resolves, nobody answers, and it stops where it has a choice. Every position is 
   a line draws counts as an unseen card and is not played on; a line with a draw in it draws first, and thinks again.
 - **Attacks and blocks**: ``combat.plan_attack`` and ``plan_blocks``, with the other's next attack in the balance.
 - **On the other's turn, and in fights** (``_answer``): letting it happen against each answer, both played out and judged.
-  A counterspell waits for their spell, a draw for their end step, a pump for the blocks.
+  A counterspell waits for their spell, a draw for their end step (or their attack, when it also strikes or blocks), a
+  pump for the blocks.
 - **Choices** (``_choose``): each selection played out and judged; a look at the top of the library by what the card is.
 
 ``Tier`` says how much of this each difficulty gets. A thinner search and a duller eye are all that make Regular easier:
@@ -77,6 +78,7 @@ class Bot:
         self.coming: tuple = ()     # creatures it means to play after this combat
         self.done_with: Any = None  # the position it last chose to leave as it is
         self.spent, self.nodes = 0, self.tier.nodes
+        self.pressed = False
         self.until: Optional[float] = None
 
     # -- one decision --------------------------------------------------------
@@ -176,6 +178,7 @@ class Bot:
     def _search(self, world: Any, eye: W.Eye, tried: Optional[list] = None) -> _Node:
         """The best line from here; every other it looked at goes into ``tried``."""
         root = best = _Node(world, self._value(world, eye), eye=eye)
+        self.pressed = root.value < -W.WIN / 2      # it is dead next turn if it leaves things as they are
         front, seen = [root], {()}
         for _ in range(self.tier.depth):
             grown = []
@@ -290,7 +293,7 @@ class Bot:
             return obj.zone == ZoneType.HAND and world.stack.is_empty()
         if when == "fight":
             return a.kind == "act"
-        if when == "late" and obj.zone == ZoneType.HAND:
+        if when == "late" and obj.zone == ZoneType.HAND and not (self.pressed and a.targets):
             state = world.state
             lands = [o for o in state.zones["battlefield"].objects if state.objects[o].controller == self.seat
                      and CardType.LAND in state.objects[o].characteristics.types]
@@ -420,7 +423,8 @@ class Bot:
             return when != "fight"
         if moment == "blocked" and CardType.LAND in obj.characteristics.types:
             return False        # a land that becomes a creature now is in nobody's way
-        return when not in ("answer", "late")
+        # A late card that strikes at something or can block meets an attack as well as their end step.
+        return when != "answer" and (when != "late" or bool(a.targets) or CardType.CREATURE in obj.characteristics.types)
 
     # -- choices -------------------------------------------------------------
 

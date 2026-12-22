@@ -111,8 +111,8 @@ class HearthPort:
         look = Hearth(game.core.clone())
         look.core.do(take)
         plays = [self.action(look, m) for m in look.core.legal() if m.kind == "play" and m.src == take.src]
-        name = self._name(game.core, take.src)
-        return [replace(a, id=BACK + a.id, label=f"Take back {name} and play it" + a.label.removeprefix(f"Play {name}")) for a in plays]
+        name, back = self._name(game.core, take.src), self._name(look.core, take.src)  # "no. 2" of its twins only while it lies there
+        return [replace(a, id=BACK + a.id, label=f"Take back {name} and play it" + a.label.removeprefix(f"Play {back}")) for a in plays]
 
     def action(self, game: Hearth, m: Move) -> Action:
         g = game.core

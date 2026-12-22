@@ -29,6 +29,8 @@ function passed(card: Card): string {
   return [...new Set(seen)].join(', ');
 }
 
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
 function about(card: Card, id: string, board: DuelBoard) {
   const said: string[] = [card.text ?? ''];
   if (card.hidden && card.kind === 'monster') said.push('Attacked, it turns face-up.');
@@ -43,6 +45,7 @@ function about(card: Card, id: string, board: DuelBoard) {
     text: said.filter(Boolean).join('\n'),
     line: [lineOf(card), card.hidden || card.kind !== 'monster' ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
     terms: [card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
+    wiki: card.hidden ? undefined : `card-src-cards-yugioh-core-cards-${slug(card.name)}`,
   };
 }
 
@@ -85,15 +88,19 @@ export default defineGame<DuelBoard>({
   DeckFace: DeckStone,
   terms,
   about,
+  reminder: 'They see what your face-down cards let pass',
   intro: [
     { title: 'Your face-down cards answer', text: 'Drag a card into the small row to lay it face-down. When they attack or summon, it asks you: now, or not yet? Once it lets something pass, they may guess what it waits for.', picture: <AnswerScreen /> },
     { title: 'The higher number stands', text: 'Drag a monster onto what it should attack. The weaker one breaks, and its side loses the difference. Summon one monster a turn; the strongest cost you others.', picture: <StrengthScreen /> },
   ],
+  wiki: true,
   tell,
   beat,
   modeName,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
+  yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'Your answer'),
+  banner: (board) => (board.active === 'you' ? 'Your turn' : null),
   endWord: (move) => (move.kind === 'pass' ? 'Let it happen' : move.kind === 'end' ? 'End turn' : move.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end' || m.kind === 'pass'),
   cause: (over, _last, _page, whose) => {

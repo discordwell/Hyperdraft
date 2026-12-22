@@ -19,6 +19,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 GUARDS, THIEVES = 0, 1
 MONSTER, DOOR, POST, ORDER, TRAP = "monster", "door", "post", "order", "trap"  # the guards' cards; a trap is only good laid
 CREW, GEAR, JOB = "crew", "gear", "job"  # the thieves'
@@ -60,6 +62,11 @@ class Card:
     breaks: tuple[str, ...] = ()
     power: int = 0
     on: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, targets=(), worth=self.worth, need=self.need, bites=self.bite,
+                     sting=lambda s, c, n: n, **dict.fromkeys(("strong", "might", "price", "power", "toll", "stake",
+                                                               "limit", "acts"), 0))
 
     def __reduce__(self):
         return _card, (self.key,)
@@ -692,6 +699,7 @@ class Site:
 
     def _do_way(self, c: int) -> None:
         run = self.run
+        self.tell("way", place=run.place, card=run.path[run.at], by=c)
         self.cards[c].on["go"](self, c, run.path[run.at])
 
     def _do_take(self) -> None:

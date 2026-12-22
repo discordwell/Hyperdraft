@@ -1,21 +1,27 @@
 ## The plan
 
-Gain a little life every turn and be paid for it. One source (Soul Warden, Healer's Hawk, Vampire Nighthawk) and one that is paid (Ajani's Pridemate, Indulging Patrician, Archangel of Thune) are enough; more of the same kind without the other is a pile of small creatures.
-
-The removal is good. Hold the ground, win in the air, and end it with Gray Merchant.
+Gain a little life every turn and be paid for it. One source (Soul Warden, Healer's Hawk, Vampire Nighthawk) and one that is paid (Ajani's Pridemate, Indulging Patrician, Archangel of Thune) are enough. The removal holds the ground, the flyers win. You are a slow deck: over by your sixth turn, you have lost three times in four.
 
 ## What to keep
 
-A source and something that is paid for it, or two removal spells and lands. Soul Warden belongs on the first turn, not on the sixth.
+Something on the table by the second turn: then you win half your matches, otherwise one in three. Five lands lose seven in ten.
+
+## The turns that decide it
+
+The first three. Pridemate by the third turn wins seven in ten, later it is an ordinary creature; best with Soul Warden before it. Then Archangel of Thune, whenever she comes: with one source on the table everybody grows each turn.
 
 ## Lines
 
 Indulging Patrician looks at the end of your turn for 3 life gained in that turn: attack with everything that has lifelink first.
 
-Loxodon Warhammer on a flyer decides a race on its own.
+Ophiomancer brings a new Snake at each upkeep when you have none: give the old one to Ayli, and Blood Artist is paid for it.
 
-Ayli turns a creature that is dying anyway into life, which pays everybody else.
+Gray Merchant counts the black signs on your own table, its own two included: play it after the black permanents.
+
+## What to fear
+
+Ninjas are the hard one: they go past your blockers; keep cheap removal for the one that hits. Sacrifice with Flametongue Kavu, Heavyweights with Bloodbraid Elf, Counters with Overrun: against these keep a blocker more. Spells cannot burn as fast as you gain.
 
 ## Traps
 
-Do not race with the ones that gain life one at a time; they are engines and belong at home. Play Gray Merchant after the black permanents, not before.
+Loxodon Warhammer on the third turn is too early: you win less than half with it. After the creatures, when three mana for putting it on are to spare, it wins seven in ten.

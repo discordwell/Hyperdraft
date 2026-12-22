@@ -21,11 +21,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Optional
 
+from src.engine import faults
+
 POKEMON, ITEM, SUPPORTER, STADIUM, TOOL, ENERGY = "pokemon", "item", "supporter", "stadium", "tool", "energy"
 BENCH, PRIZES, HAND = 5, 6, 7
 WEAKNESS, RESISTANCE = 2, 30  # an attack's damage to the Active: so many times as much, so much less
 POISON, BURN, CONFUSION = 10, 20, 30  # what a condition costs: between turns, or on tails when it attacks
 LOCKS = ("asleep", "paralyzed", "confused")  # one of these at a time
+TYPE_NAMES = {"C": "Colorless", "R": "Fire", "W": "Water", "G": "Grass", "L": "Lightning", "P": "Psychic", "D": "Darkness",
+              "F": "Fighting", "M": "Metal", "N": "Dragon"}
 _MASK = (1 << 64) - 1
 
 
@@ -39,6 +43,9 @@ class Attack:
     amount: Optional[Callable] = None  # (g, me, mon) -> the damage before Weakness; the printed damage without it
     most: Optional[Callable] = None  # the same, for one that a choice or a coin still decides: the most it may be
     run: Optional[Callable] = None  # (g, me, attack): the whole effect; by default ``hit`` with ``amount``
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, amount=self.damage, most=self.damage)
 
 
 @dataclass(frozen=True, eq=False)
@@ -79,6 +86,9 @@ class Card:
     art: str = ""
     artist: str = ""
     n: int = 0  # its place in the card list: one number for each name
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, aims=())
 
     def ability_named(self, *names: str) -> bool:
         return self.ability is not None and self.ability.name in names
@@ -344,6 +354,22 @@ class Game:
         short = sum(max(0, cost.count(letter) - have.count(letter)) for letter in set(cost) if letter != "C")
         return short <= off and len(have) >= len(cost) - off
 
+    def unpaid(self, me: int, m: Mon, attack: Attack) -> str:
+        """The letters of the cost that no Energy on it pays, kinds before Colorless. Nothing when it ``can_pay``."""
+        cost, have = self.cost(me, m, attack), self.letters(m)
+        out = ""
+        for letter in cost.replace("C", ""):
+            if letter in have:
+                have.remove(letter)
+            else:
+                out += letter
+        out += "C" * max(0, cost.count("C") - len(have))
+        return out[1:] if m.tool and self.tool(m) == "Sparkling Crystal" and "tera" in self.face(m).tags else out
+
+    def attacks_twice(self, me: int, m: Mon) -> bool:
+        """Whether a second attack may follow its first."""
+        return not (self.again and self.seats[me].active is m) and self.has(m, "Festival Lead") and self.stadium_name() == "Festival Grounds"
+
     def retreat_cost(self, m: Mon) -> int:
         card = self.face(m)
         cost = card.retreat
@@ -592,7 +618,7 @@ class Game:
         possible answer is not asked, unless ``always``: when that it was not asked would tell the other seat something."""
         options = tuple(options)
         if len(options) + (stop is not None) <= 1 and not always:
-            then(self, seat, options[0] if options else None, *data)
+            _go_on(self, more.get("source", ""), then, seat, options[0] if options else None, *data)
             return
         assert self.asked is None, f"{kind} asked while {self.asked} is open"
         self.asked = Ask(seat, kind, prompt, options, then, data, stop, **more)
@@ -634,13 +660,13 @@ class Game:
 
     def answer(self, pick: Optional[str]) -> None:
         a, self.asked = self.asked, None
-        a.then(self, a.seat, pick, *a.data)
+        _go_on(self, a.source, a.then, a.seat, pick, *a.data)
 
     # ------------------------------------------------------------ the engine's own steps
     def run(self) -> None:
         while self.todo and self.asked is None and not self.over:
             fn, args = self.todo.pop(0)
-            fn(self, *args)
+            _go_on(self, "", fn, *args)
 
     def end(self, winner: Optional[int], cause: str) -> None:
         if not self.over:
@@ -649,8 +675,13 @@ class Game:
             self.todo.clear()
 
 
+def _go_on(g: Game, source: str, then: Callable, *args: Any) -> None:
+    """Do what was left for later: a step of the engine's own, or a card's, which is skipped if it trips."""
+    (then if then.__module__ == __name__ else faults.skips(then, source))(g, *args)
+
+
 def _so_many(g: Game, seat: int, pick: Optional[str], pool: tuple, then: Callable, data: tuple) -> None:
-    then(g, seat, pool[:int(pick or 0)], *data)
+    _go_on(g, "", then, seat, pool[:int(pick or 0)], *data)
 
 
 def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple, low: int, high: int, kind: str,
@@ -665,7 +696,7 @@ def _pick_more(g: Game, seat: int, pick: Optional[str], got: tuple, pool: tuple,
         if len(pool) - at < low - len(got):
             floor = 0
     if pick is None or len(got) >= high or not pool:
-        then(g, seat, got, *data)
+        _go_on(g, dict(more).get("source", ""), then, seat, got, *data)
         return
     options = tuple(g.names(pool))
     count = f"{prompt} ({len(got) + 1} of {high})" if high > 1 else prompt
@@ -716,7 +747,8 @@ def _basic(card: Card) -> bool:
 
 def _place_active(g: Game, seat: int) -> None:
     s = g.seats[seat]
-    g.ask(seat, "opening", "Choose your Active Pokémon.", g.names(c for c in s.hand if _basic(g.cards[c])), _active_placed,
+    first = "You go first: no attack and no Supporter on that turn" if seat == g.first else "They go first"
+    g.ask(seat, "opening", f"{first}. Choose your Active Pokémon.", g.names(c for c in s.hand if _basic(g.cards[c])), _active_placed,
           where="hand", label="Start with {}", secret=True, always=True)
 
 
@@ -953,20 +985,26 @@ def retreat_payments(g: Game, m: Mon) -> list[tuple[str, ...]]:
     return [got for got in sets if len(got) == n]
 
 
-def why_attack(g: Game, me: int, index: int) -> Optional[str]:
-    if g.turn == 1:
+def why_still(g: Game, me: int, m: Mon) -> Optional[str]:
+    """Why it cannot attack at all, whatever Energy it has: in this turn of its side's, or in the one that comes next."""
+    if g.turn <= 1 and me == g.first:
         return "No attack on the very first turn"
+    if "paralyzed" in m.status or "asleep" in m.status and me == g.mover:  # one that sleeps now may wake before its turn
+        return f"{g.face(m).name} is {'paralyzed' if 'paralyzed' in m.status else 'asleep'}"
+    return f"{g.face(m).name} can't attack this turn" if g.mark(m, "rest") else None
+
+
+def why_attack(g: Game, me: int, index: int) -> Optional[str]:
     m = g.seats[me].active
-    for lock in ("asleep", "paralyzed"):
-        if lock in m.status:
-            return f"{g.face(m).name} is {lock}"
-    if g.mark(m, "rest"):
-        return f"{g.face(m).name} can't attack this turn"
+    if why := why_still(g, me, m):
+        return why
     attack = g.attacks(m)[index]
-    if not g.can_pay(me, m, attack):
-        short = len(g.cost(me, m, attack)) - len(m.energy)
-        return f"Needs {short} more Energy" if short > 0 else "Needs another kind of Energy"
-    return None
+    if g.can_pay(me, m, attack):
+        return None
+    lacks = g.unpaid(me, m, attack)
+    any_kind = lacks.count("C")
+    kinds = [f"{lacks.count(c)} {TYPE_NAMES[c]}" if lacks.count(c) > 1 else TYPE_NAMES[c] for c in dict.fromkeys(lacks) if c != "C"]
+    return f"Needs {' and '.join(kinds + ([f'{any_kind} more'] if any_kind else []))} Energy"
 
 
 # ---------------------------------------------------------------- the moves
@@ -1047,8 +1085,7 @@ def strike(g: Game, me: int, attack: Attack) -> None:
 def _attacked(g: Game, me: int, mid: str, last: bool) -> None:
     """After an attack: a second one where it may be made (Festival Lead), else the turn ends."""
     m = g.seats[me].active
-    if (not last and m is not None and m.id == mid and g.has(m, "Festival Lead")
-            and g.stadium_name() == "Festival Grounds" and g.seats[1 - me].active is not None):
+    if not last and m is not None and m.id == mid and g.attacks_twice(me, m) and g.seats[1 - me].active is not None:
         g.again = True
         g.phase = "main"
         return

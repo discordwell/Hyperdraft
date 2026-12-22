@@ -36,11 +36,6 @@ class Bot:
         self.nodes = 0  # turns played on
         self.tried: list[Tried] = []  # what it weighed for its last move; nothing where it did not have to think
 
-    @property
-    def planner(self) -> "Bot":
-        """Where ``scripts/yardstick.py`` finds ``budget`` to change it."""
-        return self
-
     def decide(self, game: Game, decision: Decision, port: GamePort) -> Action:
         return PORT.action(game, self.me, self.move(game))
 
