@@ -543,6 +543,8 @@ export type CourseState = {
   fallen?: number;
   /** S45 (2026-12-22): the first raise at the forge after this fight costs no ore (Keld's Commission): the close owes it (forge.ts `withFree`). Absent: no. */
   freeRaise?: true;
+  /** 2026-12-22 (the Lamp-eater): the lights in the order they were set, the newest last, by uid. Absent: none set since it was kept. */
+  lightsSet?: readonly number[];
   /** 2026-12-22: what each foe that asks a question of its own holds, by its uid (course/foes). Absent: no such foe. */
   foes?: { [uid: string]: FoeState };
   /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
@@ -610,8 +612,10 @@ export type FoeState = {
   holds?: readonly number[];
   /** The number on it. */
   n?: number;
+  /** The foes that lie fallen for it, by uid, the next to get up first. */
+  lying?: readonly number[];
   /** What it alone reads, never shown. */
-  own?: { readonly [key: string]: number };
+  own?: { readonly [key: string]: Json };
 };
 
 /** A block of the course as the Work comes to it or leaves it. */
@@ -624,6 +628,8 @@ export type AtBlock = {
   /** The tiers what lies to the left gives this block, and those Temper gives an edge in it. */
   readonly gain: number;
   readonly edge: number;
+  /** How many times what is laid here fires, as the Work has it so far. */
+  readonly times: number;
 };
 
 /** One hit of Wren's on a foe: the card or thing that makes it, its first block (-1 beside the course, `FROM_HAND` from the hand) and how many it lies on. */

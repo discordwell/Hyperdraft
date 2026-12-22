@@ -2,13 +2,15 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
-import type { EncSim, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
-import { actionDef, dealHit, emitMech, enemyByUid, enemyDef } from "../../../../../packages/core/src/index.ts";
+import type { EffectCtx, EncSim, EnemyState, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
+import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, runEffect, showAction, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
+import { dataFn, workRules } from "../data.ts";
 import { cardName, foeName, stateOf } from "../port.ts";
+import { freeBlocks } from "../work.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { signText } from "./words.ts";
 
@@ -17,22 +19,47 @@ export const FOES: { readonly [key: string]: Foe } = {};
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
-/** The name of the move a foe makes in the foes' turn to come; null when it makes none. */
-function moveOf(es: EncSim, foe: FoeRef): string | null {
+const patternOf = (es: EncSim, e: EnemyState) => enemyDef(es.game.content, e.enemy).pattern;
+
+/** The name of the move a foe makes in the foes' turn to come; null when it makes none. `stood`: it stood as the Work under way began, so it has its move there though it came in this turn. */
+function moveOf(es: EncSim, foe: FoeRef, stood = false): string | null {
   const e = enemyByUid(es, foe as EnemyUid);
-  if (e === null || e.justIn || e.intent === null || e.intent.hesitate || es.enc.outcome !== null) return null;
-  return actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action).name;
+  if (e === null || (e.justIn && !stood) || e.intent === null || e.intent.hesitate || es.enc.outcome !== null) return null;
+  return actionDef(patternOf(es, e), e.intent.action).name;
 }
 
-function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
+/** A foe's move by its name, as the content writes it. */
+function moveNamed(es: EncSim, e: EnemyState, name: string) {
+  const move = patternOf(es, e).actions.find((m) => m.name === name);
+  if (move === undefined) throw new Error(`${e.enemy} has no move ${name}`);
+  return move;
+}
+
+/** The move the pattern last chose (core intents.ts `nextAction`), which the shown one may stand in place of; a pattern that rolls has it as its last pick. */
+function orderOf(es: EncSim, e: EnemyState): string {
+  const { opener, then, actions } = patternOf(es, e);
+  const at = Math.max(0, e.cursor.taken - 1);
+  const id = opener[at] ?? (then.kind === "cycle" ? then.order[(at - opener.length) % then.order.length] : e.cursor.lastPick);
+  return (actions.find((m) => m.id === id) ?? actions[0]).name;
+}
+
+function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, stood = false): FoeCtx {
   const line = es.enc.enemies;
+  const e = enemyByUid(es, foe as EnemyUid);
+  const by: EffectCtx = { source: { src: "enemy", enemy: foe as EnemyUid }, target: null, subject: null, paired: false };
+  const lands = (amount: number): number => (e === null ? 0 : computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
   return {
     es,
     c,
     foe,
     me,
     hard: es.run.difficulty === "hard",
-    move: moveOf(es, foe),
+    move: moveOf(es, foe, stood),
+    order: e === null ? "" : orderOf(es, e),
+    // Core's origins: `s` a slot of the fight's list, `w` one of a wave's.
+    written: e !== null && /^[sw]\d/.test(e.origin),
+    data: dataFn(es.game),
+    open: () => freeBlocks(c, es.enc.turn, workRules(es.game, c.place)).flatMap((free, b) => (free && !c.built.some((t) => t.at <= b && b < t.at + t.width) ? [b] : [])),
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
     sign: (kind, on, n) => {
       const sign: FoeSign = { foe, kind, on, ...(n === undefined ? {} : { n }) };
@@ -47,25 +74,43 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
     strike: (amount, flags) => {
       if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
     },
+    lands: (amount) => {
+      if (amount !== undefined) return lands(amount);
+      if (e === null || e.intent === null) return 0;
+      const { effect } = actionDef(patternOf(es, e), e.intent.action, es.run.difficulty);
+      return effect.reduce((sum, op) => {
+        if (op.op !== "attack") return sum;
+        const now = attackNow(es, op, by);
+        return sum + lands(evalAmount(es, now.amount, by)) * evalAmount(es, now.times, by);
+      }, 0);
+    },
+    show: (name) => {
+      if (e !== null) showAction(es, e.uid, moveNamed(es, e, name).id);
+    },
+    make: (name) => {
+      if (e === null || e.intent === null || enemyByUid(es, e.uid) === null) return;
+      const { effect } = actionDef(patternOf(es, e), name === undefined ? e.intent.action : moveNamed(es, e, name).id, es.run.difficulty);
+      runEffect(es, effect, by, null);
+    },
   };
 }
 
 type Asked = { readonly foe: Foe; readonly x: FoeCtx };
 
 /** The foe's question with what its hooks are given; null for a foe that asks none. */
-function asked(es: EncSim, c: CourseState, uid: FoeRef): Asked | null {
+function asked(es: EncSim, c: CourseState, uid: FoeRef, stood = false): Asked | null {
   const me = c.foes?.[uid];
   const foe = me === undefined ? undefined : FOES[me.ask];
-  return me === undefined || foe === undefined ? null : { foe, x: ctxOf(es, c, uid, me) };
+  return me === undefined || foe === undefined ? null : { foe, x: ctxOf(es, c, uid, me, stood) };
 }
 
 /** Every foe standing that asks a question and has the hook `k`, front to back, each read as its turn in the line comes. */
-function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook: NonNullable<Foe[K]>, x: FoeCtx) => void): void {
+function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook: NonNullable<Foe[K]>, x: FoeCtx) => void, stood?: ReadonlySet<FoeRef>): void {
   if (c.foes === undefined) return;
   for (const uid of es.enc.enemies.map((e) => e.uid)) {
     if (es.enc.outcome !== null) return;
     if (enemyByUid(es, uid) === null) continue;
-    const a = asked(es, c, uid);
+    const a = asked(es, c, uid, stood?.has(uid));
     const hook = a?.foe[k];
     if (a !== null && hook !== undefined) ask(hook as NonNullable<Foe[K]>, a.x);
   }
@@ -86,24 +131,26 @@ export function foesEnter(es: EncSim, c: CourseState): void {
   for (const e of es.enc.enemies) enter(es, c, e.uid);
 }
 
+/** A turn of Wren's has started and the course is as she will lay on it. */
+export const foesReady = (es: EncSim, c: CourseState): void => each(es, c, "readies", (hook, x) => hook(x));
+
 /** What the engine asks of a foe (core `FoeRules`), answered by the table. */
 export const FOE_RULES: FoeRules = {
   came: (es, s, foe) => enter(es, stateOf(s), foe),
-  gone: (es, s, foe) => {
+  gone: (es, s, foe, was) => {
     const c = stateOf(s);
     const a = asked(es, c, foe);
-    if (a === null) return;
-    a.foe.falls?.(a.x);
-    delete c.foes![foe];
+    if (a !== null) {
+      a.foe.falls?.(a.x);
+      delete c.foes![foe];
+    }
+    each(es, c, "sees", (hook, x) => hook(x, was));
   },
   move: (es, s, foe, picked) => {
     const a = asked(es, stateOf(s), foe);
     if (a?.foe.shows === undefined) return picked;
     const actions = enemyDef(es.game.content, enemyByUid(es, foe)!.enemy).pattern.actions;
-    const name = a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name);
-    const move = actions.find((m) => m.name === name);
-    if (move === undefined) throw new Error(`foes/${a.x.me.ask}.ts: it has no move ${name}`);
-    return move.id;
+    return moveNamed(es, enemyByUid(es, foe)!, a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name)).id;
   },
   attack: (es, s, foe, as) => {
     const a = asked(es, stateOf(s), foe);
@@ -122,13 +169,14 @@ export const FOE_RULES: FoeRules = {
 /** The foes' part of one Work, through its port; it keeps the Work's tally. */
 export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInWork {
   const tally: Tallied[] = [];
+  const stood = new Set<FoeRef>(es.enc.enemies.map((e) => e.uid));
   const on = (foe: FoeRef): Asked | null => {
     const c = state();
     return c === null ? null : asked(es, c, foe);
   };
   const atBlock = (k: "before" | "fired", at: AtBlock): void => {
     const c = state();
-    if (c !== null) each(es, c, k, (hook, x) => (x.move === null ? undefined : hook(x, at)));
+    if (c !== null) each(es, c, k, (hook, x) => (x.move === null ? undefined : hook(x, at)), stood);
   };
   return {
     tally,

@@ -34,7 +34,8 @@ import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { driveHits, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { shutBlocks } from "./foes/index.ts";
-import { countOf, isLit, isOtherWall, isWall, onCourse } from "./ops/counts.ts";
+import { countOf, isLight, isLit, isOtherWall, isWall, onCourse } from "./ops/counts.ts";
+import { lightSet } from "./ops/lights.ts";
 import { dig, digsHere, faceOps, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
 import { countedEdges, edgeAt, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, HitGives, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
@@ -388,6 +389,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       built.lamp = true;
       port.emit("lamped", 1, { card: lamp.card });
     }
+    if (built.lamp === true || isLight(s.data)) lightSet(c, s.uid);
     return built;
   };
 
@@ -653,11 +655,16 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   }
 
   /** A block as the foes that wait at one read it. */
-  const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) });
+  const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b), times: 1 + extra[b]! });
   for (let b = 0; b < len; b++) {
-    const s = slots[b];
-    port.foesAsk?.before(atBlock(b, s ?? null));
+    port.foesAsk?.before(atBlock(b, slots[b] ?? null));
     if (port.over()) return unfired(b);
+    // A foe's blow in the Work may have brought a wall off the course (course/foes): its block is empty from here on.
+    for (let x = b; x < len; x++) {
+      const thing = slots[x]?.built ?? null;
+      if (thing !== null && !c.built.includes(thing)) slots[x] = null;
+    }
+    const s = slots[b];
     if (s === null || s === undefined) continue;
     for (let k = 1; k <= 1 + extra[b]!; k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
