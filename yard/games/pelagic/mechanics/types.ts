@@ -62,6 +62,8 @@ export type Face = {
   readonly ask?: Ask;
   /** Asked by a follower's Act. */
   readonly actAsk?: Ask;
+  /** What a follower's Act does, in a word or two, for its button: "sink another". */
+  readonly act?: string;
 };
 export type FallCard = {
   readonly kind: CardKind;
