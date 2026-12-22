@@ -6,7 +6,7 @@ You owe little yourself, so high Rates are yours. Rate Hike belongs to the turn 
 
 ## What to keep
 
-Bear Cub, Weasel, Hedgehog, one Bloodhound. Compound Interest early: at each of your turns every clean Trader of theirs owes 1, so they repay with the Cash they need for cards, or pay the Rate.
+Bear Cub, Weasel, Hedgehog, one Bloodhound. Compound Interest early: at each of your turns their strongest Trader owes 1 more, for no Cash. They repay with what they need for cards, or it grows into your Foreclose.
 
 ## Lines
 
@@ -25,3 +25,11 @@ Grizzly on the floor makes each kill 3 Capital more: play it before the Margin C
 A Toxic Loan is 3 Attack for them this turn and the next. Lend to a Trader that is spent, or that you kill at once.
 
 Black Swan kills your own that owe, too. Repay first, or have nothing but clean Traders.
+
+## Against the other decks
+
+- Bull Run: your best match. They owe anyway: hold Black Swan for the turn they have borrowed most.
+- Old Money: hard, and long. They owe nothing unless you make them, and Elephants win it for them: keep a Forced Sale, or Toxic Loan and Foreclose, for the Elephant. Downgrade does little here.
+- Vulture Fund: their dead cost you more than their attacks. Never lend to a Zombie Company, and kill the Hyena before the small ones.
+- Quick Money: even. Grizzly is too big for them and wins it when he stands.
+- The Deep End: a little better for you. They get Debt from you and die with it. Play a cheap Trader into the Undertow before the Grizzly.

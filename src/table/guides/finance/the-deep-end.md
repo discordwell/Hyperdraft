@@ -4,7 +4,7 @@ Lay an order face down on every early turn and let them walk into it. Each one m
 
 ## What to keep
 
-Pilot Fish, Anglerfish, Dark Pool, one cheap order. Undertow against a deck with big Traders.
+Loan Shark, Pilot Fish, Poison Pill, Undertow. Pike is not for the opening hand.
 
 ## Lines
 
@@ -20,6 +20,14 @@ Whale sends their cheap Traders home and lets yours through: play it, then attac
 
 ## Traps
 
-Three face down is the most that fits. When all three wait for the same thing, the rest of the hand is stuck.
+Three face down is the most that fits. Piranhas and Undertow wait for a Trader, Riptide and Poison Pill for an attack, Tripwire for borrowing: lay different kinds, or the rest of the hand is stuck.
 
 A Debt you give is Attack for them. Poison Pill holds it back for one turn only: the turn after, those attackers hit for 3 more.
+
+## Against the other decks
+
+- Bull Run: your best match. Loan Shark early, Tripwire beside him, Undertow for the dear ones, and Whale when they are wide.
+- Bear Raid: hard. The Debt they lend you kills more than their attacks: repay it before Black Swan, and keep Audit for Compound Interest.
+- Old Money: your hardest match. They do not borrow and are in no hurry to attack. Crocodile and Pike must do it early; each attack into a Monopoly costs you rent, so send few and big.
+- Vulture Fund: even. Whale sends their small ones home without killing them.
+- Quick Money: close. Undertow and Whale help most; Piranhas come late against Traders that cost 1.
