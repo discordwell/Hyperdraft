@@ -137,6 +137,18 @@ export function toExhausted(es: EncSim, uid: CardUid): void {
 }
 
 /**
+ * The card being played is used up as its play finishes (encounter.ts `finishCardPlay`), though its face does not say
+ * `exhaust`: for a card a module uses up on a count of its own (beast's Squeeze In, on its second play of a fight).
+ */
+export function useUpAsPlayed(es: EncSim, uid: CardUid): void {
+  if (es.enc.piles.resolving !== uid) throw new Error(`card ${uid} is not resolving`);
+  if (!usedUpAsPlayed(es, uid)) (es.enc.turnState.usedUp ??= []).push(uid);
+}
+
+/** Whether `useUpAsPlayed` took this card. */
+export const usedUpAsPlayed = (es: EncSim, uid: CardUid): boolean => es.enc.turnState.usedUp?.includes(uid) === true;
+
+/**
  * A card a module takes out of the run's deck in a fight (ask last-train T3-lose-for-run): Exhausted for the rest of the
  * fight (a card being played goes where its play sends it) and gone from the deck as the fight ends, as a card for the
  * fight alone goes (rule 144), its going logged there as a removal (`cardRemoved`).

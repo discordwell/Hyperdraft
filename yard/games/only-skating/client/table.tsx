@@ -58,7 +58,8 @@ const INTENT_ROOM = 48;
 const FOES_FROM = 0.44;
 /** How far left of a perch the foes' part starts, as a share of the width, where the perch stands left of `FOES_FROM`. */
 const PERCH_REACH = 0.08;
-const LINE_TO = 0.62;
+/** How far across the line's row reaches, as a share of the width: under the plates, it has the row to itself. */
+const LINE_TO = 0.7;
 const EDGE = 16;
 const GAP = 12;
 const HERO_PLATE_W = 220;

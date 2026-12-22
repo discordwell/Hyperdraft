@@ -21,7 +21,7 @@
 // `cardWorth` and `relicWorth`: what one play of a card and a part a fight are worth, from each one's own numbers and a
 // fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
-import type { CardId, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { PART_KEYS } from "../../content/keys.ts";
@@ -29,6 +29,7 @@ import type { Bar, BarRead, Kind, LineState, LineTuning } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
+import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, fxWorth } from "./effects.ts";
 import { landingOf } from "./landing.ts";
@@ -289,6 +290,30 @@ export function lineCardWorth(game: Game, card: CardId, upgraded: boolean): numb
   }
   for (const act of d.acts ?? []) worth += ACTS[act].worth(1, prices, { act, n: 1 });
   return worth;
+}
+
+/**
+ * How much of a Style's worth over a fight the player counts on. Fitted on the engines' decks (players/engines.ts, Act 1 on
+ * Hard and its boss): at 1 and 0.6 she plays one into fights that end before it pays, half a health a fight worse; at 0.3
+ * the boss goes the same.
+ */
+const STYLE_SHARE = 0.3;
+
+/**
+ * What a Style in hand is worth in play for the rest of the fight, in health (core `habitWorth`): its clauses at the
+ * registry's prices, a fight's worth of them by the turns still to come after this one. Those are the foes' health over
+ * what a new line of a likely hand lands for.
+ */
+export function lineHabitWorth(es: EncSim, card: CardUid): number {
+  const def = defOf(es.game, es.run, card);
+  if (def.type !== "habit") return 0;
+  const t = lineTuning(es.game);
+  const tier = (es.run.deck[card]?.tier ?? 0) > 0 ? 1 : 0;
+  const s = lineOf(es);
+  if (s === null) return 0;
+  const lands = landsNext(es, freshOf(s, t), 0, 0, emptyBar(), nextHand(es, es.game.content.economy.energy));
+  const left = Math.min(2 * A_FIGHT.turns, Math.max(0, standing(es) / Math.max(1, lands) - 1));
+  return (STYLE_SHARE * FOE_HP * fxWorth(cardFxOf(def)?.fx[tier] ?? [], true, pricesOf(t)) * left) / A_FIGHT.turns;
 }
 
 // ---- the parts ---------------------------------------------------------------------------------------------------------

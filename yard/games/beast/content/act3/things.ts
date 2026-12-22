@@ -57,11 +57,12 @@
 
 import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
-import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
+import type { CageEnemyEv, Tally, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
+import { tallyTrait } from "../../mechanics/cage/tally-words.ts";
 import { PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
@@ -96,6 +97,8 @@ export type ActThreeThing = {
   readonly allOne?: number;
   /** The equal parts its nerve is in, one a turn at most (mechanics/types.ts `ThingData.parts`). */
   readonly parts?: number;
+  /** What it counts of his turn while it is loose (mechanics/types.ts `Tally`). */
+  readonly tally?: Tally;
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
@@ -180,7 +183,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // Rat Swarm's (19/7; 3x3, 5): it sits and stares, then fetches three times.
   extra_dog: { name: "The Extra Dog", role: "regular", nerve: 32, push: 12, cls: "euclid", moves: [move("Sit and Stare", "bite", 7), move("Fetch", "bite", 4, 3)] },
   // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.
-  pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 32, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
+  // It has an arm for every extra card he draws (2026-12-22).
+  pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 32, push: 12, cls: "keter", tally: { of: "drawn", free: 1 }, moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   runner: { name: "The Thing from the Bottom", role: "regular", nerve: 44, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 6), move("Roll Over", "reach", 4, 3), move("Wall of Hide", "reach", 12)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
@@ -291,12 +295,13 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.counts === undefined ? {} : { counts: t.counts }),
     ...(t.allOne === undefined ? {} : { allOne: t.allOne }),
     ...(t.parts === undefined ? {} : { parts: t.parts }),
+    ...(t.tally === undefined ? {} : { tally: t.tally }),
     ...(t.aside === true ? { aside: true as const } : {}),
     ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
   };
   // A4 r3 (the integrator; LN698, LN741): a thing with a field shows it as a trait, in the field's own words.
   const field = ACT_THREE_FIELDS[key];
-  const own = field === undefined ? [] : [{ name: FIELD_NAME, says: fieldSays(field, "it") }];
+  const own = [...(field === undefined ? [] : [{ name: FIELD_NAME, says: fieldSays(field, "it") }]), ...(t.tally === undefined ? [] : [tallyTrait(t.tally)])];
   const traits: TraitDef[] = [...own, ...(t.traits ?? [])].map((x, i) => ({ id: `${PREFIX}a3_${key}_trait_${i + 1}`, name: x.name, says: x.says }));
   return {
     id: actThreeThingId(key),

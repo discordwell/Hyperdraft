@@ -30,6 +30,9 @@ const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
 /** An attacker's walk back after its attack's last hit: the next cue waits for it. */
 export const RETURN_MS = 150;
 
+/** How long a figure's own move runs that a pose names no time for, where the figure strikes nothing in it. */
+export const MOVE_MS = 700;
+
 /** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. */
 export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180 } as const;
 

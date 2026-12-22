@@ -62,12 +62,14 @@ export type FixtureId = (typeof FIXTURE_IDS)[number];
 
 /**
  * What a player does. In a fight waiting on its row: lay a hand card on a block, lift a laid card back to the hand, or
- * Work the row as laid (the pack's `endTurn` with the row's payload, course/row.ts `payloadOf`). Anywhere else: the
- * pack's own action, by the pack's own key.
+ * Work the row as laid (the pack's `endTurn` with the row's payload, course/row.ts `payloadOf`). A `move` puts a card, laid
+ * or from the hand, where laid cards make room for it (rearrange.ts), in one step that one UNDO takes back. Anywhere
+ * else: the pack's own action, by the pack's own key.
  */
 export type DelveAction =
   | { readonly t: "lay"; readonly card: number; readonly at: number }
   | { readonly t: "lift"; readonly card: number }
+  | { readonly t: "move"; readonly card: number; readonly at: number }
   | { readonly t: "work" }
   | { readonly t: "inner"; readonly action: Action };
 
@@ -75,12 +77,14 @@ export type DelveAction =
 export const KEY = {
   lay: (card: number, at: number) => `lay:${card}@${at}` as ActionKey,
   lift: (card: number) => `lift:${card}` as ActionKey,
+  move: (card: number, at: number) => `move:${card}@${at}` as ActionKey,
   work: "work" as ActionKey,
 } as const;
 
 /**
  * The row changed, and the row after it: a card laid on a block (`from` "hand", `to` `block:<at>`) or lifted back
- * (`from` `block:<at>`, `to` "hand"); or, with `card` null, the row cleared by its Work. It is the only event of the
+ * (`from` `block:<at>`, `to` "hand"), or moved (`from` where it was, `to` its new block, `back` the cards that went back to
+ * the hand for it, where each lay); or, with `card` null, the row cleared by its Work. It is the only event of the
  * client's own, logged in a block named `row`: a lay's and a lift's whole log, and the last block of a Work's log, after
  * the pack's events. Every other event is the pack's.
  *
@@ -88,7 +92,7 @@ export const KEY = {
  * still in the presented hand (`view.inner.encounter.hand`); a laid card that stands is drawn built on its block once
  * the Work has fired it (`view.fired`), until the step settles on the new course.
  */
-export type RowEvent = { readonly e: "row"; readonly row: readonly Laid[]; readonly card: number | null; readonly from: string | null; readonly to: string | null };
+export type RowEvent = { readonly e: "row"; readonly row: readonly Laid[]; readonly card: number | null; readonly from: string | null; readonly to: string | null; readonly back?: readonly Laid[] };
 export type DelveEvent = GameEvent | RowEvent;
 export const ROW_BLOCK = "row";
 
@@ -162,8 +166,6 @@ export type Next = {
    * rest the run comes to on the way, the bunk's row before a boss (A1 r2, 2026-12-12, LN162).
    */
   readonly heal?: number;
-  /** What a skip gets back there, where it is not `heal`: passing the card heals first (core `passPay`), and health stops at its most. */
-  readonly skipHeal?: number;
   /**
    * Set when it is a harder fight the run goes straight on to, with no run page to mark its way: what it pays beyond the
    * ore dug in it, or null when it pays none (LN117, 2026-12-11, the maintainer).
@@ -181,8 +183,12 @@ export const GUARD_LINE = "Guard takes a hit before your walls and your health d
 export const ORDINAL: readonly string[] = ["", "one", "two", "three", "four", "five"];
 export const actWord = (n: number): string => ORDINAL[n] ?? String(n);
 
-/** Where a hand card may be laid, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block 2"). */
-export type Spot = { readonly key: ActionKey } | { readonly why: string };
+/**
+ * Where a card may be put, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block
+ * 2"). `back`: the key is a move that makes the laid cards give way (rearrange.ts), and these go back to the hand for it
+ * (none: they step over).
+ */
+export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] } | { readonly why: string };
 
 /** One hit part of a foe's move: what each hit lands for, and how many times. */
 export type HitPart = { readonly n: number; readonly times: number };
@@ -286,6 +292,11 @@ export type CourseTurn = {
   readonly noise: NoiseView | null;
   /** Each hand card the course can lay (junk included, with its reason), by uid: one Spot a block, index = block. Laid cards are absent. */
   readonly spots: Readonly<Record<number, readonly Spot[]>>;
+  /**
+   * Each laid card, by uid: where a hand may take it, one entry a block its first may stand on, null where it lies now.
+   * Both this and `spots` are empty on a what-if's turn (engine.tsx `whatIf`), which nothing is laid on.
+   */
+  readonly moves: Readonly<Record<number, readonly (Spot | null)[]>>;
   /**
    * Each hand card's width in blocks, laid or not, by uid (course/data.ts `cardWidth`). The pack's hand view has no cost
    * (`cost` is null: the game has no energy), so a card's face draws its width from here.
@@ -818,8 +829,11 @@ export type Look = {
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`
 // vitest.config.ts  the client's tests, test/<unit>.test.tsx (run from yard/: vitest run --config games/delve/client/vitest.config.ts)
 
-/** The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. */
-export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[]) => CourseTurn | null;
+/**
+ * The course's turn of a state: null off a fight's player turn (turn.tsx). Reads the state; writes nothing. "forecast"
+ * leaves out where each card may be put, for a row a hand only holds a card over.
+ */
+export type TurnOf = (game: Game, inner: GameState, row: readonly Laid[], reads?: "all" | "forecast") => CourseTurn | null;
 
 
 /** What the stage stands now (Views.stage): Wren, each foe that has come in, each told arrival waiting past the light. */

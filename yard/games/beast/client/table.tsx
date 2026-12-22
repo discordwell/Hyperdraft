@@ -107,6 +107,7 @@ export function cagedOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { re
 export function standOf(m: Pick<Model, "obs" | "shown" | "view" | "told">, uid: number): ThingStand {
   const told = m.told ?? null;
   const inCage = told !== null && told.ran.includes(uid) ? true : told !== null && told.burst ? false : lineOf(cageOf(pageObs(m)), uid)?.inCage === true;
+  if (uid >= COMING_UID) return "coming";
   if (cagedOf(m).some((c) => c.uid === uid)) return inCage && wonByThisStep(m) ? "cage" : "shut";
   return inCage ? "cage" : "loose";
 }
@@ -146,11 +147,28 @@ export function cellGroups(m: Pick<Model, "obs" | "shown" | "view">): readonly (
   return out;
 }
 
-/** Every thing of the page's fight the stage has a home for: the page's things, those the view has folded in, and the shut. */
+/** The uids the things still to come stand under (`comingOf`): past every thing in the fight, so their homes are the row's last. */
+const COMING_UID = 1_000_000;
+
+/**
+ * The things that come in once everything here is shut in (core `ifCleared`, rule 180): each stands dark at the far end of
+ * the row, at the home it will take. Not at the front gate, where who waits is on the Doorman's plate (`doorsMark`).
+ * Regression (a first-time player, 2026-12-22): "The room is cleared: more come in" was the first word of a third moth,
+ * after the door had shut on the last two, and the bar over the hand grew from two parts to three.
+ */
+export function comingOf(m: Pick<Model, "obs" | "shown">): readonly { readonly uid: number; readonly enemy: string; readonly name: string }[] {
+  const o = pageObs(m);
+  const next = encounterOf(o)?.ifCleared ?? null;
+  const cage = cageOf(o);
+  if (next === null || next.then !== "next" || cage?.gate !== undefined || cage?.waiting !== undefined) return [];
+  return next.comes.flatMap((c) => Array.from({ length: c.count }, () => ({ enemy: c.enemy as string, name: c.name }))).map((c, i) => ({ uid: COMING_UID + i, ...c }));
+}
+
+/** Every thing of the page's fight the stage has a home for: the page's things, those the view has folded in, the shut, and those still to come. */
 function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly uid: number; readonly enemy: string }[] {
   const enc = encounterOf(pageObs(m));
   const all = [...(enc?.enemies ?? []), ...standing(m)].map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy as string }));
-  return [...all, ...cagedOf(m)];
+  return [...all, ...cagedOf(m), ...comingOf(m)];
 }
 
 /**
@@ -631,7 +649,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const s = l.stands.get(t.figure)!;
       const enemy = enemyOf.get(t.figure) ?? "";
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
-      if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
+      if (t.stand === "coming") figures.splice(1, 0, { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "waiting", dark: true });
+      else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
       else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
         const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false };
         if (enemy === "beast_a3_portal") figures.splice(1, 0, prop);
@@ -723,7 +742,7 @@ export type HandCard = CardFaceView & { readonly uid: number; readonly playable:
  * folds and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
  * else the deck; it can be played only as the newest observation says.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly played: number | null; readonly exhausted: number | null; readonly out: readonly HandCard[] } | null {
+export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly played: number | null; readonly exhausted: number | null; readonly out: readonly HandCard[]; readonly box: readonly HandCard[] } | null {
   const page = encounterOf((m.shown ?? m.obs) as BeastObs | null);
   if (page === null) return null;
   const newest = encounterOf(m.obs as BeastObs | null);
@@ -741,7 +760,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     return f === undefined ? [] : [{ ...f, uid, playable: p?.ok ?? false, why: p?.why ?? null }];
   });
   // Before the fight's first turn has folded in, the piles are not dealt: their counts are not known, not 0.
-  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, played: null, exhausted: null, out: [] };
+  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, played: null, exhausted: null, out: [], box: [] };
   // The cards played this turn lie in the discard pile until the turn ends (core `playedStaysOut`); the page draws them
   // in `played`. Both turns are read, the page's and the newest, so a card played or a turn being replayed keeps each
   // card in one pile only (shape.tsx `CageTurn.played`). A card counts as played from the moment it leaves the hand:
@@ -751,15 +770,19 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   const lying = [...out].filter((u) => !away.has(u));
   const inDiscard = v.discard.filter((u) => out.has(u as unknown as number)).length;
   // The cards out this turn, face up in the order played (2.2): each faced as the hand faces its cards.
-  const outCards = lying.flatMap((uid) => {
-    const f = faces.get(uid);
-    return f === undefined ? [] : [{ ...f, uid, playable: false, why: null }];
-  });
-  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length, out: outCards };
+  const still = (uids: readonly number[]): readonly HandCard[] =>
+    uids.flatMap((uid) => {
+      const f = faces.get(uid);
+      return f === undefined ? [] : [{ ...f, uid, playable: false, why: null }];
+    });
+  // The cards in the Cardboard Box lie in the chassis's exhausted zone, and the module says which (core `standing`).
+  const boxed = new Set<number>([...(page.standing ?? []), ...(newest?.standing ?? [])].map((u) => u as unknown as number));
+  const inBox = v.exhausted.map((u) => u as unknown as number).filter((u) => boxed.has(u));
+  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length - inBox.length, out: still(lying), box: still(inBox) };
 }
 
 /**
- * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Read Me the Rules' card),
+ * The draw pile, top first: the cards put back on top (core's window: a look's kept cards, Give It Away's card),
  * then the cards still unseen. Regression (the check of the look, 2026-12-20): the count and the drawer read the unseen
  * cards alone, so after Sneak Peek kept three the pile read 1 while it held 4, and after Sneak Peek+ kept all five it
  * read 0 with five cards on it.
@@ -839,9 +862,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   doubleHype: { glyph: "hype", bare: true },
   hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
-  drawByBars: { glyph: "draw", bare: true },
   drawByHeads: { glyph: "draw", per: "cage" },
-  drawByDrawn: { glyph: "draw" },
   // A card for every so much Hype (words.ts: "draw a card for every 4 Hype"). Regression (G2 r2 p0, the first-timer 6,
   // 2026-12-17): Turn It Up's face showed its Hype and its Loud, and dropped its draw.
   drawByHype: { glyph: "draw", per: "hype", as: "every" },
@@ -879,7 +900,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
-  barsByHundreds: { glyph: "bars", per: "cell" },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   blockByHype: { glyph: "block", per: "hype" },
@@ -893,15 +913,37 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByHeads: { glyph: "scare", per: "cage" },
   scareClass: { glyph: "scare" },
   runAll: { glyph: "runs", bare: true },
+  passBoth: { glyph: "scare", bare: true },
+  scareRun: { glyph: "scare" },
+  scareRunUp: { glyph: "scare" },
+  scareByLoose: { glyph: "scare", per: "target" },
+  scareByShut: { glyph: "scare", per: "cage" },
   cheapHold: { glyph: "hold" },
   holdNow: { glyph: "hold", bare: true },
   blockToBars: { glyph: "bars", per: "block", as: "share" },
-  aimRattle: { glyph: "scare", per: "bars", as: "share" },
+  brawl: { glyph: "block", per: "push" },
+  brawlOn: { glyph: "block", per: "push" },
+  drawByCells: { glyph: "draw", per: "cell" },
+  barsByDrew: { glyph: "bars", per: "draw" },
+  barsByCaught: { glyph: "bars", per: "cell", as: "every" },
+  halfHold: { glyph: "hold" },
   scareByUsed: { glyph: "scare", per: "exhausted" },
   barsByUsed: { glyph: "bars", per: "exhausted" },
   hypeByUsed: { glyph: "hype", per: "exhausted" },
   scareLooseByUsed: { glyph: "scare", per: "exhausted" },
   giveAll: { glyph: "exhausted", bare: true },
+  // The words that read this turn and this hand (2026-12-22): a count with no glyph of its own is said by its number now.
+  scareByTurns: { glyph: "scare", per: "days" },
+  scareFirst: { glyph: "scare" },
+  scareByDrawn: { glyph: "scare", per: "draw" },
+  barsNext: { glyph: "bars" },
+  barsAfter: { glyph: "bars" },
+  blockByPlays: { glyph: "block", per: "played" },
+  barsByPlays: { glyph: "bars", per: "played" },
+  trade: { glyph: "discard", bare: true },
+  drawTraded: { glyph: "draw", bare: true },
+  box: { glyph: "box" },
+  hypeByLeft: { glyph: "hype", per: "deck" },
   // The pool's powers, each the power's mark, as the probe's are.
   drawMore: { glyph: "power", bare: true },
   stream: { glyph: "power", bare: true },
@@ -1009,8 +1051,8 @@ export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, 
 
 /**
  * Which of the cage's picks a card in hand makes when played (T3-noise-count (3)): Last One In runs a loose thing in now,
- * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own. The cage's view says which thing
- * each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at (cage.tsx
+ * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, Cage Match sets the
+ * hardest pushers in it on each other. The cage's view says which things each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at (cage.tsx
  * `picksOn`).
  */
 export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): CardPick | null {
@@ -1018,6 +1060,8 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView,
   if (face === null) return null;
   const ops = cageOps(face.effect);
   const run = ops.find((x) => x.ev === "runNow");
+  const fight = ops.find((x) => x.ev === "brawl" || x.ev === "brawlOn");
+  if (fight !== undefined) return fight.ev as CardPick;
   return ops.some((x) => x.ev === "lockOne") ? "lockOne" : run === undefined ? null : run.n > 1 ? "runTwo" : "runNow";
 }
 

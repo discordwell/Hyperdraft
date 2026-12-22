@@ -23,7 +23,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
@@ -36,7 +36,7 @@ import { dropKey } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { DROP, VALUE, thingFigure } from "../shape.tsx";
+import { DROP, HERO, VALUE, thingFigure } from "../shape.tsx";
 import { fightLayout } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
@@ -116,7 +116,7 @@ function press(markup: string, selector: string, how: Click): void {
       stopped = true;
     },
     nativeEvent: { detail: how.detail },
-    target: null,
+    target: { closest: (tag: string) => (path.some((t) => t.startsWith(`<${tag}`)) ? {} : null) },
     currentTarget: null,
   };
   for (const p of handlers) {
@@ -159,14 +159,14 @@ const oneThing = (): BeastState => fightOf("tenant", ["surprise", "duck", "put_u
 /** The guards' room: two Night Guards. */
 const twoThings = (): BeastState => fightOf("guards", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
 
-function boxAt(w: number, h: number): DesignBox {
-  const b = boxFor({ w, h });
+function boxAt(w: number, h: number, form: "desk" | "phone" = "desk"): DesignBox {
+  const b = boxFor({ w, h }, form);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 }
 
 /** The fight on a store, every input it is sent written down, and the page as it draws now. */
-function table(s: BeastState) {
+function table(s: BeastState, box: DesignBox = boxAt(1440, 900)) {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(s);
@@ -177,7 +177,6 @@ function table(s: BeastState) {
     sent.push(i);
     return send(i);
   };
-  const box = boxAt(1440, 900);
   const draw = (): string => {
     hits.props.clear();
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box })));
@@ -308,7 +307,7 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(dropKey(t.model().legal, card, null)).toBeNull();
   });
 
-  it("is played at once by Enter on the focused card, and held, by a second click on it", () => {
+  it("is played at once by Enter on the focused card, and held, a second click on it puts it back", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
     const card = cardIn(s, "surprise");
@@ -318,7 +317,8 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     const u = table(s);
     press(u.draw(), handCard(card), MOUSE);
     press(u.draw(), handCard(card), MOUSE);
-    expect(u.acts()).toEqual([playOn(card, moth!)]);
+    expect(u.model().aim).toBeNull();
+    expect(u.acts()).toEqual([]);
   });
 });
 
@@ -366,7 +366,7 @@ describe("a card that takes a thing, with two things standing", () => {
 });
 
 describe("a card that takes no thing", () => {
-  it("is picked up by a click and played by the next, or by Enter at once, and dropped anywhere on the stage", () => {
+  it("is picked up by a click and put back by the next, or played by Enter at once, and dropped anywhere on the stage", () => {
     const s = oneThing();
     const duck = cardIn(s, "duck");
     const t = table(s);
@@ -375,10 +375,88 @@ describe("a card that takes no thing", () => {
     expect(t.model().aim).toBe(duck);
     expect(t.acts()).toEqual([]);
     press(t.draw(), handCard(duck), MOUSE);
-    expect(t.acts()).toEqual([`play:${duck}`]);
+    expect(t.model().aim).toBeNull();
+    expect(t.acts()).toEqual([]);
     const u = table(s);
     press(u.draw(), handCard(duck), KEY);
     expect(u.acts()).toEqual([`play:${duck}`]);
+  });
+});
+
+// 2026-12-12, the owner, of every game (BRIEF 5.99): "If I pick a card I should be able to drop it back in my hand unless
+// I've moved it into the play area (because sometimes I will click on a card and I don't actually want to play it)."
+describe("a click or a tap never spends a card", () => {
+  /** Every place a card may be dropped on the page as drawn, as the shell's drag reads them. */
+  const dropsOn = (markup: string) => [...new Set([...markup.matchAll(/ data-drop="([^"]*)"/g)].map((m) => m[1]!))].map((name) => ({ name, rect: boxOf(markup, `[data-drop="${name}"]`) }));
+
+  it.each(["duck", "surprise", "put_up_bars"] as const)("%s: a double click ends with it in the hand, and a drag let go over the hand goes back", (k) => {
+    const s = oneThing();
+    const card = cardIn(s, k);
+    const t = table(s);
+    for (const times of [1, 2, 3, 4]) {
+      press(t.draw(), handCard(card), MOUSE);
+      expect([times, t.model().aim]).toEqual([times, times % 2 === 1 ? card : null]);
+      expect(t.acts()).toEqual([]);
+    }
+    const page = t.draw();
+    const l = fightLayout(DRESS, t.model(), t.box)!;
+    const drops = dropsOn(page);
+    expect(drops.map((d) => d.name)).toContain(DROP.stage);
+    // Nowhere from the top of the hand's cards down takes a drop; the room above does.
+    for (let x = l.window.x; x <= l.window.x + l.window.w; x += 20) for (let y = l.hand.y; y <= l.window.y + l.window.h; y += 10) expect(dropUnder(drops, x, y, 0)).toBeNull();
+    const taken = dropUnder(drops, l.stage.x + l.stage.w / 2, l.stage.y + l.stage.h / 2, 0);
+    expect(dropKey(t.model().legal, card, taken)).toEqual({ key: k === "surprise" ? playOn(card, thingsOf(s, "moth")[0]!) : `play:${card}` });
+  });
+
+  it.each(["duck", "put_up_bars", "hello"] as const)("%s aims at no thing: held, the whole room is lit and a click anywhere in it plays it, once", (k) => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, k);
+    const rest = table(s);
+    expect(pathTo(rest.draw(), '[data-room-lit="false"]'), "nothing held: the room is not lit").toBeNull();
+    press(rest.draw(), `[data-figure-tip="${thingFigure(moth!)}"]`, MOUSE);
+    expect(rest.acts(), "nothing held: a click in the room plays nothing").toEqual([]);
+    for (const spot of ['[data-room-lit="false"]', '[data-open-cage="0"]', `[data-figure-tip="${HERO}"]`, `[data-figure-tip="${thingFigure(moth!)}"]`, `[data-plate-of="${thingFigure(moth!)}"]`]) {
+      const t = table(s);
+      press(t.draw(), handCard(card), MOUSE);
+      const held = t.draw();
+      const l = fightLayout(DRESS, t.model(), t.box)!;
+      const lit = boxOf(held, '[data-room-lit="false"]');
+      expect([lit.x, lit.y, lit.w, lit.y + lit.h]).toEqual([l.stage.x, l.stage.y, l.stage.w, l.bandTop]);
+      press(held, spot, MOUSE);
+      expect([spot, t.acts()]).toEqual([spot, [`play:${card}`]]);
+    }
+  });
+
+  it.each(["duck", "surprise", "put_up_bars", "hello"] as const)("%s on a phone: a second tap on its tab puts it back, and a card that aims at no thing is played by a tap on any column of the room", (k) => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, k);
+    const phone = boxAt(712, 300, "phone");
+    const t = table(s, phone);
+    const tab = `[data-hand-card="${card}"][data-tab=""]`;
+    for (const times of [1, 2, 3, 4]) {
+      press(t.draw(), tab, MOUSE);
+      expect([times, t.model().aim]).toEqual([times, times % 2 === 1 ? card : null]);
+      expect(t.acts()).toEqual([]);
+    }
+    for (const spot of k === "surprise" ? [thingFigure(moth!)] : [HERO, "cage", thingFigure(moth!)]) {
+      const u = table(s, phone);
+      press(u.draw(), tab, MOUSE);
+      press(u.draw(), `[data-column-of="${spot}"]`, MOUSE);
+      expect([spot, u.acts()]).toEqual([spot, [k === "surprise" ? playOn(card, moth!) : `play:${card}`]]);
+    }
+  });
+
+  it("a card that takes a thing is played by no click in the room away from it", () => {
+    const s = twoThings();
+    const card = cardIn(s, "surprise");
+    const t = table(s);
+    press(t.draw(), handCard(card), MOUSE);
+    const held = t.draw();
+    expect(pathTo(held, '[data-room-lit="false"]')).toBeNull();
+    for (const spot of ['[data-open-cage="0"]', `[data-figure-tip="${HERO}"]`]) press(held, spot, MOUSE);
+    expect(t.acts()).toEqual([]);
   });
 });
 

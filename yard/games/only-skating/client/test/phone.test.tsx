@@ -31,6 +31,7 @@ import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { FightLayout, FightPlace, Shape } from "../shape.tsx";
 import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET, kindGlyph } from "../shape.tsx";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
 /** The press floor on a phone, and the measure's own step (harness/checks/screen/phone.ts PRESS_STEP). */
@@ -62,6 +63,7 @@ const fights: readonly { readonly name: string; readonly foes: readonly { readon
   { name: "three of a party", foes: [1, 2, 3].map((uid) => ({ uid, enemy: plain[0]! })) },
   { name: "a boss and two", foes: [{ uid: 1, enemy: boss }, { uid: 2, enemy: plain[1]! }, { uid: 3, enemy: plain[2]! }] },
   { name: "a hard fight's lead and two", foes: [{ uid: 1, enemy: hard }, { uid: 2, enemy: plain[0]! }, { uid: 3, enemy: plain[0]! }] },
+  { name: "Velvet and four Bailiffs", foes: ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_grind"].map((enemy, i) => ({ uid: i + 1, enemy })) },
   { name: "a crowd of five", foes: [1, 2, 3, 4, 5].map((uid) => ({ uid, enemy: uid === 1 ? swarm : plain[uid % plain.length]! })) },
 ];
 
@@ -98,6 +100,17 @@ describe("the fight's layout on a phone", () => {
           // Each landing ring (52 across) stands inside the box.
           for (const f of l.foes) expect(inside({ x: f.land.x - 26, y: f.land.y - 26, w: 52, h: 52 }, box.size.w, box.size.h), `e${f.uid}'s landing ring inside, ${at}`).toBe(true);
         }
+    });
+
+  for (const [w, h] of SIZES)
+    it(`keeps every foe's intent clear of the next one's at ${w}x${h}, a crowd's and the Last Park's with two debts owed`, () => {
+      // Two chips side by side are about 68 px across (measured in the build): Velvet's 3 stood under a Bailiff's 12.
+      const box = phoneBox(w, h);
+      for (const [place, foes] of [["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_grind"]], ["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands"]]] as const) {
+        const l = phoneLayoutOf(box, foes.map((enemy, i) => ({ uid: i + 1, enemy })), place);
+        const xs = l.foes.map((f) => f.intent.x).sort((a, b) => a - b);
+        for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
+      }
     });
 
   for (const [w, h] of SIZES)

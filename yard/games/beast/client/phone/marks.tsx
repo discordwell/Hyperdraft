@@ -12,9 +12,9 @@ import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { BLOCK_TIP } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { game } from "../../content/index.ts";
 import { CORNERED } from "../../content/keys.ts";
-import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredLine, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
+import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredLine, familyWords, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
 import type { CageThing, CardPick, GlyphName, PlayPreview } from "../shape.tsx";
-import { CLASS_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
+import { CLASS_GLYPH, FAMILY_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
 import type { Listed } from "./parts.tsx";
@@ -38,8 +38,8 @@ type BlockWords = Parameters<typeof BLOCK_TIP>[1];
  * A thing's chips in the desk's order (cage.tsx `ThingLine`): its Block, "in your cage", its push by its class's mark,
  * Cornered with the times it got out, its marks (Spooked, a prize, Hiding), its statuses (Starstruck, the Counting Man's
  * count), and while a card is held the card's pick and, last and so nearest the thing, what the card would make of it
- * (cage.tsx `breakPreview`): an exact break, the panic it adds, or the panic a calm leaves. The Fright alone is the
- * line's own dashed number.
+ * (cage.tsx `breakPreview`): an exact break, the panic it adds, the panic a calm leaves, or the push it leaves. The Fright alone
+ * is the line's own dashed number.
  */
 export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses"> | null, block: BlockWords, pick: CardPick | null, preview: PlayPreview["things"][string] | null, calming = false): readonly LineChip[] {
   const fig = thingFigure(x.uid);
@@ -49,6 +49,7 @@ export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses">
   out.push({ key: "push", glyph: CLASS_GLYPH[x.cls], n: x.push, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
   if (x.out > 0) out.push({ key: "cornered", glyph: "cornered", n: x.out, tip: { title: "Cornered", line: corneredLine(x.out) }, attrs: { "data-status-of": fig, "data-status": CORNERED }, field: VALUE.out(fig) });
   for (const m of x.marks) out.push({ key: `mark-${m.id}`, glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig } });
+  for (const m of x.family) out.push({ key: `mark-${m.id}`, glyph: FAMILY_GLYPH[m.id], n: m.n, tip: familyWords(m), attrs: { "data-mark": m.id, "data-mark-of": fig } });
   for (const [id, n] of Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>)) {
     const glyph = STATUS_GLYPH[id];
     if (n === 0 || id === CORNERED || glyph === undefined) continue;
@@ -62,6 +63,7 @@ export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses">
     const attrs = { "data-preview": "", ...(preview.inCage && !x.inCage ? { "data-runs-in": fig } : {}) };
     if (told.mark === "exact") out.push({ key: "forecast", glyph: "exact", n: null, tip, attrs, tone: "exact" });
     else if (told.mark === "panic") out.push({ key: "forecast", glyph: "panic", n: `+${told.added}`, tip, attrs, field: VALUE.panicAdded(fig), tone: "warn" });
+    else if (told.mark === "push") out.push({ key: "forecast", glyph: CLASS_GLYPH[x.cls], n: `→${preview.push}`, tip, attrs });
     else out.push({ key: "forecast", glyph: "calm", n: preview.panic, tip, attrs, field: VALUE.panicAfter(fig) });
   }
   return out;
