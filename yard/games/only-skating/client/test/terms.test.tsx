@@ -146,7 +146,7 @@ describe("the terms", () => {
     for (const c of Object.values(game.content.cards)) {
       const line = cardLineOf(game, c);
       for (const k of KINDS) {
-        const puts = cardFxOf(c)?.fx.some((tier) => tier.some((x) => x.do.some((d) => d.kind === k || d.act === "fill"))) === true;
+        const puts = cardFxOf(c)?.fx.some((tier) => tier.some((x) => x.do.some((d) => d.kind === k || d.act === "fill" || d.act === "suits"))) === true;
         const prints = puts || (line !== null && line.symbols.some((s) => (s[k] ?? 0) > 0));
         expect(byId(terms, IDS.kind[k]).makes.some((r) => r.kind === "card" && r.id === c.id), `${c.name}, ${k}`).toBe(prints);
       }

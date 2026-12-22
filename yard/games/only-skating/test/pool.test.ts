@@ -128,9 +128,9 @@ describe("the pool", () => {
     }
   });
 
-  it("holds ten readers, the cards that count the bar without their own print", () => {
+  it("holds nine readers, the cards that count the bar without their own print", () => {
     const readers = CARD_KEYS.filter((key) => POOL[key].reader !== undefined).sort();
-    expect(readers).toEqual(["carve", "darkslide", "dig_in", "hold_tight", "late_grab", "lean_on_it", "long_way_round", "owe_it", "pay_them_back", "showboat"]);
+    expect(readers).toEqual(["carve", "darkslide", "dig_in", "hold_tight", "late_grab", "lean_on_it", "owe_it", "pay_them_back", "showboat"]);
   });
 });
 

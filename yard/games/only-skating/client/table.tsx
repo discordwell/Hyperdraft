@@ -28,7 +28,7 @@ import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
-import { cardFxOf, cardLineOf, kindOf } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
@@ -635,7 +635,11 @@ export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">, her?:
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
   const g = glanceOf(game, def, c.tier, her, uid);
   const kinds = g.line?.symbols ?? [];
-  const icons: CardMark[] = kinds.length > 0 ? kinds.map((k) => ({ glyph: kindGlyph(k) })) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
+  // Past four symbols, as many of each kind: each kind once and how many times ("Say Your Prayers+", eight).
+  const each = [...new Set(kinds)];
+  const times = kinds.length / Math.max(1, each.length);
+  const many = kinds.length > 4 && each.every((k) => kinds.filter((x) => x === k).length === times);
+  const icons: CardMark[] = many ? [...each.map((k) => ({ glyph: kindGlyph(k) })), { text: `×${times}` }] : kinds.length > 0 ? kinds.map((k) => ({ glyph: kindGlyph(k) })) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && g.line.points > 0 ? [{ text: `+${g.line.points}` }] : [])];
   const some = (glyph: GlyphName, n: number): CardMark[] => (n > 0 ? [{ glyph, text: String(n) }] : []);
   const beside = [...some("guard", g.block), ...some("draw", g.draw), ...some("energy", g.energy), ...(g.more ? [{ text: "…" }] : [])];
@@ -669,7 +673,7 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
     marks: cardMarks(c, her, uid),
-    cost: c.cost,
+    cost: costShown(game.content.cards[c.card as keyof typeof game.content.cards], c.tier, c.cost, her),
     upgraded: plus > 0,
   } satisfies CardFace;
   VIEW_OF.set(face, c);

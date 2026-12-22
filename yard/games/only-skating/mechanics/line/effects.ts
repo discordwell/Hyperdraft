@@ -802,7 +802,7 @@ function heard(es: EncSim, by: By, c: Clause, style: boolean, n: number): void {
 /** Whether a thing may still be done: anything while the fight goes on, and coin from the landing that won it. */
 const open = (es: EncSim, d: Do): boolean => es.enc.outcome === null || (es.enc.outcome === "victory" && d.act === "coin");
 
-/** The Styles and parts whose clauses are happening now: none answers what it does itself (the grind Everything Is a Ledge puts up may give Block, and that Block puts up no other). */
+/** The Styles and parts whose clauses are happening now: none answers what it does itself (the grind It's All a Ledge puts up may give Block, and that Block puts up no other). */
 const answering = new Set<By>();
 
 /** Runs one card's or part's clauses for a moment. */
@@ -1008,10 +1008,12 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
       puts = [];
     } else said.push(i > 0 && alone.act === "points" ? doWords(alone, c, arm).replace(/^\+(\d+) /, "add $1 ") : doWords(alone, c, arm));
   }
-  const by = one ? ` ${perSaid(first, arm, c.purse)}` : "";
+  // What is paid counts for everything it buys: "draw 1 more card and gain 1 more energy next turn for each card".
+  const countOf = (d: Do): string => (one && d.per === "spent" && d.every === undefined ? `for each ${purseOf(c).one}` : perSaid(d, arm, c.purse));
+  const by = one ? ` ${countOf(first)}` : "";
   const all = `${andList(does ? said.map((x) => x.replace(" ", "s ")) : said)}${by}`;
   // Next turn is said before what is counted: "gain 1 energy next turn for each ride on this line".
-  const counted = first?.per === undefined ? "" : ` ${perSaid(first, arm, c.purse)}`;
+  const counted = first?.per === undefined ? "" : ` ${countOf(first)}`;
   return counted !== "" && all.endsWith(counted) ? `${all.slice(0, -counted.length)}${nextTurn(c)}${counted}` : `${all}${nextTurn(c)}`;
 }
 

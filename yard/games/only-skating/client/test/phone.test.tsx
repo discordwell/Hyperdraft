@@ -207,6 +207,8 @@ describe("the hand on a phone", () => {
           expect(s.x, at).toBeGreaterThanOrEqual(-0.5);
           expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
           expect(s.spine ? s.inSight : Math.min(s.w, s.h), at).toBeGreaterThanOrEqual(PRESS);
+          // Drawn narrower, it stands as tall: its second row of icons has its place.
+          expect(s.h, at).toBe(card.h);
         }
         const whole = slots.filter((s) => !s.spine);
         for (let i = 1; i < whole.length; i++) expect(whole[i]!.x, at).toBeGreaterThanOrEqual(whole[i - 1]!.x + whole[i - 1]!.w - 0.5);
