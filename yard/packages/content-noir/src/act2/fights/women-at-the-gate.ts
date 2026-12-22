@@ -36,14 +36,13 @@ const people: readonly EnemyDef[] = [
 export const womenAtTheGate: Fight = {
   kase: {
     id: WOMEN_AT_THE_GATE, name: "The Women at the Gate", act: 2, tier: "normal", street: false,
-    // Three men on their backs in the cinders stop no car, and what is in the crates is why you came.
-    shut: true,
     mech: says(`You can't hit a man while his wife stands there. Every ${NAME} names, one of them stops pushing.`, `${NAME} names, and one stops pushing`),
     place: { plate: "bg/case/the_women_at_the_gate", mirror: false, ways: [] },
     opening: { who: { by: "person", person: NELL }, says: "They don't answer to anything else. You have to say their names." },
     people: [{ who: NELL, at: 0.06 }, { who: MRS_SABO_PERSON, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
     enemies: [slot(PUSHER), slot(PUSHER), slot(PUSHER), slot(PRECINCT_DICK)],
-    waves: [wave([slot(TORPEDO)], 3), wave([slot(TORPEDO)], 4)],
+    // More of them than it is worth beating: what is in the crates is why you came.
+    waves: [wave([slot(TORPEDO)], 3), wave([slot(TORPEDO)], 4), wave([slot(PRECINCT_DICK)], 7), wave([slot(TORPEDO)], 9), wave([slot(PRECINCT_DICK)], 11)],
     scene: { name: "The Ore Track", pattern: null },
     beats: [
       together(
