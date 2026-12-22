@@ -210,12 +210,13 @@
     {
       "id": "cage.picks",
       "by": "cage",
-      "text": "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits.",
+      "text": "A card you aim can go on any loose thing. One that acts on it twice or more counts each time as a card you aim at it, and its Loud lands once. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits.",
       "kind": "exact",
       "examples": [
         "hundred-days",
         "hundred-empty",
-        "last-one-in"
+        "last-one-in",
+        "hits-aimed"
       ],
       "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud, and so does Cage Match while fewer than two things push in the cage. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage; Go Viral at no Hype, and Make Some Noise! with its power already down, where the card is quiet or its noise would frighten nothing (a card of Loud 1 under Indoor Voice). A card you aim is never refused for what it would do to its thing, which you pick after."
     },

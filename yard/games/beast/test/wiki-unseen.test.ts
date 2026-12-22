@@ -188,7 +188,6 @@ const PLAYS: Readonly<Record<string, Play>> = {
   // Cards that ask for a card first.
   "card:bargain_bin": cardOn("bargain_bin", 0, false, 1),
   "card:triple_dog": cardOn("triple_dog", 0, false, null),
-  "card:over_shoulder": cardOn("over_shoulder", 0, false, 1),
   "card:clear_shelves": cardOn("clear_shelves", 0, false, null),
   "card:give_away": cardOn("give_away", 0, false, null),
   "card:bury_tape": cardOn("bury_tape", 0, false, null),

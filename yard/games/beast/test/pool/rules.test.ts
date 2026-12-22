@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { cloneState, moduleRelicText, newRun, relicId, rngKeys, rollCardOffer, seed } from "../../../../packages/core/src/index.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
-import { STATUS_LIST, applyCardEv, statusesOn } from "../../mechanics/cage/rules.ts";
+import { STATUS_LIST, applyCardEv, statusNames, statusesOn } from "../../mechanics/cage/rules.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
 import { cageCounts } from "../../mechanics/cage/counts.ts";
 import { cageOpText, cageView } from "../../mechanics/cage/words.ts";
@@ -129,10 +129,8 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     expect(cageCounts().find((c) => c.id === "panic")!.says).toMatch(/a scare bigger than the nerve it has left, or noise once it is full/);
   });
 
-  // TT-0.4: Never Seen This Before's words name the statuses its rule counts, from one list.
-  it("TT-0.4: the words for statuses on it name the list the rule counts, and the rule counts each of them", () => {
-    const words = cageOpText("scareByStatuses", 6, () => "6");
-    for (const x of STATUS_LIST) expect([x.name, words.includes(x.name)]).toEqual([x.name, true]);
+  // 2026-12-22: a card says "each kind of mark on it", and the word's own page names the list (test/pool/aims.test.ts).
+  it("TT-0.4: the rule counts each of the cage's own marks", () => {
     const r = fakeRoom([BIG]);
     r.s.cornered["1"] = 1;
     r.s.spooked.push(1);
@@ -143,9 +141,8 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
 
   // A3 r1's integrator: the list held the cage's four alone, so a thing Creeped Out, Jittery, On Camera or a Special
   // Guest counted none of them, and the words named four of eight (TT-0.4; P-rules' report, item 2).
-  it("TT-0.4: the families' marks join the list, in the words and in the count", () => {
-    const words = cageOpText("scareByStatuses", 6, () => "6");
-    for (const name of ["Jittery", "On Camera", "Creeped Out", "Special Guest"]) expect([name, words.includes(name)]).toEqual([name, true]);
+  it("TT-0.4: the families' marks join the list and the count", () => {
+    expect(statusNames()).toEqual(["Cornered", "Spooked", "Starstruck", "a prize", "Jittery", "On Camera", "Creeped Out", "Special Guest"]);
     const r = fakeRoom([BIG, { nerve: 60, push: 3, hit: 4 }]);
     for (const k of ["peekaboo", "thumbnail", "under_bed", "plus_one"] as const) playKind(r, k, 1);
     expect(statusesOn(r.s, r.port.things()[0]!)).toBe(4);

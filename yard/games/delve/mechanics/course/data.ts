@@ -8,6 +8,7 @@ import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, M
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
+import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
@@ -24,6 +25,8 @@ const isInt = (v: Json | undefined): v is number => typeof v === "number" && Num
 const isNum = (v: Json | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
 const KINDS = ["edge", "move", "stands", "spike"] as const;
+/** What a card feeds by the field `feeds`; a light says it by its op. */
+const FEEDS = ["cairn", "wall"] as const;
 const WHO = ["front", "farthest", "every", "lit", "night", "arrived"] as const;
 const WHERE = ["next", "right"] as const;
 const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T => typeof v === "string" && (xs as readonly string[]).includes(v);
@@ -34,27 +37,23 @@ const one = <T extends string>(xs: readonly T[], v: Json | undefined): v is T =>
  */
 const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json | undefined) => boolean>>>> = {
   // A3 r1 S38: Crowbar's `overflow`.
-  hit: { who: (v) => one(WHO, v), size: (v) => isSize(v), overflow: (v) => v === undefined || v === true },
-  hitStanding: { who: (v) => one(WHO, v), size: (v) => isSize(v), count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
+  hit: { who: (v) => one(WHO, v), size: is.size, overflow: (v) => v === undefined || v === true },
+  hitStanding: { who: (v) => one(WHO, v), size: is.size, count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   // A3 r1 S15b: any count, and `per` a number or a Size.
-  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || isSize(v) },
-  guard: { size: (v) => isSize(v) },
-  tier: { at: (v) => one(WHERE, v), n: isInt },
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v) },
+  guard: { size: is.size },
+  tier: { at: (v) => one(WHERE, v), n: is.whole },
   twice: { at: (v) => one(WHERE, v) },
   widen: { n: isInt },
   muffle: { at: (v) => one(WHERE, v) },
-  topple: { who: (v) => one(WHO, v) },
-  stone: { who: (v) => one(WHO, v), size: (v) => isSize(v) },
-  light: {},
+  topple: { who: (v) => one(WHO, v), more: is.size },
+  stone: { who: (v) => one(WHO, v), size: is.size },
+  light: { n: is.opt((v) => is.whole(v) && !(isSteps(v) && (v as readonly number[]).includes(0))) },
   edgeTier: { count: (v) => v === EDGES },
   foldMend: { who: (v) => one(WHO, v), count: (v) => one(FEED_KINDS, v), from: (v) => isInt(v) && v >= 1 },
-  loose: { n: isInt },
+  loose: { n: is.whole },
   oreHits: { who: (v) => one(WHO, v), per: isNum },
 };
-
-function isSize(v: Json | undefined): boolean {
-  return isObj(v) && isNum(v["m"]) && isNum(v["plus"]) && Object.keys(v).every((k) => k === "m" || k === "plus");
-}
 
 /** The words a field's name earns when it is not the rules': LN3's block, a top, a condition, a word that points left. */
 function strayField(key: string, where: string): string {
@@ -101,7 +100,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
   const built = kind === "stands" || kind === "spike";
   // Round 5's kinds and round 4 of T4's `beside` (types.ts): a road counts only a thing that stands, and only a thing
   // that is built can stand beside the course.
-  if (v["feeds"] !== undefined && !one(FEED_KINDS, v["feeds"])) out.push(`${where}.feeds is not one of ${FEED_KINDS.join(", ")}`);
+  if (v["feeds"] !== undefined && !one(FEEDS, v["feeds"])) out.push(`${where}.feeds is not one of ${FEEDS.join(", ")}`);
   else if (v["feeds"] !== undefined && kind !== "stands") out.push(`${where}.feeds is on a card that does not stand (${String(kind)}): a road counts what stands`);
   if (v["beside"] !== undefined && typeof v["beside"] !== "boolean") out.push(`${where}.beside is true, false or absent`);
   else if (v["beside"] === true && !built) out.push(`${where}.beside is on a card that is not built (${String(kind)})`);
@@ -110,7 +109,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
   const wall = v["wall"];
   if (wall !== undefined) {
     if (!built) out.push(`${where}.wall is on a card that does not stand (${String(kind)})`);
-    if (!isObj(wall) || !isSize(wall["health"]) || !isSize(wall["mend"])) out.push(`${where}.wall has no proper health and mend`);
+    if (!isObj(wall) || !is.size(wall["health"]) || !is.size(wall["mend"])) out.push(`${where}.wall has no proper health and mend`);
     else {
       strays(wall, ["health", "mend", "fall", "bites", "guards", "healthPer"], `${where}.wall`, out);
       wallFields(wall, `${where}.wall`, out);
@@ -140,7 +139,7 @@ const POOL_CARD_FIELDS = ["feedsAs", "footing", "onBuild", "deep", "onFace", "fo
 /** The pool's card fields parsed (A3 r1; each read by the family its type names). */
 function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: string[]): void {
   const feedsAs = v["feedsAs"];
-  if (feedsAs !== undefined && !(isInt(feedsAs) && feedsAs >= 2)) out.push(`${where}.feedsAs is a whole number from 2, or absent`);
+  if (feedsAs !== undefined && !(isInt(feedsAs) && feedsAs >= 2) && !isSteps(feedsAs)) out.push(`${where}.feedsAs is a whole number from 2, its steps, or absent`);
   else if (feedsAs !== undefined && v["feeds"] === undefined) out.push(`${where}.feedsAs is on a card that feeds no kind`);
   const footing = v["footing"];
   if (footing !== undefined && !one(FEED_KINDS, footing)) out.push(`${where}.footing is not one of ${FEED_KINDS.join(", ")}`);
@@ -162,10 +161,10 @@ function poolCardFields(v: Obj, kind: Json | undefined, where: string, out: stri
 function wallFields(wall: Obj, where: string, out: string[]): void {
   if (wall["fall"] !== undefined && !one(["leaves", "flat"] as const, wall["fall"])) out.push(`${where}.fall is "leaves", "flat" or absent`);
   const bites = wall["bites"];
-  if (bites !== undefined && !(isObj(bites) && one(STATUS_WORDS, bites["status"]) && isSize(bites["stacks"]) && Object.keys(bites).every((k) => k === "status" || k === "stacks"))) out.push(`${where}.bites has no proper status and stacks`);
+  if (bites !== undefined && !(isObj(bites) && one(STATUS_WORDS, bites["status"]) && is.size(bites["stacks"]) && Object.keys(bites).every((k) => k === "status" || k === "stacks"))) out.push(`${where}.bites has no proper status and stacks`);
   if (wall["guards"] !== undefined && wall["guards"] !== true) out.push(`${where}.guards is true or absent`);
   const per = wall["healthPer"];
-  if (per !== undefined && !(isObj(per) && one(COUNTS, per["count"]) && isSize(per["per"]) && Object.keys(per).every((k) => k === "count" || k === "per"))) out.push(`${where}.healthPer has no proper count and per`);
+  if (per !== undefined && !(isObj(per) && one(COUNTS, per["count"]) && is.size(per["per"]) && Object.keys(per).every((k) => k === "count" || k === "per"))) out.push(`${where}.healthPer has no proper count and per`);
 }
 
 /** A case's `mech.course` parsed. */

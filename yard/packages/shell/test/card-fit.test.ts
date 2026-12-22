@@ -170,9 +170,12 @@ describe("the least size a face's words are kept at", () => {
   it("leaves a face that fits over it as it was", () => {
     expect(fitted(2, 14)).toEqual(fitted(2));
   });
-  it("gives way only when the picture is gone", () => {
-    // Six lines: 105 px at 14, 90 at 12, in a box of 100 with no picture. Eight lines fit at no size over 11's 110.
-    expect(fitted(6, 14)).toEqual({ px: 12, art: 4, fits: true });
-    expect(fitted(8, 14)).toEqual({ px: 11, art: 4, fits: false });
+  // Regression (delve's Landslide+, 2026-12-22): words too long at 14 px with no picture at all lost their picture for
+  // nothing and were drawn at 13.
+  it("costs the picture nothing where even the whole of it cannot buy that size", () => {
+    // Six lines: 105 px at 14, in a box of 100 with no picture; 83 at 11, in 84 with a quarter of it.
+    expect(fitted(6)).toEqual({ px: 11, art: 3, fits: true });
+    expect(fitted(6, 14)).toEqual(fitted(6));
+    expect(fitted(8, 14)).toEqual(fitted(8));
   });
 });

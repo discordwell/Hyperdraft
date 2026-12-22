@@ -8,9 +8,10 @@
 //   the cage's own `frighten`, so it panics and runs things in as any Fright does.
 // - Starstruck's readers (`starLoose`, `scareByStar`, `unstar`): its stacks are core's (`STARSTRUCK`, content/statuses.ts:
 //   no tick, no cap, B6); Short Circuit reads them and takes them off.
-// - Cornered and the count answered (`scareByEscapes`, `uncorner`, `uncount`, `unbonus`): the times it got out are the
+// - Cornered and the count answered (`uncorner`, `uncount`, `unbonus`): the times it got out are the
 //   cage's (`CageState.cornered`); Cornered's stacks are sized from them at each turn's start, so taking the stacks off
 //   for one move keeps the times, and the turn's start sizes them again. The count is core's hit bonus under `COUNTED`.
+//   `uncount` takes both off whole (2026-12-22, Lose Count), and keeps how much for the card's own reader (`softenedBy`).
 // - Spooked on the room (`spookLoose`): one more stack on every loose thing, as `spook` adds one (B7, rules.ts).
 // - `findAll` (every hider found), `weld` (no move takes bars down until his next turn: the cage's `cut` point),
 //   `hushNext` (the next card this turn lands quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
@@ -49,6 +50,8 @@ export type MarksState = {
   hush: number | null;
   /** Cut to Black: the things whose next move takes no hit bonus this turn, by thing. */
   unbonus: Record<string, Unbonus>;
+  /** What the card being played took off its thing's hits (`uncount`); absent between cards. */
+  softened?: number;
 };
 
 const fresh = (): MarksState => ({ jittery: {}, drawMore: 0, welded: false, hush: null, unbonus: {} });
@@ -61,6 +64,9 @@ export function marksOf(s: CageState): MarksState {
 
 /** A thing's Jittery stacks: what rules.ts's list of marks on a thing reads (TT-0.4, Never Seen This Before) and the view's chip shows. */
 export const jitteryOn = (s: CageState, uid: number): number => s.fam?.marks?.jittery[key(uid)] ?? 0;
+
+/** The points the card being played took off its thing's hits, each hit softer by them (Lose Count's reader, ops/aims.ts). */
+export const softenedBy = (s: CageState): number => s.fam?.marks?.softened ?? 0;
 
 /** Jittery's chip as the fight page says it (TT-0.6: a count drawn on the page; graphics draws it). */
 export const jitteryTip = (n: number, lamp = false): string => {
@@ -123,13 +129,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "unstar":
       if (aim !== undefined && aim.stars > 0) port.setStars(aim.uid, 0);
       return;
-    case "scareByEscapes": {
-      if (aim === undefined) return;
-      const times = s.cornered[key(aim.uid)] ?? 0;
-      if (times === 0) port.emit("marks:noEscapes", 0, aim.uid);
-      kit.frighten(aim.uid, n * times);
-      return;
-    }
     case "uncorner": {
       if (aim === undefined) return;
       if ((s.cornered[key(aim.uid)] ?? 0) === 0) return port.emit("marks:noCornered", 0, aim.uid);
@@ -141,12 +140,20 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "uncount": {
-      if (aim === undefined || n <= 0) return;
-      // A count Cut to Black holds back this turn is lowered first: it is the count the thing gets back.
+      if (aim === undefined) return;
+      // What Cut to Black holds back this turn goes too: it is what the thing would get back.
       const owed = owedOn(aim.uid);
-      const off = owed === undefined ? 0 : Math.min(n, owed.count);
-      if (owed !== undefined) owed.count -= off;
-      if (n - off > 0) port.uncount(aim.uid, n - off);
+      const times = s.cornered[key(aim.uid)] ?? 0;
+      const held = owed === undefined ? 0 : owed.count + (times > 0 ? corneredStacks(aim, times, w.ctx) : 0);
+      const off = aim.bonus + held;
+      if (off === 0) return port.emit("marks:noCount", 0, aim.uid);
+      delete s.cornered[key(aim.uid)];
+      port.corner(aim.uid, 0);
+      port.uncount(aim.uid, countedOf(port, aim.uid));
+      const m = marksOf(s);
+      delete m.unbonus[key(aim.uid)];
+      m.softened = off;
+      port.emit("marks:softened", off, aim.uid);
       return;
     }
     case "unbonus":
@@ -203,12 +210,10 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `frighten ${who} ${num} for each Starstruck on it`;
     case "unstar":
       return a ? "take a thing's Starstruck off" : "take its Starstruck off";
-    case "scareByEscapes":
-      return `frighten ${who} ${num} for each time it got out`;
     case "uncorner":
       return `take ${a ? "a thing's" : "its"} Cornered off, and forget the times it got out`;
     case "uncount":
-      return `lower ${a ? "a thing's" : "its"} count by ${num}`;
+      return `take ${a ? "a thing's" : "its"} Cornered and its whole count off`;
     case "unbonus":
       // The fixer's F9: Cut to Black leads with its answer, so it opens as no Frighten card does (B5.29-look-alike).
       return `${a ? "pick a thing: " : ""}Cornered and the count add nothing to its next move`;
@@ -239,12 +244,14 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `Jittery: ${it} takes ${n} more Fright.`;
     case "marks:noStar":
       return `${it} is not Starstruck: there is nothing to cash in.`;
-    case "marks:noEscapes":
-      return `${it} never got out of your cage: there is nothing to read.`;
     case "marks:noCornered":
       return `${it} is not Cornered.`;
     case "marks:uncornered":
       return `${it} is no longer Cornered, and the times it got out are forgotten.`;
+    case "marks:softened":
+      return `Each of ${it}'s hits is ${n} softer.`;
+    case "marks:noCount":
+      return `${it} is not Cornered and has no count to take off.`;
     case "marks:unbonus":
       return `${it}'s next move takes no hit bonus.`;
     case "marks:welded":
@@ -274,6 +281,8 @@ const ESCAPES = 0.3;
 const MOVES = 1.5;
 /** Turns of a fight left after a power goes down. */
 const TURNS_LEFT = 2;
+/** What a boss's whole count is worth taken off, at the share of cards that meet one. */
+const COUNTS = 1.8;
 
 /** A word's worth in one play, in health, on the fight a card meets (value.ts `opWorth`). */
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
@@ -290,12 +299,11 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(n);
     case "unstar":
       return -HIT * (1 - STARSTRUCK_BPS / 10000);
-    case "scareByEscapes":
-      return fright(n * ESCAPES);
     case "uncorner":
       return HIT * 0.5 * ESCAPES * MOVES;
+    // Cornered's answer (as `uncorner`), and a boss's count.
     case "uncount":
-      return n * ESCAPES;
+      return HIT * 0.5 * ESCAPES * MOVES + COUNTS;
     case "unbonus":
       return HIT * 0.5 * ESCAPES;
     case "spookLoose":
@@ -392,7 +400,6 @@ function counts(): readonly CountDef[] {
 /** Each word that grows, and what it grows with (`plan.scalesSaid` holds its words). */
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   scareByStar: "Starstruck on it",
-  scareByEscapes: "times it got out",
 };
 
 export const marks: Family = {
@@ -432,6 +439,7 @@ export const marks: Family = {
     played: ({ s, card }) => {
       const m = s.fam?.marks;
       if (m !== undefined && m.hush !== null && card !== null && card.uid !== m.hush) m.hush = null;
+      if (m?.softened !== undefined) delete m.softened;
     },
     // A3 r2 (judge-sameness 1.3): under The Seeker's Lamp each Jittery counts its times (content/relics.ts).
     aim: ({ s, port, ctx, kit, th }) => {
