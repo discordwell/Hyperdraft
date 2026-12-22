@@ -81,7 +81,7 @@ const listed = (game: Game, s: GameState): string[] => legalActions(game, s).fla
 /** Her gods' run state: these session blessings, each awake, their debts let go. */
 const awake =
   (...ids: Blessing["id"][]) =>
-  (r: DebtRun): DebtRun => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands", act: 1, debt: i + 1, awake: true })), letGo: ids.map((_, i) => i + 1), nextId: ids.length + 1 });
+  (r: DebtRun): DebtRun => ({ ...r, blessings: ids.map((id, i) => ({ id, god: "hands", act: 1, debt: i + 1 })), letGo: ids.map((_, i) => i + 1), nextId: ids.length + 1 });
 
 // ---- the turn's counts start again each turn ---------------------------------------------------------------------------------
 

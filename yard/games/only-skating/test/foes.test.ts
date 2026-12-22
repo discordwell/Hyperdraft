@@ -117,7 +117,7 @@ function lineCard(es: EncSim, k: TestCard, points: number, skip: readonly number
 
 const keysOf = (l: LineState): string[] => l.cards.map((c) => c.key);
 
-const blessing = (id: BlessingId, n: number): Blessing => ({ id, god: "spin", act: 1, debt: n, awake: false });
+const blessing = (id: BlessingId, n: number): Blessing => ({ id, god: "spin", act: 1, debt: n });
 const debtOf = (id: number): Debt => ({ id, god: "spin", blessing: null, act: 1, from: "card" });
 
 // ---- the words ------------------------------------------------------------------------------------------------------------

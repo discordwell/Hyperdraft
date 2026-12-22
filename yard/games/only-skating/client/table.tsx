@@ -16,6 +16,7 @@
 // An intent is a glyph by the party's want or its act and a number; a status a chip under its owner; sentences sit
 // behind a hover (L74). Every chip's words are its own part's.
 
+import { yoursFigures } from "./yours.tsx";
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
@@ -33,9 +34,9 @@ import type { Her } from "../mechanics/line/data.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays } from "../mechanics/line/habits.ts";
-import { debtMeans, godName, owedWords } from "./offer.tsx";
+import { DEBT_MEANS, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
-import type { FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
+import type { FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, Model, PartyId, SceneOf, Seized, SetLevels, Share, Turned } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import type { Span } from "./spans.ts";
@@ -525,6 +526,12 @@ export const godsHeld = (gods: Pick<Gods, "places">): Kind[] => KINDS.filter((k)
  * What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout
  * puts them, on the place's plate; Scuff drawn with the changes of the gods whose blessings she holds (`heroArt`).
  */
+/** The Bailiffs on her side as the page stands: those the page knows, then those come over in the step being replayed. */
+const yoursNow = (m: Model): readonly Turned[] => {
+  const known = mechOf(pageObs(m))?.debt.yours ?? [];
+  return [...known, ...(m.turned ?? []).filter((t) => !known.some((k) => k.id === t.id))];
+};
+
 export const sceneOf: SceneOf = (m, box) => {
   const o = pageObs(m);
   const enc = laidFoes(m);
@@ -545,6 +552,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const art = look.figureArt(e.enemy as string);
         return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...lifts(art) };
       }),
+      ...yoursFigures(yoursNow(m), l, look.figureArt),
     ],
     acting: null,
     bandTop: l.bandTop,
@@ -609,7 +617,7 @@ function lineOf(def: Parameters<typeof cardLineOf>[1]): ReturnType<typeof cardLi
 /**
  * A card's glyph on its face (LN617: a kind has one symbol everywhere): a trick's kind, the kind its card is filed under;
  * a card of no kind by what it does: the guard where it gives Block, a draw where it draws, the gods' crack where it opens
- * a debt (the codex arm's Call cards, the Oathless's Sign Here), else the plain card's mark; Junk its own. T7 r2
+ * a debt (the Oathless's Sign Here), else the plain card's mark; Junk its own. T7 r2
  * (looker-rules 6, first-timer 10): every card that is no trick wore the Block shield, so Sign Here, which leaves the
  * deck once played, looked like Brace, which stays.
  */
@@ -715,12 +723,12 @@ export function statusChips(s: Statuses): StatusChip[] {
   });
 }
 
-/** The debts as her plate's chip: one crack, edged violet, with the count (the packet's section 4), and what a debt means in the arm. */
+/** The debts as her plate's chip: one crack, edged violet, with the count (the packet's section 4), and what a debt means. */
 export function debtChip(gods: Gods): StatusChip | null {
   const n = gods.owed.length;
   if (n === 0) return null;
   // The cold read (T7 r1 fixer, 2026-12-15): said as a person says it, each part of it one plain step.
-  return { glyph: "debt", n, tip: `You owe the dark gods ${n === 1 ? "one debt" : `${n} debts`}. ${owedWords(gods)} ${debtMeans(gods.arm)}` };
+  return { glyph: "debt", n, tip: `You owe the dark gods ${n === 1 ? "one debt" : `${n} debts`}. ${owedWords(gods)} ${DEBT_MEANS}` };
 }
 
 /** A foe's name as the fight shows it, by uid. */

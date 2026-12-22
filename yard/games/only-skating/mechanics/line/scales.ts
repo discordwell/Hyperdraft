@@ -11,10 +11,9 @@ import { COUNTS, fxScales } from "./effects.ts";
 /** Each count's name in `scales`. */
 export const scaleOf = (k: CountKey): string => COUNTS[k].scale;
 
-/** Each count by its name in `scales`, with the words a card says it with: a phrase, or a pattern where a sentence may open on it or an arm words it its own way. */
+/** Each count by its name in `scales`, with the words a card says it with: a phrase, or a pattern where a sentence may open on it. */
 export const SCALES_SAID: Readonly<Record<string, string | RegExp>> = Object.fromEntries(
   (Object.keys(COUNTS) as CountKey[]).map((k) => {
-    // The session arm counts blessings awake.
     if (k === "spent") return [COUNTS[k].scale, /\bfor (?:each one\b|each card(?! left)|every \d+\b(?! (?:Block you hold|spins on the bar)))|\bthat (?:many|much)\b(?! coin)/i];
     // Coin for a wound is said as one amount.
     if (k === "lost") return [COUNTS[k].scale, /\bfor each health you lose\b|\bthat much coin\b/i];
@@ -22,7 +21,6 @@ export const SCALES_SAID: Readonly<Record<string, string | RegExp>> = Object.fro
     // What is put on the bar for each thing there names it once: "put a spin on the bar for each grind on it".
     if (k === "flips" || k === "grinds" || k === "hands") return [COUNTS[k].scale, new RegExp(`\\b${COUNTS[k].said.replace(/the bar$/, "(?:the bar|it)")}\\b`, "i")];
     if (k === "block") return [COUNTS[k].scale, /\b(?:the|\d+) Block you hold\b|\bdouble your Block\b/i];
-    if (k === "blessings") return [COUNTS[k].scale, /\bfor each blessing (?:you hold|awake)\b/i];
     return [COUNTS[k].scale, COUNTS[k].noun === true ? new RegExp(`\\b${COUNTS[k].said}\\b`, "i") : COUNTS[k].said];
   }),
 );

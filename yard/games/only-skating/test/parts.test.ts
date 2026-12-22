@@ -39,7 +39,7 @@ const combatOf = (s: GameState) => {
 };
 const lineView = (s: GameState): LineView => combatOf(s).mech!["line"] as unknown as LineView;
 /** One debt owed, so its Bailiff comes into every fight. */
-const owing = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "callus", god: "grind", act: 1, debt: 1, awake: false }], owed: [{ id: 1, god: "grind", blessing: "callus", act: 1, from: "stash" }], nextId: 2 });
+const owing = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "callus", god: "grind", act: 1, debt: 1 }], owed: [{ id: 1, god: "grind", blessing: "callus", act: 1, from: "stash" }], nextId: 2 });
 /** A run standing on its map's first stop of `kind` (the first row where none is asked), with these parts. */
 function onMap(parts: readonly PartKey[], kind?: string): GameState {
   const run: RunState = { ...initialRun(game, { seed: seed(3), difficulty: "regular" }), relics: parts.map(part) };
@@ -558,7 +558,7 @@ describe("the parts at work", () => {
     expect(Object.values(s.run.deck).filter((c) => c.tier > 0)).toHaveLength(2);
     expect(legalActions(game, s).some((l) => l.action.t === "travel")).toBe(true);
     // The gods have nothing more for her this act, so fixing is all there is: finishing goes on, not back to the one choice.
-    const alone: GameState = { ...wakes, run: { ...wakes.run, mech: { ...wakes.run.mech, debt: { ...debtRunInit(game, wakes.run), blessings: ["callus", "more"].map((id, i) => ({ id, god: "grind", act: 1, debt: i + 1, awake: true })), owed: [], letGo: [1, 2], nextId: 3 } as unknown as Json } } };
+    const alone: GameState = { ...wakes, run: { ...wakes.run, mech: { ...wakes.run.mech, debt: { ...debtRunInit(game, wakes.run), blessings: ["callus", "more"].map((id, i) => ({ id, god: "grind", act: 1, debt: i + 1 })), owed: [], letGo: [1, 2], nextId: 3 } as unknown as Json } } };
     expect(keys(alone)).toHaveLength(1);
     expect(legalActions(game, act(game, act(game, alone, keys(alone)[0]!).state, "finishStudy").state).some((l) => l.action.t === "travel")).toBe(true);
   });

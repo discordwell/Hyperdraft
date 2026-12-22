@@ -45,7 +45,7 @@ import { lineTuning } from "./tuning.ts";
 export const FOE_HP = 0.6;
 /** A point of her Block in health: about half of it meets a hit. */
 export const BLOCK_HP = 0.5;
-/** The share of turn ends the searching player rides on (synthesis 2.4, the session arm): how often a Grip held meets a ride. */
+/** The share of turn ends the searching player rides on (synthesis 2.4): how often a Grip held meets a ride. */
 export const RIDE_SHARE = 0.37;
 /** The rides on one line that cost its worth nothing, and the share of it each ride after them takes. */
 const RIDES_FREE = 3;
@@ -179,7 +179,7 @@ export function dueAtStart(es: EncSim, s: LineState): { readonly grip: boolean; 
 
 /** The line as a landing leaves it, for the same fight: no cards, points or symbols, the closing-in count back to 0. */
 function freshOf(s: LineState, t: LineTuning): LineState {
-  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: t.bargain === "codex" ? 0 : s.grip };
+  return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: emptyBar(), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: s.grip };
 }
 
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
@@ -208,8 +208,6 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   if (open < standing(es)) v -= s.held;
   v -= wipe.hp;
   if (due.grip) v -= grip;
-  // The codex arm: Grip lasts until she lands, so an open line keeps the Grip a landing would lose.
-  if (t.bargain === "codex") v += grip * Math.max(0, s.grip - (due.grip ? 1 : 0));
   v += BLOCK_HP * keeps * Math.min(es.enc.player.block, lineKeepsBlock(es, s));
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
@@ -300,7 +298,7 @@ export const A_FIGHT = {
 
 /** The line's multiplier at a fight's usual landing, as it reads trick points: spin's figure and the additions (LN665). */
 const usualTimes = (t: LineTuning): number =>
-  spinTimes(t, t.bargain, A_FIGHT.spins, false) + t.adds.perTrick * A_FIGHT.symbols + (t.adds.kinds[A_FIGHT.kinds] ?? 0);
+  spinTimes(t, A_FIGHT.spins, false) + t.adds.perTrick * A_FIGHT.symbols + (t.adds.kinds[A_FIGHT.kinds] ?? 0);
 
 /** What one symbol adds through the additions (LN665), in foe health: its quarter, and its share of a new kind's step. */
 const mixWorth = (t: LineTuning): number =>
@@ -308,7 +306,7 @@ const mixWorth = (t: LineTuning): number =>
 
 /** One spin symbol on a landing, in foe health: spin's step on the line, and its share of the 720's jump. */
 function spinWorth(t: LineTuning): number {
-  const c = t.spin[t.bargain].plain;
+  const c = t.spin.plain;
   const jump = Math.max(0, c.at720 - (1 + c.step * (t.seven20 - 1)));
   return A_FIGHT.line * (c.step + (A_FIGHT.seven20Share * jump) / t.seven20);
 }

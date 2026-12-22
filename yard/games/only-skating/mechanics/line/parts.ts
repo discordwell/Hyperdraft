@@ -73,7 +73,7 @@ const costOf = (c: HeldCard): number => c.card.cost[c.tier];
 const plus = (n: number): string => `+${n}`;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
-const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true, t.bargain)).join(" ");
+const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
 
 /** The foes lose their turn as a line goes on past them again. */
 const WHISTLE: readonly Clause[] = [{ on: "secondRide", do: [{ act: "flinch", n: 1 }] }];
@@ -129,18 +129,18 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   gods_wheels: {
     now: (h) => h.blessings,
-    says: (p, t) => (t.bargain === "codex" ? `Gain ${p.codexWheels} more energy on each fight's first turn.` : `Every landing deals ${shareWord(p.wheelsShare)} more ${countSaid("blessings", t.bargain)}.`),
+    says: (p) => `Every landing deals ${shareWord(p.wheelsShare)} more ${countSaid("blessings")}.`,
     did: plus,
-    worth: (w, p, t) => (t.bargain === "codex" ? p.codexWheels * w.energy : w.landings * w.line * w.times * p.wheelsShare * w.blessings * w.foe),
-    reads: ["land", "blessing", "awake"],
+    worth: (w, p) => w.landings * w.line * w.times * p.wheelsShare * w.blessings * w.foe,
+    reads: ["land", "blessing"],
   },
   cracked_deck: {
     now: (h, p) => h.blessings * p.crackedDeck,
-    says: (p, t) => `Every trick adds ${p.crackedDeck} more to the line ${countSaid("blessings", t.bargain)}.`,
+    says: (p) => `Every trick adds ${p.crackedDeck} more to the line ${countSaid("blessings")}.`,
     did: plus,
     worth: (w, p) => w.turns * w.tricks * p.crackedDeck * w.blessings * w.times * w.foe,
     makes: ["line"],
-    reads: ["trick", "blessing", "awake"],
+    reads: ["trick", "blessing"],
   },
   wire_pads: {
     works: (c) => c.card.block === undefined,
@@ -202,8 +202,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   trench_wheels: {
     works: (c) => rides(c.card),
-    // The codex arm's doubles the length rule's pay for the turns the line rode (synthesis 3).
-    says: (p, t) => (t.bargain === "codex" ? "Your longest kind adds twice as much for each turn the line rode." : `Every landing deals ${p.trenchWheels} more ${countSaid("ridden", t.bargain)}.`),
+    says: (p) => `Every landing deals ${p.trenchWheels} more ${countSaid("ridden")}.`,
     did: plus,
     worth: (w, p) => w.landings * w.ridden * p.trenchWheels * w.times * w.foe,
     reads: ["land", "ride"],

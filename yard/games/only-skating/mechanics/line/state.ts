@@ -14,7 +14,7 @@ const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
-  const ultimate = kase.ultimate === "always" || (kase.ultimate === "codex" && t.bargain === "codex");
+  const ultimate = kase.ultimate === "always";
   return {
     cards: [],
     trickPoints: 0,
@@ -36,7 +36,6 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     noSaves: false,
     wipedOut: false,
     deathGrip: { armed: false, spent: false },
-    locked: [],
     spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: true },
     grabbedBy: null,
     roped: false,
@@ -81,8 +80,7 @@ export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null
 /**
  * Empties the line after a landing: its cards, points, bar, what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
  * what Dead Hang held (the landing settled it), the ride's god trick, and sand and the mark (they took from this
- * landing). Grip stays (session) or goes (codex). Her Block kept for the next turn stays (Scab Over played this turn).
- * The codex arm's locked tricks come back to the discard pile.
+ * landing). Grip stays. Her Block kept for the next turn stays (Scab Over played this turn).
  */
 export function freshLine(es: EncSim, s: LineState): void {
   s.cards = [];
@@ -98,33 +96,4 @@ export function freshLine(es: EncSim, s: LineState): void {
   s.riding = null;
   s.sand = 0;
   s.marked = false;
-  if (lineTuning(es.game).bargain === "codex") s.grip = 0;
-  unlock(es, s);
-}
-
-/**
- * The codex arm's lock (promise 53): played tricks stay out of the deck until she lands. A locked trick is held in the
- * exhausted pile (`lockPlayed`, at each draw) and comes back to the discard pile at the landing (`freshLine`).
- */
-export function lockPlayed(es: EncSim, s: LineState): void {
-  if (s.locked.length === 0) return;
-  const piles = es.enc.piles;
-  const locked = new Set(s.locked);
-  const out = (u: CardUid) => !locked.has(u as number);
-  const moved = [...piles.discard, ...piles.window, ...piles.unseen].filter((u) => !out(u));
-  if (moved.length === 0) return;
-  piles.discard = piles.discard.filter(out);
-  piles.window = piles.window.filter(out);
-  piles.unseen = piles.unseen.filter(out);
-  for (const u of moved) if (!piles.exhausted.includes(u)) piles.exhausted.push(u);
-}
-
-function unlock(es: EncSim, s: LineState): void {
-  if (s.locked.length === 0) return;
-  const piles = es.enc.piles;
-  const locked = new Set(s.locked);
-  const back = piles.exhausted.filter((u) => locked.has(u as number));
-  piles.exhausted = piles.exhausted.filter((u) => !locked.has(u as number));
-  piles.discard.push(...back);
-  s.locked = [];
 }

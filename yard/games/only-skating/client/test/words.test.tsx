@@ -16,8 +16,8 @@ import { TRACK } from "../../audio/track.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
+import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
-import { armOf } from "../../mechanics/state.ts";
 import { creditsOf, CREDITS } from "../credits.ts";
 import { hardLine, regularLine } from "../hard.ts";
 import { registryOf, rulesTexts, termsOf, words } from "../index.tsx";
@@ -31,7 +31,7 @@ const cards = Object.values(game.content.cards);
 const texts: readonly string[] = [
   ...cards.flatMap((c) => tiers.map((t) => cardTextAt(tc, c, t))),
   ...Object.values(game.content.relics).map((r) => relicText(tc, r)),
-  ...blessingsOf(armOf(game)).map((b) => b.says),
+  ...blessingsOf(debtTuning(game)).map((b) => b.says),
 ];
 
 /** The game's names (every `name` its content holds, and the story's people): a name keeps its period word. */

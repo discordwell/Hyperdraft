@@ -13,7 +13,7 @@ import { addBlock, andList, beginModuleChoice, capitalize, cardId, cloneState, c
 import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
-import type { ActKey, Arm, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
+import type { ActKey, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, holds, spotPays, symbolBlock, symbolParts, timesOf, timesParts } from "./bar.ts";
 import { POOL } from "./cards.ts";
@@ -144,7 +144,7 @@ export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   kinds: { said: "for each kind on the bar", scale: "kinds on the bar", usual: 2, terms: ["bar"], read: (at) => kindsOn(at.bar).length },
   ridden: { said: "for each ride on this line", scale: "rides on this line", usual: 1.2, terms: ["ride"], read: (at) => at.s.ridden ?? 0 },
   grindBlock: { said: "the Block of your grind tricks", noun: true, scale: "Block of the grind tricks in the line", usual: 6, terms: ["grind", "block"], read: (at) => grindBlockOf(at.es, at.s) },
-  blessings: { said: "for each blessing you hold", scale: "blessings held", usual: 1, terms: ["blessing", "awake"], read: (at) => blessingsCounted(at.es) },
+  blessings: { said: "for each blessing you hold", scale: "blessings held", usual: 1, terms: ["blessing"], read: (at) => blessingsCounted(at.es) },
   debtsLetGo: { said: "for each debt let go this run", scale: "debts let go this run", usual: 1, terms: ["debt"], read: (at) => debtsLetGo(at.es) },
   // A clause's: everything there is, the card's own print too.
   grinds: { said: "for each grind on the bar", scale: "grinds on the bar", usual: 2.5, terms: ["grind"], read: (at) => at.bar.grind },
@@ -170,17 +170,17 @@ export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   coming: { said: "what is coming at you this turn", noun: true, scale: "what is coming at her this turn", usual: 10, terms: [], read: (at) => comingAt(at.es, at.by) },
 };
 
-/** A count's words in an arm: the session arm counts blessings awake. */
-export const countSaid = (k: CountKey, arm: Arm): string => (k === "blessings" && arm === "session" ? "for each blessing awake" : COUNTS[k].said);
+/** A count's words. */
+export const countSaid = (k: CountKey): string => COUNTS[k].said;
 
 /** One drawn for each thing paid: "Discard your hand to draw that many more cards"; and Block, paid as one amount: "Every foe loses that much health". */
 const THAT_MANY = "that many";
 const THAT_MUCH = "that much";
 
 /** What a thing done counts, in words: "for each grind on the bar", or by steps, "for every 15"; what is paid by its purse, "for each card". */
-export const perSaid = (d: Pick<Do, "act" | "n" | "per" | "every">, arm: Arm, purse: Purse = "grip"): string => {
+export const perSaid = (d: Pick<Do, "act" | "n" | "per" | "every">, purse: Purse = "grip"): string => {
   if (d.every !== undefined) return `for every ${COUNTS[d.per!].many === undefined ? figure(d.every) : `${figure(d.every)} ${COUNTS[d.per!].many}`}`;
-  if (d.per !== "spent") return countSaid(d.per!, arm);
+  if (d.per !== "spent") return countSaid(d.per!);
   return d.act === "draw" && d.n === 1 ? THAT_MANY : `for each ${PURSES[purse].one}`;
 };
 
@@ -799,7 +799,7 @@ function without(s: LineState, mine: LineCard | null): At["was"] {
 /** A clause did something, by the card or the part that says it. */
 function heard(es: EncSim, by: By, c: Clause, style: boolean, n: number): void {
   if (isPart(by)) return partDid(es, by, n);
-  emitMech(es, LINE, LINE_EV.fired, n, () => `${defOf(es.game, es.run, by).name}: ${clauseWords(c, style, lineTuning(es.game).bargain)}`, { card: by });
+  emitMech(es, LINE, LINE_EV.fired, n, () => `${defOf(es.game, es.run, by).name}: ${clauseWords(c, style)}`, { card: by });
 }
 
 /** Whether a thing may still be done: anything while the fight goes on, and coin from the landing that won it. */
@@ -940,7 +940,7 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number,
   // Training Wheels' limit is on the whole of it, so it comes last.
   const t = lineTuning(es.game);
   const most = t.parts.timesMost;
-  const over = holds(es, "training_wheels") ? timesOf(timesParts(t, t.bargain, bar, spins, spotPays(s, "spin"), more)) - most : 0;
+  const over = holds(es, "training_wheels") ? timesOf(timesParts(t, bar, spins, spotPays(s, "spin"), more)) - most : 0;
   return over > 0 ? [...more, { what: "most", n: most, adds: -over }] : more;
 }
 
@@ -993,7 +993,7 @@ export function shareOf(n: number, noun: string): string {
  * so is what all of it counts ("put a hand trick on the bar and add 3 to the line for each foe standing"); `does`, said of
  * the trick that does it ("puts two spins on the bar").
  */
-function doneWords(c: Clause, arm: Arm, does: boolean): string {
+function doneWords(c: Clause, does: boolean): string {
   const [first] = c.do;
   const one = c.do.length > 1 && first?.per !== undefined && COUNTS[first.per].noun !== true && c.do.every((d) => d.per === first.per && d.every === first.every);
   const said: string[] = [];
@@ -1002,7 +1002,7 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
     // The same thing done flat and then by a count is said once: "it takes 6, plus 6 for each grind on the bar".
     const flat = c.do[i - 1];
     if (flat !== undefined && flat.act === d.act && d.act !== "put" && flat.per === undefined && d.per !== undefined && COUNTS[d.per].noun !== true) {
-      said.push(`${said.pop()}, plus ${figure(d.n)} ${perSaid(d, arm, c.purse)}`);
+      said.push(`${said.pop()}, plus ${figure(d.n)} ${perSaid(d, c.purse)}`);
       continue;
     }
     const alone: Do = one ? { act: d.act, n: d.n, ...(d.kind === undefined ? {} : { kind: d.kind }) } : d;
@@ -1011,10 +1011,10 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
       if (c.do[i + 1]?.act === "put" && (one || c.do[i + 1]!.per === undefined)) continue;
       said.push(putSaid(KINDS.every((k, j) => puts[j] === some(1, k)) ? "one of each kind" : andList(puts), "", c.on));
       puts = [];
-    } else said.push(i > 0 && alone.act === "points" ? doWords(alone, c, arm).replace(/^\+(\d+) /, "add $1 ") : doWords(alone, c, arm));
+    } else said.push(i > 0 && alone.act === "points" ? doWords(alone, c).replace(/^\+(\d+) /, "add $1 ") : doWords(alone, c));
   }
   // What is paid counts for everything it buys: "draw 1 more card and gain 1 more energy next turn for each card".
-  const countOf = (d: Do): string => (one && d.per === "spent" && d.every === undefined ? `for each ${purseOf(c).one}` : perSaid(d, arm, c.purse));
+  const countOf = (d: Do): string => (one && d.per === "spent" && d.every === undefined ? `for each ${purseOf(c).one}` : perSaid(d, c.purse));
   const by = one ? ` ${countOf(first)}` : "";
   const all = `${andList(does ? said.map((x) => x.replace(" ", "s ")) : said)}${by}`;
   // Next turn is said before what is counted: "gain 1 energy next turn for each ride on this line".
@@ -1023,12 +1023,12 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
 }
 
 /** One thing a clause does, in the words of its act and its count. */
-function doWords(d: Do, c: Clause, arm: Arm): string {
+function doWords(d: Do, c: Clause): string {
   const { on, next } = c;
   if (d.per === undefined) return ACTS[d.act].say(d.n, "", d, on, next);
   // What went, in one amount: "Every foe loses that much health", "gain that much coin".
   const much = d.every === undefined && ((d.per === "spent" && c.purse === "block") || (d.per === "lost" && d.act === "coin"));
-  const said = much ? THAT_MUCH : perSaid(d, arm, c.purse);
+  const said = much ? THAT_MUCH : perSaid(d, c.purse);
   // One or two for each health lost is said as one amount: "gain that much Block", "gain twice that much Block".
   if (d.per === "lost" && d.n <= 2 && d.every === undefined) {
     const one = ACTS[d.act].say(1, "", d, on, next);
@@ -1040,7 +1040,7 @@ function doWords(d: Do, c: Clause, arm: Arm): string {
 }
 
 /** A clause as a sentence: "Ride: gain 4 Block.", "When a foe hits you, it takes 2 for each grind on the bar." */
-export function clauseWords(c: Clause, style: boolean, arm: Arm): string {
+export function clauseWords(c: Clause, style: boolean): string {
   const bare = c.do.every((d) => ACTS[d.act].bare === true);
   const does = (c.on === "third" || c.on === "first") && c.do.every((d) => ACTS[d.act].tricks === true);
   // Points for each health lost say when by what they count; anything else has to say it.
@@ -1051,7 +1051,7 @@ export function clauseWords(c: Clause, style: boolean, arm: Arm): string {
   // Whatever lands the line in their turn, no turn of hers goes on after it.
   const then = c.on === "hit" ? "" : c.do.flatMap((d) => ACTS[d.act].then ?? []).map((t) => ` ${t}`).join("");
   const asks = c.if === undefined ? "" : IFS[c.if].said;
-  const done = doneWords(c, arm, does);
+  const done = doneWords(c, does);
   return `${capitalize(`${lead}${asks}${spend}${spend.endsWith(". ") ? capitalize(done) : done}`)}.${then}`;
 }
 
