@@ -17,6 +17,7 @@ import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallCanPlay, fallCardOp, fallPlayedTo, fallPlays } from "./play.ts";
 import { fallTurnEnd } from "./round.ts";
 import { fallCarried, fallRunClose, fallRunInit, fallSitsOut } from "./run.ts";
+import { readAct, readPlay } from "./say.ts";
 import { fallScales } from "./scales.ts";
 import { initFall } from "./state.ts";
 import { FALL_TUNING, fallTuning } from "./tuning.ts";
@@ -43,14 +44,16 @@ export const fall: Mechanic<FallState, FallRun> = {
   offerWeight: leanWeight,
   hooks: { turnStart: fallTurnStart, afterDraw: fallAfterDraw, turnEnd: fallTurnEnd },
   canPlay: fallCanPlay,
-  plays: fallPlays,
-  acts: fallActs,
+  plays: { ...fallPlays, read: readPlay },
+  acts: { ...fallActs, read: readAct },
   cardOp: fallCardOp,
   playedTo: fallPlayedTo,
   amountNow: fallAmountNow,
   relicWorth: fallRelicWorth,
   cardWorth: fallCardWorth,
   enemyOp: fallEnemyOp,
+  // A foe at 0 stays until the queue has finished what felled it, then sinks (queue.ts); Carmine's second body rises there.
+  atZero: "stays",
   // A follower joins new on turn 1 and strikes from turn 2; the stress is named, the window late.
   measures: { stress: "named", baseWindow: "late", strikesFrom: 2 },
   hitWords: fallHitWords,
