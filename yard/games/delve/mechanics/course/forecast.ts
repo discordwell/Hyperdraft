@@ -222,6 +222,8 @@ export type FoesTurn = {
   readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
+  /** The health each foe's Cracks take as its turn starts, with those a foe before it left it (Fault Line). */
+  readonly bites: readonly { readonly foe: number; readonly n: number }[];
   /** What the foes' own rules do to her things in their turn, in order (2026-12-22, course/foes). */
   readonly signs: readonly FoeSign[];
 };
@@ -235,8 +237,8 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
   const hits: { foe: number; amount: number; by: "wall" | "guard" }[] = [];
   let by: "wall" | "guard" = "wall";
   const left = encSim({ game, state: after, log: createLog(false) });
-  const signs: FoeSign[] = [];
-  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, signs };
+  const signs: FoeSign[] = [], bites: { foe: number; n: number }[] = [];
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs };
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
@@ -247,6 +249,7 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       const sign = signIn(e);
       if (sign !== null) signs.push(sign);
       if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount, by });
+      if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
       if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "rebuilt")) return;
@@ -259,5 +262,5 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       strikeFromBehind(es, courseOf(es));
     },
   });
-  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), signs };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs };
 }

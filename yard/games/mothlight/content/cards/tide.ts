@@ -6,8 +6,8 @@ import { hit, sweep, block, draw, oil, grit, next, nextTurns, does, onTop, pause
 const lines = own("lines");
 /** One blow, so that Flame counts once, and it takes the 1 energy your lantern wants. */
 const poured = just(own("spent"), 12);
-/** Its number of blows waits for the turn's end. */
-const comet: Op = { op: "delay", fixed: "turnEnd", effect: [sweep(10, just(plays))] };
+/** One blow, and how great waits for the turn's end. */
+const comet: Op = { op: "delay", fixed: "turnEnd", effect: [sweep(just(plays, 7))] };
 
 export const tideCards: CardDef[] = [
   card("dusk", "Dusk Oil", "common", 1, (up) => [block(8), next(oil(2), ...(up ? [draw(2)] : []))],
@@ -37,7 +37,7 @@ export const tideCards: CardDef[] = [
   card("tonight", "Moonrise", "uncommon", 1, (up) => [block(6), nextTurns(1 + up, grit(7))],
     "Gain $0. @1, gain $1.0.", { burns: true }),
   card("comet", "Comet Tail", "uncommon", 1, () => [block(9), comet],
-    "Gain $0. @1, deal 10 damage to every foe, once for each card you play this turn.", { burns: true, stays: (up) => up === 1 }),
+    "Gain $0. @1, deal 7 damage to every foe for each card you play this turn.", { burns: true, stays: (up) => up === 1 }),
   card("groundswell", "Groundswell", "uncommon", 3, (up) => [up ? sweep(14, 3) : sweep(36)],
     "Costs 1 less for each turn it stayed. Deal $0.", { stays: true, less: () => ({ by: just(own("stayed")) }) }),
   card("hush", "Hush", "uncommon", 2, (up) => [pause("chosen"), ...(up ? [draw(2)] : [])],

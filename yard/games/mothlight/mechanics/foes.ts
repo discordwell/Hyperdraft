@@ -40,6 +40,9 @@ export type Trait =
   | { readonly is: "dial" }
   | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string };
 
+/** What a room does to the foes in it, under `mech.foes` of the fight: the Flame each starts with. */
+export type Room = { readonly flame: number };
+
 export type TraitName = Trait["is"];
 type Of<K extends TraitName> = Extract<Trait, { readonly is: K }>;
 
@@ -257,20 +260,35 @@ const mechanic: Mechanic<Fight & Json> = {
     return guard.uid;
   },
 
+  foes: {
+    /**
+     * What a hit comes to on this foe, asked as it lands and as a card says its number. Regression (three first players,
+     * 2026-12-22): the Great Bell was rising, nothing hurt it, and the cards in the hand went on promising 43 and 67.
+     */
+    takes(es, s, uid, amount) {
+      const e = enemyByUid(es, uid);
+      if (e === null) return amount;
+      if (s.rising.includes(uid)) return 0;
+      const mine = read(es, s, e);
+      let n = amount;
+      for (const t of traitsOf(es, e.enemy)) {
+        if ((t.is === "crust" && mine.n > 0) || (t.is === "shut" && s.plays < t.n)) n = Math.ceil(n / 2);
+        if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
+      }
+      return n;
+    },
+    /** As many hits as it has arms up. */
+    attack(es, s, uid, as) {
+      const e = enemyByUid(es, uid);
+      return e === null || traitOf(es, e, "arms") === undefined ? null : { amount: as.amount, times: read(es, s, e).n };
+    },
+  },
+
   foeHit(es, s, hit) {
     const e = enemyByUid(es, hit.foe)!;
-    if (s.rising.includes(e.uid)) return 0;
-    let n = hit.amount;
-    for (const t of traitsOf(es, e.enemy)) {
-      const mine = own(es, s, e);
-      if (t.is === "crust" && mine.n > 0) n = Math.ceil(n / 2);
-      if (t.is === "shut" && s.plays < t.n) n = Math.ceil(n / 2);
-      if (t.is === "hide" && mine.n === 0) {
-        if (t.cracks !== undefined && n >= t.cracks) mine.n = 1;
-        else n = Math.max(0, n - t.n);
-      }
-    }
-    return n;
+    const t = traitOf(es, e, "hide");
+    if (t?.cracks !== undefined && hit.amount >= t.cracks) own(es, s, e).n = 1;
+    return hit.amount;
   },
 
   afterFoeHit(es, s, hit) {
@@ -338,14 +356,6 @@ const mechanic: Mechanic<Fight & Json> = {
     return half ? Math.ceil(n / 2) : n;
   },
 
-  foes: {
-    /** As many hits as it has arms up. */
-    attack(es, s, uid, as) {
-      const e = enemyByUid(es, uid);
-      return e === null || traitOf(es, e, "arms") === undefined ? null : { amount: as.amount, times: read(es, s, e).n };
-    },
-  },
-
   beforeBlock(es, s, hit) {
     s.hp = es.run.hp;
     return { pass: hit.amount, block: true };
@@ -382,6 +392,8 @@ const mechanic: Mechanic<Fight & Json> = {
 
   hooks: {
     turnStart(es, s) {
+      const room = es.enc.turn === 1 ? (es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined) : undefined;
+      if (room !== undefined) for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", room.flame, { source: { src: "case" }, target: null, subject: null, paired: false });
       Object.assign(s, { plays: 0, last: null, aimed: false, rising: [], over: null });
       for (const e of es.enc.enemies) {
         const mine = own(es, s, e);
