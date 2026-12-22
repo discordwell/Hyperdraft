@@ -510,12 +510,12 @@ A campaign train on the lake trestle, election eve · plate `case/coffee_in_the_
 
 *He is worth as much as the people clapping for him.*
 
-- **Says:** "Everyone clapping mends him 8, and puts 5 on his speech."
-- **Who:** Mayor Hale, 250. T1 he waves. Then in turn: a speech, 10, and 5 more for each other person in the room; and he cuts the ribbon, 12 twice. A bandsman (14) and a committee lady (16) clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and a well-wisher (16) gets on, never more than two of them.
+- **Says:** "Everyone clapping mends him 8, and puts 7 on his speech."
+- **Who:** Mayor Hale, 250. T1 he waves. Then in turn: a speech, 12, and 7 more for each other person in the room; and he cuts the ribbon, 15 twice. A bandsman (14) and a committee lady (16) clap, mending him 8 each a turn, and do nothing else. A Torpedo from the gun car. On even turns the train slows at a halt and a well-wisher (16) gets on, never more than two of them.
 - **Asks:** *Through the gun car*, boot or key 3. Then together *The paymaster's book, into his own microphone*, book or lens 4: the clapping stops, everyone who was clapping leaves, and nobody else gets on; and *Stop the train*, key or boot 4, on the trestle. Beat Hale.
 - **Pays:** the boss's prize, and the close the story has: the book is stamped ASHWORTH TRUST, and he steps off the platform into the lake like a man going home.
 - **Asks you:** the people who make him strong have done nothing. Clearing them works for a turn or two. The book works for good.
-- **Best:** clear the front pair, live through two turns, and read the book. **Wrong:** leave the band alone because it cannot hurt you. That speech is 35.
+- **Best:** clear the front pair, live through two turns, and read the book. **Wrong:** leave the band alone because it cannot hurt you. That speech is 47.
 - **Cost** 25 · Works today
 
 #### 30. Election Night
