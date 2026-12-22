@@ -53,6 +53,7 @@ from typing import TYPE_CHECKING, Any
 
 import cloudpickle
 
+from src.ai.core.uncollected import uncollected
 from src.engine.types import CardDefinition, EventLog
 
 if TYPE_CHECKING:
@@ -282,17 +283,21 @@ class _ForkPickler(cloudpickle.Pickler):
         return _shared_function, args
 
 
+# A copy is some thousands of new objects and no garbage: the collector, set off by their number, would look through
+# them again and again while they are made, which was more than half of a fork's time.
 def _dumps(game: Game) -> tuple[bytes, list[Any]]:
     buf = io.BytesIO()
     pickler = _ForkPickler(buf)
-    pickler.dump(game)
+    with uncollected():
+        pickler.dump(game)
     return buf.getvalue(), pickler.held
 
 
 def _loads(blob: bytes, held: list[Any]) -> Game:
     _loading.held = held
     try:
-        return pickle.loads(blob)
+        with uncollected():
+            return pickle.loads(blob)
     finally:
         del _loading.held
 

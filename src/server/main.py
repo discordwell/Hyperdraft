@@ -5,6 +5,7 @@ FastAPI application with Socket.IO for real-time game updates.
 """
 
 import asyncio
+import gc
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -251,6 +252,11 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager."""
     # Startup
     print("Hyperdraft API Server starting...")
+
+    # What is loaded by now stays until the server ends. The collector no longer looks through it: each full look
+    # stopped every match for a third of a second.
+    gc.collect()
+    gc.freeze()
 
     # Seed the writable strategy-doc volume from the shipped docs/strategy
     # baseline on first boot; safe-idempotent on subsequent boots (existing
