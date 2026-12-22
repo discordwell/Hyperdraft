@@ -9,6 +9,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   start: R.start,
   legal: (f: Fight) => R.legal(f).map((a) => a.key),
   step: (f: Fight, key: string) => R.step(f, key),
+  can: (f, key) => R.legal(f).some((a) => a.key === key),
   tries: (f, key) => R.step(f, key),
   ends: (f) => R.step(f, "end"),
   power: (f, a) => R.power(f, a),

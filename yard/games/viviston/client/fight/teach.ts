@@ -4,7 +4,7 @@
 import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
-import { benched, caughtIn, handsOn } from "./seam.ts";
+import { benched, caughtIn, foeOf, handsOn } from "./seam.ts";
 
 const KEY = "yard.viviston.fight.seen";
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
@@ -17,7 +17,7 @@ export function learnt(what: string): void {
 
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
-const ASKS: ReadonlySet<string> = new Set(["wound", "wound2", "wound3", "cable", "shell", "drifts", "half", "fling", "cover", "cover2", "cover3"]);
+const ASKS: ReadonlySet<string> = new Set(["wound", "wound2", "wound3", "cable", "shell", "drifts", "half", "fling", "cover", "cover2", "cover3", "front"]);
 /** Whether a line goes on standing where it stands: it is still true of the same thing, and has not had its time. `turn`: when it was first seen. */
 export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
 /** Where a line stands that is about the end of the turn: beside its button. */
@@ -73,6 +73,10 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);
   say("used", used > 0 ? box : undefined, `The hand uses it up: ${(box?.n ?? 0) - used} left.`);
   say("box", box?.rib == null ? undefined : box, "It stops shots at this rib. Pull it to any other: that is free.");
+  // That a caught ship takes shots too, its own among them, was known to nobody who had not read it in the wiki (a tester, 2026-12-22).
+  if (rules.ends(f).events.some((e) => e.t === "block" && foeOf(f, e.id) !== undefined)) learnt("front");
+  const before = (x: Foe): string => `put:${x.id}:${hit?.rib}`, stops = (x: Foe): boolean => rules.caught(f, x) && rules.can(f, before(x)) && rules.ends(rules.tries(f, before(x)).state).events.some((e) => e.t === "block" && e.id === x.id);
+  say("front", hit === null || known("front") ? undefined : f.foes.find(stops), "Caught, it can stand in front of a rib and take the shot.");
   // Not of one that is marked "not paid" (player nine, 2026-12-22).
   say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id) && rules.keeps(rules.paid(f)).includes(x.id)), "Held at the end, it's ours.");
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");

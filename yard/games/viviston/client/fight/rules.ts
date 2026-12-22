@@ -6,7 +6,7 @@ import { CARDS, PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
 import { book, tongue } from "../../content/game.ts";
 import type { Asked, Door } from "../../fight/door.ts";
-import { Fight as Engine, RULES, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
 import type { Arm, Did, State } from "../../fight/types.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
@@ -49,7 +49,7 @@ function barred(s: State, id: string): { readonly grab: boolean; readonly hit: b
   const e = new Engine(door.known, s), x = e.foe(id), a = s.arms[0], by = (h: "canGrab" | "canHit"): boolean => x !== undefined && s.foes.some((g) => { const k = e.kind(g); return (h === "canHit" ? k.hooks.canHit?.(e, g, k.n, x) : a === undefined ? undefined : k.hooks.canGrab?.(e, g, k.n, x, a)) === false; });
   return { grab: by("canGrab"), hit: by("canHit") };
 }
-const drawn = new WeakMap<Fight, Map<string, number>>();
+const drawn = new WeakMap<Fight, Map<string, number | null>>();
 const reached = new WeakMap<Fight, Map<string, Reach | null>>();
 /** Whom it waits for is found by trying: the ship that, once it is caught or gone, leaves this one in reach (player six, 2026-12-22, planned a turn on a Tagalong that looked like all others). */
 function reach(f: Fight, id: string): Reach | null {
@@ -148,6 +148,14 @@ function decks(s: State): State[] {
   const by = (up: 1 | -1): State => ({ ...s, dice: up + 7, deck: [...order(up, s.gone), ...order(up, s.deck)], gone: [] });
   return [by(1), by(-1), ...Array.from({ length: 16 }, (_, seed) => guess(door.known, s, seed + 1))];
 }
+/** The same turn once for every way that what is fired from nowhere can come: two shots, 25. */
+function aimed(s: State): State[] {
+  for (const x of s.foes) {
+    const i = x.acts.findIndex((a) => a.t === "shot" && a.rib === null);
+    if (i >= 0) return Array.from({ length: RULES.ribs }, (_, rib) => rib).flatMap((rib) => aimed({ ...s, foes: s.foes.map((q) => (q === x ? { ...x, acts: x.acts.map((a, k) => (k === i ? { ...a, rib } : a)) } : q)) }));
+  }
+  return [s];
+}
 const nexts = new WeakMap<Fight, Next | null>();
 function begins(f: Fight): Next | null {
   if (f.over !== null || rules.ends(f).state.over !== null) return null;
@@ -158,9 +166,10 @@ function begins(f: Fight): Next | null {
   const free = f.foes.flatMap((x) => (rules.caught(f, x) && sure(({ at, ask: q }) => foeOf(at, x.id) !== undefined && !q.caught(x.id)) === true ? [[x.id, { grip: sure(({ ask: q }) => q.gripOn(x.id)), pull: sure(({ ask: q }) => (q.pull(x.id) >= 90 ? null : q.pull(x.id))) }] as const] : []));
   const grips = f.arms.flatMap((a) => { const g = a.on === null ? null : sure(({ at, ask: q }) => (handOf(at, a.id)?.on == null ? null : q.power(a.id))); return g === null ? [] : [[a.id, g] as const]; });
   const came = all.map((q) => q.came);
-  // Her wounds do not ask which cards come.
-  const then = all[0]?.at, bleeds = then === undefined || then.over !== null ? 0 : rules.ends(then).events.reduce((n, e) => n + (e.t === "bleed" ? (e.n ?? 0) : 0), 0);
-  return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), bleeds };
+  // Her wounds do not ask which cards come, but they do ask where a shot goes that nobody knows the aim of: each rib is tried (a tester planned a turn on one that was made up, 2026-12-22).
+  const [first] = decks(state(f)), taken = (s: State): number[] => { const at = step(door.known, s, "end").state; return at.over !== null ? [] : [forecast(door.known, at).events.reduce<number>((n, e) => n + ((e as Ev).t === "bleed" ? ((e as Ev).n ?? 0) : 0), 0)]; };
+  const costs = first === undefined ? [] : aimed(first).flatMap(taken);
+  return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), bleeds: costs.length === 0 ? [0, 0] : [Math.min(...costs), Math.max(...costs)] };
 }
 /** What somebody aboard takes off a ship as the turn ends: 9 went from every ship at the end of a third turn, and only that person's own card said why (a tester, 2026-12-22). */
 function aboard(f: Fight, x: Foe): { readonly name: string; readonly n: number }[] {
@@ -185,6 +194,7 @@ function adds(f: Fight, hand: Hand): number {
 const named = (a: Hand): string => { const name = tongue.name(a.card); return /^The /.test(name) ? name : `the ${name}`; };
 export const rules: Rules = {
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
+  can: (f, key) => can(door.known, state(f), key),
   ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f))))); return it; },
   power: (f, a) => ask(f).power(a.id),
   gripOn: (f, id) => ask(f).gripOn(id),
@@ -198,14 +208,15 @@ export const rules: Rules = {
     return known.get(foe.id) ?? null;
   },
   aims(f, foe, a) {
-    if (typeof a.rib !== "number" || (a.t !== "shot" && a.t !== "lob") || (a.in ?? 0) > 0) return a.rib;
+    if (a.rib === undefined || (a.t !== "shot" && a.t !== "lob") || (a.in ?? 0) > 0) return a.rib;
     let known = drawn.get(f);
     if (known === undefined) drawn.set(f, (known = new Map()));
-    const key = `${foe.id} ${a.rib}`;
-    if (!known.has(key)) { const e = new Engine(door.known, state(f)), x = e.foe(foe.id); const to = x === undefined ? a.rib : e.aimedAt(a.rib, x);
-      // What a shot before it breaks may be the thing it was drawn to: the end of the turn knows.
-      const hit = f.over !== null || a.t !== "shot" ? [] : [...new Set(rules.ends(f).events.flatMap((q) => (q.by === foe.id && ["wound", "block", "blank"].includes(q.t) && typeof q.rib === "number" ? [q.rib] : [])))];
-      known.set(key, hit.length === 0 || hit.includes(to) ? to : hit.includes(a.rib) ? a.rib : (hit[0] as number));
+    const i = foe.acts.indexOf(a), key = `${foe.id} ${i} ${a.rib}`;
+    if (!known.has(key)) {
+      // What a shot before it breaks may be the thing it was drawn to: the end of the turn knows, for each shot.
+      const told = f.over !== null ? undefined : rules.ends(f).events.find((q) => (q.t === "aim" || q.t === "unknown") && q.by === foe.id && q.at === i);
+      const e = new Engine(door.known, state(f)), x = e.foe(foe.id);
+      known.set(key, told !== undefined ? (told.rib ?? null) : x === undefined || a.rib === null ? a.rib : e.aimedAt(a.rib, x));
     }
     return known.get(key);
   },

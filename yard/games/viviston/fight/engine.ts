@@ -2006,12 +2006,19 @@ export class Fight implements C {
     for (const m of this.crew) if (m.d.on.aimed !== undefined) r = m.d.on.aimed(this, null, m.d.n, r, f);
     return r;
   }
+  /** The one rib every shot of it comes to, wherever it is meant for; null: that hangs on where. */
+  drawnTo(f: Foe): number | null {
+    const to = this.aimedAt(0, f);
+    for (let r = 1; r < RULES.ribs; r++) if (this.aimedAt(r, f) !== to) return null;
+    return to;
+  }
   private does(f: Foe, act: Act): void {
     const { s } = this;
     const n = act.n ?? 0;
     switch (act.t) {
       case "shot": {
-        if (act.rib === null && this.peek) return void this.ev.push({ t: "unknown", by: f.id, n });
+        // Under a Reading Lamp she knows where it comes, though not where it was meant for (a tester, 2026-12-22).
+        if (act.rib === null && this.peek && this.drawnTo(f) === null) return void this.ev.push({ t: "unknown", by: f.id, at: f.acts.indexOf(act), n });
         const rib = this.fires(f, act);
         return rib === null ? undefined : this.hit(rib, n, f.id);
       }
@@ -2078,6 +2085,8 @@ export class Fight implements C {
   /** The rib a shot of it goes to, once whoever answers a shot has; null: it does not come. */
   private fires(f: Foe, act: Act): number | null {
     const rib = this.aimedAt(act.rib ?? this.roll(RULES.ribs), f);
+    // Each shot by itself: what draws them can be gone after the first.
+    this.ev.push({ t: "aim", by: f.id, at: f.acts.indexOf(act), rib });
     this.all("foeFires", f, { ...act, rib });
     return this.s.foes.includes(f) ? rib : null;
   }

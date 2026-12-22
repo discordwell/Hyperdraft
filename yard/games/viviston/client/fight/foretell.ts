@@ -44,8 +44,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   if (foe !== undefined) {
     const caught = ask.caught(foe), loses = sum(of("hurt", (e) => e.id === foe.id)), breaks = of("break", (e) => e.id === foe.id).length > 0, done = foe.acts.filter((a) => does(foe, a, end, caughtIn({ caught: (_, x) => ask.caught(x) }, f)));
     // A lamp turns every shot to one rib: there they are told, and what is stopped of them is said once, for all of them ("Shoots 10. 8 is stopped, 12 gets through", player five, 2026-12-22).
-    const at = new Set(["block", "wound", "blank"].flatMap((t) => of(t, (e) => e.by === foe.id && typeof e.rib === "number").map((e) => e.rib as number)));
-    const goes = (a: Act): Act => (a.t === "shot" && typeof a.rib === "number" && at.size === 1 ? { ...a, rib: [...at][0]! } : a);
+    const goes = (a: Act): Act => { const at = a.t === "shot" ? of("aim", (e) => e.by === foe.id && e.at === foe.acts.indexOf(a))[0] : undefined; return at === undefined ? a : { ...a, rib: at.rib ?? null }; };
     const shown = done.map(goes), alike = (a: Act): readonly Act[] => shown.filter((b) => b.t === "shot" && b.rib === a.rib);
     const acts = shown.map((a) => {
       const all = a.t === "shot" ? alike(a) : [], told = all.at(-1) === a;

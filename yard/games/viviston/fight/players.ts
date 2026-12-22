@@ -92,7 +92,7 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
     const fast = f.caught(x) ? 1 : pull > 0 ? Math.min(0.8, (0.8 * g) / pull) ** 2 : 0;
     v -= w.foe + x.hull * hull + x.most * w.shot * (1 - fast) + 3 * x.has.length;
     if (fast < 1) for (const act of x.acts) if (act.in === 1 && act.n !== undefined) v -= act.n * w.soon;
-    if (fast < 1) for (const act of x.acts) if (act.rib === null && act.n !== undefined && (act.in ?? 0) <= 0) v -= act.n * w.blind;
+    if (fast < 1) for (const act of x.acts) if (act.rib === null && act.n !== undefined && (act.in ?? 0) <= 0 && f.drawnTo(x) === null) v -= act.n * w.blind;
     v += Math.min(more * w.grip, x.hull * 0.6) * hull;
   }
   return v;

@@ -11,7 +11,7 @@ import type { Goes, Living, Shown, Stage } from "../client/fight/stage.ts";
 import { KINDS } from "../content/foes.ts";
 import { does } from "../client/fight/foretell.ts";
 import { keys, step } from "../fight/engine.ts";
-import type { Act } from "../fight/types.ts";
+import type { Act, State } from "../fight/types.ts";
 import { K, board } from "./board.ts";
 
 // The pictures come through React, which the rules' tests do not have.
@@ -1149,6 +1149,21 @@ test("a hand that slips at the turn that wins says nothing: what it holds is her
   const at = (hull: number): string | undefined => { const s = board({ hand: ["palm:9", "palm:1"], foes: [{ kind: "picket", hull }], things: [{ kind: "wreck", n: 6, in: "a1" }], on: { a0: "f1" }, turn: 3 }) as unknown as Fight, all: string[] = []; for (let i = 0; i < 12; i++) { const it = line(s, rules, null); if (it === null) break; all.push(it.text); learnt(it.what); } return all.find((x) => x.includes("slips")); };
   expect(at(5)).toBeUndefined();
   expect(at(90)).toBe("This hand slips when the turn ends.");
+});
+
+test("that a caught ship can take the shot is said while it can, and not once it does", async () => {
+  vi.resetModules();
+  const { learnt, line } = await import("../client/fight/teach.ts");
+  const all = (s: State): string[] => { const out: string[] = []; for (let i = 0; i < 14; i++) { const it = line(s as unknown as Fight, rules, null); if (it === null) break; out.push(it.what); learnt(it.what); } return out; };
+  const at = (hull: number, n: number): State => board({ hand: ["palm:9"], foes: [{ kind: "picket", hull, caught: true }, { kind: "bailiff", hull: 90, acts: [{ t: "shot", rib: 2, n }] }], on: { a0: "f1" }, turn: 3 });
+  // One that breaks as the turn ends takes nothing, and a scratch is worth no words.
+  expect(all(at(5, 9))).not.toContain("front");
+  expect(all(at(90, 2))).not.toContain("front");
+  expect(all(at(90, 9))).toContain("front");
+  vi.resetModules();
+  const again = await import("../client/fight/teach.ts"), put = step(K, at(90, 9), "put:f1:2").state;
+  again.line(put as unknown as Fight, rules, null);
+  expect(again.known("front")).toBe(true);
 });
 
 test("the hint about the lit window lies on no window's name", async () => {

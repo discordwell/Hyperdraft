@@ -934,6 +934,8 @@ export class Stage {
           if (rib === undefined || a.n === undefined) return;
           const waits = (a.in ?? 0) > 0;
           if (rib === null) {
+            // One that will not be fired is not shown, as with those whose rib is known: two pale "9?" lay behind her arms (a tester, 2026-12-22).
+            if (!acts && !waits && now !== undefined && (come === null || !does(f, a, come, held))) return;
             // One mark for each shot nobody knows the place of, side by side.
             const blind = f.acts.filter((q) => q.rib === null && q.n !== undefined), x = from.x + (blind.indexOf(a) - (blind.length - 1) / 2) * 62 * z, y = from.y + r + 44 * z;
             numbers.push({ id, text: `${a.n}?`, at: { x, y }, to: { x, y: y + 9 }, color: "#ffc9bd", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 });
@@ -1404,13 +1406,13 @@ export class Stage {
     drop(t, x, y, 21 * z, C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, C.chalk, "left");
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
     if (after !== v.blood) write(t, `→${after}`, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
-    const more = this.busy || v.over !== null ? 0 : (this.o.rules.next(then)?.bleeds ?? 0);
+    const [least, more] = this.busy || v.over !== null ? [0, 0] : (this.o.rules.next(then)?.bleeds ?? [0, 0]);
     this.later = [];
     if (more <= 0) return;
     const grave = 2 * more >= after, px = this.phone ? 12 : (grave ? 26 : 21) * z, big = 38 * z;
     // It comes after what this turn leaves, and is read after it: beside that, not over it (a tester stumbled over the order, 2026-12-22).
     // Where the first of her hands hangs there, as on a phone or with nine of them, it stands over it.
-    const word = `−${more} next turn`;
+    const word = `−${least < more ? `${least} to ${more}` : more} next turn`;
     t.save(); t.font = font(big); let from = x + 34 * z + t.measureText(`→${after}`).width + 0.9 * px; t.font = font(px); const till = from + 0.6 * px + t.measureText(word).width; t.restore();
     const beside = after !== v.blood && v.arms.every((a) => a.on !== null || this.p(a.id).x - 2.4 * this.palm(a.id) > till), at = beside ? y - 52 * z : y - (after === v.blood ? 36 : 74) * z - 0.9 * px;
     if (!beside) from = x + 42 * z;

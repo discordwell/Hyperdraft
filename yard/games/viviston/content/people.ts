@@ -49,7 +49,7 @@ export const PEOPLE = {
   tam: {
     tier: "ship", looks: "horn",
     fight: rule({
-      n: { turn: 3, x: 9 }, text: "The {turn:nth} turn ends: every foe is hurt by {x}.",
+      n: { turn: 3, x: 9 }, text: "The {turn:nth} turn of a fight ends: every foe is hurt by {x}.",
       on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const f of [...c.s.foes]) if (c.hurt(f, n.x, "qtam") > 0) c.memo(f, "tam", 1); } },
       asks: {
         text: "Hands on foes let go.",

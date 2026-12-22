@@ -12,7 +12,7 @@ export type Fight = { readonly turn: number; blood: number; readonly max: number
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
-  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string;
+  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number;
 };
 export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 
@@ -20,7 +20,7 @@ export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 export type Told = { readonly title: string; readonly words: string; /** A foe: what it does at the end of this turn, and what is known of the next. */ readonly now?: string; readonly next?: string };
 
 /** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
-export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** What her wounds take when the turn after this one ends, if no hand is put on them before. */ readonly bleeds: number };
+export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** What her wounds take when the turn after this one ends, if no hand is put on them before: at least and at most, for nobody may know where a shot comes. */ readonly bleeds: readonly [number, number] };
 
 /** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (player nine, 2026-12-22). */
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
@@ -32,6 +32,8 @@ export type Reach = { readonly says: string; readonly why: string; readonly by: 
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
   tries(f: Fight, key: string): Tried;
+  /** Whether the act can be done now. */
+  can(f: Fight, key: string): boolean;
   /** The end of this turn, up to where the next begins. */
   ends(f: Fight): Tried;
   power(f: Fight, hand: Hand): number;
