@@ -334,7 +334,7 @@ class Match:
                 board=own.board if own and own.board else self.board(seat=who),
                 beats=self.rules.beats(before, self.game, move, who)))
         for h in told:
-            steps.append(Step(len(steps), h.by, h.kind, h.label, source=h.source, targets=h.targets, board=h.board))
+            steps.append(Step(len(steps), h.by, h.kind, h.label, source=h.source, targets=h.targets, board=h.board, beats=list(h.beats)))
         if not spoken and not told and (now := self.board(seat=who)) != steps[-1].board:
             steps.append(Step(len(steps), None, "still", "", board=now))
 

@@ -39,7 +39,8 @@ _EXTRA = {"Thousand-Eyes Restrict": 0.9, "Command Knight": 0.35, "Breaker the Ma
           "Tribe-Infecting Virus": 0.4, "Mataza the Zapper": 0.4, "Don Zaloog": 0.25, "Twin-Headed Behemoth": 0.3,
           "Lava Golem": -2.3, "Ojama Token": -0.45, "Goblin Attack Force": -0.1, "D.D. Warrior Lady": 0.3,
           "Black Luster Soldier - Envoy of the Beginning": 0.8, "Stealth Bird": 0.6, "Elemental HERO Wildheart": 0.2,
-          "Amazoness Swords Woman": 0.25, "Five-Headed Dragon": 0.8, "Cannon Soldier": 0.2, "Kaibaman": 0.3, "Black Dragon's Chick": 0.2}
+          "Amazoness Swords Woman": 0.25, "Five-Headed Dragon": 0.8, "Cannon Soldier": 0.2, "Kaibaman": 0.3, "Black Dragon's Chick": 0.2,
+          "The White Stone of Legend": 0.3}
 _STANDING = {"Wave-Motion Cannon": 0.7, "Gravity Bind": 1.3, "Messenger of Peace": 1.0, "Level Limit - Area B": 1.0,
              "Swords of Revealing Light": 0.9, "Nightmare Wheel": 0.7, "The A. Forces": 0.7, "Mountain": 0.2, "Snatch Steal": 0.3,
              "Call of the Haunted": 0.0, "Premature Burial": 0.0, "Axe of Despair": 0.0}
@@ -85,7 +86,7 @@ def worth(d: Duel, seat: int) -> float:
 
 # ------------------------------------------------------------------------------------------------ keeping and taking
 
-_KEEP = {"Sinister Serpent": 0.05, "Treeborn Frog": 0.1, "Pot of Greed": 2.0, "Graceful Charity": 1.8,
+_KEEP = {"Sinister Serpent": 0.05, "The White Stone of Legend": 0.05, "Treeborn Frog": 0.1, "Pot of Greed": 2.0, "Graceful Charity": 1.8,
          "Black Luster Soldier - Envoy of the Beginning": 1.9, "Snatch Steal": 1.4, "Premature Burial": 1.2,
          "Monster Reborn": 1.3, "Heavy Storm": 1.1, "Mirror Force": 1.4, "Ring of Destruction": 1.4,
          "Torrential Tribute": 1.2, "Metamorphosis": 1.0, "Scapegoat": 1.1, "Raiza the Storm Monarch": 1.2,

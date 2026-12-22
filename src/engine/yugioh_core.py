@@ -511,6 +511,7 @@ def bury(d: Duel, cid: str) -> None:
     forget(d, cid)
     if CARDS[d.name[cid]].sub != "token":
         d.grave[d.owner[cid]].append(cid)
+        fire(d, d.owner[cid], cid, "buried")  # from wherever it was
 
 
 # ---- coming and going on the field

@@ -1,5 +1,5 @@
 /** A match played through the page: a small game, a server that answers from a list, and a pointer. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, Move, Page, Preview, Step } from './types';
@@ -208,6 +208,17 @@ describe('a match in the page', () => {
     await sit();
     fireEvent.click(await screen.findByText('Say yes'));
     await waitFor(() => expect(moves()).toEqual(['Say yes']));
+  });
+
+  it('tells in the log what happened inside a move: the trap that sprang, who is gone, whose deck ran out', async () => {
+    const jaws = { ...board().cards, jaws: { name: 'Jaws' } };
+    const beats = [{ kind: 'trap', source: 'jaws', by: 'foe' as const, says: 'springs the trap Jaws' }, { kind: 'hit', set: { 'imp.health': 1 }, by: undefined }];
+    first = page([step(0, board()), step(1, board({ cards: jaws }, { units: [] }), { beats }), step(2, board(), { by: null, kind: 'over', label: 'x' })], { turn: null, moves: [], over: { won: true, cause: 'conceded', turns: 3 } });
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    fireEvent.click(await screen.findByLabelText('What happened'));
+    const lines = within(await screen.findByRole('dialog', { name: 'What happened' })).getAllByRole('listitem').map((l) => l.textContent);
+    expect(lines).toEqual(expect.arrayContaining(['Beta springs the trap Jaws', expect.stringMatching(/Imp.*2.*1/), expect.stringContaining('Imp')]));
+    expect(lines[lines.length - 1]).toContain('Beta');
   });
 
   it('tells how it ended and deals the same match again', async () => {
