@@ -51,6 +51,7 @@ function turnsOf(n: number): PgState[] {
         if (!r.ok) break;
         s = r.state;
       }
+      if (s.inner.screen.screen === "over") break;
     }
   }
   const best = out.sort((a, b) => b.ways - a.ways);
@@ -99,6 +100,17 @@ for (const form of ["desk", "phone"] as const) {
     const b = await page.locator(sel).first().boundingBox();
     return b === null ? null : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
+  /** Where a thing stands once it has stopped swimming. */
+  const rested = async (sel: string): Promise<{ x: number; y: number } | null> => {
+    let was = await mid(sel);
+    for (let k = 0; k < 40 && was !== null; k++) {
+      await page.waitForTimeout(90);
+      const now = await mid(sel);
+      if (now !== null && Math.hypot(now.x - was.x, now.y - was.y) < 1.5) return now;
+      was = now;
+    }
+    return was;
+  };
   const draftNow = (): Promise<string> => page.evaluate(() => JSON.stringify((window as unknown as { __yard: { observation(): { turn: { draft: unknown } | null } } }).__yard.observation().turn?.draft ?? null));
   const down = async (p: { x: number; y: number }): Promise<void> => { if (f !== null) await f.down(p); else { await page.mouse.move(p.x, p.y); await page.mouse.down(); } };
   const move = async (a: { x: number; y: number }, b: { x: number; y: number }): Promise<void> => {
@@ -109,7 +121,7 @@ for (const form of ["desk", "phone"] as const) {
   const press = async (p: { x: number; y: number }): Promise<void> => { await down(p); await up(); };
 
   for (const [n, s0] of states.entries()) {
-    await page.evaluate((x) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(x), s0);
+    await page.evaluate((x: unknown) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(x), s0 as unknown);
     await still(page);
     await page.waitForTimeout(300);
     let s = s0;
@@ -125,7 +137,7 @@ for (const form of ["desk", "phone"] as const) {
         const how = (["drag", "press, press", "keys"] as const)[touch ? w % 2 : (w + i + n) % 3]!;
         const at = `${form} turn ${n} fish ${x.id} ${nameOf(c.order)} by ${how}`;
         // A strike whose kin will be dead by then is a place only right on it.
-        const a = await mid(`[data-control="follower:${x.id}"]`);
+        const a = await rested(`[data-control="follower:${x.id}"]`);
         const b = await mid(`[data-drop="${nameOf(c.order)}"]`);
         if (a === null || b === null) { fault(at, "nothing drawn"); continue; }
         if (how === "keys") {
@@ -182,7 +194,7 @@ for (const form of ["desk", "phone"] as const) {
         else count(`${form} undone`);
       }
       // Taken up and carried, then Escape; and taken up and put back on itself: nothing is given.
-      const a = await mid(`[data-control="follower:${x.id}"]`);
+      const a = await rested(`[data-control="follower:${x.id}"]`);
       const z = await mid('[data-drop="place:s"]');
       if (!touch && a !== null && z !== null) {
         await down(a);

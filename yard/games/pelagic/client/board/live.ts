@@ -62,8 +62,8 @@ class Live {
     this.told();
   }
 
-  /** The page's board, laid for its stage: the scene takes it, and the stage draws. */
-  show(board: Board, m: Measure, may: May): void {
+  /** The page's board, laid for its stage: the scene takes it, and the stage draws. `atOnce`: a player who asked for no replays meets everyone in their places. */
+  show(board: Board, m: Measure, may: May, atOnce = false): void {
     let s = this.scene;
     if (s === null || s.board.key !== board.key) {
       this.spots.clear();
@@ -71,7 +71,10 @@ class Live {
       s.settle();
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
-      if (s.board !== board) s.set(board);
+      if (s.board !== board) {
+        s.set(board);
+        if (atOnce && s.hand === null) s.settle();
+      }
     }
     s.may = may;
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {

@@ -5,6 +5,6 @@
     "types": ["node"],
     "typeRoots": ["../../../../packages/shell/node_modules/@types", "../../../../node_modules/@types"]
   },
-  "include": ["**/*.tsx", "../**/*.tsx"],
+  "include": ["**/*.tsx", "*.browser.ts", "../**/*.tsx"],
   "exclude": ["../node_modules"]
 }

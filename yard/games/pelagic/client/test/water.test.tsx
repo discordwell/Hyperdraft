@@ -117,6 +117,8 @@ function spread(s: PgState, by: number): PgState {
   return q;
 }
 
+const doing = (b: Board, fig: string): string => b.fish.find((f) => f.fig === fig)?.order.kind ?? b.kin.find((k) => k.fig === fig)?.does ?? "";
+
 describe("a fish let go", () => {
   it("takes the order of the place it is over, and no order the engine refuses it", () => {
     const met = new Map<string, number>();
@@ -271,7 +273,10 @@ describe("where everyone stands", () => {
       const box = boxOf(w, h, form);
       for (const [n, s] of crowds.flatMap((q) => [q, spread(q, 1), spread(q, 2)]).entries()) {
         const { b, u } = at(modelOf(s), box);
-        const pins = restPins(b, u, restOf(b, u, new Map()));
+        const rest = restOf(b, u, new Map());
+        // Everyone is in the water, whole or nearly.
+        for (const [id, p] of rest.figures) if (p.x - p.w * 0.25 < 0 || p.x + p.w * 0.25 > u.W || p.y - p.h * 0.3 < 0 || p.y + p.h * 0.4 > u.H) faults.push(`${form} ${w}x${h} crowd ${n}: ${id} (${doing(b, id)}) stands out of the water`);
+        const pins = restPins(b, u, rest);
         const px = letter(u, 20, 13);
         const rects: R[] = [];
         const add = (what: string, p: Pt, wide: number, high: number): void => void rects.push({ what, l: p.x * u.k - wide / 2, r: p.x * u.k + wide / 2, t: p.y * u.k - high / 2, b: p.y * u.k + high / 2 });
@@ -286,7 +291,7 @@ describe("where everyone stands", () => {
           const a = rects[i]!;
           const z = rects[j]!;
           // A pixel or two of edge on edge hides no figure of either.
-          if (a.l < z.r - 4 && z.l < a.r - 4 && a.t < z.b - 4 && z.t < a.b - 4) faults.push(`${form} ${w}x${h} crowd ${n}: ${a.what} and ${z.what}`);
+          if (a.l < z.r - 4 && z.l < a.r - 4 && a.t < z.b - 4 && z.t < a.b - 4) faults.push(`${form} ${w}x${h} crowd ${n}: ${a.what} (${doing(b, a.what)}) and ${z.what} (${doing(b, z.what)}) by ${Math.round(Math.min(a.r, z.r) - Math.max(a.l, z.l))} by ${Math.round(Math.min(a.b, z.b) - Math.max(a.t, z.t))}`);
         }
       }
     }
@@ -334,7 +339,8 @@ describe("while END TURN plays", () => {
       const r = engine.step(s, key as never);
       if (!r.ok) throw new Error(r.reason);
       const after = engine.observe(r.state);
-      scene.set(boardOf({ ...m, obs: after, shown: before, shell: { ...m.shell, replayKind: "other" } })!);
+      const promised = boardOf({ ...m, obs: after, shown: before, shell: { ...m.shell, replayKind: "other" } })!;
+      scene.set(promised);
       const walk = (blocks: readonly unknown[], within: readonly unknown[]): void => {
         for (const x of blocks as readonly Record<string, unknown>[]) {
           const isBlock = "children" in x;
@@ -347,6 +353,8 @@ describe("while END TURN plays", () => {
             }
           };
           say(cue);
+          // The page draws the turn again as each event folds in. Regression (2026-12-22): each time, the dead came back.
+          scene.set({ ...promised });
           if (isBlock) {
             walk(x["children"] as readonly unknown[], [...within, x]);
             say({ t: "block", block: x, edge: "end", within });

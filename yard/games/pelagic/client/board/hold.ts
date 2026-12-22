@@ -21,13 +21,13 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null): { re
   const rect = (l: number, t: number, r: number, b: number): number => Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.y, 0, p.y - b));
   const put = (order: OrderChoice, d: number): void => void list.push({ order, d: d + (cur !== null && sameOrder(cur, order) ? -16 : 0) });
   const may = (o: OrderChoice): boolean => sameOrder(f.order, o) || s.may(f.id, o);
-  put({ kind: "s" }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 18));
+  put({ kind: "s" }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
   put({ kind: "w" }, Math.min(rect(-80, m.y(190), 178, m.bed.t + 4), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
   for (const l of s.lanes.values()) {
     const { lane, way, wide } = l.way;
     if (lane.hidden || p.x < m.maren.x + 96 || p.x > way.pts[0]!.x + 90) continue;
     // A strike that will not come is still a place, and never before one that will.
-    put({ kind: "g", guards: lane.ref }, Math.max(0, nearWay(way, p) - wide * 0.5) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes ? 0 : 22));
+    put({ kind: "g", guards: lane.ref }, Math.max(0, nearWay(way, p) - wide * 0.5) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes ? 0 : 6));
   }
   const side = p.x < m.food.x ? -1 : 1;
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);

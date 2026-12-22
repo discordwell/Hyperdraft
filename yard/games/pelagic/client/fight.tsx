@@ -763,6 +763,8 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   if (t !== null && m.local.pick !== null && kind !== undefined) {
     const next = orderByKey(t, m.local.pick, kind);
     if (next === null) return true;
+    // Put down first, so an UNDO of the order finds an empty hand.
+    send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: next });
     return true;
   }

@@ -189,7 +189,8 @@ export class Scene {
     const at = homes(b.kin, m);
     const add = (id: FigureId, art: string, side: "hers" | "hunt", size: Size, to: Pt, from: Pt): Actor => {
       const was = this.actors.get(id);
-      if (was !== undefined && was.art === art && !was.gone) {
+      // One that died in the turn that plays stays gone, however often the page draws the turn again.
+      if (was !== undefined && was.art === art && (!was.gone || b.playing)) {
         was.size = size;
         return was;
       }

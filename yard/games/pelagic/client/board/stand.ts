@@ -6,7 +6,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { along, clamp, inZone, lerp, reachX, swimway } from "./measure.ts";
+import { along, clamp, inZone, lerp, letter, reachX, swimway } from "./measure.ts";
 import type { Size } from "./size.ts";
 import { sizeOf } from "./size.ts";
 
@@ -31,20 +31,24 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
   strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? 176 : 0), y: y((n < 2 ? 436 : 474 - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
-  eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + i * 178, y: y(604) }));
+  // Eaters along the seabed, a second row over the first past three of them.
+  eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i % 3) * 178 + (i >= 3 ? 40 : 0), y: y(i < 3 ? 604 : 494) }));
+  const feeding = Math.min(3, eats.length);
   const near = deep ? m.front + 300 : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
   const rows = [
     { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near },
-    { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (eats.length - 0.5) * 178 : near },
+    { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * 178 : near },
   ];
+  // No closer than their numbers are wide, which a small phone writes large beside them.
+  const plate = (letter(m, 20, 13) * 3.1) / m.k;
   const put = (k: Kin, w: number, first: number): void => {
     const r = rows[first]!.x - w > rows[first]!.to - 34 ? rows[first]! : rows[1 - first]!;
     at.set(k.uid, { x: r.x - w / 2, y: y(r.y) });
     r.x -= w;
   };
-  slept.forEach((k) => put(k, Math.max(90, kinSize(k).h + 30), 0));
-  idle.forEach((k) => put(k, kinSize(k).w + 10, low ? 1 : 0));
+  slept.forEach((k) => put(k, Math.max(90, kinSize(k).h + 30, plate), 0));
+  idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, plate), low ? 1 : 0));
   return at;
 }
 
@@ -129,7 +133,7 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
       const d = S.x - E.x;
       const falls = lane.ref === "h" ? 74 : 0;
       const way = swimway(S, { x: S.x - d * 0.34, y: S.y + falls }, { x: E.x + d * 0.42, y: E.y }, E);
-      return [lane.ref, { lane, way, wide: width(lane.hidden ? 5 : lane.lands > 0 ? lane.lands : lane.amount * lane.times, rows), gx: lerp(E.x, m.front - 74, 0.5) + (rows > 2 ? (row % 2 === 1 ? 58 : -34) : 10), row, rows }];
+      return [lane.ref, { lane, way, wide: width(lane.hidden ? 5 : lane.lands > 0 ? lane.lands : lane.amount * lane.times, rows), gx: lerp(E.x, m.front - 74, 0.5) + (rows < 3 ? 10 : m.phone ? (row % 2 === 1 ? 92 : -72) : row % 2 === 1 ? 58 : -34), row, rows }];
     }),
   );
 }
@@ -140,7 +144,9 @@ export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { 
   const step = n < 2 ? 0 : Math.min(174, (first - m.maren.x - 160) / (n - 1));
   const s = reachX(l.way, first - j * step);
   const q = along(l.way, s);
-  return { x: q.x, y: q.y, s, rot: Math.atan2(-q.dy, -q.dx) };
+  // A long row of them stands in two ranks, so each one's numbers are its own.
+  const rank = n > 3 ? m.y(j % 2 === 1 ? 34 : -34) : 0;
+  return { x: q.x, y: q.y + rank, s, rot: Math.atan2(-q.dy, -q.dx) };
 }
 
 /** Those that eat or tend, round the heap: each on the side it was dropped, the first nearest. */
