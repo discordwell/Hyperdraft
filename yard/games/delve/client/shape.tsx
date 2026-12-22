@@ -409,6 +409,11 @@ export type DelveView = {
    * the run bar's count rises then and not after the foes' turn (2026-12-22). Absent: read it off the page.
    */
   readonly ore?: number;
+  /**
+   * What the foes' own rules have done to something of hers so far in the Work being replayed, or in the foes' turn after
+   * it, in order (2026-12-22, for what stands on the course while it happens: foe-things.tsx). Absent: nothing.
+   */
+  readonly signs?: readonly FoeSign[];
 };
 
 export type Local = {
