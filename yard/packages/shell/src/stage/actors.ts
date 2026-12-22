@@ -8,140 +8,25 @@
 
 import type { Texture } from "pixi.js";
 import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
-import { askFor, hasCome, hasLanded, quiet } from "../art/coming.ts";
+import { hasCome, quiet } from "../art/coming.ts";
 import type { ArtTable, StageTable } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { POOL_REST } from "./director.ts";
-import type { Fills, Spot, StageTokens } from "./effects.ts";
-import { POOL_ALPHA, SHADOW_ALPHA, pixiColor, towardMatrix } from "./effects.ts";
+import type { Measured } from "./drawing.ts";
+import { STAND_IN_BOX, measure, raster, svgUrl } from "./drawing.ts";
+import type { Fills, Spot } from "./effects.ts";
+import { pixiColor, towardMatrix } from "./effects.ts";
+import type { StageTokens } from "./light.ts";
+import { POOL_ALPHA, SHADOW_ALPHA } from "./light.ts";
 import type { Body, Sample } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
 /** A pose's texture and where its figure sits in it, in texture pixels. */
-export type PoseArt = {
+export type PoseArt = Measured & {
   readonly texture: Texture;
-  /** The alpha box. */
-  readonly top: number;
-  readonly bottom: number;
-  readonly left: number;
-  readonly right: number;
-  /** The middle of the feet: the alpha in the box's bottom rows. */
-  readonly feetX: number;
-  /** The head: the alpha's left and right in the box's top 15%. */
-  readonly headLeft: number;
-  readonly headRight: number;
-  readonly width: number;
-  readonly height: number;
-  /**
-   * The height (texture pixels from the top) at which the alpha reaches furthest left and furthest right: a weapon's
-   * end.
-   */
-  readonly ends: { readonly left: number; readonly right: number };
   /** A picture from the art table, or the stand-in drawn in code. */
   readonly status: "picture" | "standin";
 };
-
-/** The box a stand-in is drawn for: a figure about twice as tall as it is wide. */
-export const STAND_IN_BOX = { w: 240, h: 480 } as const;
-
-/** A drawing made in code as an image's address. */
-export function svgUrl(svg: string): string {
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-/**
- * An image as a canvas: a drawing made in code (an SVG) is rasterized at `k` times its size so its alpha survives the
- * upload.
- */
-export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1): Promise<HTMLCanvasElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const over = askFor(url);
-    img.decoding = "async";
-    img.onload = () => {
-      hasLanded(url);
-      over();
-      const c = document.createElement("canvas");
-      c.width = Math.max(1, Math.round((img.naturalWidth || 100) * k));
-      c.height = Math.max(1, Math.round((img.naturalHeight || 200) * k));
-      c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
-      resolve(c);
-    };
-    img.onerror = () => {
-      over();
-      reject(new Error(`failed to load ${url.startsWith("data:") ? "a drawing" : url}`));
-    };
-    img.src = url;
-  });
-}
-
-/** The head's share of a figure's height, from its top. */
-const HEAD_DEEP = 0.15;
-
-/** The alpha box, the feet's middle, the head and the far ends, read from a copy at most 256 px on its long side. */
-export function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "status"> {
-  const w = c.width;
-  const h = c.height;
-  const s = Math.min(1, 256 / Math.max(w, h));
-  const cw = Math.max(1, Math.round(w * s));
-  const ch = Math.max(1, Math.round(h * s));
-  const small = document.createElement("canvas");
-  small.width = cw;
-  small.height = ch;
-  const g = small.getContext("2d", { willReadFrequently: true });
-  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, ends: { left: h / 2, right: h / 2 }, width: w, height: h };
-  if (g === null) return whole;
-  g.drawImage(c, 0, 0, cw, ch);
-  const a = g.getImageData(0, 0, cw, ch).data;
-  const solid = (x: number, y: number) => a[(y * cw + x) * 4 + 3]! > 16;
-  let top = ch;
-  let bottom = -1;
-  let left = cw;
-  let right = -1;
-  for (let y = 0; y < ch; y++)
-    for (let x = 0; x < cw; x++)
-      if (solid(x, y)) {
-        if (y < top) top = y;
-        if (y > bottom) bottom = y;
-        if (x < left) left = x;
-        if (x > right) right = x;
-      }
-  if (bottom < 0) return whole;
-  // The feet: the alpha in the bottom 6% of the figure.
-  const band = Math.max(1, Math.round((bottom - top) * 0.06));
-  let sum = 0;
-  let n = 0;
-  for (let y = bottom - band + 1; y <= bottom; y++)
-    for (let x = left; x <= right; x++)
-      if (solid(x, y)) {
-        sum += x;
-        n++;
-      }
-  const feet = n > 0 ? sum / n + 0.5 : (left + right + 1) / 2;
-  let headLeft = right;
-  let headRight = left;
-  for (let y = top; y <= top + Math.max(1, Math.round((bottom - top) * HEAD_DEEP)); y++)
-    for (let x = left; x <= right; x++)
-      if (solid(x, y)) {
-        if (x < headLeft) headLeft = x;
-        if (x > headRight) headRight = x;
-      }
-  // The ends: the alpha's middle height in the outermost 3% of its width on each side.
-  const edge = Math.max(1, Math.round((right - left) * 0.03));
-  const endAt = (x0: number, x1: number) => {
-    let ys = 0;
-    let k = 0;
-    for (let x = x0; x <= x1; x++)
-      for (let y = top; y <= bottom; y++)
-        if (solid(x, y)) {
-          ys += y;
-          k++;
-        }
-    return (k > 0 ? ys / k + 0.5 : (top + bottom + 1) / 2) / s;
-  };
-  const ends = { left: endAt(left, left + edge - 1), right: endAt(right - edge + 1, right) };
-  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, ends, width: w, height: h };
-}
 
 const caches = new WeakMap<ArtTable, Map<string, Promise<PoseArt | null>>>();
 

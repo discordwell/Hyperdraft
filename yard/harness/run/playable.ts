@@ -9,7 +9,8 @@
 //   run     one run is played in a browser to an ending (loops/page-run.ts)
 //
 // The first three run side by side, then the pages and the run, once there is a build. A game with no client yet is read
-// by its rules alone.
+// by its rules alone. One with rules of its own is walked through its client's engine (loops/own-walk.ts), and its pages,
+// which are its own too, are looked at by the run in the browser alone.
 //
 // A finding counts only when it comes twice, the second time with nothing else of ours running: the runs are seeded, so a
 // fault of the game's repeats, and one of a loaded machine's does not. A part that runs out of time twice, or whose
@@ -118,6 +119,7 @@ export function typeFindings(out: string, o: { readonly game: string; readonly p
 export async function playable(i: PlayableInput): Promise<Playable> {
   const { manifest: m } = i;
   const yard = join(m.root, "yard");
+  const own = m.rules === "own";
   const t0 = performance.now();
   const say = i.say ?? (() => undefined);
   const scratch = tempDir("yard-playable-");
@@ -162,13 +164,13 @@ export async function playable(i: PlayableInput): Promise<Playable> {
 
   const walk = async (only?: string): Promise<PartOut> => {
     rmSync(outFile("walk"), { force: true });
-    const t = await run("walk", node, ["packages/sim/bin/walk.ts", "--game", m.id, "--out", outFile("walk"), ...(only === undefined ? [] : ["--run", only])], limitMs);
+    const t = await run("walk", node, [own ? "loops/own-walk.ts" : "packages/sim/bin/walk.ts", "--game", m.id, "--out", outFile("walk"), ...(only === undefined ? [] : ["--run", only])], limitMs);
     if (t.hung) return { machine: `the walk ran past ${LIMITS["playable.part-minutes"].value} minutes` };
     const broke = machines(t);
     if (broke !== null) return { machine: broke };
     const r = read<{ said: string; findings: readonly (WalkFinding & { readonly again: string })[] }>("walk");
     // The walk's own command failed before it wrote: the pack does not load.
-    if (r === null) return { findings: [{ kind: "no-start", where: m.pack.module, what: `the game does not load: ${lastLines(t, 3)}`, again: `pnpm sim:walk --game ${m.id}` }], said: null, advice: [] };
+    if (r === null) return { findings: [{ kind: "no-start", where: m.pack.module, what: `the game does not load: ${lastLines(t, 3)}`, again: `${own ? "node loops/own-walk.ts" : "pnpm sim:walk"} --game ${m.id}` }], said: null, advice: [] };
     return { findings: r.findings.map((f) => ({ kind: f.kind, where: f.where, what: f.what, again: f.again })), said: r.said, advice: [] };
   };
 
@@ -261,15 +263,15 @@ export async function playable(i: PlayableInput): Promise<Playable> {
         name: "walk",
         out: await twice("walk", asked(first[1], walk), (f) => {
           const name = /--run (\S+)$/.exec(f.again)?.[1];
-          return walk(name !== undefined && parseWalk(name) !== null ? name : undefined);
+          return walk(name !== undefined && (own || parseWalk(name) !== null) ? name : undefined);
         }),
       },
       { name: "build", out: await twice("build", asked(first[2], build)) },
     ];
     const built = outs[2]!.out;
     if (shell && !("machine" in built) && built.findings.length === 0) {
-      const [drew, ran] = await Promise.all([pages(), browser()]);
-      outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
+      const [drew, ran] = await Promise.all([own ? null : pages(), browser()]);
+      if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
     }
     const answered = outs.flatMap((o) => ("machine" in o.out ? [] : [o.out]));
