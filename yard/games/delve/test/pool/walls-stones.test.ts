@@ -182,7 +182,7 @@ describe("Rocking Stone", () => {
   it("the draw grows by a card with the course", () => {
     // Two blocks and five Braces to draw: a course of eight draws the whole pile either way.
     const short = { before: (_: EncSim, c: CourseState) => void ((c as { len: number }).len = 2) };
-    const hand = (k: string): number => read(press([[k, 0]], short).next).enc.piles.hand.length;
+    const hand = (k: "foot" | "cairn"): number => read(press([[k, 0]], short).next).enc.piles.hand.length;
     expect([hand("cairn"), hand("foot")]).toEqual([4, 5]);
   });
   it("Drive Home counts it, and one Rocking Stone counts the other", () => {
