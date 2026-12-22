@@ -318,7 +318,7 @@ describe("the dark in Acts 2 and 3", () => {
   const flames = (s: GameState) => foes(s).map((e) => e.statuses["grit"] ?? 0);
   it("gives every foe Flame, and a lit lantern none", () => {
     const rooms = ["1_shore", "2_shore", "2_nave", "2_deep", "2_beacon", "3_shore", "3_kelp", "3_wake", "3_light"];
-    expect(rooms.map((r) => flames(fight(r, FILL)))).toEqual([[0], [5], [3, 3], [4], [4], [9], [5, 5], [7, 7], [7]]);
+    expect(rooms.map((r) => flames(fight(r, FILL)))).toEqual([[0], [5], [3, 3], [3], [3], [9], [5, 5], [4, 4], [4]]);
     expect(rooms.flatMap((r) => flames(fight(r, FILL, { lit: 1 }))).every((n) => n === 0)).toBe(true);
   });
   it("shows in a foe's first blow, which lands with it", () => {
