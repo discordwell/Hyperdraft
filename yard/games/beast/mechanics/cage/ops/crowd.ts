@@ -235,7 +235,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "scareClass": {
       if (aim === undefined) return;
-      for (const th of kit.loose().filter((t) => t.cls === aim.cls)) kit.frighten(th.uid, n);
+      for (const th of kit.reached().filter((t) => t.cls === aim.cls)) kit.frighten(th.uid, n);
       return;
     }
     case "passOn":
@@ -274,7 +274,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "runAll": {
-      const fit = kit.loose().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
+      const fit = kit.reached().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
       if (fit.length === 0) {
         port.emit("crowd:none", 0);
         return;

@@ -13,7 +13,7 @@ import { encounterState, greedyPolicy, makeBot, publicModel, rand, seedsOf } fro
 import { scaffoldIn } from "../../../harness/scaffold/mark.ts";
 import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
-import { CORNERED, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
+import { CORNERED, BAG, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
 import type { FightKey, ThingKey } from "../content/keys.ts";
 import { ACT_ENEMIES } from "../content/fights.ts";
 import { PLAN } from "../content/map.ts";
@@ -269,7 +269,7 @@ describe("the probe pack", () => {
     // LN124, LN161, LN229.
     expect(game.words).toMatchObject({ money: "prize money", relic: "trophy", outFirst: "it is shut in first", hits: "reached", statusEnds: "ends", goal: "one", healthLost: "nerve", toldBy: "hero" });
     // A3 r1 (B6): Starstruck stacks, so its count is said; Cornered and the count are what they add.
-    expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds" });
+    expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" });
     for (const w of [game.words?.hardJunk, game.words?.unknownHolds, game.words?.opening]) expect(w?.trim()).toBeTruthy();
     expect(statusTableFaults(game.statuses!)).toEqual([]);
     const st = (id: string) => game.statuses!.find((s) => s.id === id);

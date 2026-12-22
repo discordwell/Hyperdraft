@@ -137,10 +137,13 @@ function withoutWorks(q: string, named: readonly Span[]): string {
   return `${q.slice(0, verb)}${" ".repeat(end - verb)}${q.slice(end)}`;
 }
 
+/** "The rest of my hand": what is left, no stop of a map ("What happens to the rest of my hand?" asks of no Rest). */
+const LEFT_OVER = /(?<=(?<![\p{L}\p{N}])the\s+)rest(?=\s+of(?![\p{L}\p{N}]))/giu;
+
 /** The pages ranked for a question, best first, each with its score; none that match nothing. */
 function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): { readonly p: AskPage; readonly s: number }[] {
   const named = namedSpans(question, pages, terms);
-  const q = withoutWorks(question, named);
+  const q = withoutWorks(question, named).replace(LEFT_OVER, "    ");
   const qTokens = tokensOf(q);
   return pages
     .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))
@@ -223,8 +226,8 @@ function meaningOf(p: AskPage): string {
 /** The first sentence-line of a page's text that is not its short again. */
 const firstLine = (p: AskPage): string => p.short ?? p.text.split("\n").find((l) => l.trim() !== "")?.trim() ?? p.title;
 
-/** The most words of a foe's page an answer says. */
-const MOST_FOE = 70;
+/** The most words of a foe's page an answer says: three moves, each with its numbers on Hard. */
+const MOST_FOE = 110;
 
 /**
  * What an answer says of a foe: its page's lines from the top, each whole, within `MOST_FOE` words: its health, how it
