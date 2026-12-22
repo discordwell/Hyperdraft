@@ -172,7 +172,7 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   /** The first deck and what was chosen for one plan. `own`: what that plan takes on a voyage, best first. */
   const PLANS = {
     side: { add: ['roll', 'roll', 'breath', 'breath', 'hands'], own: ['roll', 'hands', 'breath', 'echo'] },
-    under: { add: ['hook', 'hook', 'winch', 'winch', 'deep', 'gust'], own: ['deep', 'winch'] },
+    under: { add: ['hook', 'hook', 'winch', 'winch', 'deep', 'gust'], own: ['winch', 'deep'] },
     pass: { add: [], own: [] }, // never a card
     boats: { add: ['escort', 'escort', 'escort', 'tug', 'tug', 'tug'], own: ['escort', 'tug'] },
   }

@@ -60,7 +60,7 @@
     "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
     "deepNote": { "was": "new", "name": "Deep Note", "text": "Does not fire. When she crushes a foe, no other can move next turn.", "goes": "On an open bay", "piece": null },
     "anchor": { "was": "new", "name": "Anchor", "text": "She swings around it this turn, not the next. Nothing fires this turn. Once a fight.", "goes": "On the side she swings to", "piece": "anchor" },
-    "winch": { "was": "new", "name": "Winch", "text": "For no order: pull a foe three spaces toward her. It cannot move for two turns.", "goes": "On a foe", "piece": null },
+    "winch": { "was": "new", "name": "Winch", "text": "For no order: pull a foe two spaces toward her. It cannot move for two turns.", "goes": "On a foe", "piece": null },
     "tug": { "was": "Corvette", "name": "Tug", "text": "For no order. Takes the next hit for its bay.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
     "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Toll Boat or their torpedo. Once a fight.", "goes": "On one of these", "small": true, "piece": "fighters" },
     "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe. Hit it for 2. Once a fight.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
@@ -88,8 +88,8 @@
     { "id": "morning", "name": "One Freighter", "text": "A Toll Boat, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?" },
     { "id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter.", "asks": "A chain comes up across her way, and you see it two turns before. Where will she be by then?" },
     { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser.", "asks": "It throws its ice to where she will be in two turns. Can you keep clear, and still get on top of it?" },
-    { "id": "convoy", "name": "The Winter Convoy", "text": "Three Laden Freighters, an Icebreaker.", "asks": "For a strong deck. She cannot crush an Icebreaker. When do you fill a side for it, with three ships full of ice about?" },
-    { "id": "last", "name": "The Last Depot", "text": "A Depot Ship, two Laden Freighters, an Icebreaker, a Chaser.", "asks": "For a strong deck. One takes a full side, the others her shadow. Which of them first?" }
+    { "id": "convoy", "name": "The Winter Convoy", "text": "Three Laden Freighters, an Icebreaker.", "asks": "For a strong deck. She cannot crush the Icebreaker. When do you fill a side?" },
+    { "id": "last", "name": "The Last Depot", "text": "A Depot Ship, two Laden Freighters, an Icebreaker, a Chaser.", "asks": "For a strong deck. She cannot crush the Icebreaker. Which of them first?" }
   ],
   "decks": [
     { "id": "first", "name": "First Watch", "text": "A little of everything." },
