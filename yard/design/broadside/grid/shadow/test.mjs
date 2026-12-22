@@ -43,7 +43,7 @@ test('she ends the turn in the shadow she showed, and nobody is left in it', () 
 test('nobody stands on somebody, nobody leaves the board, and everything has its word', () => {
   everyFight((s) => {
     const v = rules.see(s), at = [...v.me.cells, ...v.foes.flatMap((q) => q.cells), ...v.small.filter((q) => !q.rides).flatMap((q) => q.cells)].map(String)
-    assert.equal(new Set(at).size, at.length); assert.ok([...v.me.cells, ...v.foes.flatMap((q) => q.cells)].every(([x, y]) => x >= 0 && y >= 0 && x < v.size[0] && y < v.size[1]))
+    assert.equal(new Set(at).size, at.length)
     for (const c of v.hand) assert.ok(WORDS.cards[c.id]?.text, c.id); for (const q of [...v.foes, ...v.small]) assert.ok(WORDS.kinds[q.kind]?.text, q.kind)
   })
 })
@@ -58,4 +58,15 @@ test('what needs no gun and no place goes out once a fight: Bombers that have st
   for (const id of ['fighters', 'bombers', 'anchor']) s = rules.step(s, rules.legal(s).find((a) => a.card === s.hand.find((c) => c.id === id).uid).key).state
   for (let i = 0; i < 4 && !s.over; i++) s = rules.step(s, 'end').state
   assert.equal(s.boats.length, 0); assert.deepEqual([...new Set(all(s))], ['winch'])
+})
+test('the board has no edge: she goes on for ever, and on the board nobody jumps when the window follows her', () => {
+  everyFight((s, key, to) => {
+    if (key !== 'end') return
+    const a = rules.see(s), b = rules.see(to.state), far = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]), moved = new Set(to.events.filter((e) => ['go', 'shove', 'turn'].includes(e.t)).map((e) => e.id))
+    assert.ok(far(a.me.at, b.me.at) <= rules.OPEN[0]); const open = new Set(b.me.wake.map(String)); assert.ok(a.me.cells.every((c) => open.has(String(c)) || b.me.cells.some((q) => String(q) === String(c))), 'her wake begins where she lay')
+    for (const f of b.foes) { const was = a.foes.find((q) => q.id === f.id); if (was && !moved.has(f.id) && far(f.at, b.me.at) < 9) assert.deepEqual(f.at, was.at) }
+  })
+  let s = board([['depot', 9, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99
+  for (let i = 0; i < 40; i++) s = rules.step(s, 'end').state
+  assert.equal(rules.see(s).me.at[0] - x, 80)
 })
