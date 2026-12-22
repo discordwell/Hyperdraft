@@ -8,6 +8,8 @@ import pytest
 from src.ai.cat_house.port import PORT, cat_id, heard
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
+from src.table.game import Setup
+from src.table.match import Match
 
 PLACE = {name: i for i, name in enumerate(E.PLACES)}
 
@@ -327,3 +329,19 @@ def test_a_covered_lead_is_named_to_its_owner_only():
     assert said[f"lead:{cat_id(1)}:bowl"] == ("The Unobserved for the bowl", "Someone under a blanket")
     h.seen[1] = 1  # it was woken from a house in plain sight
     assert heard(h, PORT.legal(h, PORT.decision(h))[0]) == "Knives for the couch"
+
+
+def test_every_board_and_every_look_ahead_can_be_told_in_words():
+    """In a look ahead, whatever something hidden decides is an "unsure" in place of the value."""
+    match, rng, unsure = Match("0" * 16, Setup("cats", ("Shadow Cats", "Greg's Diary"), 0, "regular", 4)), random.Random(4), 0
+    while match.ended is None:
+        while match.foe_step():
+            pass
+        for move in match.legal():
+            shown = match.preview(move.id)
+            told = match.rules.tell(shown["board"])
+            unsure += not shown["sure"]
+            assert "You: " in told and "They: " in told and "unsure" not in told
+        if match.legal():
+            match.act(rng.choice(match.legal()).id)
+    assert unsure

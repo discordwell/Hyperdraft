@@ -11,6 +11,7 @@ from src.ai.cats import registry
 from src.ai.core.port import Action
 from src.cards.cats.house import BREED_TEXT, DECKS
 from src.engine import cat_house as E
+from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
@@ -142,46 +143,52 @@ class Cats(TableGame):
 
 
 def _told(board: dict[str, Any]) -> Iterator[str]:
-    """The board in words for an AI."""
-    cards, trick, phase = board["cards"], board["trick"], board["phase"]
+    """The board in words for an AI. In a preview any value may be ``UNSURE``, which reads "?"."""
+    cards, trick, say = board["cards"], board["trick"], telling.value
 
-    def cat(cid: str) -> str:
-        c = cards[cid]
-        return f"[{cid}] {c['name']} ({c['number']}, {c['breed']})"
+    def cat(cid: Any) -> str:
+        c = cards.get(cid) if isinstance(cid, str) else None
+        return "?" if c is None else f"[{cid}] {c['name']} ({c['number']}, {c['breed']})"
 
-    def cats(ids: list[str]) -> str:
-        return ", ".join(cat(c) for c in ids) or "nobody"
+    def cats(ids: Any) -> str:
+        return (", ".join(cat(c) for c in ids) or "nobody") if isinstance(ids, list) else "?"
 
-    yield f"Round {board['turn']} of {board['rounds']}. {'You lead' if board['leader'] == 'you' else 'They lead'} this round."
-    if trick is not None:
-        lead = "a cat under a blanket" if trick["covered"] else f"{cat(trick['lead'])}, worth {trick['number']} here"
+    leader = {"you": "You lead", "foe": "They lead"}.get(say(board["leader"]), "? leads")
+    yield f"Round {say(board['turn'])} of {board['rounds']}. {leader} this round."
+    if isinstance(trick, dict) and "by" in trick:
+        lead = ("a cat under a blanket" if trick["covered"] is True
+                else f"{cat(trick['lead'])}, worth {say(trick['number'])} here")
         yield (f"On the floor: {'your' if trick['by'] == 'you' else 'their'} lead, {lead}, "
-               + (f"for the {trick['place']}." if trick["place"] else "for a place they keep secret.")
-               + ("" if trick["covered"] else f" The {'smaller' if trick['smaller_wins'] else 'bigger'} number wins, a tie goes to the lead."))
+               + (f"for the {say(trick['place'])}." if trick["place"] else "for a place they keep secret.")
+               + {True: " The smaller number wins", False: " The bigger number wins"}.get(
+                   trick["smaller_wins"] if trick["smaller_wins"] in (True, False) else None, " What wins is not known yet")
+               + ", a tie goes to the lead.")
         if "answer" in trick:
-            yield (f"The answer: {cat(trick['answer'])}, worth {trick['answer_number']}. "
-                   f"{'You' if trick['winner'] == 'you' else 'They'} won the trick.")
-    if phase == "answer" and board["leader"] == "foe":
+            yield f"The answer: {cat(trick['answer'])}, worth {say(trick['answer_number'])}. Won by: {say(trick['winner'])}."
+    marks = [(cards[c]["name"], m) for c, m in board["marks"].items() if c in cards]
+    if board["phase"] == "answer" and board["leader"] == "foe":
         yield "Your answers now: " + "; ".join(
-            f"{cards[c]['name']} " + ("?" if m["number"] is None else str(m["number"]))
-            + ("" if m["wins"] is None else " wins" if m["wins"] else " loses")
-            + (" by its power" if m["why"] == "power" else "") for c, m in board["marks"].items())
-    elif phase == "lead" and board["leader"] == "you":
+            f"{name} {'?' if m.get('number') is None else say(m['number'])}"
+            + {True: " wins", False: " loses"}.get(m["wins"] if m.get("wins") in (True, False) else None, "")
+            + (" by its power" if m.get("why") == "power" else "") for name, m in marks)
+    elif board["phase"] == "lead" and board["leader"] == "you":
         yield "Your cats if they lead, for couch/sunbeam/bowl: " + "; ".join(
-            f"{cards[c]['name']} {m['couch']}/{m['sunbeam']}/{m['bowl']}" for c, m in board["marks"].items())
+            f"{name} " + "/".join(say(m[p]) for p in E.PLACES) for name, m in marks)
     for who, h in (("You", board["you"]), ("They", board["foe"])):
         n, p = h["counts"], h["points"]
-        yield (f"{who}: {h['score']} points. Head of the house: {h['head']['name']} ({h['head']['text']}) "
-               f"All cats {h['better']} better" + (f", the next one {h['next']} more" if h["next"] else "") + ".")
-        yield f"  couch, {n['couch']} cats, makes the others {h['couch_better']} better: {cats(h['couch'])}"
-        yield f"  sunbeam, {n['sunbeam']} cats at {h['sun_each']}, {p['sunbeam']} points: {cats(h['sunbeam'])}"
-        yield (f"  bowl, {n['bowl']} cats, holds {h['holds']}{', SICK' if h['sick'] else ''}, {p['bowl']} points: {cats(h['bowl'])}")
+        yield (f"{who}: {say(h['score'])} points. Head of the house: {h['head']['name']} ({h['head']['text']}) "
+               f"All cats {say(h['better'])} better" + (f", the next one {say(h['next'])} more" if h["next"] else "") + ".")
+        yield f"  couch, {say(n['couch'])} cats, makes the others {say(h['couch_better'])} better: {cats(h['couch'])}"
+        yield (f"  sunbeam, {say(n['sunbeam'])} cats at {say(h['sun_each'])}, {say(p['sunbeam'])} points: "
+               f"{cats(h['sunbeam'])}")
+        yield (f"  bowl, {say(n['bowl'])} cats, holds {say(h['holds'])}{', SICK' if h['sick'] is True else ''}, "
+               f"{say(p['bowl'])} points: {cats(h['bowl'])}")
         if p["more"] or p["couch"]:
-            yield f"  points besides: {p['more'] + p['couch']}"
-        unknown = h["hand_size"] - len(h["hand"])
-        yield (f"  hand: {cats(h['hand']) if h['hand'] or not unknown else ''}"
-               + (f"{' and ' if h['hand'] else ''}{unknown} you cannot see" if unknown else "")
-               + f"; {h['library']} more in the deck")
+            yield f"  other points: {say(p['more'])} from powers, {say(p['couch'])} from the couch"
+        hand = h["hand"] if isinstance(h["hand"], list) else []
+        unknown = h["hand_size"] - len(hand) if isinstance(h["hand_size"], int) else "some"
+        held = [cats(hand)] * bool(hand) + [f"{unknown} you cannot see"] * bool(unknown)
+        yield f"  hand: {' and '.join(held) or 'nobody'}; {say(h['library'])} more in the deck"
     if board["gone"]:
         yield f"Ran off, in no house: {cats(board['gone'])}"
 
