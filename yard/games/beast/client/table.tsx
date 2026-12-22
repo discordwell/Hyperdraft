@@ -739,6 +739,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
           return x.foe?.misses === true ? "hides" : null;
+        case "scp_096":
+          return x.inCage ? null : x.foe?.spent === true ? "seen" : "sobs";
         case "scp_914": {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
           return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
@@ -1378,13 +1380,11 @@ export function statusChips(s: Statuses): StatusChip[] {
 }
 
 /**
- * What raises a thing's Counted, for the chip and the hit it is part of: his looks (SCP-096, `ThingData.shy`), its own
- * moves (the Grey Man, `counts`) or its rule (O-5, cage/foes `raises`); null for a thing whose kind says neither. Regression (the first player's order,
- * 2026-12-22): SCP-096's hits grew by 2 a card aimed at it, and its chip said "every hit lands harder by the count".
+ * What raises a thing's Counted, for the chip and the hit it is part of: its own moves (the Grey Man, `counts`) or its rule
+ * (O-5, cage/foes `raises`); null for a thing whose kind says neither.
  */
 export function countedWhy(enemy: string | undefined, g: Game = game): string | null {
   const data = enemy === undefined ? null : thingDataOf(g, enemy);
-  if ((data?.shy ?? 0) > 0) return `Each card you aim at it adds ${data!.shy}.`;
   if ((data?.counts ?? 0) > 0) return `Each move it makes or loses adds ${data!.counts}.`;
   return enemy === undefined ? null : (FOES[keyOf(enemy)]?.raises ?? null);
 }

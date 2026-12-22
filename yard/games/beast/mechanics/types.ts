@@ -56,17 +56,12 @@ export const CLASSES: readonly ThingClass[] = ["safe", "euclid", "keter"];
  * lands this much harder. The cage writes the count, at each turn's start, for every move of the turn before, a move a
  * prize took included (LN249: the writer is the cage, because core's `hesitate` skips the whole move and any count
  * operation in it).
- *
- * A4 r3 (the act-one author, 2026-12-21; LN703, LN716: each famous SCP keeps what it is known for as its rule in the
- * fight): `shy`, nobody may see its face (SCP-096): each card aimed at it adds this much to its count, so every hit after
- * lands that much harder; a card's Loud frightens it without looking.
  */
 export type ThingData = {
   readonly push: number;
   readonly cls: ThingClass;
   readonly hides?: true;
   readonly counts?: number;
-  readonly shy?: number;
   /**
    * A4 r3 (the act-three author, 2026-12-21; LN699, LN711): a figure of the front gate's scripted fight that is no thing
    * of it (the door of SCP-3125's room, the terminal, the portal). The cage never reads it (port.ts `things`): no noise
@@ -721,8 +716,6 @@ export type ThingView = {
   readonly cls: ThingClass;
   readonly hides: boolean;
   readonly counts: number;
-  /** Its data's `shy` (SCP-096), where it has it. */
-  readonly shy?: number;
   /** Its data's `allOne` and `parts` (the Doorman Unlocked), where it has them. */
   readonly allOne?: number;
   readonly parts?: number;
@@ -858,8 +851,8 @@ export type CageEvent =
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
   // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
   | "step"
-  // A4 r3 (the act-one author): a card aimed at a `still` thing (it cannot move while looked at), and at a `shy` one (it
-  // saw its face looked at; `n` what its count rose by).
+  // A card aimed at SCP-173, which cannot move while he looks at it, and the first one aimed at SCP-096, which saw him look
+  // (cage/foes/scp_173.ts, scp_096.ts).
   | "watched" | "faced"
   // SCP-035 fell off whoever ran in (cage/foes/scp_035.ts; 2026-12-22).
   | "fell"

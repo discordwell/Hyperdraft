@@ -191,10 +191,10 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
   // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
   unlocked: "keys.jingle",
-  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does; SCP-096
-  // looked at is its count rising, heard as the status it puts on.
+  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
+  // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
   watched: "thing.prized", fell: "thing.prized",
-  faced: null,
+  faced: "thing.lunge",
   entered: null,
   script: null,
   derealized: null,

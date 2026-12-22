@@ -651,7 +651,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.prize, at);
   },
   // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, under the stamp of a move lost;
-  // SCP-096's rising count is the chassis's status event, stamped under its glyph, so its own holds a moment.
+  // SCP-096's look is on its body and its sign (skin/foe-acts.ts `seen`), so its own holds a moment.
   watched: (e, _cue, at) => {
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), "lost", at);

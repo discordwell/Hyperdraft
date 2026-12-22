@@ -210,7 +210,7 @@
     {
       "id": "cage.shy",
       "by": "cage",
-      "text": "SCP-096 must not be looked at: each card aimed at it makes every hit it makes after that 2 harder. A card's Loud frightens it without a look.",
+      "text": "SCP-096 must not be looked at. It only sobs until you aim a card at it, and from then on it runs at you every turn. A card's Loud alone is not a look.",
       "kind": "exact",
       "examples": [
         "shy-faced"
