@@ -181,11 +181,11 @@ export function mountFight(root, canvas, o) {
   }
 
   // ------------------------------------------------------------ the turn as it plays, by the page's own clock
-  function play(was, events, next) {
+  function play(was, events, loads, next) {
     halt(); S = was; busy = true; tip(); wipe(); held = drag = hover = over = null; lift(); hint(); goals(was); root.classList.add('playing')
     const P = P_ = {}; for (const f of was.foes) P[f.id] = Object.assign(mark('foe', f.x, f.y, plate(f), plateAt(f)), { f: { ...f } })
     const again = (id) => { const l = P[id]; if (l) l.e.innerHTML = plate(l.f) }, sinks = (l) => { stand(l); sinkers.push({ l, t: 0 }) }
-    board.play(was, events, next, {
+    board.play(was, events, loads, next, {
       pop: (x, y, n, who, m) => sinks(mark((who === 'you' ? 'mine' : 'theirs') + ' pop', x, y, `−${n}${m > 1 ? `<i>×${m}</i>` : ''}`, { h: 3, dy: at.phone ? 4 : 10 })),
       hp(id, hp) { const l = P[id]; if (!l) return; l.f.hp = hp; if (hp <= 0) { l.e.remove(); l.live = false } else again(id) },
       burn(id, b) { const l = P[id]; if (l) { l.f.burn = b; again(id) } },
