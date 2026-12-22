@@ -41,7 +41,7 @@ import { CHALK } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { AheadNote, CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, cellDrawn, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, boxSpot, PileCount, drawPileLine, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed } from "../fight.tsx";
+import { AheadNote, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, boxSpot, PileCount, drawPileLine, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells } from "../fight.tsx";
 import type { FreePlay, HandChoice } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
@@ -59,6 +59,7 @@ import { TAP, lineH } from "./rect.tsx";
 import { sayFor, useSaid } from "./words.tsx";
 import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
+import { CagePay, payRows } from "../pay.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
 import { foePage, thingAttr, thingPage } from "../wiki.tsx";
@@ -122,6 +123,8 @@ export const TAB_GHOST = { w: 84, h: 119 } as const;
 export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const b = props.bits;
   const { m, send, l, o, enc, dress } = b;
+  // The door that wins the fight is shutting on what stands in the cage.
+  const shutting = l.things.some((t) => t.stand === "cage" && b.caged.some((c) => c.uid === t.uid));
   const aim = m.aim;
   const blockWords = useStore().game.words.block;
   // A card read without being picked (one that cannot be played now): its band, as a picked card's.
@@ -213,14 +216,13 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         {b.dealt && b.cage !== null && <CageCounts cage={b.cage} chalk={b.shownTurn?.chalk ?? 0} box={l.counts} preview={b.preview} held={o.hype} />}
         {b.dealt && b.dare !== null && <DareChips dare={b.dare} owed={owedStill(o, m.view?.encounter?.turn ?? enc.turn)} box={daresR} told={m.told?.dares ?? []} />}
       </div>
-      {l.cells.map((cell) => {
-        const enemies = cell.map((f) => b.enemyOf(l.things.find((t) => t.figure === f)?.uid ?? -1));
-        const drawn = cell.length > 1 || enemies.some((enemy) => cellDrawn(look.cagePainted(look.figureArt(enemy)), b.theatre));
-        return drawn ? <CellOver key={`cell-${cell[0]}`} stands={cell.map((f) => l.stands.get(f)!)} enemies={enemies} g={b.played} /> : null;
-      })}
-      <DrawnBox svg={(l.things.some((t) => t.stand === "cage" && b.caged.some((c) => c.uid === t.uid)) ? look.cell : look.cage)({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} attrs={{ "data-open-cage": String(b.inCage) }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
+      <div data-read-by-column="" style={{ pointerEvents: "none" }}>
+        <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} theatre={b.theatre} pays={b.dealt ? (b.cage?.pays.shut ?? []) : []} />
+      </div>
+      <DrawnBox svg={(shutting ? look.cell : look.cage)({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} attrs={{ "data-open-cage": String(b.inCage) }} style={{ position: "absolute", left: l.cage.x, top: l.cage.y, zIndex: 1 }} />
       {b.dealt && b.cage !== null && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
+          {!shutting && <CagePay pays={b.cage.pays} preview={b.preview} rect={l.cage} />}
           <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />
         </div>
       )}
@@ -489,7 +491,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   const free = b.freeAim;
   const aimWhy = sayFor(useInputKind(), AIM_WHY);
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
-  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null, rows: free === null ? [roomWords(b.total, b.cage?.caged ?? b.caged.length, b.inCage, b.coming.length)] : [], page: free === null ? thingPage("The cage") : null });
+  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null, rows: free === null ? [...(b.cage === null ? [] : payRows(b.cage.pays)), roomWords(b.total, b.cage?.caged ?? b.caged.length, b.inCage, b.coming.length)] : [], page: free === null ? thingPage("The cage") : null });
   for (const t of l.things) {
     const col = props.thingCol(t.uid);
     if (col === null) continue;

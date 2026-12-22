@@ -50,6 +50,8 @@ import { TALLY_NAME, tallySays } from "./tally-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, loose, ownPanic, panicIn, pickLock, pickRunners, pushOf, short, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import type { CagePays } from "./pays.ts";
+import { paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule, tallyPrice } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -1236,6 +1238,8 @@ export type CageView = {
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
+  /** What the cage pays with what is in it, and with each one more; what each shut cell pays (pays.ts). */
+  readonly pays: CagePays;
   /** Every thing on the board, in board order. */
   readonly things: readonly CageThing[];
   /**
@@ -1378,6 +1382,7 @@ export function cageView(
     picks: { runNow: runNow ?? null, ...(runNext === undefined ? {} : { runNext }), lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, soothe: hand.has("soothe") || hand.has("sootheHalf") ? pickLock(s, port, ctx) : null, ...(hand.has("brawl") ? { brawl: fighters(false) } : {}), ...(hand.has("brawlOn") ? { brawlOn: fighters(true) } : {}) },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
+    pays: paysOf(s, port, ctx),
     things: lines,
     ...(waiting.length > 0 ? { waiting } : {}),
   };

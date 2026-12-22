@@ -113,6 +113,8 @@ export type ThingAfter = { readonly fright: number; readonly panic: number; read
 export type PlayPreview = {
   readonly bars: number;
   readonly push: number;
+  /** What the cage pays after the play (`CageView.pays`). */
+  readonly pays: CageView["pays"];
   /** The cage's own panic after the play: a draw card's cards give it some, a calm takes it off. */
   readonly own: number;
   readonly door: DoorForecast;
@@ -456,6 +458,10 @@ export const VALUE = {
   /** Cells shut this fight, and the things shut in them. */
   cells: "cells",
   caught: "caught",
+  /** What the cage pays with `k` things in it, the least and the most; and what a cell shut this fight pays, by its place. */
+  pays: (k: number) => `pays:${k}`,
+  paysMost: (k: number) => `pays-most:${k}`,
+  cellPays: (i: number) => `cell-pays:${i}`,
   /** A thing's Fright (panic included), its nerve, its panic, what it pushes with, and how many times it got out (its Cornered). */
   fright: (fig: FigureId) => `fright:${fig}`,
   nerve: (fig: FigureId) => `nerve:${fig}`,
