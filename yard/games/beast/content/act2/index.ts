@@ -120,7 +120,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Security. On Hard the room ended 6 of the 17 runs that met it; on the same decks it costs 5 health where it cost
   // 17, and 14 with the three at once and no Security, most of that on the first turn.
   { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "clerk"], then: { things: ["clerk"], via: BACK_OFFICE } },
-  // Four of Lab Four's small things.
+  // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
   // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
   { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
