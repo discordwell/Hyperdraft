@@ -11,6 +11,7 @@ ASKS = {
     "an Ultra opponent": ("/match/create", {"game_mode": "mtg", "mode": "human_vs_bot", "ai_difficulty": "ultra", "player_name": "A"}),
     "the watch page's start": ("/spectate/start", {}),
     "a Claude bot game": ("/bot-game/start", {"bot1_brain": "claude_code", "bot2_brain": "heuristic"}),
+    "a bot game with an Ultra seat": ("/bot-game/start", {"bot2_difficulty": "ultra"}),
 }
 
 

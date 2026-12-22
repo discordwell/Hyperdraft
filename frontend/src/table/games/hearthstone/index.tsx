@@ -50,6 +50,7 @@ export default defineGame<Hearthstone>({
     terms: card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
   }),
+  reminder: (board) => (board.you.burns_left > 0 ? 'You can still burn a card' : null),
   intro: [
     { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. You can take the card back later, for less.', picture: <BurnScreen /> },
     { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw hurts your hero.', picture: <FightScreen /> },

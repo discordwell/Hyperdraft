@@ -105,6 +105,12 @@ export function waysOf(moves: readonly Move[], hold: Hold, asked: Question, inHa
 /** A move that only marks a card and can be made the other way again: a click makes it at once. Every other needs a second act. */
 export const marksOnly = (m: Move): boolean => /^(toss|mark|stop)$/.test(m.kind);
 
+/** What a click on a thing does at once: tap it for mana, when that is all it can do. Undo takes it back, and nothing is spent. */
+export function tapOf(moves: readonly Move[], id: string): Move | null {
+  const own = moves.filter((m) => m.source === id && can(m));
+  return own.length === 1 && own[0].kind === 'mana' ? own[0] : null;
+}
+
 /** What a thing on the board can be to the hand now. */
 export type Standing = 'use' | 'spot' | 'held' | 'no' | null;
 
