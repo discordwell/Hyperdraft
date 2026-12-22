@@ -1,5 +1,5 @@
 // The Tin Derby (fights.md 24): five tin horses at a stall in Lakeside Park, one for each symbol, and yours runs on what
-// you pitch. The first one home pays its odds, and Hanratty is cranking the favorite, which pays the least.
+// you spend. The first one home pays its odds, and Hanratty is cranking the favorite, which pays the least.
 
 import type { CaseStepDef, StepKey, Sym } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
@@ -32,7 +32,7 @@ export const tinDerby: Fight = {
   case: {
     id: CASE, name: "The Tin Derby", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Every symbol you pitch moves its horse one length. The first one home pays its odds.", "First one home pays", { rule: { id: "horses", symbolsDealt: true } }),
+    mech: says("Every symbol you spend moves its horse one length. The first one home pays its odds.", "First one home pays", { rule: { id: "horses", symbolsDealt: true } }),
     place: { plate: "bg/case/ninth_street_shakedown", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HANRATTY }, says: "They're only tin, brother." },
     people: [],

@@ -110,7 +110,7 @@ export type ActLog = { followed: number; lastOffDuty: number };
 export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp"; readonly elite: boolean };
 
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
-export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[] };
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[] };
 
 /** The run's deal (run/deal.ts): its places by act, and the cases the player's last run met, whose leads are drawn last. */
 export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[] };
@@ -154,6 +154,8 @@ export type RunState = {
   tip?: LeadId;
   /** Whose man stands in this act's boss fight for an errand you ran (content `JobDef.sends`). */
   sent?: { readonly act: ActNo; readonly enemy: EnemyId };
+  /** Who called at the office, what you answered and when, in order (content `Callers`); absent until somebody has. */
+  called?: readonly { readonly id: string; readonly way: string; readonly act: ActNo; readonly day: number }[];
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
   /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */
@@ -754,6 +756,8 @@ export type Screen =
       readonly bossClosed: boolean;
       /** The run's first choice before its first fight (content `FirstChoice` at "start"): once made, day 1 starts. */
       readonly opening?: true;
+      /** What somebody gave you at the office, no fight's pay: once chosen, the same morning goes on. */
+      readonly stays?: true;
     }
   | { readonly screen: "fence"; stock: FenceStock }
   /**
