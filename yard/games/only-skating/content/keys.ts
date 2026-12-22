@@ -278,6 +278,9 @@ export const PART_KEYS = [
   "unbending_plate",
   "bolt_cutters",
   "all_nighter",
+  "can_of_worms",
+  "finders_keepers",
+  "stamp_of_approval",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 export const part = (k: PartKey): RelicId => relicId(k);

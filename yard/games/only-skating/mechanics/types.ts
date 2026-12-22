@@ -385,10 +385,18 @@ export type LineState = {
   wonWith: Bar | null;
   /** The points the Notched Deck has given each card for good (`LineRun`). */
   notches: Notches;
+  /** Whoever came up out of the undercity with her (`LineRun`). */
+  company: Company;
 };
 
-/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with, and the points the Notched Deck has given each card for good, by uid. */
-export type LineRun = { readonly bar: Bar | null; readonly notches: Notches };
+/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, and what whoever came up out of the undercity with her has done. */
+export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company };
+/**
+ * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the symbols the worms
+ * have eaten; her best landing since the Inspector came, and the cards it has stamped, free for good; the cards Lost
+ * Property has put by for the next fight, and those of the last one's still free in this.
+ */
+export type Company = { readonly eaten: Bar; readonly best: number; readonly stamped: readonly number[]; readonly put: readonly number[]; readonly free: readonly number[] };
 /** Points a card has for good past the printed ones, by its uid. */
 export type Notches = Readonly<Record<string, number>>;
 
@@ -682,6 +690,11 @@ export type LineView = {
   readonly missing: BarRead;
   /** The points each of her cards has for good past the printed ones. */
   readonly notches: Notches;
+  /**
+   * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`); her best landing; the
+   * cards that cost nothing, by uid; how many are put by for the next fight, and the one that is if her turn ends now.
+   */
+  readonly company: { readonly eaten: BarRead; readonly feeds: boolean; readonly best: number; readonly free: readonly number[]; readonly put: number; readonly takes: number | null };
   /** Each Bailiff who hits another foe in her place (the Crossed Ledger), and who he hits. */
   readonly sent: readonly { readonly from: number; readonly to: number }[];
 };
