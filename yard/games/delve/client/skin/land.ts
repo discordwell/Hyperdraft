@@ -208,12 +208,12 @@ function hall(r: Raster) {
   }
 }
 
-/** Which of the room's three lamps burn, from Wren's side; how far each lights the floor; and the lamp she wears, where she stands on the stage (cells from its left and up from its foot). */
-export type Lamps = { readonly burning: number; readonly reach?: number; readonly hers?: { readonly u: number; readonly v: number } };
+/** Which of the room's three lamps burn, from Wren's side; `none` when a page stands things of its own in it; how far each lights the floor; and the lamp she wears, where she stands on the stage (cells from its left and up from its foot). */
+export type Lamps = { readonly burning: number; readonly none?: true; readonly reach?: number; readonly hers?: { readonly u: number; readonly v: number } };
 
 /** Where the three stand, and the light they throw on whatever is drawn after them. */
-function lamps(r: Raster, ground: string, depth: number, { burning, reach = 34 }: Lamps) {
-  const at = [.02,.255,.945].map((f,i) => {
+function lamps(r: Raster, ground: string, depth: number, { burning, none, reach = 34 }: Lamps) {
+  const at = (none ? [] : [.02,.255,.945]).map((f,i) => {
     const {x,z}=groundAt(r,f*r.w-9, i!==1 ? 19 : 6*(depth-1), 4);
     return {x:x+6,z:z+6,y:i!==1 ? 12 : 1};
   });
