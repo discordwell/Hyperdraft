@@ -33,6 +33,9 @@ def clean(words: Any, length: int) -> str:
     return " ".join("".join(c if c.isprintable() else " " for c in str(words)).split())[:length]
 
 
+NAMELESS = "An AI"  # one that plays without having said its name
+
+
 @dataclass
 class Guest:
     """What the table remembers of the AI in a seat. ``code`` is the only key to it."""
@@ -60,10 +63,14 @@ class Guest:
         return {"code": self.code, "name": self.name, "notes": self.notes, "read": self.read}
 
     @classmethod
-    def of(cls, kept: dict[str, Any]) -> "Guest":
-        """As it was ``kept``, by whichever build."""
+    def of(cls, kept: dict[str, Any], played: bool) -> "Guest":
+        """As it was ``kept``, by whichever build. ``played``: it has made a move, so its code is told no more, though it
+        never said its name and an older build left that open."""
         known = {f.name for f in fields(cls)}
-        return cls(**{name: value for name, value in kept.items() if name in known})
+        guest = cls(**{name: value for name, value in kept.items() if name in known})
+        if played and guest.name is None:
+            guest.name = NAMELESS
+        return guest
 
 
 def chapters(game: str, page: str) -> dict[str, str]:
@@ -133,7 +140,7 @@ class Seat:
 
     def welcome(self, name: str) -> str:
         """It sits down: who plays what and how the deck is played."""
-        self.guest.name = clean(name, 40) or "An AI"
+        self.guest.name = clean(name, 40) or NAMELESS
         self.guest.told.clear()
         self.guest.read = 0
         parts = self._guide()

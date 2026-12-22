@@ -457,6 +457,19 @@ def test_a_bot_does_not_forget_a_blow_that_costs_nothing(level):
     assert game.core.sides[foe].life == 25
 
 
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_bot_strikes_with_its_weapon_when_nothing_is_in_the_way(level):
+    """The Warrior, at 6 life, never swung a fresh sword at the hero (a player's match, 2026-12-22)."""
+    game, me, foe = table("Warrior", "Mage")
+    game.core.sides[me].mana = 0
+    game.core.sides[me].tended = "burn"
+    game.core.equip(me, game.core.make("ember_blade"))
+    bot = Bot(me, level, random.Random(2))
+    while game.core.active == me:
+        make(game, move_id(bot.move(game.core)))
+    assert game.core.sides[foe].life == 28
+
+
 def test_a_turn_begins_with_the_mana_the_board_told_when_the_deck_is_empty():
     """The deck's end takes the oldest stones back since cards/hearthstone-balance; the board still told of them and of a hurt hero."""
     game, me, foe = table("Mage", "Hunter")
@@ -520,3 +533,17 @@ def test_the_forge_that_melted_a_stone_feeds_itself():
         stones, cards = len(s.hearth), len(s.deck)
         g.do(next(m for m in g.legal() if m.kind == "power"))
         assert (len(s.hearth) - stones, cards - len(s.deck)) == ((1, 1) if melted else (0, 0))
+
+
+def test_a_card_with_a_condition_may_choose_a_hero_too():
+    game, me, foe = table("Rogue", "Mage")
+    g = game.core
+    g.sides[me].mana = 9
+    stand(game, foe, "temple_guardian")
+    first, knives = hold(game, me, "red_cut", "twin_knives")
+    face = g.sides[foe].hero_id
+    assert Move("play", knives, face) not in g.legal(), "nothing was played before it"
+    g.do(Move("play", first, face))
+    left = g.sides[foe].life
+    g.do(Move("play", knives, face))
+    assert g.sides[foe].life == left - 3

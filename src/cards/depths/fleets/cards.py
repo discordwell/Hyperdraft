@@ -115,7 +115,7 @@ def _load_all(sea, boat):
 
 
 WOLF_ADMIRAL = _boat("Wolf Admiral", 4, 3, 4, "When launched, load all your other boats.",
-                     art="scuba_saboteur", on={"launch": _load_all})
+                     art="scuba_saboteur", keys="quick, pack", on={"launch": _load_all})
 RELOAD = _order("Quick Reload", 1, 0, "Load one of your boats.", lambda sea, me, target: sea.load(sea.boats[target]),
                 art="loaded_tubes", aim="own empty boat")
 
@@ -238,7 +238,9 @@ def _scan(sea, boat):
 RECON_DRONE = _boat("Recon Drone", 1, 1, 1, "At the start of your turn, it finds the shallowest dark boat at the Surface or Periscope.",
                     floor=SURFACE, keys="drone, homing, aircraft", art="recon_drone", on={"start": _scan}, worth=1.5)
 ESCORT_FRIGATE = _boat("Escort Frigate", 2, 1, 5, floor=SURFACE, keys="tether, homing", art="escort_frigate", worth=1.0)
-PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, floor=SURFACE, keys="homing, aircraft", art="patrol_bomber")
+PATROL_BOMBER = _boat("Patrol Bomber", 2, 3, 1, "When it fires, the enemy loses {n} Sonar.", n=1, floor=SURFACE,
+                      keys="homing, aircraft", art="patrol_bomber", worth=0.5,
+                      on={"fire": lambda sea, boat, target, n: sea.gain(_foe(boat), sonar=-n)})
 LIGHT_CARRIER = _boat("Light Carrier", 3, 1, 5, "At the start of your turn, launch a Drone.", floor=SURFACE,
                       art="light_carrier_shoho", on={"start": lambda sea, boat: _drones(sea, boat.side, 1)}, worth=3.0)
 HUNTER_KILLER = _boat("Hunter-Killer", 4, 4, 5, "When you find a boat, it takes {n} damage.", n=2, floor=SURFACE,
@@ -344,8 +346,8 @@ def _pattern(sea, me, depth, n):
             sea.hurt(boat, n, "Charge Pattern")
 
 
-CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every enemy boat at one depth, seen or not.", _pattern,
-                        n=3, art="pressure_wave", aim="enemy depth")
+CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every enemy boat at one depth below the Surface, seen or not.", _pattern,
+                        n=3, art="pressure_wave", aim="enemy depth below")
 
 
 def _implode(sea, me, target):
@@ -379,8 +381,8 @@ def _flagship(name: str, text: str = "", *, keys: str = "", **more) -> Card:
 WOLF_FLAG = _flagship("Flagship Fenris", keys="pack", art="shadow_vector")
 SILENT_FLAG = _flagship("Flagship Umbra", "Your other boats have +{n} power while they are dark.", n=2, keys="silent",
                         art="pressure_hull_veteran", aura=lambda sea, source, boat, n: 0 if sea.seen(boat) else n)
-CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Sonar.", n=1, art="wolf_at_the_door",
-                         on={"loss": lambda sea, flag, boat, n: sea.gain(flag.side, sonar=n) if "drone" in boat.card.keys else None})
+CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Torpedo.", n=1, art="wolf_at_the_door",
+                         on={"loss": lambda sea, flag, boat, n: sea.gain(flag.side, torpedoes=n) if "drone" in boat.card.keys else None})
 DEEP_FLAG = _flagship("Flagship Leviathan", "When it dives, repair {n} of its hull.", n=2, floor=CRUSH, art="coelacanth_class",
                       on={"dive": lambda sea, flag, n: sea.mend(flag, n)})
 

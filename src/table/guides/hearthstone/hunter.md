@@ -10,9 +10,9 @@ Late, Patient Trapper and The Old Tracker set sprung traps again. The Horned Kin
 
 ## What to keep
 
-Beetle Keeper, Jaws, Ashborn Falconer, and Mother of the Pack to burn. Put Aimed Shot, The Old Tracker, Open the Pit and even Blade Rat back: they want a table that stands first, and matches begun with them were won 8 to 11 times less often in 100.
+Snare, Beetle Keeper, Ashborn Falconer and Hearth Keeper. Put Open the Pit, Mother of the Pack, Chain Fang and Old Fox back: they want a table that stands first, and matches begun with one of them were won 8 to 14 times less often in 100.
 
-Any trap is a good first burn.
+Snare is the best first burn (9 more in 100), then Jaws.
 
 ## Lines
 
