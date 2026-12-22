@@ -12,7 +12,8 @@ import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { Looking } from "./look.tsx";
-import { ChartPage, DockPage, EndPage, EventPage, OfferPage, PickPage, SeamPage, ShopPage, Title } from "./screens.tsx";
+import { ChartPage, DockPage, EndPage, OfferPage, PickPage, SeamPage, ShopPage, Title } from "./screens.tsx";
+import { STOP_CSS, StopPage } from "./stop.tsx";
 import { skins } from "./theme.ts";
 import { VOICES_CSS } from "./voices.tsx";
 
@@ -21,7 +22,7 @@ const styled = (Of: View<Shape>): View<Shape> => (props) => {
   if (document.getElementById("bs-css") === null) {
     const at = document.createElement("style");
     at.id = "bs-css";
-    at.textContent = CSS + VOICES_CSS;
+    at.textContent = CSS + VOICES_CSS + STOP_CSS;
     document.head.append(at);
   }
   return <Of {...props} />;
@@ -85,7 +86,7 @@ export default defineGame<Shape>({
     fight: styled(FightPage),
     reward: styled(OfferPage),
     rest: null,
-    services: { pick: styled(PickPage), shop: styled(ShopPage), dock: styled(DockPage), event: styled(EventPage), seam: styled(SeamPage) },
+    services: { pick: styled(PickPage), shop: styled(ShopPage), dock: styled(DockPage), event: styled(StopPage), seam: styled(SeamPage) },
     ending: styled(EndPage),
     drawers: {},
     route,
