@@ -464,6 +464,14 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }) => void;
     readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
   };
+  /**
+   * What of its state in the fight decides what the rest of the fight can come to, for the players that search a turn
+   * (sim model.ts outcomeKey): two positions it says the same of are one to them, and they go on from the first they
+   * found. A count kept for telling, a number that only names a follower and an order nothing reads each make every order
+   * of the same cards a position of its own, and leaving them out is what lets a search look at more turns. What it gives
+   * is read and never kept. Absent: all of its state.
+   */
+  readonly position?: (es: EncSim, s: S) => Json;
   /** How a card of the hand may be played (`Plays`). Absent: at the foe its face aims at, or at none. */
   readonly plays?: Plays<S>;
   /** What the player may do in the turn that is no card's play (`Acts`). Absent: nothing. */
@@ -720,7 +728,7 @@ export const COUNT_MOVES: readonly CountMove[] = ["out", "keeps", "stops", "spur
 export type CountGate = "card" | "turn-end" | "foes" | "turn-start";
 export const COUNT_GATES: readonly CountGate[] = ["card", "turn-end", "foes", "turn-start"];
 
-/** What raises or lowers a count: a card's play, or the turn (its end's rule, the foes' turn, the next turn's start). */
+/** What raises or lowers a count: a card's play or another act of the player's in the turn, or the turn (its end's rule, the foes' turn, the next turn's start). */
 export type CountSource = "card" | "turn";
 
 /**
