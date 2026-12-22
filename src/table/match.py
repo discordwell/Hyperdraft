@@ -14,11 +14,12 @@ plays, the page looks over the guest's shoulder.
 """
 from __future__ import annotations
 
+import json
 import logging
 import random
 import threading
 import traceback
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Optional
 
 from src.ai.core.fork import fork, fork_for_seat
@@ -26,6 +27,7 @@ from src.ai.core.port import Action, Outcome
 from src.ai.core.seeds import seed_for
 from src.ai.core.uncollected import uncollected
 from src.engine import faults
+from src.table import keep
 from src.table.game import Setup, TableGame, table_game
 from src.table.ids import Counter, counted
 from src.table.patience import Patience, on_the_clock
@@ -33,6 +35,7 @@ from src.table.patience import Patience, on_the_clock
 log = logging.getLogger(__name__)
 
 UNSURE = {"unsure": True}  # stands in a preview's board where the deals disagree
+UPDATED = "The game was updated"  # what a match says that goes on under other rules than it was played by
 
 
 class Stale(RuntimeError):
@@ -172,6 +175,16 @@ class Match:
 
     def board(self, game: Any = None, seat: Optional[str] = None) -> dict[str, Any]:
         return self.rules.board(self.game if game is None else game, seat or self.you)
+
+    def written(self) -> tuple[Standing, dict[str, Any]]:
+        """The match between two moves, and all of that moment that ``replay`` and ``stood`` need to go on from it."""
+        with self._hand_on:
+            now = self.now
+            return now, {
+                "log": list(self.log), "moves": list(self.moves), "ids": now.ids, "moved": self._moved, "mover": now.mover,
+                "barred": [[list(moves), move] for moves, move in self._barred], "faults": list(self.faults),
+                "over": now.ended is not None, "ended": now.ended and asdict(now.ended), "broke": self.broke,
+                "steps": {who: len(steps) for who, steps in now.seen.items()}, **self.rules.position(now.game)}
 
     # ---------------------------------------------------------------- looking
     def preview(self, move_id: str, seat: Optional[str] = None) -> dict[str, Any]:
@@ -410,9 +423,19 @@ class Match:
         self._barred.add((tuple(self.moves), move_id))
         self._listed = self._list()
         if not [a for a in self._listed if not a.disabled_reason]:
-            self.broke = True
-            self._end(Outcome(None, "The game broke and cannot go on. Nobody lost.", 0))
+            self._break_off()
         self._publish()
+
+    def break_off(self) -> None:
+        """The bot cannot make its move and nothing else is left to try: the person is told instead of waiting for ever."""
+        with self._hand_on:
+            if self._ended is None:
+                self._break_off()
+                self._publish()
+
+    def _break_off(self) -> None:
+        self.broke = True
+        self._end(Outcome(None, "The game broke and cannot go on. Nobody lost.", 0))
 
     def _aloud(self, game: Any, move: Action) -> str:
         """``move`` as everybody may hear of it: a move taken back has shown nobody the card it was made with."""
@@ -581,6 +604,50 @@ class Match:
                 match._again(entry)
         return match
 
+    @classmethod
+    def stood(cls, match_id: str, setup: Setup, kept: dict[str, Any], seen: dict[str, list[Step]], game: Optional[TableGame] = None) -> "Match":
+        """The match as it was written down (``written``), under other rules than it was played by: the position as it was, the
+        cards as they are today, and ``seen``, the steps everybody has been shown. What came before cannot be taken back.
+        Raises ``Stale`` where the position does not fit today's rules: nobody is shown another board than they left."""
+        try:
+            match = cls(match_id, setup, game)
+            match._stand_up(kept, seen)
+            return match
+        except Exception as why:
+            raise Stale(f"{type(why).__name__}: {why}") from why
+
+    def _stand_up(self, kept: dict[str, Any], seen: dict[str, list[Step]]) -> None:
+        if set(seen) != set(self._seen) or not all(seen.values()):
+            raise keep.Unfit("nobody knows what was seen")
+        game = self.rules.stand_up(kept, self.now.game)
+        self._game, self.ids.n, self._seen = game, kept["ids"], seen
+        self.log, self.moves, self.faults = list(kept["log"]), list(kept["moves"]), list(kept["faults"])
+        self._moved, self.broke = kept["moved"], kept["broke"]
+        self._barred = {(tuple(moves), move) for moves, move in kept["barred"]}
+        self._ended = kept["ended"] and Outcome(**kept["ended"])
+        self._listed = []
+        self._no_undo("The match is over" if self._ended else UPDATED)
+        if self._mover() != kept["mover"]:
+            raise keep.Unfit("it is somebody else's move")
+        boards = {who: self.rules.board(game, who) for who in seen}
+        for who, board in boards.items():
+            if _lying(board) != _lying(seen[who][-1].board):
+                raise keep.Unfit("the cards do not lie where they lay")
+        if self._ended is None:
+            self._settle([])
+        for who, board in boards.items():
+            now, steps = board if self._game is game else self.rules.board(self._game, who), seen[who]
+            if json.loads(json.dumps(now)) == steps[-1].board:
+                steps[-1].board = now  # the same, with the types the rules give it
+            else:
+                steps.append(Step(len(steps), None, "still", UPDATED, board=now))
+        self._publish()
+
+    def same(self, kept: dict[str, Any]) -> bool:
+        """Whether this is the match that was written down as ``kept``, to the last card nobody has seen."""
+        mine = json.loads(json.dumps(self.written()[1]))
+        return all(mine[k] == kept[k] for k in ("moves", "ids", "mover", "ended", "steps", "position", "digest"))
+
     def _again(self, move_id: str) -> None:
         if self.mover is None:
             raise Stale(f"the match was over before {move_id}")
@@ -589,6 +656,26 @@ class Match:
             raise Stale(f"{move_id} is not a move after {len(self.moves)} moves")
         if self._take(move) is not None:
             raise Stale(f"{move_id} is refused after {len(self.moves)} moves")
+
+
+def _lying(board: dict[str, Any]) -> dict[str, list[str]]:
+    """Which cards lie where on a board, whatever is printed on them."""
+    zones: dict[str, list[str]] = {}
+
+    def look(part: Any, at: str) -> None:
+        if isinstance(part, dict):
+            for key, inside in part.items():
+                if at or key != "cards":
+                    look(inside, f"{at}/{key}")
+        elif isinstance(part, (list, tuple)):
+            if part and all(isinstance(x, str) and x in board["cards"] for x in part):
+                zones[at] = list(part)
+            for n, inside in enumerate(part):
+                if not isinstance(inside, str):
+                    look(inside, f"{at}/{n}")
+
+    look(board, "")
+    return zones
 
 
 def agreed(boards: list[Any]) -> Any:

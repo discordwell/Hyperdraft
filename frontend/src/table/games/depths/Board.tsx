@@ -268,7 +268,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const finder = comes === null ? undefined : boats.find((b) => b.who === 'foe' && b.depth === comes && b.card.finds_visitors);
   const hint = !table.yours ? null
     : lens.armed ? `${m.phone ? 'Tap' : 'Click'} it again to look`
-    : finder ? `${finder.card.name} finds it there`
+    : finder ? `${finder.card.name} finds it there${isBoat(held!.card) ? '' : ' and takes its torpedo'}`
     : shot ? (guards.length ? 'Pull a marked boat into its way: it takes the hit and fires back' : 'No boat of yours can step in')
       : held && isBoat(held.card) && held.card.kind === 'boat' && held.card.loaded && !held.can.fire && !sent ? (board.foe.boats.some((id) => board.cards[id]?.seen) ? 'It has nobody to fire at' : 'You see nobody to fire at: look first') : null;
   const mine = !!held && isBoat(held.card);

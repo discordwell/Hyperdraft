@@ -149,7 +149,7 @@ export function Fx() {
       setItems((was) => [...was, { key, ms, draw }]);
       setTimeout(() => setItems((was) => was.filter((i) => i.key !== key)), ms);
     };
-    show(beat, { rect, thing, was, add, unit, lands: landing(told), board, landed: landed.current && { id: landed.current.id, x: landed.current.rect.left - base.left + landed.current.rect.width / 2, y: landed.current.rect.top - base.top + landed.current.rect.height / 2 }, body: (id) => el(`thing:${id}`)?.querySelector<HTMLElement>('.kin-body') ?? null });
+    show(beat, { rect, thing, was, add, unit, lands: landing(told), board, landed: landed.current && { id: landed.current.id, x: landed.current.rect.left - base.left + landed.current.rect.width / 2, y: landed.current.rect.top - base.top + landed.current.rect.height / 2 }, body: (id) => el(`thing:${id}`)?.querySelector<HTMLElement>('.kin-body') ?? null, all: (selector) => [...(layer.closest('.kin')?.querySelectorAll<HTMLElement>(selector) ?? [])] });
     // Each beat once; what the board is by then is read there and then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat, coming, beats.length]);
@@ -174,12 +174,26 @@ interface Stage {
   /** Where it stood before this. */
   was: (id: string | undefined) => Point | null;
   body: (id: string) => HTMLElement | null;
+  /** Everything on the table of this kind. */
+  all: (selector: string) => HTMLElement[];
   add: (draw: ReactNode, ms: number) => void;
   unit: number;
   /** When a blow lands, in ms. */
   lands: number;
   board: KinBoard;
   landed: { id: string; x: number; y: number } | null;
+}
+
+/** Something vast comes down on the table, or falls off it: whoever is small hops, the flames duck, and the picture on the wall swings. */
+function thud(s: Stage, delay: number, id: string) {
+  const hop = 15 * s.unit;
+  s.all('.kin-being:not([data-front])').filter((e) => e.dataset.thing !== id).forEach((e, i) => {
+    const lean = i % 2 ? 5 : -5;
+    e.querySelector('.kin-paper')?.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${px(-hop)}`, rotate: `${lean}deg`, easing: 'ease-in' }, { translate: '0 0', rotate: '0deg' }, { translate: `0 ${px(-hop * 0.25)}` }, { translate: '0 0' }],
+      { duration: 460, delay: delay + (i % 4) * 28, easing: 'ease-out' });
+  });
+  for (const e of s.all('.kin-flame')) e.animate([{ scale: '1' }, { scale: '1.25 .5' }, { scale: '.85 1.5' }, { scale: '1' }], { duration: 700, delay, easing: 'ease-out' });
+  for (const e of s.all('.kin-frame')) e.animate([{ rotate: '0deg' }, { rotate: '4deg' }, { rotate: '-3deg' }, { rotate: '1.5deg' }, { rotate: '0deg' }], { duration: 1500, delay, easing: 'ease-in-out' });
 }
 
 function show(beat: Beat, s: Stage) {
@@ -212,16 +226,16 @@ function show(beat: Beat, s: Stage) {
       if (!to) return;
       const card = cardOf(b.id);
       const mine = board.you.front === b.to || board.you.bench.includes(b.to ?? '');
-      const w = Math.min(96 * unit, Math.max(44 * unit, to.w * 0.42));
+      const w = mine ? Math.min(96 * unit, Math.max(44 * unit, to.w * 0.42)) : 112 * unit; // theirs is seen here for the first time
       const x = to.x + (mine ? 1 : -1) * to.w * 0.1;
       const y = to.y - to.h * 0.1;
-      const start = s.landed?.id === b.id ? s.landed : null;
+      const start = s.landed?.id === b.id ? s.landed : mine ? null : s.rect('kin:hand:foe');
       s.add(<>
-        <span className="kin-burning" style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(start ? start.x - x : 0), '--dy': px(start ? start.y - y : -60 * unit) } as CSSProperties}>
+        <span className="kin-burning" data-theirs={mine ? undefined : ''} style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(start ? start.x - x : 0), '--dy': px(start ? start.y - y : -60 * unit) } as CSSProperties}>
           <span className="kin-burning-sheet"><Slip id={b.id ?? ''} card={card} size="hand" /></span><i /><b />
         </span>
         {(b.lights ?? []).map((l, i) => <Light key={i} of={l} from={{ x, y }} to={{ x: to.x, y: to.y + to.h / 2 }} i={i} unit={unit} />)}
-      </>, 1100);
+      </>, mine ? 1100 : 1400);
       return;
     }
     case 'eat': {
@@ -258,11 +272,13 @@ function show(beat: Beat, s: Stage) {
         s.add(<i className="kin-walks" data-turned={turned(b.form, board.you.front === b.id || board.you.bench.includes(b.id) ? 1 : -1) ? '' : undefined}
           style={{ left: px(wall.x - wall.w / 2), top: px(wall.y - wall.h / 2), width: px(wall.w), height: px(wall.h), WebkitMaskImage: `url(${shadow(b.form)})`, maskImage: `url(${shadow(b.form)})`, ...way } as CSSProperties} />, 420);
       }
+      if (b.kind === 'grow' && cardOf(b.id)?.size === 'vast') thud(s, 400, b.id);
       s.add(<span className="kin-bloom" style={{ left: px(at.x), top: px(at.y), '--s': px(at.h * 1.5) } as CSSProperties} />, 1000);
       return;
     }
     case 'fall': {
       const to = s.was(b.id); // it is a ghost already, on its way up
+      if (cardOf(b.id)?.size === 'vast') thud(s, 60, b.id ?? '');
       if (to) s.add(<span className="kin-rises" style={{ left: px(to.x), top: px(to.y), '--s': px(to.h * 1.6) } as CSSProperties} />, 900);
       return;
     }

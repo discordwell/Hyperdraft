@@ -53,6 +53,7 @@ let sent: { path: string; body: { move?: string } }[];
 let first: Page | number;
 let preview: Preview;
 let moved: Page;
+let again: object;
 beforeEach(() => {
   localStorage.clear();
   vi.mocked(loadGame).mockResolvedValue(small);
@@ -61,11 +62,12 @@ beforeEach(() => {
   first = page([step(0, board())]);
   preview = { ok: true, sure: true, board: board({}, { units: [] }) };
   moved = page([step(1, board({}, { units: [] }))], { moves: [MOVES[2]] });
+  again = { ...page([step(0, board())]), id: 'm2' };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const path = url.replace(/^\/api\/table/, '').replace(/\?.*/, '');
     if (init?.method !== 'POST') return typeof first === 'number' ? new Response(JSON.stringify({ detail: 'This match is over and gone.' }), { status: first }) : new Response(JSON.stringify(first));
     sent.push({ path, body: JSON.parse(init.body as string) });
-    return new Response(JSON.stringify(path.endsWith('/preview') ? preview : path.endsWith('/again') ? { ...page([step(0, board())]), id: 'm2' } : moved));
+    return new Response(JSON.stringify(path.endsWith('/preview') ? preview : path.endsWith('/again') ? again : moved));
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -497,6 +499,15 @@ describe('a match in the page', () => {
       press(table(), type, 200, 80);
       await waitFor(() => expect(moves()).toEqual(['rock']));
     });
+
+    // A creature sent to attack wanted a third touch (2026-12-22): its place was not known for the open board it had been shown on.
+    it('lifted by a touch, it goes to the only place there is by the next', async () => {
+      first = page([step(0, board())], { moves: [move('go', { source: 'rock', placement: 'field' })] });
+      await sit('Rock');
+      press(screen.getByLabelText('Rock'), 'touch', 30, 300);
+      press(screen.getByLabelText('Your field'), 'touch', 200, 80);
+      await waitFor(() => expect(moves()).toEqual(['go']));
+    });
   });
 
   it('a card let go on its own ghost, where it is shown to go, is played', async () => {
@@ -859,6 +870,25 @@ describe('a match in the page', () => {
     for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
     expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
+  });
+
+  it.each([
+    [{ ...page([step(0, board())]), id: 'm2' }, 'the new match'],
+    [{ game: 'small', run: 'r1' }, 'the draft it belongs to'],
+  ])('deals the same decks again when the game has changed too much for the match to go on', async (dealt, where) => {
+    first = 410;
+    again = dealt;
+    render(
+      <MemoryRouter initialEntries={['/play/m1']}>
+        <Routes>
+          <Route path="/play/m1" element={<MatchPage />} />
+          <Route path="/play/m2" element={<p>the new match</p>} />
+          <Route path="/draft/small/run/r1" element={<p>the draft it belongs to</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Deal the same decks again' }));
+    expect(await screen.findByText(where)).toBeInTheDocument();
   });
 
   it('says so when the match is gone', async () => {
