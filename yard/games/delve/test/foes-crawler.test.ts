@@ -61,6 +61,15 @@ describe("what reaches the Crawler", () => {
     expect(turn([null, null, null, "noon"], [CRAWLER, WATCH]).hits.every(([i]) => i === 1)).toBe(true);
   });
 
+  it("is reached by the edges Edge on Edge fires from the hand where the last block of their row is under it", () => {
+    const laid = (row: Row) => {
+      const f = foeFight([CRAWLER, WATCH], [...row, "hammer"], { hard: true, lit: true, len: 6 });
+      return asShown(f, f.payload.split(",").slice(0, -1).join(",")).hits.slice(-2).map(([foe]) => f.foes.indexOf(foe));
+    };
+    expect(laid([null, null, "edgeonedge", "pick"])).toEqual([0, 0]);
+    expect(laid(["edgeonedge", "pick", null, null])).toEqual([1, 1]);
+  });
+
   it("has a status meant for the front foe from under it alone", () => {
     const cracks = (t: ReturnType<typeof turn>) => read(t.next).enc.enemies.map((e) => (e.statuses as Record<string, number>)["cracks"] ?? 0);
     expect(cracks(turn([null, null, null, "wedge"], [CRAWLER, WATCH])).map((n) => n > 0)).toEqual([true, false]);

@@ -149,6 +149,8 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
             const { options } = head;
             lay({ free: options.flatMap((o) => [`c:${o.card}`, ...((o as { readonly partner?: { readonly card: string } }).partner === undefined ? [] : [`c:${(o as { readonly partner?: { readonly card: string } }).partner!.card}`])]) }, opening ? 0 : at);
             rewardAction(sim, { t: "takeCard", card: options[pick(options.length)]!.card });
+          } else if (head.choice === "thing") {
+            rewardAction(sim, { t: "takeThing", at: pick(head.options.length) });
           } else {
             lay({ free: head.options.map((id) => `r:${id}`) }, opening ? 0 : at);
             const relic = head.options[pick(head.options.length)]!;

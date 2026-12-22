@@ -10,7 +10,10 @@ import { fightsPack as act3 } from "../src/act3/fights/index.ts";
 
 const NEW = [{ cases: act1.map((f) => f.case), enemies: act1.flatMap((f) => f.enemies) }, fightsPack, act3];
 /** Old cases that came over: everybody there as you walk in, or one more as each step fills. */
-const CAME_OVER = ["the_man_in_the_rain", "stop_press", "the_last_car_up_the_hill_act3"];
+const CAME_OVER = [
+  "the_man_in_the_rain", "stop_press", "the_last_car_up_the_hill_act3",
+  "the_policy_writer_act2", "the_bag_man_act2", "coffee_on_the_picket_line_act2", "the_steward_in_the_footing", "the_hill_account", "last_call_at_the_gilded_bell",
+];
 const cases: ReadonlySet<string> = new Set([...CAME_OVER, ...NEW.flatMap((p) => p.cases.map((c) => c.id as string))]);
 const enemies: ReadonlySet<string> = new Set(NEW.flatMap((p) => p.enemies.map((e) => e.id)));
 

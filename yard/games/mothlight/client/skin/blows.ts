@@ -134,11 +134,11 @@ export function foeBlowOf(action: Pick<ActionDef, "name" | "effect">, act: numbe
   const has = (op: string) => ops.some((o) => o.op === op);
   const amount = hit?.op === "attack" ? least(hit.amount) : 0, times = hit?.op === "attack" ? least(hit.times) : 0;
   const poisons = ops.some((o) => o.op === "applyStatus" && o.status === "bleeding");
-  const move: Move = NAMED[action.name] ?? (hit === undefined
+  const move: Move = NAMED[action.name] ?? (/master/.test(body) ? "slam" : hit === undefined
     ? has("summon") ? "call" : has("addJunk") ? "shadow" : has("applyStatus") || !has("gainBlock") ? "swell" : "brace"
     : poisons ? "lash" : has("addJunk") ? "shadow" : has("gainBlock") ? "slam" : /crab/.test(body) || times > 1 ? "claw" : "slam");
   const near = move === "claw" || move === "dive" || move === "slam";
-  return { move, act, power: Math.min(1, 0.15 + (amount * Math.max(1, times)) / HEAVIEST[Math.min(2, Math.max(0, act - 1))]!), lead: near || hit === undefined ? 0 : (LEADS[move] ?? 200), swing: near ? "blow" : "shot" };
+  return { move, act, power: Math.min(1, 0.15 + (amount * Math.min(4, Math.max(1, times))) / HEAVIEST[Math.min(2, Math.max(0, act - 1))]!), lead: near || hit === undefined ? 0 : (LEADS[move] ?? 200), swing: near ? "blow" : "shot" };
 }
 
 const moves = new Map(Object.entries(game.content.enemies).flatMap(([id, e]) => e.pattern.actions.map((a) => [a.id as string, { a, act: Number(/_(\d)_/.exec(id)?.[1] ?? 1), id }] as const)));

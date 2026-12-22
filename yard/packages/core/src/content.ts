@@ -5,7 +5,7 @@
 import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, DeckWork, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
-import type { NonEmpty, CardSymbol, Sym, Symbols } from "./symbols.ts";
+import type { CardSymbol, NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
 
@@ -40,6 +40,8 @@ export type CardFace = {
    * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
    */
   readonly held?: Effect;
+  /** Pitched, it is used up as it is when played, so it never comes round again: something handed over, or thrown. */
+  readonly once?: true;
   /** What the face shows at its foot, where that is not the card's own `symbols` (an upgrade that gives it one more). */
   readonly symbols?: Symbols;
 };
@@ -174,6 +176,8 @@ export type RelicDef = {
   readonly place?: RelicPlace;
   /** It is good for so many fights won, and gone after the last of them (run/worn.ts). Absent: it is kept. */
   readonly fights?: number;
+  /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
+  readonly against?: CaseTier;
 };
 
 /**
@@ -645,6 +649,8 @@ export type WaveDef = {
    * strikes it.
    */
   readonly afterTurnEnd?: true;
+  /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
+  readonly onItsTurn?: true;
 };
 
 /**
@@ -1238,7 +1244,8 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
- *   then its card (`PrizeCard`). With none of them it is an event stop (run/map.ts `eventAt`; ask T3-ways): its ways are
+ *   then one of the things it holds (`oneOf`: `shows` of them, drawn by the stop, one taken), then its card (`PrizeCard`).
+ *   With none of them it is an event stop (run/map.ts `eventAt`; ask T3-ways): its ways are
  *   the modules' forced acts between fights, taken on the board before the next row.
  * - `event`: no fight and nothing of the chassis's own (delve's events, A4 r3, 2026-12-19; LN469, LN480): the day ends as
  *   the stop is entered, and what happens there is the game's modules' acts between fights (`HubActs`), which a module
@@ -1250,7 +1257,7 @@ export type StopDoes =
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
-  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number } & PrizeCard)
+  | ({ readonly does: "prize"; readonly gold?: number; readonly relics?: number; readonly oneOf?: { readonly shows: number; readonly of: readonly PrizeThing[] } } & PrizeCard)
   | { readonly does: "event"; readonly says: string }
   /**
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
@@ -1280,6 +1287,12 @@ export type StopPay = { readonly gold?: Gold; readonly card?: "normal" | "elite"
 
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
+
+/** A thing a prize stop may hold beside others unlike it: a card at the rarity named, work on the deck, or gold. */
+export type PrizeThing =
+  | { readonly gives: "card"; readonly rarity: "rare" }
+  | { readonly gives: "deck"; readonly does: DeckWork; readonly n: number }
+  | { readonly gives: "gold"; readonly n: number };
 
 /**
  * A prize stop's card, one or the other, and either may be skipped:
@@ -1361,6 +1374,14 @@ export type MapRules = {
    * it stands only on a kind dealt as the player enters (`StopKindDef.dealt`).
    */
   readonly follows?: Readonly<Record<CaseId, CaseId>>;
+  /**
+   * A kind some of whose stops hold a room from a list of their own (the Beast, 2026-12-22: about half its Unknown rooms
+   * are one hand long). A stop of it dealt as the player enters holds one of `rooms` with the chance `bps`, by the run's
+   * own roll for that stop, and else a case of the rest of the kind's pool. Each room is a list, one case for each act
+   * it may stand in, and a run meets a room at most once, whichever act's; with none left to meet, the rest of the pool.
+   * Every case of a room stands in the kind's pool too. Absent: the pool alone.
+   */
+  readonly some?: Readonly<Record<StopKind, { readonly bps: Bps; readonly rooms: readonly (readonly CaseId[])[] }>>;
   /**
    * How many stops of a kind an act's map holds, by kind (harness unit HR-A; ask beast T3-map-rules (3): three hard
    * rooms a floor, each reachable by more than one way). The generator places the kind to meet it where the spacing lets
@@ -1481,7 +1502,7 @@ export type FavorDef = {
 };
 
 /**
- * What an answer to a caller costs. `relic`: the one you got last; `holds`: a card put in the deck, `n` of it; `opens`: that
+ * What an answer to a caller costs. `relic`: the one you got last; `card`: the best you may lose, or whichever comes up; `holds`: a card put in the deck, `n` of it; `opens`: that
  * card taken out again; `days`: so many go by at once, each bringing what a day brings; `favor`: the one who has owed you
  * the longest owes you nothing.
  */
@@ -1489,6 +1510,7 @@ export type CallerPrice =
   | { readonly gold: number }
   | { readonly maxHp: number }
   | { readonly relic: "last" }
+  | { readonly card: "best" | "any" }
   | { readonly holds: CardId; readonly n?: number }
   | { readonly opens: CardId }
   | { readonly hp: number }
@@ -1500,7 +1522,7 @@ export type CallerPrice =
  * three cards come upgraded; `favors`: one of these, by the seed; `sends`: a man in this act's boss fight; `heal` "all":
  * everything; `relic`: this one, and about what a test player takes it to be worth; `piece`: the first of these the last
  * act's kit has none like; `leftBehind`: one of the best cards you were offered and left, better, or one of the relics;
- * `sets`: a mark on the run whose words are the answer's `later`; `tonight`: that fight at once, and the day is still
+ * `sets`: a mark on the run whose words are the answer's `later`, and what a test player takes it to be worth; `tonight`: that fight at once, and the day is still
  * yours after it.
  */
 export type CallerGift =
@@ -1518,7 +1540,7 @@ export type CallerGift =
   | { readonly relic: RelicId; readonly worth: number }
   | { readonly piece: NonEmpty<FindDef> }
   | { readonly leftBehind: "cards" | "relics" }
-  | { readonly sets: FlagId }
+  | { readonly sets: FlagId; readonly worth?: number }
   | { readonly tonight: CaseId };
 
 export type CallerWay = {
@@ -1539,8 +1561,8 @@ export type CallerDef = {
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
   readonly says: string;
-  /** Who has nothing to offer you does not come: no relic, not that card in the deck, or that case closed already. */
-  readonly needs?: { readonly relic: true } | { readonly card: CardId } | { readonly open: CaseId };
+  /** Who has nothing to offer you does not come: no relic, not that card in the deck, that case closed already, or nobody under half health. */
+  readonly needs?: { readonly relic: true } | { readonly hurt: true } | { readonly card: CardId } | { readonly open: CaseId };
   /** He comes on that day, or the first morning after it, and not on one of `Callers.days`; `answered`: only if you gave that caller that answer before. */
   readonly on?: { readonly act: ActNo; readonly day: number; readonly answered?: { readonly caller: string; readonly way: string } };
   readonly ways: NonEmpty<CallerWay>;
