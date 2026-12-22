@@ -373,6 +373,13 @@ const partnersOf = (game: Game): readonly { readonly card: string; readonly part
     const partners = (game.content.firstChoice?.partners?.[card] ?? []).map((p) => p.card as string);
     return partners.length === 0 ? [] : [{ card, partners }];
   });
+/** The partners as one pool, each by how often it comes: exact where every card has as many and no two share one. Where they do not, the game's test shows how far off it is. */
+function partnerPool(game: Game): Pool {
+  const by = new Map<string, number>();
+  for (const { partners } of partnersOf(game)) for (const id of partners) by.set(id, (by.get(id) ?? 0) + 1 / partners.length);
+  const least = Math.min(...by.values());
+  return { holds: [...by].map(([id, n]) => ({ id: cardId(id), ...(n === least ? {} : { weight: n / least }) })) };
+}
 
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
 function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
@@ -390,7 +397,7 @@ function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Poo
     [POOL.sold]: ofRelics(["common", "uncommon", "rare", "fence"]),
     [POOL.boss]: ofRelics(["boss"]),
     [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),
-    [POOL.firstPartners]: { holds: partnersOf(game).flatMap(({ partners }) => partners.map((id) => ({ id: cardId(id) }))) },
+    [POOL.firstPartners]: partnerPool(game),
     [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id) })) },
     ...own.pools,
   };
@@ -590,9 +597,6 @@ function opensOf(r: Reader): Offer[] {
   const cards = first.cards ?? [];
   const shown = first.draw ?? cards.length;
   const pairs = partnersOf(r.game);
-  // A partner is one of its card's own: that is one of all the partners as often, where every card has as many and no two share one.
-  const sizes = new Set(pairs.map((p) => p.partners.length));
-  if (pairs.length > 0 && (pairs.length < cards.length || sizes.size > 1 || new Set(pairs.flatMap((p) => p.partners)).size < pairs.length * [...sizes][0]!)) throw new Error(`${r.game.content.name}'s first cards do not each come with as many of their own, and a plan cannot say how often each comes`);
   const name = (id: string): string => r.game.content.cards[id as keyof typeof r.game.content.cards]!.name;
   const inPairs = `They come in pairs, and you take one pair. ${pairs.map((p) => `${name(p.card)} comes with ${orList(p.partners.map(name))}.`).join(" ")}`;
   return [
