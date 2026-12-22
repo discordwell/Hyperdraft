@@ -395,8 +395,8 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const at = s.followers.find((x) => x.id === id);
     const met = run.told.find((t) => its(t) && t.ev === FALL_EV.block && t.foe !== undefined);
     const throws = strikers[id]?.parts.reduce((n, p) => n + p.n, 0) ?? null;
-    // Each blow on a kin, and each strike on the hunter that is not the rest of one, is a strike of its own.
-    const lands = run.told.reduce<{ n: number; at: number | "h"; past: number }[]>((all, t) => {
+    // Each blow on a kin, and each strike on the hunter that is not the rest of one, is a strike of its own. A guard's blow back in the hunt's turn is none.
+    const lands = run.told.slice(0, run.hunt ?? run.told.length).reduce<{ n: number; at: number | "h"; past: number }[]>((all, t) => {
       if (!its(t) || (t.ev !== FALL_EV.blow && t.ev !== FALL_EV.strike)) return all;
       const last = all.at(-1);
       if (t.past === true && last !== undefined) last.past += t.n;
