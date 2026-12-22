@@ -7,9 +7,11 @@
 //   --game ID          the game, by its manifest's id
 //   --commit SHA       the build; --tree: this checkout as it stands. With neither, the build origin/main hosts
 //   --player P         strongest: the player the build measures itself by. expert: the sim's --skill expert. habits:
-//                      strongest with the kit's whole set of habits. Or flags of the build's sim ("--bot t2 --beam 12").
+//                      strongest with the kit's whole set of habits. blind: a first run, that plays the hand as it lies
+//                      (src/blind.ts) and has the habits between fights. Or flags of the build's sim ("--bot t2 --beam 12").
 //                      A name takes more flags after it: "strongest --omit jab"
 //   --habits NAME      lay these habits on the player (src/habits.ts)
+//   --cards FILE       tell the player what each card is worth (src/known-cards.ts); a row names the file, not its folder
 //   --route priced --route-numbers FILE   lay the priced route on the player
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own)
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
@@ -28,7 +30,7 @@
 // A build is copied out of git once into ~/.yard/builds (YARD_BUILDS names another folder) and kept.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, gitTry } from "../../../harness/run/lanes.ts";
 import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
@@ -50,7 +52,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "draft", "seeds", "from", "runs", "starts", "min-actions", "salts", "workers", "limit", "out"];
 const SWITCHES = ["tree", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -170,7 +172,9 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
   const route = text(a, "route");
   const numbers = text(a, "route-numbers");
   if (route !== undefined && route !== "priced") throw new Say(`--route takes priced; a route of the sim's own goes with the player: --player "strongest --route ${route}"`);
+  const cards = text(a, "cards");
   const laid: Laid = {
+    ...(cards === undefined ? {} : { cards: resolve(cards) }),
     ...(a["habits"] === undefined ? {} : { habits: text(a, "habits")! }),
     ...(route === undefined ? {} : { route }),
     ...(numbers === undefined ? {} : { routeNumbers: resolve(numbers) }),
@@ -181,7 +185,7 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
 
 /** The player as rows name it: as asked for, with what is laid on it. */
 const nameOf = (a: Args, player: string): string =>
-  [player, ...["habits", "route", "draft"].flatMap((k) => (a[k] === undefined ? [] : [`--${k} ${text(a, k)}`]))].join(" ").replace(/\s+/g, " ").trim();
+  [player, ...(a["cards"] === undefined ? [] : [`--cards ${basename(text(a, "cards")!)}`]), ...["habits", "route", "draft"].flatMap((k) => (a[k] === undefined ? [] : [`--${k} ${text(a, k)}`]))].join(" ").replace(/\s+/g, " ").trim();
 
 /** One command at a time writes a file: a second would play the same runs again. */
 function holdFile(out: string): void {
@@ -289,7 +293,7 @@ async function play(a: Args): Promise<void> {
 // ---- the check ----------------------------------------------------------------------------------------------------
 
 /** The players a check plays on each build. */
-const CHECKED: readonly string[] = ["strongest", "expert", "habits"];
+const CHECKED: readonly string[] = ["strongest", "expert", "habits", "blind"];
 /** How long a check's run may go on. */
 const SHORT_MS = 10_000;
 

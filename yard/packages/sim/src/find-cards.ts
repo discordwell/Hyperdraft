@@ -1,0 +1,38 @@
+// Finds what each card is worth on a build, from runs whose cards were drawn at random at each reward (play-build.ts
+// `--draft random:P`, reading.ts `drawnOf`). Written for the player who knows the cards (known-cards.ts).
+
+import type { Content } from "@yard/core";
+import { createHash } from "node:crypto";
+import type { KitRow } from "./kit-row.ts";
+import type { KnownCards } from "./known-cards.ts";
+import { TOOK_NONE, drawnOf } from "./reading.ts";
+
+/** The runs that find them: how many, whose, and where their seeds begin, far from the ones a table is played on. */
+export const FIND = { runs: 300, player: "strongest", from: 5000 } as const;
+
+/** The chance that a run whose cards are drawn takes one at all. */
+export const TAKE = 0.75;
+
+/**
+ * The cards' worths. Each is what the runs said, drawn towards 0 by how much of what they said may be luck: with `spread`
+ * the size of the true differences between cards, guessed from all of them together, a card the runs hardly met keeps
+ * little of its number, and where all the numbers could be luck every card is worth 0.
+ */
+export function worthsOf(game: string, rows: readonly KitRow[]): KnownCards {
+  const said = drawnOf(rows.map((row) => ({ arm: { arm: "drawn", who: "strongest", take: TAKE }, row })));
+  const all = [...said].filter(([, d]) => d.se > 0);
+  const weights = all.reduce((s, [, d]) => s + 1 / d.se ** 2, 0);
+  const spread = weights === 0 ? 0 : Math.max(0, all.reduce((s, [, d]) => s + (d.gain / d.se) ** 2 - 1, 0) / weights);
+  const worth = new Map(all.map(([id, d]) => [id, (d.gain * spread) / (spread + d.se ** 2)]));
+  const none = worth.get(TOOK_NONE) ?? 0;
+  worth.delete(TOOK_NONE);
+  return { v: 1, game, none, worth: Object.fromEntries([...worth].sort(([a, x], [b, y]) => y - x || a.localeCompare(b))) };
+}
+
+/** A name for a build's cards as they play: it stays while nothing but their names and words changes. */
+export function cardsHash(content: Pick<Content, "cards">): string {
+  const plays = Object.entries(content.cards)
+    .map(([id, card]) => [id, Object.fromEntries(Object.entries(card).filter(([k]) => k !== "name" && k !== "says"))] as const)
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+  return createHash("sha256").update(JSON.stringify(plays)).digest("hex").slice(0, 10);
+}
