@@ -1,5 +1,5 @@
-// What a run of the game sounds like, by its rules: every sound asked for is one the table has, a turn of many plays
-// climbs, and the lantern's sounds follow the lantern.
+// What a run of the game sounds like, by its rules: every sound asked for is one the table has, a long turn climbs, the
+// lantern's sounds follow the lantern, and what a fight says in notes sits over its keeper's music.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -51,6 +51,9 @@ function walk(seed: number, most: number, held: boolean): Step[] {
 }
 const steps = [walk(12, 2500, true), walk(2, 400, false)].flat();
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
+const NOTES: Readonly<Record<string, number>> = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
+/** How many semitones over C a note is struck, or null for a sound that is no note. */
+const pitchClass = (h: { readonly sound: string; readonly rate?: number }): number | null => (NOTES[h.sound] === undefined ? null : Math.round(12 * Math.log2((NOTES[h.sound]! * (h.rate ?? 1)) / hz("C4"))) % 12);
 const fight = (g: GameState) => {
   const o = engine.observe(g);
   return o.screen.view === "encounter" ? o.screen : null;
@@ -81,6 +84,39 @@ describe("a run's sounds", () => {
     for (const s of steps) expect([s.key, sounds(s).filter((x) => x === "card.lay").length]).toEqual([s.key, s.key.startsWith("play:") ? 1 : 0]);
   });
 
+  it("the turn's end is heard as it is pressed, before anything it brings", () => {
+    const ends = steps.filter((s) => s.key.startsWith("endTurn:"));
+    expect(ends.length).toBeGreaterThan(20);
+    for (const s of ends) expect(s.heard[0]).toMatchObject({ sound: "turn.over", at: 0 });
+  });
+
+  // Regression (the listener's check, 2026-12-22): the lantern's figure had an F sharp in it over three keepers whose
+  // music is in D minor, and the hymn of the second act an F natural under the lantern's.
+  it("no note struck in a fight is the third of the chord, major or minor", () => {
+    const struck = steps.flatMap((s) => (fight(s.from) === null || fight(s.to) === null ? [] : s.heard.flatMap((h) => pitchClass(h) ?? [])));
+    expect(struck.length).toBeGreaterThan(20);
+    expect(struck.filter((p) => p === 5 || p === 6)).toEqual([]);
+  });
+
+  it("a foe alone is heard to move every other turn, and of a group one a turn", () => {
+    const turns = steps.flatMap((s) => {
+      const f = fight(s.from);
+      const after = fight(s.to);
+      if (!s.key.startsWith("endTurn:") || f === null || after === null || after.enemies.length !== f.enemies.length) return [];
+      return [{ alone: f.enemies.length === 1, voices: s.heard.filter((h) => h.sound.startsWith("voice.") && h.gain === -5).length }];
+    });
+    expect(Math.max(...turns.map((t) => t.voices))).toBe(1);
+    const alone = turns.filter((t) => t.alone).map((t) => t.voices);
+    expect(alone).toContain(0);
+    expect(alone).toContain(1);
+  });
+
+  it("what wants to be alone is let ring to its end before a tune begins", () => {
+    const alone = steps.flatMap((s) => s.heard).filter((h) => h.alone !== undefined);
+    expect(alone.map((h) => h.sound)).toContain("keeper.falls");
+    for (const h of alone) expect([h.sound, h.alone! >= audio.sounds[h.sound]!.ms]).toEqual([h.sound, true]);
+  });
+
   it("the lantern says which way it went at each fight won", () => {
     const said = { lit: "lantern.kept", out: "lantern.out", dark: "fight.won" } as const;
     for (const s of steps) {
@@ -94,29 +130,54 @@ describe("a run's sounds", () => {
 });
 
 describe("a turn of many plays", () => {
-  const notes = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
-  const pitch = (n: number) => climb(n)[0]!.rate * notes[climb(n)[0]!.sound];
+  const pitch = (n: number, turn: number) => climb(n, turn)[0]!.rate * NOTES[climb(n, turn)[0]!.sound]!;
 
-  it("climbs for eleven plays, then never strikes one note twice running", () => {
-    for (let n = 2; n <= 11; n++) expect(pitch(n)).toBeGreaterThan(pitch(n - 1));
-    for (let n = 12; n <= 40; n++) expect(pitch(n)).not.toBeCloseTo(pitch(n - 1), 1);
+  it("is a turn like any other for three plays, climbs from the fourth, and never strikes one note twice running", () => {
+    for (const turn of [1, 2, 3]) {
+      for (const n of [1, 2, 3]) expect(climb(n, turn)).toEqual([]);
+      for (let n = 5; n <= 10; n++) expect(pitch(n, turn)).toBeGreaterThan(pitch(n - 1, turn));
+      for (let n = 11; n <= 40; n++) expect(pitch(n, turn)).not.toBeCloseTo(pitch(n - 1, turn), 1);
+    }
+    expect(new Set([1, 2, 3].map((turn) => pitch(4, turn).toFixed(1))).size).toBe(3);
+  });
+
+  // Regression (the listener's check, 2026-12-22): with Dawn Chorus in play each new hand was seven thuds at one pitch.
+  it("a row of hits no card struck gets lighter and higher", () => {
+    let state = engine.newRun({ seed: 12, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    while (fight(state) === null) state = act(state, engine.legal(engine.observe(state))[0]!.key)!.to;
+    state = structuredClone(state);
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    const uid = 900 as never;
+    state.run.deck[uid] = { uid, card: "moth_chorus" as never, tier: 0, lifetime: "run", origin: "900" as never };
+    state.screen.enc.piles.hand.push({ uid, paired: false });
+    state.screen.enc.player.energy = 9;
+    state.screen.enc.enemies[0]!.hp = 400;
+    const laid = act(state, "play:900")!;
+    const drawn = act(laid.to, "endTurn:")!.heard.filter((h) => h.sound === "blow.stray" || h.sound === "blow.held");
+    expect(drawn.length).toBeGreaterThan(3);
+    for (let i = 1; i < drawn.length; i++) {
+      expect(drawn[i]!.gain!).toBeLessThan(drawn[i - 1]!.gain!);
+      expect(drawn[i]!.rate!).toBeGreaterThan(drawn[i - 1]!.rate!);
+    }
   });
 });
 
 describe("the beds", () => {
   const under = (page: Parameters<typeof audio.bed>[0], act: number | null, part?: number) => audio.bed(page, { act, boss: part !== undefined, ...(part === undefined ? {} : { part }) });
 
-  it("lay the act's own sea under every page, and the keeper's music over it in two parts", () => {
+  it("lay the act's own sea under every page, the choir over the second's but where its keeper is, and a keeper's music in two parts", () => {
     for (const act of [1, 2, 3]) {
       for (const page of ["run", "fight", "reward", "service", "rest", "ending"] as const) expect(under(page, act)).toContain(`sea.${act}`);
-      expect(under("ending", act)).toEqual([`sea.${act}`]);
-      expect(under("fight", act)).toEqual([`sea.${act}`]);
+      const night = act === 2 ? ["sea.2", "hymn"] : [`sea.${act}`];
+      expect(under("ending", act)).toEqual(night);
+      expect(under("fight", act)).toEqual(night);
+      expect(under("rest", act)).toEqual([...night, "cove"]);
       expect(under("fight", act, 1)).toEqual([`sea.${act}`, `keeper.${act}`]);
       expect(under("fight", act, 2)).toEqual([`sea.${act}`, `keeper.${act}`, `keeper.${act}.late`]);
     }
     const over = (result: string) => audio.at!({ run: { act: 3 }, screen: { view: "over", result } } as never);
     expect([over("won"), over("lost")].map((at) => audio.bed("ending", at))).toEqual([["sea.3", "ferry"], ["sea.3"]]);
-    for (const b of [1, 2, 3].map((n) => `keeper.${n}`)) expect((audio.beds[`${b}.late`] as { seconds: number }).seconds).toBe((audio.beds[b] as { seconds: number }).seconds);
+    for (const b of [1, 2, 3].map((n) => `keeper.${n}`)) expect(audio.beds[`${b}.late`]).toMatchObject({ layerOf: b, seconds: (audio.beds[b] as { seconds: number }).seconds });
   });
 
   it("rings the Mother of Bells a true course: sixty rows, none twice, home at the end", () => {

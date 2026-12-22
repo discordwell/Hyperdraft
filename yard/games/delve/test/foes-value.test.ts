@@ -3,11 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState } from "../../../packages/core/src/index.ts";
+import { THIEF } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
+import { dataFn } from "../mechanics/course/data.ts";
+import { takeLight } from "../mechanics/course/ops/lights.ts";
 import { courseValue } from "../mechanics/course/value.ts";
 import type { CourseState } from "../mechanics/types.ts";
-import { courseIn, deckOf, edit, raise, read } from "./helpers/course-fixture.ts";
-import type { Row } from "./helpers/foe-fight.ts";
+import { courseIn, deckOf, edit, read } from "./helpers/course-fixture.ts";
+import type { Row, Thing } from "./helpers/foe-fight.ts";
 import { foeFight } from "./helpers/foe-fight.ts";
 
 const worth = (s: GameState): number => courseValue(read(s, game), courseIn(s, game));
@@ -54,5 +57,46 @@ describe("what a foe holds, at the leaf", () => {
     expect(stones(2, ["chisel"])).toBeLessThan(stones(1, ["chisel"]));
     const picks: Row = ["pick", "pick", "pick", "pick"];
     expect(stones(1, picks)).toBe(stones(0, picks));
+  });
+
+  // In the Old Country, where a light shows every move.
+  it("a light in a foe costs the light that does not stand and nothing besides, and a wall whose light he has is still hers", () => {
+    const lights = (thing: Thing, took: boolean, holds: boolean) => {
+      const { s } = foeFight([{ key: "hungry" }], [{ stands: thing }, "ineyes", "chisel"], { hard: true });
+      return worth(
+        edit(
+          s,
+          (es, c) => {
+            Object.assign(c, { place: "hall" });
+            const it = c.built[0]!;
+            Object.assign(it, thing === "lamp" ? { at: -1, width: 0 } : { lamp: true });
+            if (took) takeLight(c, dataFn(game), it);
+            c.foes = { [es.enc.enemies[0]!.uid]: { ask: "hungry", holds: holds ? [it.uid] : [] } };
+          },
+          game,
+        ),
+      );
+    };
+    for (const thing of ["lamp", { kind: "wall", tier: 3, health: 20 }] as const) {
+      expect(lights(thing, true, true)).toBeLessThan(lights(thing, false, false));
+      expect(lights(thing, true, true)).toBe(lights(thing, true, false));
+    }
+  });
+
+  it("each light in the Lamp-thief's sack costs the blow it is, for the turns left, and one past the most he strikes costs nothing", () => {
+    const sack = (n: number) => worth(edit(foeFight([{ key: "thief" }], ["chisel"], { hard: true }).s, (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "thief", n, holds: [] } }), game));
+    expect(sack(2) - sack(3)).toBeGreaterThan(THIEF.snatch[1] / 3);
+    expect(sack(2) - sack(3)).toBeCloseTo(sack(1) - sack(2), 9);
+    expect(sack(THIEF.most + 1)).toBe(sack(THIEF.most));
+  });
+
+  it("a card he carries costs the same however long the fight is, so that her best card does not wait in the hand", () => {
+    const row: Row = [{ stands: "cairn" }, { stands: "cairn" }, "drive"];
+    const costs = (hp: number) => {
+      const long = (es: EncSim) => void (es.enc.enemies[1]!.hp = hp);
+      return worth(court(row, long)) - worth(court(row, (es, c, s) => (long(es), carries("drive")(es, c, s))));
+    };
+    expect(costs(400)).toBeGreaterThan(0);
+    expect(costs(400)).toBeCloseTo(costs(10), 9);
   });
 });
