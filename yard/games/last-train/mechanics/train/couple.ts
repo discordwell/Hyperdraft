@@ -34,9 +34,14 @@ export function stand(ctx: TrainCtx, lay: Lay): void {
   climb(ctx, lay.flatcar, waiting);
 }
 
-/** A card that has coupled fires `times` as it does, each a turn of its own, and then the train hears that it has. */
+/**
+ * A card that has coupled fires `times` as it does, each a turn of its own, and then the train hears that it has. In a
+ * chain it does so once: one that destroys itself and couples again by what it did stands there, and that is the end of it.
+ */
 export function settleIn(ctx: TrainCtx, card: number, times: number, chain: Chain): void {
-  for (let i = 0; i < times; i++) {
+  const fires = chain.coupled.has(card) ? 0 : times;
+  if (fires > 0) chain.coupled.add(card);
+  for (let i = 0; i < fires; i++) {
     const f = flatcarOf(ctx, card);
     if (f === null || ctx.port.over()) return;
     fireCar(ctx, f, { activated: false, by: null, how: chain.how }, i === 0 ? chain : { ...chain, pairs: new Set() });

@@ -48,8 +48,8 @@ function hasUse(ctx: TrainCtx, h: Held): boolean {
 
 const numberOf = (rule: Hold): number => (rule as { readonly n?: number }).n ?? (rule.what === "keepBlock" ? Infinity : 1);
 
-/** The cows that count as aboard a coupled card's carriage: its own, or with a `sharedHerd` every one of the train. */
-export const cowsAboard = (ctx: TrainCtx, card: number): number => (holdsNow(ctx, "sharedHerd") ? Object.values(ctx.s.cows).reduce((a, b) => a + b, 0) : (ctx.s.cows[String(card)] ?? 0));
+/** The cows that count as aboard a coupled card's carriage: its own, or with a `sharedHerd` (`shared`) every one of the train. */
+export const cowsAboard = (ctx: TrainCtx, card: number, shared: boolean = holdsNow(ctx, "sharedHerd")): number => (shared ? Object.values(ctx.s.cows).reduce((a, b) => a + b, 0) : (ctx.s.cows[String(card)] ?? 0));
 
 /** How much of a name holds now; `none` where nothing holds it. For a name with no number, 1. */
 export const holding = (ctx: TrainCtx, what: StandingName, none: number): number => stacked(what, held(ctx, what).map((h) => h.rule), none);

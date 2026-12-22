@@ -2,7 +2,7 @@
 // ahead of it does, that one's side as well. Every reader of a carriage's acts, of what it hears and of what it holds
 // comes here, so a tuned carriage and a Copycow are one thing to all of them.
 
-import type { Act, CardData, HoldOf, TrainCtx } from "../types.ts";
+import type { Act, CardData, HoldOf, StandingName, TrainCtx } from "../types.ts";
 import { at } from "../types.ts";
 import { BOXCAR } from "../../content/keys.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
@@ -51,20 +51,22 @@ const asPrinted = (_card: number, printed: 0 | 1): 0 | 1 => printed;
 /**
  * The tier a card's carriage works at: its own, or upgraded where a card played has tuned it for the fight or something
  * that `tuned`s names it. Each Tune-Up reads its own reach at its own printed side, so two of them never argue about each
- * other; a Copycow behind one reaches from its own place as the one it copies does.
+ * other; a Copycow behind one reaches from its own place as the one it copies does. A shared herd is read so too: which
+ * tier a carriage works at can turn on where the cows count, and never the other way about.
  */
 function worksAt(ctx: TrainCtx, card: number, printed: 0 | 1): 0 | 1 {
   if (printed === 1 || ctx.s.fight.tuned.includes(card)) return 1;
   if (!ctx.port.uses("tuned")) return 0;
   const mine = flatcarOf(ctx, card);
   if (mine === null) return 0;
-  const reaches = (acts: readonly Act[], flatcar: number | null, by: number | null): boolean =>
-    acts.some((a) => a.do === "while" && a.what === "tuned" && carriages(ctx, a.who, { flatcar, card: by }).includes(mine));
-  for (const f of coupledFlatcars(ctx)) {
-    const uid = ctx.s.cars[at(f)]!;
-    if (reaches(sideAt(ctx, uid, asPrinted) ?? NOTHING, f, uid)) return 1;
-  }
-  return ctx.port.bolted().some((b) => reaches(b.rules, null, null)) ? 1 : 0;
+  const coupled = coupledFlatcars(ctx).map((flatcar) => {
+    const card = ctx.s.cars[at(flatcar)]!;
+    return { flatcar, card, acts: sideAt(ctx, card, asPrinted) ?? NOTHING };
+  });
+  const says = (acts: readonly Act[], what: StandingName): boolean => acts.some((a) => a.do === "while" && a.what === what);
+  const all = [...coupled, ...ctx.port.bolted().map((b) => ({ flatcar: null, card: null, acts: b.rules }))];
+  const sharedHerd = ctx.port.uses("sharedHerd") && (all.some((x) => says(x.acts, "sharedHerd")) || ctx.s.lasting.some((l) => says([l.rule], "sharedHerd")));
+  return all.some(({ acts, flatcar, card }) => acts.some((a) => a.do === "while" && a.what === "tuned" && carriages(ctx, a.who, { flatcar, card, sharedHerd }).includes(mine))) ? 1 : 0;
 }
 
 /**

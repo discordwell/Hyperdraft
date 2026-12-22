@@ -37,8 +37,11 @@ export function carAt(ctx: TrainCtx, name: CarName, from: number | null): number
   return carNamed(coupledFlatcars(ctx), name, from);
 }
 
-/** What a name is read by: the place it is said from (none for a card played or a fitting), the card that says it, and the flatcar of what it heard. */
-export type From = { readonly flatcar: number | null; readonly card: number | null; readonly heard?: number | null };
+/**
+ * What a name is read by: the place it is said from (none for a card played or a fitting), the card that says it, and the
+ * flatcar of what it heard. `sharedHerd`: whether that holds, for a reader that must not ask what holds now (side.ts `worksAt`).
+ */
+export type From = { readonly flatcar: number | null; readonly card: number | null; readonly heard?: number | null; readonly sharedHerd?: boolean };
 
 /** The flatcars a word means now, front to back. */
 export function carriages(ctx: TrainCtx, who: Who, from: From): number[] {
@@ -67,7 +70,7 @@ export function carriages(ctx: TrainCtx, who: Who, from: From): number[] {
     case "heaters":
       return all.filter((f) => (ctx.s.run.heatBy[uid(f)] ?? 0) > 0);
     case "cowed":
-      return all.filter((f) => cowsAboard(ctx, ctx.s.cars[at(f)]!) > 0);
+      return all.filter((f) => cowsAboard(ctx, ctx.s.cars[at(f)]!, from.sharedHerd) > 0);
   }
 }
 

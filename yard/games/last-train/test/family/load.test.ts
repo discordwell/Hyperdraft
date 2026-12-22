@@ -191,6 +191,17 @@ describe("Herd Instinct: every cow counts as aboard every carriage", () => {
     expect(blockIn(own, playsAsSaid(own, all.s, `play:${all.hand[0]!}`))).toBe(0);
   });
 
+  // Regression (random trains, 2026-12-22): what tier a carriage works at asked where the cows count, and that asked again
+  // what each carriage does: the fight could not be drawn.
+  it("a card that upgrades every carriage with a cow aboard upgrades them all", () => {
+    const own = gameWith({ stokers_pride: { coupled: [shared] }, bellows: { coupled: [{ do: "while", what: "tuned", who: "cowed" }] } });
+    const f = fightWith(own, { hand: [], cars: ["brace", "bellows", "brace"] });
+    // A Brace's own sides: 2 Block, 3 upgraded, and one more for the cow.
+    expect(chips(own, herd(own, f, { 1: 1 })).filter((c) => c.startsWith("Gain"))).toEqual(["Gain 4 Block.", "Gain 2 Block."]);
+    const all = fightWith(own, { hand: [], cars: ["brace", "bellows", "stokers_pride"] });
+    expect(chips(own, herd(own, all, { 3: 1 })).filter((c) => c.startsWith("Gain"))).toEqual(["Gain 4 Block."]);
+  });
+
   it("played, it lasts this turn, a Highball's pass in it, and not the next turn's pass", () => {
     const f = fightWith(game, { hand: ["stokers_pride", "open_her_up"], cars: ["brace", "brace"] });
     const on = playsAsSaid(game, f.s, `play:${f.hand[0]!}`);
@@ -605,6 +616,16 @@ describe("the load in company", () => {
 describe("what makes more of itself", () => {
   // Regression (random trains, 2026-12-22): Heat for each Heat, on every activation of a pass for each Heat, ran past every
   // number there is, and the fight was no longer one that could be saved.
+  // Regression (random trains, 2026-12-22): it coupled, activated, destroyed itself and coupled again without end.
+  it("a card that destroys itself as it couples and couples again activates the once", () => {
+    const game = gameWith({ brace: { coupled: [{ do: "block", n: 2 }, { do: "destroy", who: "self", then: [{ do: "couple", from: "lost", n: 1, times: 2 }] }] } });
+    const f = fightWith(game, { hand: ["brace"], energy: 3 });
+    const { said, state } = endsAsSaid(game, f.s, `${f.hand[0]!}@1`);
+    // Two as it couples, before the foes act; and the next pass finds it there, coupled once more.
+    expect(said.daisy.blocked + read(state, game).enc.player.block).toBeGreaterThanOrEqual(2);
+    expect(trainIn(state, game).cars).toEqual({ "1": f.hand[0] });
+  });
+
   it("stops where a number still says something, however often it is done", () => {
     const game = gameWith({
       stokers_pride: { cost: 0, played: [{ do: "highball", per: "heat" }] },

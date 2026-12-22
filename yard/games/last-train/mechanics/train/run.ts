@@ -40,11 +40,12 @@ export type Pace = "run" | "highball" | "hand";
  * What one call's fires share, from a run's start to its end, or for one played card or one loss outside a run. It
  * lives for the call and is never state: every run starts its own.
  * - `pairs`: "root>card>car" for each activation made (`claim`). `deaf`: the listeners whose answer is under way.
+ * - `coupled`: the cards that have activated as they coupled (couple.ts `settleIn`), the answers' chains with it.
  * - `pass`: what a pass and all it sets off share: the cars (card uids) that fired, those whose own turn in it has come
  *   (`had`), whether no car has made Heat in it yet (`cold`: a `firstHeat` is still to come; never outside a pass), and the
  *   cars that sit out the pass after it (`rest`; null outside a pass, where the next one is the one to miss).
  */
-export type Chain = { readonly pairs: Set<string>; readonly deaf: ReadonlySet<string>; readonly how: Pace; readonly pass: { readonly cars: Set<number>; readonly had: Set<number>; cold: boolean; readonly rest: Set<number> | null } };
+export type Chain = { readonly pairs: Set<string>; readonly deaf: ReadonlySet<string>; readonly coupled: Set<number>; readonly how: Pace; readonly pass: { readonly cars: Set<number>; readonly had: Set<number>; cold: boolean; readonly rest: Set<number> | null } };
 
 /** What stands where a fire names the card that set it off, when no card did: the locomotive (Cowbell's second fire), and the fire on an alight car (its own second). */
 export const LOCOMOTIVE = -1;
@@ -64,7 +65,7 @@ export const LIT_BY_FOE = 1;
 export const COWS_MOST = 99;
 
 export function newChain(how: Pace): Chain {
-  return { pairs: new Set(), deaf: new Set(), how, pass: { cars: new Set(), had: new Set(), cold: how !== "hand", rest: how === "hand" ? null : new Set() } };
+  return { pairs: new Set(), deaf: new Set(), coupled: new Set(), how, pass: { cars: new Set(), had: new Set(), cold: how !== "hand", rest: how === "hand" ? null : new Set() } };
 }
 
 /** What happens between the draw and the turn's pass is heard as the pass hears it: a car that will sit it out does not. */

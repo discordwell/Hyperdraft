@@ -20,7 +20,8 @@
 //   place; `self` is nobody. Its cows are counted to the end of the act under way and no longer: they have climbed on.
 // - **A chain** is all that one carriage's own turn, one card played, one loss or one answer sets off, and its root is that
 //   card. In a chain a card activates a given carriage once, however many times the act then says; so nothing goes round
-//   for ever. A Coupling Rod sets off no Coupling Rod that a Coupling Rod set off.
+//   for ever. A Coupling Rod sets off no Coupling Rod that a Coupling Rod set off. Nor does a card that couples again in
+//   the chain, or by an answer to anything in it, activate again as it couples.
 // - **A listener** hears a thing once for each time it happens, once it has happened: carriages first, front to back as
 //   they stood then, then what cards played have left (in the order played), then the fittings (in the order got). It
 //   hears whatever its carriage does, but not while the carriage sits out the pass under way (Drag, a foe aboard). Even
