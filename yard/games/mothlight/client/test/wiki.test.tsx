@@ -21,7 +21,7 @@ describe("the cards in the wiki", () => {
       const face = cardFace(d.id as string);
       expect(face, d.name).toMatchObject({ id: d.id, title: d.name, text: cardTextAt(at, d, 0) });
       if (d.type === "junk") expect(upgradesOf(face!), d.name).toBeNull();
-      else expect(upgradesOf(face!), d.name).toMatchObject([{ upgraded: true, cost: d.upgraded.cost, text: cardTextAt(at, d, 1) }]);
+      else expect(upgradesOf(face!), d.name).toMatchObject([{ upgraded: true, cost: d.upgraded.keywords.includes("unplayable") ? null : d.upgraded.cost, text: cardTextAt(at, d, 1) }]);
     }
     expect(cardFace("no_such_card")).toBeNull();
   });

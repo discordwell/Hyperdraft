@@ -41,7 +41,13 @@ const CARDS = game.content.cards as Readonly<Record<string, CardDef | undefined>
 export function cardFace(id: string): CardFace | null {
   const def = CARDS[id];
   if (def === undefined) return null;
-  const at = (tier: number) => ({ cost: def.type === "junk" ? null : (tier > 0 ? def.upgraded : def.base).cost, text: cardTextAt({ game, combat: null }, def, tier) });
+  // One that can never be played has no cost to show, as in the hand.
+  const costAt = (tier: number): number | null => {
+    if (def.type === "junk") return null;
+    const side = tier > 0 ? def.upgraded : def.base;
+    return side.keywords.includes("unplayable") ? null : side.cost;
+  };
+  const at = (tier: number) => ({ cost: costAt(tier), text: cardTextAt({ game, combat: null }, def, tier) });
   const [from, to] = [at(0), at(1)];
   const face: CardFaceView = {
     card: def.id, name: def.name, type: def.type, rarity: def.rarity, ...from, symbols: [], upgraded: false, tier: 0, tierMark: tierMark(game, def, 0),
