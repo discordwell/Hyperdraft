@@ -11,11 +11,18 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { EnemyView } from "../../../../packages/core/src/index.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
+import { act } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts";
+import { foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
+import { game as pack } from "../../content/index.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { keyOf } from "../../mechanics/cage/foes/index.ts";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { landsOn } from "../signs.tsx";
+import { holdsPrize, intentOf, signAfter } from "../table.tsx";
 import type { Shape } from "../shape.tsx";
 
 /** The fight's page, with a card of the hand held (its place in it as it was given) or none. */
@@ -100,7 +107,67 @@ describe("the Gatehouse Guard's step", () => {
     const at = (i: number) => landsOn(plays[`play:${f.hand[0]}:e${f.things[i]}`] ?? null);
     expect([0, 1, 2].map(at)).toEqual([null, { from: f.things[1], to: f.things[0] }, null]);
     const g = playIn(f, 0, 1);
-    // Surprise! is 5 and a noise of 1: all of it on him, the noise alone on the rest.
-    expect([0, 1, 2].map((i) => lineOf(g, i).fright)).toEqual([6, 1, 1]);
+    // Surprise! is 5 and a noise of 1, which the dog makes 2: all of it on him, the noise alone on the rest.
+    expect([0, 1, 2].map((i) => lineOf(g, i).fright)).toEqual([7, 2, 2]);
   });
+});
+
+// Regression (the fresh player, 2026-12-22): under the Grey Man every second card takes one from the hand, and nothing on
+// him or on the hand said that the next card was the one that costs.
+describe("a field's price of the next card", () => {
+  const price = (markup: string): readonly string[] => [...markup.matchAll(/<[a-z][^>]*data-chip-glyph="discard"[^>]*>/g)].map(([tag]) => / data-chip-n="(\d+)"/.exec(tag)?.[1] ?? "none");
+  const taken = (f: FoeFight, g: FoeFight): number => [f, g].map((x) => (x.s.screen.screen === "encounter" ? x.s.screen.enc.piles.hand.length : Number.NaN)).reduce((a, b) => a - b) - 1;
+
+  it("stands on the Grey Man's sign from his first card of the turn to his second, with a card held too", () => {
+    const f = foeFight(["grey"], ["duck", "duck", "duck", "duck"], { bars: 12 });
+    expect([price(page(f)), price(page(f, 0))]).toEqual([[], []]);
+    const g = playIn(f, 0);
+    expect(taken(f, g)).toBe(0);
+    expect([price(page(g)), price(page(g, 1))]).toEqual([["1"], ["1"]]);
+    const h = playIn(g, 1);
+    expect(taken(g, h)).toBe(1);
+    expect(price(page(h))).toEqual([]);
+  });
+
+  it("stands on SCP-3125's sign with every card, and not over a last card, which costs none", () => {
+    const f = foeFight(["scp_3125"], ["duck", "duck"], { bars: 12 });
+    expect([price(page(f)), price(page(f, 0))]).toEqual([["1"], ["1"]]);
+    const last = foeFight(["scp_3125"], ["duck"], { bars: 12 });
+    expect([price(page(last)), price(page(last, 0))]).toEqual([[], []]);
+  });
+});
+
+// Regression (the fresh player, 2026-12-22, on the build of 018a6b393): with a card held over SCP-173 its hit for 14
+// stood as it was, and the play then made it "Skips its move"; SCP-096's hits went up with the look and nothing said so.
+describe("the sign over a thing while a card is held", () => {
+  // A look, a noise at all of them, Block and Quiet, bars, a prize, a mark that softens hits.
+  const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "free_samples", "selfie"];
+  const enemies = (f: FoeFight, s = f.s): readonly EnemyView[] => {
+    const { screen } = observe(f.game, s);
+    return screen.view === "encounter" ? screen.enemies : [];
+  };
+  const chips = (e: EnemyView, prized: boolean) => intentOf(e, false, pack, [], prized)?.chips.map(({ glyph, n, times }) => ({ glyph, n, times })) ?? null;
+
+  /** Each play whose signs, as the page draws them with the card held, are not the signs after it. A hidden move stays hidden while held. */
+  function lies(f: FoeFight): string[] {
+    const { previews } = turnOf(f.game, f.s)!;
+    const [cage, now] = [viewOf(f), enemies(f)];
+    return Object.entries(previews).flatMap(([key, pv]) => {
+      const s = act(f.s, key, f.game).state;
+      const [cageThen, then] = [viewOf({ ...f, s }), enemies(f, s)];
+      return now.flatMap((e) => {
+        const [a, x, y] = [then.find((t) => t.uid === e.uid), ...[cage, cageThen].map((c) => c.things.find((t) => t.uid === (e.uid as number)))] as const;
+        if (a === undefined || x === undefined || y === undefined || y.inCage !== x.inCage || e.intentHidden === true) return [];
+        const sign = signAfter(e, pv.things[String(e.uid)]?.move, holdsPrize(x));
+        const [held, after] = [chips(sign.enemy, sign.prized), chips(a, holdsPrize(y))].map((c) => JSON.stringify(c));
+        return held === after ? [] : [`${key} on ${e.name}: ${held}, then ${after}`];
+      });
+    });
+  }
+
+  it.each([...new Set(Object.keys(pack.content.enemies).map(keyOf))])("says what it says after the play: %s", (key) => {
+    const f = foeFight([{ key, fright: 3 }, "clerk", { key: "chair", in: true }], HAND, { bars: 60, pile: [...HAND, ...HAND] });
+    expect(lies(f)).toEqual([]);
+    expect(lies(press(f).after)).toEqual([]);
+  }, 60_000);
 });

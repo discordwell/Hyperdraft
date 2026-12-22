@@ -18,14 +18,26 @@ import { CAGE } from "../types.ts";
 import { thingDataOf } from "./data.ts";
 import { fieldLine } from "./field-words.ts";
 
-/** The strongest field on the board now: the fewest cards played in a turn to each card it discards; null where none stands. */
-export function fieldNow(es: EncSim): number | null {
-  let k: number | null = null;
+/** The strongest field on the board now, and the thing that has it: `every`, the fewest cards played in a turn to each card it discards; null where none stands. */
+function fieldOn(es: EncSim): { readonly every: number; readonly uid: number } | null {
+  let on: { readonly every: number; readonly uid: number } | null = null;
   for (const e of es.enc.enemies) {
     const f = thingDataOf(es.game, e.enemy)?.field;
-    if (f !== undefined && (k === null || f < k)) k = f;
+    if (f !== undefined && (on === null || f < on.every)) on = { every: f, uid: e.uid as number };
   }
-  return k;
+  return on;
+}
+
+/** How often the strongest field on the board now takes a card (`fieldOn`); null where none stands. */
+export const fieldNow = (es: EncSim): number | null => fieldOn(es)?.every ?? null;
+
+/**
+ * The thing whose field takes his cards, by its uid, and whether it takes one as the next card he plays is done: that
+ * card's place in the turn is one of the field's, and the hand holds a card beside it (2026-12-22). Null with no field.
+ */
+export function fieldAhead(es: EncSim): { readonly by: number; readonly next: boolean } | null {
+  const on = fieldOn(es);
+  return on === null ? null : { by: on.uid, next: (es.enc.turnState.played + 1) % on.every === 0 && es.enc.piles.hand.length > 1 };
 }
 
 /**

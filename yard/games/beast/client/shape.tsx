@@ -137,6 +137,8 @@ export type PlayPreview = {
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
   readonly does: readonly FoeSign[];
   readonly signs: readonly FoeSign[];
+  /** The cards an antimemetic field takes from his hand as this play is done (cage/field.ts): how many, never which. */
+  readonly takes: number;
   readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
@@ -165,6 +167,8 @@ export type CageTurn = {
   readonly chalk: number;
   /** What the things' own rules would do as he ends the turn now, to the end of their moves, in order: the signs of the forecast's own copy (mechanics/cage/foes; 2026-12-22). */
   readonly signs: readonly FoeSign[];
+  /** The thing whose antimemetic field takes his cards, by its uid, and whether the next card he plays costs him one of his hand; null with none (cage/field.ts `fieldAhead`). */
+  readonly field: { readonly by: number; readonly next: boolean } | null;
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */

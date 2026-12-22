@@ -99,6 +99,12 @@ function partChips(p: PartView): Chip[] {
  * apart from the fight's own drawing of it, so screen.truth holds the one to the other on every frame.
  */
 function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
+  const own = moveChips(x, turn);
+  // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
+  return turn?.field?.next !== true || turn.field.by !== uidOf(x.uid) ? own : { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), { glyph: "discard", n: 1, times: 1 }] };
+}
+
+function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const uid = uidOf(x.uid);
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };

@@ -35,7 +35,7 @@ import { cardPicture } from "./pictured.tsx";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingAfter, ThingStand } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTurn, CardPick, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { HERO, SCENE_FIGURE, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
@@ -1315,6 +1315,20 @@ export function signAfter(e: EnemyView, move: ThingAfter["move"], prized: boolea
 export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you end the turn: it's caught in a cell and never moves again.";
 
 /**
+/**
+ * The sign over a thing with an antimemetic field while the next card he plays also costs him one from his hand, beside
+ * its move: a card and 1. With a card held or pointed at, it says what that card costs, so none over a card that costs
+ * nothing. Regression (the fresh player, 2026-12-22): under the Grey Man every second card took one from the hand, and
+ * nothing on him or on the hand said the next card was that one.
+ */
+export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null, uid: number, pv: Pick<PlayPreview, "takes"> | null): Intent | null {
+  const field = turn?.field?.by === uid ? turn.field : null;
+  const n = field === null ? 0 : pv === null ? Number(field.next) : pv.takes;
+  if (n === 0) return i;
+  const chip = { glyph: "discard", n, times: 1, tip: pv === null ? "The next card you play also takes a random card from your hand." : "This card also takes a random card from your hand." };
+  return { chips: [...(i?.chips ?? []), chip], unread: i?.unread ?? false };
+}
+
  * A thing's intent as chips, each with its own words (synthesis 2.7): a thing in the cage that every end of the turn
  * shuts in (`caught`) shows the cage, since it never moves again; the unread stamp while it is hidden; one that loses its
  * next move (core's Hesitate) a move lost, by a prize where it is `prized` (its mark, `holdsPrize`) and by his look at a
