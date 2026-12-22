@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, GlyphSet, PlateModel, Rect } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, GlyphSet, PlateModel, Rect, StatusChip } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
@@ -18,13 +18,14 @@ import { listed } from "./words.tsx";
 
 const BLOCK = { own: "Absorbs damage before you lose health. Clears at the start of your turn.", foe: "Taken off a hit before health." } as const;
 
-const named = (glyph: string): string => (glyphs as GlyphSet)[glyph]?.title ?? glyph;
+const titled = (glyph: string): string => (glyphs as GlyphSet)[glyph]?.title ?? glyph;
+const named = (s: StatusChip): string => `${s.title ?? titled(s.glyph)}${s.shown === "none" ? "" : ` ${s.n}`}`;
 
 /** Everything that stands on a figure, a row each. */
 export function rowsOf(p: PlateModel): readonly Row[] {
   const intent = p.intent === null ? [] : p.intent.unread ? [{ glyph: "unknown", name: "Hidden.", line: "Its next move is hidden." }] : p.intent.chips.map((c) => ({ glyph: c.glyph, name: "Next.", line: c.tip }));
   const block = p.block > 0 ? [{ glyph: "guard", name: `Block ${p.block}.`, line: p.owner === "hero" ? BLOCK.own : BLOCK.foe }] : [];
-  return [...intent, ...block, ...p.statuses.map((s) => ({ glyph: s.glyph, name: `${named(s.glyph)} ${s.n}.`, line: s.tip }))];
+  return [...intent, ...block, ...p.statuses.map((s) => ({ glyph: s.glyph, name: `${named(s)}.`, line: s.tip }))];
 }
 
 /** What Pip has set to happen: habits in play, and what comes with his next turn. */
@@ -33,6 +34,12 @@ export function setRows(enc: EncounterView): readonly Row[] {
     ...enc.habits.map((h) => ({ glyph: "habit", name: `${cardLabel(h)}.`, line: habitLine(h) })),
     ...enc.nextTurn.map((line) => ({ glyph: "later", name: "Next turn.", line: line.replace(/^Next turn: /, "") })),
   ];
+}
+
+/** How close a row of statuses is set so that it ends within its plate: a foe's third of a narrow sea holds five. */
+function tightness(row: readonly StatusChip[], w: number): "some" | "most" | undefined {
+  const long = (each: number) => row.reduce((n, s) => n + each + (s.shown === "none" ? 0 : 8 * String(s.n).length), 0);
+  return long(28) <= w ? undefined : long(19) <= w ? "some" : "most";
 }
 
 export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly more?: ReactNode }) {
@@ -49,11 +56,11 @@ export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: Pla
         <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={0.72} />
         <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={9} label={`${name}: health ${p.hp} of ${p.maxHp}`} />
       </span>
-      <span data-status-row={p.figure} className="ph-chips display" data-tight={p.statuses.reduce((w, s) => w + 28 + 8 * String(s.n).length, 0) > rect.w ? "" : undefined}>
+      <span data-status-row={p.figure} className="ph-chips display" data-tight={tightness(p.statuses, rect.w)}>
         {p.statuses.map((s) => (
-          <span key={s.glyph} data-status-of={p.figure} data-status={s.glyph} role="img" aria-label={`${named(s.glyph)} ${s.n}`}>
+          <span key={s.glyph} data-status-of={p.figure} data-status={s.glyph} role="img" aria-label={named(s)}>
             <Glyph name={s.glyph} size={15} />
-            <span>{s.n}</span>
+            {s.shown !== "none" && <span>{s.n}</span>}
           </span>
         ))}
         {more}

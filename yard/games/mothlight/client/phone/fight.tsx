@@ -15,9 +15,10 @@ import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.t
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
-import { aims, costSaid, costSays, draggedFromHand, endTurnKey, playAt, playsOf } from "../fight.tsx";
+import { AIMED_LOOK, aims, costSaid, costSays, draggedFromHand, endTurnKey, playAt, playsOf } from "../fight.tsx";
 import { carryRule, flameOf } from "../../mechanics/wick.ts";
-import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, presentedHand } from "../table.tsx";
+import { Loss, outcomeOf, useOver } from "../outcome.tsx";
+import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
 import type { HandCard } from "../table.tsx";
 import { Column, PhonePlate, rowsOf, setRows } from "./figure.tsx";
 import { HandCardButton } from "./hand.tsx";
@@ -119,6 +120,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   // A card lifted to be read or chosen: one that cannot be played now is no card in the model's hand (`aim`).
   const [read, setRead] = useState<number | null>(null);
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
+  const over = useOver();
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
@@ -134,6 +136,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const goes = held === null ? [] : playsOf(m.legal, held.uid);
   const onSea = aimed.find((x) => x.target === null)?.key ?? null;
   const hp = m.view?.hp ?? o.run.hp;
+  // What the card held would do, before it is let go of: where it is dragged now, or on everyone once lifted if it needs no foe.
+  const tried = outcomeOf(m.obs, dragged !== null ? playAt(goes, over) : onSea);
 
   const act = (key: ActionKey) => {
     setRead(null);
@@ -180,15 +184,21 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
 
       {l.columns.map(({ id, r }) => {
         const e = enemies.find((x) => enemyId(x.uid) === id);
-        const plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden);
+        const plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
         const f = l.figures.find((x) => x.id === id)!;
         const name = e?.name ?? "Pip";
         const takes = e === undefined ? null : (aimed.find((x) => x.target === e.uid)?.key ?? null);
+        const would = tried ?? (e === undefined ? null : outcomeOf(m.obs, takes));
+        const taken = e === undefined ? null : would?.foes[e.uid];
+        const next = e === undefined ? null : would?.next[e.uid];
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
+        const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         return (
           <div key={id}>
             {e !== undefined && <div data-drop={id} aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />}
-            {e !== undefined && <IntentRow figure={id} intent={plate.intent} u={0.86} joined={NO_PRESS} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
+            {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} style={{ ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />
+            {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} n={tried?.you ?? 0} /> : taken != null && <Loss at={f} n={taken.lost} falls={taken.falls} />}
             <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} />
           </div>
         );

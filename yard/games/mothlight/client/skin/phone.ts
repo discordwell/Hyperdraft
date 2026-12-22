@@ -49,6 +49,8 @@ const CSS = `
 .ph-chips[data-tight] { gap: 1px; font-size: 13px; }
 .ph-chips[data-tight] > span { padding: 0 2px; gap: 1px; }
 .ph-chips[data-tight] svg { width: 13px; height: 13px; }
+.ph-chips[data-tight="most"] > span { padding: 0 1px; gap: 0; }
+.ph-chips[data-tight="most"] svg { width: 11px; height: 11px; }
 .ph-plate [data-hp-bar] { min-width: 0 !important; }
 .ph-chips [data-status="grit"] svg, .ph-chips [data-status="grit"] { color: rgb(${LAMP}); }
 .ph-chips [data-status="bleeding"] svg { color: #ff8a96; }
@@ -157,6 +159,8 @@ const CSS = `
 .ph-rows li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; }
 [data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
 [data-form="phone"] .tip .display { font-size: 17px !important; }
+/* What the card held would take. */
+[data-form="phone"] [data-outcome] { font-size: 18px !important; padding: 1px 8px !important; }
 /* A blow's number, in proportion to a smaller sea. */
 [data-form="phone"] [data-region="fx"] [data-fx="pop"] span { font-size: 27px !important; -webkit-text-stroke-width: 7px !important; }
 `;
