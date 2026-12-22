@@ -28,3 +28,25 @@
 ## 19:19 The lead's count of rising turns (players, addendum 72), and what I take from it
 - Asked: does "it strikes, then rises" (D) beat C, since half of the gains were paid for with a strike? Reckoned by the turns, not measured: over two turns D gives one strike and one joining, on guard in one hunt's turn; or two joinings and no guard. C gives one strike and one joining, on guard in one; or two joinings and on guard in both. So C has all that D has and one line more, the price falls the same, and D needs an order at END TURN. D is out.
 - Asked: is there one worth rising a second time at two and three mana? Old pool: Lanternfish did 85 of 139 rises. Now Moray and Nautilus at three, Feather Star, Cleaner Shrimp, Glass Shrimp and Snipe Eel at two. The next measure counts rises by card.
+## 19:36 The loop, the promise, the merge
+- LONGEST TURN (rise-tools/long.ts, a beam over a turn's acts, inks left out). Rise alone with all the lead names at once (Nautilus+, Pyrosome+, False Bottom, The Night Rise+, Dim Water, price-0 fish, Brass Pulley): 16 acts on 8 mana, 22 on 20. It ends because a card rises once a turn by its uid.
+- BUT with Undertow (costs 0), Comb Jelly and Nautilus+ a turn never ended: 89 acts and 1056 mana when the search was stopped, and the same on pelagic/screen before my rule (99 acts, 1240 mana). Not Rise's doing: the spent pile is shuffled back within the turn, so Undertow draws itself again.
+- CLOSED BY A RULE: core has the switch `playedStaysOut` (beast plays with it): what is played this turn stays in the spent pile until the next. One line in content/index.ts. Now 34 acts for the same worst deck at 8 and at 20 mana; 36 random decks of the build: median 10, two above 20 (23, 31), all end. Said in words.ts, terms, wiki, rules.md; two tests in test/turn.test.ts (the first fails without the switch).
+- Promise: client/test/promised.test.tsx now rises in its random fights (loose.ts left it out): what is told while the fish hangs over the hand is what comes, life, guards and plan.
+- Hold of the fish over the hand: its card lies in the hand with the new price ringed; a hint once a browser. Shots ~/play/rise/w2.
+- r2 + r2b, 57 to 59 fights a build, Hard, search player, three points of a run: rise 13.0 +-2.0 (59 of 59 won), shoal 14.2 +-2.1, gulp 16.8 +-2.9, bones 17.9 +-2.5, vent 35.6 +-3.6. Bosses 1/2/3: rise 5.2 / 29.4 / 14.3, bones 8.6 / 34.2 / 13.6, shoal 7.7 / 30.3 / 24.2 (5 to 10 fights each: only the first says anything). I ended r2 there.
+- forced1: 30 whole runs on Hard, every card whose first build is Rise always taken (rise-tools/forced.sh), seeds dev from 240, w1, since 19:34. Its free pair is value's hard30 (152a02963) on the same seeds.
+## 19:42 BY HAND, the final rule: Broadbill, deck rise, seed 5, Hard (~/play/hand/rise-D-boss): won turn 7
+- T4: False Bottom held; Glass Shrimp and Lanternfish go up (Lanternfish grows by it), come down for 1 and 0: two joinings, hunter -2, Lanternfish 3/3 -> 7/7, both on guard, 14 damage stopped whole. The old rule had no such turn: up meant an open floor.
+- T5: Nautilus joins (draws Undertow), Lanternfish up and down, Undertow and the Nautilus again for 1 (draws two more), second Lanternfish, Krill and its fry: 6 joinings, nothing reaches me.
+- T6, the peak: the little Lanternfish up and down, Undertow on Krill, Krill and fry, Snipe Eel, Nautilus for the third time (draws 3), Comb Jelly for the seventh joining (+6 mana), Pyrosome, Glass Shrimp: ten joinings, the big Lanternfish 10/10 -> 21/21 and strikes for 21. T7 won.
+- What I learned as a player: the big one strikes and stays, the small ones go up. A riser loses what False Bottom gave it (8/8 came back 4/4): I missed that on T5. On the page its card over the hand says 4/4 before it is let go.
+- Found: Glass Shrimp (Glow and Drift) asked for Drift once it had risen, with only Glow left. Mended: a two-coloured cost that has lost one is paid with any mana (mana.ts `less`).
+## 19:58 Before landing
+- The held card on a phone was the desk's card cut off; now drawn as the phone's hand draws it (Card `brief` from the hand's own slot). Shots ~/play/rise/w4p. Desk ~/play/rise/w3.
+- Merged pelagic/screen e0e221c53 (4cdb1e36f). Both suites on w4: rise-tools/suite.sh <worker>, read with suite.sh read rules|client <worker>.
+- r3 (w1): rise as it is against Moray, Feather Star or Cleaner Shrimp without the word, 8 seeds a point, and rises by card. forced1 (w1): 30 whole runs, no row yet at 19:56, four processes.
+- The lead: say the commit on the board once landed, then players play Rise forced on the same thirty starts.
+## 20:04 LANDED: pelagic/screen 11537bdb7 (here and on origin), pelagic/rise the same
+- Rules 1371 of 1371 on w4 at 4cdb1e36f. Client 384 of 385 there; the red one was UNDO's test, which did not know a rise by name; mended and green alone (f9f72e4ff). The merge on top (d8394fd98: lines, hunts' numbers) typechecks.
+- Still to read: r3 (which cards rise, the three new Rise words), forced1, and players' thirty.

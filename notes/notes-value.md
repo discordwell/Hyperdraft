@@ -187,3 +187,7 @@ All in ~/coordinator/value-tools; whole measures go to w2 (mine) or w1, never to
 - hard30: places 240 to 254 on w2 (hard30.jsonl), 255 to 269 on w4 (hard30b.jsonl); /tmp/a1/watch30.sh ends the w2 run at its 15 and joins both to /tmp/hard30.jsonl.
 - strong.sh takes P='--prefer x ...' to force the strongest player's hand.
 - VENT (the lead, 19:19): why does a forced Vent deck lose: 2 of 13 (Bones 8 of 17, free 23 of 29 on cef0a348d)? Ends in Act 1 2, Act 2 6, Act 3 3, no one fight. Queued on w2 in /tmp/a1/gjob.sh: the five drafted decks in Act 2's and the five -late decks in Act 3's fights; ventB (the strongest player, only the six cards that carry Vent forced, places 240 to 254, to hold against hard30's same places); then grab, punch, cannonball; then ventA (every Vent card forced). Players bring the followers that stood by turn at about 19:45. No Vent card is changed before a line to the lead.
+
+## 19:56 Coelacanth in Act 3 too; Vent handed on
+- coel2 (end-2 decks, a3-first-shells, a3-unfed, a3-first-frozen, a3-spider, 60 paired, seeds from 3200): none 22.2 (2 lost); one 14.6 before, 14.3 now; two 8.1, 11.5; three 6.0, 10.3. The same picture as Act 2.
+- Vent has a lane of its own since 19:46 (notes-vent.md): my measures of it go there. deckwhy.ts (new in value-tools): the same fights for several decks, floor and burns by turn. /tmp/a1/pjob.sh: dw3, dw2, then the tries of grab, punch, cannonball on w2.

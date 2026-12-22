@@ -5,3 +5,5 @@
 19:06 said.tsx, won.ts, said.test, said.browser.ts committed; next look at both sizes, Hollis on the won picture, land
 19:15 typechecks pass, merged (nothing new); worker suites running, then land
 19:32 merged 3f95cbdaa-ish; typechecks pass; first worker run (client suite) still going in /tmp/lines-suites.log
+19:38 client/facts.tsx no longer takes board (first-script red was the base's, eecc257b8); final suites: /tmp/lines-final.log (w4), client all /tmp/lines-client.log
+19:50 landed cd46c2d15; server stopped
