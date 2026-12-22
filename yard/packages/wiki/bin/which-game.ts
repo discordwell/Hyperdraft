@@ -38,11 +38,11 @@ async function onPack(manifest: Manifest, what: string, data: PackWikiData): Pro
   // The game's registry (its wiki/terms.ts), where it has one, feeds the glossary (load-terms.ts).
   const terms = (await loadTerms(manifest)) ?? undefined;
   // A game whose client draws every picture in code shows its client's drawings and glyphs, as its screens do, and no
-  // art run's final; one whose client draws its glyphs alone (`glyphs`) shows those, beside the finals.
-  const client = data.drawn === undefined ? null : await drawingClient(manifest, what);
+  // art run's final.
+  const client = data.drawn === "client" ? await drawingClient(manifest, what) : null;
   const drawnData = client === null ? data : { ...data, glyphs: withClientGlyphs(data.glyphs ?? {}, client.glyphs ?? {}) };
   const wiki = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, drawnData, terms);
-  if (client !== null && data.drawn === "client") return { ...wiki, draw: drawOf(manifest, what, client, drawnData.glyphs ?? {}) };
+  if (client !== null) return { ...wiki, draw: drawOf(manifest, what, client, drawnData.glyphs ?? {}) };
   // The art run's finals of its kept style fill the pages' pictures (src/pictures.ts); a game with none leaves them. A
   // final that is a Git LFS pointer fills nothing, and the report says how many there are.
   const art = manifest.art;

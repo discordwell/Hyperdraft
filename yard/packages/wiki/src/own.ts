@@ -86,6 +86,4 @@ export type WikiOwn = {
   readonly termPages?: Readonly<Record<string, readonly string[]>>;
   /** The questions each term's page answers, by its id (registry.ts `GameTerms.questions`), after its lines in the glossary. */
   readonly termQuestions?: Readonly<Record<string, readonly Question[]>>;
-  /** The questions any other page answers, by its id (registry.ts `pageOf`): a card's `c:<id>`, a relic's `r:<id>`, a foe's `e:<id>`, a rule's `u:<id>`. */
-  readonly pageQuestions?: Readonly<Record<string, readonly Question[]>>;
 };
