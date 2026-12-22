@@ -39,8 +39,8 @@ import { type Page, type Win, kindOf } from "./whole.ts";
 
 const IDLE_MS = 30 * 60_000;
 const VERBS = ["run", "state", "press", "hover", "drag", "key", "picture", "said", "logged", "close"];
-/** What a browser says of its own drawing on a machine without a graphics card. */
-const BROWSERS_OWN = /GPU stall|GL Driver|software WebGL/i;
+/** What is said of drawing on a machine without a graphics card, by the browser and to a WebGL that draws nothing (no-3d.ts). */
+const NO_CARD = /GPU stall|GL Driver|software WebGL|WebGLRenderer: \S+ extension not supported/i;
 
 type Open = { readonly game: string; readonly port: number; readonly pid: number; readonly at: string | null };
 const doorOf = (game: string): string => join(CACHE, game, "look.json");
@@ -106,7 +106,7 @@ async function open(o: Setup): Promise<{ order(line: string): Promise<string>; c
   const logged = new Set<string>();
   const made = (p: Page): void => {
     p.on("pageerror", (e) => logged.add(`page error: ${e.message.split("\n")[0]}`));
-    p.on("console", (m) => ["warning", "error"].includes(m.type()) && !m.text().startsWith("Failed to load resource") && !BROWSERS_OWN.test(m.text()) && logged.add(`${m.type()}: ${m.text().split("\n")[0]!.slice(0, 300)}`));
+    p.on("console", (m) => ["warning", "error"].includes(m.type()) && !m.text().startsWith("Failed to load resource") && !(slow && NO_CARD.test(m.text())) && logged.add(`${m.type()}: ${m.text().split("\n")[0]!.slice(0, 300)}`));
     p.on("response", (r) => r.status() >= 400 && logged.add(`missing file: ${decodeURIComponent(new URL(r.url()).pathname)} (${r.status()})`));
   };
   let page = await openPage(browser, url, { held: false, flat, made });

@@ -321,7 +321,7 @@ async function landing(l: Landing, folder: () => Promise<string>): Promise<Lande
   };
   const tell = (s: Stop, commit: string): string => `${s.file === null ? "" : `${s.file} `}${s.what}${s.file === null ? "" : `\n    ${whose(root, l, commit, paths, hold, new Set(taken), s.file)}`}${s.again === null ? "" : `\n    see it: ${s.again}`}`;
 
-  say(`${l.game} to ${to}: ${taken.length === 0 ? "what is committed here" : `${taken.length} file${taken.length === 1 ? "" : "s"} as they stand now (${short(ours)})`}${joined.commit === ours ? "" : `, joined with the newest ${REMOTE}/${to} (${short(theirs!)})`}`);
+  say(`${l.game} to ${to}: ${taken.length === 0 ? "what is committed here" : `${taken.length} file${taken.length === 1 ? "" : "s"} as ${taken.length === 1 ? "it stands" : "they stand"} now (${short(ours)})`}${joined.commit === ours ? "" : `, joined with the newest ${REMOTE}/${to} (${short(theirs!)})`}`);
   if (before.length > 0) say(`  with it ${before.length === 1 ? "goes a commit" : `go ${before.length} commits`} made here before: ${some(before)}`);
   if (l.words === null) say("  no list of private words: nothing was looked for");
   const checked = await look(joined.commit, l.quick ? "quick" : "all");
@@ -333,7 +333,7 @@ async function landing(l: Landing, folder: () => Promise<string>): Promise<Lande
   for (const x of checked.advice) say(`advice: ${x}`);
   const lacking = lackingIn(root, l.game);
   if (lacking.length > 0) say(`advice: git ignores files of the game, so nobody else gets them: ${some(lacking)}`);
-  const open = outside(names(gitTry(root, ["diff", "-z", "--name-only", "HEAD", "--", "yard"]).out));
+  const open = outside(names(gitTry(root, ["status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", "yard"]).out).map((f) => f.slice(3)));
   if (open.length > 0) say(`${checked.stops.length > 0 ? "changed here and not landed, in case it needs one (--path)" : "left open here"}: ${some(open)}`);
   if (checked.stops.length > 0) return no(`${checked.stops.length === 1 ? "one thing stops it" : `${checked.stops.length} things stop it`}\n  ${checked.stops.map((s) => tell(s, (joined as { commit: string }).commit)).join("\n  ")}`);
 
