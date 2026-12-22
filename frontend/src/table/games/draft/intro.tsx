@@ -62,5 +62,5 @@ const Fight = (): ReactNode => (
 
 export const intro: readonly [Screen, Screen] = [
   { title: 'Take two, pass the rest', text: 'All four open a pack, take two cards and hand on what is left. After three packs you have the makings of a deck.', picture: <Passing /> },
-  { title: 'Then play all three', text: 'Send creatures forward or put them in the way: who falls and what gets through shows before you agree. Beat somebody, and take a card out of their deck.', picture: <Fight /> },
+  { title: 'Then play all three', text: 'Send creatures forward or put them in the way: who falls and what gets through shows before you agree. Beat somebody, and a card of their deck starts your next match in your hand, an eighth card.', picture: <Fight /> },
 ];

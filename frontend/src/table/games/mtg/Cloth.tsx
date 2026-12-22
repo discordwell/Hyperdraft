@@ -1,7 +1,8 @@
 /** What comes off the loom, laid on the page. */
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { useBaked, type Job } from './cloth/bake';
-import type { Dye } from './cloth/dye';
+import type { Who } from '../../types';
+import { FIELD, LAND, type Dye } from './cloth/dye';
 import { treeBox } from './cloth/ground';
 import { ribs } from './cloth/weave';
 import type { Layout } from './layout';
@@ -30,20 +31,31 @@ function Woven({ job, className, style }: { job: Job; className?: string; style?
   return <Sheet of={got?.on} className={`ty-sheet ${className ?? ''}`} style={{ ...style, opacity: got ? 1 : 0 }} />;
 }
 
-export function Ground({ l, dyes }: { l: Layout; dyes: { you: Dye[]; foe: Dye[] } }) {
+/** The cloth of a match: the door weaves it ahead. */
+export function groundOf(l: Layout, dyes: Record<Who, Dye[]>): Job {
   const { W, H, phone } = l, k = Math.round(l.u * Math.min(2, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) * 100) / 100;
-  const job = useMemo<Job>(() => {
-    const mid = l.hem.foe.y + l.hem.foe.hang + (l.hem.you.y + l.hem.you.hang - l.hem.foe.y - l.hem.foe.hang) / 2, s = phone ? 0.5 : 1;
-    return { what: 'ground', plan: {
+  const mid = l.hem.foe.y + l.hem.foe.hang + (l.hem.you.y + l.hem.you.hang - l.hem.foe.y - l.hem.foe.hang) / 2, s = phone ? 0.5 : 1;
+  return {
+    what: 'ground',
+    plan: {
       w: Math.round(W), h: Math.round(H), k, scale: phone ? 0.62 : 1, theirs: l.hem.foe, mine: l.hem.you, dyes, border: phone ? 5 : 11,
       beasts: phone ? [{ what: 'rabbit', x: 40, y: mid + 26, s, flip: 1, dye: '#efe2c6' }, { what: 'rabbit', x: 350, y: mid + 20, s, flip: -1, dye: '#c9a27a' }] : [
         { what: 'rabbit', x: 96, y: 398, s, flip: 1, dye: '#efe2c6' }, { what: 'rabbit', x: W - 92, y: 402, s, flip: -1, dye: '#c9a27a' },
         { what: 'bird', x: 214, y: 382, s: 0.84, flip: 1, dye: '#8fb4bd' }, { what: 'bird', x: W - 216, y: 376, s: 0.84, flip: -1, dye: '#e6c063' },
       ],
-    } };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [W, H, k, phone, dyes.you.join(), dyes.foe.join()]);
-  return <Woven job={job} className="ty-ground" />;
+    },
+  };
+}
+
+/** The countries as they are dyed, plain until the flowers are in. */
+export function Ground({ l, dyes }: { l: Layout; dyes: Record<Who, Dye[]> }) {
+  const of = (who: Who) => LAND[dyes[who][0]].ground, { foe, you } = l.hem, a = `${(((foe.y + foe.hang * 0.6) / l.H) * 100).toFixed(1)}%`, b = `${(((you.y + you.hang * 0.6) / l.H) * 100).toFixed(1)}%`;
+  return (
+    <>
+      <div className="ty-ground" style={{ background: `linear-gradient(${of('foe')} ${a}, ${FIELD.ground} ${a} ${b}, ${of('you')} ${b})` }} />
+      <Woven job={groundOf(l, dyes)} className="ty-ground" />
+    </>
+  );
 }
 
 export function Tree({ x, y, h, dyes, seed }: { x: number; y: number; h: number; dyes: Dye[]; seed: number }) {
