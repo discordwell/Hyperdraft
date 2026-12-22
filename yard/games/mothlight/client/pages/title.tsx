@@ -10,10 +10,11 @@ import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { art, titleSky } from "../art.tsx";
 import { Harbour } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
@@ -59,6 +60,9 @@ export function Title({ box, model, send }: Props) {
           </TipButton>
           <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             Settings
+          </TipButton>
+          <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
+            Rules
           </TipButton>
         </nav>
         <div className="before">

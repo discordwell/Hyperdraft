@@ -12,12 +12,13 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { MothObs } from "./engine.tsx";
 import { lanternArt, lanternFire, plainLantern } from "./relic-art/lanterns.ts";
 
-const fights = (n: number): string => (n === 1 ? "1 fight" : `${n} fights in a row`);
+
+const lights = (n: number): string => `${n} ${n === 1 ? "light" : "lights"} in your lantern`;
 
 /** On the run bar: the Flame the next fight starts with. */
 export function LanternItem({ lantern }: { readonly lantern: Lantern }) {
   const flame = flameOf(lantern.lit);
-  const title = flame === 0 ? "Your lantern is out" : `Lantern lit for ${fights(lantern.lit)}`;
+  const title = flame === 0 ? "Your lantern is out" : lights(lantern.lit);
   return <BarItem glyph={flame === 0 ? "lantern-out" : "lantern"} n={flame} valueOf="lantern" label={`${title}. ${flame} Flame carried`} tip={{ title, line: carryRule }} />;
 }
 
@@ -88,7 +89,7 @@ export function LanternStand({ o, told = false }: { readonly o: MothObs; readonl
   const own = o.run.relics.find((r) => lanternArt[r.relic] !== undefined)?.relic ?? null;
   const lit = lantern.lit > 0;
   const said: Said | null = told ? after(lantern) : lit ? { title: `+${flameOf(lantern.lit)} Flame`, line: "next fight" } : null;
-  const tip = useTip({ title: lit ? `Lantern lit for ${fights(lantern.lit)}` : "Your lantern is dark", line: carryRule });
+  const tip = useTip({ title: lit ? lights(lantern.lit) : "Your lantern is dark", line: carryRule });
   return (
     <div className="stand" data-region={told ? "lantern-after" : "lantern-stand"} role="status" data-fire={lanternFire[own ?? ""] ?? "warm"} style={{ "--lit": Math.min(6, lantern.lit) } as CSSProperties}>
       <div className="stand-thing" {...tip}>

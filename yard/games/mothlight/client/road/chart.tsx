@@ -9,6 +9,7 @@ import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.t
 import { hashId, svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { stopPage, thingPage } from "../wiki.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { art } from "../art.tsx";
@@ -219,7 +220,7 @@ function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readon
   const s = props.stop, open = props.actionKey !== undefined, last = s.kind === LAST_STOP, gone = s.been === "taken";
   const store = useStore();
   const { title, lines } = props.words;
-  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: 15, lineHeight: 1.3 }}>{lines.map(l => <span key={l}>{l}</span>)}</div> } } : {}) });
+  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: 15, lineHeight: 1.3 }}>{lines.map(l => <span key={l}>{l}</span>)}</div> } } : {}) }, { page: thingPage(title) ?? stopPage(s.kind) });
   const harder = s.kind === "hard" || s.kind === "ambush";
   /** Dark water the lantern has shown. */
   const shown = !props.dim && s.been === undefined && (s.kind === "dark" || s.kind === "ambush");

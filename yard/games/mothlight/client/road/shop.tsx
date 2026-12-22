@@ -31,7 +31,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
         </ActionButton>
       ))}
       {stock.relics.map((r, i) => (
-        <ActionButton key={r.relic} actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="road-pick" control={`relic-${i}`} reason={r.sold ? "Sold" : `It costs ${r.price} gold`} style={{ left: (300 + i * 420) * k - 180, top: 512, width: 360, opacity: r.sold ? 0 : 1 }}>
+        <ActionButton key={r.relic} actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="road-pick" control={`relic-${i}`} attrs={{ "data-thing": `r:${r.relic}` }} reason={r.sold ? "Sold" : `It costs ${r.price} gold`} style={{ left: (300 + i * 420) * k - 180, top: 512, width: 360, opacity: r.sold ? 0 : 1 }}>
           <span className="road-thing" style={{ display: "grid", placeItems: "center", height: 132, filter: r.price > gold ? "saturate(.5) brightness(.72)" : undefined }}><RelicPicture relic={r.relic} size={128} /></span>
           <span className="display" style={{ display: "block", marginTop: 14, fontSize: 23, textShadow: shadowText }}>{r.name}</span>
           <span style={{ display: "block", fontSize: 17, lineHeight: 1.3, minHeight: 44, color: "var(--pale)", textShadow: shadowText }}><RulesText text={r.text} size={15} tips={false} /></span>
@@ -39,13 +39,13 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
         </ActionButton>
       ))}
       {!stock.removalUsed && (
-        <TipButton words={{ title: "Burn a card", line: asked && short ? "You cannot pay for it." : "Take one card out of your deck for good." }} className="road-answer" data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={{ position: "absolute", width: 236, left: 1572 * k - 118, top: 640, textAlign: "center", ...(asked && short ? { opacity: 1, background: night(0.6) } : {}) }}>
-          <strong className="display" style={{ display: "block", fontSize: 25, fontWeight: 600, opacity: asked && short ? 0.5 : 1 }}>Burn a card</strong>
+        <TipButton words={{ title: "Remove a card", line: asked && short ? "You cannot pay for it." : "Take one card out of your deck for good." }} className="road-answer" data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={{ position: "absolute", width: 236, left: 1572 * k - 118, top: 640, textAlign: "center", ...(asked && short ? { opacity: 1, background: night(0.6) } : {}) }}>
+          <strong className="display" style={{ display: "block", fontSize: 25, fontWeight: 600, opacity: asked && short ? 0.5 : 1 }}>Remove a card</strong>
           {asked && <Price n={stock.removalPrice} short={short} />}
         </TipButton>
       )}
       <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: 21 }}>Sail on</ActionButton>
-      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={`Burn a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
+      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={`Remove a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
     </Place>
   );
 }

@@ -129,6 +129,6 @@ function Deck(props: { readonly deck: readonly CardView[]; readonly wide: number
 const RANK = ["special", "starter", "common", "uncommon", "rare"];
 
 function Relic(props: { readonly relic: RunView["relics"][number] }) {
-  const tip = useTip({ title: props.relic.name, line: props.relic.text });
+  const tip = useTip({ title: props.relic.name, line: props.relic.text }, { page: `r:${props.relic.relic}` });
   return <span {...tip} role="img" aria-label={props.relic.name} ><RelicPicture relic={props.relic.relic} size={54} /></span>;
 }
