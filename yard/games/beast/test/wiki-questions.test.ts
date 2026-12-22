@@ -534,7 +534,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       { setup: TENANT([...HELLOS, ...some(2, "Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Bars1"), end(), now(WON, gold(1))] },
       { setup: CLERKS([...some(3, "Hello", "hello"), ...some(2, "Bars", "put_up_bars")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end(), now(WON, gold(4 + FILED))] },
-      { setup: fight(room("a2_typing"), { T1: 1, T2: 2, T3: 3 }, [...some(3, "Hello", "hello"), ...some(2, "Bars", "put_up_bars")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end("hold"), now(WON, gold(9))] },
+      { setup: fight(room("a2_typing"), { T1: 1, T2: 2, T3: 3 }, [...some(3, "Hello", "hello"), ...some(2, "Bars", "put_up_bars")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end(), now(WON, gold(9))] },
       { setup: CLERKS([card("Dare", "last_to_leave"), ...some(3, "Hello", "hello"), card("Duck", "duck")]), script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Dare"), end(), now(WON, gold(4 + 10 + FILED))] },
     ],
     holds: () => {
