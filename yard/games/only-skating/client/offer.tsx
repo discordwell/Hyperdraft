@@ -301,7 +301,8 @@ function Price(props: { readonly price: DebtPrice; readonly deck: OfferProps["de
 }
 
 /** A price's symbols, and the least room the feats take: beside a tile's picture, so that the Bailiffs of its two lines
- * stand one under the other; a narrow place has one line, and the feats take what they need. */
+ * stand one under the other; a narrow place has one line, and the feats take what they need. Where a line is too long for
+ * its offer the Bailiff goes under it, whole: how hard he hits is never cut off. */
 const PRICE = { wide: { px: 17, ways: 158, gap: 8 }, narrow: { px: 16, ways: 0, gap: 5 } } as const;
 /** The most symbols a feat is drawn with one by one; a longer one is drawn as each kind's symbol and its count. */
 const DRAWN_MOST = 8;
@@ -310,7 +311,7 @@ function PriceLine(props: { readonly label: string; readonly at: PriceIn; readon
   const { ways, bailiff } = props.at;
   const at = props.wide ? PRICE.wide : PRICE.narrow;
   return (
-    <span data-price-act={props.at.act} className="row" style={{ gap: at.gap, alignItems: "center", flexWrap: props.wide ? "nowrap" : "wrap", whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1 }}>
+    <span data-price-act={props.at.act} className="row" style={{ gap: at.gap, alignItems: "center", flexWrap: "wrap", rowGap: 2, minWidth: 0, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1 }}>
       <span className="display" style={{ minWidth: 42, color: GODS_SAY_INK }}>
         {props.label}
       </span>
@@ -322,7 +323,7 @@ function PriceLine(props: { readonly label: string; readonly at: PriceIn; readon
           </span>
         ))}
       </span>
-      <span className="row" data-price-bailiff="" style={{ gap: 3, alignItems: "center", flexWrap: "nowrap", marginLeft: 4, color: GODS_SAY_INK }}>
+      <span className="row" data-price-bailiff="" style={{ gap: 3, alignItems: "center", flex: "none", flexWrap: "nowrap", marginLeft: 4, color: GODS_SAY_INK }}>
         {props.until && <span style={{ marginRight: 4 }}>until then</span>}
         <Glyph name="dues" size={at.px} />
         <Glyph name="health" size={13} style={{ marginLeft: 2 }} />
