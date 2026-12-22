@@ -402,6 +402,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
     case "caseClosed":
       return `When you ${wordsOf(tc.game).winFight}, ${cond}${body}.`;
+    case "mech":
+      return `When ${trigger.ev}, ${cond}${body}.`;
   }
 }
 
@@ -417,11 +419,9 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "hunchBonus":
       return `Each Hunch gives you ${mod.n} more ${mod.n === 1 ? "wild" : "wilds"}.`;
     case "drawPerTurn":
-      return mod.delta < 0
-        ? `Draw ${plural(-mod.delta, "fewer card", "fewer cards")} each turn.`
-        : `Draw ${plural(mod.delta, "more card", "more cards")} each turn.`;
+      return whileText(tc, mod.when, mod.delta < 0 ? `draw ${plural(-mod.delta, "fewer card", "fewer cards")} each turn` : `draw ${plural(mod.delta, "more card", "more cards")} each turn`);
     case "energyPerTurn":
-      return `Gain ${Math.abs(mod.delta)} ${mod.delta < 0 ? "less" : "more"} energy each turn.`;
+      return whileText(tc, mod.when, `gain ${Math.abs(mod.delta)} ${mod.delta < 0 ? "less" : "more"} energy each turn`);
     case "spendLimitAlways": {
       const change = `your spend limit is ${Math.abs(mod.delta)} ${mod.delta < 0 ? "lower" : "higher"}`;
       return mod.when === undefined ? sentence(change) : `${capitalize(conditionText(tc, mod.when))}, ${change}.`;
@@ -455,8 +455,15 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return "You cannot see enemy intents.";
     case "drinkScries":
       return `Whenever you play a Drink card, scry ${mod.n}.`;
+    case "statusesStay":
+      return "Statuses do not drop.";
+    // A module words its own standing rules and triggers (Mechanic.cardText, relicText).
+    case "mech":
+      return "";
   }
 }
+
+const whileText = (tc: TextCtx, when: Condition | undefined, does: string): string => (when === undefined ? sentence(does) : `${capitalize(conditionText(tc, when))}, ${does}.`);
 
 /** V31's four texts. */
 function keepText(mod: Extract<StaticMod, { mod: "endOfTurnKeep" }>): string {

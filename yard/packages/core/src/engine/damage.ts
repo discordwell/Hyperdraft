@@ -12,7 +12,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid } from "./lookup.ts";
 import { settle } from "./encounter.ts";
-import { runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit } from "../mechanic.ts";
+import { mechHitBonus, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -106,8 +106,9 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
-  const thrown = computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   const e = enemyOrNull(es, target);
+  const more = e !== null && attack ? mechHitBonus(es, e.uid, source) : 0;
+  const thrown = computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
   const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
@@ -121,7 +122,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
-  if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
+  if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source, absorbed, lost });
   if (foe !== null) runAfterFoeHit(es, { ...foe, amount, lost });
   settle(es);
   return lost;
@@ -138,13 +139,13 @@ export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource):
   settle(es);
 }
 
-export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
+export function addBlock(es: EncSim, unit: UnitRef, n: number, by?: EffectSource): void {
   if (n <= 0 || isGone(es, unit)) return;
   const e = enemyOrNull(es, unit);
   if (e === null) es.enc.player.block += n;
   else e.block += n;
   es.log.emit({ e: "block", unit, delta: n, after: e === null ? es.enc.player.block : e.block });
-  if (e === null) runBlockGained(es, n);
+  if (e === null) runBlockGained(es, n, by);
 }
 
 /**

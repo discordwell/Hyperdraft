@@ -32,6 +32,7 @@ import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps } from "../query.ts";
 import { faceOf } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
+import { mechCount } from "../mechanic.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -185,6 +186,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return spendLimit(es);
     case "block":
       return enc.player.block;
+    case "mech":
+      return mechCount(es, c.id, c.of, ctx);
   }
 }
 

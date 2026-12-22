@@ -9,7 +9,7 @@ import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
-import { AT_FENCE, applyHub, hubOffers, settleRun } from "../mechanic.ts";
+import { AT_FENCE, applyHub, hubOffers, mechFits, mechOfferTier, settleRun } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
@@ -56,7 +56,7 @@ function shelfCards(game: Game, run: RunState, key: RngKey, poolAt: (slot: numbe
     // A4 r2 (2026-12-18; the second game's LN439, LN440): under `offerTierByAct` the fence's cards arrive at the act's
     // tier as a reward's do; without it, at the found tier as before (no fence card was ever offered upgraded). A second
     // shelf's cards follow the same rule on their own stream.
-    const tier = eco.offerTierByAct === undefined ? foundTier(game) : offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, TIER_ROLLS + i, 10000));
+    const tier = eco.offerTierByAct === undefined ? mechOfferTier(game, run, foundTier(game)) : offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, TIER_ROLLS + i, 10000));
     const up = fixed(i) && tier < topTier(game);
     cards.push({ offer: { card: card.id, tier: up ? tier + 1 : tier }, price: price(card) + (up ? mulBps(price(card), eco.fence.fixedMarkup ?? 0) : 0), sold: false });
   }
@@ -100,7 +100,8 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const eco = game.content.economy;
   const key = rngKeys.fence(run.act, run.fenceVisits);
   const part = shelfParts(eco.fence);
-  const pools = { reward: rewardCards(game), shopOnly: shopOnlyCards(game) };
+  const fits = (c: RewardCard): boolean => mechFits(game, run, { card: c.id });
+  const pools = { reward: rewardCards(game).filter(fits), shopOnly: shopOnlyCards(game).filter(fits) };
   const cards = shelfCards(game, run, key, (i) => pools[part(i) === "shopOnly" ? "shopOnly" : "reward"], eco.offerOdds[eco.fence.odds ?? "normal"], eco.fence.cards, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {

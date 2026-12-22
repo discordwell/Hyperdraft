@@ -56,7 +56,9 @@ export type Count =
   /** Rule 23: your spend limit as it stands now (the maintainer's ruling 13, 2026-12-04: Prize Belt's cap). */
   | { readonly count: "spendLimit" }
   /** Form F3 of the doubled pool: your Block now (rule 72), the number on screen (Stiff-Arm: "Deal damage equal to your Block."). */
-  | { readonly count: "block" };
+  | { readonly count: "block" }
+  /** A count the module `id` keeps or works out (mechanic.ts `counter`), by its own name for it. */
+  | { readonly count: "mech"; readonly id: string; readonly of: string };
 
 /** A constant, or `base + per × count`. Integers only. */
 export type Amount = number | { readonly base: number; readonly per: number; readonly of: Count };
@@ -188,7 +190,11 @@ export type GainGritOp = { readonly op: "gainGrit"; readonly n: Amount };
 /** Gin Mill: Drunk becomes n. */
 export type SetDrunkOp = { readonly op: "setDrunk"; readonly n: number };
 /** V11: the effect is stored and happens at the very end of the next turn's start (rule 13), unless the encounter ends first. Passive operations only. */
-export type DelayOp = { readonly op: "delay"; readonly effect: Effect };
+/**
+ * `turns`: it happens on each of so many next turns. `fixed`: when the numbers of the effect are read. "now": as it is
+ * stored; "turnEnd": as this turn ends, so a count of the turn is whole. Absent: as it happens.
+ */
+export type DelayOp = { readonly op: "delay"; readonly effect: Effect; readonly turns?: number; readonly fixed?: "now" | "turnEnd" };
 /** V12: you choose n cards from your hand, one at a time, each going on top of your draw pile (rule 89). Pauses. */
 export type TopdeckOp = { readonly op: "topdeck"; readonly n: number };
 /** V13: you choose up to n cards from your hand, one at a time, and each is Exhausted (rule 6). Pauses. */
@@ -277,6 +283,8 @@ export type TipOp = { readonly op: "tip" };
  * "Paired: gain 1 energy." is `if(paired, then: [gainEnergy 1], else: [])`.
  */
 export type IfOp = { readonly op: "if"; readonly cond: Condition; readonly then: Effect; readonly else: Effect };
+/** The effect done `times` times, one after the other, the number read once: "For each energy spent, gain 6 Block." */
+export type RepeatOp = { readonly op: "repeat"; readonly times: Amount; readonly effect: Effect };
 
 export type Op =
   | DamageOp
@@ -318,7 +326,8 @@ export type Op =
   | SwapActionOp
   | CallOp
   | TipOp
-  | IfOp;
+  | IfOp
+  | RepeatOp;
 
 export type OpKind = Op["op"];
 export type OpOf<K extends OpKind> = Extract<Op, { readonly op: K }>;
@@ -333,7 +342,7 @@ export type Effect = readonly Op[];
  */
 const PASSIVE = [
   "damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk",
-  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols",
+  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat",
 ] as const satisfies readonly OpKind[];
 
 /** An enemy's intent's operations (a Scene's are these and `meter`). */
@@ -351,7 +360,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "mech", "if",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "mech", "if", "repeat", "addJunk",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
@@ -431,7 +440,9 @@ export type Trigger =
   /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), or after the optional step's reward. */
   | { readonly on: "playerStepFilled"; readonly optional: boolean; readonly when: Condition | null; readonly effect: Effect }
   /** V27, rule 96: after the heal, before the gold. `run` slot: heal and gold rewards. */
-  | { readonly on: "caseClosed"; readonly when: Condition | null; readonly effect: Effect };
+  | { readonly on: "caseClosed"; readonly when: Condition | null; readonly effect: Effect }
+  /** What the module `id` says has happened, by its own name for it (engine/triggers.ts `HookEvent`): a card burned, energy landed on. */
+  | { readonly on: "mech"; readonly id: string; readonly ev: string; readonly when: Condition | null; readonly effect: Effect };
 
 export type Hook = Trigger["on"] | "stepFilled";
 
@@ -447,8 +458,8 @@ export type StaticMod =
    */
   | { readonly mod: "scryBonus"; readonly n: number; readonly when?: Condition }
   | { readonly mod: "hunchBonus"; readonly n: number }
-  | { readonly mod: "drawPerTurn"; readonly delta: number }
-  | { readonly mod: "energyPerTurn"; readonly delta: number }
+  | { readonly mod: "drawPerTurn"; readonly delta: number; readonly when?: Condition }
+  | { readonly mod: "energyPerTurn"; readonly delta: number; readonly when?: Condition }
   /** V33: with `when`, in force only while the condition holds, read live as spends are chosen. */
   | { readonly mod: "spendLimitAlways"; readonly delta: number; readonly when?: Condition }
   /** Hip Flask: the first Drink card played each encounter adds no Drunk. */
@@ -465,6 +476,10 @@ export type StaticMod =
   | { readonly mod: "spendFromWindow" }
   /** V34b: rule 53 skips the drop of Exposed and Shaken on enemies. */
   | { readonly mod: "enemyStatusesStay" }
+  /** No status falls by itself, on either side: none as a side's turn ends, and none that hurts as it hurts. */
+  | { readonly mod: "statusesStay" }
+  /** A standing rule of the module `id`, by its own name for it, with its number. The module reads it (engine/triggers.ts `staticsOf`). */
+  | { readonly mod: "mech"; readonly id: string; readonly of: string; readonly n: number }
   /** V34c (2026-12-04, Rosa's Tab): a card with dead symbols can be spent (rule 168), and shows 1 wild in place of its symbols. */
   | { readonly mod: "deadSpendWild" }
   /** V34d (2026-12-04, Iron Liver): an Attack card marked to miss costs `extraCost` more energy and hits (rule 167). */

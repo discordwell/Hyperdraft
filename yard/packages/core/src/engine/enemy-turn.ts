@@ -8,6 +8,7 @@ import { actionDef, patternOf, showIntents } from "./intents.ts";
 import { runEffect } from "./interpreter.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
 import { standUp } from "./down.ts";
+import { runFoeActed } from "../mechanic.ts";
 
 /**
  * Lets the screen's forecast (forecast.ts) watch the enemy turn: each actor as
@@ -60,6 +61,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
       runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
       watch?.(es, actor, "ran");
     }
+    runFoeActed(es, uid);
     log.close();
     if (enc.outcome !== null) return;
   }

@@ -189,6 +189,9 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "point of your spend limit";
     case "block":
       return `${blockWord(wordsOf(tc.game))} you have`;
+    // A module that keeps a count words the cards that read it (Mechanic.cardText); this is the count's bare name.
+    case "mech":
+      return c.of;
   }
 }
 
@@ -229,6 +232,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "your spend limit";
     case "block":
       return `your ${blockWord(wordsOf(tc.game))}`;
+    case "mech":
+      return c.of;
   }
 }
 
@@ -250,6 +255,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if you have ${n} ${less} energy`;
     case "block":
       return `if you have ${n} ${less} ${blockWord(wordsOf(tc.game))}`;
+    case "mech":
+      return `if ${c.of} is ${n} ${less}`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;

@@ -43,7 +43,8 @@ export type HookEvent =
   /** Rule 54 (LN466): the enemy that came in after the encounter started. */
   | { readonly on: "enemyArrived"; readonly enemy: EnemyUid }
   | { readonly on: "playerStepFilled"; readonly optional: boolean }
-  | { readonly on: "caseClosed" };
+  | { readonly on: "caseClosed" }
+  | { readonly on: "mech"; readonly id: string; readonly ev: string; readonly subject?: Subject };
 
 function isPlayerSource(source: EffectSource): boolean {
   return source.src === "card" || source.src === "habit" || source.src === "relic";
@@ -60,6 +61,7 @@ function matches(trigger: Trigger, source: EffectSource, event: HookEvent): bool
     if (trigger.status !== undefined && trigger.status !== event.status) return false;
     if (trigger.by === "enemy" && event.by.src !== "enemy") return false;
   }
+  if (trigger.on === "mech" && event.on === "mech" && (trigger.id !== event.id || trigger.ev !== event.ev)) return false;
   if (trigger.on === "playerStepFilled" && event.on === "playerStepFilled" && trigger.optional !== event.optional) return false;
   return true;
 }
@@ -77,6 +79,8 @@ function subjectOf(event: HookEvent): Subject | null {
     case "enemyDefeated":
     case "enemyArrived":
       return { subj: "enemy", uid: event.enemy };
+    case "mech":
+      return event.subject ?? null;
     default:
       return null;
   }
@@ -269,7 +273,7 @@ export function staticTotal(
         break;
       case "drawPerTurn":
       case "energyPerTurn":
-        total += s.delta;
+        if (holds(s.when)) total += s.delta;
         break;
     }
   }

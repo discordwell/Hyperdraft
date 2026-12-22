@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAimable, mechPlayedTo, mechRefusal, runCardPlayed, runFightClose, runFoeFell } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAimable, mechPlayedTo, mechPlaying, mechRefusal, runCardExhausted, runCardPlayed, runFightClose, runFoeFell } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
@@ -27,6 +27,7 @@ import { startPlayerTurn } from "./turn.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { playCost, willMiss } from "./drunk.ts";
+import { changeEnergy } from "./energy.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
@@ -232,6 +233,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const face = faceOf(es.game, es.run, uid);
   if (face === null) return wordsOf(es.game).junkRefused ?? `Junk cannot be played${cite(9)}`;
   // Rule 167 with Iron Liver's price (V34d): an Attack card marked to miss costs more, and then hits.
+  if (face.keywords.includes("unplayable")) return "it cannot be played";
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
   if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
@@ -274,8 +276,8 @@ export function needsTarget(face: CardFace): boolean {
  * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
-  const { face, ctx } = startCardPlay(es, uid, target, how);
-  runEffect(es, playedEffect(es, face), ctx, { done: "cardPlayed", card: uid });
+  const { face, ctx, cost } = startCardPlay(es, uid, target, how);
+  runEffect(es, mechPlaying(es, uid, cost, playedEffect(es, face)), ctx, { done: "cardPlayed", card: uid });
 }
 
 /**
@@ -297,14 +299,14 @@ export function playedEffect(es: EncSim, face: CardFace): Effect {
  * miss, from the very state its effect starts in (text/hand.ts). Nothing is
  * rolled here (rule 170): the marks were rolled as the card was drawn.
  */
-export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx } {
+export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx; readonly cost: number } {
   const { enc, log } = es;
   const face = faceOf(es.game, es.run, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
     log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });
-    return { face, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
+    return { face, cost: 0, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
   const def = defOf(es.game, es.run, uid);
   const at = enc.piles.hand.findIndex((h) => h.uid === uid);
@@ -316,10 +318,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const misses = def.type === "attack" && willMiss(es, uid);
   const cost = playCost(es, uid, face);
   removeFromHand(es, uid);
-  if (cost !== 0) {
-    enc.player.energy -= cost;
-    log.emit({ e: "energy", delta: -cost, after: enc.player.energy });
-  }
+  changeEnergy(es, -cost);
   const marked = enc.turnState.nextPlayHasBoth;
   enc.turnState.nextPlayHasBoth = false;
   if (face.keywords.includes("both") || marked) {
@@ -328,7 +327,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     if (dead) enc.turnState.bothDead.push(uid);
   }
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: target === null ? null : aimedTo(es, uid, target), ...(how === undefined ? {} : { how }), subject: null, paired };
-  return { face, ctx: misses ? { ...ctx, misses: true } : ctx };
+  return { face, cost, ctx: misses ? { ...ctx, misses: true } : ctx };
 }
 
 /** Sends the card whose play is finishing where the module says (mechanic.ts `playedTo`). */
@@ -372,6 +371,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
     } else if (face !== null && (face.keywords.includes("exhaust") || usedUpAsPlayed(es, uid))) {
       piles.exhausted.push(uid);
       es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "exhausted", index: piles.exhausted.length - 1 });
+      runCardExhausted(es, uid);
     } else {
       piles.discard.push(uid);
       es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "discard", index: piles.discard.length - 1 });

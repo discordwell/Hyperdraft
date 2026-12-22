@@ -34,6 +34,7 @@ export function rest(sim: Sim): void {
   const run = sim.state.run;
   spendOffDuty(run);
   healRun(sim, restHealOf(sim.game, run));
+  settleRun(sim, "rest");
   endDay(sim);
 }
 

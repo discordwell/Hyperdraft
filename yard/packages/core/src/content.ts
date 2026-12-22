@@ -16,7 +16,11 @@ export type Difficulty = "regular" | "hard";
 // Cards (rules 1-11)
 
 /** Rules 6-8. Drink is an operation (DrinkOp), not a keyword, because its place in the text matters. */
-export type Keyword = "exhaust" | "both" | "pocket";
+/**
+ * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
+ * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";

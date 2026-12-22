@@ -10,6 +10,7 @@ import { enemyByUid } from "./lookup.ts";
 import { fireHook, hasStatic } from "./triggers.ts";
 import { loseHp } from "./damage.ts";
 import { idiv } from "../math.ts";
+import { runStatusApplied } from "../mechanic.ts";
 
 /** The unit's statuses (player or enemy): every status of the game's table, whatever its type names (statuses.ts). */
 export function statusesOf(es: EncSim, unit: UnitRef): Statuses {
@@ -56,6 +57,7 @@ export function applyStatus(es: EncSim, unit: UnitRef, status: StatusKey, stacks
   }
   const subject: Subject = unit.unit === "player" ? { subj: "player" } : { subj: "enemy", uid: unit.uid };
   fireHook(es, { on: "statusApplied", subject, status: status as StatusId, by: ctx.source });
+  runStatusApplied(es, { unit, status: status as StatusId, n: ((statusesOf(es, unit) as StatusStacks)[status] ?? 0) - had, by: ctx.source });
 }
 
 /** The duration probes (Tuning.exposedExtra, shakenExtra): stacks added to a takes-more or deals-less status applied to an enemy; 0 as the rules stand. */
@@ -80,11 +82,13 @@ function youApply(ctx: EffectCtx): boolean {
  */
 export function decayStatuses(es: EncSim, side: "player" | "enemies"): void {
   const ticking = statusKit(statusTableOf(es.game)).sideEnd;
+  const allStay = hasStatic(es, "statusesStay");
   if (side === "player") {
+    if (allStay) return;
     for (const d of ticking) changeStacks(es, { unit: "player" }, d.id, -1);
     return;
   }
-  const stay = hasStatic(es, "enemyStatusesStay");
+  const stay = allStay || hasStatic(es, "enemyStatusesStay");
   for (const e of es.enc.enemies) {
     const fresh = e.exposedFresh;
     e.exposedFresh = false;
@@ -159,7 +163,7 @@ export function bleed(es: EncSim, unit: UnitRef): void {
     tick(es, unit, id, n);
     // A unit that died of it is gone, and an ended encounter changes nothing more (rule 39).
     if (isGone(es, unit) || es.enc.outcome !== null) return;
-    if (kit.afterHurt.has(id)) changeStacks(es, unit, id, -1);
+    if (kit.afterHurt.has(id) && !hasStatic(es, "statusesStay")) changeStacks(es, unit, id, -1);
   }
 }
 

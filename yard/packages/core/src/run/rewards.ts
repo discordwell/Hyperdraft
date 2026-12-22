@@ -27,7 +27,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOfferWeight, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechFits, mechOfferTier, mechOfferWeight, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { workable } from "./off-duty.ts";
@@ -99,9 +99,9 @@ export const foundTier = (game: Game): number => game.content.tuning.starterTier
 export function offerTier(game: Game, run: RunState, rarity: RewardRarity, roll: () => number): number {
   const eco = game.content.economy;
   const byAct = actTier(game, run, roll);
-  if (byAct !== null) return byAct;
+  if (byAct !== null) return mechOfferTier(game, run, byAct);
   const chance = rarity === "rare" ? 0 : eco.upgradedOfferByAct[Math.min(run.act, 3) - 1]!;
-  return foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0);
+  return mechOfferTier(game, run, foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0));
 }
 
 /** The act's tier under `Economy.offerTierByAct`, or one below it at the act's share, never below the found tier; null without it. */
@@ -119,7 +119,7 @@ function actTier(game: Game, run: RunState, roll: () => number): number | null {
  * or one below, as an offer's; else, or for a roll saved with no key, the found tier.
  */
 function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number): number {
-  return (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game);
+  return mechOfferTier(game, run, (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game));
 }
 
 /** How a card is sold only at the shop: in its first shelf's last slots (CardDef `shopOnly`), or on its second shelf (`fenceOnly`). */
@@ -172,7 +172,7 @@ export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: Encount
 /** Relics of these rarities the player does not own, of the run's act where a relic names its acts (RelicDef.acts), in content order. */
 export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
   return Object.values(game.content.relics)
-    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id) && (r.acts === undefined || r.acts.includes(run.act)))
+    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id) && mechFits(game, run, { relic: r.id }) && (r.acts === undefined || r.acts.includes(run.act)))
     .map((r) => r.id);
 }
 
@@ -189,7 +189,7 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
 
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], tier: OfferPlace["tier"]): CardOffer[] {
   const eco = game.content.economy;
-  const pool = rewardCards(game);
+  const pool = rewardCards(game).filter((c) => mechFits(game, run, { card: c.id }));
   // The defining module's weight on each card (Mechanic.offerWeight; ask T3-weights), read from the run as it stands now.
   const weigh = mechOfferWeight(game, run);
   const out: CardOffer[] = [];
