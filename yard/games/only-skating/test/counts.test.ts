@@ -104,6 +104,13 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
       const s = line(FX.hard, ["fifty_fifty"]);
       return { s, key: `endTurn:land:${foe(s)}`, shows: "hurts at turn-end" };
     },
+    // The same landing fells a foe only with the grind's part of the multiplier: felled, it lands no hit on her.
+    () => {
+      const s = line(FX.hard, ["fifty_fifty"]);
+      const dealt = read(game, s).enc.enemies[0]!.hp - (read(game, act(game, s, `endTurn:land:${foe(s)}`).state).enc.enemies[0]?.hp ?? 0);
+      const near = edit(game, s, (es) => void (es.enc.enemies[0]!.hp = dealt));
+      return { s: near, key: `endTurn:land:${foe(near)}`, shows: "guards at turn-end" };
+    },
   ],
   hands: [
     // Four Hands leading ride with no Block: Dead Hang holds the closing-in hit as the turn ends.
