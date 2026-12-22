@@ -183,7 +183,7 @@
     {
       "id": "cage.winds",
       "by": "cage",
-      "text": "A thing that winds up hits nobody that turn. Its sign says what it hits for on the next.",
+      "text": "A thing that winds up hits nobody that turn. Its sign says what it hits for, and if that is next turn or the turn after next.",
       "kind": "exact",
       "examples": [
         "winds-up"

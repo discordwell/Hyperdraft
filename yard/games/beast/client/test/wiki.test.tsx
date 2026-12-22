@@ -30,6 +30,7 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { ownMoves } from "../../test/helpers/foe-fight.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { terms } from "../../wiki/terms.ts";
 import { likes, watching } from "../dress.tsx";
@@ -242,6 +243,12 @@ function roomWith(key: string, deck: readonly KindKey[], plays: readonly (readon
   }
   return s;
 }
+/** The fight with each thing on its own first move, where its room had it wind up as he came in. */
+function onOwnMoves(state: GameState): GameState {
+  const s = cloneState(state);
+  if (s.screen.screen === "encounter") s.screen.enc.enemies.forEach(ownMoves);
+  return s;
+}
 /** The act's map with the first room behind him: the page between two fights. */
 function between(act = 1): GameState {
   const s = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" }));
@@ -273,18 +280,25 @@ const FIVE = (k: KindKey): KindKey[] => Array.from({ length: 5 }, () => k);
 // thing then does, test/wiki-questions.test.ts plays, by the same question's id.
 describe("the signs the answers name, as the pages draw them", () => {
   it("next-move: a hit's spiky mark has its number, and 2×4 is what two hits of 4 say", () => {
-    // The Third Chair and the Night Guard wind up, strike, and on turn three hit as the answer's example does.
-    let s = roomWith("third_chair", FIVE("put_up_bars"));
-    for (let turn = 1; turn < 3; turn++) {
-      const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
-      if (!r.ok) throw new Error("the turn did not end");
-      s = r.state;
-    }
-    for (const [on, markup] of drawnOn(s)) {
+    for (const [on, markup] of drawnOn(onOwnMoves(roomWith("third_chair", FIVE("put_up_bars"))))) {
       expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
       expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "6", times: "1", said: "6" });
     }
     expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
+  });
+
+  it("winds-up: the hourglass has beside it what the thing then hits for on the next turn", () => {
+    const s = roomWith("third_chair", FIVE("put_up_bars"));
+    const r = step(game, s, legalActions(game, s).find((l) => l.key === ("endTurn:press" as CoreKey))!.action, { events: false });
+    if (!r.ok) throw new Error("the turn did not end");
+    const next = drawnOn(r.state);
+    drawnOn(s).forEach(([on, markup], i) => {
+      for (const e of ["e1", "e2"]) {
+        const [now, then] = [signOver(markup, e), signOver(next[i]![1], e)];
+        expect([now.glyph, then.glyph], `${on}, ${e}`).toEqual(["winds", "hit"]);
+        expect(now.n, `${on}, ${e}`).toBe(then.n);
+      }
+    });
   });
 
   it("call-sign: the door with an arrow is over the thing that calls one in, and over no other", () => {
@@ -294,8 +308,8 @@ describe("the signs the answers name, as the pages draw them", () => {
 
   it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
     // The Office Chair, third among the crates, hides as they come in.
-    for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed")))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
-    for (const [on, markup] of drawnOn(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]]))) expect(signOver(markup, "e3").glyph, on).not.toBe("unread");
+    for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"))))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
+    for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]])))) expect(signOver(markup, "e3").glyph, on).toBe("hit");
   });
 
   it("the intent's page: two bars with a cross are a cut of so many bars", () => {
@@ -429,7 +443,7 @@ describe("the first fight's guide", () => {
     const g = guided(["surprise", "put_up_bars", "surprise", "duck", "hello"]);
     expect(g.says()).toBe("free: All 5 cards are free to play. Click one, then the thing to frighten.");
     g.pick(0);
-    expect(g.says()).toBe("noise: Loud 1: the noise frightens every loose thing by 1 as well.");
+    expect(g.says()).toBe("noise: Loud 1: the noise frightens everything by 1, in the cage too.");
     g.play(0);
     expect(g.says(), "it stays while the marks it left are new").toContain("noise: Loud 1");
     g.play(1);
@@ -446,7 +460,7 @@ describe("the first fight's guide", () => {
     g.play(1);
     expect(g.says()).toBeNull();
     g.play(2);
-    expect(g.says()).toBe("noise: Loud 2: the noise frightens every loose thing by 2 as well.");
+    expect(g.says()).toBe("noise: Loud 2: the noise frightens everything by 2, in the cage too.");
   });
 
   // Regression (the owner, 2026-12-22): the first words stood on the numbers of two of the three things. Every part they

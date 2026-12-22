@@ -170,11 +170,12 @@ const CSS = `
 [data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 8px 14px; text-align: left; border: 1.5px solid rgba(${MOON}, 0.26); border-radius: 14px; background: rgba(${NIGHT}, 0.74); color: var(--paper); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
 .ph-answer b { font-weight: 400; font-size: 18px; line-height: 1.12; }
 .ph-answer small { display: block; font-size: 13px; color: var(--line); }
-.ph-answer em { font-size: 13px; color: #ff9aa4; }
+.ph-answer em { font-size: 13px; }
 .ph-answer > i { position: absolute; right: 10px; top: 6px; }
 [data-form="phone"] button.ph-answer[data-picked] { border-color: rgb(${LAMP}); background: rgba(${NIGHT}, 0.9); box-shadow: 0 0 16px rgba(${LAMP}, 0.3); }
 .ph-answer[data-picked] b { color: rgb(${LAMP}); }
-[data-form="phone"] button.ph-answer:disabled { opacity: 0.6; }
+[data-form="phone"] button.ph-answer:disabled { opacity: 1; }
+.ph-answer:disabled > :not(em) { opacity: 0.55; }
 .ph-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
 .ph-line[data-cost] { color: #ffb0a6; }
 .ph-answer:has(> i) > :not(i) { padding-right: 58px; }
