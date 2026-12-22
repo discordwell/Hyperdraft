@@ -148,7 +148,7 @@ def _cursor(game: Any) -> dict[str, Any]:
 
 def _new_cursor(game: Any, seg: str) -> dict[str, Any]:
     cur = {"seg": seg, "window": None, "decision": None, "extra": False, "first": [], "regular": [],
-           "mull": None, "seen": {pid: [] for pid in game.state.players}, "people": {}, "script": None}
+           "mull": None, "seen": {pid: [] for pid in game.state.players}, "people": {}, "script": None, "rush": None}
     setattr(game.state, CURSOR, cur)
     return cur
 
@@ -224,6 +224,34 @@ def play_out(world: Any, attacks: list, blocks: list) -> None:
     cur = _cursor(world)
     cur.update(people={}, decision=None, script={"attacks": attacks, "blocks": blocks})
     _advance(world)
+
+
+def rush(world: Any, seat: str) -> None:
+    """From here on, and in every copy of this copy, play stops only at ``seat``'s own choices, at attacks and blocks, and
+    whenever nothing waits on the stack: what waits there resolves with nobody asked, and the other seat's choices are
+    made for it."""
+    _cursor(world).update(people={}, rush=seat)
+
+
+def let_it_happen(world: Any) -> None:
+    """In a rush: what waits on the stack resolves."""
+    cur = _cursor(world)
+    if cur["decision"] is not None and cur["decision"]["kind"] in ("main", "respond") and not world.stack.is_empty():
+        cur["decision"] = None
+        _advance(world)
+
+
+def _their_choice(game: Any, choice: Any) -> list:
+    """What the other seat answers in a rush: it pays when it can, and otherwise takes the first it may."""
+    ids = [option_id(o) for o in choice.options or []]
+    if choice.choice_type == "counter_unless_paid":
+        paying = [i for i in ids if str(i).lower() in ("pay", "yes", "true")]
+        if paying and choice.validate_selection(paying[:1])[0]:
+            return paying[:1]
+    meant = (choice.callback_data or {}).get("heuristic_pick")
+    if meant and choice.validate_selection(list(meant))[0]:
+        return list(meant)
+    return game.priority_system._auto_choice_fallback(choice)
 
 
 def _open_window(game: Any, then: str) -> None:
@@ -542,7 +570,10 @@ def _window_step(game: Any) -> None:
     if ps._is_game_over():
         _close_window(cur)
         return
-    choice, script = state.pending_choice, cur["script"]
+    choice, script, rushed = state.pending_choice, cur["script"], cur["rush"]
+    if rushed is not None and choice is not None and choice.player != rushed:
+        ps.game.submit_choice(choice.id, choice.player, _their_choice(game, choice))
+        return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
         ps.game.submit_choice(choice.id, choice.player, ps._auto_choice_fallback(choice))
         return
@@ -550,7 +581,10 @@ def _window_step(game: Any) -> None:
         _decide_choice(game, choice)
         return
     holder = ps.priority_player
-    if script is not None:
+    if rushed is not None and game.stack.is_empty():
+        _decide(cur, holder, _priority_kind(game, holder))
+        return
+    if script is not None or rushed is not None:
         _take(game, PlayerAction(type=ActionType.PASS, player_id=holder), [])
         return
     legal = ps.get_legal_actions(holder)
@@ -999,7 +1033,7 @@ def choice_actions(game: Any, seat: str) -> list[Action]:
             if choice is not None and not choice.validate_selection(ids)[0]:
                 continue
             label = ", ".join(_option_label(game, o) for o in pick) or "None"
-            out.append(Action("choose:" + json.dumps(ids, separators=(",", ":")), label, "choose"))
+            out.append(Action(chosen(ids), label, "choose"))
             if len(out) >= MAX_LISTED:
                 CAPPED["choice"] += 1
                 return out
@@ -1111,6 +1145,11 @@ def _apply_block(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     _decided(game)
     _blocks_declared(game, decls)
     return True, ""
+
+
+def chosen(ids: list) -> str:
+    """The action id of a selection."""
+    return "choose:" + json.dumps(ids, separators=(",", ":"))
 
 
 def selection(action_id: str) -> list:

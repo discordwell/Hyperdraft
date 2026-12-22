@@ -172,3 +172,64 @@ def test_a_watched_match_is_not_the_watchers_to_play(tmp_path, monkeypatch):
         assert client.post(f"{at}/concede", json={"at": 0}).status_code == 403
         handle = "play:" + page["steps"][-1]["board"]["you"]["hand"][0]
         assert client.post(f"{at}/move", json={"move": handle, "at": page["last"]}).json()["late"]
+
+
+class _Counting:
+    """A game whose playing out only knows the first move of the line: ``worth`` by move id."""
+
+    def __init__(self, worth):
+        self.worth, self.port, self.hand = worth, self, self
+
+    def copied(self):
+        copy = _Counting(self.worth)
+        copy.made = getattr(self, "made", None)
+        return copy
+
+    def redeal(self, game, seat, rng):
+        pass
+
+    def decision(self, game):
+        from src.ai.core.port import Decision
+        return Decision("p1", "main") if getattr(game, "made", None) is None else None
+
+    def legal(self, game, d):
+        return [_move(id_) for id_ in self.worth]
+
+    def outcome(self, game):
+        return None
+
+    def apply(self, game, move):
+        from src.ai.core.port import Result
+        game.made = move.id
+        return Result(True)
+
+    def play_out(self, game, seat, seed):
+        return float(random.Random(f"{seed}{game.made}").random() < self.worth[game.made])
+
+
+def _move(id_):
+    from src.ai.core.port import Action
+    return Action(id=id_, kind="play", label=id_)
+
+
+def test_the_line_that_wins_most_is_named_first_and_a_line_asked_about_is_weighed_to_the_end():
+    from src.table.thinking import weigh
+    game = _Counting({"poor": 0.2, "fair": 0.5, "good": 0.9, "bad": 0.05})
+    lines = [(_move(id_),) for id_ in game.worth]
+    fared = weigh(game, game, "p1", lines, 1, tries=400, keep=[lines[3]])
+    assert fared[0].line[0].id == "good" and 0.8 < fared[0].mean < 1.0
+    asked = next(w for w in fared if w.line == lines[3])
+    assert len(asked.won) == len(fared[0].won) > len(next(w for w in fared if w.line == lines[0]).won)
+
+
+@pytest.mark.parametrize("game", ["minecraft", "yugioh"])
+def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
+    from src.table.thinking import think
+    match = seat_two(game, 31)
+    chair, rng = Seat(match, Guest(new_code())), random.Random(3)
+    while not (chair.mine and match.ask(chair.seat) == "main" and len(moves_of(match)) > 3):
+        assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+    ids, wrong = chair.meant([moves_of(match)[0].label, "no such thing"])
+    assert len(ids) == 1 and "no such thing" in wrong
+    said = think(chair, 1.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
+    assert said.count("YOUR LINE") == 1 and "WINS" in said

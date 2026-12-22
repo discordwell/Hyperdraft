@@ -3,16 +3,18 @@
 The paintings are PNGs of 1 to 3 MB. Each width is made once and kept beside the matches on the storage volume.
 ``HYPERDRAFT_PICTURES`` names another checkout to read them from (a worktree has none of its own).
 
-Pictures that are not ours to keep in the repository are fetched the first time a card asks for them, and kept beside
-the made ones. ``/api/pic/ygo/<number>.jpg`` is a Yu-Gi-Oh! card's. Magic's come from Scryfall (``scryfall.py``):
-``/api/pic/mtg/art/Shock`` is the painting, ``/api/pic/mtg/face/Shock`` the whole card; ``/api/pic/cube/art/<id>`` the
-painting of one printing, for the cards of the draft cube.
+``/api/pic/ygo/<number>.jpg`` is a Yu-Gi-Oh! card's picture and ``/api/pic/pokemon/<card>`` the scan of a Pokémon card.
+Those are not ours to keep in the repository: each is fetched the first time a card of the table asks for it, and kept
+beside the made ones. So are Magic's, from Scryfall (``scryfall.py``): ``/api/pic/mtg/art/Shock`` is the painting,
+``/api/pic/mtg/face/Shock`` the whole card, and ``/api/pic/cube/art/<id>`` the painting of one printing, for the cards
+of the draft cube.
 """
 from __future__ import annotations
 
 import asyncio
 import functools
 import hashlib
+import json
 import logging
 import os
 import threading
@@ -36,37 +38,46 @@ SETS = {
     "scp": ("frontend/public/scp-art", "frontend/dist/scp-art"),
     "clankers": ("frontend/public/clankers-art", "frontend/dist/clankers-art"),
 }
+POKEMON_CARDS = HERE / "src/cards/pokemon/printed/cards.json"
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
 YGO_PICTURES = "https://images.ygoprodeck.com/images/cards_cropped/"
 router = APIRouter(prefix="/pic", tags=["pictures"])
 
 
 @functools.lru_cache(maxsize=1)
-def _ygo_names() -> frozenset[str]:
-    """The pictures the table's Yu-Gi-Oh! cards have: nothing else is fetched."""
+def _ygo() -> dict[str, str]:
+    """Where the pictures of the table's Yu-Gi-Oh! cards are, by name: nothing else is fetched."""
     from src.cards.yugioh.core_cards import Y
 
-    return frozenset(f"{card.art}.jpg" for card in Y.CARDS.values())
+    return {f"{card.art}.jpg": f"{YGO_PICTURES}{card.art}.jpg" for card in Y.CARDS.values()}
 
 
-_fetching = threading.Semaphore(4)  # their server is not ours to lean on
+@functools.lru_cache(maxsize=1)
+def _pokemon() -> dict[str, str]:
+    """Where the scans of the table's Pokémon cards are, by card id."""
+    return {card["id"]: card["scan"] for card in json.loads(POKEMON_CARDS.read_text())}
 
 
-def _ygo(name: str) -> Path | None:
-    if name not in _ygo_names():
+FETCHED = {"ygo": _ygo, "pokemon": _pokemon}
+_fetching = threading.Semaphore(4)  # their servers are not ours to lean on
+
+
+def _fetch(which: str, name: str) -> Path | None:
+    address = FETCHED[which]().get(name)
+    if address is None:
         return None
-    kept = MADE / "ygo" / name
+    kept = MADE / which / f"{Path(name).stem}{Path(address).suffix}"
     if kept.is_file():
         return kept
     with _fetching:
         if kept.is_file():
             return kept
         try:
-            ask = urllib.request.Request(YGO_PICTURES + name, headers={"User-Agent": "Hyperdraft"})
-            with urllib.request.urlopen(ask, timeout=10) as answer:
-                data = answer.read(4_000_000)
+            ask = urllib.request.Request(address, headers={"User-Agent": "Hyperdraft"})
+            with urllib.request.urlopen(ask, timeout=20) as answer:
+                data = answer.read(8_000_000)
         except OSError:
-            logging.getLogger(__name__).warning("the picture %s could not be fetched", name)
+            logging.getLogger(__name__).warning("the picture %s could not be fetched", address)
             return None
         kept.parent.mkdir(parents=True, exist_ok=True)
         beside = kept.with_suffix(f".{threading.get_ident()}")
@@ -84,13 +95,13 @@ def _cube_printings() -> frozenset[str]:
 
 
 def _find(which: str, name: str) -> Path | None:
-    if which == "ygo":
-        return _ygo(name)
     kind, _, card = name.partition("/")
     if which == "mtg":
         return scryfall.find(kind, card, MADE / "mtg")
     if which == "cube":
         return scryfall.printing(kind, card, MADE / "mtg") if card in _cube_printings() else None
+    if which in FETCHED:
+        return _fetch(which, name)
     for folder in SETS.get(which, ()):
         found = file_inside(ROOT / folder, name)
         if found is not None and found.suffix.lower() in KINDS and found.stat().st_size > 1024:  # less is a Git LFS pointer

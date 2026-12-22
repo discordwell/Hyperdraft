@@ -120,8 +120,7 @@ the attack that sends fewer creatures, then to the earlier one. Its pruning
 (``plan_attack``) is minimax with alpha-beta cutoffs and needs a zero-sum score
 as well: ``score(o, attacker) == -score(o, defender)``.
 
-The bot scores combat with the evaluation's combat part (``features.CombatScore``, its deck plan's weights);
-``default_score`` is that score with every weight 1, which the tests use.
+The bot scores combat with ``worth.Score``; ``default_score`` is the plain one the tests use.
 """
 from __future__ import annotations
 
@@ -134,9 +133,9 @@ from typing import Callable, Iterator, Optional
 
 from src.ai.core.planner import WIN
 from src.engine.combat import divide_damage
-from src.engine.mana import ManaCost
 from src.engine.planeswalker import get_loyalty, is_planeswalker
 from src.engine.queries import get_power, get_toughness, has_ability, is_creature
+from src.engine.warp import is_warp_pending
 
 KEYWORDS = frozenset({"flying", "reach", "first_strike", "double_strike", "deathtouch", "lifelink",
                       "trample", "menace", "vigilance", "indestructible", "shadow", "cant_be_blocked"})
@@ -165,11 +164,13 @@ class Unit:
     keywords: frozenset         # those of KEYWORDS it has
     can_attack: bool            # CombatManager._can_attack for its controller, now
     can_block: bool             # in CombatManager._get_legal_blockers of its controller, now
-    value: float                # what losing it costs (``features.unit_value``)
+    value: float                # what losing it costs (``worth.creature``)
     attacks_next_turn: bool = True  # no defender and no "can't attack": it may attack on its controller's turn
     lizard: bool = False        # a Lizard: its attack sets off its seat's pings
     ping: int = 0               # damage it deals the defending player when its seat attacks with a Lizard
     stops_gain: bool = False    # no player gains life while it is on the battlefield
+    later: Optional[tuple] = None   # (power, toughness) on the next turn, when they differ from now
+    leaves: bool = False        # no creature of its controller's by the next turn (warped, or a land for this turn only)
 
     @cached_property
     def fighter(self) -> tuple:
@@ -180,7 +181,7 @@ class Unit:
     def kind(self) -> tuple:
         """Everything but its id: units of one kind are interchangeable."""
         return (self.fighter, self.value, self.can_attack, self.can_block, self.attacks_next_turn, self.lizard,
-                self.ping, self.stops_gain)
+                self.ping, self.stops_gain, self.later, self.leaves)
 
 
 @dataclass(frozen=True)
@@ -235,9 +236,8 @@ Score = Callable[[Outcome, str], float]
 # ---------------------------------------------------------------------------
 
 def snapshot_of(game, attacking_seat: str) -> Snapshot:
-    """The combat as the engine reads it now, with ``attacking_seat`` attacking. A unit's ``value`` is the
-    evaluation's (``features.unit_value``)."""
-    from src.ai.mtg.features import unit_value
+    """The combat as the engine reads it now, with ``attacking_seat`` attacking."""
+    from src.ai.mtg import worth
 
     state = game.state
     combat = game.combat_manager
@@ -245,6 +245,7 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
     legal_blockers = {pid: set(combat._get_legal_blockers(pid)) for pid in state.players}
     declared = bool(combat.combat_state.attackers)  # this combat's attack, and its triggers, are behind us
     units, walkers = [], []
+    animated = worth.lands_animated(state)
     for oid in state.zones["battlefield"].objects:
         obj = state.objects[oid]
         if is_creature(obj, state):
@@ -257,11 +258,13 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
                 keywords=frozenset(keywords),
                 can_attack=combat._can_attack(oid, obj.controller),
                 can_block=oid in legal_blockers[obj.controller],
-                value=unit_value(power, toughness, frozenset(keywords), _mana_value(obj)),
+                value=worth.creature(obj, power, toughness, frozenset(keywords), state, oid in animated),
                 attacks_next_turn=not (has_ability(obj, "defender", state) or has_ability(obj, "cant_attack", state)),
                 lizard="Lizard" in obj.characteristics.subtypes,
                 ping=_ping_left(state, obj, attacking_seat, declared),
                 stops_gain=obj.name in STOPS_LIFE_GAIN,
+                later=worth.after_this_turn(obj, power, toughness),
+                leaves=oid in animated or is_warp_pending(obj),
             ))
         elif is_planeswalker(obj):
             walkers.append((oid, obj.controller, get_loyalty(obj)))
@@ -279,11 +282,6 @@ def _ping_left(state, obj, attacking_seat: str, declared: bool) -> int:
         if declared or fired:
             return 0
     return ping
-
-
-def _mana_value(obj) -> int:
-    cost = obj.characteristics.mana_cost
-    return ManaCost.parse(cost).mana_value if cost else 0
 
 
 # ---------------------------------------------------------------------------
@@ -561,11 +559,11 @@ def life_value(life: int) -> float:
 
 
 def default_score(outcome: Outcome, seat: str) -> float:
-    """How good ``outcome`` is for ``seat``: ``features.CombatScore`` with every weight 1.
+    """How good ``outcome`` is for ``seat``.
 
     ``WIN`` (the planner's) when the opponent has lost and ``seat`` has not, ``-WIN`` the other
     way, 0 when both have. Otherwise, the value of ``seat``'s surviving creatures less the
-    opponent's (a unit's ``value``, ``features.unit_value`` in a snapshot of a game), the same for
+    opponent's (a unit's ``value``), the same for
     planeswalkers (``WALKER_BASE`` plus ``WALKER_LOYALTY`` per loyalty), plus
     ``life_value(own life) − life_value(their life)``. The life term is small far from 0 and
     steep near it: the race-clock idea of ``docs/draft-door/games/mtg.md`` §2 (who is the
@@ -1117,11 +1115,14 @@ def _next_turn(snapshot: Snapshot, attacks: Attack, outcome: Outcome) -> Snapsho
     for u in snapshot.units:
         if u.id in outcome.dead:
             continue
+        power, toughness = u.later or (u.power, u.toughness)
         if u.seat == snapshot.defender:
-            units.append(replace(u, damage=0, can_attack=u.attacks_next_turn))
+            attacks_too, blocks_too = u.attacks_next_turn and not u.leaves, u.can_block
         else:
-            untapped = u.can_block and (u.id not in attacked or "vigilance" in u.keywords)
-            units.append(replace(u, damage=0, can_attack=False, can_block=untapped))
+            attacks_too = False
+            blocks_too = u.can_block and not u.leaves and (u.id not in attacked or "vigilance" in u.keywords)
+        units.append(replace(u, power=power, toughness=toughness, later=None, damage=0, can_attack=attacks_too,
+                             can_block=blocks_too))
     loyalty = dict(outcome.loyalty)
     walkers = tuple((pw, seat, loyalty[pw]) for pw, seat, _ in snapshot.planeswalkers if pw not in outcome.dead)
     return Snapshot(attacker=snapshot.defender, defender=snapshot.attacker, units=tuple(units),

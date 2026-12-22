@@ -121,7 +121,7 @@ class DraftPort:
         elif kind == "pick":
             option = move[1]
             kind = "first" if a.window == "order" else "choose"
-            source = a.source if kind == "first" else None
+            source = a.source if kind == "first" or option is None else None
             if isinstance(option, str):
                 targets = (option,)
             elif isinstance(option, tuple) and option[0] in ("top", "bottom"):

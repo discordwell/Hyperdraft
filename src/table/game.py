@@ -162,6 +162,12 @@ class TableGame:
                 part.clock = time.monotonic
         return made
 
+    def play_out(self, game: Any, seat: str, seed: int) -> Optional[float]:
+        """How ``game`` ends for ``seat`` when both sides play it on from here with a quick sensible player: 1.0 won,
+        0.0 lost, 0.5 drawn, or a guess at the chance where it stops early. Uses ``game`` up, a deal of what is hidden.
+        Milliseconds, or it is no use: a line is weighed by hundreds. None for a game that has no such player."""
+        return None
+
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The best few ways to play ``seat``'s turn from here, best first, each up to the first thing it turns up.
         Read from ``seat``'s side: nothing hidden from it may be used."""
