@@ -471,3 +471,19 @@ describe("a build that refuses the table in its own game's folder", () => {
     }
   }, 60_000);
 });
+
+describe("a list of cards to take or to leave", () => {
+  const ask = async (player: string): Promise<string> => {
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    return (await playerOf({ game: "delve", pack, player, laid: {} })).plays;
+  };
+
+  it("is refused when the build knows none of its names, since it would play the player unforced", async () => {
+    await expect(ask("strongest --prefer wall --prefer turf")).rejects.toThrow(/--prefer: this build has no card or relic named wall, turf\. Its cards are named like delve_/);
+    await expect(ask("strongest --prefer delve_wall --omit lamp")).rejects.toThrow(/--omit: this build has no card or relic named lamp/);
+  });
+
+  it("is played when some of its names are of a newer build", async () => {
+    expect(await ask("strongest --prefer delve_wall --prefer delve_not_yet")).toContain("--prefer delve_wall");
+  });
+});

@@ -268,8 +268,8 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     lastNow = now;
     deliverUntil(t, false);
     // Every cue has run: the page rests once every figure stands in its place (ask T7-rest-walk), never later than
-    // REST_HOLD_MS of stage time after the last cue.
-    if (t >= total && (placed === null || placed() || t >= total + REST_HOLD_MS * factor)) {
+    // REST_HOLD_MS of stage time after the last cue. Where the page waits, cues are left though their hour has come.
+    if (next >= cues.length && t >= total && (placed === null || placed() || t >= total + REST_HOLD_MS * factor)) {
       settle();
       return false;
     }

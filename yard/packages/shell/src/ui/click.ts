@@ -1,4 +1,9 @@
 import { useEffect } from "react";
+import type { PressAt } from "./again.ts";
+import { isAgain } from "./again.ts";
+
+export type { PressAt } from "./again.ts";
+export { isAgain } from "./again.ts";
 
 /**
  * Swallows the click the press under way makes as it ends, wherever that click lands, and only that one. A press's
@@ -39,20 +44,6 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
   on.addEventListener("pointercancel", done, { capture: true });
   on.addEventListener("keydown", done, { capture: true });
 }
-
-/** How soon after a press, and how near to it, another is its second: the time and the room of a double click or of two quick taps. */
-const AGAIN_MS = 350;
-const AGAIN_PX = 24;
-
-/** A press as its second is told from it: where on the window, and when by the page's clock. */
-export type PressAt = { readonly x: number; readonly y: number; readonly at: number };
-
-/**
- * Whether a press at `next` is the second of a double click, or of two quick taps, whose first was at `first`. `drawn` is
- * when what the first press brought was drawn: nobody reads a page and aims at it sooner than that after it appears, so
- * a press made meanwhile was meant for what stood there before.
- */
-export const isAgain = (first: PressAt, next: PressAt, drawn: number = first.at): boolean => next.at >= first.at && next.at - Math.max(first.at, drawn) < AGAIN_MS && Math.hypot(next.x - first.x, next.y - first.y) <= AGAIN_PX;
 
 const pressAt = (e: Event): PressAt => ({ x: (e as Partial<MouseEvent>).clientX ?? 0, y: (e as Partial<MouseEvent>).clientY ?? 0, at: e.timeStamp });
 
