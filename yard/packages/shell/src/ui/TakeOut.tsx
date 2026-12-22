@@ -197,7 +197,7 @@ export function TakeOut(props: {
               );
             })}
           </div>
-          <ScrollMore list={list} name="take-out-deck" />
+          <ScrollMore list={list} name="take-out-deck" bare />
         </div>
       </div>
       <div className="col" {...(card === null ? {} : { "data-take-out-picked": "" })} style={{ flex: `0 0 ${at.side}px`, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" }}>
