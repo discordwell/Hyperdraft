@@ -1,0 +1,235 @@
+/**
+ * Where everything stands. The court is seen by one eye from above; what stands on it is a block with a place, a size and
+ * a height, and `project` says where each of its corners is on the page. The floor's picture was painted by the same eye
+ * (`eye.json`, `scripts/yugioh/court.mjs`), so what is drawn here stands on it.
+ */
+import eye from './eye.json';
+import type { Side } from './types';
+
+export type Point = [number, number];
+
+/** A block: the middle of its foot, how wide, high and deep it is, in units of the court. */
+export interface Block {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+}
+
+export interface Rect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const SI = Math.sin((eye.tilt * Math.PI) / 180);
+const CO = Math.cos((eye.tilt * Math.PI) / 180);
+const FAR = eye.far;
+const SLOTS = 5;
+/** The column of each slot: the engine fills them in order, the court from its middle. */
+const FROM_MIDDLE = [2, 1, 3, 0, 4];
+
+export interface Court {
+  phone: boolean;
+  W: number;
+  H: number;
+  /** Pixels in a unit, in the middle of the court. */
+  s: number;
+  project: (x: number, y: number, z: number) => Point;
+  /** The floor's `z` at this height of the page, and its `x` at this place across, there. */
+  zAt: (py: number) => number;
+  xAt: (px: number, z: number) => number;
+  floor: Rect & { name: keyof typeof eye.floors };
+  /** Where a monster stands: its slot, how many stand there, and how. */
+  monster: (side: Side, slot: number, row: readonly (string | null)[], stands: 'atk' | 'def' | 'set', atk: number) => Block;
+  back: (side: Side, slot: number, row: readonly (string | null)[], live: boolean) => Block;
+  /** The hollows of a row. */
+  pits: (side: Side, row: 'monsters' | 'backs', cards: readonly (string | null)[]) => Block[];
+  life: Record<Side, Block>;
+  deck: Record<Side, Rect>;
+  grave: Record<Side, Rect>;
+  gone: Record<Side, Rect>;
+  hand: Rect;
+  card: Point;
+  theirs: Rect;
+  controls: Rect;
+}
+
+function eyeAt(cx: number, cy: number, s: number) {
+  const project = (x: number, y: number, z: number): Point => {
+    const far = FAR - z * CO - y * SI;
+    return [cx + (s * FAR * x) / far, cy - (s * FAR * (y * CO - z * SI)) / far];
+  };
+  const zAt = (py: number) => {
+    const v = (py - cy) / s;
+    return (v * FAR) / (FAR * SI + v * CO);
+  };
+  const xAt = (px: number, z: number) => ((px - cx) / s) * ((FAR - z * CO) / FAR);
+  return { project, zAt, xAt };
+}
+
+/** A block as high as it is strong. */
+const height = (stands: string, atk: number) => (stands === 'atk' ? 26 + Math.min(4000, atk) * 0.024 : stands === 'def' ? 30 : 20);
+
+function desk(W: number, H: number): Court {
+  const s = Math.min(W / 1728, H / 894), spare = H - 894 * s, cx = W / 2, cy = 376 * s + spare * 0.42;
+  const { project, zAt, xAt } = eyeAt(cx, cy, s);
+  const pitch = 238, col = (slot: number) => (FROM_MIDDLE[slot] - (SLOTS - 1) / 2) * pitch;
+  const ROW = { foe: -255, you: 229 }, BACK = { foe: -92, you: 62 };
+  const px = (x: number, y: number, w: number, h: number, low = false): Rect => ({ left: cx + (x - 864) * s, top: low ? H - (894 - y) * s : cy + (y - 396) * s, width: w * s, height: h * s });
+  const painted = (x: number, y: number, w: number, d: number): Block => {
+    const z = zAt(cy + (y - 396) * s);
+    return { x: xAt(cx + (x - 864) * s, z), y: 0, z, w, h: 0, d };
+  };
+  return {
+    phone: false, W, H, s, project, zAt, xAt,
+    floor: { name: 'court', ...floorAt('court', cx, cy, s) },
+    monster: (side, slot, _row, stands, atk) => ({ x: col(slot), y: 0, z: ROW[side], w: stands === 'atk' ? 186 : 220, d: stands === 'atk' ? 198 : 152, h: height(stands, atk) }),
+    back: (side, slot, _row, live) => ({ x: col(slot), y: live ? -6 : 0, z: BACK[side], w: 150, d: 106, h: live ? 12 : 22 }),
+    pits: (side, row) => Array.from({ length: SLOTS }, (_, i) => (row === 'monsters'
+      ? { x: col(i), y: 0, z: ROW[side], w: 200, h: 0, d: 204 } : { x: col(i), y: 0, z: BACK[side], w: 156, h: 0, d: 112 })),
+    life: { foe: painted(144, 166, 262, 116), you: painted(122, 590, 220, 112) },
+    deck: { foe: px(1484, 124, 92, 104), you: px(1478, 446, 98, 112) },
+    grave: { foe: px(1598, 124, 92, 104), you: px(1600, 446, 98, 112) },
+    gone: { foe: px(1598, 254, 62, 60), you: px(1600, 584, 66, 64) },
+    hand: px(330, 712, 990, 182, true), card: [130 * s, 172 * s],
+    theirs: { left: cx + 588 * s, top: 6 * s, width: 262 * s, height: 60 * s },
+    controls: px(1338, 726, 372, 150, true),
+  };
+}
+
+function phone(W: number, H: number): Court {
+  const s = W / 706, f = Math.min(1.16, Math.max(0.72, (H - 40) / 760)), u = W / 390;
+  // from the top: their line, their monsters, their backs, the channel, mine, my line, my hand
+  const top = 60 * u, mon = 122 * f, back = 54 * f, gap = 9;
+  const y1 = top + gap, y2 = y1 + mon + gap, y3 = y2 + back + 14, cy = y3 + 7 * s;
+  const y4 = y3 + 12, y5 = y4 + back + gap, y6 = y5 + mon + 6 * f + gap, line = 62 * u;
+  const { project, zAt, xAt } = eyeAt(W / 2, cy, s);
+  const lane = (from: number, to: number) => {
+    const a = zAt(from), b = zAt(to);
+    return { z: (a + b) / 2, d: b - a };
+  };
+  const ROW = { foe: lane(y1, y1 + mon), you: lane(y5, y5 + mon + 6 * f) }, BACK = { foe: lane(y2, y2 + back), you: lane(y4, y4 + back) };
+  const order = (row: readonly (string | null)[], slot: number) => {
+    const taken = row.flatMap((id, i) => (id === null && i !== slot ? [] : [i])), n = Math.max(3, taken.length);
+    return { at: taken.indexOf(slot) + (n - taken.length) / 2, n };
+  };
+  const cell = (n: number, at: number, z: number) => {
+    const wide = W / n, left = xAt(wide * at + 3, z), right = xAt(wide * (at + 1) - 3, z);
+    return { x: (left + right) / 2, w: right - left };
+  };
+  const box = (left: number, y: number, width: number, h: number): Rect => ({ left, top: y, width, height: h });
+  const card = Math.min(132, (H - y6 - line - 8) / 1.34);
+  const painted = (px: number, py: number, w: number, d: number): Block => {
+    const z = zAt(py);
+    return { x: xAt(px, z), y: 0, z, w: w / s, h: 0, d: d / s };
+  };
+  return {
+    phone: true, W, H, s, project, zAt, xAt,
+    floor: { name: 'court-phone', ...floorAt('court-phone', W / 2, cy, s) },
+    monster: (side, slot, row, stands, atk) => {
+      const { z, d } = ROW[side], { at, n } = order(row, slot), { x, w } = cell(n, at, z), low = stands !== 'atk';
+      return { x, y: 0, z, w: low ? w * 0.95 : w * 0.87, d: low ? d * 0.74 : d, h: height(stands, atk) };
+    },
+    back: (side, slot, row, live) => {
+      const { z, d } = BACK[side], { at, n } = order(row, slot), { x, w } = cell(n, at, z);
+      return { x, y: live ? -6 : 0, z, w: w * 0.86, d, h: live ? 12 : 22 };
+    },
+    pits: (side, row, cards) => {
+      const { z, d } = (row === 'monsters' ? ROW : BACK)[side], n = Math.max(3, cards.filter(Boolean).length);
+      return Array.from({ length: n }, (_, i) => {
+        const { x, w } = cell(n, i, z);
+        return { x, y: 0, z, w: row === 'monsters' ? w * 0.96 : w * 0.89, h: 0, d: d + 5 };
+      });
+    },
+    life: { foe: painted(64 * u, 30 * u, 116 * u, 50 * u), you: painted(68 * u, y6 + line / 2, 114 * u, 52 * u) },
+    deck: { foe: box(252 * u, 8 * u, 38 * u, 46 * u), you: box(140 * u, y6 + 8 * u, 38 * u, 46 * u) },
+    grave: { foe: box(300 * u, 8 * u, 38 * u, 46 * u), you: box(186 * u, y6 + 8 * u, 38 * u, 46 * u) },
+    gone: { foe: box(347 * u, 14 * u, 32 * u, 38 * u), you: box(232 * u, y6 + 14 * u, 0, 0) },
+    hand: box(6, y6 + line + 4, W - 12, H - y6 - line - 4), card: [card, card * 1.32],
+    theirs: box(136 * u, 10 * u, 106 * u, 40 * u),
+    controls: box(232 * u, y6 + 4 * u, 154 * u, line - 8 * u),
+  };
+}
+
+function floorAt(name: keyof typeof eye.floors, cx: number, cy: number, s: number): Rect {
+  const { w, h, above } = eye.floors[name];
+  return { left: cx - (w / 2) * s, top: cy - above * s, width: w * s, height: h * s };
+}
+
+export const courtOf = (W: number, H: number): Court => (W < 700 ? phone(W, H) : desk(W, H));
+
+// ------------------------------------------------------------------------------------------------ a block on the page
+
+export interface Solid {
+  /** The box round its top, on the page. */
+  box: Rect;
+  /** The top as a picture of `size`, laid into its four corners. */
+  size: Point;
+  lay: string;
+  /** What is seen of its sides and the shadows it throws at noon and at dusk, as paths from the corner of `box`. */
+  front: string;
+  side: string;
+  shade: Record<'noon' | 'dusk', string>;
+}
+
+const path = (points: Point[]) => `M${points.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}Z`;
+
+/** The CSS matrix that lays a picture `w` by `h` into four corners: top left, top right, bottom right, bottom left. */
+export function laid(w: number, h: number, [a, b, c, d]: Point[]): string {
+  const x1 = b[0] - c[0], x2 = d[0] - c[0], x3 = a[0] - b[0] + c[0] - d[0], y1 = b[1] - c[1], y2 = d[1] - c[1], y3 = a[1] - b[1] + c[1] - d[1];
+  const det = x1 * y2 - x2 * y1, g = (x3 * y2 - x2 * y3) / det, k = (x1 * y3 - x3 * y1) / det;
+  const m = [
+    (b[0] - a[0] + g * b[0]) / w, (b[1] - a[1] + g * b[1]) / w, 0, g / w,
+    (d[0] - a[0] + k * d[0]) / h, (d[1] - a[1] + k * d[1]) / h, 0, k / h,
+    0, 0, 1, 0, a[0], a[1], 0, 1,
+  ];
+  return `matrix3d(${m.map((v) => +v.toFixed(8)).join(',')})`;
+}
+
+function hull(points: Point[]): Point[] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o: Point, a: Point, b: Point) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (row: Point[]) => {
+    const out: Point[] = [];
+    for (const q of row) {
+      while (out.length > 1 && turn(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+      out.push(q);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(p), ...half(p.reverse())];
+}
+
+const CORNERS: Point[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+
+/** The four corners of a rectangle on the floor. */
+export const flat = (court: Court, b: Block, y = b.y): Point[] => CORNERS.map(([i, j]) => court.project(b.x + (i * b.w) / 2, y, b.z + (j * b.d) / 2));
+
+export function solid(court: Court, b: Block): Solid {
+  const top = flat(court, b, b.y + b.h), foot = flat(court, b, Math.max(0, b.y));
+  const left = Math.min(...top.map((p) => p[0])), up = Math.min(...top.map((p) => p[1]));
+  const box: Rect = { left, top: up, width: Math.max(...top.map((p) => p[0])) - left, height: Math.max(...top.map((p) => p[1])) - up };
+  const own = (points: Point[]): Point[] => points.map(([x, y]) => [x - left, y - up]);
+  const t = own(top), f = own(foot), size: Point = [Math.round(b.w * court.s), Math.round(b.d * SI * court.s)];
+  const rises = b.y + b.h;
+  const thrown = ([az, el]: number[]) => {
+    const far = Math.max(0, rises) / Math.tan(el), dx = -Math.sin(az) * far, dz = -Math.cos(az) * far;
+    return path(hull(own([...foot, ...CORNERS.map(([i, j]) => court.project(b.x + (i * b.w) / 2 + dx, 0, b.z + (j * b.d) / 2 + dz))])));
+  };
+  const inner = b.x > 0 ? [t[0], t[3], f[3], f[0]] : [t[1], t[2], f[2], f[1]];
+  return {
+    box, size, lay: laid(size[0], size[1], t),
+    front: path([t[3], t[2], f[2], f[3]]), side: Math.abs(b.x) < 8 ? '' : path(inner),
+    shade: { noon: thrown(eye.sun.noon), dusk: thrown(eye.sun.dusk) },
+  };
+}
+
+/** A hollow in the floor: its bed, and the bank the sun does not reach. */
+export function hollow(court: Court, b: Block): { bed: string; bank: string } {
+  const rim = flat(court, b), [, , c, d] = rim, lip = 9 * court.s;
+  return { bed: path(rim), bank: path([d, c, [c[0], c[1] - lip], [d[0], d[1] - lip]]) };
+}

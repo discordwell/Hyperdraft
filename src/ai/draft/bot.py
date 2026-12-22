@@ -295,22 +295,14 @@ class Mind:
         return self.outcome(h) - 0.35
 
     # ---------------------------------------------------------------- one answer among several
-    def best_of(self, moves: list[tuple], care: float = 0.0) -> tuple:
-        """The move whose played-out position is worth most; the first one keeps a tie, and ``care`` on top."""
-        best, best_v = moves[0], None
-        for n, move in enumerate(moves):
-            v = self.outcome(self.after(self.root, move)) - (care if n else 0.0)
-            if best_v is None or v > best_v + 1e-6:
-                best, best_v = move, v
-            if self.clock() > self.stop_at:
-                break
-        return best
-
     def ranked(self, moves: list[tuple], care: float = 0.0) -> list[tuple[float, tuple]]:
-        """The moves by what the position each leads to is worth, best first; ``care`` is the first one's lead."""
+        """The moves by what the position each leads to is worth, best first; ``care`` is the first one's lead. When
+        several win, or all lose, the one that gives up least on the way."""
         out = []
         for n, move in enumerate(moves):
-            out.append((self.outcome(self.after(self.root, move)) - (care if n else 0.0), move))
+            h = self.after(self.root, move)
+            v = self.outcome(h) - (care if n else 0.0)
+            out.append((round(v + 0.002 * value(h, self.seat, self.known) if abs(v) > DEAD else v, 6), move))
             if self.clock() > self.stop_at:
                 break
         return sorted(out, key=lambda e: -e[0])

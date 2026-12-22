@@ -4471,8 +4471,8 @@ def sin_spiras_punishment_ff_setup(obj: GameObject, state: GameState) -> list[In
         ``make_token_copy_from_graveyard``.
       - Repeat while the most recently exiled card was a LAND.
     """
-    import random as _rnd
     from src.cards.interceptor_helpers import make_token_copy_from_graveyard
+    from src.engine.turn_state import _get_rng
 
     PERMANENT_TYPES = {
         CardType.CREATURE, CardType.ARTIFACT, CardType.ENCHANTMENT,
@@ -4501,7 +4501,7 @@ def sin_spiras_punishment_ff_setup(obj: GameObject, state: GameState) -> list[In
             if not permanent_card_ids:
                 break
 
-            picked_id = _rnd.choice(permanent_card_ids)
+            picked_id = _get_rng(state).choice(permanent_card_ids)
             picked = state.objects.get(picked_id)
             if picked is None:
                 break

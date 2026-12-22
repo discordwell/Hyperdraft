@@ -2,8 +2,8 @@
 
     python scripts/cube/play.py OUT --pods 0:40 [--level hard] [--against regular] [--whole] [--size 14] [--take 2] [--procs 3]
 
-A line: seed, the two pairs, the lists, who won and why, turns, what each side drew (``dealt``: without what its cards
-drew it) and cast, and the position at the start of every turn (``--positions``)."""
+A line: seed, the two pairs, the lists, who won and why, turns, what each side drew and cast, how its deck lay
+(``order``: the first hand, then the next twenty cards; nothing of the play leaks into it), and the position at the start of every turn (``--positions``)."""
 from __future__ import annotations
 
 import argparse
@@ -15,6 +15,7 @@ from functools import lru_cache
 from itertools import combinations
 from multiprocessing import Pool
 from pathlib import Path
+from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -61,12 +62,12 @@ class Quick:
         return quick.move(g, self.dice)
 
 
-def match(lists, seed: int, levels, positions: bool = False) -> dict:
-    g = D.new_game(lists, seed)
+def match(lists, seed: int, levels, positions: bool = False, prizes=(None, None)) -> dict:
+    g = D.new_game(lists, seed, prizes)
     players = [Quick(seed * 2 + s) if levels[s] == "quick" else
                Player(s, level_of(levels[s]), random.Random(seed * 2 + s), time.process_time) for s in (0, 1)]
     held, cast, spent, worst, moves, places, turn = (set(), set()), ([], []), [0.0, 0.0], 0.0, 0, [], 0
-    dealt, day = (set(), set()), 0
+    order: list[list[str]] = []
     while g.over is None and g.turn < 100:
         s = g.ask.seat
         t = time.process_time()
@@ -81,10 +82,8 @@ def match(lists, seed: int, levels, positions: bool = False) -> dict:
         g.log = []
         D.apply(g, move)
         moves += 1
-        if g.turn != day:       # the first hands, then what the turn began with
-            for k in (0, 1) if not day else (g.active,):
-                dealt[k].update(i for i in g.hand[k] if not day or i not in held[k])
-            day = g.turn
+        if not order and g.turn:
+            order = [[g.obj[i].card.name for i in g.hand[k] + g.lib[k][:20]] for k in (0, 1)]
         for k in (0, 1):
             held[k].update(g.hand[k])
         if positions and g.turn != turn and g.ask is not None and g.ask.kind == "main":
@@ -92,7 +91,7 @@ def match(lists, seed: int, levels, positions: bool = False) -> dict:
             places.append(position(g))
     out = {"seed": seed, "won": g.over, "cause": g.cause, "turns": g.turn, "moves": moves, "life": g.life,
            "drew": [sorted(g.obj[i].card.name for i in h) for h in held],
-           "dealt": [sorted(g.obj[i].card.name for i in h) for h in dealt], "cast": cast,
+           "order": order, "cast": cast,
            "spent": [round(x, 2) for x in spent], "worst": round(worst, 2)}
     if positions:
         out["at"] = places
@@ -100,7 +99,7 @@ def match(lists, seed: int, levels, positions: bool = False) -> dict:
 
 
 @lru_cache(4)
-def drafted(seed: int, size: int, take: int, taste: float = 0.35, eyes: tuple[str, ...] = ("hard",)) -> list[tuple]:
+def drafted(seed: int, size: int, take: int, taste: Optional[float] = None, eyes: tuple[str, ...] = ("hard",)) -> list[tuple]:
     """Four bots' decks from one pod: (the 23, the lands, what the drafter thinks of it). ``eyes`` in turn look at the cards."""
     seats = [Drafter(f"{seed} {k}", taste, EYES[eyes[(seed + k) % len(eyes)]]) for k in range(R.SEATS)]
     table = R.Pod(R.deal_packs(seed, CUBE, colour_of, size), seats[1:], take)
@@ -143,7 +142,7 @@ def main(args: list[str] | None = None) -> None:
     p.add_argument("--size", type=int, default=R.SIZE)
     p.add_argument("--take", type=int, default=R.TAKE)
     p.add_argument("--whole", action="store_true", help="each level drafts its own decks too, two seats a pod")
-    p.add_argument("--taste", type=float, default=0.35, help="how far each drafter's liking of a card strays; 1.2 tries every card")
+    p.add_argument("--taste", type=float, help="how far each drafter's liking of a card strays; 1.2 tries every card")
     p.add_argument("--procs", type=int, default=1)
     p.add_argument("--positions", action="store_true")
     a = p.parse_args(args)

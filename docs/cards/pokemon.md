@@ -6,7 +6,8 @@ The real card game with real, printed cards: what the picture prints is what the
 |---|---|
 | Rules | `src/engine/pokemon_core.py`: plain data, `moves(g)`, `make(g, move)`, `copied()` |
 | Cards | `src/cards/pokemon/printed/`: `cards.json` is what they print (made by `scripts/fetch_pokemon_cards.py`), `effects.py` what they do, `decks.py` the six lists and which printing each card is |
-| Port and bots | `src/ai/pokemon/{port,value,search,bot,registry}.py`, `weights.json` (made by `scripts/pokemon_fit.py`) |
+| Port and bots | `src/ai/pokemon/{port,policy,value,think,bot,registry}.py`. What the bot has learnt from its own matches: `policy.bin` (what a move is worth at a glance) and `weights.json` (what a position is worth), made by `scripts/pokemon_teach.py` |
+| Measuring | `scripts/pokemon_lab.py`: deck against deck, bot against bot, one match move by move |
 | Seat at the table | `src/table/games/pokemon.py` |
 | Board | `frontend/src/table/games/pokemon/`: `index.tsx` the court, `Mon.tsx` a Pokémon with its attacks, `Hand.tsx`, `Asked.tsx` questions and the spread of a searched deck, `Fx.tsx` blows, `beat.ts` how each beat is shown, `scenes.tsx` the place each Stadium makes |
 | Wiki | `src/wiki/pokemon.py`: rules, words, cards, decks. Its words are the board's (`terms.ts`); a test holds the two together |

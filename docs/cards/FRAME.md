@@ -18,7 +18,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
   beat: (raw, board, step) => raw.what === 'hit' ? { kind: 'strike', source: raw.by, targets: [raw.to], set: { [`${raw.to}.health`]: raw.left } } : null,   // see Beats
   cause: (over, last, page, whose) => `${whose(over.won ? 'foe' : 'you')} hero fell`,   // "Your hero fell", "Warrior's hero fell"
-  emptyDeck: 'Every draw from an empty deck hurts.', turnName: (board) => 'Round 3 of 9', banner: () => null,
+  emptyDeck: 'Every draw from an empty deck hurts.', turnName: (board) => 'Round 3 of 9', yourMove: () => 'Your turn', banner: () => null,
   endMove, endWord, modeName, dies,           // which move ends the turn; its word; what a mode is called; what counts as dead
 });
 ```
@@ -66,6 +66,9 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `words` | Said at the targets, for what no number says: "Guarded", "Countered". |
 | `good` | It is good for whom it happens to: green, not red. |
 | `shows` | A card (its id) held up with its words while the beat lasts: what sprang, what was turned up. The `source` of a beat of kind `trap`, `spring` or `secret` is held up by itself. |
+| `lasts` | How long it stays, against the others: 2 is twice as long. |
+| `down` | The card that was played stands on the board from this beat on, and is no longer held up over it. |
+| `sound` | Which of the nine sounds it makes; null for none. Without it the numbers say (see Sounds). |
 | `says`, `by` | Its line in the log. With `by` ("you" or "foe") the frame puts the name before it: `by: 'foe', says: 'springs the trap Jaws'`. Without `says` the line is made of the names, `words` and numbers. |
 
 If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
@@ -76,6 +79,12 @@ The frame keeps how the person's matches went and shows it by itself: on the doo
 
 A game whose matches come in a run says when a run has ended, and the strip then shows runs, not matches: `countRun('draft', { id, level, won: 2, lost: 1 })` from `record.ts`, once an id, and only for a run this browser played (the draft does it in `keep`, `games/draft/run/api.ts`). At the end of a run `<YourRecord game="draft" />` is the strip.
 
+## Sounds
+
+Nine for all games, behind one switch in the match's header: `draw play hit blocked block fall end win loss`. You need nothing for them. `heard.ts` reads them off the board: a card leaves a hand (`play`) or comes to one (`draw`); `life`, `health` and their like go down or `damage` up (`hit`); armour or a Shield goes instead, or a beat says "Guarded" or "Countered" (`blocked`); armour goes up or a guard steps in (`block`); a card dies by your `dies` (`fall`); the turn is ended (`end`).
+
+Where that reads your game badly, name it on the beat: `{'kind': 'lands', 'source': cat, 'sound': 'hit'}`, or `'sound': None` for silence. Do not play sounds of your own.
+
 ## Watching, and an AI in a seat
 
 The other side's moves are shown one at a time at the pace the person set. A card it plays, or uses for what its words say, is held up large with its words (`about().text`): two and a half seconds the first time that card is seen in the match, one after that. A click goes on at once. Do not draw the words on your `large` face as well. In a watched match (`table.page.watch`) both sides are shown so, nobody's things can be picked up, and there is Pause in place of Undo: a board needs nothing for it. While the introduction or the panel that connects an AI stands over the board, nothing goes on behind it.
@@ -83,7 +92,7 @@ The other side's moves are shown one at a time at the pace the person set. A car
 ## Rules
 
 - Never call the server or invent a move: use `play.make(move)` with a move from `table.moves`.
-- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`).
+- Never animate what a step changed. Keep a card's id and draw it where it stands; the frame slides it there from where it was, strikes, and lays it to rest. Do not use the CSS properties `translate`, `scale` or `::after` on a `Thing` (use `transform`). With `data-leap={60}` it jumps there, 60 pixels high, instead of sliding.
 - While something is aimed at a thing, `play.zone` gives no ghosts, so that nothing slides away under the pointer; only a unit put down first stands where it was put. A card that will die has its skull and no forecast numbers.
 - State is on the element for your CSS: `data-can="use|spot|held|no"`, `data-aimed`, `data-held`, `data-fate="dies|perhaps|moves"`, `data-ghost`, `data-acting` (the opponent is using it), `data-struck`.
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.

@@ -1,4 +1,5 @@
 /** What the server's table says (`src/server/routes/table.py`). One shape, `Page`, answers every request. */
+import type { Sound } from './sound';
 
 export type Who = 'you' | 'foe';
 
@@ -50,10 +51,16 @@ export type Beat = {
   set?: Record<string, unknown>;
   /** A card held up with its words while this beat lasts. The source of a beat of kind `trap`, `spring` or `secret` is, by itself. */
   shows?: string;
+  /** How long it stays, against the others: 2 is twice as long. */
+  lasts?: number;
+  /** From this beat on the card that was played stands on the board, and is no longer held up over it. */
+  down?: boolean;
   /** Its line in the log. After the name of `by`, from its verb on ("springs the trap Jaws"); without `by`, a whole line.
    * Default: made of the names and numbers above. */
   says?: string;
   by?: Who;
+  /** Which of the nine sounds it makes; null for none. Default: what its numbers say (`heard.ts`). */
+  sound?: Sound | null;
 } & Record<string, unknown>;
 
 export interface Step<B extends Board = Board> {

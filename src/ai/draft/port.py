@@ -359,5 +359,6 @@ class HandPort(DraftPort):
 PORT, HAND = DraftPort(), HandPort()
 
 
-def new_game(lists: tuple[list[str], list[str]], seed: int, people: tuple[int, ...] = ()) -> DraftGame:
-    return DraftGame(D.new_game(lists, seed), people)
+def new_game(lists: tuple[list[str], list[str]], seed: int, people: tuple[int, ...] = (),
+             prizes: tuple[Optional[str], Optional[str]] = (None, None)) -> DraftGame:
+    return DraftGame(D.new_game(lists, seed, prizes), people)

@@ -5,14 +5,16 @@ deck: a colour the drafter is not in. Nobody settles at once: the first picks fo
 the picks add up.
 
 What a card is depends on who looks (``EYES``). Hard has played with it: ``ratings.json``, from how often decks won that
-drew it. Regular goes by its looks: how rare it is, and how large and how quick for its cost."""
+drew it, and a plan only tips the scales. Regular goes by its looks: how rare it is, how large and how quick for its cost,
+and whatever its plan can use."""
 from __future__ import annotations
 
 import json
 import random
+from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
+from typing import Iterable, Mapping, Optional, Sequence
 
 from src.cards.cube import BASICS, CUBE, colour_of
 from src.cards.cube.plans import GIVES, WANTS
@@ -36,7 +38,23 @@ def _looks(name: str) -> float:
     return v
 
 
-EYES: dict[str, dict[str, float]] = {"hard": RATINGS, "regular": {n: _looks(n) for n in CUBE}}
+@dataclass(frozen=True)
+class Eye:
+    """How somebody looks at cards: what each is worth to them, how much they make of cards that go together, and how
+    far one drafter's liking of a card strays from another's."""
+    worth: Mapping[str, float]
+    bond: float
+    taste: float
+    late: float = 0.0       # what a card held from the first turn on loses for each mana above three
+
+    def at_once(self, name: str) -> float:
+        """What a card is worth to somebody who begins with it in hand."""
+        return self.worth[name] - self.late * max(0, CARDS[name].mv - 3)
+
+
+#: Measured, 1040 matches each, against ``bond`` 1 and ``taste`` .35: ``bond`` 0 wins 54 of 100, ``bond`` 2 wins 45, ``taste`` 0 wins 54.
+EYES = {"hard": Eye(RATINGS, 0.3, 0.1, 0.5), "regular": Eye({n: _looks(n) for n in CUBE}, 1.0, 0.35)}
+HARD = EYES["hard"]
 
 
 class Tags:
@@ -65,7 +83,7 @@ class Tags:
 
 
 # ---------------------------------------------------------------- the deck
-def best_deck(pool: Sequence[str], pair: str | None = None, eye: Mapping[str, float] = RATINGS) -> tuple[list[str], dict[str, int], float]:
+def best_deck(pool: Sequence[str], pair: str | None = None, eye: Eye = HARD) -> tuple[list[str], dict[str, int], float]:
     """The best 23 of ``pool`` in two colours (``pair``, or the best pair), the basic lands, and what it is worth."""
     best = None
     for two in ((pair,) if pair else PAIRS):
@@ -76,12 +94,12 @@ def best_deck(pool: Sequence[str], pair: str | None = None, eye: Mapping[str, fl
     return best
 
 
-def _choose(able: list[str], eye: Mapping[str, float]) -> tuple[list[str], float]:
+def _choose(able: list[str], eye: Eye) -> tuple[list[str], float]:
     chosen: list[str] = []
     tags = Tags(able)       # what the pile could do together; close enough to what the deck will
     score = {}
     for k, n in enumerate(able):
-        score[k] = eye[n] + 0.8 * tags.bond(n)
+        score[k] = eye.worth[n] + 0.8 * eye.bond * tags.bond(n)
     left = sorted(range(len(able)), key=lambda k: -score[k])
     creatures = sum(1 for k in left if able[k] in CREATURE)
     count = {"creature": 0, "early": 0, "late": 0}
@@ -148,10 +166,10 @@ class Drafter:
     """One seat of the draft. ``choose`` gives the cards it takes from a pack, best first. The same seed and the same
     packs always give the same picks."""
 
-    def __init__(self, seed: int | str, taste: float = 0.35, eye: Mapping[str, float] = RATINGS):
+    def __init__(self, seed: int | str, taste: Optional[float] = None, eye: Eye = HARD):
         dice = random.Random(seed)
         self.eye = eye
-        self.taste = {n: dice.gauss(0, taste) for n in RATINGS}
+        self.taste = {n: dice.gauss(0, eye.taste if taste is None else taste) for n in RATINGS}
         self.pool: list[str] = []
         self.tags = Tags()
         self.seen: dict[str, float] = {c: 0.0 for c in COLORS}     # how good each colour is that is still coming round
@@ -161,12 +179,12 @@ class Drafter:
         for n in self.pool:
             colours = COLOURS[n]
             for c in colours:
-                out[c] += max(0.0, self.eye[n] - 2.0) / (1 if len(colours) == 1 else 1.5)
+                out[c] += max(0.0, self.eye.worth[n] - 2.0) / (1 if len(colours) == 1 else 1.5)
         return out
 
     def worth(self, name: str, depth: dict[str, float], best: tuple[str, ...], part: float) -> float:
         """``part``: how much of the draft is over, 0 to 1."""
-        v = self.eye[name] + self.taste.get(name, 0.0) * (1 - part) + (0.3 + 0.7 * part) * self.tags.bond(name)
+        v = self.eye.worth[name] + self.taste.get(name, 0.0) * (1 - part) + (0.3 + 0.7 * part) * self.eye.bond * self.tags.bond(name)
         colours = COLOURS[name]
         if not colours:
             return v
@@ -188,7 +206,7 @@ class Drafter:
 
     def choose(self, pack: Sequence[str], take: int, part: float, number: int) -> list[str]:
         depth = self.depth()
-        best = max(PAIRS, key=lambda p: (depth[p[0]] + depth[p[1]] + 0.6 * sum(max(0, self.eye[n] - 2) for n in self.pool
+        best = max(PAIRS, key=lambda p: (depth[p[0]] + depth[p[1]] + 0.6 * sum(max(0, self.eye.worth[n] - 2) for n in self.pool
                                          if len(COLOURS[n]) == 2 and set(COLOURS[n]) == set(p)), p))
         best = tuple(sorted(best, key=lambda c: -depth[c]))
         out = []
@@ -200,7 +218,7 @@ class Drafter:
         if number:                          # what others let through says what they are not taking
             for n in pack:
                 for c in COLOURS[n]:
-                    self.seen[c] += max(0.0, self.eye[n] - 3.2) * number / len(COLOURS[n]) / 4
+                    self.seen[c] += max(0.0, self.eye.worth[n] - 3.2) * number / len(COLOURS[n]) / 4
         return out
 
     def take(self, name: str) -> None:
