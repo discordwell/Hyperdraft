@@ -34,7 +34,7 @@ const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 // A2-1. Crates Off the Molly B. (hint boot): the act's straight fight.
 
 const SHIP_RAIL = wayId("ship_rail");
-const narrows: Place = { plate: "bg/district/narrows", mirror: true, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
+const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
 
 export const mollyB: CaseDef = {
   id: MOLLY_B, name: "Crates Off the Molly B.", act: 2, tier: "normal", street: false,
