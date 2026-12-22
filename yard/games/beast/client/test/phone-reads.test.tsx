@@ -143,8 +143,9 @@ describe("a card's marks on its tab", () => {
   it("writes a scaler's number as a share or a count of what it reads, never as a plain amount", () => {
     expect(tab("beast_mosh_pit", 120)).toEqual([["scare", "2"], ["scare", "1×"]]);
     expect(tab("beast_mosh_pit", 120, null, 1)).toEqual([["scare", "2"], ["scare", "1½×"]]);
-    // Every Duck in the hand that is dealt.
-    expect([...new Set(marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n))]).toEqual(["½×"]);
+    // On the page too: on every Duck the hand was dealt.
+    const calms = marksOf(drawn(framed("fight"), PHONE)).filter(([glyph]) => glyph === "calm").map(([, n]) => n);
+    expect([...new Set(calms)]).toEqual(["½×"]);
   });
 
   it("drops a mark with no number first where they do not all stand beside its Loud", () => {

@@ -4,6 +4,7 @@
 // what a play does next: the bars of a cage, where a card was laid, the tricks landed in a row.
 
 import type { EncSim } from "@yard/core";
+import { deckKey } from "./deck-change.ts";
 
 type Kept = { readonly mech?: unknown; readonly held?: unknown };
 
@@ -18,8 +19,9 @@ const withoutCopies = (_key: string, v: unknown): unknown => {
 
 /**
  * Every module's state, in the fight and in the run, the rooms the modules hold open, the effects stored for a later turn,
- * the cards a shuffle leaves out this turn, and the gold a play can move. `alike` reads two copies of one card as the same
- * (for outcomeKey), so a stored effect goes by what it does and the cards left out by how many they are.
+ * the cards a shuffle leaves out this turn, the gold a play can move, and the cards it takes from the run for good.
+ * `alike` reads two copies of one card as the same (for outcomeKey), so a stored effect goes by what it does and the cards
+ * left out by how many they are.
  */
 export function restKey(es: EncSim, alike = false): string {
   const enc = es.enc as Kept;
@@ -28,5 +30,5 @@ export function restKey(es: EncSim, alike = false): string {
   const out = turnState.out ?? [];
   const kept = enc.mech === undefined && run.mech === undefined && enc.held === undefined ? "" : JSON.stringify([enc.mech, enc.held, run.mech], alike ? withoutCopies : undefined);
   const later = delayed.length === 0 ? "" : JSON.stringify(alike ? delayed.map((d) => [d.effect, d.turn]) : delayed);
-  return `|${es.run.gold}|${alike ? out.length : [...out].sort((a, b) => a - b).join(".")}|${later}|${kept}`;
+  return `|${es.run.gold}|${alike ? out.length : [...out].sort((a, b) => a - b).join(".")}|${later}|${kept}${deckKey(es, alike)}`;
 }

@@ -47,18 +47,22 @@ const planned = new Map<string, Plan>([
 /** The blows drawn for one card alone, and how long each takes to come. */
 const OWN: Readonly<Record<string, number>> = {
   moth_beam: 170, moth_wake: 190, moth_fold: 0, moth_dust: 0,
-  moth_lens: 340, moth_vigil: 0, moth_furnace: 300, moth_wall: 320, moth_mirror: 320, moth_sunrise: 420, moth_bonfire: 340,
-  moth_red: 200, moth_shark: 340, moth_bell: 160, moth_still: 260, moth_echo: 240, moth_swarm: 300, moth_chorus: 120,
+  moth_vigil: 0, moth_furnace: 300, moth_wall: 320, moth_mirror: 320, moth_sunrise: 420, moth_bonfire: 340,
+  moth_red: 200, moth_shark: 340, moth_still: 260, moth_echo: 240, moth_swarm: 300, moth_chorus: 120,
+  moth_smoulder: 0, moth_everlamp: 0, moth_boats: 0, moth_spring: 0, moth_highwater: 0, moth_third: 0,
 };
 
 /** An effect's operations and those its conditions hold; not what it puts off till next turn, which is no part of the blow. */
 const every = (e: Effect): Op[] => e.flatMap((op) => [op, ...(op.op === "if" ? every([...op.then, ...op.else]) : [])]);
 const counts = (x: unknown, count: string): boolean => JSON.stringify(x ?? null).includes(`"count":"${count}"`);
 
+/** The card burns others as it is played. */
+export const burns = (o: Op): boolean => o.op === "exhaustFromHand" || (o.op === "mech" && /^burn/.test(o.ev));
+
 /** The plan a card that belongs to none would be at home in. */
 function planOf(ops: readonly Op[]): Plan {
   if (counts(ops, "block")) return "guard";
-  if (counts(ops, "exhausted") || ops.some((o) => o.op === "exhaustFromHand")) return "ash";
+  if (counts(ops, "exhausted") || ops.some(burns)) return "ash";
   if (ops.some((o) => o.op === "applyStatus" && o.status === "bleeding")) return "brine";
   if (ops.some((o) => o.op === "delay" || o.op === "topdeck" || o.op === "changeIntent")) return "tide";
   if (counts(ops, "playedThisTurn")) return "wing";
@@ -72,7 +76,7 @@ function shape(id: string, name: Plan | undefined, effect: Effect, triggered: Ef
   const plan = name ?? planOf(whole);
   const marks = new Set<Mark>();
   for (const o of whole) {
-    if (o.op === "exhaustFromHand" || counts(o, "exhausted")) marks.add("burn");
+    if (burns(o) || counts(o, "exhausted")) marks.add("burn");
     if (o.op === "applyStatus" && o.status === "bleeding") marks.add("bleed");
     if (o.op === "draw") marks.add("draw");
     if (o.op === "gainEnergy") marks.add("energy");

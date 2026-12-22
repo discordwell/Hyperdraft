@@ -258,7 +258,7 @@ export function askedOfBars(cage: CagePlateProps["cage"], pv: CagePlateProps["pr
     const spare = "spare" in asked;
     const key = spare ? `spare-${asked.spare}` : `wall-${asked.wall}`;
     const now = spare ? `${Math.max(0, bars - push)} to spare` : `${bars} up`;
-    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, tip: { title: x.name, line: `${x.foe!.says} There ${bars === 1 && !spare ? "is" : "are"} ${now} now.` } });
+    out.set(key, { key, words: spare ? `≤${asked.spare} spare` : `≥${asked.wall}`, met: spare ? bars - push <= asked.spare : bars >= asked.wall, tip: { title: x.name, line: `${x.foe!.says} There ${(spare ? Math.max(0, bars - push) : bars) === 1 ? "is" : "are"} ${now} now.` } });
   }
   return [...out.values()];
 }
@@ -349,8 +349,8 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
-/** What a thing's line already says by its own numbers: its push and its next hit, as the card held leaves them. */
-const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies"];
+/** What a thing already says by its own numbers: its push and its next hit, as the card held leaves them, and what it winds up for. */
+const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds"];
 
 /**
  * What the things' own rules will do to one thing, as the marks its line wears before it happens (2026-12-22): with the

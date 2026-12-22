@@ -19,13 +19,13 @@
 // off the walls and the stair. Every number of a fight here is a draft; A6 tunes it.
 
 import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
-import { HERO, caseId } from "../../../../packages/core/src/index.ts";
+import { HERO, actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine } from "../../../../packages/lint/src/story/types.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
 import { bossOpening } from "../told.ts";
-import type { InActTwo } from "./foes.ts";
+import type { FirstTurn, InActTwo } from "./foes.ts";
 import { foeIdTwo, slotsTwo } from "./foes.ts";
 import { sceneTwo } from "./scenes.ts";
 
@@ -48,6 +48,8 @@ export type ActTwoFight = {
    * that felled the first." On Hard a strong row felled both watches in one Work.
    */
   readonly after?: true;
+  /** What the last foe of the first wave does on the foes' first turn (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
+  readonly last?: FirstTurn;
   /** What the noise wakes here. */
   readonly sends: "eel" | "crawler";
   /** Its seam where it is not the caves' plain one (tuning seamMetal and seamOre). */
@@ -70,9 +72,13 @@ const own = (piece: string): CaseId => caseId(`delve_a2_${piece}`);
 export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // ---- the cold opens: a run meets one, as the act's first fight -------------------------------------------------------
   // In order: two eels, then a third (the probe pack's fight 8).
-  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], then: ["eel"], sends: "eel" },
+  // 2026-12-22 (the first turn): the second opens on Coil and bites on turn 3. Its Bite beside the first one's Shock cost
+  // health in 6 first hands of 40 on Hard, whatever was laid.
+  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], last: { opensOn: actionId("eel_2") }, then: ["eel"], sends: "eel" },
   // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
-  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], then: ["crawler"], sends: "crawler" },
+  // 2026-12-22 (the first turn): the second bites from turn 2. Both at once cost health in 5 first hands of 40 on Hard,
+  // whatever was laid.
+  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], last: "waits", then: ["crawler"], sends: "crawler" },
   // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
   { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler" },
@@ -148,7 +154,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes), waves,
+    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes, f.last), waves,
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

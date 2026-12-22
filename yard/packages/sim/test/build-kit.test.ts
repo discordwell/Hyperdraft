@@ -16,7 +16,7 @@ import { playerOf } from "../src/kit-play.ts";
 import { signedFlags } from "../src/signed-table.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
-import { MENDS, mendBuild, withRestKeys } from "../src/kit-mend.ts";
+import { MENDS, mendBuild, withLasting, withRestKeys } from "../src/kit-mend.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { ownLock } from "./own-lock.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
@@ -54,35 +54,64 @@ describe("the kit's files", () => {
 });
 
 describe("the mend of a build's search", () => {
-  const now = readFileSync(join(SRC, "model.ts"), "utf8");
-  // This tree's model.ts as it stood before the keys were mended: the hosted builds of 2026-12-22 have this text.
-  const before = now
+  const now = { model: readFileSync(join(SRC, "model.ts"), "utf8"), eval: readFileSync(join(SRC, "eval.ts"), "utf8") };
+  // This tree's files as they stood before a fight's lasting changes to the deck were priced and keyed.
+  const unpriced = {
+    model: now.model.replace(/^import \{ deckKey \}.*\n/m, "").replace(" + deckKey(es, true);", ";"),
+    eval: now.eval.replace(/^import \{ lastingValue \}.*\n/m, "").replace(/\): number \{\n  const v = fightValue\(es, w, ctx\);\n[^}]*\}\n\n\/\*\*.*\*\/\nfunction fightValue\(.*\n/, "): number {\n"),
+  };
+  // And model.ts before the keys held the rest of a position: a hosted build of the morning of 2026-12-22 has this text.
+  const before = unpriced.model
     .replace('import { restKey } from "./rest-key.ts";\n', "")
     .replace("return k + restKey(es);", "return k;")
     .replace("return k + restKey(es, true);", "return k;")
     .replace("|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? \"\"}`;", "`;");
+  const code = (text: string): string[] => text.split("\n").filter((l) => !/^(import |\/\*\*.*\*\/$|$)/.test(l)).sort();
+  const text = (made: ReturnType<typeof withRestKeys>): string => {
+    if ("why" in made) throw new Error(made.why);
+    return made.text;
+  };
 
   it("puts the rest of a position in both keys and in a won fight's, once, and refuses a search it does not know", () => {
     expect(before).not.toContain("restKey");
-    const made = withRestKeys(before);
-    if ("why" in made) throw new Error(made.why);
-    const code = (text: string): string[] => text.split("\n").filter((l) => !l.startsWith("import ")).sort();
-    expect(code(made.text)).toEqual(code(now));
-    expect(withRestKeys(made.text)).toEqual({ text: made.text });
+    expect(unpriced.model).not.toContain("deckKey");
+    for (const old of [before, unpriced.model]) {
+      const made = text(withRestKeys(old));
+      expect(code(made)).toEqual(code(now.model));
+      expect(withRestKeys(made)).toEqual({ text: made });
+    }
+    expect(withRestKeys(now.model)).toEqual({ text: now.model });
     expect(withRestKeys(before.replace("export function outcomeKey", "export function endKey"))).toEqual({ why: "its outcomeKey is not written as the mend expects" });
+    expect(withRestKeys(unpriced.model.replace("return `won|", "return `ended|"))).toEqual({ why: "its outcomeKey of a won fight is not written as the mend expects" });
   });
 
-  it("is made in the build's copy whole, and made again by a newer checkout", () => {
+  it("has every leaf charge for what the fight does to the deck, once, and refuses an evaluate it does not know", () => {
+    expect(unpriced.eval).not.toMatch(/lastingValue|fightValue/);
+    const made = text(withLasting(unpriced.eval));
+    expect(code(made)).toEqual(code(now.eval));
+    expect(withLasting(made)).toEqual({ text: made });
+    expect(withLasting(now.eval)).toEqual({ text: now.eval });
+    expect(withLasting(unpriced.eval.replace("export function evaluate(", "export function worth("))).toEqual({ why: "its evaluate is not written as the mend expects" });
+  });
+
+  it("is made in the build's copy whole or not at all, and made again by a newer checkout", () => {
     const yard = testDir("yard-mend-");
     const src = join(yard, "packages/sim/src");
     mkdirSync(src, { recursive: true });
     writeFileSync(join(src, "model.ts"), before);
+    writeFileSync(join(src, "eval.ts"), "another build's\n");
     writeFileSync(join(src, "rest-key.ts"), "an older checkout's\n");
+    writeFileSync(join(src, "own-table.ts"), "the build's own\n");
+    expect(() => mendBuild(yard)).toThrow("(packages/sim/src/eval.ts): its evaluate is not written as the mend expects");
+    expect(readFileSync(join(src, "model.ts"), "utf8")).toBe(before);
+    writeFileSync(join(src, "eval.ts"), unpriced.eval);
     mendBuild(yard);
     mendBuild(yard);
-    expect(readdirSync(src).sort()).toEqual(["model.ts", "rest-key.ts"]);
-    expect(readFileSync(join(src, "rest-key.ts"), "utf8")).toBe(readFileSync(join(SRC, "rest-key.ts"), "utf8"));
+    expect(readdirSync(src).sort()).toEqual(["deck-change.ts", "eval.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts"]);
+    for (const f of ["rest-key.ts", "deck-change.ts", "lasting.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
+    expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es)");
   });
 });
 
@@ -351,4 +380,20 @@ describe("a build that refuses the table in its own game's folder", () => {
       expect(p.plays, id).not.toContain("yard-table-");
     }
   }, 60_000);
+});
+
+describe("a list of cards to take or to leave", () => {
+  const ask = async (player: string): Promise<string> => {
+    const { pack } = JSON.parse(readFileSync(join(import.meta.dirname, "../../../games/delve/game.json"), "utf8")) as { pack: Ask["pack"] };
+    return (await playerOf({ game: "delve", pack, player, laid: {} })).plays;
+  };
+
+  it("is refused when the build knows none of its names, since it would play the player unforced", async () => {
+    await expect(ask("strongest --prefer wall --prefer turf")).rejects.toThrow(/--prefer: this build has no card or relic named wall, turf\. Its cards are named like delve_/);
+    await expect(ask("strongest --prefer delve_wall --omit lamp")).rejects.toThrow(/--omit: this build has no card or relic named lamp/);
+  });
+
+  it("is played when some of its names are of a newer build", async () => {
+    expect(await ask("strongest --prefer delve_wall --prefer delve_not_yet")).toContain("--prefer delve_wall");
+  });
 });

@@ -11,6 +11,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { Card } from "./card.tsx";
+import { ALIKE_H } from "./phone/pages.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
@@ -98,11 +99,15 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
   );
 }
 
-/** How many just like it the deck holds, on a listed card's corner; a card there is one of says nothing. */
-export function Alike(props: { readonly n: number }) {
+/**
+ * How many just like it the deck holds, on a listed card's corner; a card there is one of says nothing. `hangs`: on a tag
+ * hung from its frame, over none of its numbers, where the list keeps `ALIKE_H` under each card (bunk.tsx `NightList`).
+ */
+export function Alike(props: { readonly n: number; readonly hangs?: boolean }) {
   if (props.n < 2) return null;
+  const at: CSSProperties = props.hangs === true ? { left: "50%", top: "calc(100% - 1px)", transform: "translateX(-50%)", padding: "3px 9px 1px", boxSizing: "border-box", height: ALIKE_H - 1, borderRadius: "0 0 9px 9px" } : { right: -5, bottom: -5, padding: "1px 7px", borderRadius: 999 };
   return (
-    <span className="display" data-alike={String(props.n)} aria-label={`${props.n} in your deck`} style={{ position: "absolute", right: -5, bottom: -5, padding: "1px 7px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
+    <span className="display" data-alike={String(props.n)} aria-label={`${props.n} in your deck`} style={{ position: "absolute", ...at, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", lineHeight: 1.2, pointerEvents: "none" }}>
       ×{props.n}
     </span>
   );

@@ -43,8 +43,12 @@ export const NOISE_TUNING: NoiseTuningAll = {
   // fight's two. A1's first numbers; A2 and A4 tune them.
   cell: 10,
   cellHarder: 20,
-  // Fork won-fight (LN36 (3), 2026-12-09, the maintainer): the decided arm stands; "comes" is the arm A2 measures.
-  wonFight: "cancels",
+  // Fork won-fight (LN36 (3), 2026-12-09, the maintainer) stood at "cancels" until 2026-12-22 (dig on): the last Work's
+  // dig cost nothing, and most of what the noise told never came.
+  wonFight: "waits",
+  // The first turn is hers to read who waits with the boss (noise/waits.ts); he comes in on the next, while the boss
+  // still stands: that fight ends as the boss falls.
+  waitTurn: 2,
   drawsInAfter: 6,
   mostAtOnce: 3,
   // A3 r1: the noise keepsakes at the synthesis's draft numbers (section 9).
