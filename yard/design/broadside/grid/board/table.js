@@ -277,7 +277,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     about()
   }
   /** With a wheel order under the finger, three short rows: who will stand before which of her sides when it has answered, for port, for straight on and for starboard. (Asked for on 2026-12-22, for toys whose rules
-   *  tell `before` and have no `deals`: both judges had swung a foe from their loaded side round to her bow. A toy whose rules tell `stands` says for each foe before which gun, and in red what it costs there when it fires, asked for on the same day: "The rows at the wheel say what a choice costs".) Nothing else is ordered in between. */
+   *  tell `before` and have no `deals`: both judges had swung a foe from their loaded side round to her bow. A toy whose rules tell `stands` says in red what nothing can stop there, asked for on the same day: "The rows at the wheel say what a choice costs", and then "It must be read in two seconds".) Nothing else is ordered in between. */
   function wheels() {
     if (rules.deals || !rules.before || rules.over(S)) return ''
     const on = phone ? 0 : peek && legal.find((k) => k.key === peek.key)?.to?.wheel, given = phone && V.me.orders.some((o) => o.in === 2) // a finger cannot point: there the row of the order just given stands under it
@@ -285,11 +285,14 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const after = (key) => { let s = key ? rules.step(S, key).state : S; const far = Math.max(2, ...rules.see(s).me.orders.map((o) => o.in)); for (let i = 0; i < far && !rules.over(s); i++) s = rules.step(s, 'end').state; return s }
     const row = (by) => {
       const s = after(by && legal.find((k) => k.to?.wheel === by)?.key), where = rules.before(s), st = rules.stands?.(s), who = {}; for (const b of rules.see(s).foes) for (const side of where[b.id] ?? []) (who[side] ??= []).push(b)
-      const all = st && Object.values(st).reduce((n, q) => n + q.costs, 0), red = (n, late) => (n ? `<s${late ? ' class="late"' : ''}>−${n}${late ? '<em> later</em>' : ''}</s>` : '')
-      const each = (q) => who[q].map((b, i) => `<p class="${/bow|stern/.test(q) ? 'bare' : ''}"><i>${i ? '' : q}</i><span>${esc(kinds[b.kind]?.name ?? b.kind)} <b>${b.hull}</b></span>${red(st[b.id].costs, st[b.id].wait !== 0)}<u>${esc(st[b.id].gun)}</u></p>`).join('')
-      return `<div class="${by === on ? 'on' : ''}">${given ? '' : `<h4>${by ? `To ${by < 0 ? 'port' : 'starboard'}` : 'Straight on'}${red(all)}</h4>`}${rules.over(s) ? `<p class="bare">${rules.over(s) === 'won' ? 'They are beaten by then' : 'She is lost by then'}</p>` : ['port', 'starboard', 'bow', 'stern'].filter((q) => who[q]).map((q) => st ? each(q) : `<p class="${/bow|stern/.test(q) ? 'bare' : ''}"><i>${q}</i><span>${who[q].map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} <b>${b.hull}</b>`).join(', ')}</span></p>`).join('') || '<p class="bare">Nobody before her</p>'}</div>`
+      const red = (n) => (n ? ` <s>−${n}</s>` : ''), name = (b) => esc(kinds[b.kind]?.name ?? b.kind), all = st && Object.values(st).reduce((n, q) => n + q.costs, 0)
+      const short = () => { // by place: whom no gun faces there, and who shoots at a gun at that END; all the others in one line
+        const at = (side) => who[side] ?? [], later = [...at('port'), ...at('starboard')].filter((b) => !st[b.id].now), mute = later.find((b) => st[b.id].mute)
+        return ['bow', 'stern'].filter((q) => who[q]).map((q) => `<p class="none"><i>${q}, no gun</i><span>${who[q].map((b) => `<em${st[b.id].costs ? '' : ' class="off"'}>${name(b)}${red(st[b.id].costs)}</em>`).join(' ')}</span></p>`).join('') + ['port', 'starboard'].map((q) => at(q).filter((b) => st[b.id].now).map((b) => `<p><i>${q}</i><span>${name(b)} fires, ${st[b.id].gun}${st[b.id].mute ? `, a ${esc(st[b.id].mute)}` : ''}</span></p>`).join('')).join('') + (later.length ? `<p class="rest">and ${later.length} later, at guns${mute ? `; ${st[mute.id].gun} has a ${esc(st[mute.id].mute)}` : ''}</p>` : '')
+      }
+      return `<div class="${by === on ? 'on' : ''}">${given ? (all ? `<h4>No gun saves${red(all)}</h4>` : '') : `<h4>${by ? `To ${by < 0 ? 'port' : 'starboard'}` : 'Straight on'}${red(all)}</h4>`}${rules.over(s) ? `<p class="bare">${rules.over(s) === 'won' ? 'They are beaten by then' : 'She is lost by then'}</p>` : st ? short() || '<p class="bare">Nobody before her</p>' : ['port', 'starboard', 'bow', 'stern'].filter((q) => who[q]).map((q) => `<p class="${/bow|stern/.test(q) ? 'bare' : ''}"><i>${q}</i><span>${who[q].map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} <b>${b.hull}</b>`).join(', ')}</span></p>`).join('') || '<p class="bare">Nobody before her</p>'}</div>`
     }
-    return given ? `<h3>The turn after</h3><ul class="t1">${V.me.orders.filter((o) => o.in === 2).map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>${row(0)}` : `<h3>Who stands where the turn after</h3>${rules.stands ? '<p class="key">Red: what each costs when it fires, as her guns stand.</p>' : ''}${[-1, 0, 1].map(row).join('')}`
+    return given ? `<h3>The turn after</h3><ul class="t1">${V.me.orders.filter((o) => o.in === 2).map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>${row(0)}` : `<h3>Who stands where the turn after</h3>${rules.stands ? '<p class="key">Red: lights that no gun can save there.</p>' : ''}${[-1, 0, 1].map(row).join('')}`
   }
   /** What is under way, by the END at which it happens; with an order under the finger, as it would be. */
   function way() {
