@@ -55,6 +55,13 @@ export const FITTING = -3;
 const LIT_BY_YOU = 2;
 export const LIT_BY_FOE = 1;
 
+/**
+ * The cows a carriage has room for. A herd that breeds from what is there doubles with every activation (Calving Season),
+ * and each cow is heard as it climbs aboard: with no end to them a long fight, or the twelve turns the measuring players
+ * price, came to millions.
+ */
+export const COWS_MOST = 99;
+
 export function newChain(how: Pace): Chain {
   return { pairs: new Set(), deaf: new Set(), how, pass: { cars: new Set(), had: new Set(), cold: how !== "hand" } };
 }
@@ -257,7 +264,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   return uid;
 }
 
-/** n cows climb onto the car on this flatcar, or into the cab with none there; each is heard as it climbs aboard. */
+/** n cows climb onto the car on this flatcar, as many as it has room for, and the rest into the cab, as all do with none there; each is heard as it climbs aboard. */
 export function climb(ctx: TrainCtx, flatcar: number | null, n: number, chain?: Chain): void {
   if (n <= 0) return;
   const { s, port } = ctx;
@@ -267,11 +274,15 @@ export function climb(ctx: TrainCtx, flatcar: number | null, n: number, chain?: 
     port.emit("cab", n);
     return;
   }
-  s.cows[String(uid)] = (s.cows[String(uid)] ?? 0) + n;
-  port.emit("cows", n, { card: uid, flatcar });
-  const nth = tallied(ctx, "cowAboard", n);
+  const there = s.cows[String(uid)] ?? 0;
+  const aboard = Math.min(n, COWS_MOST - there);
+  if (n > aboard) climb(ctx, null, n - aboard);
+  if (aboard === 0) return;
+  s.cows[String(uid)] = there + aboard;
+  port.emit("cows", aboard, { card: uid, flatcar });
+  const nth = tallied(ctx, "cowAboard", aboard);
   if (!port.uses("cowAboard")) return;
-  for (let i = 0; i < n; i++) hear(ctx, "cowAboard", { card: uid, flatcar }, { turn: nth.turn + i, fight: nth.fight + i }, chain ?? newChain("hand"));
+  for (let i = 0; i < aboard; i++) hear(ctx, "cowAboard", { card: uid, flatcar }, { turn: nth.turn + i, fight: nth.fight + i }, chain ?? newChain("hand"));
 }
 
 /**

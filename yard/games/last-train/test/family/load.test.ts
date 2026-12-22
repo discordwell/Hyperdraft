@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { Act } from "../../mechanics/types.ts";
 import { faceWords } from "../../mechanics/train/face.ts";
+import { trainValue } from "../../mechanics/train/value.ts";
 import type { TrainView } from "../../mechanics/train/view.ts";
 import { carWords, fittingWords } from "../../mechanics/train/words.ts";
 import { endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
@@ -544,6 +545,20 @@ describe("the load in company", () => {
   it("set off again by the next carriage, it breeds again from what is there by then", () => {
     const f = fightWith(game, { hand: [], cars: ["brace", "stokers_pride", "double_shift"] });
     expect(cowsIn(game, endsAsSaid(game, herd(game, f, { 1: 4 })).state)[0]).toEqual([4 + 2 + 3, 0, 0]);
+  });
+
+  // Regression: a herd that doubles with every activation was heard cow by cow in each of the twelve turns the measuring
+  // players price, some sixteen million of them on this train, and the player never took its turn.
+  it("a carriage has room for 99 cows and the rest wait in the cab, so a herd that doubles stops there", () => {
+    const doubling: Act = { do: "cows", who: "ahead", n: 1, per: "cowsThere", least: 1 };
+    const breeds = gameWith({ brace: { coupled: [] }, stokers_pride: { coupled: [doubling] }, double_shift: { coupled: [{ do: "activate", who: "ahead" }] } }, { ash_pan: [{ do: "on", hears: "cowAboard", then: [{ do: "block", n: 1 }] }] });
+    const f = fightWith(breeds, { hand: [], cars: ["brace", "stokers_pride", "double_shift"], fittings: ["ash_pan"] });
+    expect(Number.isFinite(trainValue(read(f.s, breeds), trainIn(f.s, breeds)))).toBe(true);
+    const nearly = endsAsSaid(breeds, herd(breeds, f, { 1: 40 })).state;
+    // 40 more, and then 19 of the 80 there were room for: 59 heard as they climbed.
+    expect([cowsIn(breeds, nearly), blockIn(breeds, nearly)]).toEqual([[[99, 0, 0], 80 - 19], 59]);
+    // What is there is counted still, and none climbs: once more in the next pass, a foe's Drag holding the back carriage.
+    expect([trainIn(nearly, breeds).drag, cowsIn(breeds, endsAsSaid(breeds, nearly).state)]).toEqual([1, [[99, 0, 0], 61 + 99]]);
   });
 
   it("one that is gone while it acts gathers no cow aboard itself: they wait in the cab, and count for nothing there", () => {
