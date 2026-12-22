@@ -7,7 +7,7 @@
 // (core-deal.ts) deals runs by core's own functions, and the game's test holds the plan against ten thousand of them.
 
 import * as core from "@yard/core";
-import type { ActNo, CaseDef, CaseId, CaseTier, Game, PlayableCardDef, RelicDef, RunState } from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, PlayableCardDef, RelicDef, RunState, StopPay } from "@yard/core";
 import {
   capitalize,
   cardLabel,
@@ -418,8 +418,8 @@ function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Poo
 
 type Fights = ReadonlyMap<StopId, ReadonlyMap<number, readonly CaseId[]>>;
 
-/** What a fight of a tier pays and heals, in lines. `bossless`: the last act's boss pays nothing, so its line stands apart. */
-function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>): Required<Pick<Stop, "gives">> & Pick<Stop, "hidden"> {
+/** What a fight of a tier pays and heals, in lines; `stop`: what its kind of stop pays in the tier's place. `bossless`: the last act's boss pays nothing, so its line stands apart. */
+function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>, stop?: StopPay): Required<Pick<Stop, "gives">> & Pick<Stop, "hidden"> {
   // A boss that heals all there is to heal needs no line for the little every fight does.
   const { game } = r;
   const eco = game.content.economy;
@@ -430,7 +430,7 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
   const all = [...cases.values()].flat();
   // Fights that all pay so many times over say so once, in what they pay.
   const every = all.length > 0 && all.every((id) => timesOf(id) === timesOf(all[0]!)) ? timesOf(all[0]!) : 1;
-  const range = goldRange(eco, tier);
+  const range = goldRange(eco, tier, 1, undefined, stop?.gold);
   const [lo, hi] = [range.lo * every, range.hi * every];
   if (hi > 0) out.push(`Pays ${lo === hi ? lo : `${lo} to ${hi}`} ${money}.`);
   // What the game's modules pay for it, act by act where they differ.
@@ -488,8 +488,8 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
       const at = cases.get(g.id) ?? new Map<number, readonly CaseId[]>();
       const relics: Offer[] = does.tier === "elite" && eco.eliteRelicOffer > 0 ? [{ how: eco.eliteRelicOffer === 1 ? "given" : "choose", draws: [relicDraw(POOL.found, eco.eliteRelicOffer)] }] : [];
       const once = alike(r, at);
-      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, does.tier, acts(game), acts(game).length);
-      return { ...base, ...fightGives(r, does.tier, at), offers: [...relics, ...page, ...once] };
+      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, does.pays?.card ?? does.tier, acts(game), acts(game).length);
+      return { ...base, ...fightGives(r, does.tier, at, does.pays), offers: [...relics, ...page, ...once] };
     }
     case "rest":
       return { ...base, gives: [`Heals ${restWords(game)}.`] };

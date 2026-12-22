@@ -12,7 +12,7 @@ import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, EnemyState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
+import type { EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -314,6 +314,12 @@ export type HubActs<R extends Json = Json> = {
    * bold player takes every one: sim habits.ts). Absent: the module lists none.
    */
   readonly trap?: (game: Game, payload: string) => boolean;
+  /**
+   * What stands at an event stop of the map (content `StopDoes` event), for the map's page: its name and what it does,
+   * in place of its kind's own words; or of a fight there, what the module adds to it, said after what it pays. Asked
+   * only of a stop the player may know. Null for a stop that is not the module's. Absent: the kind's words.
+   */
+  readonly stands?: (game: Game, run: RunState, r: R | null, stop: MapStop) => { readonly name?: string; readonly says: string } | null;
 };
 
 /**
@@ -752,6 +758,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * house's stops over fights, 1,092 fights in 200 runs where the lead board met 2,316). Absent: a fight carries nothing.
    */
   readonly carry?: (game: Game, tier: "normal" | "elite") => number;
+  /**
+   * Whether the run sees what is at a stop of its map (Mothlight's lantern lights the chart ahead): a stop hidden on
+   * purpose (content `StopKindDef.hidden`) then shows what it is, and a fight who waits there. It changes what is shown,
+   * never what stands there. Absent: the map shows what its kinds say.
+   */
+  readonly sees?: (game: Game, run: RunState, r: R | null, stop: MapStop) => boolean;
   /**
    * Every count it keeps on a fight's screen (BRIEF 5.33; rows LN172, LN174, LN177): what a person sees and must be
    * able to explain after a run. The harness reads each in play (sim counts.ts): what raises it, and what it does,
