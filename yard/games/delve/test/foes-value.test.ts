@@ -46,8 +46,9 @@ describe("what a foe holds, at the leaf", () => {
   it("a block a pick lies on costs a card's hit while he stands, as a frozen block does", () => {
     const pick = (at: number | undefined) => worth(court(["chisel"], (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "household", ...(at === undefined ? {} : { at }) } })));
     expect(pick(3)).toBeLessThan(pick(undefined));
+    // Two costs, each against its own board: a Hall Miner is worth his fall onto the King, and a King's Miner is not.
     const frozen = worth(court(["chisel"], (_es, c) => void (c.rime = { n: 1, until: 9 })));
-    expect(pick(3)).toBeCloseTo(frozen, 9);
+    expect(pick(undefined) - pick(3)).toBeCloseTo(worth(court(["chisel"])) - frozen, 9);
   });
 
   it("a stone on a block costs the card spent on it, as a frozen block does, and nothing in a deck whose Picks break it", () => {
