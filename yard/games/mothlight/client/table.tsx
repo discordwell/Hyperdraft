@@ -101,7 +101,7 @@ export function encounterOf(o: Observation | null): EncounterView | null {
 }
 
 /** A card of the hand as the page presents it. */
-export type HandFace = CardFaceView & { readonly uid: number; readonly playable: boolean };
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
 
 export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }) {
   const page = encounterOf(m.shown ?? m.obs);

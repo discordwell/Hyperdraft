@@ -19,7 +19,7 @@ import { WICK_TUNING, carryRule, flameOf, wickOf } from "../../mechanics/wick.ts
 import { numbers } from "../lantern.tsx";
 import { Loss, outcomeOf } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
-import type { HandFace } from "../table.tsx";
+import type { HandCard } from "../table.tsx";
 import { Column, PhonePlate, rowsOf, setRows } from "./figure.tsx";
 import { HandCardButton } from "./hand.tsx";
 import { HeldCard } from "./held.tsx";
@@ -135,7 +135,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
   const l = phoneFight(box, enemies.map((e) => e.uid));
   const hand = presentedHand(m)!;
-  const inHand = (uid: number | null): HandFace | null => (uid === null ? null : (hand.hand.find((x) => x.uid === uid) ?? null));
+  const inHand = (uid: number | null): HandCard | null => (uid === null ? null : (hand.hand.find((x) => x.uid === uid) ?? null));
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const chosen = (uid: number): ActionKey | null => (choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === uid)?.key ?? null));
   const held = inHand(dragged ?? m.aim ?? read);

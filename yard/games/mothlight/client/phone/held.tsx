@@ -6,11 +6,11 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import type { HandFace } from "../table.tsx";
+import type { HandCard } from "../table.tsx";
 import { faceOf, upgradesOf } from "../table.tsx";
 import { ReadCard } from "./face.tsx";
 
-export function HeldCard({ card, rect, tap }: { readonly card: HandFace; readonly rect: Rect; readonly tap: number }) {
+export function HeldCard({ card, rect, tap }: { readonly card: HandCard; readonly rect: Rect; readonly tap: number }) {
   const [up, setUp] = useState(false);
   const face = faceOf(card, -1);
   const better = upgradesOf(face)?.[0] ?? null;

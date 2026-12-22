@@ -18,7 +18,7 @@ import { game } from "../content/index.ts";
 import type { TermId } from "../wiki/terms.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model } from "./engine.tsx";
-import type { HandFace } from "./table.tsx";
+import type { HandCard } from "./table.tsx";
 import { encounterOf, faceOf, presentedHand } from "./table.tsx";
 
 const page = (id: TermId): string => `t:${id}`;
@@ -114,14 +114,14 @@ export function thingPage(title: string): string | null {
 // ---- a card that can't be played ---------------------------------------------------------------------------------------------
 
 /** Why a hand card can't be played now, as a person would say it. `needs`: what the card itself asks for and does not find. */
-export function refusal(card: Pick<HandFace, "name" | "cost">, energy: number, needs: string | null = null): string {
+export function refusal(card: Pick<HandCard, "name" | "cost">, energy: number, needs: string | null = null): string {
   if (card.cost === null) return `${card.name} can't be played.`;
   if (energy < card.cost) return `It costs ${card.cost} energy, and you have ${energy === 0 ? "none" : energy}.`;
   return needs ?? "It can't be played now.";
 }
 
 /** A hand card's tooltip where it can't be played now: why, and a way on that asks the wiki about it. */
-export function whyNot(m: Model, card: HandFace, rule: string | undefined): TipWords {
+export function whyNot(m: Model, card: HandCard, rule: string | undefined): TipWords {
   const enc = encounterOf(m.obs);
   const asks = enc?.hand.find((h) => (h.uid as unknown as number) === card.uid);
   const reason = refusal(card, m.view?.encounter?.energy ?? enc?.energy ?? 0, asks?.refused === true ? asks.why : null);
