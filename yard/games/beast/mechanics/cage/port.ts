@@ -9,12 +9,12 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
-import { firstBlockIsQuiet, holdsWholeDeck } from "./deals.ts";
+import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { cageOps, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { SIGN, signText } from "./foes/words.ts";
@@ -88,6 +88,12 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
   if (e === undefined) return n;
   const counts = (thingDataOf(es.game, e.enemy)?.counts ?? 0) * turns;
   return comesTo(es, e, turns, counts) || n + stacksOf(e, CORNERED) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts;
+}
+
+/** What the move a thing loses this turn would have hit him for as the fight stands; 0 for a move that does not hit. */
+export function blowLost(es: EncSim, uid: EnemyUid): number {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  return e?.intent == null || !e.intent.hesitate ? 0 : blowOf(es, e, moveOf(es, e));
 }
 
 /** The blow of the move a thing's order comes to in `turns` turns, `more` harder: 0 where its order is not a round. */
@@ -227,7 +233,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     },
     count: (uid, n) => touch(n > 0 && find(uid) !== undefined),
     draw: (n) => {
-      if (holdsWholeDeck(es.game)) return 0;
+      if (drawsNothing(es.game)) return 0;
       touch(n > 0);
       return Math.max(0, n);
     },
@@ -269,6 +275,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     },
     askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
     showMove: () => touch(true),
+    showAgain: () => touch(true),
     cardName: real.cardName,
     hand: real.hand,
     take: () => touch(true),
@@ -340,11 +347,12 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     hesitate: (uid) => hesitate(es, asUid(uid)),
     resume: (uid) => resume(es, asUid(uid)),
+    showAgain: (uid) => void showAgain(es, asUid(uid)),
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
     draw: (n) => {
-      const got = n > 0 && !holdsWholeDeck(es.game) ? drawBelowPutBack(es, n) : 0;
+      const got = n > 0 && !drawsNothing(es.game) ? drawBelowPutBack(es, n) : 0;
       const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
       if (s !== undefined) s.drawn += got;
       return got;

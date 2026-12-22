@@ -1,5 +1,6 @@
 import { GROUND, INK as I } from "../skin.tsx";
-import { gate, groundAt, heights, lampPost, land, pillar } from "./land.ts";
+import type { Place } from "../shape.tsx";
+import { gate, groundAt, heights, lampPost, land, pillar, room } from "./land.ts";
 import { noise, type Grain, type Raster } from "./voxels.ts";
 
 // Both halls turn the same way as the court. The copy sits against
@@ -97,6 +98,35 @@ export function doorstep(w: number, h: number, side: number) {
   yard(r,10);
   if (door) houseFront(r,door.x,door.z,2);
   return r.contact();
+}
+
+// 2026-12-22, the coordinator: "Give her page the place of the act you are in: her lamp and her sheep on the Stair, and in
+// the Old Country." A player met her in Act 2 and stood in Act 1's meadow. She is at the house's door in Act 1 alone. Further
+// down she has set her lamp on the floor of the act's own hall, her sheep by it: in front, under her wares, where the page
+// leaves the floor in sight, and short of the pack.
+export function herPlace(place: Place, w: number, h: number, side: number) {
+  if (place === "fell") return doorstep(w,h,side);
+  const lamp = { u: Math.round(w*.4), v: 9 };
+  const r = room(place,w,h,false,{ burning: 0, none: true, hers: lamp });
+  const post = groundAt(r,lamp.u,lamp.v,1), sheep = groundAt(r,Math.round(w*.31),6,1);
+  r.layer();
+  lampPost(r,post.x,0,post.z);
+  ewe(r,sheep.x,sheep.z);
+  return r.contact();
+}
+
+// A sheep, its feet about (x, z), looking to the right.
+function ewe(r: Raster, x: number, z: number) {
+  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Grain = "hide", light = 0) =>
+    r.box(x+a,b,z+c,w,h,d,ink,grain,light,Math.abs(a+b+c));
+  for (const a of [-6,2]) for (const c of [0,5]) put(a,0,c,2,4,2,I.furDeep);
+  put(-8,4,-1,13,7,9,I.beard,"rock");
+  put(-7,11,0,11,2,7,I.beard,"rock",1);
+  put(5,7,0,5,6,6,I.oak,"hide",1);
+  put(4,12,-1,4,3,8,I.beard,"rock",1);
+  for (const c of [-2,6]) put(6,10,c,2,2,2,I.oak);
+  put(7,10,-.5,2,2,.5,I.eye);
+  put(8,10,-1,1,2,.5,I.key);
 }
 
 // Keld's forge, its corner at (x, z): a stone hearth with the fire in its

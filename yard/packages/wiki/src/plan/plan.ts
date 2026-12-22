@@ -93,7 +93,7 @@ export type Offer = {
   readonly span?: { readonly least: number; readonly most: number };
   /** How often the stop makes this offer, out of 1 (absent, always). Offers of one stop are rolled apart. */
   readonly chance?: number;
-  /** The acts it is made in (absent, every act). */
+  /** The acts it is made in, of those its stop stands in (absent, all of them). */
   readonly acts?: readonly number[];
   /** What each costs, by rarity, as the page says it: `{ common: "50", rare: "150" }`. */
   readonly price?: Readonly<Record<Rarity, string>>;
@@ -279,7 +279,11 @@ export function planFaults(plan: RunPlan): string[] {
     }
   };
   for (const o of plan.opens ?? []) offer("the run's start", o);
-  for (const s of plan.stops) for (const o of laidAt(s)) offer(s.name, o);
+  for (const s of plan.stops)
+    for (const o of laidAt(s)) {
+      offer(s.name, o);
+      for (const act of o.acts ?? []) if ((plan.acts[act - 1]?.holds[s.id]?.most ?? 0) === 0) out.push(`${s.name} offers something in act ${act}, where it never stands`);
+    }
   for (const k of plan.kinds) {
     const most = Math.max(0, ...plan.things.filter((t) => t.kind === k.id).map((t) => t.forms.length));
     if (k.steps !== undefined && most > k.steps.length) out.push(`a ${k.one} has ${most} forms and the plan names ${k.steps.length} steps`);

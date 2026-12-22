@@ -47,14 +47,14 @@ import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { foePage } from "./wiki.tsx";
 import { game } from "../content/index.ts";
-import { eatsPorridge, holdsWholeDeck } from "../mechanics/cage/deals.ts";
+import { eatsPorridge, holdsOne, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
 import { signText } from "../mechanics/cage/foes/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { lensSmudgeSvg, look, onLens } from "./art.tsx";
-import { CageCounts, CagePlate, Count, DareChips, Ends, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
+import { CageCounts, CagePlate, Count, DareChips, Ends, NextUp, ThingLine, aimSays, asksOf, breakPreview, cardSays, endKeyStale, endKeyTaken, freeNow, picksOn, playNow, signMarks, WARN } from "./cage.tsx";
 import { OfferFan } from "./offer.tsx";
 import type { Door } from "./door.tsx";
 import { CageBars, CellGoes, Slammed, useCounted } from "./door.tsx";
@@ -73,7 +73,7 @@ import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CutStamp, OVER_IT, StaysNote, TypedKey, WishMark, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
+import { CLERKS_IN, CutStamp, OVER_IT, StaysNote, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { chapterAct } from "./seam.ts";
@@ -227,19 +227,31 @@ export function trophiesShown(total: number, room: number, slot = TROPHY_SLOT): 
 }
 
 /**
- * The room the bar's row leaves the trophies: their own width now, what the row's spacers hold free, less what the
- * row runs past its edge. Read from the laid-out row, so it holds whatever else the bar draws (a forfeit owed, the act's
- * chapter); null before the row is laid out.
+ * How many the bar goes on drawing where it draws `shown` now: as many while that is right for its `room` to half a px.
+ * A count is drawn, measured and drawn again, so one that a rounding could turn back would never come to rest.
+ */
+export function trophiesKept(shown: number, total: number, room: number): number {
+  const least = trophiesShown(total, room - 0.5);
+  return shown >= least && shown <= trophiesShown(total, room) ? shown : least;
+}
+
+/**
+ * The room the bar's row leaves the trophies: its width inside its padding, less all else it draws and the gaps between.
+ * Nothing in the row gives way but its spacers (the shell's `data-bar-whole`), so it is the same however many trophies
+ * stand there now. Read from the laid-out row, so it holds whatever else the bar draws (a forfeit owed, the act's
+ * chapter); null before the row is laid out. Regression (the kit's lead, 2026-12-22): it was read from how far the row ran
+ * past its outer edge, so a page opened with more trophies than fit drew one too many, 9 px into the bar's margin, and a
+ * window brought to the same size from another stood 17 px off it.
  */
 function trophyRoom(shelf: HTMLElement): number | null {
   const row = shelf.parentElement;
   if (row === null || row.clientWidth === 0) return null;
-  let free = 0;
-  for (const c of Array.from(row.children)) {
-    if (!(c instanceof HTMLElement) || c === shelf || c.childElementCount > 0 || (c.textContent ?? "") !== "") continue;
-    if (getComputedStyle(c).flexGrow !== "0") free += c.offsetWidth;
-  }
-  return shelf.offsetWidth + free - Math.max(0, row.scrollWidth - row.clientWidth);
+  // The page may be drawn at a scale: the rects are the glass's px, the rest the design's.
+  const wide = (el: Element): number => (el.getBoundingClientRect().width * row.offsetWidth) / row.getBoundingClientRect().width;
+  const { paddingLeft, paddingRight, columnGap } = getComputedStyle(row);
+  const beside = Array.from(row.children).filter((c) => c !== shelf);
+  const drawn = beside.filter((c) => getComputedStyle(c).flexGrow === "0").reduce((a, c) => a + wide(c), 0);
+  return row.offsetWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - drawn - beside.length * parseFloat(columnGap);
 }
 
 /**
@@ -253,7 +265,7 @@ export function Held(props: { readonly o: Observation }) {
   const [shown, setShown] = useState(relics.length);
   const fit = () => {
     const room = ref.current === null ? null : trophyRoom(ref.current);
-    if (room !== null) setShown(trophiesShown(relics.length, room));
+    if (room !== null) setShown((now) => trophiesKept(now, relics.length, room));
   };
   // After every draw: a wider count beside them ("17/25" to "28 +3") leaves them less.
   useLayoutEffect(fit);
@@ -391,6 +403,7 @@ export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
   const words = PILE_TIPS[pile];
   if (pile === "discard" && holdsWholeDeck(g)) return { ...words, line: "What you have played. It comes back once nothing you hold can be played, even if that is in the next fight." };
   if (pile === "exhausted" && holdsWholeDeck(g)) return { ...words, line: "Cards used up this fight. They start the next one in the discard pile." };
+  if (pile === "draw" && holdsOne(g)) return { ...words, line: "Cards still to come up. The next one does as you play the card you hold." };
   if (pile === "exhausted" && eatsPorridge(g)) return { ...words, line: "Cards used up this fight. The ones you played are out of your deck for good." };
   return words;
 }
@@ -1053,7 +1066,8 @@ export function LoudOffCard(props: { readonly face: CardFace; readonly w: number
  * does a second aimed card in a row before the Head of the Table; else plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
  * can't be played", though it only lacked a loose thing that turn.
  */
-export function deadLine(h: Pick<HandCard, "type" | "why">): { readonly never: boolean; readonly line: string } {
+export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { readonly never: boolean; readonly line: string } {
+  if (h.type === "junk" && holdsOne(g)) return { never: true, line: "It came up, so you can play no more cards this turn." };
   if (h.type === "junk") return { never: true, line: "This card can't be played. It does nothing in your hand." };
   const why = h.why ?? "";
   const own = [REFUSED.lockEmpty(), REFUSED.runNone(), NOT_TWICE].find((x) => why.includes(x));
@@ -1068,8 +1082,8 @@ export function deadLine(h: Pick<HandCard, "type" | "why">): { readonly never: b
  * but for a card that is never played, whose engine reason is the pack's fragment "nothing plays it": its whole line.
  * Regression (beast-wiki verify r1, 2026-12-20): the Why of Creeped Out read "WHY NOT? nothing plays it".
  */
-export function whyReason(card: Pick<HandCard, "type" | "why">): string {
-  const dead = deadLine(card);
+export function whyReason(card: Pick<HandCard, "type" | "why">, g: Game = game): string {
+  const dead = deadLine(card, g);
   return dead.never ? dead.line : (card.why ?? dead.line);
 }
 
@@ -1080,10 +1094,10 @@ export function whyReason(card: Pick<HandCard, "type" | "why">): string {
 export const DEAD_FADE = { filter: "grayscale(0.7) contrast(0.6) brightness(1.12)" } as const;
 
 /** A hand card that cannot be played: faded, with why behind its hover. */
-function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly raise: Raised | null; readonly children: ReactNode }) {
-  const dead = deadLine(props.card);
+function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly g: Game; readonly raise: Raised | null; readonly children: ReactNode }) {
+  const dead = deadLine(props.card, props.g);
   // Its more opens the wiki on the engine's own reason (the YARD kit's design 2.3: a refused action's Why).
-  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(whyReason(props.card), `Play ${props.name}`) } }, { anchor: () => handTipAnchor() });
+  const tip = useSaid({ title: props.name, line: raiseLine(dead.line, props.raise), more: { label: "Why?", go: () => openWhy(whyReason(props.card, props.g), `Play ${props.name}`) } }, { anchor: () => handTipAnchor() });
   return (
     <span {...tip} data-unplayable={dead.never ? "never" : "now"} style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>
       {props.children}
@@ -1549,6 +1563,9 @@ export type Places = { readonly turn: string; readonly at: ReadonlyMap<number, n
  */
 export const placesKey = (session: number, room: string, turn: number): string => `${session}:${room}:${turn}`;
 
+/** The first place of a hand of one card (`turnOver`): with the one beside it, as near the middle of the row's five as two go. */
+const ONE_AT = 1;
+
 /** How many cards the turn's hand is being dealt to: the newest observation's hand, while it is on the turn shown; else 0. */
 export function dealtTo(newest: Pick<Observation, "screen"> | null, turn: number): number {
   const e = encounterOf(newest as BeastObs | null);
@@ -1583,6 +1600,27 @@ export function keepPlaces(prev: Places | null, turn: string, hand: readonly num
   }
   return { turn, at: spots };
 }
+
+/**
+ * The places of a hand of one card (deals/one-more-crisp.ts): `first` and the one beside it, by turns. The next card
+ * turns over where it lay face down, so a second click where the last one was played plays nothing he has not seen.
+ */
+export function turnOver(prev: Places | null, turn: string, hand: readonly number[], first = 0): Places {
+  const was = prev !== null && prev.turn === turn ? prev.at : new Map<number, number>();
+  if (hand.length === 0) return { turn, at: was };
+  const at = new Map([...was].filter(([uid]) => hand.includes(uid)));
+  const left = at.size === 0 ? [...was.values()] : [];
+  for (const uid of hand) {
+    if (at.has(uid)) continue;
+    let i = first;
+    while (left.includes(i) || [...at.values()].includes(i)) i++;
+    at.set(uid, i);
+  }
+  return { turn, at };
+}
+
+/** Where the next card lies face down: the place of the two that the card he holds, or the last he played, does not have. */
+export const nextPlace = (places: Places, first = 0): number => ([...places.at.values()].includes(first) ? first + 1 : first);
 
 /**
  * The card pointed at, while it is still in the hand as drawn: a card that leaves the hand fires no pointer-leave, so its
@@ -2016,6 +2054,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
   const signsNow = shownTurn?.signs ?? [];
   const ends = endsHeld(heldPlays, signsNow);
+  const clerksCaught = clerksIn(cage, heldPlays);
   const barsAt = cage === null ? null : (preview ?? cage);
   const barsThen = barsAt === null ? { bars: 0, then: false } : { bars: barsAt.bars, ...(barsAt.counted === undefined ? {} : { counted: barsAt.counted }), then: preview !== null && (cage?.counted === undefined || preview.bars - (preview.counted?.bars ?? 0) !== cage.bars - cage.counted.bars) };
   const calming = cage?.things.some((x) => x.inCage && (aimedAt(x.uid)?.panic ?? x.panic) < x.panic) ?? false;
@@ -2051,12 +2090,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hero = l.stands.get(HERO)!;
   // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
   const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
-  const kept = keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid), (m.obs as BeastObs | null)?.turn?.played.at(-1) ?? null);
+  // A hand of one card has two places by turns, in the middle of the row (`turnOver`).
+  const one = holdsOne(played);
+  const uids = held.hand.map((x) => x.uid);
+  const kept = one ? turnOver(places.current, turnKey, uids, ONE_AT) : keepPlaces(places.current, turnKey, uids, (m.obs as BeastObs | null)?.turn?.played.at(-1) ?? null);
   places.current = kept;
   // The row is as long as the turn's hand was, so a card played at its end does not re-centre the rest; and while the
   // turn's hand is dealt, as long as the hand it is dealt to, so the row is laid once and nothing slides as each card
   // lands. Regression (gfx:input tip-open at 1024 by 768, round 1, 2026-12-12).
-  const slotCount = Math.max(held.hand.length, dealtTo(m.obs, v?.turn ?? enc.turn), ...[...kept.at.values()].map((i) => i + 1));
+  const slotCount = Math.max(one ? ONE_AT + 2 : 0, held.hand.length, dealtTo(m.obs, v?.turn ?? enc.turn), ...[...kept.at.values()].map((i) => i + 1));
   const inSlot: (HandCard | undefined)[] = Array.from({ length: slotCount }, () => undefined);
   for (const h of held.hand) inSlot[kept.at.get(h.uid)!] = h;
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
@@ -2260,9 +2302,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const says = choice === null ? playSays(h, plays, enc, nowTurn) : choiceSays(h.uid, chosen);
             // What a Clerk cuts him for it if it is still here as the turn ends (signs.tsx `CutStamp`), and what one is cutting him for it now.
             const cut = cutOf(ends, h.uid);
+            const spared = cut === null && clerksCaught && card !== h.uid && !deadLine(h).never;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
             const own = cardSays(shownTurn, sureOf(plays.map((k) => nowTurn?.previews[k.key] ?? null)), () => h.name);
-            const does = cut === null ? own || null : `${signText(cut, (u) => things.find((x) => (x.uid as unknown as number) === u)?.name ?? "It", () => h.name)} ${own}`.trim();
+            const does = cut === null ? `${spared ? CLERKS_IN : ""} ${own}`.trim() || null : `${signText(cut, (u) => things.find((x) => (x.uid as unknown as number) === u)?.name ?? "It", () => h.name)} ${own}`.trim();
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
             const narrowCard = r.w < SLOT.w && !r.spine;
             const whole = faceOf(h, h.uid, o);
@@ -2284,7 +2327,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // The card made better, on a right-click or a long press (raised.tsx); its tooltip says so.
             const raise = raisedOf(h, h.uid, o);
             const face = dead ? (
-              <DeadCard name={h.name} card={h} raise={raise}>
+              <DeadCard name={h.name} card={h} g={played} raise={raise}>
                 {drawn}
               </DeadCard>
             ) : noWin === null ? (
@@ -2359,11 +2402,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={r.spine ? r.inSight : r.w} size={28} />}
                 {wasCut !== undefined ? (
                   <CutStamp key="was" n={wasCut.n} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} was={levelOf(m.shell.settings.motion) === "off" ? "lies" : "comes"} />
-                ) : cut !== null && <CutStamp n={cut.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
+                ) : (cut !== null || spared) && <CutStamp n={cut?.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
               </div>
             );
           })}
+          {cage?.next !== undefined && choice === null && <NextUp next={cage.next} risks={cage.push > 0} box={slots[nextPlace(kept, ONE_AT)]!} />}
           {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} size={slotOf(l.size)} o={o} />}
         </div>
       </div>
@@ -2387,7 +2431,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           )}
         </>
       ) : (
-        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={freeNow(held.hand, toPlay)} box={l.ends} send={send} disabled={false} />
+        dealt && shownTurn !== null && <Ends ends={endsNow(shownTurn, m.legal)} free={one ? 0 : freeNow(held.hand, toPlay)} box={l.ends} send={send} disabled={false} />
       )}
       <UndoButton style={{ ...at({ x: l.undo.x + (l.undo.w - 48) / 2, y: l.undo.y, w: 48, h: 40 }), padding: 0, minHeight: 0 }} />
       <DragLayer

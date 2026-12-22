@@ -10,6 +10,7 @@ import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { cuesOf, introScreens } from "../../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../content/index.ts";
+import { wholeCost } from "../../mechanics/fall/data.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { frames, offersHarder } from "../facts.tsx";
@@ -77,7 +78,8 @@ describe("Pelagic's scripted frames", () => {
     expect(seen("fight-stones").fall.stones.wait).toBe(true);
     expect(seen("fight-ink").fall.ink.inks).toBeGreaterThan(0);
     expect(engine.legal(seen("fight-act").o).length).toBeGreaterThan(0);
-    expect(seen("fight-rise").o.turn!.draft.orders.some((x) => x.kind === "r")).toBe(true);
+    // It is back in her hand, and costs less than its card says.
+    expect(seen("fight-rise").fall.hand.some((h) => h.cost !== null && wholeCost(h.cost.now) < wholeCost(h.cost.printed))).toBe(true);
     expect(seen("fight-guests").fall.followers[0]!.guests).toHaveLength(2);
     const full = seen("fight-full").fall;
     expect(full.followers.length).toBe(full.floor);
@@ -139,13 +141,12 @@ describe("Pelagic's scripted frames", () => {
     expect(boards.map((f) => f.id)).toContain("run-harder");
   });
 
-  it("places a card picked up, the shop's clean-out open and the scenes gone on from as the page's own messages", () => {
+  it("places a card picked up, the shop's clean-out open and the picture an act begins on as the page's own messages", () => {
     const sent: unknown[] = [];
     frames.place(["hand:12", "removal:open", "scene:2"], (m) => sent.push(m));
     expect(sent).toEqual([
       { kind: "local", msg: { t: "hand", held: { card: 12, way: { way: "whole" }, foe: null, things: [] } } },
-      { kind: "local", msg: { t: "scene" } },
-      { kind: "local", msg: { t: "scene" } },
+      { kind: "local", msg: { t: "scene", act: 2 } },
       { kind: "local", msg: { t: "removal", open: true } },
     ]);
   });

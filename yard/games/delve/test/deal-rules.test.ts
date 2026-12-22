@@ -9,7 +9,7 @@ import { IDS } from "../content/act1/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { canTake } from "../mechanics/course/events.ts";
-import { forecast } from "../mechanics/course/forecast.ts";
+import { forecast, preview } from "../mechanics/course/forecast.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
 import type { Kind, KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
@@ -26,8 +26,8 @@ const kindOf = (s: GameState, uid: number): Kind => KINDS[KIND_KEYS.find((k) => 
 /** The course as the dealt game holds it. */
 const courseOf = (dealt: Game) => dealt.rules.mechanics.defining!;
 
-type Deal = "double-or-nothing" | "borrow-what-you-like" | "you-broke-it" | "pass-it-down";
-const DEALS: readonly Deal[] = ["double-or-nothing", "borrow-what-you-like", "you-broke-it", "pass-it-down"];
+type Deal = "double-or-nothing" | "borrow-what-you-like" | "you-broke-it" | "pass-it-down" | "just-the-one" | "stop-hitting-yourself";
+const DEALS: readonly Deal[] = ["double-or-nothing", "borrow-what-you-like", "you-broke-it", "pass-it-down", "just-the-one", "stop-hitting-yourself"];
 
 /** A new run under a deal, and the game it plays. */
 function runOf(deal: Deal): { readonly dealt: Game; readonly state: GameState } {
@@ -347,6 +347,17 @@ describe("Pass It Down", () => {
     expect(fires(["swing", "shim", "pick"], game)).toEqual([[1, 1], [1, 2], [5, 1]]);
   });
 
+  it("a Brace guards more once, as the first card anywhere to its right digs ore, however many dig", () => {
+    const guard = (r: Row, g: Game = dealt): number => {
+      const f = laid(r, g);
+      asShown(f);
+      return preview(g, f.s, f.payload)!.guards.reduce((n, x) => n + x.n, 0);
+    };
+    const far: Row = ["brace", "chisel", null, null, null, null, null, "pick"], both: Row = ["brace", "claimcairn", null, null, null, null, null, "pick"];
+    expect([guard(far), guard(both), guard(["brace", "pick", "pick"])]).toEqual([12, 12, 6]);
+    expect(guard(far, game)).toBe(6);
+  });
+
   it("Cast the Light throws every hit of the row at every foe, and a wall it reaches gains for each", () => {
     expect(hits(["cast", "pick", "pick"])).toHaveLength(4);
     expect(hits(["cast", "pick", "pick"], game)).toHaveLength(3);
@@ -379,5 +390,145 @@ describe("Pass It Down", () => {
     const opened = gameForRun(game, back.run);
     expect(opened.content.cards).toEqual(dealt.content.cards);
     expect(work(back, f.payload, opened).state).toEqual(work(f.s, f.payload, dealt).state);
+  });
+});
+
+describe("Just the One", () => {
+  const { dealt, state } = runOf("just-the-one");
+  const FOE: readonly FoePut[] = [{ key: "bear", stilled: true, full: 900 }];
+  /** The cards of `hand`, the first of them laid at block `at` over what stands. */
+  const first = (hand: Row, at: number): FoeFight & { readonly uid: number } => {
+    const f = foeFight(FOE, hand, { game: dealt, meadow: true, lit: true, len: 8 });
+    const uid = f.uids.find((u) => u !== null && read(f.s, dealt).enc.piles.hand.some((h) => h.uid === u))!;
+    return { ...f, uid, payload: `${uid}@${at}` };
+  };
+  const handOf = (s: GameState) => read(s, dealt).enc.piles.hand.map((h) => h.uid);
+  const damage = (f: FoeFight) => asShown(f).hits.map(([, n]) => n);
+
+  it("a second card is refused, and no row the search grows holds two", () => {
+    const f = foeFight(FOE, ["pick", "brace", "wall"], { game: dealt, meadow: true, len: 8 });
+    expect(() => work(f.s, f.payload, dealt)).toThrow(/not legal/);
+    expect(courseOf(dealt).endTurn!.problem(read(f.s, dealt), f.payload)).toMatch(/Brace would be a second card, and you can lay only one card a turn/);
+    const { seeds, grow } = courseOf(dealt).endTurn!.search!;
+    const es = read(f.s, dealt);
+    const rows = [...seeds(es, false)];
+    expect(rows.some((r) => rowOf(r)!.length === 1)).toBe(true);
+    expect(rows.flatMap((r) => [r, ...(r === "" ? [] : grow!(es, r))]).filter((r) => rowOf(r)!.length > 1)).toEqual([]);
+  });
+
+  it("the card fires once for each card left in the hand, and what stands fires once", () => {
+    expect(damage(first(["mattock", "brace", "brace", "brace"], 0))).toEqual([12, 12, 12]);
+    expect(damage(first(["pick", "brace"], 0))).toEqual([5]);
+    // A Guide Stone standing before it is one more, and its own fire is one.
+    expect(damage(first([{ stands: "guide" }, "pick", "brace", "brace"], 1))).toEqual([5, 5, 5]);
+    // The last card of a hand has none behind it, so it does nothing.
+    expect(damage(first(["pick"], 0))).toEqual([]);
+  });
+
+  it("a wall's first firing builds it and each one after adds to it", () => {
+    const f = first(["wall", "brace", "brace", "brace", "brace", "brace"], 2);
+    expect(courseIn(asShown(f).next, dealt).built.find((b) => b.uid === f.uid)!.health).toBe(10 + 4 * 5);
+  });
+
+  it("the hand stays while two cards are left, and with one left it goes to the discard pile and a new hand is drawn", () => {
+    const f = first(["pick", "brace", "brace"], 0);
+    const kept = handOf(work(f.s, f.payload, dealt).state);
+    expect(kept.sort()).toEqual(f.uids.slice(1).sort());
+    const two = first(["pick", "brace"], 0);
+    const drawn = handOf(work(two.s, two.payload, dealt).state);
+    const fresh = handOf(fightIn(dealt, ["pick"])).length;
+    expect(drawn.length).toBeGreaterThan(2);
+    expect(fresh).toBeGreaterThan(0);
+    // Laying nothing keeps the hand too.
+    expect(handOf(work(f.s, "", dealt).state).sort()).toEqual([...f.uids].sort());
+  });
+
+  it("a hand of which no card can be laid is not kept", () => {
+    const f = first(["pick", "wall", "wall", "wall"], 0);
+    const junk = edit(f.s, (es) => {
+      for (const u of f.uids.slice(1)) es.run.deck[u!] = { ...es.run.deck[u!]!, card: "delve_rubble" as CardId, tier: 0 };
+    }, dealt);
+    // Rubble left in the hand counts as a card left.
+    const r = work(junk, f.payload, dealt);
+    expect(900 - read(r.state, dealt).enc.enemies[0]!.hp).toBe(15);
+    const drawn = handOf(r.state).map((u) => r.state.run.deck[u]!.card);
+    expect(drawn.filter((c) => c === kindId("brace")).length).toBeGreaterThan(0);
+  });
+
+  it("the first morning lays out what one card can do, and every partner it names is still offered", () => {
+    const { cards = [], partners = {} } = dealt.content.firstChoice!;
+    expect(cards).toHaveLength(4);
+    for (const c of cards) expect((partners[c] ?? []).filter((p) => dealt.content.notOffered?.includes(p.card) !== true).length, c).toBeGreaterThan(0);
+    expect(cards.filter((c) => dealt.content.notOffered?.includes(c))).toEqual([]);
+    expect(state.run.tuning).toBe("deal-just-the-one");
+  });
+
+  it("a saved fight opens again with its hand and plays the same turn", () => {
+    const f = first(["pick", "brace", "brace"], 0);
+    const mid = work(f.s, f.payload, dealt).state;
+    const back = JSON.parse(JSON.stringify(mid)) as GameState;
+    const opened = gameForRun(game, back.run);
+    const p = `${handOf(mid)[0]!}@2`;
+    expect(work(back, p, opened).state).toEqual(work(mid, p, dealt).state);
+  });
+});
+
+describe("Stop Hitting Yourself", () => {
+  const { dealt } = runOf("stop-hitting-yourself");
+  /** A bear that swipes once for 17, with health enough to stand through it, and the course's dark lit. */
+  const SWIPES: readonly FoePut[] = [{ key: "bear", move: "Swipe", full: 900 }];
+  const laid = (r: Row, foes: readonly FoePut[] = SWIPES): FoeFight => foeFight(foes, r, { game: dealt, meadow: true, lit: true, len: 8 });
+  const back = (r: Row, foes?: readonly FoePut[]) => {
+    const t = asShown(laid(r, foes));
+    return { hits: t.hits.map(([, n]) => n), lost: t.lost };
+  };
+  const wall = (health: number) => ({ stands: { kind: "wall", health } }) as const;
+
+  it("no card says a hit, nothing in the row hurts a foe, and a digger still digs", () => {
+    for (const c of Object.values(dealt.content.cards)) {
+      if (c.type === "junk" || dealt.content.notOffered?.includes(c.id) === true) continue;
+      expect(cardText(dealt, c, 1)!, c.name).not.toMatch(/\bhits? (the|every|it)\b|Cracks\b(?!\))|Blinded/);
+    }
+    expect(cardText(dealt, dealt.content.cards[kindId("pick")]!, 1)).toBe("Edge. On the seam's face it digs 2 ore. Width 1.");
+    const f = foeFight([{ key: "bear", stilled: true, full: 900 }], ["pick", "mattock", "chisel", { stands: "fold" }, wall(10), "brace", null, "pick"], { game: dealt, meadow: true, lit: true });
+    const t = asShown(f);
+    expect(t.hits).toEqual([]);
+    expect(courseIn(t.next, dealt).seam.ore).toBeLessThan(courseIn(f.s, dealt).seam.ore);
+  });
+
+  it("what her Guard stops goes back once, and what gets past it is not sent", () => {
+    // Two Braces are 12 Guard under a 17.
+    expect(back(["brace", "brace"])).toEqual({ hits: [12], lost: 5 });
+    expect(back([null])).toEqual({ hits: [], lost: 17 });
+  });
+
+  it("it goes back once more for each wall standing as the blow lands, one it breaks too", () => {
+    expect(back([wall(40)]).hits).toEqual([17, 17]);
+    expect(back([wall(40), wall(40), wall(40)]).hits).toEqual([17, 17, 17, 17]);
+    expect(back([wall(40), wall(4)]).hits).toEqual([17, 17, 17]);
+    // A wall that had already gone down counts for nothing.
+    expect(back([wall(40), { stands: { kind: "wall", health: 0 } }]).hits.length).toBeLessThanOrEqual(3);
+  });
+
+  it("it is counted blow by blow, and a foe that falls to its first does not land the second", () => {
+    const twice = (full: number): readonly FoePut[] => [{ key: "noonman", move: "Two Blows", full }];
+    expect(back([wall(80)], twice(900)).hits).toEqual([6, 6, 6, 6]);
+    const f = laid([wall(80)], twice(12));
+    const t = asShown(f);
+    expect([t.hits.length, won(t.next)]).toEqual([2, true]);
+  });
+
+  it("what goes back is a hit like any other: her Rise adds to each, and the foe's Guard stops it", () => {
+    const rise = laid(["spit", wall(40)]);
+    const plain = back([wall(40)]).hits;
+    const more = asShown(rise).hits.map(([, n]) => n);
+    expect(more).toHaveLength(plain.length);
+    expect(more[0]! - plain[0]!).toBe(5);
+  });
+
+  it("a saved fight opens again and plays the same turn", () => {
+    const f = laid(["brace", "wall"]);
+    const back = JSON.parse(JSON.stringify(f.s)) as GameState;
+    expect(work(back, f.payload, gameForRun(game, back.run)).state).toEqual(work(f.s, f.payload, dealt).state);
   });
 });

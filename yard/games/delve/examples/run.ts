@@ -4,6 +4,7 @@
 // (noise.ts): each deck dealt in its listed order, a hand for every turn played.
 
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
+import { KING } from "../content/act3/foes.ts";
 import { KIT } from "../content/kit.ts";
 import { DIG_ON } from "../mechanics/course/digon.ts";
 import { outPayload, swingPayload } from "../mechanics/course/digsite.ts";
@@ -13,40 +14,41 @@ import { card, cards, expect, fight, move, shown, work } from "./noise.ts";
 export const RUN_EXAMPLES: readonly ModuleExample[] = [
   {
     // course.harder-pay. The Ice Cave is the meadow's harder fight. Roots-metal cards: a Pick strikes the Thaw for 24
-    // and another digs the seam's 4 bluesilver ore; the next Work's Pick fells it, from a block that did not freeze. Roots-metal Braces hold its Crush.
+    // and another digs the seam's 4 bluesilver ore, which wakes a wolf; the next Work's Picks fell him and the Thaw, from blocks that did not freeze. Roots-metal Braces hold its Crush.
     id: "harder-pay",
     title: "A harder fight, won, pays ore beyond what was dug there: 3 bluesilver on the meadow",
     teaches: [],
-    setup: fight(6, [...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 1, 4), card("Pick4", "pick", 4), ...cards("Brace", "brace", 5, 4, 4)], {
+    setup: fight(6, [...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 1, 4), card("Pick4", "pick", 4), card("Pick5", "pick", 4), ...cards("Brace", "brace", 4, 4, 4)], {
       enemies: { Thaw: 1 },
       picks: [{ actor: "Thaw", turn: 1, action: move("thaw", 2) }],
     }),
     script: [
       work("{Pick1}@0,{Brace1}@1,{Brace2}@2,{Pick3}@3"),
       expect({ check: "enemyHp", enemy: "Thaw", is: 18 }, shown("dug", 4)),
-      work("{Pick4}@2"),
+      work("{Pick4}@2,{Pick5}@3"),
       // The 4 dug and 3 more, all bluesilver (metal 2).
       // The noise's count with it: the 4 ore heard, and 2 more for a harder fight won (rule noise.act-count).
       expect(
         { check: "ended", result: "victory" },
-        { check: "events", id: COURSE, are: ["fired:4@2/Pick4", "harder:3"] },
+        { check: "events", id: COURSE, are: ["fired:4@2/Pick4", "fired:4@3/Pick5", "harder:3"] },
         { check: "carried", id: COURSE, at: "ore", is: { "2": 7 } },
         { check: "carried", id: NOISE, at: "count", is: 60 },
       ),
     ],
   },
   {
-    // course.forge; promise 23. A roots-metal Pick digs the meadow's 4 bluesilver ore, and two more fell the Diggers.
+    // course.forge; promise 23. A roots-metal Pick digs the meadow's 4 bluesilver ore, and three more fell the
+    // wolf it wakes and the Diggers.
     // Then, on the reward screen, Keld raises the stone Mattock to bluesilver for 3 of the 4.
     id: "forge-raise",
     title: "After a fight won, Keld raises one card one tier for 3 bluesilver ore, up to bluesilver",
     teaches: [],
-    setup: fight(3, [card("PickA", "pick", 4), ...cards("Brace", "brace", 3), card("Mattock", "mattock"), card("Brace4", "brace"), card("PickB", "pick", 4), card("PickC", "pick", 4), ...cards("Brace", "brace", 4, 5)], {
+    setup: fight(3, [card("PickA", "pick", 4), ...cards("Brace", "brace", 3), card("Mattock", "mattock"), card("Brace4", "brace"), ...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 5)], {
       enemies: { DiggerA: 1, DiggerB: 2 },
     }),
     script: [
       work("{Brace1}@0,{Brace2}@1,{Brace3}@2,{PickA}@3"),
-      work("{PickB}@0,{PickC}@1"),
+      work("{Pick1}@0,{Pick2}@1,{Pick3}@2"),
       expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "tier", card: "Mattock", is: 1 }),
       { act: { do: "hub", id: COURSE, payload: "raise:{Mattock}" } },
       expect({ check: "tier", card: "Mattock", is: 2 }, { check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }),
@@ -79,18 +81,18 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // course.forge-more (A3 r1 S45, 2026-12-12): Keld's Commission, used up as it fires, has the forge owe one raise for
-    // nothing. As forge-raise: a roots-metal Pick digs the meadow's 4 bluesilver ore and two more fell the Diggers. Keld
+    // nothing. As forge-raise: a roots-metal Pick digs the meadow's 4 bluesilver ore and three more fell the wolf it wakes and the Diggers. Keld
     // raises the stone Mattock to bluesilver, the meadow's metal, for no ore; the next raise, a Brace's, is paid, 3 of
     // the 4.
     id: "forge-free",
     title: "Keld's Commission has the forge raise one card for no ore, as high as the act's own metal; the next raise is paid",
     teaches: [],
-    setup: fight(3, [card("PickA", "pick", 4), card("Commission", "commission"), ...cards("Brace", "brace", 2), card("Mattock", "mattock"), card("Brace4", "brace"), card("PickB", "pick", 4), card("PickC", "pick", 4), ...cards("Brace", "brace", 4, 5)], {
+    setup: fight(3, [card("PickA", "pick", 4), card("Commission", "commission"), ...cards("Brace", "brace", 2), card("Mattock", "mattock"), card("Brace4", "brace"), ...cards("Pick", "pick", 3, 1, 4), ...cards("Brace", "brace", 3, 5)], {
       enemies: { DiggerA: 1, DiggerB: 2 },
     }),
     script: [
       work("{Brace1}@0,{Brace2}@1,{Commission}@2,{PickA}@3"),
-      work("{PickB}@0,{PickC}@1"),
+      work("{Pick1}@0,{Pick2}@1,{Pick3}@2"),
       expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "carried", id: COURSE, at: "free", is: 1 }),
       { act: { do: "hub", id: COURSE, payload: "raise:{Mattock}" } },
       expect({ check: "tier", card: "Mattock", is: 2 }, { check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "carried", id: COURSE, at: "free", is: 0 }),
@@ -149,9 +151,9 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       enemies: { MinerA: 1, MinerB: 2, King: 3 },
     }),
     script: [
-      expect({ check: "enemyHp", enemy: "King", is: 640 }),
+      expect({ check: "enemyHp", enemy: "King", is: KING.hp[0] }),
       work("{Sledge}@0,{Brace1}@3,{Brace2}@4,{Brace3}@5"),
-      expect({ check: "enemyHp", enemy: "King", is: 625 }),
+      expect({ check: "enemyHp", enemy: "King", is: KING.hp[0] - 15 }),
     ],
   },
 ];

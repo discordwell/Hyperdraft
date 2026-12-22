@@ -133,6 +133,11 @@ export type Foe = {
   readonly overnight?: (x: FoeCtx) => void;
   /** Who is taken back out (`x.kit.getOut`): `inCage`, who is in the cage as the step starts, in the order they ran in, and `nth`, its place among those of its kind that pull, from 0. */
   readonly pulls?: (x: FoeCtx, at: { readonly inCage: readonly number[]; readonly nth: number }) => void;
+  /**
+   * What it does to him with the row and the cage as the door will find them, once those four are done. Asked of what is
+   * loose alone: nothing in the cage as the door is judged hits him, so a door that wins the fight costs him nothing.
+   */
+  readonly last?: (x: FoeCtx) => void;
   /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */
   readonly bars?: (hard: boolean) => BarsAsked;
   /** How many of the bars up now count at a door while it is in the cage (rules.ts `barsCounting`). The least any thing in there asks for is what counts. */

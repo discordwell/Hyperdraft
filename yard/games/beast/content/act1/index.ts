@@ -155,6 +155,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
   // One hand long (content/one-hand.ts): four asleep round their dinner.
   { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "moth", "shoes", "guard"] },
+  // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
+  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["chair", "moth", "guard"] },
   // The chair hides among its coats, the coats' moths in front of it (story 12).
   { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"] },
   // In order: two moths, then the third out of the dryers.
@@ -175,8 +177,6 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "showers", scene: "a1-showers", kind: "fight", things: ["hands", "hands"], then: { things: ["hands"], via: PLUGHOLE }, people: [RUTH_BEHIND] },
   // The moth round the fire door's sign, the guard behind it at the door.
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
-  // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
-  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["chair", "moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
   // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.

@@ -41,6 +41,7 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
@@ -509,19 +510,20 @@ function caughtFrom(list: readonly BeastEvent[], i: number): number | null {
 }
 
 /**
- * A cell's caged `defeated` events: where a cue's event is one of them, the uids of all of them and whether it is the
- * first; null for any other event.
+ * A cell's caged `defeated` events: where a cue's event is one of them, the uids of all of them, whether it is the
+ * first, and whether the door locked by itself; null for any other event.
  */
-function cellOf(cue: EventCue): { readonly caught: readonly number[]; readonly first: boolean } | null {
+function cellOf(cue: EventCue): { readonly caught: readonly number[]; readonly first: boolean; readonly locked: boolean } | null {
   const { list, i } = placeOf(cue);
   const head = list[i]?.e === "defeated" ? caughtFrom(list, i) : null;
   if (head === null || i < head) return null;
+  const locked = isCage(list.slice(0, head).findLast((e) => isCage(e, "shut", "locked"))!, "locked");
   const caught: number[] = [];
   for (const e of list.slice(head)) {
     if (e.e !== "defeated" || e.caged !== true) break;
     caught.push(e.enemy as number);
   }
-  return { caught, first: head === i };
+  return { caught, first: head === i, locked };
 }
 
 /** The bars a door's own telling moves drop as its cell does: they hold nothing before it (2026-12-22). */
@@ -534,15 +536,17 @@ const barsOf = (ms: number) => (e: Mech, cue: EventCue, at: At): readonly Beat[]
  * A cell, on its first caged event, so it lands after the door's own moment (his slam, the lock): everything behind the
  * door takes its defeat pose at once and stays (packet 9); the fight's last cell holds a moment before the page cuts.
  */
-function cellBeats(caught: readonly number[], at: At): readonly Beat[] {
-  // The fuller the cage, the more of the stage goes with the slam (skin/foe-bodies.ts `slamOf`).
+function cellBeats(caught: readonly number[], at: At, locked: boolean): readonly Beat[] {
+  // The fuller the cage, the more of the stage goes with the slam (skin/foe-bodies.ts `slamOf`), and the more of it is
+  // heard. A Hundred Days' padlock has its own sound.
   const force = slamOf(caught.length);
+  const heard = locked ? [] : slam(force).map((s): Beat => ({ beat: "sound", ...s }));
   const falls = caught.map((uid, i): Beat => ({ beat: "defeat", who: thingFigure(uid), how: "fall", weight: weightOf(thingFigure(uid), at), ...(i === 0 && force > 0 ? { force } : {}) }));
   const ends = at.obs !== null && at.obs.screen.view !== "encounter";
   // Held at every motion level, the heads it holds its number: at off a hold with no number holds nothing, and the page
   // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250
   // to 500 ms before the reward page.
-  return ends && falls.length > 0 ? [...falls, hold(HOLD.lastCell, at, caught.length)] : falls;
+  return [...falls, ...heard, ...(ends && falls.length > 0 ? [hold(HOLD.lastCell, at, caught.length)] : [])];
 }
 
 const healOf = (e: BeastEvent): e is Of<"hp"> & { readonly unit: OnThing } => e.e === "hp" && e.cause === "heal" && e.delta > 0 && e.unit.unit === "enemy";
@@ -878,7 +882,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...outOfHisDoor(e.enemy as number, at) }];
     case "defeated": {
       const cell = cellOf(cue);
-      if (cell !== null) return cell.first ? cellBeats(cell.caught, at) : [];
+      if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked) : [];
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":

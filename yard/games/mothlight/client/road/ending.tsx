@@ -20,7 +20,7 @@ import { Mark, Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx
 import { glow, night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
 import type { RoadView, WayView } from "./view.ts";
-import { list } from "./view.ts";
+import { list } from "../../mechanics/road.ts";
 
 
 /** What the run came to, in a line, and what its lantern did. */

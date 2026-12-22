@@ -72,7 +72,8 @@ import { BagLine, DeckItem, bagWords, deckCount, planNote } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
-import { CardsCell, fullestOf } from "./offer.tsx";
+import { useCardsNext } from "./cards-next.ts";
+import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { DECK_TRAYS, Lift, TrayForSale, decksOf, trayCards, trayThing, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
@@ -866,7 +867,7 @@ export function CellsPaid(props: { readonly paid: Paid }) {
 /** The widest a card offered after a fight is drawn, and what stands on the page with the cards: its lines, its pay, SKIP. */
 const REWARD_W = 208;
 const REWARD_REST = 200;
-/** The fullest cell over its cards (offer.tsx `CardsCell`): a share of what the page has left, never so low that nobody in it is known. */
+/** The fight's cells over the cards they gave (offer.tsx `CardsCell`): a share of what the page has left, never so low that nobody in them is known. */
 export const rewardCellH = (room: { readonly h: number }): number => Math.round(Math.max(56, Math.min(150, (room.h - REWARD_REST) * 0.27)));
 
 /**
@@ -889,7 +890,7 @@ function Reward(props: Dressed) {
   const close = o?.screen.view === "reward" && o.screen.choice.choice === "bossRelic" ? null : closing(o);
   const head = rewardHeading(o);
   const opening = o?.screen.view === "reward" && o.screen.opening === true;
-  const shut = fullestOf(o);
+  const shut = shutInOf(o);
   return (
     <Page {...props} region="reward">
       {(room) => {
@@ -903,7 +904,7 @@ function Reward(props: Dressed) {
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
           {parts.cards.length > 0 && (
             <div className="col" style={{ flex: "none", alignItems: "center", gap: 8 }}>
-              {cellH > 0 && <CardsCell kinds={shut} cards={parts.cards.length} w={parts.cards.length * (size.w + 8)} h={cellH} />}
+              {cellH > 0 && <CardsCell shut={shut} cards={parts.cards.length} w={parts.cards.length * (size.w + 8)} h={cellH} />}
               <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} />
             </div>
           )}
@@ -1896,16 +1897,22 @@ export function overOf(m: Model): "scene" | "rested" | null {
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
-  const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
+  // Every page has the pictures of the cards that may come next drawn (cards-next.ts).
+  const at = (V: (p: Dressed) => ReactNode) => (p: Props) => {
+    useCardsNext(p.model);
+    return <V {...p} dress={dress} />;
+  };
   // A page drawn by the form of the box: the phone's own on a phone (phone/views.tsx, the YARD kit's stage 2), the desk's elsewhere.
-  const byForm = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) => (p: Props) => (p.box.form === "phone" ? <Phone {...p} dress={dress} /> : <Desk {...p} dress={dress} />);
+  const byForm = (Desk: (p: Dressed) => ReactNode, Phone: (p: Dressed) => ReactNode) => at((p) => (p.box.form === "phone" ? <Phone {...p} /> : <Desk {...p} />));
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
+  // One for the title and the new-run page on it, so his picture goes on from the one to the other.
+  const cover = at(Cover);
   return {
     // The title as his video's cover, and the new-run page on it (cover.tsx).
-    title: Cover,
-    newRun: Cover,
+    title: cover,
+    newRun: cover,
     run: byForm(Run, PhoneRun),
     layer: layerOf,
     fight: at(Fight),
