@@ -9,12 +9,13 @@ import { createPortal } from "react-dom";
 import type { DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
 import { Title as ShellTitle } from "../../../packages/shell/src/app/Title.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Colour } from "../mechanics/types.ts";
 import type { Room, Scene } from "../skin/title.ts";
 import { p } from "../skin/palette.ts";
-import { drawing } from "./flat.tsx";
+import { DEEP, drawing } from "./later.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
@@ -124,6 +125,9 @@ export function Title(props: ViewProps<Shape>) {
   );
 }
 
+/** How she is drawn, and three with it: asked for as soon as the page stands, before what the game's other pages need (deep.ts), which waits for it. */
+const HER = later(() => import("../skin/title.ts"));
+
 /** Her canvas, over the whole window and under the page. One canvas is one life of hers, so a change of `still` is a new one (its key). */
 function Maren(props: { readonly still: boolean; readonly box: DesignBox; readonly near: boolean }) {
   const { still, box, near } = props;
@@ -138,9 +142,9 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
     const c = canvas.current!;
     let made: Scene | null = null;
     let on = true;
-    void import("../skin/title.ts").then(({ meet }) => {
+    void HER.want().then(() => {
       if (!on) return;
-      made = meet(c, still);
+      made = HER.now().it!.meet(c, still);
       setScene({ it: made, since: store.clock.now() });
     }).catch((error: unknown) => {
       console.warn("Maren did not come alive on the title", error);
@@ -207,10 +211,14 @@ function Maren(props: { readonly still: boolean; readonly box: DesignBox; readon
     scene.it.draw(0);
   }, [near, scene, still, view, box]);
 
-  if (flat) {
-    const size = { w: room.h * room.tall, h: room.h * room.tall };
-    const src = `data:image/svg+xml,${encodeURIComponent(drawing(ART.hero)(size))}`;
-    return createPortal(<img data-maren="here" alt="" src={src} style={{ inset: "auto", left: room.x * room.w - size.w / 2, top: (room.h - size.h) / 2, width: size.w, height: size.h }} />, document.body);
-  }
+  if (flat) return <Flat room={room} />;
   return createPortal(<canvas ref={canvas} data-maren={scene === null ? "" : "here"} aria-hidden="true" />, document.body);
+}
+
+/** The game's flat drawing of her, in her place on the page, once the part that holds it is here. */
+function Flat({ room }: { readonly room: Omit<Room, "ratio"> }) {
+  if (useLater(DEEP).it === null) return null;
+  const size = { w: room.h * room.tall, h: room.h * room.tall };
+  const src = `data:image/svg+xml,${encodeURIComponent(drawing(ART.hero)(size))}`;
+  return createPortal(<img data-maren="here" alt="" src={src} style={{ inset: "auto", left: room.x * room.w - size.w / 2, top: (room.h - size.h) / 2, width: size.w, height: size.h }} />, document.body);
 }

@@ -5,16 +5,18 @@ import { GLYPHS, type GlyphName } from "./shape.tsx";
 
 const names = new Map<string, string>(terms.terms.map(t => [t.id, t.name]));
 const term: Partial<Record<GlyphName, string>> = {
-  hidden: "dark", fall: "the-fall", gang: "gang-page", tend: "tend-order",
+  hidden: "dark", fall: "the-fall", stones: "mana-stones",
 };
 const words: Partial<Record<GlyphName, string>> = {
-  generic: "Any mana", health: "Health", depth: "Depth", map: "Map", dies: "Dies",
+  generic: "Any mana", health: "Health", depth: "Depth", map: "Map", gang: "The Gang", dies: "Dies",
+  circles: "Circles", hunts: "Hunts", frenzies: "Frenzies",
   "stop-fight": "Fight", "stop-hard": "Hard fight", "stop-shop": "Shop", "stop-last": "Boss",
 };
 
 function glyph(id: GlyphName) {
   const key = term[id] ?? id.replace(/^stop-/, "");
-  const title = names.get(key) ?? words[id] ?? id;
+  // A term that takes a number is named without it: the number stands beside the mark.
+  const title = (names.get(key) ?? words[id] ?? id).replace(/ N$/, "");
   return { svg: marks[id], title: title.charAt(0).toUpperCase() + title.slice(1) };
 }
 

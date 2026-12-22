@@ -3,15 +3,18 @@
 // elements that ride on the animals. Nothing here is the game's state: an order is a key the engine takes, and all of
 // this is made again from the observation.
 
-import type { Held, OrderChoice } from "../shape.tsx";
+import type { Input } from "../../../../packages/shell/src/game.ts";
+import type { Held, Msg, OrderChoice } from "../shape.tsx";
+import { actKey } from "./act.ts";
 import type { Board } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { livePins } from "./pins.ts";
 import type { Refusal } from "./hold.ts";
-import { placeAt, refusedAt, spotAt } from "./hold.ts";
+import { overHand, placeAt, refusedAt, spotAt } from "./hold.ts";
 import type { Hand } from "./scene.ts";
 import { Scene } from "./scene.ts";
+import type { Act } from "../../skin/palette.ts";
 import { sameOrder } from "../turn.tsx";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Spot } from "./stand.ts";
@@ -32,13 +35,21 @@ export type Word = { readonly id: number; readonly text: string; readonly on: "w
 const WORD_MS = 2400;
 
 /** What a fish let go where it may not act is told. */
-export const REFUSED: Readonly<Record<Refusal | "taken", string>> = {
+export const REFUSED: Readonly<Record<Exclude<Refusal, "act"> | "taken", string>> = {
   new: "New this turn: it can guard, rise or wait",
   empty: "Nothing to eat yet: what dies leaves food",
   taken: "The food is already spoken for",
 };
 
+/** The engine's own reason, as a sentence. */
+const sentence = (why: string | null | undefined): string => {
+  const x = why ?? "It cannot Act now";
+  return `${x.charAt(0).toUpperCase()}${x.slice(1)}`.replace(/\.$/, "");
+};
+
 type May = (fish: number, order: OrderChoice) => boolean;
+/** The order a fish takes put at a place: one that can strike or eat and still guard keeps the one when it is given the other (turn.tsx `putAt`). */
+type Put = (fish: number, place: OrderChoice) => OrderChoice;
 
 class Live {
   scene: Scene | null = null;
@@ -50,6 +61,7 @@ class Live {
   private stage: (() => void) | null = null;
   private word: Word | null = null;
   private words = 0;
+  private put: Put = (_, place) => place;
 
   // ---- the page's side
 
@@ -73,7 +85,15 @@ class Live {
   held = (): Held | null => {
     const h = this.scene?.hand ?? null;
     if (h === null) this.fish = null;
-    else if (this.fish?.t !== "fish" || this.fish.follower !== h.id || !sameOrder(this.fish.order, h.order)) this.fish = { t: "fish", follower: h.id, order: h.order };
+    else if (h.act) {
+      // Over its Act's button it is asked as that key; where the Act must first be told what it names, the turn stands as it is.
+      const key = actKey(this.scene!.fish(h.id)?.view ?? null);
+      if (key === null) return (this.fish = null);
+      if (this.fish?.t !== "key" || this.fish.key !== key) this.fish = { t: "key", key };
+    } else {
+      const order = this.put(h.id, h.order);
+      if (this.fish?.t !== "fish" || this.fish.follower !== h.id || !sameOrder(this.fish.order, order)) this.fish = { t: "fish", follower: h.id, order };
+    }
     return this.fish ?? this.card;
   };
   mathOn = (): boolean => this.math;
@@ -102,7 +122,8 @@ class Live {
   }
 
   /** The page's board, laid for its stage: the scene takes it, and the stage draws. `atOnce`: a player who asked for no replays meets everyone in their places. */
-  show(board: Board, m: Measure, may: May, atOnce = false): void {
+  show(board: Board, m: Measure, may: May, put: Put, atOnce = false): void {
+    this.put = put;
     let s = this.scene;
     if (s === null || s.board.key !== board.key) {
       this.spots.clear();
@@ -110,6 +131,7 @@ class Live {
       s.settle();
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
+      else s.m = m;
       if (s.board !== board) {
         s.set(board);
         if (atOnce && s.hand === null) s.settle();
@@ -140,6 +162,8 @@ class Live {
 
   // ---- the stage's side
 
+  /** What the page paints into the water beside the scene, a frame at a time: Maren's arms (../ink.tsx). */
+  painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void; over(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
   onStage(draw: (() => void) | null): void {
     this.stage = draw;
   }
@@ -167,7 +191,7 @@ class Live {
     if (s === null || s === undefined || f === undefined || a === undefined || !s.board.planning) return;
     const at = p ?? { x: a.x, y: a.y - 14 };
     this.word = null;
-    s.hand = { id, x: at.x, y: at.y, order: f.order, side: this.spots.get(id)?.side ?? 1, no: 0, refused: null, since: s.clock, touch: o.touch, stuck: o.stuck };
+    s.hand = { id, x: at.x, y: at.y, order: f.order, act: false, told: f.order, side: this.spots.get(id)?.side ?? 1, no: 0, refused: null, since: s.clock, touch: o.touch, stuck: o.stuck };
     s.hover = null;
     s.touched = s.clock;
     // The water says it all while a fish is in the hand: no card of words opens over it.
@@ -176,8 +200,8 @@ class Live {
     this.draw();
   }
 
-  /** Carries it to `p`. */
-  carry(p: Pt): void {
+  /** Carries it to `p`. `finger`: where the pointer itself is, which may be over the hand, below the water. */
+  carry(p: Pt, finger: Pt = p): void {
     const s = this.scene;
     const h = s?.hand ?? null;
     const f = h === null ? undefined : s!.fish(h.id);
@@ -187,16 +211,20 @@ class Live {
     h.y = Math.max(30, Math.min(m.H - 44, p.y));
     s.touched = s.clock;
     const was = h.order;
-    const now = placeAt(s, h, f, was);
+    const acted = h.act;
+    const there = placeAt(s, h, f, was, finger);
+    h.refused = there?.order.kind === "r" || overHand(s, finger) ? null : refusedAt(s, h, f);
+    // Where it is refused it takes no other order either, the one it last passed over among them: let go, it goes back.
+    const now = h.refused === null ? there : { order: h.told, side: h.side, act: false };
+    h.act = now?.act === true;
     if (now !== null) {
       h.order = now.order;
       h.side = now.side;
     }
-    h.refused = refusedAt(s, h, f);
     if (h.refused !== null) {
       if (h.no === 0) h.no = 1;
     } else h.no = 0;
-    if (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards)) this.told();
+    if (h.act !== acted || (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards))) this.told();
     this.draw();
   }
 
@@ -207,6 +235,7 @@ class Live {
     if (s === null || h === null) return;
     const p = [...s.places.values()].find((q) => (order.kind === "g" ? q.key === `g>${order.guards}` : order.kind === "e" ? q.key === "bed" : q.key === order.kind));
     h.order = order;
+    h.act = false;
     h.refused = null;
     if (p !== undefined && !(h.order.kind === "s" && s.fish(h.id)?.order.kind === "s")) {
       h.x = p.cx + (order.kind === "e" ? -90 : 0);
@@ -216,8 +245,8 @@ class Live {
     this.draw();
   }
 
-  /** Lets go: where it is, its order; or, `back`, where it was. Gives the order it was let go in, or null for none. */
-  drop(back = false): { readonly fish: number; readonly order: OrderChoice } | null {
+  /** Lets go: where it is, its order or its Act; or, `back`, where it was. Gives what it was let go to do, or null for nothing. */
+  drop(back = false): { readonly fish: number; readonly order: OrderChoice; readonly act: boolean } | null {
     const s = this.scene;
     const h: Hand | null = s?.hand ?? null;
     if (s === null || h === null) return null;
@@ -225,13 +254,31 @@ class Live {
     tips.quiet(false);
     const a = s.actor(`f${h.id}`);
     if (!back) {
-      if (h.refused !== null) this.say(REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 });
-      this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
+      if (h.refused !== null) this.say(h.refused === "act" ? sentence(s.fish(h.id)?.act?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 });
+      // One that strikes and is given a guard beside it strikes from where it was.
+      if (!h.act && h.order.kind !== "r" && !(h.order.kind === "g" && this.put(h.id, h.order).kind === "s")) this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
       if (a !== undefined) s.bits.push({ kind: "ring", x: a.x, y: a.y, vx: 0, vy: 0, r: a.w * 0.42, life: 0.5, age: 0 });
     }
     this.told();
     this.draw();
-    return back ? null : { fish: h.id, order: h.order };
+    return back ? null : { fish: h.id, order: h.act ? h.order : this.put(h.id, h.order), act: h.act };
+  }
+
+  /**
+   * What a fish's Act sends: its key, or, where it must first be told what it names, that it waits for that (`Local.act`;
+   * the water rings what it may name). Null where it has none or cannot now, and then the water says why. For the key `t`,
+   * the button and the page's own reader alike.
+   */
+  act(id: number): Input<Msg> | null {
+    const f = this.scene?.fish(id);
+    if (f === undefined || f.act === null) return null;
+    const a = this.scene!.actor(f.fig);
+    if (!f.act.can) {
+      if (a !== undefined) this.say(sentence(f.act.why), "water", { x: a.x, y: a.y - 58 });
+      return null;
+    }
+    const key = actKey(f.view);
+    return key === null ? { kind: "local", msg: { t: "act", follower: id } } : { kind: "act", key };
   }
 
   hover(id: number | null): void {

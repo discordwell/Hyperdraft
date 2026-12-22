@@ -6,7 +6,7 @@
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
 // picture of the slope (`map/act<n>`), with the way taken, the ways open now and the ways shut, every stop's kind ahead
 // by its mark and word, and each harder fight's pay in its tooltip (the shell's RunMap; LN22, B5.24-harder-shown). A key
-// to the marks stands beside it, and the Gang strip (the basic sources and the button, ask T4-settings-client) under it.
+// to the marks stands beside it.
 // On a phone the map scrolls down in its own box, the key at its foot, so every stop stays a finger's size.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -26,14 +26,13 @@ import { game } from "../content/index.ts";
 import { Catch, DepthItem, Health, KEEPSAKE_DRAWER, Keepsakes, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, healthOf } from "./bar.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { Fight, fightKeys } from "./fight.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
 import { MapKey, layerOf, mapGlyphs, mapRows, stopsOpen } from "./grid.tsx";
+import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Shop } from "./shop.tsx";
 import { Rest, Reward, Treasure, Unknown } from "./stops.tsx";
-import { sceneOf } from "./table.tsx";
 import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;
@@ -307,7 +306,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       const now = overNow(m);
       return now === null ? null : { name: `${now.kind === "scene" ? SCENE_OVER : "ending"}:${now.n + 1}`, view: pictures };
     },
-    stage: (m, box) => sceneOf(m, box),
+    stage: sceneOf,
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };
 }

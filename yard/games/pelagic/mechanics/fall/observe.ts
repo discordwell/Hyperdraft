@@ -5,10 +5,10 @@
 // hunter's stages and the kin still to come. Every number is read from the rules' own readers (floor.ts, block.ts,
 // mana.ts) or from the action run ahead (ahead.ts), never worked out again here.
 
-import type { CardUid, EncSim, EnemyState, EnemyUid, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyState, EnemyUid, GameState, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { andList, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf } from "../types.ts";
+import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
@@ -182,8 +182,9 @@ export type BlockView = KinBlock & { readonly kinName: string; readonly strikerN
 export type HandView = {
   readonly card: number;
   readonly name: string;
-  readonly kind: CardKind;
-  /** What it costs now, and as printed; null for a source, which is laid. */
+  /** Null for a Silt: nothing plays it, and it goes into the ink like any other card. */
+  readonly kind: CardKind | null;
+  /** What it costs now, and as printed; null for a source, which is laid, and for a Silt. */
   readonly cost: { readonly now: ManaCost; readonly printed: ManaCost } | null;
   /** A follower's body as it would join now, with all it has grown off the floor, and as printed; null for any other card. */
   readonly body: { readonly now: Body; readonly printed: Body } | null;
@@ -431,8 +432,10 @@ function arrivalsOf(es: EncSim): FallView["arrivals"] {
 function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const { game } = es;
   const inst = es.run.deck[uid];
-  const fc = inst === undefined ? null : cardOf(game, inst.card);
-  if (inst === undefined || fc === null) return null;
+  if (inst === undefined) return null;
+  const name = game.content.cards[inst.card]?.name ?? inst.card;
+  const fc = cardOf(game, inst.card);
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), room: null, counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -443,7 +446,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   const goes = printed === null ? null : whoGoes(es, s, { key: inst.card, size: printed.power + printed.toughness + 2 * grown });
   return {
     card: Number(uid),
-    name: game.content.cards[inst.card]?.name ?? inst.card,
+    name,
     kind: fc.kind,
     cost: fc.kind === "source" ? null : { now: costNow(es, s, uid), printed: face.cost },
     body: printed === null ? null : { now: { power: printed.power + grown, toughness: printed.toughness + grown }, printed },
@@ -473,7 +476,11 @@ export type EndView = { readonly eats: readonly EatView[]; readonly left: number
  */
 export function endAhead(es: EncSim, payload: string): EndView | null {
   const a = ahead(es.game, es.state, { t: "endTurn", payload });
-  if (a === null || a.after.screen.screen !== "encounter") return null;
+  return a === null ? null : endOf(es, a);
+}
+/** The same, read off an END TURN already run ahead. */
+export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
+  if (a.after.screen.screen !== "encounter") return null;
   const then: EncSim = { ...es, state: a.after, run: a.after.run, enc: a.after.screen.enc };
   const after = fallOf(then);
   if (after === null) return null;

@@ -41,15 +41,16 @@ const eased = (s: GameState): GameState => {
 };
 
 /**
- * The states of a Regular run from this seed, in order, to its end, for the pages between its fights: the greedy player
+ * The states of a Regular run from this seed, in order, its ending the last, for the pages between its fights: the greedy player
  * plays it, and after each step Maren is at full health and every foe at 1, so each fight ends by the first hit that
  * lands. (Healed alone, the greedy player stood for ever before a wall of grown squids.)
  */
 export function* walk(n: number): Generator<GameState> {
   const r = rand(1);
   let s = eased(newRun(game, { seed: seed(n), difficulty: "regular" }));
-  for (let i = 0; i < 6000 && s.screen.screen !== "over"; i++) {
+  for (let i = 0; i < 6000; i++) {
     yield s;
+    if (s.screen.screen === "over") return;
     const next = step(game, s, greedyPolicy(r, legalActions(game, s), s, game).action, { events: false });
     if (!next.ok) throw new Error("the greedy player's step was refused");
     s = eased(next.state);

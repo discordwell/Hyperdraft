@@ -8,7 +8,8 @@ import { cardOf } from "../../mechanics/fall/data.ts";
 import { subjectOf } from "../../skin/cast.ts";
 import { marks } from "../../skin/marks.ts";
 import { p } from "../../skin/palette.ts";
-import { art, figureOf, stage } from "../art.tsx";
+import { figureOf } from "../../skin/roster.ts";
+import { art, stage } from "../art.tsx";
 import { coloursOf, headOfFace, pipsOf, printedFaceOf } from "../cards.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { ART, DEPTH_OF_ACT, GLYPHS } from "../shape.tsx";
@@ -128,6 +129,9 @@ it("keeps the text on each fill at WCAG AA contrast", () => {
 // Stamps share their original 24-unit path data with glyphs on the card frame.
 const stampPaths = new Set(Object.values(marks).flatMap(paths));
 
+// A kin that comes back in each act is one animal (kin_squid, kin_squid_2, kin_squid_3): it keeps its picture and figure.
+const SAME_KIN = /^kin_.*_\d$/;
+
 function check(key: string, size: { w: number; h: number }) {
   const svg = art.standIn(key)(size);
   expect(art.picture(key), key).toBeNull();
@@ -135,8 +139,12 @@ function check(key: string, size: { w: number; h: number }) {
   expect(svg, key).not.toMatch(/<text|<image|NaN|Infinity|undefined/);
   expect(art.standIn(key)(size), key).toBe(svg);
   const contours = paths(svg).filter(d => !stampPaths.has(d));
-  expect(contours.find(d => /\d\.\d/.test(d)), key).toBeUndefined();
-  expect(new Set(contours).size, key).toBe(contours.length);
+  // A card's or a keepsake's picture may draw one shape again on purpose (the warm source's two flames), and works out
+  // its curves.
+  if (!/^(card|relic)\//.test(key)) {
+    expect(contours.find(d => /\d\.\d/.test(d)), key).toBeUndefined();
+    expect(new Set(contours).size, key).toBe(contours.length);
+  }
   const ids = Array.from(svg.matchAll(/ id="([^"]+)"/g), m => m[1]!);
   expect(new Set(ids).size, key).toBe(ids.length);
   for (const ref of svg.matchAll(/(?:href="#|url\(#)([\w-]+)/g)) {
@@ -150,7 +158,7 @@ describe("art made in Node", () => {
     const pictures = new Set<string>();
     for (const card of cards) {
       const drawing = check(ART.card(card.id), { w: 240, h: 120 });
-      expect(pictures.has(drawing), card.id).toBe(false);
+      if (!SAME_KIN.test(card.id)) expect(pictures.has(drawing), card.id).toBe(false);
       pictures.add(drawing);
     }
     for (const id of Object.keys(game.content.relics)) check(ART.relic(id), { w: 96, h: 96 });
@@ -217,7 +225,7 @@ describe("art made in Node", () => {
   it("gives each follower kind a separate model, including fry", () => {
     const models = new Set([figureOf("follower", "fry")]);
     for (const card of cards) {
-      if (cardOf(game, card.id)?.kind !== "follower") continue;
+      if (cardOf(game, card.id)?.kind !== "follower" || SAME_KIN.test(card.id)) continue;
       const key = figureOf("follower", card.id);
       expect(models.has(key), card.id).toBe(false);
       models.add(key);

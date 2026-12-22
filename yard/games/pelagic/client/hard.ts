@@ -2,8 +2,7 @@
 // what the engine does on Hard with this pack, part by part: core puts the pack's junk card in the starter deck
 // (run/new-run.ts); a foe's health, its strikes or a fight's waves change only where the pack's Hard numbers say so
 // (run/difficulty.ts, engine/intents.ts); a heal changes only where the economy's Hard heal differs. The template said
-// "Harder fights." from the healing alone. On Pelagic's pack as T4 left it, Hard changes no fight and no heal, so HARD says
-// the one thing it does (B5.29-page-says): the Silt in the deck (ask T7-hard-same asks gameplay for more).
+// "Harder fights." from the healing alone.
 
 import type { Content } from "../../../packages/core/src/index.ts";
 
