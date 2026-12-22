@@ -1,5 +1,11 @@
 /** Magic's board and cards, for every game played by Magic's rules: the draft, and the constructed decks. */
-export { MagicTable, Asked, Buried, Uses } from './board';
+import { Asked, Buried, Uses, magicTable } from './board';
+import { plain } from './dress';
+
+export { magicTable, Asked, Buried, Uses };
+export { plain, type Dress } from './dress';
+/** The board undressed. */
+export const MagicTable = magicTable(plain);
 export { Face as MagicFace } from './face';
 export { magic } from './rules';
 export { SignOf, meaning, signsOf } from './signs';

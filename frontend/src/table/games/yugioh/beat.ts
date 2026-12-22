@@ -1,0 +1,106 @@
+/** What each thing that happens inside a move changes on the board there and then (`beats` in `src/table/games/yugioh.py`). */
+import type { Beat, Step } from '../../types';
+import { SIDES, other, type Card, type DuelBoard, type Side } from './types';
+
+interface Happened {
+  what: string;
+  who?: Side;
+  card?: string | null;
+  target?: string | null;
+  targets?: string[];
+  stands?: 'atk' | 'def' | 'set';
+  n?: number;
+  turn?: number;
+  said?: string;
+  right?: boolean;
+  attack?: number;
+  against?: number;
+  to_attacker?: number;
+  to_target?: number;
+}
+
+const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
+type Changes = Record<string, unknown>;
+
+const put = (row: (string | null)[], at: number, id: string | null) => row.map((v, i) => (i === at ? id : v));
+
+/** The cards leave the field, all at once, for where the step's own board has them. */
+function gone(ids: string[], board: DuelBoard, after: DuelBoard): Changes {
+  const set: Changes = {};
+  for (const side of SIDES) {
+    for (const row of ['monsters', 'backs'] as const) {
+      if (board[side][row].some((id) => id !== null && ids.includes(id))) set[`${side}.${row}`] = board[side][row].map((id) => (id !== null && ids.includes(id) ? null : id));
+    }
+    for (const pile of ['grave', 'banished'] as const) {
+      const there = ids.filter((id) => after[side][pile].includes(id) && !board[side][pile].includes(id));
+      if (there.length) set[`${side}.${pile}`] = [...board[side][pile], ...there];
+    }
+  }
+  for (const id of ids) if (after.cards[id]) set[`cards.${id}`] = after.cards[id];
+  return set;
+}
+
+/** It comes to stand in a row, out of wherever it was. */
+function comes(id: string, side: Side, row: 'monsters' | 'backs', now: Partial<Card>, board: DuelBoard, after: DuelBoard): Changes {
+  const set: Changes = {};
+  const free = board[side][row].indexOf(null), at = after[side][row].indexOf(id);
+  const slot = at >= 0 && (board[side][row][at] === null || board[side][row][at] === id) ? at : free;
+  if (slot < 0) return set;
+  set[`${side}.${row}`] = put(board[side][row], slot, id);
+  set[`cards.${id}`] = { ...(after.cards[id] ?? board.cards[id]), ...now };
+  for (const s of SIDES) for (const zone of ['hand', 'grave', 'banished'] as const) if (board[s][zone].includes(id)) set[`${s}.${zone}`] = board[s][zone].filter((c) => c !== id);
+  return set;
+}
+
+export function beat(raw: Record<string, unknown>, board: DuelBoard, step: Step<DuelBoard>): Beat | null {
+  const b = raw as unknown as Happened, all = step.beats as unknown as Happened[], after = step.board;
+  const at = all.indexOf(b), id = b.card ?? null, who = b.who ?? 'you';
+  const show = (set: Changes = {}, more: Partial<Beat> = {}): Beat => ({ ...raw, kind: b.what, targets: undefined, source: undefined, set, ...more });
+
+  if (GOES.includes(b.what)) {
+    if (at > 0 && all[at - 1].what === b.what) return null; // it went with the one before it
+    const ids: string[] = [];
+    for (let i = at; i < all.length && all[i].what === b.what; i++) if (all[i].card) ids.push(all[i].card!);
+    const there = ids.filter((c) => SIDES.some((s) => board[s].monsters.includes(c) || board[s].backs.includes(c)));
+    return there.length ? show({ ...gone(ids, board, after), ...(there.some((c) => board.moment?.cards?.includes(c)) ? { moment: null } : {}) }) : null;
+  }
+  switch (b.what) {
+    case 'turn_begins': return show({ active: who, turn: b.turn, moment: null, chain: [], phase: 'main' });
+    case 'land': return show(comes(id!, who, 'monsters', { stands: b.stands }, board, after));
+    case 'lay': return show(comes(id!, who, 'backs', { up: false, down: true, live: false }, board, after));
+    case 'play': case 'answer': {
+      const card = after.cards[id!] ?? board.cards[id!];
+      return show({
+        chain: [...board.chain.filter((l) => l.card !== id), { card: id!, by: who, targets: b.targets ?? [], undone: false }], [`cards.${id}`]: { ...card, up: true, hidden: undefined, down: false },
+      }, { targets: b.targets?.length ? b.targets : undefined, source: b.targets?.length ? id : undefined, shows: id === step.source && b.what === 'play' ? undefined : id! });
+    }
+    case 'use': case 'aim': return show({}, { source: id, targets: b.targets?.filter((t) => t !== id) });
+    case 'nothing': return show({}, { source: id, words: 'Nothing happens' });
+    case 'negate': return show({ chain: board.chain.map((l) => (l.card === id ? { ...l, undone: true } : l)) });
+    case 'attack': case 'clash': {
+      const c = b.what === 'clash' ? b : all.find((o) => o.what === 'clash' && o.card === id);
+      const falls = (card: string | null | undefined) => !!card && all.slice(at).some((o) => o.what === 'destroy' && o.card === card);
+      const by = b.what === 'attack' ? who : board.moment?.by ?? board.active;
+      return show({
+        chain: [],
+        moment: {
+          asked: null, kind: 'attack', by, cards: [id], target: b.target ?? null,
+          clash: c ? { attack: c.attack!, against: b.target && b.what === 'attack' && board.cards[b.target]?.hidden ? null : c.against!, attacker_falls: falls(id), target_falls: falls(b.target), to_attacker: c.to_attacker, to_target: c.to_target }
+            : after.moment?.clash ?? board.clashes[id!]?.[b.target ?? 'face'],
+        },
+      });
+    }
+    case 'hurt': case 'pay': return show({ [`${who}.life`]: Math.max(0, board[who].life - b.n!) });
+    case 'heal': return show({ [`${who}.life`]: board[who].life + b.n! });
+    case 'turn': return id! in board.cards ? show({ [`${id}.stands`]: b.stands }) : null;
+    case 'down': return show({ [`${id}.stands`]: 'set', [`${id}.down`]: true });
+    case 'up': return show({ [`cards.${id}`]: { ...(after.cards[id!]?.hidden ? board.cards[id!] : after.cards[id!] ?? board.cards[id!]), stands: b.stands, hidden: undefined, down: undefined } });
+    case 'cross': {
+      const from = other(who), was = board[from].monsters.indexOf(id);
+      return was < 0 ? null : show({ [`${from}.monsters`]: put(board[from].monsters, was, null), ...comes(id!, who, 'monsters', {}, board, after) });
+    }
+    case 'swallow': return show(b.target ? gone([b.target], board, after) : {});
+    case 'guess': return show({}, { words: undefined });
+    default: return null; // draws, searches and the like are seen when the step's own board comes
+  }
+}
