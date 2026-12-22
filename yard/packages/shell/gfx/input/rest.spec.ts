@@ -3,10 +3,12 @@
 // the walked foes' plates, health and intents at opacity 0, and they came up 0.2 s later). On the game served at Light,
 // from each fight frame at rest, the page's actions are taken one after another at Normal speed by the page's own hook,
 // and the page is read on the first frame of each rest: every plate and intent drawn is whole.
+// The press that ends a replay early draws its end once.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
+import { ACT_MS, busy, fightWhere, moveOn, opened, skipPoint } from "./finger.ts";
 
 type Win = { __yard: ShellHooks; __rest: { readonly bare: string[]; rests: number; was: boolean } };
 
@@ -72,4 +74,32 @@ test("at 1024 by 768, Light, every figure stands with its plate and intent shown
   test.info().annotations.push({ type: "rests", description: `${seen.rests} rests read after ${taken} actions` });
   expect(seen.rests, "rests read").toBeGreaterThan(0);
   expect(seen.bare, "plates and intents not whole when the page reported rest").toEqual([]);
+});
+
+// Regression (the kit, 2026-12-22): a stage drew a picture for each cue told to it, and that press tells every cue left:
+// 37 pictures before the page answered (12 s on a machine that draws them by software).
+test("the press that ends a foe's turn draws its end, and no picture for each thing on the way", async ({ page }) => {
+  test.setTimeout(150_000);
+  // Time is held, so nothing lands but by the press.
+  await opened(page, "hooks=1&motion=light&frozen=1");
+  const end = await fightWhere(page, () => {
+    const b = document.querySelector("button[data-move-on][data-action-key]:not(:disabled)");
+    return b === null ? null : true;
+  }).then(() => moveOn(page));
+  await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+  await page.mouse.click(end!.x, end!.y);
+  await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("true");
+  const away = await skipPoint(page);
+  await page.mouse.click(away.x, away.y);
+  const read = () =>
+    page.evaluate(() => {
+      const { cues, stage } = (window as unknown as Win).__yard;
+      return { cues: cues().length, pictures: stage()!.renders };
+    });
+  const was = await read();
+  await page.mouse.click(away.x, away.y);
+  await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("false");
+  const now = await read();
+  expect(now.cues - was.cues, "cues the press landed").toBeGreaterThan(8);
+  expect(now.pictures - was.pictures, "pictures it drew").toBeLessThanOrEqual(5);
 });

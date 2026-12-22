@@ -17,7 +17,7 @@ import type { CaseDef, EnemyDef, Game, GameState, Op } from "../../../packages/c
 import { intentHidden, legalAction, observe } from "../../../packages/core/src/index.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties, story } from "../bible/story.ts";
-import { SPOT_KINDS, STARS, act1, sceneOf, spotOf } from "../content/act1.ts";
+import { SPOT_KINDS, act1, sceneOf, spotOf } from "../content/act1.ts";
 import { act2 } from "../content/act2.ts";
 import { act3 } from "../content/act3.ts";
 import { BAILIFF_OF, MANNER, bailiffDefs } from "../content/gods.ts";
@@ -272,10 +272,8 @@ describe("each fight's spot (LN616, LN617; 2.9)", () => {
     }
   });
 
-  it("stars two fights an act for the codex arm, and gives the session arm's Ultimate bonus to none of the page", () => {
-    for (const act of [1, 2, 3] as const) expect(STARS.filter((k) => FIGHTS[k]!.act === act)).toHaveLength(2);
-    for (const k of PAGE) expect(spotIn(PACK.cases[fight(k)]!).ultimate, k).toBe(STARS.includes(k) ? "codex" : undefined);
-    expect(PAGE.every((k) => spotIn(PACK.cases[fight(k)]!).park === undefined)).toBe(true);
+  it("gives its landing bonus to no fight before the Last Park", () => {
+    for (const k of PAGE) expect([spotIn(PACK.cases[fight(k)]!).ultimate, spotIn(PACK.cases[fight(k)]!).park], k).toEqual([undefined, undefined]);
   });
 
   it("break: a spot whose first kind is not its shape's, or that wears one kind twice, fails as the pack loads", () => {

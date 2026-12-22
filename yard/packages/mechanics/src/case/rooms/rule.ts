@@ -1,7 +1,7 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { CardSymbol, EncSim, EnemyState, Json, Mechanic, StepKey } from "@yard/core";
+import type { CardSymbol, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
 import { caseDef, enemyDef } from "@yard/core";
 import type { Pool } from "../place.ts";
 
@@ -39,14 +39,18 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;
-  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd" | "blockComing">>;
-  /** The turn's symbols and wilds before they are put on the case (the optional step first, or not): what goes on to it is what is returned. */
-  readonly tries?: (es: EncSim, s: S, pool: Pool, optionalFirst: boolean) => Pool;
+  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "cardDone" | "statusApplied" | "turnEnd" | "blockComing">>;
+  /** The turn's symbols and wilds before they are put on the case and its optional step: what goes on to them is what is returned, `over` on to the optional step alone. */
+  readonly tries?: (es: EncSim, s: S, pool: Pool) => Pool & { readonly over?: Pool };
   /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
-} & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "value" | "observe" | "narrate">>;
+  /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, and its words, a clause. */
+  readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string }>>;
+  /** Every step has filled, and the case is not over yet: somebody has a last word. The rule closes it with `closeNow` (../steps.ts). */
+  readonly holds?: (es: EncSim, s: S) => boolean;
+} & Partial<Pick<Mechanic<S>, "turnAhead" | "afterFoeHit" | "canPlay" | "draw" | "spendLimit" | "keepsEnergy" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "counter" | "value" | "observe" | "narrate">>;
 
 /** What a rule remembers through its fight, as the `s` its hooks are given. */
 export function keep(es: EncSim, s: Json): void {

@@ -303,6 +303,7 @@ const act1: Scene[] = [
       optional: { name: "Read the notice on the door", pays: [{ kind: "tip" }] } }),
   find("a1-padded", 1, 4, "The Padded Cell", host("This cell's got felt on the walls, and something's come out from behind it, tapping very softly. It wants to know if the cell's taken."), host("It's got the padded cell. It tapped once, and it's gone quiet."),
     { optional: { name: "Fetch it a blanket", pays: [{ kind: "heal" }] } }),
+  find("a1-more", 1, 4, "Room for One More", host("The isolation room's for one. Somebody's left three in it with the cage open, and there's a chair asleep on the floor with some left shoes. I've got time for one hand."), host("I'm leaving a note for whoever runs the isolation room.")),
   fight("a1-crates", 1, 5, "A Thousand Crates", host("The deep store has a thousand crates, moths round the lamps, and a heap of left shoes that thinks I can't see it."), host("They're all shut in, and the shoes still think I can't see them."),
     { optional: { name: "Count to ten before you start looking", pays: [{ kind: "card" }] } }),
   // The mirror shows whoever looks what they are most afraid of. Nobody says so: his answer is the joke.
@@ -638,6 +639,7 @@ const act3: Scene[] = [
   fight("a3-fence", 3, 2, "Over the Fence", host("Long thin things are stepping over the fence like it's a garden wall, and every one of them is looking back at me."), host("There's nothing tall left on the fence."),
     { optional: { name: "Close the gap", pays: [{ kind: "card" }] } }),
   find("a3-bowls", 3, 2, "Four Bowls", host("There's a dog asleep behind the kennels, and three more things that came for its dinner. I get one hand, and then the door shuts."), host("I've left the bowls where they were.")),
+  find("a3-more", 3, 2, "The Last Van", host("There's a cage on the back of the last van, with three of them in it and nobody driving. A shutter and a drain arm have fallen asleep waiting for it to leave. One hand, and then I'm shutting the back."), host("That van's not going anywhere.")),
   fight("a3-floodlights", 3, 3, "The Floodlights", host("There are moths as big as cars battering the floodlights."), host("The floodlights are coming back on, one pole at a time."),
     { optional: { name: "Leave one light on for them", pays: [{ kind: "heal" }] } }),
   fight("a3-kennels", 3, 3, "The Kennels", host("The tracking dogs are out, and they're all walking on their back legs."), host("I've counted them back in, and there's one too many."),
@@ -738,10 +740,10 @@ export const story: Bible = {
     { path: "fight/end-turn", text: "End turn", story: false },
     // 10: the credit the licence asks for the one entry the game takes (LN12 (2), LN198; research/licence.md 5). The
     // Credits drawer and the wiki's credits page show it beside the line for the SCP Wiki and its authors.
-    { path: "credits/entries/scp-3125", text: "\"SCP-3125\" (\"The Escapee\") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. The last boss is based on it.", story: false },
+    { path: "credits/entries/scp-3125", text: "\"SCP-3125\" (\"The Escapee\") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. A fight of Act 3 is based on it.", story: false },
     // A4 r3, the act-one author (LN709: the Grey Man credits There Is No Antimemetics Division; each SCP's name its entry).
     // The act-three author, 2026-12-21 (LN709: SCP-3125 credits it too): the last fight is named beside the Grey Man.
-    { path: "credits/entries/antimemetics-division-hub", text: "\"There Is No Antimemetics Division\" by qntm, from the SCP Wiki, page antimemetics-division-hub, licensed under CC BY-SA 3.0. The Grey Man, Act 1's boss, and SCP-3125, the last boss, are based on it.", story: false },
+    { path: "credits/entries/antimemetics-division-hub", text: "\"There Is No Antimemetics Division\" by qntm, from the SCP Wiki, page antimemetics-division-hub, licensed under CC BY-SA 3.0. The Grey Man, Act 1's boss, and SCP-3125, in Act 3, are based on it.", story: false },
     { path: "credits/entries/scp-173", text: "\"SCP-173\" (\"The Sculpture - The Original\") by Moto42, from the SCP Wiki, page scp-173, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-096", text: "\"SCP-096\" (\"The Shy Guy\") by Dr Dan, from the SCP Wiki, page scp-096, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },
     { path: "credits/entries/scp-1048", text: "\"SCP-1048\" (\"Builder Bear\") by trennerdios, from the SCP Wiki, page scp-1048, licensed under CC BY-SA 3.0. A Hard fight of Act 1 is based on it.", story: false },

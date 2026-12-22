@@ -143,13 +143,13 @@ function flagReads(): { flag: FlagId; where: string }[] {
 
 /** The exhibits a kind of lead turns up, whatever the case (content `jobs`). */
 /** Exhibits no case sets: a kind of lead's and a caller's. */
-const givenExhibits = [...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
+const givenExhibits = [...cases.flatMap((c) => (c.pays ?? []).flatMap((w) => (w.gives ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : [])))), ...Object.values(content.jobs?.kinds ?? {}).flatMap((k) => (k.inKind ?? []).flatMap((g) => (g.grant === "exhibit" ? [g.flag] : []))), ...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("exhibit" in g ? [g.exhibit] : []))))];
 
 /** The flags no operation sets: a caller's answer (content `CallerGift` sets), and a case's own rule (Old Tuesday taken off you). */
 const stringsIn = (x: unknown): string[] => (typeof x === "string" ? [x] : x !== null && typeof x === "object" ? Object.values(x).flatMap(stringsIn) : []);
 const setElsewhere = [...(content.callers?.list ?? []).flatMap((c) => c.ways.flatMap((w) => w.gets.flatMap((g) => ("sets" in g ? [g.sets] : [])))), ...cases.flatMap((c) => stringsIn(c.mech).filter((s): s is FlagId => s in content.flags))];
 
-/** Rules 104, 118, 185: setFlag operations, consequence leads, the act's calendar and the kinds' exhibits. */
+/** Rules 104, 118, 185: setFlag operations, consequence leads, the act's calendar and the exhibits a kind of lead or a case's own pay gives. */
 function flagWrites(): { flag: FlagId; where: string }[] {
   const out: { flag: FlagId; where: string }[] = [];
   for (const { where, effect } of allEffects()) for (const op of opsIn(effect)) if (op.op === "setFlag") out.push({ flag: op.flag, where });
@@ -369,9 +369,10 @@ describe("noir content integrity", () => {
     }
     return bad;
   }
-  /** The last wave comes again (rule 182), and here it brings nobody twice: each with why. */
+  /** Named by two ways in, and still never two of him: each with why. */
   const NEVER_AGAIN: Readonly<Record<string, string>> = {
     "election_night/recount_the_cut: hale_1929": "the three Hales come one after another, and with the third down every step is done",
+    "the_wrong_husband/the_wrong_one_goes_down: the_wrong_one": "he gets up as the room clears or as the second beat opens, and that brings nobody where he already stands",
   };
   it("rule 35: a Defeat step or way that names a type names the one enemy of that type its case can bring", () => {
     const bad = cases.flatMap(defeatsOfManyEnemies);
@@ -512,14 +513,14 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
 });
 
 describe("authoring lints (part 1 section 5)", () => {
-  it("lint 2: a case's last beat asks for 2+ symbols or holds a Defeat step, after any Rewrite too (the wine cellar and the door that takes one knock at a time excepted)", () => {
+  it("lint 2: a case's last beat asks for 2+ symbols or deeds or holds a Defeat step, after any Rewrite too (the wine cellar and the door that takes one knock at a time excepted)", () => {
     // Each step of the last beat as it stands, or as a Rewrite aimed at it would leave it; the beat fails in its weakest shape.
     const shapes = (c: CaseDef): StepGoals[][] => {
       const last = c.beats[c.beats.length - 1]!.steps;
       const ways = last.map((s) => [s.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === s.key).map((r) => ("goals" in r.op.to ? r.op.to.goals : grownStep(s, r.op.to, null).goals))]);
       return ways.reduce<StepGoals[][]>((acc, w) => acc.flatMap((a) => w.map((g) => [...a, g])), [[]]);
     };
-    const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "symbols" ? g.count : 0), 0) < 2;
+    const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "defeat" ? 0 : g.count), 0) < 2;
     const bad: string[] = [];
     for (const c of cases) if (shapes(c).some(fails)) bad.push(c.id);
     expect(bad.sort()).toEqual(["knock_three_times", "wine_cellar"]);

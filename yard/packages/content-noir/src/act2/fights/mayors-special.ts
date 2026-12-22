@@ -4,10 +4,10 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, attack, cycle, defeat, fleeAll, says, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { LAST_WAVE_TURN, action, attack, cycle, defeat, fleeAll, later, says, step, summon, symbols, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
-import { PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../flags.ts";
+import { PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, SURVEY_READ } from "../flags.ts";
 
 export const MAYORS_SPECIAL = caseId("the_mayors_special");
 /** Hale on the stump, with his own health and moves; he is drawn as himself. */
@@ -52,7 +52,7 @@ export const mayorsSpecial: Fight = {
     place: { plate: "bg/case/the_mayors_special", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: HALE }, says: "Clap, folks! Every hand does me good." },
     people: [],
-    enemies: [slot(HALE), slot(BANDSMAN), slot(LADY), slot(TORPEDO)],
+    enemies: [slot(HALE), slot(BANDSMAN), slot(LADY), slot(TORPEDO), later(RANG_BOSS, TORPEDO)],
     waves: [wave([slot(TORPEDO), slot(TORPEDO)], LAST_WAVE_TURN.boss)],
     // Somebody gets on at every halt, every other turn, until the book is read.
     scene: { name: "The Special", pattern: cycle([], [rolling, halt], [{ when: { swap: "stepFilled", step: BOOK }, from: halt, to: action("straight_through", "Straight Through", []) }]), at: { x: 0.2, lift: 0.42 } },

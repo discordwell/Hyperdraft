@@ -34,10 +34,11 @@ function calls(c: Content): Call[] {
 }
 
 /**
- * The one place a single arrival brings two: the owner's own cellar, BRIEF 1.4 (2026-12-02): "Three hostile rats at the
- * start, and 1 to 2 more arrive every turn." A room, not a person calling, and its head count is held below.
+ * The rooms that bring two at once, nobody calling them: the owner's own cellar, BRIEF 1.4 (2026-12-02): "Three hostile
+ * rats at the start, and 1 to 2 more arrive every turn", its head count held below; and the light in the bank, which two
+ * detectives come to see about.
  */
-const OWNERS_TWO: ReadonlySet<string> = new Set(["wine_cellar two_rats"]);
+const ROOMS_TWO: ReadonlySet<string> = new Set(["wine_cellar two_rats", "the_old_mans_last_box a_light_in_the_bank"]);
 
 /**
  * The most of one type a person may keep by calling: "up to N" counts that type on the board, the room's own included
@@ -52,7 +53,7 @@ const keeps = (e: EnemyDef): number => KEEPS[e.role] ?? 1;
 function countFaults(c: Content): string[] {
   const bad: string[] = [];
   for (const k of calls(c)) {
-    if (k.count > 1 && !OWNERS_TWO.has(k.where)) bad.push(`${k.where}: one call brings ${k.count} ${k.enemy}`);
+    if (k.count > 1 && !ROOMS_TWO.has(k.where)) bad.push(`${k.where}: one call brings ${k.count} ${k.enemy}`);
     if (k.upTo === null) bad.push(`${k.where}: brings ${k.enemy} with no cap`);
     else if (k.by !== "the room" && k.upTo > keeps(c.enemies[k.by]!)) bad.push(`${k.where}: keeps up to ${k.upTo} ${k.enemy}`);
   }

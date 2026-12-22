@@ -8,7 +8,7 @@ import type { FallPayload, OrderChoice } from "../shape.tsx";
 import { game } from "../../content/index.ts";
 
 describe("the client's own keys", () => {
-  const orders: readonly OrderChoice[] = [{ kind: "s" }, { kind: "e" }, { kind: "r" }, { kind: "w" }, { kind: "g", guards: "h" }, { kind: "g", guards: "h2" }, { kind: "g", guards: 12 }, { kind: "s", guards: "h" }, { kind: "e", guards: 12 }];
+  const orders: readonly OrderChoice[] = [{ kind: "s" }, { kind: "e" }, { kind: "w" }, { kind: "g", guards: "h" }, { kind: "g", guards: "h2" }, { kind: "g", guards: 12 }, { kind: "s", guards: "h" }, { kind: "e", guards: 12 }];
 
   it("read back as what made them", () => {
     for (const o of orders) expect(readKey(KEY.order(3, o))).toEqual({ t: "order", follower: 3, order: o });
@@ -18,13 +18,13 @@ describe("the client's own keys", () => {
   });
 
   it("are never read from a key of the pack's", () => {
-    for (const k of ["play:4", "play:4:e2", "endTurn:", "endTurn:3:s;ink", "travel:1a", "mech:fall:stones:glow", "mech:fall:ink:c4", "setting:fall:home:4", "order:3:t"]) expect(readKey(k)).toBeNull();
+    for (const k of ["play:4", "play:4:e2", "endTurn:", "endTurn:3:s;ink", "travel:1a", "mech:fall:stones:glow", "mech:fall:ink:c4", "setting:fall:home:4", "mech:fall:rise:f3", "order:3:t", "order:3:r"]) expect(readKey(k)).toBeNull();
   });
 });
 
 describe("a draft", () => {
   it("makes the pack's own end of the turn, which the module reads back as the same draft", () => {
-    const d: FallPayload = { orders: [{ follower: 3, kind: "s" }, { follower: 5, kind: "g", guards: "h" }, { follower: 6, kind: "e", guards: "h2" }, { follower: 7, kind: "r" }], spend: [12, 17] };
+    const d: FallPayload = { orders: [{ follower: 3, kind: "s" }, { follower: 5, kind: "g", guards: "h" }, { follower: 6, kind: "e", guards: "h2" }, { follower: 7, kind: "w" }], spend: [12, 17] };
     const key = KEY.endTurn(d);
     expect(key.startsWith("endTurn:")).toBe(true);
     expect(draftOf(key.slice("endTurn:".length))).toEqual(d);

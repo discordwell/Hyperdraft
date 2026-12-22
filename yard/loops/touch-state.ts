@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { type TouchPage, touchPage } from "../packages/shell/gfx/touch-page.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
+import { openUp } from "./page-up.ts";
 import type { Browser, Page, Win } from "./whole.ts";
 
 export type Frame = { readonly id: string; readonly tags: readonly string[]; readonly save: unknown };
@@ -85,9 +86,10 @@ export const baseTier = (fights: readonly Fight[]): number => Math.min(...fights
 
 /**
  * `fight` with `cards` in its hand, first and in this order, and energy to pay where the game has energy. `uids` are
- * theirs, in the same order. Its foes stand at full health, so a hit ends no fight.
+ * theirs, in the same order. `well`: its foes stand at full health, so a hit ends no fight; else they stand as the fight
+ * has them, for a card that needs a foe already hurt.
  */
-export function withCards(fight: Fight, cards: readonly string[], o: { readonly tier: number; readonly pays: boolean }): { readonly save: unknown; readonly uids: readonly number[] } {
+export function withCards(fight: Fight, cards: readonly string[], o: { readonly tier: number; readonly pays: boolean; readonly well: boolean }): { readonly save: unknown; readonly uids: readonly number[] } {
   const save = structuredClone(fight.save);
   const s = stateIn(save)!;
   const enc = s.screen.enc!;
@@ -106,7 +108,7 @@ export function withCards(fight: Fight, cards: readonly string[], o: { readonly 
   enc.piles.discard.push(...all.slice(cards.length + own.length).map((c) => c.uid));
   enc.piles.hand = [...uids.map((uid) => ({ ...all[0]!, uid })), ...own];
   if (o.pays) enc.player.energy = Math.max(enc.player.energy, ENERGY);
-  for (const e of enc.enemies) e.hp = Math.max(e.hp, e.maxHp);
+  if (o.well) for (const e of enc.enemies) e.hp = Math.max(e.hp, e.maxHp);
   return { save, uids };
 }
 
@@ -151,17 +153,18 @@ export async function framesOf(game: string, url: string, page: Page): Promise<r
 export const SIZE = { width: 1728, height: 934 };
 
 /** A page of the build at `url`, its hooks on, read by `touchPage`. `held`: its clock stands still until it is moved. */
-export async function openPage(browser: Browser, url: string, o: { readonly held: boolean; readonly flat: boolean; readonly plant?: (() => void) | null }): Promise<Page> {
+export async function openPage(browser: Browser, url: string, o: { readonly held: boolean; readonly flat: boolean; readonly plant?: (() => void) | null; /** Given the page before anything is loaded in it. */ readonly made?: (page: Page) => void }): Promise<Page> {
   const ctx = await browser.newContext({ viewport: SIZE });
   const page = await ctx.newPage();
+  o.made?.(page);
   await page.addInitScript(touchPage);
   if (o.plant) await page.addInitScript(o.plant);
   if (o.flat) await page.addInitScript(no3d);
-  await page.goto(`${url.replace(/[^/]*$/, "")}index.html?hooks=1${o.held ? "&frozen=1" : ""}`);
-  await page.waitForFunction(() => "__yard" in window, null, { timeout: 60_000 });
-  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  await openUp(page, `${url.replace(/[^/]*$/, "")}index.html?hooks=1${o.held ? "&frozen=1" : ""}`, UP_MS);
   return page;
 }
+/** How long a page is waited for: with other work on the machine, one took over a minute to come up. */
+export const UP_MS = 240_000;
 export { drawsSlowly };
 
 /**
@@ -176,10 +179,10 @@ export async function landed(page: Page): Promise<void> {
   });
 }
 
-/** Waits, on a page whose clock runs, until what moves to its place has come there: a hand being dealt is not where it will be. */
+/** Waits, on a page whose clock runs, until what moves to its place has come there, and its controls take a press: a hand being dealt is not where it will be. */
 export async function still(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    const moving = (): boolean => document.getAnimations().some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
+    const moving = (): boolean => (window as unknown as Win).__yard.pressable?.() === false || document.getAnimations().some((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
     for (let i = 0; i < 100 && moving(); i++) await new Promise((r) => setTimeout(r, 20));
   });
 }
@@ -195,6 +198,36 @@ export async function loadSave(page: Page, save: unknown, tags: readonly string[
     [save, tags] as const,
   );
   await landed(page);
+}
+
+/** The fights with foes to choose between that are asked whether a card tells them apart. */
+const PAIRS = 8;
+
+/**
+ * A fight where the rules give another outcome for each of two foes this card is played at: there alone can it be seen
+ * whether the page plays it at the foe it is let go on. Beside a guard that takes every hit, both come to the same.
+ */
+export async function tellingFight(page: Page, pairs: readonly Fight[], card: string, o: { readonly tier: number; readonly pays: boolean }): Promise<Fight | null> {
+  for (const fight of pairs.slice(0, PAIRS)) {
+    const { save, uids } = withCards(fight, [card], { ...o, well: false });
+    const ends = new Set<string | null>();
+    let n = 0;
+    for (const at of [0, -1]) {
+      await loadSave(page, save);
+      const end = await page.evaluate(async ([uid, at]) => {
+        const w = window as unknown as Win & { __touch: TouchPage };
+        const foes = w.__touch.ways(uid).filter((x) => x.to === "foe");
+        if (foes.length < 2) return null;
+        await w.__yard.act(foes.at(at)!.key);
+        return { here: w.__yard.here() };
+      }, [uids[0]!, at] as const);
+      if (end === null) break;
+      n++;
+      ends.add(end.here);
+    }
+    if (n === 2 && ends.size === 2) return fight;
+  }
+  return null;
 }
 
 /** The fight a card is tried in: of the first few that hold one foe (or `foes`), the one where most of its own hand can be played. */

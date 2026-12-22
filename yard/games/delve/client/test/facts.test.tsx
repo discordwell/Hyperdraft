@@ -189,12 +189,12 @@ describe("the scripted frames", () => {
     expect(course("fell-lit").beside.map((b) => b.name)).toEqual(["Lampstone"]);
     expect(course("fell-lit").lit).toBe(true);
     expect(fightOf("fell-lit").enemies.some((e) => e.intent?.hesitate === true)).toBe(true);
-    // The dig told of an arrival, and the wall still stands.
-    expect(obsOf("fell-told").turn!.noise!.told.length).toBeGreaterThan(0);
-    expect(course("fell-told").blocks.some((b) => b.stands?.wall === true)).toBe(true);
-    // The wall broken: no drystone wall stands; and the told wolf came in under the light and shied: it hesitates.
+    // The dig woke the wolf by the seam: it stands in front of the others, the hollow is empty, and the wall still stands.
+    expect(fightOf("fell-woken").enemies.map((e) => e.uid)[0]).toBe(Math.max(...fightOf("fell-woken").enemies.map((e) => e.uid as unknown as number)));
+    expect(obsOf("fell-woken").turn!.noise!.next).toBeNull();
+    expect(course("fell-woken").blocks.some((b) => b.stands?.wall === true)).toBe(true);
+    // The wall broken: no drystone wall stands.
     expect(course("fell-broken").blocks.some((b) => b.stands?.wall === true)).toBe(false);
-    expect(fightOf("fell-broken").enemies.some((e) => e.intent?.hesitate === true)).toBe(true);
     expect(course("fell-rime").blocks.some((b) => b.rime)).toBe(true);
     // A foe's moves in order (ask T3-moves-order): one read, its next move marked; one unread, its moves with none marked.
     const moves = fightOf(FRAME.moves).enemies;
@@ -530,8 +530,9 @@ describe("the facts", () => {
         for (const [k, n] of Object.entries(x.statuses as unknown as Record<string, number>)) expect(h.statuses[k] ?? 0, `${f.id} ${k}`).toBe(n);
         if (x.intentHidden === true) {
           hidden++;
-          // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6).
-          expect(h.intent, f.id).toEqual(nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: "unread", n: null, times: 1 }] });
+          // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6). One
+          // just in does nothing in the coming foes' turn, seen or not, and its chip says that first (table.tsx `intentOf`).
+          expect(h.intent, f.id).toEqual(!x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: x.justIn ? "waits" : "unread", n: null, times: 1 }] });
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).

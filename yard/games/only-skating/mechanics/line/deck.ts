@@ -81,7 +81,7 @@ function meanTimes(t: LineTuning, bar: BarRead): number {
   let spin = 0;
   let p = Math.exp(-bar.spin);
   for (let j = 0, sum = 0; j < 16 && sum < 0.999; j++) {
-    spin += p * spinTimes(t, t.bargain, j, false);
+    spin += p * spinTimes(t, j, false);
     sum += p;
     p *= bar.spin / (j + 1);
   }

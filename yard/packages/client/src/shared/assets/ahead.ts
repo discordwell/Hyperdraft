@@ -135,6 +135,8 @@ export function pictureErrand(url: string): Errand {
         const img = new Image();
         held.set(url, img);
         img.fetchPriority = "low";
+        // The stage's 3D library asks for its pictures this way: asked for otherwise, the browser reads and unpacks them again.
+        if (/\/(?:bodies|relief)\//.test(url)) img.crossOrigin = "anonymous";
         img.onload = () => done();
         img.onerror = () => {
           held.delete(url);

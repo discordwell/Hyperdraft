@@ -37,6 +37,7 @@ export const ORDER: Readonly<Record<OrderChoice["kind"], ReturnType<typeof order
   s: order("Attack", TERM.strike),
   g: order("Guard", TERM.guard),
   e: order("Eat", TERM.eat),
-  r: order("Rise", TERM.rise),
   w: order("Wait", TERM.wait),
 };
+/** A fish that goes up to the hand, said the same way. */
+export const RISE = order("Rise", TERM.rise);

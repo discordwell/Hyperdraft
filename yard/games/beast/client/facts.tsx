@@ -787,7 +787,8 @@ export function script(variant: string | null = null): { readonly frames: readon
       }
       reward(s);
       if (o.screen.view === "fence") shopFrames(s);
-      else if (o.screen.view === "study") once("study", () => push("study", pastScenes(s)));
+      // Ruth's page, which goes back to the Rest room's choice; a "?" room's prize opens a page of the same view that does not.
+      else if (o.screen.view === "study" && o.screen.back === true) once("study", () => push("study", pastScenes(s)));
       s = press(s, choiceOf(o, route));
     }
     if (s.screen.screen !== "over" && s.run.act === 1) throw new Missed("the run did not end Act 1");

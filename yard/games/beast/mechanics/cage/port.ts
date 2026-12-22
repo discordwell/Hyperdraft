@@ -284,6 +284,19 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
 }
 
 /**
+ * A thing is in the room with some of its nerve gone already: it waited at the gate (index.ts `letThrough`), or was in the
+ * cage before he walked in (one-hand.ts `openOneHand`). No Fright lands on it, so the loss is told with the other of core's
+ * two causes, which neither the page (client/beats.tsx) nor the sound (audio/cues.ts) plays.
+ */
+export function nerveGone(es: EncSim, uid: number, n: number): void {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  const gone = Math.min(n, e?.hp ?? 0);
+  if (e === undefined || gone <= 0) return;
+  e.hp -= gone;
+  es.log.emit({ e: "hp", unit: enemyUnit(uid), delta: -gone, after: e.hp, cause: "damage" });
+}
+
+/**
  * The real port, for one card (the source of its Fright, LN115: core's `loseHp` names it, so the strength measure and
  * the balance page credit the card and not Bleeding) or for none (the turn's end and start, an enemy's word). Its
  * events are the cage's (`emitMech`), about the thing they name and the card where there is one, worded by the cage's
