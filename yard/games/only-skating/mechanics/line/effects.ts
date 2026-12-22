@@ -94,7 +94,7 @@ export function trickBefore(at: Pick<At, "es" | "s" | "mine">): LineCard | null 
 }
 
 /** Whether a clause speaks of the trick before it. */
-const readsBefore = (c: Clause): boolean => c.do.some((d) => d.act === "again" || d.per === "before" || d.keeps === "pair");
+export const readsBefore = (c: Clause): boolean => c.do.some((d) => d.act === "again" || d.per === "before" || d.keeps === "pair");
 
 /** Whether a card is one that does another trick again, which no copy may copy. */
 const copies = (es: EncSim, uid: number): boolean => clausesOf(es, uid as CardUid).some((c) => c.do.some((d) => d.act === "again"));

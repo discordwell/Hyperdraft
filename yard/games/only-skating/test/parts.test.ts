@@ -11,7 +11,7 @@ import { game } from "../content/index.ts";
 import { lineWonValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { fewestKind, kindOf } from "../mechanics/line/data.ts";
+import { fewestKind, kindOf, lineOffersRelic } from "../mechanics/line/data.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import type { DebtRun, Landing, LineState, LineView } from "../mechanics/types.ts";
 import { godOf } from "../mechanics/debt/bailiff.ts";
@@ -526,6 +526,15 @@ describe("where the parts come from", () => {
       };
       expect(offered([]), k).toContain(k);
       expect(offered([k]), k).not.toContain(k);
+    }
+  });
+
+  it("a part that only does something beside something else is not offered without it", () => {
+    const run = (deck: readonly string[], debt?: FightOpts["debt"]): RunState => fightOf(game, fight(RAIL), deck, debt === undefined ? {} : { debt }).run;
+    const [bare, all] = [run(DECK), run([...DECK, "hangtime", "backspin"], owing)];
+    for (const k of ["pro_model", "crossed_ledger", "cracked_deck", "gods_wheels", "best_trick_medal"] as const) {
+      expect(lineOffersRelic(game, bare, part(k)), k).toBe(false);
+      expect(lineOffersRelic(game, all, part(k)), k).toBe(true);
     }
   });
 

@@ -5,12 +5,13 @@
 
 import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
+import type { PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
 import { debtRunOf } from "../state.ts";
 import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, Notches, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 import { POOL } from "./cards.ts";
-import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
+import { ACTS, COUNTS, IFS, MOMENTS, PURSES, readsBefore } from "./effects.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's card operations: a trick's, each card act's, and `fx`, its clauses that happen as it is played. */
@@ -128,12 +129,19 @@ export function lineOffersCard(game: Game, run: RunState, card: CardId): boolean
   return kindOf(game.content.cards[card]!) !== fewestKind(deck);
 }
 
-/** Whether a part would do anything for this run: Pro Model needs a Style to have out, and the Crossed Ledger a debt to turn on somebody. */
-export function lineOffersRelic(game: Game, run: RunState, relic: RelicId): boolean {
-  if (relic === part("pro_model")) return Object.values(run.deck).some((c) => game.content.cards[c.card]?.type === "habit");
-  if (relic === part("crossed_ledger")) return (debtRunOf(run)?.owed.length ?? 0) > 0;
-  return true;
-}
+/** The parts that only do something beside something else of hers, and what: none is offered to a run without it. */
+const WANTS: Readonly<Partial<Record<PartKey, (game: Game, run: RunState) => boolean>>> = {
+  // A Style to have out.
+  pro_model: (game, run) => Object.values(run.deck).some((c) => game.content.cards[c.card]?.type === "habit"),
+  // A debt to turn on somebody.
+  crossed_ledger: (_game, run) => (debtRunOf(run)?.owed.length ?? 0) > 0,
+  // A blessing, whose debt may still be paid.
+  cracked_deck: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
+  gods_wheels: (_game, run) => (debtRunOf(run)?.blessings.length ?? 0) > 0,
+  // A card that speaks of the trick before it.
+  best_trick_medal: (game, run) => Object.values(run.deck).some((c) => (cardFxOf(game.content.cards[c.card]!)?.fx[c.tier > 0 ? 1 : 0] ?? []).some(readsBefore)),
+};
+export const lineOffersRelic = (game: Game, run: RunState, relic: RelicId): boolean => WANTS[relic as string as PartKey]?.(game, run) ?? true;
 
 /** Why a foe's line data does not parse, or null. */
 function foeLineProblem(raw: Json | undefined): string | null {
