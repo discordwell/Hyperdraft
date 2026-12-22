@@ -104,12 +104,11 @@ The first deck and six cards of one plan, no part, in the two long fights on hal
 
 | Deck | Without | The middle card | It costs, in 100 offers | The best card | It helps, in 100 offers |
 |---|---|---|---|---|---|
-| One Great Side: 2 Hard Over, 2 Held Breath, 2 Fighters | 86 | -2.4 | 76 | -1.5 | 32 |
+| One Great Side: 2 Hard Over, 2 Held Breath, 2 Fighters | 86 | -1.6 | 70 | -0.9 | 46 |
 | The Boats: 1 Roll Call, 2 Bombers, 2 Fighters, 1 Tug | 75 | +0.4 | 34 | +3.0 | 88 |
-| Give It Back: 2 Grit, 2 Trapdoors, 2 Shutters | 83 | +1.1 | 52 | +1.9 | 74 |
+| Give It Back: 2 Grit, 2 Trapdoors, 2 Shutters | 83 | +1.7 | 45 | +2.3 | 83 |
 
 The aim was a middle card that costs in most offers and a best card that helps in about half. One Great Side has the first. Give It Back and The Boats are about even: a middle card gives them little. With the old Roll Call nearly any card helped The Boats (middle +5.3, costs in 12).
-The other two decks were counted before the new Roll Call.
 One card moves a deck by a few points, and each such number can be 3 or 4 off either way, so the shares are rough. These stand out clearly:
 
 - One Great Side loses by Bombers (9), a Trapdoor (7) and a Torpedo (6).
