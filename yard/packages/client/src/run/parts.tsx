@@ -71,15 +71,15 @@ export function JobStamp(props: { readonly job: JobView }) {
  * `on` of `of` as filled pips. `usable`: of those on, how many can still be used; the rest are drawn hollow and dashed
  * (the days off an act's days no longer leave room for, rule 109 and ruling 22).
  */
-export function CountPips(props: { readonly on: number; readonly of: number; readonly usable?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
+export function CountPips(props: { readonly on: number; readonly of: number; readonly goes?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
   const tip = useTip(props.tip);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
-  const usable = Math.min(props.on, props.usable ?? props.on);
+  const stays = props.on - (props.goes ?? 0);
   const pad = useTapPad(true);
   return (
     <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={pad.style}>
       {Array.from({ length: props.of }, (_, i) => (
-        <span key={i} className="count-pip" data-on={i < usable ? "true" : i < props.on ? "out" : "false"} />
+        <span key={i} className="count-pip" data-on={i < stays ? "true" : i < props.on ? "goes" : "false"} />
       ))}
       {pad.node}
     </span>

@@ -68,13 +68,15 @@ function promises(sentence: string): Expect[] | "none" | null {
   // A counted number's rule stands beside it in brackets; the number is what the play is held to.
   const s = sentence.replace(/ (instead|again)\.$/, ".").replace(/ \([^()]*(?:equal to|for each)[^()]*\)/g, "");
   let m: RegExpExecArray | null;
-  if ((m = /^Deal (\d+) damage( to all enemies)?(?:,? (twice|(\d+) times)(?: more)?)?\.$/.exec(s))) {
-    const times = m[3] === "twice" ? 2 : m[4] !== undefined ? Number(m[4]) : 1;
-    return [{ kind: "hit", ns: Array<number>(times).fill(Number(m[1])), all: m[2] !== undefined, listed: false }];
-  }
+  // Rounds of hits as they land: "Deal 4 damage 5 times, then 3 twice"; a round against several is one number for each of them.
   const list = String.raw`\d+(?:, \d+)*(?: and \d+)?`;
-  if ((m = new RegExp(String.raw`^Deal (${list}) damage( to all enemies)?((?:, then ${list})*)\.$`).exec(s))) {
-    return [{ kind: "hit", ns: `${m[1]}${m[3]}`.split(/, then |, | and /).map(Number), all: m[2] !== undefined, listed: true }];
+  const times = String.raw`(?:,? (?:twice|\d+ times)(?: more)?)?`;
+  if ((m = new RegExp(String.raw`^Deal (${list}) damage( to all enemies)?(${times}(?:, then ${list}(?: damage)?${times})*)\.$`).exec(s))) {
+    const rounds = `${m[1]}${m[3]}`.split(", then ").map((r) => {
+      const [, ns, n] = new RegExp(String.raw`^(${list})(?: damage)?(?:,? (twice|\d+)(?: times)?(?: more)?)?$`).exec(r)!;
+      return Array<number[]>(n === undefined ? 1 : n === "twice" ? 2 : Number(n)).fill(ns!.split(/, | and /).map(Number)).flat();
+    });
+    return [{ kind: "hit", ns: rounds.flat(), all: m[2] !== undefined, listed: rounds.length > 1 || m[1]!.includes(" and ") }];
   }
   if (s === "Miss." || s === "Miss twice more.") return [{ kind: "miss", n: 0 }];
   // Throw Him Out's kill (2026-12-06): a splash and a Fill in one sentence.
