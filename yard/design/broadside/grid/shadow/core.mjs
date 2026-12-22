@@ -295,7 +295,7 @@ function across(s, f) {
 function tight(s) {
   for (const c of s.chains.slice()) if (!--c.in) {
     s.chains = s.chains.filter((q) => q !== c); const lies = B.nums(her(s)), at = c.cells.find(([x, y]) => lies.includes(y * W + x)); if (s.dark === 1) continue
-    say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid }); if (!at) continue
+    say({ t: 'shot', id: `f${c.by}`, cells: [], at: at ?? c.mid, falls: `c${c.by}.${s.turn + 1}` }); if (!at) continue
     const { n } = c; s.lights -= n; say({ t: 'hit', by: `f${c.by}`, to: 'me', cell: at, bay: -1, dmg: n, stopped: 0, card: null, lost: false }); if (s.lights <= 0) { s.over = 'lost'; return }
   }
 }

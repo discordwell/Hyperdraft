@@ -81,7 +81,7 @@ test('the last one alone turns away, but not from astern and not while one hit c
 
 test('the page says what the next fight is, on Regular and on Hard', () => { // 22 December: the table began to read a line-up's `hard` as a line-up of its own, ours was a list of foes, and on Hard the sentence was gone
   const { choice } = pages(rules, WORDS)
-  for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /<p>Next: <b>[^<]+<\/b>\. \w{3}/)
+  for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /<p>Next: <b>[^<]+<\/b>\. [A-Z]\w* \w/)
 })
 
 test('a Freighter keeps the turn it names, and says when somebody stands in its way', () => { // 22 December: one astern showed no timer, and the next turn it said "hits in 1": the Fire Boat before it had gone
@@ -114,4 +114,13 @@ test('her own side fires past the Torpedo it has sent', () => { // 22 December: 
   const s = rules.start(3, 'three'), load = () => ({ card: 'shell', ready: true, holds: 1, waited: 1 })
   s.pieces = s.pieces.filter((p) => p.side === 'mine'); s.guns.R = [load(), load(), load(), load(), load()]; s.hand = [{ uid: 'x', id: 'torpedo' }]
   assert.equal(rules.step(rules.step(s, 'card:x:R1').state, 'fire:starboard').state.pieces.filter((p) => p.kind === 'torpedo').length, 1)
+})
+
+test('the shot of a Gun Barge ahead is told from two turns before, and keeps its name until it is there', () => { // the picture follows it by that name (../board/README.md)
+  let told = 0, struck = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed < 4; seed++) { let s = { ...rules.start(seed, id, 'hard'), hull: 99 }, last = new Map(); for (let i = 0; i < 12 && !rules.over(s); i++) {
+    const now = new Map(rules.see(s).falls.map((c) => [c.id, c])); for (const [name, c] of now) { told++; if (last.has(name)) assert.equal(c.in, last.get(name).in - 1) }
+    const { state, events } = rules.step(s, 'end'); for (const e of events.filter((q) => q.falls)) { struck++; assert.equal(now.get(e.falls)?.in, 1); assert.equal(events.filter((q) => q.t === 'hit' && q.by === e.id && q.to === 'me').length, 5) } last = now; s = state
+  } }
+  assert.ok(told > 20 && struck > 5, `${told} ${struck}`)
 })

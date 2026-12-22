@@ -14,8 +14,12 @@
 She may also give:
 
 - `lead` the seconds before her first gun, or `pace(n, some)` for a side of `n` guns: `{ first, span, rest, len }`, the seconds before the first gun, from then until the last shot has landed (gun `i` of `n` lands at `(i + 1) / n` of it), the quiet after it, and `len: -1` when the motion is played as it was made. The table times every hit by it, and `fire` is told `first`, `span` and `lines: [[from, to, side]]`, one for each gun that fires.
+- `SEA` how high the ice lies on which she leaves her mark, `room(x, z)` a place that the spouts of a side leave free, for the ship that dies there.
 - `hear(on)` when she has a voice of her own.
 - `cast(false)`: the ice takes no shadow of the sun from her, for a toy in which her shadow is a rule and drawn by the toy.
+
+`weight.js` is what both ships have in common when they come round: `late(p, dt)` puts her where so much of her is by now and says how fast she turns, from which each leans as she likes. Before every picture a ship also calls `space.shades(numbers, clock, seconds)`
+with whatever throws a shadow: the shadows are painted again only when one of the numbers is another.
 
 ## Her part in the first lamp
 `dawn.js` and what `skin.js` knows of the night (`uNight`, `uMorn`, `uAir`, `uHouse`, the first three shared with `../organ/look.js`). In the fights `uNight` is 0 and nothing is different. While the first lamp plays her lights burn cold and go

@@ -1,7 +1,7 @@
 // The events of a turn as acts for the eye, one after another in the order they happened. Pure: it knows no picture and no second.
 // Cells gone one after another by one ship are one long movement, guns that fire one after another are one side, and what a hit does belongs to the shot that made it.
 //   Turned twice on one spot is one long turn.
-//   move  { id, to, n, way, with }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at }     strike { id, at, on }
+//   move  { id, to, n, way, with }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at, falls }     strike { id, at, on }
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }          order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
 export function acts(events, bodies) {
@@ -21,7 +21,7 @@ export function acts(events, bodies) {
     } else if (e.t === 'gun') {
       if (now?.do !== 'side' || now.id !== e.id || now.side !== e.side) now = push({ do: 'side', id: e.id, side: e.side, face: e.face, lines: [] })
       now.lines.push({ from: e.from, cells: e.cells }); if (e.shot) now.some = e.shot
-    } else if (e.t === 'shot') now = push({ do: 'shot', id: e.id, cells: e.cells, at: e.at })
+    } else if (e.t === 'shot') now = push({ do: 'shot', id: e.id, cells: e.cells, at: e.at, ...(e.falls ? { falls: e.falls } : {}) })
     else if (e.t === 'held') now = next?.t === 'hit' && events.slice(i + 1, i + 8).some((g) => g.t === 'gone' && g.id === e.id) ? push({ do: 'strike', id: e.id, at: next.cell ?? at.get(e.by), on: e.by }) : push({ do: 'held', id: e.id, by: e.by })
     else if (e.t === 'hit') { if (!now) now = push({ do: 'push' }); now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e, cell: e.cell ?? at.get(e.to) }) }
     else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e }); else push({ do: 'gone', id: e.id, why: e.why }) }

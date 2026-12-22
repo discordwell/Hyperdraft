@@ -15,7 +15,7 @@ Everything in `../players/README.md`, and of that:
 | | |
 |---|---|
 | `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers or a list of them, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. A key without a card is a standing order and gets a button (`hot`: its letter on the keyboard), which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
-| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `big` on a body: so many times its size, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck |
+| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `big` on a body: so many times its size, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck, `falls` for what is on its way to her (below) |
 | events | the kernel's, and `{ t: 'shot', id, cells, at }` from a foe that fires: its whole line, and where it landed, or null. Say it when it hits nobody too. `{ t: 'draw' }` when a card is drawn within the turn: what was seen cannot be undone |
 | orders | `give(s, { what: 'wheel', by, text }, ...)`. `text` is what stands under Next turn. `what` finds the words her people answer with in `../orders/orders.json` |
 | also | `DECKS`, `start(seed, lineup, difficulty, deck)`. `make('square' or 'hex')` puts the choice of a board in the menu |
@@ -28,6 +28,22 @@ Everything in `../players/README.md`, and of that:
   the order in which they fire and what it takes off her. Gold cells: a side of hers. Paler lines: what a foe may still change. The number on End turn is the same reading.
 - Over an order, or with a card held over a place, all of it is shown as it would be then.
 - **The past** (`acts.js`) is the event log cut into acts, played one after another in its order (`scene.js`). The state has moved on by then: orders can be given while it plays.
+
+**What a side and a swing are given** (`scene.js`). She is said to be heavy by when things happen, so these seconds are the design:
+
+- A whole side: her districts go dark and the pipes fill one after the other before the first gun (`first`), the row goes from bow to stern (`span`), a ship that a side has killed goes up in one column of ice and water (`../pieces/plume.js`),
+  and her lamps come back one by one from the bow. The next card can be laid while all of that runs; Space, or a press on the board with no card lifted, shows the end of it (`hurry` in `table.js`). One gun has none of this.
+- A swing: she comes round `LAG` seconds behind the table's heading, goes a degree or two past it and back, and leans (`../her/weight.js`). The ice cracks before she stirs (`sea.js`), the eye follows after `LATE` and rests `AFTER` her. The rest of the turn
+  goes on at 0.82 of the swing, so nobody waits longer than before.
+- With reduced motion she turns without lag, lean or push, and there is no column and no broken ice: plates lie at once where a ship was.
+
+**What falls on her** (`../pieces/blows.js`). A blow that is told turns before it strikes is a thing that comes. A toy says so in `see`: `falls: [{ id, by, kind, in, cells, at }]`, and the picture does the rest, in every toy the same way.
+`in` counts from 3 (a hint) over 2 (nearly there) to 1 (this END); `cells` is where, `at` the middle of it. `kind` is who sends it or the blow itself: `ferry` or `chain`, two chains out of the ice along the band; `depot`, `laden` or `ice`, a berg on its
+way through the air; `gunbarge` or `shell`, a gun ahead whose shot goes along `cells` from end to end. `id` has to stay the same from turn to turn: Her Shadow takes who sends it and the turn it lands in. When it is there, the rules say
+`{ t: 'shot', id, cells, at, falls: that id }`, whether she lies there or not, and the hits after it as ever: with a hit on her it closes on her, without one on empty ice. If its sender is gone first, it sinks back. What the page paints and writes on the cells is the toy's own.
+
+**When a picture is drawn** (`pulse.js`). On a card that keeps up, at every picture of the screen. On a machine that needs more than a fifth of a second for one, the clock goes on by itself in steps of a tenth, so a turn lasts as long as anywhere and is
+shown in fewer pictures; and three seconds after the last stir, while nothing goes on, a picture is drawn only after five times what it needs. Whatever changes the board has to go through `draw()` in `table.js`, or be a press or a move of the pointer: that is what stirs it.
 
 Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W ahead. Q, E sides. Enter ends the turn. Z undoes. Space shows the end. M sound. Escape menu.
 A click or a tap on a card only lifts it; the next one on a lit place lays it there, and anywhere else puts it back. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.

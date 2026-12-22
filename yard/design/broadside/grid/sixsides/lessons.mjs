@@ -16,7 +16,7 @@ export const lessons = [
   { state: board({ on: [0, 2, 2, 0, 2, 2], foes: [['freighter', 9, -6, 3, 2]] }), open: to('lay'), right: is(lay(1)), then: () => ['end', 'fire:1', 'end'] },
   { state: board({ on: [0, 0, 1], foes: [['tollBoat', 0, -4, 5, 0]] }), open: to('lay'), right: is(lay(2)), then: () => ['fire:2', 'end'] },
   { state: board({ on: [0, 3, 3], foes: [['icebreaker', 0, -3, 5, 0]], hand: 0 }), open: (k) => k === 'fire:1' || k === 'fire:2', right: is('fire:1'), then: () => ['end'] },
-  { state: board({ foes: [['freighter', 7, 0, 3, 0], ['icebreaker', -1, 4, 1, 0]], hand: 0, guard: 2 }), open: to('guard'), right: is('guard:0'), then: () => ['end'] },
+  { state: board({ foes: [['freighter', 8, 0, 3, 0], ['icebreaker', -1, 4, 1, 0]], hand: 0, guard: 2 }), open: to('guard'), right: is('guard:0'), then: () => ['end'] },
 ].map((l, i) => ({ ...N.lessons[i], ...l }))
 
 const round = [5, 4, 3, 2, 1, 0].flatMap((i) => [`fire:${i}`, `hold:${i}`])
