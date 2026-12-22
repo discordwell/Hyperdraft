@@ -52,7 +52,7 @@ export const godName = (k: Kind): string => gods[k].name;
 export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Pay it while he stands and he fights for you from then on. Knock him out and he's gone till the next fight.";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
-export const DEAL_RULE = ["Take one and it works at once, for good.", "His Bailiff comes to every fight until you land what's asked. Then he fights for you."] as const;
+export const DEAL_RULE = ["Take one and it works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
 
 /** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds."; or that it can't be paid while his Bailiff is out. */
 export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => (d.bailiff === "out" ? outWords(d.god) : `${capital(godName(d.god))}: ${lower(d.asks)}`)).join(" ");
@@ -126,11 +126,10 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
         <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
           <GodsSay line={props.say} />
           {drawn && props.gods.places.every((x) => x.blessing === null) && (
-            <p data-deal-rule="" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
-              {DEAL_RULE[0]}
-              <br />
-              {DEAL_RULE[1]}
-            </p>
+            <div data-deal-rule="" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
+              <div>{DEAL_RULE[0]}</div>
+              <div>{DEAL_RULE[1]}</div>
+            </div>
           )}
         </div>
       )}
