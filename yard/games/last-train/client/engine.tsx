@@ -51,6 +51,7 @@ import { lastWordsOf } from "./said.ts";
 import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Shape, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, readKey } from "./shape.tsx";
 import { foeRole } from "./table.tsx";
+import { plainMoney } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -431,7 +432,7 @@ function nameOf(o: LtObs, key: ActionKey): string {
   if (k !== null && k.t === "lay") return `Lay ${cardName(o.inner, k.card)} on carriage ${k.flatcar}`;
   if (k !== null) return `Take ${cardName(o.inner, k.card)} back`;
   if (key.startsWith(END) && parsePayload(key.slice(END.length)) !== null) return payloadsOf(game).name(key.slice(END.length), (uid: CardUid) => cardName(o.inner, uid as number));
-  return spokenName(o.inner, key);
+  return plainMoney(spokenName(o.inner, key));
 }
 
 // ---- the engine ----------------------------------------------------------------------------------------------------

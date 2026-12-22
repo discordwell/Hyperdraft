@@ -36,6 +36,7 @@ import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } fr
 import { art } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
+import { plainMoney } from "./words.tsx";
 import { castName, closingOf, metBefore } from "./said.ts";
 import { Front, atRest, stagingOf } from "./staged.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
@@ -326,7 +327,7 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
 /** SKIP's words: on the control, what passing the card pays now by the bar's own signs (core `passPay`), and behind its hover. */
 export function skipSays(pass: PassPay | null): { readonly control: ReactNode; readonly tip: TipWords } {
   if (pass === null) return { control: "SKIP", tip: { title: "Skip", line: "Take no card, and go on." } };
-  return { control: <PassPays label="SKIP for" pay={pass} health="health" money="gold" />, tip: { title: "Skip", line: `Take no card, and get ${passSaid(pass, wordsOf(game))}.` } };
+  return { control: <PassPays label="SKIP for" pay={pass} health="health" money="gold" />, tip: { title: "Skip", line: `Take no card, and get ${plainMoney(passSaid(pass, wordsOf(game)))}.` } };
 }
 
 /** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits. */
