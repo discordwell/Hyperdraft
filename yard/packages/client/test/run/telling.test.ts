@@ -212,7 +212,8 @@ describe("the close in the new words", () => {
 
   it("shows a close with no words as its found thing alone", async () => {
     await paintedCloses();
-    const told = tell(noirStory, { kind: "case", case: "ashworth_study" as never, way: "cracked" }, [], [], 1, 6);
+    const said = tell(noirStory, { kind: "case", case: "ashworth_study" as never, way: "cracked" }, [], [], 1, 6);
+    const told = { ...said, scene: { ...said.scene!, lines: [] } };
     const { store } = boardAfter(told, "bg/case/ashworth_study", []);
     store.goHub({ at: "close" });
     const markup = render(store);

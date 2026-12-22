@@ -262,9 +262,9 @@ export const restHold = (act: number): number => beatTimings.rest + wordsIn(rest
 /** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
 
-/** Whether a step's events start a fight (core's `encounterStarted`). */
-function startsFight(entries: readonly LogEntry[]): boolean {
-  return entries.some((x) => ("block" in x ? startsFight(x.children) : x.e === "encounterStarted"));
+/** Whether a step's events hold one: a fight that starts, a day that turned. */
+function tells(entries: readonly LogEntry[], e: "encounterStarted" | "day"): boolean {
+  return entries.some((x) => ("block" in x ? tells(x.children, e) : x.e === e));
 }
 
 function screenOf(s: ScreenView): ScreenKind {
@@ -326,6 +326,8 @@ export class Store {
   /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
   /** The morning of a day with a case of its own, while he has it: the run as its office shows it, and the case's name. */
   private morning: { readonly obs: Observation; readonly name: string } | null = null;
+  /** The step on show turned the day and began the case that day has of its own. A lead he followed begins its case in the day's block too. */
+  private ownCase = false;
   private room9 = false;
   private staging: Staging = NO_STAGING;
   private stagedTurn = -1;
@@ -1052,7 +1054,7 @@ export class Store {
     // A fight that starts numbers its enemies from 1 again: what the store remembered of the last fight's is no one's
     // now. The join's look (a trunk fault): the Jungle Buzzard, enemy 1, was laid out at the height of an earlier fight's
     // enemy 1, the memory keeping that enemy and its figure under the uid while the hit points matched.
-    if (startsFight(r.replay.events)) {
+    if (tells(r.replay.events, "encounterStarted")) {
       this.enemies.clear();
       this.known = new Map();
       this.learnEnemies(r.after);
@@ -1097,6 +1099,10 @@ export class Store {
       this.emit();
       return;
     }
+    // Whatever is still on show runs out first, and gives him no morning: he has pressed on.
+    this.ownCase = false;
+    this.timeline.end();
+    this.ownCase = r.after.screen.view === "encounter" && tells(r.replay.events, "day");
     const known = this.known;
     const moves = motionLevel(this.settings.motion, systemReduced()) !== "off";
     const reach = stageReach(this).get();
@@ -1109,10 +1115,11 @@ export class Store {
     const c = d.cue;
     if (c.t === "beat") {
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
-    } else if (c.t === "block" && c.block === "day" && c.edge === "end" && obs !== null && obs.screen.view === "encounter" && this.session !== null) {
+    } else if (c.t === "block" && c.block === "day" && c.edge === "end" && this.ownCase && this.session !== null) {
       // A day with a case of its own starts it in the step that turned the day. He has his morning first: the close, the
       // walk home and the office, whose door goes on to the case. Regression (a player's log, 2026-12-22): "without a
       // press of mine, the next thing on the page was the last boss: no office, no morning, no look at my deck."
+      this.ownCase = false;
       this.morning = { obs: this.session.morning(), name: this.caseNameNow()?.name ?? "" };
       this.comeHome(this.morning.obs);
       this.timeline.stop();

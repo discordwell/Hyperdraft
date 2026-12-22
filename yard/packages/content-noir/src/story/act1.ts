@@ -83,9 +83,9 @@ export const act1Cases: readonly CaseStory[] = [
   {
     case: ASHWORTH_STUDY, speaker: "bust/bridget", knows: ["house", "hill"],
     picture: { cracked: "close/study", passed: "close/study.fought", when: [{ when: [on(LETTER_BURNED)], then: "close/study.letter_burned" }] },
-    cracked: [],
-    passed: [],
-    swap: [{ when: [on(LETTER_BURNED)], then: { cracked: [] } }],
+    cracked: ["You keep that, sir. If Fritz wants it so badly, he can ask you for it."],
+    passed: ["Cook wants to know who's to serve at dinner, now you've laid out the butler."],
+    swap: [{ when: [on(LETTER_BURNED)], then: { cracked: ["He burned it? Then I still owe Fritz eleven dollars."] } }],
     hands: {},
   },
   {
@@ -159,27 +159,30 @@ export const act1Cases: readonly CaseStory[] = [
 
   // --- The street. A street case's how is the same cracked or passed: the street does not care how.
   {
-    case: SHELL_GAME, speaker: "augie", knows: ["street"],
+    case: SHELL_GAME, speaker: "bust/cobbler", knows: ["street"],
     picture: { cracked: "close/shell_game" },
-    cracked: [],
+    cracked: ["There was never a pea? I've been picking the left one all summer."],
+    passed: ["You knocked him cold, and I still don't know which shell it was."],
     hands: {},
   },
   {
     case: COAL_CELLAR, speaker: "bust/super", knows: ["flats", "street"],
     picture: { cracked: "close/coal_cellar" },
-    cracked: [],
+    cracked: ["There's heat on the fifth floor! Here's your dollar. I'd shake your hand, but I know where it's been."],
+    passed: ["You ran them all off, so I went down and lit it myself. Here's your dollar anyhow."],
     hands: {},
   },
   {
-    case: TRUCK_OFF_THE_PIER, speaker: "augie", knows: ["docks", "river"],
+    case: TRUCK_OFF_THE_PIER, speaker: "bust/truck_driver", knows: ["docks", "river"],
     picture: { cracked: "close/truck" },
-    cracked: [],
+    cracked: ["I can't swim. I told them that when they gave me the harbor route."],
     hands: {},
   },
   {
-    case: TWO_DRUNKS, speaker: "augie", knows: ["docks"],
+    case: TWO_DRUNKS, speaker: "bust/stevedore", knows: ["docks"],
     picture: { cracked: "close/two_drunks" },
-    cracked: [],
+    cracked: ["They're buying each other drinks. It turns out neither one ever met the girl."],
+    passed: ["You put them both on the ground, and they got up friends. Neither one ever met the girl."],
     hands: {},
   },
   {
@@ -188,21 +191,24 @@ export const act1Cases: readonly CaseStory[] = [
     hands: {},
   },
   {
-    case: RAGMANS_CART, speaker: "augie", knows: ["docks", "morgue"],
+    case: RAGMANS_CART, speaker: "bust/doc", knows: ["docks", "morgue"],
     picture: { cracked: "close/cart" },
-    cracked: [],
+    cracked: ["She's burying him in it, Augie. She wants to sew the button on first."],
+    passed: ["There's blood on it that isn't his, Augie. She says she'll get it out."],
     hands: {},
   },
   {
     case: JUNGLE_COFFEE, speaker: "bust/tuesday", knows: ["jungle", "rail"],
     picture: { cracked: "close/coffee" },
-    cracked: [],
+    cracked: ["He says he was saving it for the boys. He ain't said which boys."],
+    passed: ["He'd have poured you a cup, Sloane, if you'd let him stand up."],
     hands: {},
   },
   {
     case: TROLLEY_DIPS, speaker: "bust/motorman", knows: ["street", "docks"],
     picture: { cracked: "close/trolley" },
-    cracked: [],
+    cracked: ["Everybody got his wallet back. That's bad for business, mister. Mine."],
+    passed: ["That was a friend of mine you put off my car. He had my quarter on him."],
     hands: {},
   },
 
