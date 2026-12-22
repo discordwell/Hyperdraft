@@ -132,8 +132,8 @@ export function keptNow(t: EarlyTitles, storage: KeyValueStore | null): Kept | n
   return { save, runs: past.last.length, streak: DIFFICULTIES.some((d) => streakLine(past.streaks[d], d) !== null), device: holds < 0 ? null : holds };
 }
 
-/** Addresses the title is not told for: a page under test, and one that names its skin or its variant. */
-const NAMED = ["hooks", "skin", "variant"] as const;
+/** Addresses the title is not told for: a page under test, one that names its skin or its variant, and one that opens a start and never shows the title. */
+const NAMED = ["hooks", "skin", "variant", "start"] as const;
 
 /** Stands the title in the root, and again as the window changes, until the script takes the page over. */
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
