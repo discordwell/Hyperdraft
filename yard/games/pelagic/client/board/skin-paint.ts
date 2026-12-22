@@ -82,8 +82,10 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
     for (const at of swells) w += (5 + 0.3 * w1) * Math.exp(-(((s - at) / 44) ** 2));
     if (tip > 0 && s > s1 - tip) w *= Math.max(0, (s1 - s) / tip) ** 0.72;
     if (blunt && s > s1 - cap) w *= Math.sqrt(Math.max(0, 1 - ((s - s1 + cap) / cap) ** 2));
-    left.push({ x: q.x - (q.dy * w) / 2, y: q.y + (q.dx * w) / 2 });
-    right.push({ x: q.x + (q.dy * w) / 2, y: q.y - (q.dx * w) / 2 });
+    // Its banks wander as water's do, both the same way.
+    const drift = 2.4 * Math.sin(s / 29 - clock * 2.2) * smooth(0, 60, s - s0) * smooth(0, 40, s1 - s);
+    left.push({ x: q.x - q.dy * (w / 2 + drift), y: q.y + q.dx * (w / 2 + drift) });
+    right.push({ x: q.x + q.dy * (w / 2 - drift), y: q.y - q.dx * (w / 2 - drift) });
   }
   const A = along(way, s0);
   const B = along(way, s1);
@@ -102,21 +104,40 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
   f.addColorStop(1, L.head);
   g.fillStyle = f;
   g.fill(body);
-  g.strokeStyle = "rgba(36,17,44,.30)";
-  g.lineWidth = 5;
+  g.strokeStyle = "rgba(24,18,40,.36)";
+  g.lineWidth = 6.4;
   g.stroke(body);
   g.strokeStyle = L.edge;
-  g.lineWidth = 2.2;
+  g.lineWidth = 1.9;
   g.stroke(body);
+  // Foam runs along both banks the way it goes.
+  g.save();
+  g.globalAlpha *= 0.5;
+  g.lineWidth = 2.6;
+  g.setLineDash([9, 23]);
+  g.lineDashOffset = -clock * pace * 0.7;
+  for (const bank of [left, right]) {
+    g.beginPath();
+    bank.forEach((q, i) => {
+      const c = left[i]!;
+      const d = right[i]!;
+      const x = lerp(q.x, (c.x + d.x) / 2, 0.18);
+      const y = lerp(q.y, (c.y + d.y) / 2, 0.18);
+      if (i > 0) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    g.stroke();
+  }
+  g.restore();
   // A paler thread along its upper bank gives it a body.
   g.save();
-  g.globalAlpha *= 0.2;
+  g.globalAlpha *= 0.15;
   g.fillStyle = "#ffffff";
   const top = left[n >> 1]!.y < right[n >> 1]!.y ? left : right;
   const low = top === left ? right : left;
   g.beginPath();
   top.forEach((q, i) => (i > 0 ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
-  for (let i = n; i >= 0; i--) g.lineTo(lerp(top[i]!.x, low[i]!.x, 0.2), lerp(top[i]!.y, low[i]!.y, 0.2));
+  for (let i = n; i >= 0; i--) g.lineTo(lerp(top[i]!.x, low[i]!.x, 0.34), lerp(top[i]!.y, low[i]!.y, 0.34));
   g.fill();
   g.restore();
   // A swell carries its own light with it.
@@ -141,10 +162,12 @@ export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: 
     const k = lerp(w0, w1, (s - s0) / len) * 0.2;
     g.globalAlpha = alpha * smooth(from, from + 80, s) * smooth(to + 4, to - 22, s) * (0.45 + 0.5 * ((s - s0) / len));
     g.lineWidth = 2 + k * 0.32;
+    // A crest, bowed the way it runs.
+    const P = (f: number, u: number): [number, number] => [q.x + q.dx * k * f - q.dy * k * u, q.y + q.dy * k * f + q.dx * k * u];
     g.beginPath();
-    g.moveTo(q.x - (q.dx + q.dy) * k, q.y - (q.dy - q.dx) * k);
-    g.lineTo(q.x + q.dx * k * 0.5, q.y + q.dy * k * 0.5);
-    g.lineTo(q.x - (q.dx - q.dy) * k, q.y - (q.dy + q.dx) * k);
+    g.moveTo(...P(-1.1, 1.05));
+    g.quadraticCurveTo(...P(0.1, 0.72), ...P(0.62, 0));
+    g.quadraticCurveTo(...P(0.1, -0.72), ...P(-1.1, -1.05));
     g.stroke();
   }
   g.restore();
@@ -195,31 +218,51 @@ export function bowWave(g: G, way: Way, s: number, w: number, L: Look, clock: nu
 }
 
 /**
- * A strike that cannot be read (a dark hunter): water that rolls along its way with no edge and no one width, now narrow
- * and now broad, so what comes in it is plainly not known.
+ * A strike that cannot be read (a dark hunter): one dark veil that rolls along its way, now narrow and now broad and never
+ * the same, with no edge to measure and slow curls in it, so what comes in it is plainly not known.
  */
 export function murk(g: G, way: Way, s1: number, w: number, L: Look, clock: number, alpha: number, seed: number): void {
   if (alpha < 0.02) return;
+  const n = Math.max(12, Math.ceil(s1 / 26));
+  // Its middle and its half width at each step.
+  const spine = Array.from({ length: n + 1 }, (_, i) => {
+    const u = i / n;
+    const q = along(way, s1 * u);
+    const roll = 0.5 + 0.5 * Math.sin(u * 9 - clock * 1.5 + seed);
+    const half = w * (0.34 + 0.62 * u) * (0.42 + 0.78 * roll) * smooth(0, 0.12, u) * smooth(1.02, 0.86, u);
+    const off = w * 0.2 * Math.sin(u * 10.5 - clock * 0.9 + seed * 2);
+    return { x: q.x - q.dy * off, y: q.y + q.dx * off, dx: q.dx, dy: q.dy, half };
+  });
+  const A = spine[0]!;
+  const B = spine[n]!;
+  const f = g.createLinearGradient(A.x, A.y, B.x, B.y);
+  f.addColorStop(0, L.tail);
+  f.addColorStop(0.3, L.mid);
+  f.addColorStop(1, L.head);
   g.save();
-  const n = Math.ceil(way.len / 30);
-  for (let i = 0; i < n; i++) {
-    const u = ((i + clock * 0.9) / n) % 1;
-    const s = u * s1;
-    const q = along(way, s);
-    const wide = w * (0.62 + 0.55 * u) * (1 + 0.5 * Math.sin(clock * 1.1 + u * 7 + seed) * smooth(0, 0.3, u));
-    const off = wide * 0.34 * Math.sin(i * 2.4 + clock * 0.7 + seed);
-    const r = Math.max(26, wide * (0.66 + 0.2 * Math.sin(i * 1.7 + clock)));
-    const x = q.x - q.dy * off;
-    const y = q.y + q.dx * off;
-    const f = g.createRadialGradient(x, y, r * 0.12, x, y, r);
-    f.addColorStop(0, L.head);
-    f.addColorStop(0.55, L.mid);
-    f.addColorStop(1, L.tail);
-    g.globalAlpha = alpha * smooth(0, 0.14, u) * smooth(1, 0.9, u) * 0.8;
-    g.fillStyle = f;
+  g.fillStyle = f;
+  // Four veils, each inside the last, so its bank is never a line.
+  for (const k of [1.25, 1, 0.74, 0.46]) {
+    g.globalAlpha = alpha * 0.36;
     g.beginPath();
-    g.arc(x, y, r, 0, TAU);
+    spine.forEach((q, i) => (i > 0 ? g.lineTo(q.x - q.dy * q.half * k, q.y + q.dx * q.half * k) : g.moveTo(q.x, q.y)));
+    for (let i = n; i >= 0; i--) g.lineTo(spine[i]!.x + spine[i]!.dy * spine[i]!.half * k, spine[i]!.y - spine[i]!.dx * spine[i]!.half * k);
     g.fill();
+  }
+  g.strokeStyle = L.edge;
+  g.lineWidth = 2.2;
+  g.lineCap = "round";
+  g.setLineDash([16, 34]);
+  for (const side of [-0.55, 0.5]) {
+    g.globalAlpha = alpha * 0.4;
+    g.lineDashOffset = -clock * 58 + side * 60;
+    g.beginPath();
+    spine.forEach((q, i) => {
+      const at = q.half * (side + 0.22 * Math.sin(i * 0.9 - clock * 1.7 + side * 4));
+      if (i > 0) g.lineTo(q.x - q.dy * at, q.y + q.dx * at);
+      else g.moveTo(q.x, q.y);
+    });
+    g.stroke();
   }
   g.restore();
 }
