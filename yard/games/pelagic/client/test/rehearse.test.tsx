@@ -147,7 +147,7 @@ describe("the turn as it plays", () => {
     let ate = 0;
     for (const { b, u } of boards) {
       const pair = b.kin.find((k) => k.holds !== null && k.dies === "end");
-      const eater = b.fish.find((f) => f.ate > 0);
+      const eater = b.fish.find((f) => f.order.kind === "e" && f.ate > 0);
       if (pair === undefined && eater === undefined) continue;
       const scene = new Scene(b, u, new Map());
       scene.settle();
@@ -159,13 +159,21 @@ describe("the turn as it plays", () => {
         }
       };
       if (eater !== undefined) {
-        const a = scene.actor(eater.fig)!;
-        scene.play({ beat: "own", move: "eat", who: eater.fig, n: eater.ate, ms: 210 }, 0.21);
-        run(0.4, () => {
-          for (const p of scene.pearls) if (p.by === eater.fig && !p.gone) expect(Math.hypot(p.x - a.x, p.y - a.y), "at its mouth").toBeLessThan(a.w * 0.75);
-        });
-        expect(scene.pearls.filter((p) => p.by === eater.fig && !p.gone)).toEqual([]);
-        ate++;
+        // Each mouth's food, before anyone bites: it is that mouth's till it is eaten, however many eat before it.
+        const eaters = b.fish.filter((f) => f.order.kind === "e" && f.ate > 0);
+        const meals = eaters.map((f) => ({ f, a: scene.actor(f.fig)!, meal: scene.pearls.filter((p) => p.of === f.fig) }));
+        for (const { f, meal } of meals) expect(meal.length).toBe(f.ate);
+        for (const { f, meal } of meals) {
+          scene.play({ beat: "own", move: "eat", who: f.fig, n: f.ate, ms: 210 }, 0.21);
+          run(0.21, () => {
+            for (const q of meals) for (const p of q.meal) if (!p.gone) {
+              expect(p.of, `${q.f.name}'s food stays its own`).toBe(q.f.fig);
+              expect(Math.hypot(p.x - q.a.x, p.y - q.a.y), "at its mouth").toBeLessThan(q.a.w * 0.75);
+            }
+          });
+          expect(meal.filter((p) => !p.gone)).toEqual([]);
+        }
+        if (eaters.length > 1) ate++;
       }
       if (pair !== undefined) {
         const fish = FIG.follower(pair.holds!.fish);
@@ -183,6 +191,6 @@ describe("the turn as it plays", () => {
       }
     }
     expect(died).toBeGreaterThan(3);
-    expect(ate).toBeGreaterThan(3);
+    expect(ate, "turns with two that eat").toBeGreaterThan(3);
   });
 });
