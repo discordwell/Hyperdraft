@@ -132,7 +132,7 @@ A boarding house, suppertime · a room of its own, `case/ma_mulcahys_table`
 - **Built** 2026-12-22. On Hard, days 2 to 11 (45 a row): 14 played blind, 7 played carefully (5, 7 and 8 by days 2 to 3, 4 to 7 and 8 to 11), in four to five turns; nobody lost. The owner's habits printed the careful row again. The spread is the supper: whoever pitches through it pays half. Nobody comes in late here, so with only the asking to do after a brawl the room stood empty: Little Pat on the floor does it too.
 
 #### 5. Fingers Farrow Wants Your Best
-The trolley barn · plate `case/dips_on_the_trolley_act1`
+The trolley barn · a room of its own, `case/fingers_farrow`
 
 *He lifts the dearest card you leave lying about.*
 
@@ -355,7 +355,7 @@ A blind pig behind the Anchor · plate `case/closing_time_at_the_anchor`
 - **Cost** 6 · Comes as Walk-in, Crook's Errand · **Needs** answer (a card pitched at a person); favors
 
 #### 21. The Ice House
-Front Street, among the blocks · plate `case/rats_in_the_coal_cellar_act1`, the boiler dressed as the ice machine
+Front Street, among the blocks · a room of its own, `case/the_ice_house`
 
 *Nothing melts in here: Block stays, yours and theirs.*
 
@@ -384,7 +384,7 @@ The back seat of a Packard · plate `district/narrows`, sliding past the windows
 - **Cost** 7 · Comes as Walk-in, Cash Up Front, Crook's Errand · **Needs** own rule (a step that does something and opens again)
 
 #### 23. Cuffed to the Witness
-The back stairs of the county jail, going down · plate `district/flats`
+The back stairs of the county jail, going down · a room of its own, `case/cuffed_to_the_witness`
 
 *Every card you play drags the next one along.*
 
@@ -616,7 +616,7 @@ The coroner's inquest, County Building · plate `case/night_court`
 - **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 
 
 #### 34. The Wire Chief
-The cable vault under the exchange · plate `case/rats_in_the_coal_cellar_act1`
+The cable vault under the exchange · a room of its own, `case/the_wire_chief`
 
 *He has heard everything, and he hangs up when you repeat yourself.*
 
@@ -699,7 +699,7 @@ The Voorhees drawing room, Crown Hill · plate `case/the_civic_improvement_ball`
 - **Cost** 10 to 36, as well as you plan · Comes as Walk-in, Quiet Job, Lesson · **Needs** own rule (a last word); a second move
 
 #### 40. The Breakwater Light
-The end of the Narrows · plate `district/narrows`
+The end of the Narrows · a room of its own, `case/the_breakwater_light`
 
 *You can only hit the man in the light, and only the men in the dark can hit you.*
 
@@ -740,7 +740,7 @@ A blind pig called the Owl, the alley door · plate `case/two_drunks_swinging_ac
 - **Built** 2026-12-22. Three slots to choose from and any number of knocks a turn made it one lucky hand. What the door wants is on no screen: the health tag says "8+ ?" before you knock. 
 
 #### 43. Going Up
-The City Hall elevator · plate `case/the_hill_account`, passing behind the cage
+The City Hall elevator · a room of its own, `case/going_up`
 
 *There's room for three, so the best man to have in the elevator is one who is no trouble.*
 
@@ -805,7 +805,7 @@ A diving suit under Pier Six · plate `case/a_truck_off_pier_nine_act1`, green, 
 - **Cost** 6 to 15, by depth · Comes as Evidence, Old File · **Needs** own rule (energy); any one closes; new pay
 
 #### 48. One of Each
-Registration day, the school in the Ninth Ward · plate `case/the_school_on_cable_street`
+Registration day, the school in the Ninth Ward · a room of its own, `case/one_of_each`
 
 *Five people have to get through the door, and no two of them are the same.*
 
@@ -1027,7 +1027,7 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 ### Ordinary cases
 
 #### 60. Forty Men at the Pay Window
-The old colliery office · plate `case/the_ledger_cage`, its cage for the window
+The old colliery office · a room of its own, `case/forty_men_at_the_pay_window`
 
 *The drowned of 1889 want their last week's wages, and they get up until they are paid.*
 
@@ -1041,7 +1041,7 @@ The old colliery office · plate `case/the_ledger_cage`, its cage for the window
 - **Built** 2026-12-22, all but the money. 11 played carefully (18 fights), 14 by the middle player, 11 blind, in four turns; one careful fight in five ended with everybody on the floor and nobody paid.
 
 #### 61. The Wrong Husband
-Supper at the Sabos' · plate `case/rosa_hears_things`, mirrored
+Supper at the Sabos' · a room of its own, `case/the_wrong_husband`
 
 *Two Janos Sabos at one table, and whatever you do to one happens to the other.*
 

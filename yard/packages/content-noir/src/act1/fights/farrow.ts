@@ -25,14 +25,14 @@ export const farrow: Fight = {
     id: CASE, name: "Fingers Farrow Wants Your Best", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
     mech: says(`As your turn ends he takes the dearest card you didn't use. Each one he holds makes him hit ${EACH} harder.`, "He takes your dearest", { rule: { id: "light_fingers", who: FARROW } }),
-    place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [] },
+    place: { plate: "bg/case/fingers_farrow", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: FARROW }, says: "Put it there, pal. Ned Farrow. Say, you've got nice things." },
     people: [],
     enemies: [slot(FARROW)],
     waves: [wave([slot(PICKPOCKET)], 4)],
     scene: { name: "The Trolley Barn", pattern: null },
     beats: [
-      together(step("which_car", "Which car he sleeps in", [symbols(3, "boot", "key"), defeat(FARROW)], { at: 0.24, pose: "boot" })),
+      together(step("which_car", "Which car he sleeps in", [symbols(3, "boot", "key"), defeat(FARROW)], { at: 0.3, pose: "boot", faces: "left", subject: { thing: "the car with its door open", at: 0.18 } })),
       together(
         step("his_pockets", "Turn out his pockets", [symbols(4, "lens", "key"), defeat(FARROW)], { at: 0.4, pose: "key", onFill: [apply("exposed", 2, { sel: "named", enemy: FARROW }), { op: "giveBack" }] }),
         step("beat_fingers", "Beat Fingers", [defeat(FARROW)], { at: 0.44, pose: "boot" }),
@@ -47,7 +47,7 @@ export const farrow: Fight = {
   card: { says: "There's a fella living in one of my cars. Every man on the line has been missing his watch since Easter.", by: "bust/motorman" },
   where: { district: "flats", spot: [0.33, 0.25] },
   close: {
-    speaker: "bust/motorman", knows: ["street"],
+    speaker: "bust/motorman", head: "bust/fingers_farrow", knows: ["street"],
     cracked: ["Car Eleven. Fourteen watches, one glove and my lunch. Keep whatever's left over, I don't want to know whose it was."],
     hands: {},
   },

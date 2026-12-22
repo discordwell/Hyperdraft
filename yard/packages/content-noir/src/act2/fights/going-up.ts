@@ -27,7 +27,7 @@ export const goingUp: Fight = {
   kase: {
     id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false,
     mech: says("The car holds three. Drop a man, and the doors open for the next one.", "One off, one on"),
-    place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
+    place: { plate: "bg/case/going_up", mirror: false, ways: [] },
     opening: { who: { by: "person", person: CLEO }, says: "Step in or step off." },
     people: [{ who: CLEO, at: { x: 0.035, lift: 0.05 } }],
     enemies: [slot(CLERK), slot(FITCH), slot(BOUNCER, ELEVENTH)],
