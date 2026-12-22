@@ -567,6 +567,8 @@ export type OptionalStepDef = {
   readonly reward: Effect;
   /** What filling it does by the case's own rule, a clause; its tile is named then, since it is no bonus on the side. */
   readonly does?: string;
+  /** It takes symbols only when the player puts it first, never what the case has no use for: filling it may be unwanted. */
+  readonly asked?: true;
 };
 
 /** Rules 60-62. */

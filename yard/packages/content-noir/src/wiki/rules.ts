@@ -37,7 +37,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   18: "Your hand holds at most 10 cards. A card you would draw into a full hand stays on top of your draw pile, and that draw ends.",
   19: "When you need to draw, your hand is not full and your draw pile is empty, your discard pile is shuffled into a new draw pile.",
   20: "If your draw pile and your discard pile are both empty, the rest of that draw is lost.",
-  21: "Your turn ends in this order: you choose the cards to spend, and whether an open optional step fills first; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the Floor, then effects that watch for it; each spent card's Spent: text, each followed by effects that watch for that card being spent; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
+  21: "Your turn ends in this order: you choose the cards to spend, and whether an open optional step goes first; end-of-turn effects happen; Hunch, then effects that watch for it; your symbols are placed, with any wilds those gave; the Floor, then effects that watch for it; each spent card's Spent: text, each followed by effects that watch for that card being spent; the rest of your hand is discarded, except Pocket cards and cards an effect keeps; your Exposed and Shaken drop by 1.",
   152: "When you draw several cards, each drawn card's effects, such as Master Plan's and Matchbook's, finish before the next card is drawn.",
   160: "You can play at most 30 cards in one turn.",
   162: "Effects that happen next turn are shown until they happen.",
@@ -51,8 +51,8 @@ export const playerRules: Readonly<Record<number, string>> = {
   25: "Spent cards go to your discard pile, in their order in your hand from left to right, before their symbols are placed.",
   26: "**Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild; if they show all 5, you get 2.",
   27: "Your spent symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step. The order you pick cards in never matters.",
-  28: "Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held, up to what the later steps still need, and placed when the next beat opens.",
-  29: "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, placed on the case. Symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
+  28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens.",
+  29: "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any of this turn's symbols or wilds, you get 1 wild, placed on the case, whatever the optional step took. Symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
 
   // The case
   30: "Every case has steps, in beats that open one after another (rule 183).",
@@ -67,7 +67,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181). Nothing happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
   41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the case ends.",
-  42: "The optional step takes symbols only if you choose to fill it first. It then takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case.",
+  42: "The case goes first, and the optional step takes what the case has no use for, before it is lost. Put the optional step first, and it takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case. One that changes the fight itself, such as Hold the lamp, takes none unless you put it first.",
   43: "When an optional step fills, its printed reward happens at once; a card or relic it gives comes when the case closes, after the case's own (rule 96).",
   44: "A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.",
   45: "A Rewrite aimed at a step that has filled does nothing.",
