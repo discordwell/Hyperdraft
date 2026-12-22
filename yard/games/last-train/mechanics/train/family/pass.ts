@@ -357,11 +357,12 @@ export const PASS: Family<
         const how = `${numberWord(Math.abs(a.n))} ${a.n > 0 ? "more " : ""}${Math.abs(a.n) === 1 ? "carriage" : "carriages"}`;
         return alone(a.n > 0 ? `${how} for your train` : `your train has ${how} fewer`);
       },
-      worth: (a) => a.n * 2,
+      // A place more pays only once the train is full.
+      worth: (a) => a.n * 0.6,
     },
     highballCost: {
       stack: "least",
-      says: (a, w) => alone(`a Highball costs ${a.n} energy, and Wide open ${a.n + w.t.wideOpen}`),
+      says: (a) => alone(`a Highball costs ${a.n} energy`),
       worth: () => 2,
     },
     alightTimes: { stack: "most", says: (a) => alone(`alight carriages activate ${times(a.n)} each pass, not twice`), worth: (a) => (a.n - 2) * ONE_MORE },
@@ -373,7 +374,7 @@ export const PASS: Family<
     boxcars: {
       stack: "add",
       says: (a) => (a.n === 1 ? alone("an empty boxcar rides at the back in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} empty boxcars ride at the back in every fight`, "they do nothing, and they take a hit like any carriage")),
-      worth: (a) => a.n,
+      worth: (a) => a.n * 1.5,
     },
     noWideOpen: { stack: "any", says: () => alone("you can't go Wide open"), worth: () => -2 },
     dragSlips: { stack: "add", says: (a) => alone(a.n === 1 ? "the first Drag each fight doesn't stick" : `the first ${a.n} Drag each fight don't stick`), worth: (a) => a.n / 2 },

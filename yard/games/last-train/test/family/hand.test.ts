@@ -237,8 +237,8 @@ describe("what a fight starts and ends with", () => {
   const on = (hears: "fight" | "won", then: readonly Act[]) => [{ do: "on", hears, then }] as never;
 
   it("Dinner Triangle, Nose Ring, Cab Lantern: 2 more cards, 8 Block and 1 more energy on the first turn only", () => {
-    const game = gameWith({}, { headlamp: on("fight", [{ do: "next", what: "draw", n: 2 }]), big_stack: on("fight", [{ do: "next", what: "block", n: 8 }]), ash_pan: on("fight", [{ do: "next", what: "energy", n: 1 }]) });
-    const s = fightOf("first", STARTER, { game, seed: 1, fittings: ["headlamp", "big_stack", "ash_pan"] });
+    const game = gameWith({}, { cab_lantern: on("fight", [{ do: "next", what: "draw", n: 2 }]), big_stack: on("fight", [{ do: "next", what: "block", n: 8 }]), ash_pan: on("fight", [{ do: "next", what: "energy", n: 1 }]) });
+    const s = fightOf("first", STARTER, { game, seed: 1, fittings: ["cab_lantern", "big_stack", "ash_pan"] });
     expect([handOf(game, s).length, block(game, s), energy(game, s)]).toEqual([HAND + 2, 8, 4]);
     const next = endTurn(s, "", game).state;
     expect([handOf(game, next).length, block(game, next), energy(game, next)]).toEqual([HAND, 0, 3]);
@@ -247,9 +247,9 @@ describe("what a fight starts and ends with", () => {
   it("Hay Bale: heals 4 more after each fight, past what the fight itself mends", () => {
     const strong = { headbutt: { cost: 0, played: [hits(99)] } } as const;
     const plain = gameWith(strong);
-    const baled = gameWith(strong, { headlamp: on("won", [{ do: "heal", n: 4 }]) });
+    const baled = gameWith(strong, { cab_lantern: on("won", [{ do: "heal", n: 4 }]) });
     const after = (game: Game): number => {
-      const { s, hand } = fightWith(game, { hand: ["headbutt"], ...(game === baled ? { fittings: ["headlamp"] } : {}) });
+      const { s, hand } = fightWith(game, { hand: ["headbutt"], ...(game === baled ? { fittings: ["cab_lantern"] } : {}) });
       s.run.hp = 30;
       return play(s, hand[0]!, foeOf(game, s).uid, game).state.run.hp;
     };
@@ -259,26 +259,26 @@ describe("what a fight starts and ends with", () => {
   // Regression (random trains, 2026-12-22): a Cinder leaves the deck as the fight ends and stayed in the hand, so a won
   // fight that something then asked for the hand's cards could not end.
   it("a fight won with a Cinder in hand ends, whatever asks for the hand as it does", () => {
-    const game = gameWith({ headbutt: { cost: 0, played: [hits(99)] } }, { headlamp: on("won", [{ do: "discard", what: "hand" }, { do: "draw", n: 3 }]) });
-    const { s, hand } = fightWith(game, { hand: ["headbutt", "cinder", "brace"], draw: ["cinder"], fittings: ["headlamp"] });
+    const game = gameWith({ headbutt: { cost: 0, played: [hits(99)] } }, { cab_lantern: on("won", [{ do: "discard", what: "hand" }, { do: "draw", n: 3 }]) });
+    const { s, hand } = fightWith(game, { hand: ["headbutt", "cinder", "brace"], draw: ["cinder"], fittings: ["cab_lantern"] });
     expect(play(s, hand[0]!, foeOf(game, s).uid, game).state.screen.screen).not.toBe("encounter");
   });
 
   // Regression (random trains, 2026-12-22): a Cinder coupled as a dead carriage was still read off the train as the win was
   // heard, when its card had left the deck.
   it("a fight won with a Cinder on the train ends, whatever counts the carriages as it does", () => {
-    const game = gameWith({ headbutt: { cost: 0, played: [hits(99)] } }, { headlamp: on("won", [{ do: "heal", n: 2, per: "wallCars" }, { do: "heal", n: 1, per: "cars" }]) });
-    const { s: dealt, hand } = fightWith(game, { hand: ["headbutt", "cinder"], cars: ["brace"], fittings: ["headlamp"] });
+    const game = gameWith({ headbutt: { cost: 0, played: [hits(99)] } }, { cab_lantern: on("won", [{ do: "heal", n: 2, per: "wallCars" }, { do: "heal", n: 1, per: "cars" }]) });
+    const { s: dealt, hand } = fightWith(game, { hand: ["headbutt", "cinder"], cars: ["brace"], fittings: ["cab_lantern"] });
     const s = edit(dealt, (_es, t) => void (t.cars["2"] = hand[1]! as number), game);
     expect(play(s, hand[0]!, foeOf(game, s).uid, game).state.screen.screen).not.toBe("encounter");
   });
 
   it("Company Time and the Milk Bar: 1 more energy every turn, or 1 less on the first", () => {
-    const more = gameWith({}, { headlamp: [{ do: "while", what: "moreEnergy", n: 1 }] });
-    const s = fightOf("first", STARTER, { game: more, seed: 1, fittings: ["headlamp"] });
+    const more = gameWith({}, { cab_lantern: [{ do: "while", what: "moreEnergy", n: 1 }] });
+    const s = fightOf("first", STARTER, { game: more, seed: 1, fittings: ["cab_lantern"] });
     expect([energy(more, s), energy(more, endTurn(s, "", more).state)]).toEqual([4, 4]);
-    const less = gameWith({}, { headlamp: on("fight", [{ do: "while", what: "moreEnergy", n: -1, till: "turnEnd" }]) });
-    const t = fightOf("first", STARTER, { game: less, seed: 1, fittings: ["headlamp"] });
+    const less = gameWith({}, { cab_lantern: on("fight", [{ do: "while", what: "moreEnergy", n: -1, till: "turnEnd" }]) });
+    const t = fightOf("first", STARTER, { game: less, seed: 1, fittings: ["cab_lantern"] });
     expect([energy(less, t), energy(less, endTurn(t, "", less).state)]).toEqual([2, 3]);
   });
 });
@@ -328,11 +328,11 @@ describe("shuffles, and what hears them", () => {
 
   it("Shake the Grate draws a card for each Cinder drawn, past the hand; Clinker's Cap for the first each turn", () => {
     const grate: Act = { do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 1 }] };
-    const ash = gameWith({ salvage_crew: { coupled: [grate] }, mail_car: { cost: 0, played: [{ do: "draw", n: 3 }] } }, { headlamp: [{ ...grate, first: 1 }] as never });
+    const ash = gameWith({ salvage_crew: { coupled: [grate] }, mail_car: { cost: 0, played: [{ do: "draw", n: 3 }] } }, { cab_lantern: [{ ...grate, first: 1 }] as never });
     const sooty = (s: GameState): GameState => edit(s, (es) => void (es.enc.piles.window = [createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), ...es.enc.piles.window]), ash);
     const riding = fightWith(ash, { hand: ["mail_car"], cars: ["salvage_crew"] });
     expect(handOf(ash, playsAsSaid(ash, sooty(riding.s), `play:${riding.hand[0]}`))).toHaveLength(5);
-    const capped = fightWith(ash, { hand: ["mail_car"], fittings: ["headlamp"] });
+    const capped = fightWith(ash, { hand: ["mail_car"], fittings: ["cab_lantern"] });
     expect(handOf(ash, playsAsSaid(ash, sooty(capped.s), `play:${capped.hand[0]}`))).toHaveLength(4);
   });
 });
@@ -465,8 +465,8 @@ describe("cards that come back", () => {
   });
 
   it("Salvage Hook: the first carriage destroyed in a turn is in the next hand, past the cards it draws; one lost in your turn is in this one", () => {
-    const hook = gameWith({ headbutt: { coupled: [] }, mail_car: { cost: 0, played: [{ do: "destroy", who: "rear" }] } }, { headlamp: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }] });
-    const { s, hand, cars } = fightWith(hook, { foes: "second", hand: ["mail_car"], cars: ["headbutt", "headbutt"], fittings: ["headlamp"] });
+    const hook = gameWith({ headbutt: { coupled: [] }, mail_car: { cost: 0, played: [{ do: "destroy", who: "rear" }] } }, { cab_lantern: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }] });
+    const { s, hand, cars } = fightWith(hook, { foes: "second", hand: ["mail_car"], cars: ["headbutt", "headbutt"], fittings: ["cab_lantern"] });
     const { state } = endsAsSaid(hook, s);
     expect([handOf(hook, state).includes(cars[1]!), handOf(hook, state).length]).toEqual([true, HAND + 1]);
     const now = playsAsSaid(hook, s, `play:${hand[0]}`);

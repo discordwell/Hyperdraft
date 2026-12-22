@@ -13,6 +13,7 @@ import { AT_FENCE, applyHub, hubOffers, mechOfferCards, mechOfferTier, settleRun
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
+import { economyValue } from "./economy.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard, RewardRarity } from "./rewards.ts";
@@ -112,8 +113,11 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   if (attacks < 0 || attacks > eco.fence.cards || (attacks > 0 && part(attacks - 1) !== "offered")) throw new Error(`fence.attacks is ${attacks}: from 0 to the stock's plain reward cards`);
   const reward = mechOfferCards(game, run, rewardCards(game));
   const pools = { attack: reward.filter((c) => c.type === "attack"), reward, shopOnly: mechOfferCards(game, run, shopOnlyCards(game)) };
+  // So many hundredths off everything here (`Economy` "fenceLess"), the removal with it.
+  const less = economyValue(game, run, "fenceLess");
+  const off = (price: number): number => price - idiv(price * Math.min(100, less), 100);
   const firstShelf = (poolAt: (i: number, pool: readonly RewardCard[]) => readonly RewardCard[], count: number): FenceCard[] =>
-    shelfCards(game, run, key, (i) => poolAt(i, pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"]), eco.offerOdds[eco.fence.odds ?? "normal"], count, (c) => eco.cardPrice[c.rarity], (i) => part(i) === "fixed");
+    shelfCards(game, run, key, (i) => poolAt(i, pools[i < attacks ? "attack" : part(i) === "shopOnly" ? "shopOnly" : "reward"]), eco.offerOdds[eco.fence.odds ?? "normal"], count, (c) => off(eco.cardPrice[c.rarity]), (i) => part(i) === "fixed");
   const halved = <S extends { readonly price: number }>(slots: readonly S[]): (S & { readonly full?: number })[] => {
     const out: (S & { readonly full?: number })[] = [...slots];
     const full = out.map((_, i) => i);
@@ -129,7 +133,7 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const always = eco.fence.ownRelics ?? 0;
   const ownChoices = always > 0 ? relicPool(game, run, ["fence"]) : [];
   const anyRelic = relicPool(game, run, always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"]);
-  for (let j = 0; j < eco.fence.relics; j++) {
+  for (let j = 0; j < eco.fence.relics + economyValue(game, run, "fenceRelics"); j++) {
     const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
     const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, relicChoices, (r) => r);
@@ -137,13 +141,13 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     relicChoices.splice(relicChoices.indexOf(relic), 1);
     const rarity = relicDef(game.content, relic).rarity;
     if (rarity === "boss") throw new Error(`boss relic ${relic} in the Fence pool`);
-    relics.push({ relic, price: relicPrice(game, rarity), sold: false });
+    relics.push({ relic, price: off(relicPrice(game, rarity)), sold: false });
   }
   const second = eco.fence.secondShelf;
   const own = mechOfferCards(game, run, fenceOnlyCards(game));
-  const secondShelf = second === undefined ? null : shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c));
+  const secondShelf = second === undefined ? null : shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => off(secondShelfPrice(game, c)));
   // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
-  const removal = { removalPrice: removalPrice(game, run), removalUsed: eco.fence.removal === "none" };
+  const removal = { removalPrice: off(removalPrice(game, run)), removalUsed: eco.fence.removal === "none" };
   const trays = eco.fence.trays;
   const alone = (): FenceCard[] => firstShelf((_, pool) => pool, eco.fence.cards).map((c) => (eco.fence.trade === undefined ? c : asTraded(game, c)));
   if (trays === undefined) return { cards: halved(alone()), ...(secondShelf === null ? {} : { secondShelf }), relics, ...removal };

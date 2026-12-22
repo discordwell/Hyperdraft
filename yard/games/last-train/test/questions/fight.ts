@@ -10,13 +10,13 @@
 
 import { expect } from "vitest";
 import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
-import { CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
+import { BERTH, CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
 import { foeOrder } from "../../../../packages/wiki/src/behaviour.ts";
 import { ashTuning } from "../../mechanics/ash/tuning.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -82,10 +82,10 @@ const HARDER = FOES.company_town.data.town!.harder ?? 0;
 
 // ---- the setups and the checks -----------------------------------------------------------------------------------------
 
-/** A Berth holding the deck's card `uid` (its place in the deck, from 1), the deck dealt in `order` where that is stated. */
-const berthOn = (key: FittingKey, uid: number, order?: readonly string[]): Partial<ExampleSetup> => ({
-  ...bolted(key),
-  mech: { [TRAIN]: { flatcars: t.startFlatcars, backCar: "home", berths: { [key]: uid } } satisfies TrainRun as unknown as Json },
+/** The Berth on carriage 1 holding the deck's card `uid` (its place in the deck, from 1), the deck dealt in `order` where that is stated. */
+const berthOn = (uid: number, order?: readonly string[]): Partial<ExampleSetup> => ({
+  ...bolted(BERTH),
+  mech: { [TRAIN]: { flatcars: t.startFlatcars, backCar: "home", berths: { berth_1: uid } } satisfies TrainRun as unknown as Json },
   ...(order === undefined ? {} : { shuffles: [order] }),
 });
 
@@ -1197,24 +1197,23 @@ export const PROOFS: Proofs = {
   },
   "smoke-see": {
     says: "fact",
-    shows: "The Drovers' intent is hidden until a card hits them, hidden again next turn when nothing does, and shown on a turn a carriage's hit lands in the pass. With Headlamp it shows untouched.",
+    shows: "The Drovers' intent is hidden until a card hits them, hidden again next turn when nothing does, and shown on a turn a carriage's hit lands in the pass.",
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Card", "headbutt"), c("Head", "headbutt"), ...spare(18)]),
         script: [now(hidden), play("Card", "Drovers"), now({ check: "incoming", is: blow("drover", 1) }), end(), now(hidden)],
       },
       { setup: fightOf("a3_drovers", DROVE, [c("Card", "headbutt"), c("Head", "headbutt"), ...spare(18)]), script: [end("{Head}@1"), now({ check: "incoming", is: blow("drover", 2) })] },
-      { setup: fightOf("a3_drovers", DROVE, spare(20), bolted("headlamp")), script: [now({ check: "incoming", is: blow("drover", 1) }), end(), now({ check: "incoming", is: blow("drover", 2) })] },
     ],
   },
   // ---- the run ---------------------------------------------------------------------------------------------------------------
   "berth-first": {
     says: "yes",
-    shows: "The Berth's Headbutt, last in the pile, is drawn first, couples on carriage 1 for nothing, and hits the Town in the first pass.",
+    shows: "The Berth's Headbutt, last in the pile, stands coupled on carriage 1 for nothing beside a whole hand, and hits the Town in the first pass.",
     plays: [
       {
-        setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(9)], berthOn("berth_1", 1, [...spare(9), c("Head", "headbutt")].map((d) => d.label))),
-        script: [now({ check: "turn", is: 1 }, car(1, "headbutt"), energy(eco.energy), foeHp("Town", healthOf("company_town") - BUTT), { check: "hand", is: ["Spare1", "Spare2", "Spare3", "Spare4"] })],
+        setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(9)], berthOn(1, [...spare(9), c("Head", "headbutt")].map((d) => d.label))),
+        script: [now({ check: "turn", is: 1 }, car(1, "headbutt"), energy(eco.energy), foeHp("Town", healthOf("company_town") - BUTT), { check: "hand", is: ["Spare1", "Spare2", "Spare3", "Spare4", "Spare5"] })],
       },
     ],
   },
@@ -1223,7 +1222,7 @@ export const PROOFS: Proofs = {
     shows: `The Berth's Headbutt is destroyed on turn 1. Drawn again, it stays in the hand, and costs ${KINDS.headbutt.cost[0]} to lay. The fight won, the next one starts with it coupled.`,
     plays: [
       {
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn("berth_1", 1)),
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn(1)),
         script: [
           now(car(1, "headbutt")),
           end(),
@@ -1236,7 +1235,7 @@ export const PROOFS: Proofs = {
       },
     ],
     run: () => {
-      const s = buildExampleState(game, fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn("berth_1", 1)));
+      const s = buildExampleState(game, fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn(1)));
       expect(fightTrain(s).cars).toEqual({ "1": 1 });
       const lost = take(s, "endTurn:").state;
       expect(fightTrain(lost).cars).toEqual({});
@@ -1245,19 +1244,19 @@ export const PROOFS: Proofs = {
   },
   "berth-sold": {
     says: "fact",
-    shows: "The shop takes the Berth's card out of the deck. The train then offers the Berth to each card left, and the one chosen starts the next fight coupled.",
+    shows: "The shop takes the Berth's card out of the deck. The train then offers the Berth to each card left, and the one chosen starts the next fight coupled on the carriage chosen for it.",
     run: () => {
-      const won = afterFight(HP, { ...berthOn("berth_1", 1), gold: eco.removal.base });
-      const offers = (s: GameState): string[] => Object.values(s.run.deck).flatMap((x) => (x !== undefined && legal(s, `mech:${TRAIN}:berth_1:${x.uid}`) ? [String(x.uid)] : []));
+      const won = afterFight(HP, { ...berthOn(1), gold: eco.removal.base });
+      const offers = (s: GameState): string[] => Object.values(s.run.deck).flatMap((x) => (x !== undefined && legal(s, `mech:${TRAIN}:berth:${x.uid}`) ? [String(x.uid)] : []));
       const shop = stopAt(won, "shop");
       expect(offers(won)).toEqual([]);
       const without = take(shop, "removeCard:1").state;
       const board = without.screen.screen === "fence" ? take(without, "leaveFence").state : without;
       const open = offers(board);
       expect(open.length).toBeGreaterThan(0);
-      const chosen = take(board, `mech:${TRAIN}:berth_1:${open[0]}`).state;
+      const chosen = take(take(board, `mech:${TRAIN}:berth:${open[0]}`).state, `mech:${TRAIN}:berth_2:${open[0]}`).state;
       expect(offers(chosen)).toEqual([]);
-      expect(fightTrain(stopAt(chosen, "fight")).cars).toEqual({ "1": Number(open[0]) });
+      expect(fightTrain(stopAt(chosen, "fight")).cars).toEqual({ "2": Number(open[0]) });
     },
   },
   "water-heal": {
@@ -1276,7 +1275,7 @@ export const PROOFS: Proofs = {
       expect(healed.hard).toBeLessThan(healed.regular);
       for (const difficulty of ["regular", "hard"] as const) {
         const won = winFight(stopAt(afterFight(20, {}, difficulty), LAST_STOP)).state;
-        const next = take(won, "skipCard").state;
+        const next = take(take(won, "leaveRelic").state, "skipCard").state;
         expect([won.run.act, next.run.act]).toEqual([1, 2]);
         const lost = HP - won.run.hp;
         expect(next.run.hp - won.run.hp).toBe(difficulty === "regular" ? lost : Math.floor((lost * eco.bossHealMissing.hard) / 10000));
@@ -1300,7 +1299,7 @@ export const PROOFS: Proofs = {
   },
   "shop-remove": {
     says: "fact",
-    shows: "The shop takes one card for its price and no second one that visit. The next visit costs more. The Offer takes a card and pays for it.",
+    shows: "The shop takes one card for its price and no second one that visit. The next visit costs more. It buys one card a visit for half its price.",
     run: () => {
       const { base, step } = eco.removal;
       const won = afterFight(HP, { gold: 1000 });
@@ -1311,9 +1310,10 @@ export const PROOFS: Proofs = {
       const again = stopAt(take(once, "leaveFence").state, "shop");
       const twice = take(again, "removeCard:2").state;
       expect([twice.run.deck[2 as CardUid], again.run.gold - twice.run.gold]).toEqual([undefined, base + step]);
-      const offer = stopAt(toNextAct(stopAt(won, LAST_STOP)), "deal");
-      const sold = take(offer, `mech:${TRAIN}:offer:1`).state;
-      expect([sold.run.deck[1 as CardUid], sold.run.gold - offer.run.gold]).toEqual([undefined, eco.cardPrice.common]);
+      const sold = take(shop, `mech:${TRAIN}:road:sell/1`).state;
+      expect([sold.run.deck[1 as CardUid], sold.run.gold - shop.run.gold]).toEqual([undefined, Math.floor(eco.cardPrice.common / 2)]);
+      const buys = (at: GameState) => legalActions(game, at).filter((l) => l.key.startsWith(`mech:${TRAIN}:road:sell/`)).length;
+      expect([buys(shop) > 1, buys(sold)]).toEqual([true, 0]);
     },
   },
   "hard-what": {
@@ -1377,7 +1377,7 @@ export const PROOFS: Proofs = {
   },
   "map-unknown": {
     says: "fact",
-    shows: "The maps of ten runs: Act 2 has one stop shown as Unknown, and Acts 1 and 3 none. On the way there it says what it is: The Offer, which can be left with every card kept.",
+    shows: "The maps of ten runs: a stop shown as Unknown says nothing of itself until it is reached. There it lists what may be done, each with what it gives, and rolling on changes nothing.",
     run: () => {
       for (let n = 1; n <= 10; n++)
         for (const act of [1, 2, 3]) {
@@ -1385,15 +1385,16 @@ export const PROOFS: Proofs = {
           s.run.act = act as 1 | 2 | 3;
           s.run.map = makeMap(game, s.run);
           const seen = observe(game, s).run.map!;
-          const unknown = seen.stops.filter((x) => x.kind === UNKNOWN_STOP).map((x) => s.run.map!.stops.find((m) => m.id === x.id)!.kind);
-          expect(unknown, `run ${n}, act ${act}`).toEqual(act === 2 ? ["deal"] : []);
-          if (n > 1 || act !== 2) continue;
+          const unknown = seen.stops.filter((x) => x.kind === UNKNOWN_STOP);
+          expect(unknown.length, `run ${n}, act ${act}`).toBeGreaterThan(0);
+          for (const x of unknown) expect([x.name, x.says]).toEqual([undefined, ""]);
           expect(seen.kinds[UNKNOWN_STOP]).toBe("Unknown");
-          const there = stopAt(s, "deal");
-          const view = observe(game, there).run.map!;
-          expect(view.kinds[view.stops.find((x) => x.id === view.at)!.kind]).toBe(terms.terms.find((x) => x.id === "the-offer")!.name);
-          const left = take(there, observe(game, there).legal.find((l) => l.action.t === "travel")!.key).state;
-          expect(deckCards(left.run)).toEqual(deckCards(s.run));
+          const there = stopAt(s, "unknown");
+          const { hub } = observe(game, there).screen as { readonly hub: readonly { readonly name: string; readonly gives?: string }[] };
+          expect(hub.length).toBeGreaterThan(1);
+          for (const h of hub.slice(0, -1)) expect(h.gives).toMatch(/\.$/);
+          const left = take(there, observe(game, there).legal.at(-1)!.key).state;
+          expect([deckCards(left.run), left.run.gold, left.run.hp]).toEqual([deckCards(s.run), there.run.gold, there.run.hp]);
         }
     },
   },

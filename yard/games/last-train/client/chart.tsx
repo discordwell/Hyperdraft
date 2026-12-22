@@ -6,9 +6,10 @@
 //   (BRIEF 5.27, the owner's golden rule); the stops open now are the page's controls, one a legal `travel` each.
 // - Each fight's trouble marks (core `CaseDef.marks`, carried on each stop's view before it is chosen; LN360) hung
 //   under its stop by the trouble's sign, and said by the key over the map.
-// - Under the map, what the stop stood on offers before the next row: Water's choice (a drink or the engine shed), The
-//   Offer's cards at their prices and a Berth's card (the board's module offers, core `hubOffers`), each its control;
-//   what the last step set or picked up, said in their place; and any other legal action as a plain control.
+// - Under the map, what the stop stood on offers before the next row: Water's choice (a drink or the engine shed), what a
+//   stop of the road asks (its choices, each with what it asks and gives) and a Berth's card (the board's module offers,
+//   core `hubOffers`), each its control; what the last step set or picked up, said in their place; and any other legal
+//   action as a plain control.
 //
 // The map is drawn across, as the line runs: the act's twelve rows from the left to the end of the line at the right.
 // Drawn as a climb (A1 r1), rows of 44 px stops stood 60 px apart on a wide screen and over each other wherever a stop
@@ -20,8 +21,8 @@
 // things.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, gameForRun, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -40,13 +41,14 @@ import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { MarkSaid, foePage } from "./wiki.tsx";
+import { MarkSaid, foePage, roadPage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { BERTHS } from "../content/keys.ts";
-import { TRAIN_ACTS, offerPrice } from "../mechanics/train/runstate.ts";
+import { BERTH } from "../content/keys.ts";
+import { ROAD_ACT } from "../mechanics/road/stops.ts";
+import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { Trouble } from "../mechanics/types.ts";
-import type { BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
+import type { BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
@@ -120,8 +122,8 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
 
 /**
  * Each kind of stop drawn by a glyph of the game's, by what the chassis does there: a fight, a hard fight, Water (a
- * drink or the engine shed), the shop, a Find's fittings, a Pick-up's flatcar, The Offer's scrip; the end of the line
- * its own, and a stop hidden on purpose the unknown's.
+ * drink or the engine shed), the shop, a Wreck's fittings, a Pick-up's flatcar; the end of the line its own, and a stop
+ * hidden on purpose the unknown's, before and after it is reached.
  */
 export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
   const kinds = game.content.map?.kinds ?? {};
@@ -140,9 +142,9 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
       case "prize":
         return [k, "relic"];
       case "mech":
-        return [k, does.act === "pick-up" ? "flatcar" : does.act === "offer" ? "gold" : "on"];
-      case "event":
         return [k, "on"];
+      case "event":
+        return [k, k === "pickup" ? "flatcar" : k === "find" ? "relic" : "unknown"];
     }
   });
   return { ...Object.fromEntries(of), [LAST_STOP]: "last", [UNKNOWN_STOP]: "unknown" };
@@ -322,27 +324,17 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
 }
 
 /**
- * A fitting as the bars draw it: its picture, its name and what it does; a Berth with its card names the card it holds
- * ("Second Berth: Armour Plate"). Regression (early slice, verifier r3 finding 4): after a Berth's pick nothing on any
+ * A fitting as the bars draw it: its picture, its name and what it does; the Berth with its card names the card it holds
+ * ("First-Class Berth: Armour Plate"). Regression (early slice, verifier r3 finding 4): after a Berth's pick nothing on any
  * page said which card rode its flatcar.
  */
 export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly relic: string; readonly name: string; readonly text: string }): Thing {
-  const flatcar = BERTHS[r.relic as keyof typeof BERTHS];
-  const uid = flatcar === undefined ? undefined : o?.berths?.find((b) => b.flatcar === flatcar)?.card;
-  const card = uid === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
-  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${flatcar} in every fight. ${r.text}` };
+  const held = r.relic === BERTH ? o?.berths?.[0] : undefined;
+  const card = held === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === held.card);
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${held!.flatcar} in every fight. ${r.text}` };
 }
 
 // ---- what the stop stood on offers ---------------------------------------------------------------------------------
-
-/** The Offer's offer (the train's stop act `offer`, runstate.ts: `offer:<uid>`): a card of the deck and the scrip it pays. */
-export type OfferItem = { readonly key: ActionKey; readonly card: number; readonly price: number; readonly tip: TipWords };
-
-/** The card an offer of The Offer's names, by its payload (`offer:14`), or null for any other payload. */
-export function offerOfPayload(payload: string): number | null {
-  const m = /^offer:([1-9][0-9]*)$/.exec(payload);
-  return m === null ? null : Number(m[1]);
-}
 
 /** Water's choice (core `choosingAt`, the board's `offDuty` actions while it waits): each thing the stop offers. */
 export type ChoiceItem = { readonly key: ActionKey; readonly what: "rest" | "study" | "fence" };
@@ -352,7 +344,7 @@ export type RunParts = {
   readonly stops: Readonly<Record<string, ActionKey>>;
   readonly choice: readonly ChoiceItem[];
   readonly berth: readonly BerthItem[];
-  readonly offer: readonly OfferItem[];
+  readonly ways: readonly WayItem[];
   /** Every other legal action (a forced act of the train's alone, say), each a plain control by the engine's name for it. */
   readonly plain: readonly ActionKey[];
 };
@@ -361,11 +353,11 @@ export type RunParts = {
 export function runParts(m: Model): RunParts {
   const o = pageObs(m)?.inner;
   const hub = o?.screen.view === "board" ? (o.screen.hub ?? []) : [];
-  const tuning = o?.run.tuning?.name;
-  const g = tuning === undefined ? game : gameForRun(game, { tuning });
   const choice: ChoiceItem[] = [];
   const berth: BerthItem[] = [];
-  const offer: OfferItem[] = [];
+  const ways: WayItem[] = [];
+  const at = o === undefined ? null : mapOf(o);
+  const page = roadPage(at?.stops.find((s) => s.id === at.at)?.kind);
   const plain: ActionKey[] = [];
   for (const l of m.legal) {
     const a = l.action.t === "inner" ? l.action.action : null;
@@ -380,11 +372,9 @@ export function runParts(m: Model): RunParts {
         berth.push({ key: l.key, ...b });
         continue;
       }
-      const uid = offerOfPayload(a.payload);
-      const c = uid === null ? undefined : o?.run.deck.find((x) => (x.uid as unknown as number) === uid);
-      if (uid !== null && c !== undefined) {
-        const h = hub.find((x) => x.key === (l.key as string));
-        offer.push({ key: l.key, card: uid, price: offerPrice(g, c.card), tip: { title: h?.name ?? c.name, line: h?.gives ?? h?.price ?? "" } });
+      const h = a.payload.startsWith(ROAD_ACT) ? hub.find((x) => x.key === (l.key as string)) : undefined;
+      if (h !== undefined) {
+        ways.push({ key: l.key, name: h.name, asks: h.price, gives: h.gives ?? "", page });
         continue;
       }
     }
@@ -392,7 +382,7 @@ export function runParts(m: Model): RunParts {
     if (a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`)) continue;
     plain.push(l.key);
   }
-  return { stops: stopsOpen(m.legal), choice, berth, offer, plain };
+  return { stops: stopsOpen(m.legal), choice, berth, ways, plain };
 }
 
 /** The chart's painted frame past its sheet (`ChartSheet`'s shadow), clear of the strip over it. */
@@ -462,7 +452,7 @@ function PlainRow(props: { readonly keys: readonly ActionKey[]; readonly style: 
 
 /** A Pick-up the last step made, said in its place under the map until the next step (shape.tsx `Local.picked`). */
 export function pickedWords(flatcars: number): TipWords {
-  return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Riders climbed aboard with a carriage. Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so the riders paid their fare in money." };
+  return flatcars > 0 ? { title: `A carriage picked up: ${flatcars} now`, line: "Your train has one more place for a card." } : { title: "No room for a carriage", line: "Your train has all the carriages it can pull, so you got money instead." };
 }
 
 function PickedNote(props: { readonly flatcars: number; readonly style: CSSProperties }) {
@@ -480,62 +470,62 @@ function PickedNote(props: { readonly flatcars: number; readonly style: CSSPrope
   );
 }
 
-// ---- The Offer's cards ---------------------------------------------------------------------------------------------
+// ---- what a stop of the road asks -------------------------------------------------------------------------------------
 
-/** A price's line under an offered card, and its gap. */
-const PRICE_H = 28;
+/** One choice of the stop the train stands at (mechanics/road/stops.ts `Way`), as the board's module offers it. */
+export type WayItem = { readonly key: ActionKey; readonly name: string; readonly asks: string; readonly gives: string; readonly page: string };
 
-/**
- * The Offer's cards (the train's stop act `offer`): its heading, the stop's word and what it pays, then each card of
- * the deck it takes, whole, the control that leaves it on the siding, its price under it. Taking it says what it does:
- * the scrip rises by the card's price and the deck is a card smaller (B5.29-page-says). Rolling on, a stop of the next
- * row on the map, leaves every card where it is.
- */
-export function OfferRow(props: { readonly offer: readonly OfferItem[]; readonly o: Observation; readonly lay: DeckRow; readonly style?: CSSProperties }) {
-  const { lay } = props;
-  const { word, says } = stopWords(props.o);
+/** A choice's least width and its height, and the most rows of them that stand at once. */
+const WAY = { w: 270, h: 124, gap: 10, rows: 2 } as const;
+export type WaysLay = { readonly per: number; readonly h: number; readonly scrolls: boolean };
+/** `n` choices side by side under the map, as many a row as fit; past two rows they scroll. */
+export function waysLay(n: number, w: number): WaysLay {
+  if (n === 0) return { per: 0, h: 0, scrolls: false };
+  const per = Math.min(n, Math.max(1, Math.floor((w - 2 * PAD + WAY.gap) / (WAY.w + WAY.gap))));
+  const rows = Math.ceil(n / per);
+  const shown = Math.min(rows, WAY.rows);
+  return { per, h: shown * WAY.h + (shown - 1) * WAY.gap + 16, scrolls: rows > shown };
+}
+
+/** A choice of the stop: its name, what it asks, and what it gives, all of it on its control before it is pressed. */
+export function WayButton(props: { readonly item: WayItem; readonly style?: CSSProperties }) {
+  const { key, name, asks, gives, page } = props.item;
+  const tip = useTip({ title: name, line: gives }, { page });
   return (
-    <div data-region="offer" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
-      <span data-region="offer-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
-        <Glyph name="gold" size={28} />
-        <span>
-          <Words text={says === "" ? word : `${word}: ${says}`} />
-        </span>
+    <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "road" }} style={{ display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", gap: 2, minWidth: 0, padding: "8px 12px", textAlign: "left", textTransform: "none", ...props.style }}>
+      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
+        {name}
       </span>
-      <div data-zone="offer" style={rowsStyle(lay)}>
-        {props.offer.map((x) => {
-          const c = props.o.run.deck.find((d) => (d.uid as unknown as number) === x.card);
-          return c === undefined ? null : <OfferCard key={x.key} item={x} face={faceOf(c)} size={lay.face} />;
-        })}
-      </div>
-    </div>
+      {asks !== "" && (
+        <span data-way-asks="" style={{ fontSize: 13, lineHeight: 1.2, fontWeight: 700 }}>
+          <Words text={`For ${asks}`} />
+        </span>
+      )}
+      {gives !== "" && (
+        <span data-way-gives="" style={{ fontSize: 13, lineHeight: 1.2 }}>
+          <Words text={gives} />
+        </span>
+      )}
+    </ActionButton>
   );
 }
 
-export function OfferCard(props: { readonly item: OfferItem; readonly face: ReturnType<typeof faceOf>; readonly size?: { readonly w: number; readonly h: number } }) {
-  const tip = useTip(props.item.tip);
-  const { key, price } = props.item;
-  // At a desk the price under the card says what it is, pointed at; a finger holds the card, whose own words say it.
-  const desk = useForm() === "desk";
-  const pays = useTip({ title: `Pays ${price}`, line: props.item.tip.line }, { focusable: false, page: "t:the-offer" });
+/** What the stop asks, each choice whole under the map. */
+function WaysRow(props: { readonly ways: readonly WayItem[]; readonly lay: WaysLay; readonly style: CSSProperties }) {
+  const { lay } = props;
   return (
-    <span className="col" style={{ alignItems: "center", gap: 2 }}>
-      <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "offer" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-        <Card face={props.face} w={(props.size ?? BERTH_FACE).w} h={(props.size ?? BERTH_FACE).h} zone="offer" kindWord={false} />
-      </ActionButton>
-      <span className="display" {...(desk ? pays : {})} {...saysAttrs({ what: "gains", of: VALUE.gold, n: price, on: [key] })} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: PRICE_H - 4, fontSize: "var(--fs-md)" }}>
-        <Glyph name="gold" size={18} />
-        <span>+{price}</span>
-      </span>
-      <span hidden {...saysAttrs({ what: "costs", of: VALUE.deck, n: 1, on: [key] })} />
-    </span>
+    <div data-region="stop-ways" style={{ position: "absolute", left: PAD, right: PAD, height: lay.h - 8, display: "grid", gridTemplateColumns: `repeat(${lay.per}, minmax(0, 1fr))`, gridAutoRows: WAY.h, gap: WAY.gap, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}), ...props.style }}>
+      {props.ways.map((w) => (
+        <WayButton key={w.key} item={w} />
+      ))}
+    </div>
   );
 }
 
 // ---- a Berth's card ----------------------------------------------------------------------------------------------------
 
-/** A Berth's offer: the action's key, its fitting, the flatcar the fitting holds and the card of the deck it would take. */
-export type BerthItem = { readonly key: string; readonly fitting: string; readonly flatcar: number; readonly card: number };
+/** One of the Berth's offers: the action's key, and the card and flatcar it is for (shape.tsx `berthOfPayload`). */
+export type BerthItem = { readonly key: string } & BerthAct;
 
 /**
  * The face the deck's cards are drawn at in a row at the page's foot: the hand's, which holds every card's words with its
@@ -548,6 +538,8 @@ const BERTH_GAP = 8;
 const BERTH_AROUND = 16;
 /** The Berth's heading row: its fitting's picture and what it asks. */
 const BERTH_HEAD = 40;
+/** The line under a card that says which carriage it would ride. */
+const BERTH_ON = 24;
 /** A Berth's card set, said in the row's place: its height. */
 export const BERTH_SET_H = BERTH_HEAD + 16;
 /** Room beside rows that may scroll, for a scrollbar the browser draws beside its body. */
@@ -557,14 +549,14 @@ export const CLOSE_ROW = 32;
 /**
  * The reward page's height besides its card: the heading, the fight's closing line and what the fight paid, SKIP, the
  * gaps and the padding. Regression (T7 r1 p1, the gate's screen.covered): with the closing line drawn and the room left
- * as before it, SKIP stood 8 px under the Berth's "Pick a card for carriage 2" at 1024 by 768 and 1280 by 720.
+ * as before it, SKIP stood 8 px under the Berth's heading at 1024 by 768 and 1280 by 720.
  */
 export const REWARD_AROUND = 210 + CLOSE_ROW;
 
 export type DeckRow = { readonly face: { readonly w: number; readonly h: number }; readonly foot: number; readonly per: number; readonly scrolls: boolean; readonly h: number };
 
 /**
- * `n` cards of the deck laid at the bottom of the page for a Berth or The Offer (`foot`: a line under each): every one of them whole, side by side in one row while the page is
+ * `n` cards of the deck laid at the bottom of the page for a Berth (`foot`: a line under each): every one of them whole, side by side in one row while the page is
  * wide enough, else in two or more, at the hand's face or down to the least one, under the reward page's own cards. A
  * page too short for its rows scrolls them down. Regression (a player's look, 2026-12-21: "each card overlaps the next
  * and the last runs off the page"): one row held them all, each drawn over the one before.
@@ -587,57 +579,97 @@ export function deckRow(n: number, size: { readonly w: number; readonly h: numbe
 /** The rows `deckRow` laid, as a grid. */
 const rowsStyle = (lay: DeckRow): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${lay.per}, ${lay.face.w}px)`, gridAutoRows: lay.face.h + lay.foot, justifyContent: "center", alignSelf: "stretch", minHeight: 0, gap: BERTH_GAP, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}) });
 
-/** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
-export function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
-  return o.run.relics.find((r) => r.relic === fitting) ?? { name: cap(RELIC), text: "" };
+/** The Berth's fitting as the run holds it: its name and its words. */
+export function berthFitting(o: Observation): { readonly name: string; readonly text: string } {
+  return o.run.relics.find((r) => r.relic === BERTH) ?? { name: cap(RELIC), text: "" };
 }
 
-/** A Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
-export function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
+/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
+export function BerthHead(props: { readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
     <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
       <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
-        <Art artKey={`relic/${props.fitting}`} w={36} h={36} fit="cover" alt="" />
+        <Art artKey={`relic/${BERTH}`} w={36} h={36} fit="cover" alt="" />
       </span>
       {props.children}
     </span>
   );
 }
 
+const cardAt = (o: Observation, uid: number | null): CardFaceView | undefined => o.run.deck.find((x) => (x.uid as unknown as number) === uid);
+
+/** What the Berth asks now: a card, or the carriage of the one picked. */
+export function berthAsks(berth: readonly BerthItem[], o: Observation): string {
+  const on = berth.find((b) => b.flatcar !== null);
+  return on === undefined ? "Pick a card to ride in every fight" : `Which carriage does ${cardAt(o, on.card)?.name ?? "it"} ride on?`;
+}
+
+/** The cards the Berth may take, or the one picked once for each carriage it may ride, each whole and the control that takes it. */
+export function BerthCards(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly w: number; readonly h: number }) {
+  return (
+    <>
+      {props.berth.map((b) => {
+        const c = cardAt(props.o, b.card);
+        if (c === undefined) return null;
+        const tip = b.flatcar === null ? { title: `Pick ${c.name}`, line: "It starts every fight from now on coupled, free. Next you pick its carriage." } : { title: `Put ${c.name} on carriage ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." };
+        return (
+          <BerthCard key={b.key} actionKey={b.key} tip={tip}>
+            <Card face={faceOf(c)} w={props.w} h={props.h} zone="berth" kindWord={false} />
+            {b.flatcar !== null && (
+              <span className="display" style={{ display: "block", height: BERTH_ON, lineHeight: `${BERTH_ON}px`, fontSize: 14, textAlign: "center" }}>
+                Carriage {b.flatcar}
+              </span>
+            )}
+          </BerthCard>
+        );
+      })}
+    </>
+  );
+}
+
+/** Back to the Berth's cards, while the one picked waits for its carriage. */
+export function BerthAnother(props: { readonly berth: readonly BerthItem[]; readonly style?: CSSProperties }) {
+  const store = useStore();
+  const key = props.berth.find((b) => b.card === null)?.key;
+  return key === undefined ? null : (
+    <ActionButton actionKey={key} {...(props.style === undefined ? {} : { style: props.style })}>
+      {store.nameOf(key)}
+    </ActionButton>
+  );
+}
+
+/** The rows the Berth's cards take at the page's foot. */
+export const berthLay = (berth: readonly BerthItem[], size: { readonly w: number; readonly h: number }): DeckRow =>
+  deckRow(berth.filter((b) => b.card !== null).length, size, berth.some((b) => b.flatcar !== null) ? BERTH_ON : 0);
+
 /**
- * A Berth fitting's choice (the train's act between fights): its heading, the fitting's picture and the flatcar it
- * asks a card for, and each card of the deck it can take, whole, the control that berths it. Drawn under the chart, or
+ * The Berth's choice (the train's act between fights): its heading, the fitting's picture and what it asks, and each card of
+ * the deck it can take, whole, the control that picks it; then that card once for each carriage. Drawn under the chart, or
  * under a reward, so every card offered is in reach at once. Regression (early slice, verifier r3 finding 4): a bed's
  * glyph and three small tiles said nothing of what the row was for.
  */
 export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly lay: DeckRow; readonly style?: CSSProperties }) {
   const { lay } = props;
-  const first = props.berth[0]!;
-  const fitting = fittingOf(props.o, first.fitting);
+  const fitting = berthFitting(props.o);
   return (
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
-      <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
-        <span>
-          <Words text={`Pick a card for carriage ${first.flatcar}`} />
-        </span>
-      </BerthHead>
+      <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: BERTH_HEAD }}>
+        <BerthHead title={fitting.name} line={fitting.text}>
+          <span>
+            <Words text={berthAsks(props.berth, props.o)} />
+          </span>
+        </BerthHead>
+        <BerthAnother berth={props.berth} />
+      </div>
       <div data-zone="berth" style={rowsStyle(lay)}>
-        {props.berth.map((b) => {
-          const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
-          const name = c?.name ?? "this card";
-          return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: `It rides there in every fight from now on, coupled free from the first turn.` }}>
-              {c !== undefined && <Card face={faceOf(c)} w={lay.face.w} h={lay.face.h} zone="berth" kindWord={false} />}
-            </BerthCard>
-          );
-        })}
+        <BerthCards berth={props.berth} o={props.o} w={lay.face.w} h={lay.face.h} />
       </div>
     </div>
   );
 }
 
-export function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
+function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, flex: "none", textTransform: "none" }}>
@@ -646,13 +678,12 @@ export function BerthCard(props: { readonly actionKey: string; readonly tip: Tip
   );
 }
 
-/** A Berth's card just set, said in the row's place until the next step: the fitting's picture, the card and its flatcar. */
+/** The Berth's card just set, said in the row's place until the next step: the fitting's picture, the card and its flatcar. */
 export function BerthDone(props: { readonly set: BerthSet; readonly o: Observation; readonly style?: CSSProperties }) {
-  const fitting = Object.entries(BERTHS).find(([, n]) => n === props.set.flatcar)?.[0] ?? "";
-  const f = fittingOf(props.o, fitting);
+  const f = berthFitting(props.o);
   return (
     <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center", ...props.style }}>
-      <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
+      <BerthHead title={`${f.name}: ${props.set.name}`} line={f.text}>
         <span>
           <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
         </span>
@@ -669,11 +700,11 @@ const HEAD_H = 36;
 /** Under the map, bottom up: each part the page draws there, with its height. */
 function underMap(m: Model, o: Observation, parts: RunParts, size: DesignBox["size"]): { readonly h: number; readonly nodes: readonly ReactNode[] } {
   const rows: { readonly h: number; readonly node: (style: CSSProperties) => ReactNode }[] = [];
-  const berth = deckRow(parts.berth.length, size);
-  const offer = deckRow(parts.offer.length, size, PRICE_H);
+  const berth = berthLay(parts.berth, size);
+  const ways = waysLay(parts.ways.length, size.w);
   if (parts.berth.length > 0) rows.push({ h: berth.h, node: (style) => <BerthRow key="berth" berth={parts.berth} o={o} lay={berth} style={style} /> });
   else if (m.berthed !== undefined) rows.push({ h: BERTH_SET_H, node: (style) => <BerthDone key="berth-set" set={m.berthed!} o={o} style={style} /> });
-  if (parts.offer.length > 0) rows.push({ h: offer.h, node: (style) => <OfferRow key="offer" offer={parts.offer} o={o} lay={offer} style={style} /> });
+  if (parts.ways.length > 0) rows.push({ h: ways.h, node: (style) => <WaysRow key="ways" ways={parts.ways} lay={ways} style={style} /> });
   if (parts.choice.length > 0) rows.push({ h: CHOICE_H, node: (style) => <ChoiceRow key="choice" o={o} choice={parts.choice} style={{ position: "absolute", left: PAD, right: PAD, height: CHOICE_H - 8, ...style }} /> });
   if (m.picked !== undefined) rows.push({ h: NOTE_H, node: (style) => <PickedNote key="picked" flatcars={m.picked!} style={{ position: "absolute", left: PAD, right: PAD, height: NOTE_H - 8, ...style }} /> });
   if (parts.plain.length > 0) rows.push({ h: NOTE_H, node: (style) => <PlainRow key="plain" keys={parts.plain} style={{ position: "absolute", left: PAD, right: PAD, height: NOTE_H - 8, ...style }} /> });
@@ -696,7 +727,7 @@ export function ChartSheet(props: { readonly act: number; readonly map: MapFacts
   );
 }
 
-/** The word of the stop the run stands on and what it says of itself (The Offer's terms, its money said plainly), each "" off a stop. */
+/** The word of the stop the run stands on and what it says of itself (its money said plainly), each "" off a stop. */
 export function stopWords(o: Observation): { readonly word: string; readonly says: string } {
   const map = mapOf(o);
   const here = map?.stops.find((s) => s.id === map.at);

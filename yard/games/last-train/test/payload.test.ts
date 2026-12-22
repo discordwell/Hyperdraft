@@ -276,8 +276,10 @@ describe("what the train takes, in its words", () => {
     x.f.energy = 1;
     expect(whistleProblem(x.ctx, ":hb", named(x.f))).toBeNull();
     expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
-    // Wide open is the highball and 1 more, so 2 with it.
+    // Bigger Whistle makes the Highball cheaper, and Wide open is 3 still.
     x.f.energy = 2;
+    expect(whistleEnds(x.ctx)).toEqual(["", ":hb"]);
+    x.f.energy = 3;
     expect(whistleEnds(x.ctx)).toEqual(["", ":hb", ":wo"]);
   });
 });

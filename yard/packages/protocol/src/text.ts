@@ -448,9 +448,9 @@ const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number) => string>> = {
  * The modules' acts between fights. Only a game with a hub shows them (delve's forge), so the first game's text is
  * unchanged. "Between fights (the choice stays open):" read as a rule's note (T5 r4 looker-screen S33, looker-rules R8).
  */
-function hubLines(hub: BoardView["hub"], before: string): string[] {
+function hubLines(hub: BoardView["hub"], before: string, alone = false): string[] {
   if (hub === undefined) return [];
-  return [`${before} you can also:`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
+  return [alone ? "Here, choose one:" : `${before} you can also:`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
 }
 
 /**
@@ -482,7 +482,8 @@ function hiddenAhead(m: MapView): number {
         grew = true;
       }
   }
-  return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.been === undefined && reach.has(s.id)).length;
+  // One a module names is not hidden from this run.
+  return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.name === undefined && s.been === undefined && reach.has(s.id)).length;
 }
 
 /**
@@ -541,6 +542,7 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   // What a hidden stop may hold, where the game says it (ask beast T7-unknown-ahead), so a route through one is planned.
   const may = w.unknownHolds === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${w.unknownHolds}`;
   if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached${may}.`);
+  if (m.owes !== undefined) lines.push(...m.owes.map((x) => `  ${x}`));
   return lines;
 }
 
@@ -681,7 +683,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...hubLines(s.hub, "Before the next stop"), ...settingLines(s.settings)]));
+      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...hubLines(s.hub, "Before the next stop", obs.legal.every((l) => l.action.t === "mech")), ...settingLines(s.settings)]));
       break;
     case "reward":
       // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).

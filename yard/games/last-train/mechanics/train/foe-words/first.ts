@@ -45,9 +45,13 @@ export function townBuilds(town: { readonly hp: number; readonly step: number },
   return standing < most && next < health ? next : null;
 }
 
+/** Whether nobody builds the Town a model this turn: the gangs she fed have downed tools (`notes.idle`, the turns it lasts; mechanics/road/fights.ts). */
+const idle = (ctx: TrainCtx): boolean => ctx.port.turn() <= (ctx.s.fight.notes["idle"] ?? 0);
+
 /** What the Town `by` builds now (`townBuilds`), among `foes`; undefined for a foe with no town data. */
 function buildsNow(ctx: TrainCtx, by: number | null, foes: readonly FoeView[]): number | null | undefined {
   const own = by === null ? undefined : foeOwn(ctx, by)?.town;
+  if (own !== undefined && idle(ctx)) return null;
   return own === undefined ? undefined : townBuilds(own, ctx.s.built, byRole(foes, "model").length, foes.find((f) => f.uid === by)?.hp ?? 0, ctx.t.townModels);
 }
 
@@ -57,12 +61,14 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
   if (next !== null) {
     const { model, harder = 0 } = foeOwn(ctx, by)!.town!;
     ctx.port.pay(by, next);
-    const came = ctx.port.addFoe(model, next);
+    // The night shift, aboard with her, leaves each of them the weaker for it (`notes.lighter`).
+    const came = ctx.port.addFoe(model, Math.max(1, next - (ctx.s.fight.notes["lighter"] ?? 0)));
     if (harder * ctx.s.built > 0) ctx.port.strength(came, harder * ctx.s.built);
     ctx.s.built += 1;
     ctx.port.emit("build", ctx.s.built);
     return;
   }
+  if (idle(ctx)) ctx.port.emit("noOne", 0);
   ctx.port.foeHit(by, n, []);
   // An answer to the first shell can fell it.
   if (standing(ctx, by)) ctx.port.foeHit(by, n, ["car:rear"]);
@@ -70,6 +76,14 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
 
 /** A verb and "alight" around a carriage's name: the long name goes last. */
 const setsAlight = (car: FoeCar): string => (FOE_CAR[car].includes(",") ? `sets alight ${FOE_CAR[car]}` : `sets ${FOE_CAR[car]} alight`);
+
+/** Whether something done on the road stops this once more: one of its count is spent (types.ts `FightTally.notes`). */
+function takesNote(ctx: TrainCtx, key: string): boolean {
+  const { notes } = ctx.s.fight;
+  if ((notes[key] ?? 0) <= 0) return false;
+  notes[key]! -= 1;
+  return true;
+}
 
 /** Lays n more Drag on the train, whoever does, but for the first so much of a fight that slips off (`dragSlips`, counted by its name for all who hold it). */
 export function layDrag(ctx: TrainCtx, n: number): void {
@@ -85,7 +99,11 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
   // Ask T7-cold-words: the cold read (T7 r1, words.cold-read-list) found "lays 2 Drag", "boards your rear car" and "hooks
   // your rear car" did not read; each is said as the client's intent tooltip says it (client/table.tsx).
   drag: {
-    does: (ctx, { n }) => layDrag(ctx, n),
+    does: (ctx, { n, by }) => {
+      // The cow on the line, aboard, is sitting on the first brake the Devil goes to throw (mechanics/road/fights.ts).
+      if (by !== null && foeOwn(ctx, by)?.role === "devil" && takesNote(ctx, "sitting")) ctx.port.emit("sitsOnIt", 0, { foe: by });
+      else layDrag(ctx, n);
+    },
     says: (n) => `adds ${n} Drag to your train`,
   },
   // With no such car, or another boarder there, he boards the car nearest it (T5 r1 finding 13).
@@ -108,7 +126,9 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
   pull: {
     does: (ctx) => {
       const flatcar = foesCar(ctx, "hardest", null);
-      if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "pull");
+      // Mabel, aboard, answers for Daisy the first time (mechanics/road/fights.ts).
+      if (flatcar !== null && takesNote(ctx, "answers")) ctx.port.emit("answered", 0);
+      else if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "pull");
     },
     // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
     says: () => `pulls off ${FOE_CAR.hardest}`,

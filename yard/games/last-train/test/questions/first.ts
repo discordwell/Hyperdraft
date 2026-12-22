@@ -125,10 +125,10 @@ export const PROOFS: Proofs = {
   },
   "wide-laid": {
     says: "yes",
-    shows: "With Bigger Whistle a Headbutt is laid and the lever goes to Wide open in one turn: it couples and activates, is set alight, and activates twice.",
+    shows: "With Cab Lantern a Headbutt is laid and the lever goes to Wide open in one turn: it couples and activates, is set alight, and activates twice.",
     plays: [
       {
-        setup: town([c("Head", "headbutt"), ...spare(14)], bolted("bigger_whistle")),
+        setup: town([c("Head", "headbutt"), ...spare(14)], bolted("cab_lantern")),
         script: [end("{Head}@1:wo"), now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), "wide:1", lit("Head", 1, 2), ...twice("Head", 1, BUTT), "highball:1", "build:1", ...twice("Head", 1, BUTT), "run:1"))],
       },
     ],
@@ -145,7 +145,7 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "With an empty train and the energy for it, Wide open can't be called. It can with a card laid that turn, or with one that rides.",
     plays: [
-      { setup: town(spare(15), bolted("bigger_whistle")), script: [now(can(":wo", false), can("{Spare1}@1:wo", true)), end("{Spare1}@1"), now(can(":wo", true))] },
+      { setup: town(spare(15), bolted("cab_lantern")), script: [now(can(":wo", false), can("{Spare1}@1:wo", true)), end("{Spare1}@1"), now(can(":wo", true))] },
     ],
   },
   // ---- alight ------------------------------------------------------------------------------------------------------------

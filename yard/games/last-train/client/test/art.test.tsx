@@ -308,7 +308,7 @@ describe("the stand-ins", () => {
     ["card/steam_hammer", "card"],
     ["panel/intro_road", "panel"],
     ["scene/back_car", "panel"],
-    ["relic/headlamp", "fitting"],
+    ["relic/cab_lantern", "fitting"],
     ["logo/last_train", "logo"],
     ["logo/cowtrans", "logo"],
     ["something/else", "missing"],

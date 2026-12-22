@@ -152,13 +152,13 @@ describe("a notch of the lever", () => {
     expect(drawn(pulled, (m) => ({ ...m, obs: { ...m.obs!, fight: { ...m.obs!.fight!, end: null } } })).filter((e) => e.attrs["data-gone"] !== undefined).length).toBe(marks.length);
   });
 
-  it("asks the price the rules ask, cheaper with Bigger Whistle, and at too little energy is drawn but can't be pressed, and says why", () => {
+  it("asks the price the rules ask, a highball's less with Bigger Whistle, and at too little energy is drawn but can't be pressed, and says why", () => {
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "brace", "headbutt", "rivet_gun", "brace"];
     const coupledOne = (s: LtState): LtState => press(press(s, legalOf(s).find((l) => l.action.t === "lay")!.key), endsOf(legalOf(press(s, legalOf(s).find((l) => l.action.t === "lay")!.key))).endTurn!);
     const plain = client.engine.observe(coupledOne(start("a2_gang", deck))).fight!.pulls;
     const whistle = client.engine.observe(coupledOne(start("a2_gang", deck, ["bigger_whistle" as FittingKey]))).fight!.pulls;
     expect(whistle.highball.energy).toBeLessThan(plain.highball.energy);
-    expect(whistle.wide.energy).toBeLessThan(plain.wide.energy);
+    expect(whistle.wide.energy, "Wide open costs what it did").toBe(plain.wide.energy);
     for (const energy of [0, 1, 2, 3]) {
       const els = drawn(withEnergy(slag(), energy));
       const { pulls } = client.engine.observe(withEnergy(slag(), energy)).fight!;

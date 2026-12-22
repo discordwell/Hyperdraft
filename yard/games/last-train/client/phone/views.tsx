@@ -30,9 +30,9 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
-import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
+import { BerthAnother, BerthCards, BerthHead, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, shedOut, WithRemoval } from "../pages.tsx";
+import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, SellRow, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, sellsOf, shedOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -230,27 +230,21 @@ export function PhoneNewRun(props: Props) {
 
 // ---- a Berth's row, in a page's column ---------------------------------------------------------------------------------
 
-/** A Berth's choice in the content's column on a phone: its heading, and its cards in a row that scrolls sideways. */
+/** The Berth's choice in the content's column on a phone: its heading, and its cards in a row that scrolls sideways. */
 function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: NonNullable<ReturnType<typeof pageObs>>["inner"] }) {
-  const first = props.berth[0]!;
-  const f = fittingOf(props.o, first.fitting);
+  const f = berthFitting(props.o);
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, marginTop: 8 }}>
-      <BerthHead fitting={first.fitting} title={f.name} line={f.text} style={{ height: TAP, minWidth: TAP }}>
-        <span style={{ fontSize: 16 }}>
-          <Words text={`Pick a card for carriage ${first.flatcar}`} />
-        </span>
-      </BerthHead>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <BerthHead title={f.name} line={f.text} style={{ height: TAP, minWidth: TAP }}>
+          <span style={{ fontSize: 16 }}>
+            <Words text={berthAsks(props.berth, props.o)} />
+          </span>
+        </BerthHead>
+        <BerthAnother berth={props.berth} style={{ minHeight: TAP }} />
+      </div>
       <div data-zone="berth" style={{ display: "flex", gap: GAP, alignSelf: "stretch", ...SCROLLS_ALONG }}>
-        {props.berth.map((b) => {
-          const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
-          const name = c?.name ?? "this card";
-          return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
-              {c !== undefined && <Card face={faceOf(c)} w={PHONE_FACE.w} h={PHONE_FACE.h} zone="berth" kindWord={false} />}
-            </BerthCard>
-          );
-        })}
+        <BerthCards berth={props.berth} o={props.o} w={PHONE_FACE.w} h={PHONE_FACE.h} />
       </div>
     </div>
   );
@@ -348,6 +342,7 @@ export function PhoneShop(props: Props) {
   const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
   const leave = key("leaveFence", () => true);
   const removal = removalOf(m);
+  const sells = sellsOf(m);
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
   const L = phoneShopLayout(props.box.size, { cards: s.cards.length, relics: s.relics.length, removal: removal !== null, line: said.map((x) => x.text).join(" ") });
   const f = L.frame;
@@ -383,6 +378,7 @@ export function PhoneShop(props: Props) {
               );
             })}
           </div>
+          {sells.length > 0 && <SellRow sells={sells} style={{ minHeight: TAP + 4, marginTop: GAP }} />}
       </div>
       <Abs r={L.lineBox} region="shop-line" style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 4 }}>
         <TraderPicture />

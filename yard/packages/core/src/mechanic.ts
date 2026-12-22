@@ -9,10 +9,10 @@
 
 import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
-import type { Amount, Effect } from "./ops.ts";
+import type { Amount, EconomyField, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
-import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RunState, StopId } from "./state.ts";
 import type { CardSymbol } from "./symbols.ts";
@@ -279,7 +279,7 @@ export type OfferPlace = {
 };
 
 /**
- * One thing a module offers between fights (X4b): its payload, and its name and price as the board says them; `gives`,
+ * One thing a module offers between fights (X4b): its payload, and its name and price ("" where it asks nothing) as the board says them; `gives`,
  * what taking it makes, in a sentence (delve's forge: the card's words a tier up), where the name alone does not say.
  * `forced`: the game gives it, and the player takes it before going on: while one is listed the board offers only the
  * forced acts, no way on and no day's action (only-skating T4 fixer, 2026-12-13; LN318, LN319: the dark gods' gift given
@@ -289,10 +289,14 @@ export type OfferPlace = {
  * that stop waits (`choosingAt`): taking it is the stop's one choice, so it ends the day as the stop's rest would
  * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
  * `leave`: this one may be left, in a module whose other offers are only to be taken (`HubActs.leave` says it of them
- * all): delve's dig on stands beside its forge. `worth`: its price for the sim's players, as `HubActs.leave.worth` is,
- * read on the run it is offered on. 0 or less: the cheap policy leaves it.
+ * all): delve's dig on stands beside its forge. Its `worth` is its price for the sim's players, as `HubActs.leave.worth`
+ * is, read on the run it is offered on. 0 or less: the cheap policy leaves it.
+ * `worth`: what the module reckons it is worth to this run, in health a fight, for the sim's players (`HubActs.leave`), where
+ * that hangs on the run and its payload alone does not say. The observation carries it and no page shows it.
+ * `NEVER_WORTH`: they never take it (a way back to the choice before, which would be chosen again).
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number } };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true; readonly leave?: { readonly worth: number }; readonly worth?: number };
+export const NEVER_WORTH = -1000;
 
 /**
  * Where a module's acts between fights are listed (`HubActs.menu`): the board; a reward screen, the run's opening
@@ -376,6 +380,15 @@ export type HubActs<R extends Json = Json> = {
    * only of a stop the player may know. Null for a stop that is not the module's. Absent: the kind's words.
    */
   readonly stands?: (game: Game, run: RunState, r: R | null, stop: MapStop) => { readonly name?: string; readonly says: string } | null;
+  /** The scenes (content `MapRules.stopScenes`) an event stop that waits shows as the run comes to it, by id. Absent: none. */
+  readonly scenes?: (game: Game, run: RunState, r: R | null, stop: MapStop) => readonly string[];
+  /**
+   * A fight the act just taken on the board starts, once its run state is kept: at an event stop, in the place of what is
+   * left of its day, which ends as that fight's rewards do. The module forgets it as the fight closes. Absent, or null: none.
+   */
+  readonly starts?: (game: Game, run: RunState, r: R | null) => CaseId | null;
+  /** What the run owes or is owed further up the line, each in a sentence, as the map says them (`MapView.owes`). Absent: nothing. */
+  readonly owes?: (game: Game, run: RunState, r: R | null) => readonly string[];
 };
 
 /**
@@ -575,6 +588,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * relic's "pay 75 and stay at 1"). The defining module's only. Absent: she is lost.
    */
   readonly keepsUp?: (es: EncSim, s: S) => boolean;
+  /**
+   * What the module's run adds to one of the run's numbers (run/economy.ts), beside the relics' own changes, read from the
+   * run as it stands. The defining module's only. Absent: nothing.
+   */
+  readonly economy?: (game: Game, run: RunState, field: EconomyField) => number;
+  /** The run has earned money, `n` of it, wherever it came from: what it owes takes its part here, with `gainGold`. The defining module's only. */
+  readonly earned?: (sim: Sim, r: R | null, n: number) => R;
   /** Whether a run may be offered this relic now, as it stands: one that would do nothing for it is not. The defining module's only. Absent: any. */
   readonly offersRelic?: (game: Game, run: RunState, relic: RelicId) => boolean;
   /** Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any. The defining module's only. Absent: any. */
@@ -1453,10 +1473,36 @@ export function payShort(es: EncSim, health: number): void {
   m.shortOf?.pay(es, mechState(es, m), health);
 }
 
-/** Whether the defining module keeps her up at 0 health (`keepsUp`). */
+/** Whether the defining module keeps her up at 0 health (`keepsUp`), whatever took the health: a risk module's hook may have. */
 export function mechKeepsUp(es: EncSim): boolean {
   const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
-  return m?.keepsUp?.(es, mechState(es, m)) === true && es.run.hp > 0;
+  if (m?.keepsUp === undefined) return false;
+  let kept = false;
+  ownWrite(es, () => void (kept = m.keepsUp!(es, mechState(es, m))));
+  return kept && es.run.hp > 0;
+}
+
+/** What the defining module's run adds to a run number (`economy`). */
+export function mechEconomy(game: Game, run: RunState, field: EconomyField): number {
+  const m = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  return m?.economy?.(game, run, field) ?? 0;
+}
+
+/** The defining module hears that the run earned money (`earned`). */
+export function mechEarned(sim: Sim, n: number): void {
+  const m = (sim.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  if (m?.earned === undefined) return;
+  const next = m.earned(sim, mechRunState(sim.state.run, m), n);
+  sim.state.run.mech = { ...(sim.state.run.mech ?? {}), [m.id]: next };
+}
+
+/** The fight an act just taken starts (`HubActs.starts`), the first module's that names one. */
+export function hubStarts(game: Game, run: RunState): CaseId | null {
+  for (const m of modulesOf(game)) {
+    const kase = m.hub?.starts?.(game, run, mechRunState(run, m)) ?? null;
+    if (kase !== null) return kase;
+  }
+  return null;
 }
 
 /** Whether the defining module lets a run be offered this relic (`offersRelic`). */

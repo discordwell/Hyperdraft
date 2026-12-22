@@ -31,10 +31,10 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { BerthItem } from "./chart.tsx";
 import { STRIP } from "./strip.tsx";
-import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, bible, deckRow } from "./chart.tsx";
+import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_AROUND, RunBody, TrainBar, berthLay, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
-import { BERTHS } from "../content/keys.ts";
+import { BERTH } from "../content/keys.ts";
 import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
@@ -183,13 +183,11 @@ const BERTH_FOOT = 14;
  * of a card are told apart where one of them is worked on or sold (a player's look, 2026-12-21).
  */
 export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly at?: { readonly right: number; readonly bottom: number } }) {
-  const fitting = Object.entries(BERTHS).find(([, n]) => n === props.flatcar)?.[0];
   const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
-  if (fitting === undefined) return null;
   return (
     <span {...tip} data-berth-mark={props.flatcar} role="img" aria-label={`Rides on carriage ${props.flatcar}`} className="display" style={{ position: "absolute", ...(props.at ?? { right: 6, bottom: 2 - BERTH_FOOT }), height: 24, display: "inline-flex", alignItems: "center", gap: 5, padding: "0 8px 0 0", borderRadius: 12, background: LAMP, color: INK, border: `2px solid ${INK}`, fontSize: 12, whiteSpace: "nowrap", zIndex: 1 }}>
       <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
-        <Art artKey={`relic/${fitting}`} w={20} h={20} fit="cover" alt="" />
+        <Art artKey={`relic/${BERTH}`} w={20} h={20} fit="cover" alt="" />
       </span>
       CARRIAGE {props.flatcar}
     </span>
@@ -275,7 +273,7 @@ export function breaths(by: string, text: string): Said[] {
 export const REWARD_CARD = { w: 188, h: 262 } as const;
 const CARD = REWARD_CARD;
 
-/** A Berth's offers on a page, from the legal actions (the train's hub acts), each with its fitting, flatcar and card. */
+/** The Berth's offers on a page, from the legal actions (the train's hub acts). */
 export function berthOf(m: Model): BerthItem[] {
   return m.legal.flatMap((l) => {
     if (l.action.t !== "inner" || l.action.action.t !== "mech") return [];
@@ -366,7 +364,7 @@ export function Reward(props: Props) {
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m);
-  const lay = deckRow(berth.length, props.box.size);
+  const lay = berthLay(berth, props.box.size);
   const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
   const card = rewardCard(props.box, room);
   const won = m.won ?? null;
@@ -450,6 +448,8 @@ export const TRADER = { w: 118, h: 55 } as const;
 const PITCH_LEAST = 190;
 /** About where her pitch begins, under her line, a row of cards `card` tall with their prices, and the removal's control. */
 const pitchTop = (card: number): number => BAR_H + 12 + 70 + 12 + card + 4 + 24 + 12 + 46 + 14;
+/** The height of the row of cards she buys back, its scrollbar with it. */
+const SELL_H = 60;
 const TRADER_ART = "char/trader/idle";
 /** The Cash Cow beside her line, once she is painted: her stand-in, at this size, was a sliver that read as nothing. */
 export function TraderPicture() {
@@ -484,7 +484,8 @@ export function Shop(props: Props) {
   const removal = removalOf(m);
   const { card, relicW } = crateOf(props.box, s.cards.length, s.relics.length);
   const said = breaths(castName("trader"), bible(`shop/act-${o.run.act}`));
-  const pitch = props.box.size.h - pitchTop(card.h) >= PITCH_LEAST;
+  const sells = sellsOf(m);
+  const pitch = props.box.size.h - pitchTop(card.h) - (sells.length > 0 ? SELL_H + 12 : 0) >= PITCH_LEAST;
   return (
     <WithRemoval {...props} top={BAR_H}>
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
@@ -524,6 +525,7 @@ export function Shop(props: Props) {
       </div>
       {/* A card taken off Daisy's hands: one control with its price (LN539), which opens her deck. */}
       {removal !== null && <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} />}
+      {sells.length > 0 && <SellRow sells={sells} />}
       {pitch && (
         <div data-region="shop-pitch" aria-hidden="true" style={{ position: "relative", alignSelf: "stretch", flex: "1 1 0", minHeight: 0, marginTop: 2, marginBottom: -12, marginLeft: -16 - (props.box.bleed?.left ?? 0), marginRight: -16 - (props.box.bleed?.right ?? 0), borderTop: "var(--stroke-hair) solid var(--line)" }}>
           <Front s={shopStaging(backdropOf(o.run.act), trainNow(pageObs(m)))} />
@@ -637,6 +639,38 @@ export function RemoveCard(props: { readonly price: number; readonly on: readonl
         <Scrip n={props.price} />
       </span>
     </TipButton>
+  );
+}
+
+/** What she buys back here (mechanics/road/shop.ts): each card's control, its name and what she pays; empty once she has bought one. */
+export function sellsOf(m: Model): readonly { readonly key: ActionKey; readonly name: string; readonly gives: string; readonly page: string }[] {
+  const screen = pageObs(m)?.inner.screen;
+  const hub = screen?.view === "fence" ? (screen.hub ?? []) : [];
+  return m.legal.flatMap((l) => {
+    const h = hub.find((x) => x.key === (l.key as string));
+    return h === undefined ? [] : [{ key: l.key, name: h.name, gives: h.gives ?? "", page: "t:shop" }];
+  });
+}
+
+/** The cards she would buy back, in one row that scrolls sideways: what each pays stands on it, before it is pressed. */
+export function SellRow(props: { readonly sells: ReturnType<typeof sellsOf>; readonly style?: CSSProperties }) {
+  return (
+    <div data-region="shop-sells" style={{ display: "flex", gap: 8, alignItems: "stretch", maxWidth: "100%", overflowX: "auto", overflowY: "hidden", flex: "none", ...props.style }}>
+      {props.sells.map((x) => (
+        <Sell key={x.key} sell={x} />
+      ))}
+    </div>
+  );
+}
+
+function Sell(props: { readonly sell: ReturnType<typeof sellsOf>[number] }) {
+  const { key, name, gives, page } = props.sell;
+  const tip = useTip({ title: name, line: gives }, { page });
+  return (
+    <ActionButton actionKey={key} tip={tip} attrs={{ "data-way": "sell" }} style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 0, minWidth: 0, padding: "2px 10px", flex: "none", textTransform: "none", whiteSpace: "nowrap" }}>
+      <span className="display">{name}</span>
+      <span style={{ fontSize: 12, lineHeight: 1.1 }}>{gives.split(". ")[0]}</span>
+    </ActionButton>
   );
 }
 
@@ -771,12 +805,19 @@ const LAST_SCENE = story.scenes.find((s) => s.key === "a3-end");
  * look, 2026-12-21): a won run went from the last blow to one picture of a roaring firebox, with nobody in it, over the
  * words that the fire was going out.
  */
-export function endingPictures(): readonly ScenePicture[] {
+export function endingPictures(flags: readonly string[] = []): readonly ScenePicture[] {
   const said: Said[][] = [];
+  // A line only some runs hear (bible `Line.only`: Ezra's, once she has paid her way) opens the picture of the line after it.
+  let first: Said[] = [];
   for (const l of LAST_SCENE?.lines ?? []) {
     const line = { by: castName(l.by), text: l.text };
-    if (l.by === "player") said.at(-1)?.push(line);
-    else said.push([line]);
+    if (l.only !== undefined) {
+      if (flags.includes(l.only)) first = [line];
+    } else if (l.by === "player") said.at(-1)?.push(line);
+    else {
+      said.push([...first, line]);
+      first = [];
+    }
   }
   return said.map((lines, i) => picturedOf(`scene/a3-end-${i + 1}`, lines));
 }
@@ -977,7 +1018,7 @@ export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
   const panels = [...(o?.seam ?? []), ...(o?.inner.run.map?.scenes ?? []).flatMap((x) => x.panels)];
   const pictures = panels.map((p) => picturedOf(p.panel, p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), o));
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
-  return won ? [...pictures, ...endingPictures()] : pictures;
+  return won ? [...pictures, ...endingPictures(o.inner.run.flags)] : pictures;
 }
 
 /**

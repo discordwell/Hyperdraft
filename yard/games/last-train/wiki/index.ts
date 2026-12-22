@@ -109,8 +109,8 @@ export const wikiData: PackWikiData = {
       `Each turn you have ${numberWord(eco.energy)} energy and draw ${numberWord(game.content.tuning.draw)} cards. When you end your turn, the cards left in your hand go to your discard pile.`,
       "Foes show what they will do before they act. Block takes a hit before you do, and what is left of it goes when your next turn starts.",
       `After a fight you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard), take some money, and take one of ${numberWord(eco.offerSize ?? 0)} cards or skip them.`,
-      "Fittings are this game's relics: each one changes a rule for the rest of the run. You find them in hard fights, at a Find and in the shop.",
-      "There are three acts. Each is a map of stops with a boss at its end. A stop is a fight, a hard fight, a Pick-up, a Find, Water, a Shop or an Unknown. If you lose all your health the run is over.",
+      "Fittings are this game's relics: each one changes a rule for the rest of the run. You find them in hard fights, at a Wreck and in the shop.",
+      "There are three acts. Each is a map of stops with a boss at its end. A stop is a fight, a hard fight, a Pick-up, a Wreck, Water, a Shop or an Unknown. If you lose all your health the run is over.",
     ],
     different: [
       {
@@ -170,8 +170,8 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The train grows",
-        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. Each Pick-up on the map adds one, up to ${numberWord(t.cap)}. A Berth is a fitting that starts every fight with a card you chose on its carriage.`,
-        rules: rules("train.cars", "train.pick-up-cap", "train.berth"),
+        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
+        rules: rules("train.cars", "train.pick-up", "train.pick-up-cap", "train.berth"),
       },
     ],
   },

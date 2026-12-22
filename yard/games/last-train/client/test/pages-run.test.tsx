@@ -443,18 +443,27 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
   });
 });
 
-describe("a Berth's choice (verifier r3: its blocker and finding 4)", () => {
-  /** A card reward with the Second Berth held and no card in it yet: the train's hub offers it each card of the deck. */
+describe("the Berth's choice (verifier r3: its blocker and finding 4)", () => {
+  /** A card reward with the Berth held and no card in it yet: the train's hub offers it each card of the deck. */
   const withBerth = (() => {
     const s = structuredClone(seen.cardReward!);
-    s.run.relics.push("berth_2" as never);
+    s.run.relics.push("first_class_berth" as never);
     return s;
   })();
-  const berthKeys = (m: Model): string[] => m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" && l.action.action.payload.startsWith("berth_2:") ? [l.key] : []));
+  const actsOf = (m: Model, on: string): string[] => m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" && new RegExp(`^${on}:\\d`).test(l.action.action.payload) ? [l.key] : []));
+  const after = (s: GameState, key: string): GameState => {
+    const action = modelOf(s).legal.find((l) => l.key === key)!.action;
+    if (action.t !== "inner") throw new Error("not the pack's");
+    const r = step(game, s, action.action);
+    if (!r.ok) throw new Error("the Berth was refused");
+    return r.state;
+  };
+  const bare = (html: string): string => html.replace(/<[^>]*>/g, "");
+  const nameIn = (s: GameState, key: string): string => observe(game, s).run.deck.find((c) => (c.uid as unknown as number) === Number(/:(\d+)$/.exec(key)![1]))!.name;
 
   it("draws each card it can take whole, at the face that holds every card's words, under a heading that says what it asks", () => {
     const m = modelOf(withBerth);
-    const keys = berthKeys(m);
+    const keys = actsOf(m, "berth");
     expect(keys.length).toBeGreaterThan(0);
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
       const html = draw(m, Reward, w, h);
@@ -463,36 +472,47 @@ describe("a Berth's choice (verifier r3: its blocker and finding 4)", () => {
       const faces = [...html.matchAll(/data-card-zone="berth"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)];
       expect(faces.length, `${w}x${h}`).toBe(keys.length);
       for (const f of faces) expect({ w: Number(f[1]), h: Number(f[2]) }, `${w}x${h}`).toEqual(BERTH_FACE);
-      // What the row asks, in words, and each card's control names the card and the flatcar.
-      expect(html.replace(/<[^>]*>/g, "")).toContain("Pick a card for carriage 2");
-      for (const k of keys) {
-        const uid = Number(/:(\d+)$/.exec(k)![1]);
-        const name = m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.name;
-        expect(html, k).toMatch(new RegExp(`data-tip="Put ${name.replace(/[+]/g, "\\+")} on carriage 2"[^>]*data-tip-line="It rides there in every fight`));
-      }
+      expect(bare(html)).toContain("Pick a card to ride in every fight");
+      for (const k of keys) expect(html, k).toMatch(new RegExp(`data-tip="Pick ${nameIn(withBerth, k).replace(/[+]/g, "\\+")}"[^>]*data-tip-line="It starts every fight from now on coupled`));
     }
   });
 
-  it("says which card rides the carriage once one is picked: in the row's place, and on the fitting in the bar", () => {
-    const m0 = modelOf(withBerth);
-    const key = berthKeys(m0)[0]!;
-    const action = m0.legal.find((l) => l.key === key)!.action;
-    if (action.t !== "inner") throw new Error("not the pack's");
-    const r = step(game, withBerth, action.action);
-    if (!r.ok) throw new Error("the Berth was refused");
-    // The client's own observation, which names each Berth's card.
-    const after = engine.observe({ inner: r.state, seam: [] });
-    const local = slice.onStep!({ before: { inner: observe(game, withBerth) }, after, action, shown: [] } as never, slice.init());
-    const name = m0.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === Number(/:(\d+)$/.exec(key)![1]))!.name;
+  it("then asks which carriage the card picked rides, the card once for each, with a way back to the cards", () => {
+    const picked = after(withBerth, actsOf(modelOf(withBerth), "berth")[0]!);
+    const m = modelOf(picked);
+    const keys = actsOf(m, "berth_[1-3]");
+    expect(keys).toHaveLength(3);
+    const name = nameIn(picked, keys[0]!);
+    for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
+      const html = draw(m, Reward, w, h);
+      expectPage(m, html);
+      expect(bare(html)).toContain(`Which carriage does ${name} ride on?`);
+      expect([...html.matchAll(/data-card-zone="berth"/g)]).toHaveLength(3);
+      for (const n of [1, 2, 3]) expect(html).toContain(`data-tip="Put ${name} on carriage ${n}"`);
+      expect(bare(html)).toContain("Pick another card");
+    }
+    const back = m.legal.find((l) => (l.key as string).endsWith("berth:another"))!.key as string;
+    expect(actsOf(modelOf(after(picked, back)), "berth")).toEqual(actsOf(modelOf(withBerth), "berth"));
+  });
+
+  it("says which card rides the carriage once both are picked: in the row's place, and on the fitting in the bar", () => {
+    const picked = after(withBerth, actsOf(modelOf(withBerth), "berth")[0]!);
+    const key = actsOf(modelOf(picked), "berth_2")[0]!;
+    const action = modelOf(picked).legal.find((l) => l.key === key)!.action;
+    const set = after(picked, key);
+    // The client's own observation, which names the Berth's card.
+    const now = engine.observe({ inner: set, seam: [] });
+    const local = slice.onStep!({ before: { inner: observe(game, picked) }, after: now, action, shown: [] } as never, slice.init());
+    const name = nameIn(picked, key);
     expect(local.berthed).toEqual({ flatcar: 2, name });
-    const m = { ...modelOf(r.state, { berthed: local.berthed! }), obs: after, legal: after.legal };
+    const m = { ...modelOf(set, { berthed: local.berthed! }), obs: now, legal: now.legal };
     const html = draw(m, Reward);
     expect(html).not.toContain('data-zone="berth"');
-    expect(html.replace(/<[^>]*>/g, "")).toContain(`${name} rides on carriage 2`);
+    expect(bare(html)).toContain(`${name} rides on carriage 2`);
     // The fitting on the bar names its card, with the note and once the note is gone.
     const { berthed: _gone, ...noted } = m;
-    for (const page of [html, draw(noted, Reward)]) expect(page).toContain(`aria-label="Second Berth: ${name}" data-held="relic/berth_2"`);
+    for (const page of [html, draw(noted, Reward)]) expect(page).toContain(`aria-label="First-Class Berth: ${name}" data-held="relic/first_class_berth"`);
     // The next step lets the note go; the bar keeps naming the card.
-    expect(slice.onStep!({ before: after, after, action: { t: "inner", action: { t: "skipCard" } }, shown: [] } as never, local).berthed).toBeUndefined();
+    expect(slice.onStep!({ before: now, after: now, action: { t: "inner", action: { t: "skipCard" } }, shown: [] } as never, local).berthed).toBeUndefined();
   });
 });

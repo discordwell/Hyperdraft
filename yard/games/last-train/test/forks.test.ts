@@ -14,7 +14,7 @@ import { publicModel } from "../../../packages/sim/src/index.ts";
 import { parseSpec } from "../../../harness/cmd/job.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
-import { CARD_KEYS, FIGHTS, FIGHT_KEYS, FITTING_KEYS } from "../content/keys.ts";
+import { BERTH_CARRIAGES, CARD_KEYS, FIGHTS, FIGHT_KEYS } from "../content/keys.ts";
 import type { CardKey } from "../content/keys.ts";
 import { RELICS } from "../content/relics.ts";
 import { CARD_DEFS, KINDS } from "../mechanics/train/cards.ts";
@@ -185,7 +185,7 @@ describe("the decks", () => {
   });
 
   it("stand a payback card's partners on Berths, never on its own carriage", () => {
-    const berths = new Set(FITTING_KEYS.filter((k) => k.startsWith("berth_")));
+    const berths = BERTH_CARRIAGES.map((n) => `berth_${n}`);
     for (const card of PAYBACK_CARDS) {
       const p = PAYBACK[card]!;
       for (const b of Object.keys(p.berths)) expect(berths).toContain(b);

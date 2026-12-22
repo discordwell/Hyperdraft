@@ -114,10 +114,6 @@ const kind = (id: string): StopKindDef => {
 };
 /** The kinds counted in each act: how many of each an act's map holds. */
 const counted = (id: string): string => numberWord(MAP.counts?.[id]?.most ?? 0);
-const FITTINGS_FOUND = ((): number => {
-  const d = kind("find").does;
-  return d.does === "prize" ? (d.relics ?? 0) : 0;
-})();
 /** The row a scene that acts on the train plays on, counted from 1. */
 const rowOf = (scene: string): number => {
   const s = MAP.scenes?.find((x) => x.id === scene);
@@ -125,17 +121,16 @@ const rowOf = (scene: string): number => {
   return s.row + 1;
 };
 const HARD_ACTS = kind("hard").acts ?? [];
-const OFFER_ACT = kind("deal").acts?.[0];
 
 /** The map's kinds of stop, each with what it holds: the key the glossary shows, and the front page's links to it. */
 export const STOPS: readonly OwnStop[] = [
   { id: "fight", name: kind("fight").word, line: `A fight. It pays ${pays("normal")} money and a card.`, said: [] },
   { id: "hard-fight", name: kind("hard").word, line: `A harder fight. It pays ${pays("elite")} money, a card and a fitting.`, said: [] },
-  { id: "pick-up", name: kind("pickup").word, line: "One more carriage for your train.", said: [] },
-  { id: "find", name: kind("find").word, line: `${cap(numberWord(FITTINGS_FOUND))} fittings. You take one, or leave both.`, said: [] },
+  { id: "pick-up", name: kind("pickup").word, line: "Two riders wait, and you take one. A rider brings a carriage, and helps you for the rest of the run.", said: [] },
+  { id: "wreck", name: kind("find").word, line: "A loose fitting, there for the taking. Or go under for a better one, for some of your health.", said: [] },
   { id: "water", name: kind("water").word, line: "Heal, or make a card better.", said: [] },
-  { id: "shop", name: kind("shop").word, line: "It sells cards and fittings. For a price it also takes a card out of your deck.", said: [] },
-  { id: "unknown", name: MAP.unknown ?? "Unknown", line: `You see what it is when you reach it. In Act ${OFFER_ACT} it is ${inside(kind("deal").word)}.`, said: ["Unknown"] },
+  { id: "shop", name: kind("shop").word, line: "It sells cards and fittings. For a price it also takes a card out of your deck, and it buys one from you at half its price.", said: [] },
+  { id: "unknown", name: MAP.unknown ?? "Unknown", line: "You see what it is when you reach it: somebody by the line, and something to choose. No two in a run are the same.", said: ["Unknown"] },
 ];
 
 /** What core keeps out of a reward and the shop (CardDef `onlyMakes`). */
@@ -153,7 +148,7 @@ export function runParts(): OwnPart[] {
         `Each act is a map of ${rows} rows of stops, and its boss stands past the last. You take one stop a row, and the lines from it show which stops you can take next.`,
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
         `The first row is always a fight. The last is always Water.`,
-        `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}. Act ${OFFER_ACT} has The Offer.`,
+        `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}.`,
         `On row ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
         `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
       ],
@@ -182,6 +177,7 @@ export function runParts(): OwnPart[] {
         `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
         ONLY_HEAT,
         `Taking a card out of your deck costs ${eco.removal.base} money the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
+        "The shop also buys one card from you a visit, at half its price.",
       ],
     },
     {

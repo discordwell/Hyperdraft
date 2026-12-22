@@ -423,6 +423,9 @@ function swapped(r: Readonly<Record<string, number>>, a: string, b: string): Rec
   return out;
 }
 
+/** `r` with each place counted from the other end of a train of `last` places. */
+const turnedRound = (r: Readonly<Record<string, number>>, last: number): Record<string, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(last + 1 - Number(k)), v]));
+
 function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | "lays"> {
   const { cars, boarders, lays } = v;
   if (clearsLays(e)) return e.e === "turnStarted" ? { cars, boarders, lays: [] } : { cars: {}, boarders: {}, lays: [] };
@@ -456,6 +459,11 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
       if (foe === undefined) return { cars, boarders, lays };
       return { cars, boarders: { ...without(boarders, (_, f) => f === foe), [at]: foe }, lays };
     }
+    case "off":
+      return { cars, boarders: without(boarders, (k) => k === at), lays };
+    // The train is turned end for end: carriage 1 is where the last place was, which the event names.
+    case "turned":
+      return { cars: turnedRound(cars, n), boarders: turnedRound(boarders, n), lays };
     // A Coupling Rod's swap (acts.ts `swapCars`): the two cars, and a boarder riding either, change flatcars. Regression
     // (A1 r1 integrator): with no swap told the fold kept each car on its old flatcar, and the replay ended on a mismatch.
     case "swap":

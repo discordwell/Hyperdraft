@@ -14,6 +14,7 @@ import { goldRange } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
+import { UNDER } from "../content/events/wreck.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FOES, PRESS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
@@ -81,9 +82,9 @@ const flagged = (n: number): number => Math.floor(n * 1.5);
 const rattled = (n: number): number => Math.floor(n * 0.75);
 const HARD_JUNK = game.content.cards[game.content.hardJunk]!.name;
 const WIDE = t.highball + t.wideOpen;
-/** What a Highball costs, and Wide open, with and without Bigger Whistle. */
+/** What a Highball costs with and without Bigger Whistle, and Wide open, which the fitting does not change. */
 const CHEAP = fittingNumber("bigger_whistle", "highballCost");
-const LEVER = { highball: `${t.highball} energy, or ${CHEAP} with ${fit("bigger_whistle")}`, wide: `${WIDE} energy, or ${CHEAP + t.wideOpen} with ${fit("bigger_whistle")}` };
+const LEVER = { highball: `${t.highball} energy, or ${CHEAP} with ${fit("bigger_whistle")}`, wide: `${WIDE} energy, with ${fit("bigger_whistle")} too` };
 
 export const terms: GameTerms = {
   game: GAME,
@@ -129,14 +130,14 @@ export const terms: GameTerms = {
       short: "A place on your train for one card. Lay a card on an empty one and it couples when you end your turn. It does its Couple line then, and again in every pass.",
       page: [
         `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}.`,
-        `${fit("long_siding")} adds ${numberWord(fittingNumber("long_siding", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
+        `${fit("old_flatcar")} adds ${numberWord(fittingNumber("old_flatcar", "moreCars"))} more, even past ${MOST}. ${fit("flying_switch")} takes one away.`,
         "A loaded carriage costs no more energy. It activates once as its card couples, then once in each pass, unless a foe stands on it or Drag holds it.",
         "The card stays on the train, and out of your draw, until the fight ends or its carriage is destroyed.",
         "It is destroyed when any of a hit on it gets past your Block, when it burns up, when a foe hooks it or pulls it off, or when a card of yours takes it off.",
         "Cows can climb aboard a carriage and make its damage and Block bigger. Set alight, it activates twice in each pass, and then it burns up.",
         "An empty carriage does nothing, takes no hits and doesn't count for Drag.",
       ],
-      rules: ["train.cars", "train.lay", "train.coupled", "train.leaves", "train.run", "train.pick-up-cap"],
+      rules: ["train.cars", "train.lay", "train.coupled", "train.leaves", "train.run", "train.pick-up"],
     }),
     // ---- what you do with a card -------------------------------------------------------------------------------------
     row({
@@ -448,7 +449,7 @@ export const terms: GameTerms = {
       page: [
         `You start a run with ${STARTS_WITH}.`,
         `After a fight you can take one of ${numberWord(eco.offerSize ?? 0)} cards. The shop sells more.`,
-        "The shop takes a card out for a price, and The Offer in Act 2 pays you for one. The engine shed at Water makes one better.",
+        "The shop takes a card out for a price, and buys one at half its price. The engine shed at Water makes one better.",
         "A Cinder is yours only until the fight ends.",
       ],
       rules: [],
@@ -459,7 +460,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["draw pile", "(?<=your next )draw(?= pile|\\b)"],
       short: "The cards you have still to draw. When it runs out, your discard pile is shuffled and becomes the new one.",
-      page: [`You draw ${draws} cards at the start of each turn, one fewer with ${fit("long_siding")}, and hold ${numberWord(eco.handCap)} at most.`, "Cinders and a Berth's card go on top of it, so you draw them first.", "A card riding on your train is not in it."],
+      page: [`You draw ${draws} cards at the start of each turn, one more with ${fit("mailbag")}, and hold ${numberWord(eco.handCap)} at most.`, "Cinders go on top of it, so you draw them first.", "A card riding on your train is not in it."],
       rules: ["ash.throw", "train.berth", "train.coupled"],
     }),
     row({
@@ -477,7 +478,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["past your hand"],
       short: `Cards you draw this turn after the ones you start it with. ${card("whistle_stop")} counts them.`,
-      page: [`The ${draws} cards you draw as the turn starts don't count, or ${numberWord(game.content.tuning.draw + fittingNumber("long_siding", "moreDraw"))} with ${fit("long_siding")}. Neither do cards kept from last turn.`, "Every card a card or a carriage draws you after that does."],
+      page: [`The ${draws} cards you draw as the turn starts don't count, or ${numberWord(game.content.tuning.draw + fittingNumber("mailbag", "moreDraw"))} with ${fit("mailbag")}. Neither do cards kept from last turn.`, "Every card a card or a carriage draws you after that does."],
       rules: [],
     }),
     // ---- hits, on you and on the train -------------------------------------------------------------------------------
@@ -698,7 +699,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ss]moke"],
       short: "A foe in the smoke hides its next move. Hit it, and you see the move for the rest of your turn.",
-      page: ["Any hit will do: a carriage's in the pass or a card you play.", `With ${fit("headlamp")} you always see it.`],
+      page: ["Any hit will do: a carriage's in the pass or a card you play."],
       rules: ["train.smoke"],
     }),
     row({
@@ -717,16 +718,16 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ff]ittings?"],
       short: "A part for your train that works by itself for the rest of the run.",
-      page: [`A hard fight and a Find each offer you ${numberWord(eco.eliteRelicOffer)}. You can take one or leave them.`, `The shop sells ${numberWord(eco.fence.relics)}.`],
+      page: [`A hard fight offers you ${numberWord(eco.eliteRelicOffer)}. You can take one or leave them.`, `A boss offers you ${numberWord(eco.offerSize)} of its own, bigger than the others, and most of them take something too. No shop sells one.`, "A Wreck has one there for the taking, or a better one if you go under for it.", `The shop sells ${numberWord(eco.fence.relics)}.`],
       rules: [],
     }),
     row({
       id: T.berth,
       name: "Berth",
       kind: "term",
-      forms: ["Berths?"],
-      short: "A fitting that couples one card of your deck on its carriage, free, at the start of every fight.",
-      page: ["You choose the card when you get the Berth. If that card leaves your deck, you can choose another.", "It starts each fight on top of your draw pile. You draw it, and it couples free before the first pass.", "It is one of the first cards you draw, so your first hand has one fewer to play."],
+      forms: ["(?:First-Class )?Berths?"],
+      short: "A boss's fitting that starts every fight with one card of your deck coupled, free, on a carriage you chose.",
+      page: ["You choose the card and one of your first three carriages when you get the Berth. If that card leaves your deck, you can choose again.", "It stands there before the first pass of every fight, and takes no card from your first hand.", "Once that carriage is destroyed, the Berth does no more in that fight."],
       rules: ["train.berth"],
     }),
     row({
@@ -736,17 +737,17 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Mm]oney"],
       short: "What fights pay you and the shop takes.",
-      page: [`You start a run with ${eco.startGold}.`, `A fight pays ${pays("normal")}, a hard fight ${pays("elite")} and a boss ${pays("boss")}.`, "The Offer buys a card from you, once, in Act 2."],
-      rules: ["train.offer"],
+      page: [`You start a run with ${eco.startGold}.`, `A fight pays ${pays("normal")}, a hard fight ${pays("elite")} and a boss ${pays("boss")}.`, "The shop buys one card from you a visit, at half its price."],
+      rules: ["train.sell-back"],
     }),
     row({
       id: T.pickUp,
       name: "Pick-up",
       kind: "term",
       forms: ["Pick-ups?"],
-      short: "A stop where riders climb aboard with a carriage of their own. Your train is one carriage longer for the rest of the run.",
-      page: [`Your train takes ${MOST} carriages at most. At ${MOST}, the riders pay you ${t.pickUpAtCap} money instead.`],
-      rules: ["train.cars", "train.pick-up-cap"],
+      short: "A stop where two riders wait, and you can stop for one. A rider brings a carriage, and helps you for the rest of the run.",
+      page: ["The one you leave is at the act's next Pick-up, beside another.", `Your train takes ${MOST} carriages at most. At ${MOST}, a rider brings ${t.pickUpAtCap} money instead of a carriage.`],
+      rules: ["train.cars", "train.pick-up", "train.pick-up-cap"],
     }),
     row({
       id: T.water,
@@ -767,33 +768,33 @@ export const terms: GameTerms = {
       rules: [],
     }),
     row({
-      id: T.find,
-      name: "Find",
+      id: T.wreck,
+      name: "Wreck",
       kind: "term",
-      forms: ["Find(?=,|\\.| stop| each| offers|s)", "Finds"],
-      short: "A stop with two fittings and no fight. Take one, or leave both.",
-      page: ["A fitting you leave can turn up again later in the run."],
-      rules: [],
+      forms: ["Wrecks?"],
+      short: "A stop beside somebody's wrecked train, with no fight. Take the loose fitting, or go under for a better one.",
+      page: ["You see the loose fitting before you choose. It costs nothing.", `Going under costs ${UNDER.health} health, and you choose 1 of ${UNDER.of} uncommon or rare fittings.`, "A fitting you leave can turn up again later in the run."],
+      rules: ["train.wreck"],
     }),
     row({
-      id: T.offer,
-      name: "The Offer",
+      id: T.bill,
+      name: "bill of sale",
       kind: "term",
-      forms: ["The Offer"],
-      short: "A stop in Act 2 that buys one card from your deck for what the shop would ask for it.",
+      forms: ["[Bb]ills? of sale"],
+      short: "What an offer at an Unknown stop costs you. It goes on one of your cards. As Act 3 starts, that card and a carriage are taken.",
       page: [
-        `A starter or common card brings ${eco.cardPrice.common} money, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
-        "The card is gone for the rest of the run. You can sell none and roll on.",
-        "The map shows it as Unknown until you reach it.",
+        "It goes on the card whose carriage has activated most so far, among those you have added to your deck. You are told which before you answer, and the map says it after.",
+        "If that card leaves your deck, the bill goes to the next.",
+        "You can say no, and it costs nothing.",
       ],
-      rules: ["train.offer"],
+      rules: ["train.bill"],
     }),
     row({
       id: T.hardFight,
       name: "hard fight",
       kind: "term",
       forms: ["[Hh]ard fights?"],
-      short: "A tougher fight that pays more money and a fitting. Acts 1 and 3 have them.",
+      short: "A tougher fight that pays more money and a fitting.",
       page: [`It pays ${pays("elite")} money, where a plain fight pays ${pays("normal")}.`, `It offers you ${numberWord(eco.eliteRelicOffer)} fittings, and you can take one or leave them.`],
       rules: [],
     }),
@@ -916,9 +917,9 @@ export const terms: GameTerms = {
     [`t:${T.fitting}`]: ["relic", "relics", "artifact", "artifacts", "trinket", "equipment", "parts"],
     [`t:${T.money}`]: ["scrip", "gold", "coins", "cash", "currency", "get paid"],
     [`t:${T.water}`]: ["heal", "healing", "health back", "recover", "upgrade", "upgrades", "upgrading", "make a card better", "improve a card", "campfire"],
-    [`t:${T.shop}`]: ["store", "merchant", "buy", "vendor", "cash cow", "remove a card", "delete a card", "get rid of a card", "thin my deck"],
-    [`t:${T.find}`]: ["treasure", "chest"],
-    [`t:${T.offer}`]: ["sell", "sell a card", "selling"],
+    [`t:${T.shop}`]: ["store", "merchant", "buy", "vendor", "cash cow", "remove a card", "delete a card", "get rid of a card", "thin my deck", "sell", "sell a card", "selling"],
+    [`t:${T.wreck}`]: ["treasure", "chest", "find"],
+    [`t:${T.bill}`]: ["bill", "contract", "deal", "the offer", "the Devil's offer"],
     [`t:${T.hardFight}`]: ["elite", "elites"],
     [`t:${T.hard}`]: ["difficulty", "hard mode", "harder"],
     [`t:${T.map}`]: ["chart", "route", "path", "which way", "rows", "where am I", "day"],

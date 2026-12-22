@@ -4,7 +4,7 @@
 // stop open now goes there on a tap, a stop ahead is marked on the way planned, and each says what it is on a hold.
 //
 // Over the chart one row: the act's name, what the last step set or picked up, and the key, folded into a chip a tap
-// opens. What the stop stood on offers (a drink or the engine shed, The Offer's cards, a Berth's card, any other action)
+// opens. What the stop stood on offers (a drink or the engine shed, the stop's choices, a Berth's card, any other action)
 // stands in a column at the right that scrolls by finger; with nothing offered the chart takes the column's room.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -20,7 +20,7 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { RunMap, keyKinds, useKindTerm } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import type { BerthItem, RunParts } from "../chart.tsx";
-import { BerthCard, BerthHead, CAB_WALL, CHART_INKS, ChoiceButton, DEVIL, FITTING_LINE, HERO, INK, Mark, OfferCard, PAPER, chartWords, fittingOf, mapGlyphs, mapOf, marksAhead, pickedWords, runParts, stopWords, troubleOfMark, underOf } from "../chart.tsx";
+import { BerthAnother, BerthCards, BerthHead, CAB_WALL, CHART_INKS, ChoiceButton, DEVIL, FITTING_LINE, HERO, INK, Mark, PAPER, WayButton, berthAsks, berthFitting, chartWords, mapGlyphs, mapOf, marksAhead, pickedWords, runParts, stopWords, troubleOfMark, underOf } from "../chart.tsx";
 import { game } from "../../content/index.ts";
 import type { Model } from "../shape.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
@@ -49,7 +49,7 @@ export function phoneRunLayout(size: Size, column: boolean): { readonly head: Re
 }
 
 /** Whether the stop stood on offers anything but a way on, so the column stands. */
-export const offersOf = (p: RunParts): boolean => p.choice.length + p.offer.length + p.berth.length + p.plain.length > 0;
+export const offersOf = (p: RunParts): boolean => p.choice.length + p.ways.length + p.berth.length + p.plain.length > 0;
 
 /** The run page's body on a phone; `note` stands in the row over the chart in place of the act's name (a drink just taken). */
 export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly note?: ReactNode }) {
@@ -179,7 +179,7 @@ const COLUMN_HEAD: CSSProperties = { fontSize: 14, lineHeight: 1.25 };
 function StopColumn(props: { readonly r: Rect; readonly parts: RunParts; readonly o: Observation }) {
   const { parts, o } = props;
   const store = useStore();
-  const { word, says } = stopWords(o);
+  const { word } = stopWords(o);
   const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
   return (
     <div data-region="stop-offers" style={{ ...at(props.r), display: "flex", flexDirection: "column", alignItems: "stretch", gap: GAP, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: "pan-y" }}>
@@ -193,21 +193,17 @@ function StopColumn(props: { readonly r: Rect; readonly parts: RunParts; readonl
           ))}
         </div>
       )}
-      {parts.berth.length > 0 && <BerthPick berth={parts.berth} first={parts.berth[0]!} o={o} />}
-      {parts.offer.length > 0 && (
-        <div data-region="offer" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-          <span data-region="offer-head" style={{ ...COLUMN_HEAD, alignSelf: "stretch" }}>
-            <span className="display">
+      {parts.berth.length > 0 && <BerthPick berth={parts.berth} o={o} />}
+      {parts.ways.length > 0 && (
+        <div data-region="stop-ways" style={{ display: "flex", flexDirection: "column", gap: GAP, flex: "none" }}>
+          {word !== "" && (
+            <span className="display" style={COLUMN_HEAD}>
               <Words text={word} />
             </span>
-            {says === "" ? "" : <Words text={`: ${says}`} />}
-          </span>
-          <div data-zone="offer" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-            {parts.offer.map((x) => {
-              const c = o.run.deck.find((d) => (d.uid as unknown as number) === x.card);
-              return c === undefined ? null : <OfferCard key={x.key} item={x} face={faceOf(c)} size={PHONE_FACE} />;
-            })}
-          </div>
+          )}
+          {parts.ways.map((w) => (
+            <WayButton key={w.key} item={w} style={{ minHeight: TAP + 4, flex: "none" }} />
+          ))}
         </div>
       )}
       {parts.plain.length > 0 && (
@@ -223,26 +219,19 @@ function StopColumn(props: { readonly r: Rect; readonly parts: RunParts; readonl
   );
 }
 
-/** A Berth's choice in the column: its heading, and each card of the deck it can take, whole, one a row. */
-function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly first: BerthItem; readonly o: Observation }) {
-  const f = fittingOf(props.o, props.first.fitting);
+/** The Berth's choice in the column: its heading, and each card it can take, whole, one a row; then the one picked once for each carriage. */
+function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly o: Observation }) {
+  const f = berthFitting(props.o);
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <BerthHead fitting={props.first.fitting} title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
+      <BerthHead title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>
-          <Words text={`Pick a card for carriage ${props.first.flatcar}`} />
+          <Words text={berthAsks(props.berth, props.o)} />
         </span>
       </BerthHead>
+      <BerthAnother berth={props.berth} style={COLUMN_BUTTON} />
       <div data-zone="berth" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-        {props.berth.map((b) => {
-          const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
-          const name = c?.name ?? "this card";
-          return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on carriage ${b.flatcar}`, line: "It rides there in every fight from now on, coupled free from the first turn." }}>
-              {c !== undefined && <Card face={faceOf(c)} w={PHONE_FACE.w} h={PHONE_FACE.h} zone="berth" kindWord={false} />}
-            </BerthCard>
-          );
-        })}
+        <BerthCards berth={props.berth} o={props.o} w={PHONE_FACE.w} h={PHONE_FACE.h} />
       </div>
     </div>
   );

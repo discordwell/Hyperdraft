@@ -124,7 +124,7 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|(?:Show|Hide) the details)$/;
+  const NO_PAGE = /^(Back|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|Leave it by the switch, for free|New run|Pick another card|Regular|Take it again|Rules|Settings|Skip|Start|The Slag Run|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
     const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
@@ -223,9 +223,8 @@ describe("the game's terms", () => {
   it("are marked in the sentences the game draws itself, on a desk and on a phone", () => {
     // Each surface: its frame, its region, and a term its sentence says.
     for (const [frame, region, term] of [
-      ["run-offer", "offer-head", "the-offer"],
-      ["run-berth", "berth-head", "carriage"],
-      ["reward-berth", "berth-head", "carriage"],
+      ["run-pickup", "stop-ways", "carriage"],
+      ["reward-berth-carriage", "berth-head", "carriage"],
       ["reward-berth-set", "berth-set", "carriage"],
       ["run-picked", "picked", "carriage"],
       ["run-offDuty", "stop-choice", "water"],

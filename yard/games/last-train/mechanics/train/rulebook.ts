@@ -2,6 +2,7 @@
 // a tip on the screen reads.
 
 import type { MechRule } from "../../../../packages/core/src/index.ts";
+import { UNDER } from "../../content/events/wreck.ts";
 import type { AshTuning, TrainTuning } from "../types.ts";
 import { ASH_TUNING } from "../ash/tuning.ts";
 import { numberWord } from "./say.ts";
@@ -28,7 +29,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple on and each activates once, front to back." : "When you end your turn, the cards you laid couple on. They first activate on the next pass." },
     { id: "train.turn-end", text: "As your turn ends, in this order: the cards you laid couple and activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn, the Cinders in your hand burn, and the foes act." },
     { id: "train.highball", text: `Highball: pay ${t.highball} energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder onto your next draw for every ${a.per === 1 ? "carriage" : `${numberWord(a.per)} carriages`} that activated in it${a.per === 1 ? "" : ", rounded up"}.` },
-    { id: "train.wide", text: `Wide open: a Highball with your whole train set alight first. It costs ${t.highball + t.wideOpen} energy, ${t.wideOpen} more than a Highball.` },
+    { id: "train.wide", text: `Wide open: a Highball with your whole train set alight first. It costs ${t.highball + t.wideOpen} energy.` },
     { id: "train.alight", text: `An alight carriage activates twice in each pass, and the second is a repeat. As your next turn ends it burns up: it is destroyed, and every foe takes ${t.burnUp} damage. Setting it alight again changes nothing.` },
     { id: "train.cows", text: "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab for the next card you couple. A carriage has room for 99 cows, and any more wait in the cab too." },
     { id: "train.flagged", text: "A Flagged foe takes half again as much damage from every hit, for as many turns as it says. Flagged for 2 turns is this turn and the next." },
@@ -40,10 +41,13 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.car-hit", text: hitCar },
     { id: "train.smoke", text: "You can't see what a foe in the smoke will do until something hits it this turn." },
     { id: "train.end", text: "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck." },
-    { id: "train.pick-up-cap", text: `A Pick-up at ${numberWord(t.cap)} carriages brings no more. Its riders pay you ${t.pickUpAtCap} instead.` },
+    { id: "train.pick-up", text: "Two riders wait at each Pick-up, and you can stop for one. A rider brings a carriage, and helps you for the rest of the run. The one you leave is at the act's next Pick-up." },
+    { id: "train.pick-up-cap", text: `At ${numberWord(t.cap)} carriages a rider brings no more. You get ${t.pickUpAtCap} money instead.` },
     ...(t.backCar === "short" ? [{ id: "train.back-car", text: "Once the Hangman takes your back carriage, your train is a carriage short until you beat the Hangman Express." }] : []),
-    { id: "train.offer", text: "The Offer pays you the shop's price for the card you leave on the siding. That card is gone for the run." },
-    { id: "train.berth", text: "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its carriage, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight." },
+    { id: "train.wreck", text: `A Wreck has a loose common fitting you can take. Or go under it for ${UNDER.health} health, and choose 1 of ${UNDER.of} better ones.` },
+    { id: "train.bill", text: "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most so far, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each." },
+    { id: "train.sell-back", text: "The shop buys one card from you at each visit, for half its price." },
+    { id: "train.berth", text: "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight." },
   ];
 }
 

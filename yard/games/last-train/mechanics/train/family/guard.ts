@@ -154,7 +154,7 @@ export const GUARD: Family<
     stopped: { says: () => "your Block stops a hit completely", often: 0.5 },
     foeHits: { says: () => "a foe hits", often: 1.5, grows: SCALE_COUNTS.hurt },
     struck: { says: (which) => `a foe hits ${aCarriage(which.who)}`, often: 0.5 },
-    boarded: { says: (which) => `a foe climbs aboard ${aCarriage(which.who)}`, often: 0.2 },
+    boarded: { says: (which) => `a foe climbs aboard ${aCarriage(which.who)}`, often: 0.1 },
     felled: { says: () => "a foe falls", often: 0.4 },
   },
   holds: {

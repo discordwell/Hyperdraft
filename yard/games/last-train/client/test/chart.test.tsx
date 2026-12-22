@@ -20,7 +20,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { offerPrice } from "../../mechanics/train/runstate.ts";
+import { stopNow } from "../../mechanics/road/index.ts";
 import { BAR_LAYER, FITTING_LINE, RunPage, UNKNOWN_SAYS, bossName, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts, troubleOfMark } from "../chart.tsx";
 import { FIG, GLYPHS } from "../shape.tsx";
 import type { Model, Shape } from "../shape.tsx";
@@ -134,7 +134,8 @@ const unescape = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot
 const ways = boardWhere((o) => travels(o).length >= 2);
 const water = boardWhere((o) => o.legal.some((l) => l.action.t === "offDuty"), { prefer: "water" });
 const act2 = boardWhere((o) => o.run.act === 2 && travels(o).length >= 2);
-const offer = boardWhere((o) => o.legal.some((l) => l.action.t === "mech" && l.action.payload.startsWith("offer:")), { prefer: "deal" });
+const rider = boardWhere((_, s) => stopNow(game, s.run)?.kind === "pickup", { prefer: "pickup" });
+const unknownStop = boardWhere((_, s) => stopNow(game, s.run)?.kind === "unknown", { prefer: "unknown" });
 
 describe("the act's chart", () => {
   it("draws every stop of the act and every path between them, the stops open now each the control of its travel", () => {
@@ -241,29 +242,27 @@ describe("the act's chart", () => {
     expect(runParts(m).choice.map((c) => c.what).sort()).toEqual(m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "offDuty" ? [l.action.action.what] : [])).sort());
   });
 
-  it("draws The Offer's cards under the map at their prices, each the control that sells it, beside the stops on", () => {
-    const m = modelOf(offer);
-    const html = draw(m);
-    expectEveryKey(m, html);
-    expect(html).toContain('data-region="offer"');
-    const o = m.obs!.inner;
-    for (const x of runParts(m).offer) {
-      const c = o.run.deck.find((d) => (d.uid as unknown as number) === x.card)!;
-      expect(x.price).toBe(offerPrice(game, c.card));
-      expect(html).toContain(`data-says="gains" data-says-of="gold" data-says-n="${x.price}" data-says-on="${encodeURIComponent(x.key)}"`);
-      expect(html).toContain(`data-says="costs" data-says-of="deck" data-says-n="1" data-says-on="${encodeURIComponent(x.key)}"`);
+  // Every choice a stop asks (mechanics/road/stops.ts), with what it asks and what it gives before it is pressed.
+  it("draws what a stop of the road asks under the map, each choice its control with what it asks and gives on it", () => {
+    for (const s of [rider, unknownStop]) {
+      const m = modelOf(s);
+      const html = draw(m);
+      expectEveryKey(m, html);
+      const can = stopNow(game, s.run)!.ways.filter((w) => w.can);
+      expect(runParts(m).ways.map((w) => w.name)).toEqual(can.map((w) => w.name));
+      // A word the page marks stands in its own tag, so the words are read with no spaces between.
+      const bare = (x: string) => unescape(x).replace(/\s+/g, "");
+      const page = bare(html.replace(/<[^>]*>/g, ""));
+      for (const w of can) for (const said of [w.name, w.asks, w.gives]) expect(page, w.name).toContain(bare(said));
+      // It is answered before the run goes on.
+      expect(travels(m.obs!.inner)).toEqual([]);
     }
-    expect(runParts(m).offer.length).toBeGreaterThan(0);
-    // Regression (the wiki's check, 2026-12-22): the price under a card, pointed at, said nothing.
-    for (const x of runParts(m).offer) expect(html).toContain(`data-tip="Pays ${x.price}" data-tip-line="${x.tip.line.replace(/'/g, "&#x27;")}"`);
-    // Rolling on is a stop of the next row on the map, beside the cards.
-    expect(travels(o).length).toBeGreaterThan(0);
   });
 
-  it("draws a Berth's card as a row of the deck's cards, each the control of its act", () => {
-    const s: GameState = { ...ways, run: { ...ways.run, relics: [...ways.run.relics, "berth_2" as never] } };
+  it("draws the Berth's choice as a row of the deck's cards, each the control of its act", () => {
+    const s: GameState = { ...ways, run: { ...ways.run, relics: [...ways.run.relics, "first_class_berth" as never] } };
     const m = modelOf(s);
-    expect(m.legal.some((l) => l.key.startsWith("mech:train:berth_2"))).toBe(true);
+    expect(m.legal.some((l) => l.key.startsWith("mech:train:berth:"))).toBe(true);
     const html = draw(m);
     expectEveryKey(m, html);
     expect(html).toContain('data-region="berth"');
@@ -280,7 +279,7 @@ describe("the act's chart", () => {
   });
 
   it("says nothing a player reads in the workshop's words", () => {
-    for (const s of [ways, water, act2, offer]) {
+    for (const s of [ways, water, act2, rider, unknownStop]) {
       const words = readable(draw(modelOf(s)));
       expect(words.match(/.{0,60}(cold open|day off|\blead\b|lead_|\bcase\b|\belite\b|\bgold\b).{0,60}/i)?.[0] ?? null).toBeNull();
     }
@@ -294,7 +293,7 @@ describe("the act's chart", () => {
   });
 
   it("draws the chart at the narrowest page too, every control by its key", () => {
-    for (const s of [ways, offer]) {
+    for (const s of [ways, rider, unknownStop]) {
       const m = modelOf(s);
       expectEveryKey(m, draw(m, 1024, 768));
     }

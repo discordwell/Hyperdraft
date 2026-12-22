@@ -15,7 +15,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, contentHash, createLog, encSim, initialRun, legalAction, legalActions, payloadsOf, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
-import { CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, STARTER_KEYS, card, fight, fitting } from "../content/keys.ts";
+import { BERTH, CARD_KEYS, FIGHT_KEYS, FITTING_KEYS, STARTER_KEYS, card, fight, fitting } from "../content/keys.ts";
 
 type Setup = { readonly fight: FightKey; readonly seed: number; readonly hard: boolean; readonly deck: readonly (readonly [CardKey, 0 | 1])[]; readonly fittings: readonly FittingKey[]; readonly flatcars: number };
 type Fight = Setup & { readonly keys: string[]; readonly was: string[] };
@@ -38,7 +38,7 @@ function setup(f: FightKey, n: number, hard: boolean, without: readonly string[]
   // In the order of their names, so a row moved to another file changes no deck.
   const others = CARD_KEYS.filter((k) => !(STARTER_KEYS as readonly string[]).includes(k) && !without.includes(k)).sort();
   const kinds: CardKey[] = [...STARTER_KEYS, ...STARTER_KEYS, ...Array.from({ length: 8 + roll(9) }, () => others[roll(others.length)]!)];
-  const free = FITTING_KEYS.filter((k) => !k.startsWith("berth")).sort();
+  const free = FITTING_KEYS.filter((k) => k !== BERTH).sort();
   const fittings = [...new Set(Array.from({ length: roll(5) }, () => free[roll(free.length)]!))];
   return { fight: f, seed: n, hard, deck: kinds.map((k) => [k, roll(3) === 0 ? 1 : 0] as const), fittings, flatcars: 4 + roll(5) };
 }

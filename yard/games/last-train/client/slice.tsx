@@ -53,8 +53,8 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
 }
 
 /**
- * A Pick-up a step made (a Pick-up stop entered, a row's scene that does one): the flatcars the train has now, 0 where
- * the riders paid their fare at the cap (the train's `pickUp`); null for none.
+ * The carriage a step brought (a rider's, a stop's, a row's scene): the flatcars the train has now, 0 where
+ * money came in its place at the cap (the train's `pickUp`); null for none.
  */
 export function pickedBy(shown: Log<LtEvent>): number | null {
   let n: number | null = null;
@@ -90,7 +90,7 @@ export function lostBy(shown: Log<LtEvent>): Lost[] {
  */
 export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | null {
   const b = a === null || a.t !== "mech" ? null : berthOfPayload(a.payload);
-  if (b === null) return null;
+  if (b === null || b.flatcar === null) return null;
   const card = after.inner.run.deck.find((c) => (c.uid as unknown as number) === b.card);
   return card === undefined ? null : { flatcar: b.flatcar, name: card.name };
 }

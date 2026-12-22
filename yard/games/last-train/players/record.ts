@@ -15,7 +15,7 @@
 //
 // The run's Pick-ups are the pack's own: the chart's Pick-up stops and Buck at Act 1's first switch (content/map.ts; T5 r1
 // finding 2: this runner granted four the game did not give). For fork plays-itself's second arm the runner gives a
-// Berth after each boss beaten.
+// Berth after the first boss beaten.
 
 import type { Action, CardId, CaseId, Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
@@ -27,8 +27,8 @@ import type { CaseData, Lever, TrainRun, TrainState } from "../mechanics/types.t
 import { TRAIN } from "../mechanics/types.ts";
 import { parsePayload, payloadOf } from "../mechanics/train/payload.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import type { CardKey, FittingKey } from "../content/keys.ts";
-import { BERTHS, CARD_KEYS, fitting } from "../content/keys.ts";
+import type { BerthOn, CardKey, FittingKey } from "../content/keys.ts";
+import { BERTH, CARD_KEYS, fitting } from "../content/keys.ts";
 
 // ---- the records ----------------------------------------------------------------------------------------------------
 
@@ -239,9 +239,9 @@ export type FightSetup = {
   readonly maxHp: number;
   /** The train's flatcars this fight (the run's, as `run.mech.train` holds them). */
   readonly flatcars: number;
-  /** Fittings bolted on, and each Berth's card (by its fitting): the card is the deck's first of that kind. */
+  /** Fittings bolted on, and the cards that start the fight coupled as the Berth's does, by carriage (a run has one, a job may ask for more): each is the deck's first of that kind. */
   readonly relics?: readonly RelicId[];
-  readonly berths?: Readonly<Partial<Record<FittingKey, CardKey>>>;
+  readonly berths?: Readonly<Partial<Record<BerthOn, CardKey>>>;
   /** The run seed: the fight's shuffles and rolls are keyed by it. */
   readonly seed: number;
   readonly difficulty?: Difficulty;
@@ -265,13 +265,11 @@ export function fightStart(game: Game, f: FightSetup): GameState {
   run.maxHp = f.maxHp;
   run.hp = f.hp;
   const train = trainRunOf(run) ?? fail("fightStart: the game keeps no train in the run (run.mech.train)");
-  const berths: Record<string, number | null> = { ...train.berths };
-  // The run's train keys each Berth's card by its fitting (runstate.ts `berthsHeld`), as the hub sets it.
-  for (const [fit, key] of Object.entries(f.berths ?? {}) as [FittingKey, CardKey][]) {
-    if (BERTHS[fit] === undefined) fail(`fightStart: ${fit} is no Berth`);
-    const uid = Object.values(run.deck).find((c) => c.card === key && !Object.values(berths).includes(c.uid as number))?.uid ?? fail(`fightStart: no ${key} in the deck for ${fit}`);
-    berths[fit] = uid as number;
-    if (!run.relics.includes(fitting(fit))) run.relics.push(fitting(fit));
+  const berths: Record<string, number> = { ...train.berths };
+  for (const [on, key] of Object.entries(f.berths ?? {}) as [BerthOn, CardKey][]) {
+    const uid = Object.values(run.deck).find((c) => c.card === key && !Object.values(berths).includes(c.uid as number))?.uid ?? fail(`fightStart: no ${key} in the deck for ${on}`);
+    berths[on] = uid as number;
+    if (!run.relics.includes(fitting(BERTH))) run.relics.push(fitting(BERTH));
   }
   run.mech = { ...run.mech, [TRAIN]: { ...train, flatcars: f.flatcars, berths } satisfies TrainRun };
   const state: GameState = { schema: SCHEMA, contentHash: hashOf(game), run, screen: { screen: "board" } };
@@ -319,11 +317,13 @@ type Track = {
 export type FightOptions = {
   /** Read whether ending every turn with nothing played wins, each turn until it first does (default true). */
   readonly probe?: boolean;
+  /** The last turn played (default `TURN_CAP`). */
+  readonly cap?: number;
 };
 
 /**
  * Plays one fight from `start` to its end with the seat's player, recording each turn; returns the record and the state
- * after. A fight not over by `TURN_CAP` is counted lost and capped.
+ * after. A fight not over by the cap is counted lost and capped.
  */
 export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: FightOptions = {}): { readonly record: FightRecord; readonly end: GameState } {
   if (start.screen.screen !== "encounter") throw new Error("playFight: the start is not a fight");
@@ -332,6 +332,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const def = caseDef(game.content, caseId);
   const trouble = ((def as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[TRAIN] as CaseData | undefined)?.trouble ?? null;
   const probe = o.probe ?? true;
+  const cap = o.cap ?? TURN_CAP;
   const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
   const record = (won: boolean, capped: boolean, hpEnd: number): FightRecord => ({
     tag: meta.tag, fight: caseId as string, act: def.act, tier: def.tier as FightRecord["tier"], trouble, deck: meta.deck, player: meta.player, seed: meta.seed,
@@ -347,7 +348,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   for (let i = 0; i < DECISION_CAP; i++) {
     if (state.screen.screen !== "encounter") throw new Error(`playFight: the fight left its screen with no end (${state.screen.screen})`);
     const enc = state.screen.enc;
-    if (enc.turn > TURN_CAP) {
+    if (enc.turn > cap) {
       close();
       return { record: record(false, true, 0), end: state };
     }
@@ -398,7 +399,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
 // ---- whole runs -------------------------------------------------------------------------------------------------------
 
 /**
- * How a run differs from the pack's own: a Berth after each boss beaten (fork plays-itself's second arm); the fittings
+ * How a run differs from the pack's own: the Berth after the first boss beaten (fork plays-itself's second arm); the fittings
  * bolted on from the start (fork flying-switch); the run stopped after Act `acts` (fork hook: Act 1 with health
  * carried). Its Pick-ups are the chart's, on the route its player takes.
  */
@@ -419,19 +420,16 @@ export function bestCar(run: RunState, taken: ReadonlySet<number>): number | nul
   return (cands[0]?.uid as number | undefined) ?? null;
 }
 
-const BERTH_ORDER: readonly FittingKey[] = ["berth_1", "berth_2", "berth_3"];
-
-/** The run after a fight won: the plan's Berth after a boss. On a copy. */
+/** The run after a fight won: the plan's Berth after its first boss, its card on carriage 1. On a copy. */
 function grown(state: GameState, plan: RunPlan, boss: boolean, berths: string[]): GameState {
-  const berth = plan.berthABoss && boss ? (BERTH_ORDER.find((b) => !state.run.relics.includes(fitting(b))) ?? null) : null;
-  if (berth === null) return state;
+  if (!plan.berthABoss || !boss || state.run.relics.includes(fitting(BERTH))) return state;
   const next = cloneState(state);
   const r: TrainRun = trainRunOf(next.run) ?? fail("a run with no train");
-  const uid = bestCar(next.run, new Set(Object.values(r.berths).filter((x): x is number => x !== null)));
+  const uid = bestCar(next.run, new Set(Object.values(r.berths)));
   if (uid === null) return state;
-  next.run.relics.push(fitting(berth));
+  next.run.relics.push(fitting(BERTH));
   berths.push(kindOf(next.run, uid));
-  next.run.mech = { ...next.run.mech, [TRAIN]: { ...r, berths: { ...r.berths, [berth]: uid } } };
+  next.run.mech = { ...next.run.mech, [TRAIN]: { ...r, berths: { berth_1: uid } satisfies Partial<Record<BerthOn, number>> } };
   return next;
 }
 
