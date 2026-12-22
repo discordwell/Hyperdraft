@@ -247,8 +247,8 @@ function roomWith(key: string, deck: readonly KindKey[], plays: readonly (readon
 /** The nerve and the push in the cage of a room's first thing, as its line has them. */
 function lineOf(s: GameState): { readonly nerve: number; readonly push: number } {
   if (s.screen.screen !== "encounter") throw new Error("no fight");
-  const id = s.screen.enc.enemies[0]!.id;
-  return { nerve: game.content.enemies[id]!.hp as number, push: thingDataOf(game, id)!.push };
+  const { enemy: id, maxHp: nerve } = s.screen.enc.enemies[0]!;
+  return { nerve, push: thingDataOf(game, id)!.push };
 }
 /** The fight with each thing on its own first move, where its room had it wind up as he came in. */
 function onOwnMoves(state: GameState): GameState {
@@ -332,8 +332,8 @@ describe("the signs the answers name, as the pages draw them", () => {
   it("nerve-numbers: the line gives Fright, then nerve; the target what is left, and the class's box the push", () => {
     const plays = [["surprise", 1], ["hello", null]] as const;
     const deck = ["surprise", "hello", "duck", "duck", "duck"] as const;
-    // The example's own room, and a room of one thing: over three things a phone's line has no room for what is left (phone/play.tsx `LEFT_IN_LINE`).
-    for (const room of ["room_096", "tenant"]) {
+    // The example's own room, and a room of two things: over three a phone's line has no room for what is left (phone/play.tsx `LEFT_IN_LINE`).
+    for (const room of ["room_096", "guards"]) {
       const s = roomWith(room, deck, plays);
       const { nerve, push } = lineOf(s);
       for (const [on, markup] of drawnOn(s)) {
