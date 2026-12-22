@@ -15,9 +15,12 @@ body h1, body h2, body h3, body .display, body button { text-transform: none; le
 body .kw { font-variant-caps: normal; letter-spacing: 0; font-weight: 700; border-bottom: 1px dotted currentColor; }
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
+body .card-text { text-wrap: pretty; }
 body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 10.5px; letter-spacing: 0.01em; padding: 0 7px; background: var(--kind, var(--card)); color: var(--card); }
 body .card-kind::first-letter { text-transform: uppercase; }
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); }
+.gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
+.gem svg { display: block; overflow: visible; }
 .card { --kind: #44607c; }
 .card[data-card-kind="attack"] { --kind: #a8404a; }
 .card[data-card-kind="skill"] { --kind: #1f7183; }
@@ -90,8 +93,8 @@ ${fireInks}
 
 /* What a fight paid */
 .paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: center; }
-.paid-row { display: flex; align-items: center; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
-.paid-row img { width: ${u(72, 34)}; height: ${u(72, 34)}; }
+.paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
+.paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
 
 /* Things to choose, standing on the quay with their words under them */
 .things { display: flex; justify-content: center; gap: ${u(18, 6)}; width: 100%; }
@@ -123,7 +126,7 @@ ${fireInks}
 .deal { display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; width: 100%; max-height: 100%; }
 .deal[data-scrolls] { overflow-y: auto; align-content: flex-start; padding: ${u(16)} 0; scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
 .shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
-.deal-card > .deal-face { transform-origin: 0 0; text-align: left; }
+.deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled .deal-face { filter: brightness(0.62) saturate(0.7); }
 @media (hover: hover) {

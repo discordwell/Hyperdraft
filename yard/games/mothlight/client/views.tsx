@@ -127,7 +127,8 @@ function Fence(props: Dressed) {
   const phone = props.box.form === "phone";
   const room = roomOf(props.box, false);
   const gap = Math.max(10, 26 * u);
-  const upper = removalUsed ? room.h : room.h * 0.56;
+  // One whole row of the deck under the cards for sale, the rest a scroll away.
+  const upper = removalUsed ? room.h : Math.max(room.h * 0.5, room.h - gap - 292);
   return (
     <Shore {...props} region="fence" quiet wide bar={<Bar {...props} />} head="Market" foot={legal.filter((l) => l.action.t === "leaveFence").map((l) => <OnButton key={l.key} k={l.key} moveOn="leave">Leave</OnButton>)}>
       <Deal

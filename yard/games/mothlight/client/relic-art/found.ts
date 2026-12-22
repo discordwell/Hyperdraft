@@ -7,7 +7,7 @@ const { brass, coral, rim } = stuff;
 
 export const coins = (): string => drawn((p) => {
   const coin = (x: number, y: number) => p.solid(`M${x - 42} ${y}V${y + 13}a42 17 0 0 0 84 0V${y}Z`, brass, { lit: 1, shade: 10 }) + p.solid(oval(x, y, 42, 17), brass, { lit: 2.5, shade: 4 }) + p.line(oval(x, y, 29, 10.5), brass.dark, 3, 0.55);
-  return [[124, 158], [124, 141], [124, 124], [64, 162], [64, 145], [122, 107], [66, 128], [94, 172]].map(([x, y]) => coin(x!, y!)).join("") + p.line("M150 62V84M139 73H161", rim, 4);
+  return [[124, 158], [124, 141], [124, 124], [64, 162], [64, 145], [122, 107], [66, 128], [94, 172]].map(([x, y]) => coin(x!, y!)).join("");
 });
 
 export const heart = (): string => drawn((p) => {

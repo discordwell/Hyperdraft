@@ -37,7 +37,7 @@ export function OnButton(props: { readonly k: ActionKey; readonly moveOn: string
 /** The face a card is laid out at; it is drawn larger from there, its words with it. */
 const FACE = { desk: { w: 168, h: 234 }, phone: { w: 150, h: 210 } } as const;
 /** The least and the most a page draws a face at. */
-const DRAWN = { least: 0.95, most: 1.72 } as const;
+const DRAWN = { least: 0.95, most: 1.86 } as const;
 
 export type Fit = { readonly face: { readonly w: number; readonly h: number }; readonly size: number; readonly gap: number; readonly cols: number; readonly scrolls: boolean };
 
@@ -142,7 +142,9 @@ function PaidRow(props: { readonly art: string; readonly n: number; readonly say
   const tip = useTip({ title: `+${props.says}`, line: "For winning the fight." });
   return (
     <span className="paid-row" {...tip} role="img" aria-label={props.says}>
-      <Art artKey={props.art} w={72} h={72} fit="contain" />
+      <i>
+        <Art artKey={props.art} w={72} h={72} fit="contain" />
+      </i>
       <span>+{props.n}</span>
     </span>
   );
