@@ -261,8 +261,7 @@ export async function runStory(rule: StoryRule, check: Pick<Check, "id" | "cls" 
 
 /**
  * The check record for one story rule. Its class comes from the rule's kind: `any-story` is a gate, `method` is
- * advisory. Nothing else in the harness says which story checks gate. None holds a stage (LN385): a story's words and
- * pictures leave the game playable, so a failure gets one fix round and is carried.
+ * advisory. Nothing else in the harness says which story checks gate.
  */
 export function storyCheck(id: string, spec: { readonly rows: readonly RowId[]; readonly stages: readonly StageId[]; readonly plants: readonly PlantId[]; readonly more?: Parameters<typeof runStory>[4] }): Check {
   const rule = ruleById(id);
@@ -271,7 +270,7 @@ export function storyCheck(id: string, spec: { readonly rows: readonly RowId[]; 
     rows: spec.rows,
     level: "data",
     cls: rule.kind === "any-story" ? "gate" : "advisory",
-    holds: { stage: false, why: "the story's words and pictures; the game plays" },
+    side: { is: "advice", why: "the story's words and pictures; the game plays" },
     stages: spec.stages,
     plants: spec.plants,
     run: (game, ctx) => runStory(rule, record, game, ctx, spec.more),

@@ -4,33 +4,48 @@
 //
 //   lay    a drag of the hand card onto its block            (fight.tsx; a click on the card, then on the block, too)
 //   lift   a click on the laid card                          (its button carries the lift's key)
+//   move   a drag of the laid card, or of the hand card, onto the block it is put on, where laid cards make room for it
+//                                                            (rearrange.ts; a laid card dragged off the course is a lift)
 //   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
 //                                                             Work's tooltip once a key has been used, as every shell
 //                                                             keycap does, app/input.ts)
 //   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card
 //                                                             the trader takes out, after a click on her removal's
-//                                                             offer, which opens her deck: ADDENDUM-12, LN539)
+//                                                             offer, which opens her deck: ADDENDUM-12, LN539; a
+//                                                             card of a night at the bunk, after a click on its choice)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
+import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
+
+/** A laid card's selector: the card on its first block. */
+export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
 
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
 
-export const gestures: Gestures<Shape> = (l) => {
+export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   switch (a.t) {
     case "lay":
       return { kind: "drag", from: handCard(a.card), to: sel.drop(DROP.block(a.at)) };
+    case "move": {
+      const from = o.row.find((x) => x.uid === a.card);
+      return { kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at), to: sel.drop(DROP.block(a.at)) };
+    }
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
-    case "inner":
+    case "inner": {
       // ADDENDUM-12 (2026-12-19; LN539): a card the trader takes out is pressed in her deck, which a press on her
       // removal's offer opens over her page.
       if (a.action.t === "removeCard") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL.remove)] };
+      // A card Keld raises in a night at the bunk, or one that burns, is pressed in the list its choice opens (bunk.tsx).
+      const night = a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload)?.[1] : undefined;
+      if (night === "sit" || night === "burn") return { kind: "click", at: sel.action(l.key), via: [sel.control(CONTROL[night])] };
       return { kind: "click", at: sel.action(l.key) };
+    }
     case "lift":
       return { kind: "click", at: sel.action(l.key) };
   }

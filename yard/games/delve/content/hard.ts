@@ -45,11 +45,10 @@ export type Growth = {
  * named here is as Regular has it.
  */
 const GROWS: Partial<Record<FoeKey, Growth>> = {
-  // ---- act one: its plain foes are the first fights', and stay kind to a starter deck; its two harder fights and its boss
-  // grow. First written at 1.17, 1.2 and 1.2, where the act ended 15.0% of 200 confirm runs, under its share of about 20.
-  thaw: { hits: 1.28 },
-  ringstone: { hits: 1.32, health: 1.1 },
-  tor: { hits: 1.32, rise: 1 },
+  // ---- act one: as Regular has it, every foe of it (the owner, 2026-12-10: "Act One being a pushover when you know what
+  // you're doing ... I think the balance there, at least, is fine"; asked for again on 2026-12-22). The Ice Cave, the
+  // Standing Stones and the Great Tor stood here at 1.28, 1.32 and 1.32 from commit 0d6caf663, only because the reference
+  // player died there in 15% of its runs: with his habits 16 of 55 runs then ended in act one, and 5 of 31 without the rows.
 
   // ---- act two: a strong deck lost no health in three plain fights of four, or to either harder foe. A foe whose turn
   // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with

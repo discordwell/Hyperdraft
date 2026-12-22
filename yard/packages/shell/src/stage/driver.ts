@@ -5,8 +5,8 @@
 // and a skip's 4 times speed carries the stage with it; between replays it follows the page's clock. No motion reads
 // performance.now(), so a frozen clock freezes the stage for a picture.
 
-import type { Clock, Replayer, StageCue, StageScene } from "../game.ts";
-import type { DirectorEnv } from "./director.ts";
+import type { Clock, FigureId, Replayer, StageCue, StageScene } from "../game.ts";
+import type { DirectorEnv, Landing } from "./director.ts";
 import { Director } from "./director.ts";
 
 /** The replayer as the stage reads it. */
@@ -77,7 +77,11 @@ export class StageDriver {
     }
     if (d.beats.length === 0) return;
     const { t, dur } = this.time.of(d);
-    for (const b of d.beats) this.director.beat(b, t, dur);
+    const blows = (who: FigureId): readonly Landing[] => (d.blows?.[who] ?? []).map((b) => {
+      const lands = this.time.of({ at: b.at, dur: b.dur, replay: d.replay });
+      return { who: b.who, t: lands.t, dur: lands.dur, pause: this.time.of({ at: b.at, dur: b.pause, replay: d.replay }).dur };
+    });
+    for (const b of d.beats) this.director.beat(b, t, dur, b.beat === "pose" ? blows(b.who) : []);
   }
 
   /** The scene from the page's latest render. `playing`: a replay is under way, and its beats move the light. */

@@ -6,13 +6,14 @@
 // Codex: no intro, no row scene, no act seam's or ending's pictures).
 
 import type { CardView } from "../../../packages/core/src/index.ts";
-import { passPaid } from "../../../packages/core/src/index.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { atBunk } from "./bunk.tsx";
 import { forgeOffers, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
-import type { DelveEvent, Gained, HintId, Local, Opening, Shape } from "./shape.tsx";
+import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
+import type { DelveEvent, Gained, HintId, Local, Opening, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
 
 // G2 (the architect, 2026-12-12): a card's peek held open, the first-time hints done and the credits are local too
@@ -73,13 +74,13 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
 
 /**
  * Whether a step went straight on to a fight of this act that the player did not choose: from a page that was not the
- * run page, or from the run page through a rest (a row of the map with one way on, taken as the step came to it: core
+ * run page, or from the bunk's as its night was spent (a row of the map with one way on, taken as the step came to it: core
  * run/days.ts `startDay`; LN117 (2)). An act's first fight and its boss open by their own lines, and are not these.
  */
-export function wentStraightOn(step: Pick<Committed<Shape>, "before" | "after" | "shown">): boolean {
+export function wentStraightOn(step: Pick<Committed<Shape>, "before" | "after">): boolean {
   const was = step.before.inner.screen;
   const after = step.after.inner.screen;
-  if (after.view !== "encounter" || (was.view === "board" && !throughRest(step)) || (was.view === "encounter" && was.case.id === after.case.id)) return false;
+  if (after.view !== "encounter" || (was.view === "board" && !atBunk(step.before)) || (was.view === "encounter" && was.case.id === after.case.id)) return false;
   if (step.before.inner.run.act !== step.after.inner.run.act) return false;
   return !after.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
 }
@@ -113,29 +114,18 @@ export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local
 }
 
 /**
- * Whether a step went through a rest stop of the act's map: a stop it took that is a rest by the map's own rules
- * (content/map.ts). A rest heals and goes on at once (core run/off-duty.ts `rest`), and the run goes straight on from it
- * to the next row's one stop, so the step may come to a fight, the run page or the boss's fight.
+ * The night a step spent at the bunk (content/map.ts `bunk`): asleep, up with Keld or with a card burned; null for any
+ * other step. Each ends the day (core run/days.ts), so the step may come to the run page, a fight or the boss's.
  */
-function throughRest(step: Pick<Committed<Shape>, "before" | "after">): boolean {
-  const was = step.before.inner.run.map;
-  const is = step.after.inner.run.map;
-  if (was === undefined || is === undefined || step.before.inner.run.act !== step.after.inner.run.act) return false;
-  const taken = new Set(was.stops.filter((s) => s.been === "taken").map((s) => s.id));
-  return is.stops.some((s) => s.been === "taken" && !taken.has(s.id) && game.content.map?.kinds[s.kind]?.does.does === "rest");
-}
-
-/**
- * The health a step mended by a rest it went through, on whatever page it came to: the run page, a fight the run went
- * straight on to, the act's boss (A1 r2, 2026-12-12, LN162; A1 r2 verifier finding 5: every rest the sim took went
- * straight on into a fight, and its heal was said nowhere).
- */
-export function restedOf(step: Pick<Committed<Shape>, "before" | "action" | "after">): number {
-  if (!throughRest(step)) return 0;
-  // What passing the card healed first is the skip's own, said on its control (core `passPaid`).
-  const a = step.action;
-  const passed = a.t === "inner" ? (passPaid(step.before.inner, a.action)?.health ?? 0) : 0;
-  return Math.max(0, step.after.inner.run.hp - step.before.inner.run.hp - passed);
+export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "action">): { readonly on: "sleep"; readonly heals: number } | Spent | null {
+  const a = step.action.t === "inner" ? step.action.action : null;
+  if (a?.t === "offDuty" && a.what === "rest") return { on: "sleep", heals: Math.max(0, step.after.inner.run.hp - step.before.inner.run.hp) };
+  const [, on, uid] = (a?.t === "mech" ? NIGHT_ACT.exec(a.payload) : null) ?? [];
+  const card = (o: Committed<Shape>["before"]) => o.inner.run.deck.find((c) => String(c.uid) === uid);
+  const was = card(step.before);
+  const is = card(step.after);
+  if (on === "sit" && is !== undefined) return { on, uid: is.uid as unknown as number, tier: is.tier };
+  return on === "burn" && was !== undefined ? { on, card: was } : null;
 }
 
 /**
@@ -151,11 +141,12 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
 
 /**
  * Escape (`Slice.cancel`): a peek held open closes, else the trader's deck opened for her removal shuts with nothing
- * taken (ADDENDUM-12, LN539), else the pick goes, or nothing is held.
+ * taken (ADDENDUM-12, LN539), else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
  */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
   if (l.removing === true) return { ...l, removing: false };
+  if ((l.night ?? null) !== null) return { ...l, night: null };
   return l.aim === null ? null : { ...l, aim: null };
 };
 
@@ -173,6 +164,8 @@ export const slice: Slice<Shape> = {
     healed: i.local.healed ?? 0,
     gained: i.local.gained ?? null,
     rested: i.local.rested,
+    spent: i.local.spent ?? null,
+    night: i.local.night ?? null,
     peek: i.local.peek ?? null,
     hintsDone: i.local.hintsDone ?? [],
     credits: i.local.credits ?? false,
@@ -194,6 +187,8 @@ export const slice: Slice<Shape> = {
         return { ...local, credits: true };
       case "removing":
         return { ...local, removing: msg.open };
+      case "night":
+        return { ...local, night: msg.open };
     }
   },
   // Every local message writes the save again (the shell's store), CONTINUE's among them. What a fight's end gave back and
@@ -227,6 +222,9 @@ export const slice: Slice<Shape> = {
     const offers = forgeOffers(step.before, step.before.legal);
     const forged = offers.find((f) => f.key === step.key)?.card ?? null;
     const opened = openingOf(step);
+    const night = nightOf(step);
+    // A raise paid for on the page after a night leaves that page standing.
+    const stays = forged !== null && step.after.inner.screen.view === "board";
     // Where the raised card's tile stood among the forge's tiles before the raise (G2 r2, looker-first-timer F10).
     const at = forged === null ? -1 : forgeTiles(step.before, step.before.legal).findIndex((t) => ("open" in t ? t.open.card : t.short.card)?.uid === forged.uid);
     return {
@@ -238,7 +236,9 @@ export const slice: Slice<Shape> = {
       linePassed: lineKeyOf(step.before) ?? local.linePassed ?? null,
       healed: healedOf(step, local),
       gained: gainedOf(step, local),
-      rested: restedOf(step),
+      rested: night?.on === "sleep" ? night.heals : stays ? local.rested : 0,
+      spent: night !== null && night.on !== "sleep" ? night : stays ? (local.spent ?? null) : null,
+      night: null,
       peek: null,
       hintsDone: hintsAfter(step, local.hintsDone ?? []),
       credits: false,

@@ -91,13 +91,11 @@ function options(t: ReturnType<typeof toyRepo>, over: Partial<NewOptions> = {}):
     lanes: t.lanes,
     trunk: "main",
     now: "2026-12-07T12:00:00.000Z",
-    workers: 1,
-    skipLoop: false,
     volume: testVolume(t.root, 100 * GiB),
     prove: async () => [
       { what: "the pack compiles", ok: true, evidence: "a stand-in" },
       { what: "the pack plays in the text game", ok: true, evidence: "a stand-in" },
-      { what: "pnpm game passes", ok: true, evidence: "a stand-in" },
+      { what: "the game can be played through", ok: true, evidence: "a stand-in" },
     ],
     say: (l) => void said.push(l),
     said,
@@ -171,7 +169,7 @@ describe.skipIf(!LFS)("yard new", () => {
     expect(o.said.join("\n")).toMatch(/^the disk plan for lighthouse:$/m);
     // T0's result names each item of its gate.
     const result = JSON.parse(readFileSync(join(dir, "results", "T0", "r1", "p0.json"), "utf8")) as { gate: { item: string; ok: boolean | null }[] };
-    expect(result.gate.map((x) => x.item)).toEqual(["selftest at data level", "the pack compiles", "the pack plays in the text game", "pnpm game passes", "the disk plan fits", "a test picture is an LFS pointer", "the theme read against every-game rows"]);
+    expect(result.gate.map((x) => x.item)).toEqual(["selftest at data level", "the pack compiles", "the pack plays in the text game", "the game can be played through", "the disk plan fits", "a test picture is an LFS pointer", "the theme read against every-game rows"]);
     // One commit on the trunk holds it all; nothing is left uncommitted; no tracked file names a folder of this machine.
     expect(git(t.repo, "status", "--porcelain")).toBe("");
     expect(git(t.repo, "log", "-1", "--format=%s").trim()).toBe("yard(lighthouse): start the game (T0, yard new)");
@@ -253,7 +251,7 @@ describe.skipIf(!LFS)("yard new", () => {
     expect(existsSync(join(t.repo, "yard", "runs", "lighthouse", "results", "T0"))).toBe(false);
   });
 
-  it("gives the new game's briefs its theme, its folder, the scaffold's mark, and gates the session judges", async () => {
+  it("gives the new game's briefs its theme, its folder, the scaffold's mark, and what the session reads where no check is registered", async () => {
     const t = toyRepo();
     expect(await newGame(options(t))).toBe(0);
     const index = await briefIndex(t.harness);
@@ -266,7 +264,7 @@ describe.skipIf(!LFS)("yard new", () => {
       expect(text, stage).toContain("Its folder is `yard/games/lighthouse/`");
       expect(text, stage).toContain("is still the scaffold's stand-in");
       expect(text, stage).toContain("The game's brief, `yard/games/lighthouse/brief.md`, and its documents in `docs/yard/lighthouse/`.");
-      expect(text, stage).toMatch(/No check is registered for this stage yet, so the session judges its gate by hand/);
+      expect(text, stage).toMatch(/No check is registered for this stage, so the session reads its result, once it has landed, against/);
       expect(text, stage).not.toMatch(/fails until one is/);
       expect(text, stage).not.toMatch(/noir|Four Dollars|four-dollars/i);
       expect(numbersIn(text), stage).toEqual([]);

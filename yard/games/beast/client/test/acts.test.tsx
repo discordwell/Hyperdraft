@@ -209,14 +209,14 @@ describe("Ruth", () => {
 // ---- the front gate ----------------------------------------------------------------------------------------------------------
 
 describe("the front gate", () => {
-  it("holds the Doorman at the gate, and behind his doors the thing of each Hard room walked past, by the flag its room set, in order, then his guard and walker", () => {
+  it("holds the Doorman at the gate, and behind his doors the thing of each Hard room walked past, by the flag its room set, the last first, then his guard and walker", () => {
     const s0 = packRun({ seed: 7, difficulty: "regular", variant: null });
     for (const walked of [0, 2, 5]) {
       const gate = atLast(atAct(s0, 3, walked));
       expect(encOf(gate).caseId).toBe(BOSSES_LATER.cases.gate);
       expect(encOf(gate).enemies[0]!.enemy).toBe(BOSSES_LATER.enemies.doorman);
       const rooms = HARD.filter((c) => game.content.cases[c]!.act < 3).slice(0, walked);
-      expect(cageIn(gate).waiting ?? []).toEqual([...rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy as string), "beast_a3_gate_guard", "beast_a3_fence_walker"]);
+      expect(cageIn(gate).waiting ?? []).toEqual([...rooms.map((c) => game.content.cases[c]!.enemies[0]!.enemy as string).reverse(), "beast_a3_gate_guard", "beast_a3_fence_walker"]);
     }
     // Act 1's first two Hard rooms walked past: their flags held.
     const two = atAct(s0, 3, 2);

@@ -12,7 +12,6 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, goldBounds, legalAction, newRun, observe, rewardCards, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Input, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
-import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -761,8 +760,8 @@ describe("a way on that walks past a Hard room", () => {
     const hard = `Walk past the Hard fight, and it ${CLIMBS}.`;
     expect(doorsNote(game, at([]), ["b"])).toBeNull();
     expect(doorsNote(game, at([]), ["b", "h"])).toBe(hard);
-    expect(doorsNote(game, at(flags), ["d"])).toBe("Behind the Doorman's doors: SCP-173 and SCP-096.");
-    expect(doorsNote(game, at(flags), ["b", "h"])).toBe(`${hard} Behind his doors already: SCP-173 and SCP-096.`);
+    expect(doorsNote(game, at(flags), ["d"])).toBe("Behind the Doorman's doors, mostly frightened already: SCP-096 and SCP-173.");
+    expect(doorsNote(game, at(flags), ["b", "h"])).toBe(`${hard} Behind his doors, mostly frightened already: SCP-096 and SCP-173.`);
     const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { note: hard, map, open: { b: "travel:b" as ActionKey, h: "travel:h" as ActionKey }, w: 1200, h: 800, act: 1, game })));
     expect(html2text(markup)).toContain(hard);
     expect(html2text(/data-tip-line="([^"]*)"/.exec(/<button[^>]*data-stop="h"[^>]*>/.exec(markup)![0])![1]!)).toContain(WALK_PAST);
