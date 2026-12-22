@@ -430,7 +430,9 @@ async function landing(l: Landing, dir: string): Promise<Landed> {
   if (checked.stops.length > 0) {
     const beside = [...outside(open()), ...hold];
     if (beside.length > 0) say(`changed or held here and not landed, in case it needs one (--path): ${some(beside)}`);
-    return no(`${checked.stops.length === 1 ? "one thing stops it" : `${checked.stops.length} things stop it`}\n  ${tellAll(checked.stops, joined.commit)}`);
+    // A check that plays can be wrong, and the lead who has played it decides: types and build cannot be argued with.
+    const played = !l.quick && checked.stops.every((x) => x.file === null);
+    return no(`${checked.stops.length === 1 ? "one thing stops it" : `${checked.stops.length} things stop it`}\n  ${tellAll(checked.stops, joined.commit)}${played ? "\n  if you have played it and this is wrong: --quick lands it by its types and its build alone" : ""}`);
   }
 
   if (inStore(root, changedBy(joined.commit))) {
