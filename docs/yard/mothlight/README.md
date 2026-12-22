@@ -28,4 +28,6 @@ Drag a card out of the hand onto the stage or onto a foe. A click or a tap never
 
 ## Numbers on 2026-12-22
 
-The searching test player (`t2`, 60 runs from the `dev` seeds), on Hard: 25 of 60 won; without the carried flame (`--tuning mech.wick.carry=0`) 15 of 60. Ordinary fights won on turn 1: 28%. On Regular 33 of 40. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
+The searching test player (`t2`, runs from the `dev` seeds), on Hard: 68 of 160 won, 22% of ordinary fights won on turn 1, no run lost in Act 1. On Regular 45 of 60. These are a bot's numbers: they compare two builds, and do not say how often a person wins. It always walks to the first hard fight listed, so most of the other fights were measured alone, from the decks its runs held.
+
+The bosses of Acts 2 and 3 against the decks that won runs held as they met them: the quickest quarter of those decks took 3.7 to 4.9 turns on average and lost 10 to 13 of about 50 health.
