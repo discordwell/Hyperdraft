@@ -117,6 +117,8 @@ function cageShown(path: string, is: Json, m: ExampleMoment): string | null {
       return `Ending the turn: ${PRESS[String(is)] ?? String(is)}.`;
     case "picks.runNow":
       return is === null ? "Last One In would take no thing." : `Last One In would take ${byUid(m, is)}.`;
+    case "picks.runNext":
+      return `Last One In would take ${byUid(m, is)} with it.`;
     case "picks.lockOne":
       return is === null ? "A Hundred Days would take no thing." : `A Hundred Days would take ${byUid(m, is)}.`;
     case "turn":

@@ -51,6 +51,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Loud hit things in the cage?", "Why does the thing in my cage keep panicking?", "Does noise add panic?", "Should I play loud cards before or after I catch something?"],
     },
   ],
+  "t:jittery": [
+    {
+      id: "hits-count",
+      q: "Does a card that frightens a thing three times count as three cards?",
+      a: "Each time counts as a card you aim at it, so Jittery, Megaphone and On Camera answer each time, and Got You Again counts them all. It is still one card, so its Loud lands once.",
+      also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does Jittery work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
+    },
+  ],
   "t:calm": [
     {
       id: "calm-stays",
