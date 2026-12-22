@@ -19,6 +19,7 @@ import type { At } from "./effects.ts";
 import { ACTS, COUNTS, costHeard, countSaid, fire, firePlay, fxNow, heldNow, standing, stood } from "./effects.ts";
 import { blessingSize, blockOf, holds, printOf, putOnBar } from "./bar.ts";
 import { cardLineOf, pointsAt, symbolsAt } from "./data.ts";
+import { hushedNow, trickAgainstSign } from "./habits.ts";
 import { lockPlayed } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 import { trickOpWords } from "./words.ts";
@@ -60,7 +61,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const t = lineTuning(es.game);
   const add = printOf(es, s, d, tier);
   const trick = barSize(add) > 0;
-  const stale = trick && d.kind !== null && d.kind === staleKind(es, s);
+  const stale = trick && ((d.kind !== null && d.kind === staleKind(es, s)) || hushedNow(es, s));
   let points = Math.max(0, n);
   if (trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose")) points += t.parts.shrineNose;
   if (trick && holds(es, "cracked_deck")) points += t.parts.crackedDeck * blessingsCounted(es);
@@ -83,6 +84,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
+  if (trick) trickAgainstSign(es, s, d.kind);
+  if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first");
 }

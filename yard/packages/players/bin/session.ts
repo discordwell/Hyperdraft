@@ -28,7 +28,7 @@ import { join } from "node:path";
 import type { Story, toldOf } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
 import { applyOverrides, namedTuningOf, observe, withNamedTuning } from "@yard/core";
-import { DEFAULT_GAME, ManifestError, gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
+import { DEFAULT_GAME, ManifestError, gameArg, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import { aheadText, renderIntro } from "@yard/protocol";
 import type { ForecastWork, LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
@@ -71,7 +71,7 @@ type StoryOf = NonNullable<Parameters<typeof applyBatch>[4]>;
 const OLD_NAMES: Readonly<Record<string, string>> = { noir: DEFAULT_GAME };
 
 async function played(name: string): Promise<Played> {
-  const m = readManifest(OLD_NAMES[name] ?? name);
+  const m = onCore(readManifest(OLD_NAMES[name] ?? name));
   const pack = (await import(packUrl(m))) as Record<string, unknown>;
   const game = pack[m.pack.export] as Game | undefined;
   if (game === undefined) throw new ManifestError(`${m.pack.module} has no export ${m.pack.export}`);

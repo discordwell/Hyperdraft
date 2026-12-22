@@ -18,6 +18,12 @@ import { answerKey, arrangerOf, discard, pick, restore, shift, typedNumber } fro
 import { playControl } from "./targeting.ts";
 import { plainWhy } from "./why.ts";
 
+/**
+ * Whether a key held with Control or Command is undo's: Ctrl+Z, or Command+Z as a Mac has it (the owner, 2026-12-22:
+ * "Command+Z"); with Shift, which is redo elsewhere, neither. With Caps Lock on a browser names the key "Z".
+ */
+export const undoes = (e: Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "shiftKey" | "key">): boolean => e.ctrlKey !== e.metaKey && !e.shiftKey && e.key.toLowerCase() === "z";
+
 /** Handles a key on the encounter screen; true when it was used. */
 export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean {
   const obs = snap.obs;

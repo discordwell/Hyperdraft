@@ -63,6 +63,9 @@ function medal(key: string): Drawn {
   return (size) => svg(size.w, size.h, `<circle cx="50" cy="50" r="44" fill="${DRAW.ground}" stroke="${DRAW.light}" stroke-width="4"/><path d="M50 18l9 19 21 3-15 14 4 21-19-10-19 10 4-21-15-14 21-3Z" fill="${DRAW.paper}" transform="rotate(${turn} 50 50)"/>`, "0 0 100 100");
 }
 
+/** The sheet an act's map is drawn on (`map/act<n>`): bare, so nothing on it reads as a road. */
+const sheet: Drawn = (size) => svg(size.w, size.h, `<rect width="${size.w}" height="${size.h}" fill="${DRAW.ground}"/>`);
+
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${size.w - 2}" height="${size.h - 2}" fill="${DRAW.ground}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${size.w} ${size.h}" stroke="${DRAW.line}"/>`);
 
@@ -90,7 +93,7 @@ export const art: ArtTable = {
     return id === null ? null : (FINALS[`char.${id}.${pose}`] ?? null);
   },
   ...(HERO_ART === null ? {} : { hero: HERO_ART }),
-  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
+  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
 };
 
 /**

@@ -5,8 +5,8 @@
 // line that tells how a game's run works is the game's own (own.ts), and a
 // fight, health and a card that stays in play are named by its words table.
 
-import type { CardId, EnemyDef } from "@yard/core";
-import { andList, caseSlots, hasEnergyPool, mechFoeBody, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
+import type { CardId, EnemyDef, FavorDef } from "@yard/core";
+import { RACK, andList, cardDef, cardTextAt, caseSlots, hasEnergyPool, mechFoeBody, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -21,6 +21,10 @@ import type { Cite, OwnPart, OwnStop } from "../own.ts";
 import type { Question } from "../registry.ts";
 import { pageOf } from "../registry.ts";
 import type { Manual } from "../manual.ts";
+import { PLAN_CSS } from "../plan/look.ts";
+import { planBody } from "../plan/page.ts";
+import type { RunPlan, Thing } from "../plan/plan.ts";
+import { PLAN_WORDS } from "../plan/words.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
@@ -808,6 +812,20 @@ function inCases(model: Model, from: string, p: PersonFacts, cases: readonly Cas
   return andList([...open, ...later]);
 }
 
+/** What each favor does, act by act where the acts differ. */
+function favorText(model: Model, f: FavorDef): string {
+  const says = f.cards.map((c) => cardTextAt({ game: model.game, combat: null }, cardDef(model.game.content, c), 0));
+  return new Set(says).size === 1 ? says[0]! : says.map((t, i) => `Act ${i + 1}: ${t}`).join(" ");
+}
+
+/** Who may come to owe you one, and what each does when you ask. */
+function owedList(model: Model, from: string): string {
+  const all = Object.values(model.game.content.favors ?? {});
+  if (all.length === 0) return "";
+  const rows = all.map((f) => `<li id="owes-${esc(slugOf(f.id))}"><b>${esc(f.name)}</b> ${rich(favorText(model, f), ro(model, from))}</li>`).join("");
+  return `<h2>Who may owe you one</h2><p>Up to ${RACK} people can owe you at once. In a fight, on your turn, each does this once, for no energy.</p><ul class="owed">${rows}</ul>`;
+}
+
 function peoplePage(model: Model): string {
   const from = "people.html";
   const acts = [...new Set(model.people.map((p) => p.act))].sort();
@@ -829,7 +847,7 @@ function peoplePage(model: Model): string {
       return act === SPOILER_ACT ? spoiler(`Met first in Act ${act}: ${list.length} ${list.length === 1 ? "person" : "people"}.`, inner) : `<h2>Met in Act ${act}</h2>${inner}`;
     })
     .join("\n");
-  return page({ path: from, title: "People", crumbs: [["index.html", "Wiki"]], wide: true, lede: model.own.lines.people, body: groups });
+  return page({ path: from, title: "People", crumbs: [["index.html", "Wiki"]], wide: true, lede: model.own.lines.people, body: `${owedList(model, from)}${groups}` });
 }
 
 // ---------------------------------------------------------------------------
@@ -1023,9 +1041,29 @@ function runPage(model: Model): string {
   return page({ path: from, title: runTitle(model), crumbs: [["index.html", "Wiki"]], lede: `What lies between the ${Fights(model).toLowerCase()}: the map, what each stop holds, and what a fight pays.`, body });
 }
 
-function navOf(model: Model): readonly (readonly [string, string])[] {
+/** The page a run is planned from (plan/page.ts), in the wiki's frame: its rule words linked, its things with the wiki's pictures and pages. */
+const PLAN_PAGE = "plan.html";
+function planOnSite(model: Model, plan: RunPlan): string {
+  const from = PLAN_PAGE;
+  const cards = new Map(model.cards.map((c) => [`c:${c.def.id}`, c]));
+  const relics = new Map(model.relics.map((r) => [`r:${r.def.id}`, r]));
+  const foes = new Map(model.enemies.map((e) => [`e:${e.def.id}`, e]));
+  const to = (id: string): string | null => {
+    const [c, r, e] = [cards.get(id), relics.get(id), foes.get(id)];
+    return c !== undefined ? cardPath(c) : r !== undefined ? relicPath(r) : e !== undefined ? enemyPath(e) : null;
+  };
+  const art = (t: Thing): string => {
+    const key = cards.get(t.id)?.art ?? relics.get(t.id)?.art;
+    return key === undefined ? "" : picture(key, "", "pic-plan");
+  };
+  const body = planBody(plan, { rich: (text) => rich(text, roPlay(model, from)), art, href: (id) => ((path) => (path === null ? null : rel(from, path)))(to(id)) });
+  return page({ path: from, title: PLAN_WORDS.title, crumbs: [["index.html", "Wiki"]], lede: esc(PLAN_WORDS.lede), body: `<style>${PLAN_CSS}</style>\n${body}`, wide: true });
+}
+
+function navOf(model: Model, planned: boolean): readonly (readonly [string, string])[] {
   return [
     ["differ.html", "Quick start"],
+    ...(planned ? [[PLAN_PAGE, PLAN_WORDS.title] as const] : []),
     ["cards/index.html", "Cards"],
     ["enemies/index.html", "Enemies"],
     ["relics/index.html", Relics(model)],
@@ -1039,13 +1077,13 @@ function navOf(model: Model): readonly (readonly [string, string])[] {
   ];
 }
 
-/** What a game's wiki adds to its pages beside its credits: its licence line at every page's foot, and what its things are based on. */
-export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonly<Record<string, string>> };
+/** What a game's wiki adds to its pages beside its credits: its licence line at every page's foot, what its things are based on, and what a run gives (plan/plan.ts). */
+export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonly<Record<string, string>>; readonly plan?: RunPlan };
 
 export function buildPages(model: Model, manual: Manual, credits: Credits = [], extra: PagesExtra = {}): Pages {
   const credited = credits.some((p) => p.lines.length > 0);
   // The licence line and the based-on sentences each link the credits page, so they are shown only when it is built.
-  SITE = { title: model.wiki.title, ...(model.own.titleAsWritten === true ? { titleAsWritten: true } : {}), tagline: model.wiki.tagline, nav: navOf(model), ...(credited && extra.licence !== undefined ? { foot: { line: extra.licence, to: CREDITS_PATH, label: "Credits" } } : {}) };
+  SITE = { title: model.wiki.title, ...(model.own.titleAsWritten === true ? { titleAsWritten: true } : {}), tagline: model.wiki.tagline, nav: navOf(model, extra.plan !== undefined), ...(credited && extra.licence !== undefined ? { foot: { line: extra.licence, to: CREDITS_PATH, label: "Credits" } } : {}) };
   BASED_ON = credited ? (extra.basedOn ?? {}) : {};
   SPOILER_ACT = spoilerAct(model);
   const files = new Map<string, string>();
@@ -1058,12 +1096,17 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   if (credited) add(CREDITS_PATH, creditsPage(credits));
   add("differ.html", differPage(model));
   search.push({ t: "Quick start", k: "Start here", u: "differ.html", x: model.own.lines.quickStart ?? model.wiki.differ.lede, m: model.wiki.differ.different.map((d) => d.title).join(" ") });
+  if (extra.plan !== undefined) {
+    add(PLAN_PAGE, planOnSite(model, extra.plan));
+    search.push({ t: PLAN_WORDS.title, k: "The run", u: PLAN_PAGE, x: PLAN_WORDS.lede, m: "odds chance chances drop rates upgrades upgraded rare likely elites hard fights shops offers route map" });
+  }
   add("manual.html", manualPage(model, manual));
   search.push({ t: "The manual", k: "Manual", u: "manual.html", x: manual.lede, m: manual.sections.map((x) => x.title).join(" ") });
   add("cases/index.html", casesIndex(model));
   for (const c of model.cases) add(casePath(c), casePage(model, c));
   if (model.flags.length > 0) add(flagsPath(), flagsPage(model));
   if (model.people.length > 0) add("people.html", peoplePage(model));
+  for (const f of Object.values(model.game.content.favors ?? {})) search.push({ t: `${f.name} owes you one`, k: "People", u: `people.html#owes-${slugOf(f.id)}`, x: favorText(model, f), m: "favor owes ask" });
   if ((model.own.runParts ?? []).length > 0) {
     add(RUN_PATH, runPage(model));
     search.push({ t: runTitle(model), k: "The run", u: RUN_PATH, x: "", m: (model.own.runParts ?? []).map((p) => p.title).join(" ") });

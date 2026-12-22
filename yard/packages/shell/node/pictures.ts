@@ -19,11 +19,15 @@ import { SENT, sentRow } from "../src/art/sent.ts";
 /** The WebP quality of a copy: at 82 the paintings of three games measured 0.99 of their own likeness (SSIM), at about half their weight. */
 export const QUALITY = 82;
 
-/** A copy lighter than its painting by less than this share is not worth a second loss: the painting goes as it is. */
-const WORTH = 0.85;
+/**
+ * A copy at its painting's own size is worth a second loss only where it weighs less than this share of it: a set kept
+ * light already goes as it was painted (a sky drawn twice as wide as its file showed its clouds' edges softened, for a
+ * quarter of a second of the owner's line).
+ */
+const WORTH = 0.6;
 
 /** A change here makes every copy again. */
-const MADE = "1";
+const MADE = "2";
 
 export type Size = { readonly w: number; readonly h: number };
 
