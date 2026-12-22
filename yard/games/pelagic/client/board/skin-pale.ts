@@ -9,6 +9,7 @@ import { drawFlat } from "./cast.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { TAU, letter } from "./measure.ts";
 import type { Scene } from "./scene.ts";
+import { placeOn, small } from "./saddle.ts";
 import { sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER } from "./skin-paint.ts";
@@ -111,4 +112,15 @@ export function paintPale(g: G, s: Scene, act: Act): void {
     pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: fishSize(x).h * 0.92, f: 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : 0.66);
   }
   for (const k of edgeOf(b, m).kin.slice(s.arrived)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
+}
+
+/** A guest in the hand on the back it would ride: over the one that carries it, which is in the water already. */
+export function paintBoarding(g: G, s: Scene, act: Act): void {
+  for (const f of s.board.fish) f.riders.forEach((x, i) => {
+    const host = s.actor(f.fig);
+    if (!x.pale || host === undefined) return;
+    const size = fishSize(x);
+    const p = placeOn(host, size, i, f.riders.length, s.m, s.calm ? 0 : 0.12 + 0.08 * Math.sin(s.clock * 2.4));
+    pale(g, { art: x.art, at: p, h: size.h * small(s.m) * host.s, f: host.f < 0 ? -1 : 1, rot: p.rot }, act, 0.8);
+  });
 }

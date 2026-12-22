@@ -14,7 +14,7 @@ import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
-import { canBlock, foeRead, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { canBlock, foeRead, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { fallIntentHidden } from "./foes.ts";
 import { handLimit } from "./hand.ts";
 import { costNow, manaNow } from "./mana.ts";
@@ -190,8 +190,9 @@ export type HandView = {
   readonly body: { readonly now: Body; readonly printed: Body } | null;
   /** Cast young: for this much mana, and then it needs this much food. */
   readonly young: { readonly cost: number; readonly food: number } | null;
-  /** A guest: the followers it could go aboard now. */
+  /** A guest: the followers it could go aboard now, and those that carry all the guests they can. */
   readonly aboard: readonly number[];
+  readonly full: readonly number[];
   readonly asks: Ask | null;
   readonly aims: Aims;
   /** What it would do as an ink, by its colours; empty: she picks one. */
@@ -435,7 +436,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   if (inst === undefined) return null;
   const name = game.content.cards[inst.card]?.name ?? inst.card;
   const fc = cardOf(game, inst.card);
-  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), room: null, counts: [] };
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), room: null, counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -452,6 +453,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     body: printed === null ? null : { now: { power: printed.power + grown, toughness: printed.toughness + grown }, printed },
     young: need === undefined || !("n" in need) ? null : { cost: fallTuning(game).young, food: need.n },
     aboard: guest ? s.followers.map((f) => f.id).filter((host) => legal({ way: "guest", host })(null, [])) : [],
+    full: guest ? s.followers.filter((f) => f.guests.length >= guestsMost(es, s, f)).map((f) => f.id) : [],
     asks: face.ask ?? null,
     aims: aimsOf(es, s, face.ask, legal({ way: "whole" })),
     clouds: cloudsOf(es, uid),

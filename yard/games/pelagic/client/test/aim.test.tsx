@@ -16,10 +16,10 @@ import { engine } from "../engine.tsx";
 import { Fight, pressCard } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Dropped } from "../play.ts";
-import { dropOn, dropsFor, keyOver, namesOf, playKey, taken } from "../play.ts";
+import { FULL, dropOn, dropsFor, keyOver, namesOf, playKey, ridesOf, solePlay, taken } from "../play.ts";
 import type { HandHeld, PgState, Shape } from "../shape.tsx";
 import { DROP } from "../shape.tsx";
-import { ASKING, busyTurn, fallView, holding, playsToTry } from "./held.ts";
+import { ASKING, GUESTS, busyTurn, fallView, holding, playsToTry } from "./held.ts";
 
 const start = busyTurn(engine);
 
@@ -70,12 +70,61 @@ describe("a card that names something", () => {
       const { s, uid } = holding(start, id);
       const view = fallView(engine, s).hand.find((x) => x.card === uid)!;
       const html = drawnHeld(s, uid);
-      const names = new Set(namesOf(view));
+      const names = new Set([...namesOf(view), ...ridesOf({ aboard: view.aboard, full: [] })]);
       const f = fallView(engine, s);
       for (const drop of [...f.followers.map((x) => DROP.follower(x.id)), ...f.kin.map((k) => DROP.foe(k.uid)), ...f.sources.map((x) => DROP.source(x.card))])
         expect(new RegExp(`data-drop="${drop}" data-(?:aimed|named)=""`).test(html), `${id}: ${drop} is ringed`).toBe(names.has(drop));
       for (const uid2 of view.aims.cards.filter((c) => !f.hand.some((x) => x.card === c))) expect(html, `${id}: the spent card ${uid2} stands in the open row`).toContain(`data-drop="${DROP.card(uid2)}"`);
     }
+  });
+});
+
+describe("a guest", () => {
+  /** The start with `aboard` guests on the first of hers, by playing them there, and the last guest in the hand. */
+  const withAboard = (aboard: number): { readonly s: PgState; readonly uid: number; readonly host: number } => {
+    let s = start;
+    const host = fallView(engine, s).followers.find((f) => f.young === null)!.id;
+    for (let i = 0; i < aboard; i++) {
+      const h = holding(s, "remora");
+      const r = engine.step(h.s, `play:${h.uid}>on=f${host}` as never);
+      if (!r.ok) throw new Error(r.reason);
+      s = r.state;
+    }
+    const h = holding(s, "tongue_louse");
+    return { s: h.s, uid: h.uid, host };
+  };
+  const viewIn = (s: PgState, uid: number) => fallView(engine, s).hand.find((x) => x.card === uid)!;
+
+  it("is one of the pack's seven, and each can be let go on any of hers with room", () => {
+    expect(GUESTS).toHaveLength(7);
+    const f = fallView(engine, start);
+    for (const id of GUESTS) {
+      const { s, uid } = holding(start, id);
+      expect([...viewIn(s, uid).aboard].sort(), id).toEqual(f.followers.map((x) => x.id).sort());
+    }
+  });
+
+  it("lights those with room, and one that carries two is not lit, says it is full and refuses it", () => {
+    const { s, uid, host } = withAboard(2);
+    const view = viewIn(s, uid);
+    const t = engine.observe(s).turn!;
+    expect([view.full, view.aboard.includes(host)]).toEqual([[host], false]);
+    const html = drawnHeld(s, uid);
+    expect(new RegExp(`data-drop="${DROP.follower(host)}" data-named=""`).test(html)).toBe(false);
+    expect(html).toContain(`data-full="${host}"`);
+    for (const id of view.aboard) expect(html, `${id} is lit`).toMatch(new RegExp(`data-drop="${DROP.follower(id)}" data-named=""`));
+    expect(dropOn(t, view, null, DROP.follower(host))).toEqual({ do: "back", why: FULL });
+    expect(dropOn(t, view, taken(uid), DROP.follower(host))).toEqual({ do: "hold", held: taken(uid), why: FULL });
+    expect(keyOver(t, view, null, DROP.follower(host)), "nothing is shown of a play that would not be made").toBeNull();
+  });
+
+  it("rides or swims by where it is let go, so Enter alone never says which", () => {
+    const { s, uid, host } = withAboard(1);
+    const t = engine.observe(s).turn!;
+    const view = viewIn(s, uid);
+    expect(dropOn(t, view, null, DROP.follower(host))).toEqual({ do: "act", key: `play:${uid}>on=f${host}` });
+    expect(dropOn(t, view, null, DROP.stage)).toEqual({ do: "act", key: `play:${uid}` });
+    expect(solePlay(t, view, true)).toBeNull();
   });
 });
 
