@@ -4,21 +4,21 @@ import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import type { CaseLine, LineRun, LineState } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
-import { NO_COMPANY, noCompany } from "./company.ts";
+import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
 const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
-/** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and what the worms have eaten, the closing-in count at 0 (as if she had just landed), the spot from the case. */
+/** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and what the worms have eaten (`lineStarts`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
   const ultimate = kase.ultimate === "always";
   const company = kept?.company ?? NO_COMPANY;
-  const bar = kept?.bar == null ? emptyBar() : { ...kept.bar };
-  for (const k of KINDS) bar[k] += company.eaten[k];
+  const bar = lineStarts(company);
+  for (const k of KINDS) bar[k] += kept?.bar?.[k] ?? 0;
   return {
     cards: [],
     trickPoints: 0,
@@ -85,7 +85,7 @@ export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null
 }
 
 /**
- * Empties the line after a landing: its cards, points, bar, what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
+ * Empties the line after a landing: its cards, points, bar (but for what the worms have eaten), what cards added to the multiplier, Wind Ups and rides, and the Grip or wipe-out a landing in the foes' turn leaves nothing to answer for; the closing-in count back to 0;
  * what Dead Hang held (the landing settled it), the ride's god trick, and sand and the mark (they took from this
  * landing). Grip stays. Her Block kept for the next turn stays (Scab Over played this turn).
  */
@@ -93,7 +93,7 @@ export function freshLine(es: EncSim, s: LineState): void {
   s.cards = [];
   s.trickPoints = 0;
   s.plainPoints = 0;
-  s.bar = emptyBar();
+  s.bar = lineStarts(s.company);
   s.mult = 0;
   s.windUps = 0;
   s.ridden = 0;

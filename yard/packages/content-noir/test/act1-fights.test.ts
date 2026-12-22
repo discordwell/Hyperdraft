@@ -565,3 +565,87 @@ describe("The Back Room at Dunphy's", () => {
     expect(end(noir, down, []).run.gold).toBe(s.run.gold);
   });
 });
+
+describe("The Pot", () => {
+  const JABS = Array<string>(12).fill("jab");
+  const pot = (s: GameState) => see(s).paying!.now.gold;
+
+  it("grows while they both roll, they hit harder for it, and the number over one just in is what he hits for", () => {
+    const one = at("the_pot", JABS);
+    expect([pot(one), see(one).enemies.map((e) => /\d+$/.exec(e.intent!.text)![0])]).toEqual([10, ["6", "6"]]);
+    const two = end(noir, one, []);
+    expect([pot(two), see(two).incoming.total]).toEqual([20, 12]);
+    const three = end(noir, two, []);
+    expect([three.run.hp, pot(three), see(three).incoming.total]).toEqual([58, 30, 14]);
+  });
+
+  it("pays what is in it, and with one of them down it stays as it is", () => {
+    const s = end(noir, at_(at("the_pot", JABS), "nickels", 1), []);
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[0]!.uid);
+    const later = end(noir, end(noir, down, []), []);
+    expect(pot(later)).toBe(20);
+    const near = nearlyDone(later);
+    expect(paid(near, end(noir, near, [uidOf(near, "jab")]))).toEqual({ way: "cracked", gold: 20, card: false });
+  });
+
+  it("his dice put 20 more in it at once", () => {
+    const s = edit(end(noir, at("the_pot", ["snoop", ...DUCKS]), []), (c) => { enc(c).progress.optional!.placed = 2; });
+    const drawn = setHand(s, [1]);
+    const more = end(noir, drawn, [1], true);
+    // 20 and his 20, and what they put in as the turn starts.
+    expect(pot(more)).toBe(50);
+  });
+});
+
+describe("Day Twenty", () => {
+  const JABS = Array<string>(12).fill("jab");
+  const swayed = (s: GameState) => (see(s).mech as unknown as { case: { now: { sway: number } } }).case.now.sway;
+
+  it("every Attack is a Sway and so is each man on the saw, and each takes 4 off the bet", () => {
+    const s = at("day_twenty", JABS);
+    const hit = play(noir, s, uidOf(s, "jab"), enc(s).enemies[2]!.uid);
+    expect([swayed(hit), see(hit).paying!.now.gold]).toEqual([1, 36]);
+    const two = end(noir, end(noir, hit, []), []);
+    expect([swayed(two), see(two).paying!.now.gold]).toEqual([3, 28]);
+  });
+
+  it("with 3 or less he owes you one, and with more it is what is left of the bet", () => {
+    const close = (sway: number) => {
+      const s = nearlyDone(edit(at("day_twenty", ["shot_of_rye", ...JABS]), (c) => { enc(c).mech = { case: { sway } }; for (const st of progressSteps(enc(c).progress)) if (st.key === "take_the_saw") st.filled = true; }));
+      const done = end(noir, s, [uidOf(s, "shot_of_rye")]);
+      return { ...paid(s, done), owes: done.run.favors?.length ?? 0 };
+    };
+    expect(close(3)).toEqual({ way: "cracked", gold: 28, card: false, owes: 1 });
+    expect(close(7)).toEqual({ way: "cracked", gold: 12, card: false, owes: 0 });
+  });
+
+  it("at 10 he comes down and nobody pays", () => {
+    const s = edit(at("day_twenty", JABS), (c) => { enc(c).mech = { case: { sway: 9 } }; });
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies[2]!.uid);
+    expect(paid(s, down)).toMatchObject({ gold: 0, card: false });
+    expect(down.screen.screen).not.toBe("encounter");
+  });
+});
+
+describe("Taken for a Ride", () => {
+  const ready = (s: GameState) => edit(s, (c) => { enc(c).progress.optional!.placed = enc(c).progress.optional!.def.goal.count - 1; });
+  const health = (s: GameState) => enc(s).enemies.map((e) => e.hp);
+
+  it("the wheel is 18 to everyone, you too, less your Block, and asks 1 more the next time", () => {
+    const s = ready(at("taken_for_a_ride", DUCKS));
+    const behind = play(noir, s, uidOf(s, "duck"));
+    const hit = end(noir, behind, [uidOf(behind, "duck")], true);
+    expect([hit.run.hp, health(hit)]).toEqual([70 - 13, health(s).map((h) => h - 18)]);
+    expect(see(hit).optional).toMatchObject({ filled: false });
+    expect(enc(hit).progress.optional!.def.goal.count).toBe(enc(s).progress.optional!.def.goal.count + 1);
+  });
+
+  it("with the driver down the car hits something every turn, and the way out is the brake", () => {
+    const s = at_(at("taken_for_a_ride", Array<string>(12).fill("jab")), "lester", 1);
+    const down = play(noir, s, uidOf(s, "jab"), enc(s).enemies.find((e) => e.enemy === "lester")!.uid);
+    expect(see(down).beats[0]!.steps.map((x) => x.name)).toEqual(["Get to the brake"]);
+    expect(see(down).optional).toBeNull();
+    const next = end(noir, down, []);
+    expect([next.run.hp, health(next)]).toEqual([70 - 18, health(down).map((h) => h - 18)]);
+  });
+});

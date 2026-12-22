@@ -112,9 +112,9 @@ function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): st
     case "scareByLost":
       return `frighten ${who} ${num} for each point its hits lose`;
     case "prizeBack":
-      return `give ${who} a prize: it loses its next move, and takes as Fright all that move would have hit you for`;
+      return `give ${who} a prize. It takes as Fright all its lost move would have hit you for`;
     case "prizeAllBack":
-      return "give every loose thing a prize: each loses its next move, and takes as Fright all that move would have hit you for";
+      return "give every loose thing a prize. Each takes as Fright all its lost move would have hit you for";
     case "scareByStars":
       return `frighten ${who} ${num} for each Starstruck on any loose thing`;
     case "unstarLoose":

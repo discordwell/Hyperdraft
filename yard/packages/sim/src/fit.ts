@@ -24,8 +24,8 @@
 //    weights, so a feature no label moves keeps its prior. Study's and the
 //    Fence's features depend on the card weights, so it alternates.
 
-import type { Action, ActionKey, CardSymbol, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
-import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, playedEffect, progressSteps, seed, step, SYMBOLS } from "@yard/core";
+import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
+import { actionKey, caseDef, defOf, evalCount, faceOf, faceSymbols, legalAction, newRun, observe, playedEffect, progressSteps, seed, step, SYMBOLS } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -463,8 +463,7 @@ export function playCounts(game: Game, state: GameState, card: CardUid, target: 
   const kinds = (uids: readonly CardUid[]) => {
     const seen = new Set<string>();
     for (const u of uids) {
-      const d = defOf(game, state.run, u);
-      if (d.type !== "junk") for (const s of d.symbols) if (s !== "wild") seen.add(s);
+      for (const s of faceSymbols(defOf(game, state.run, u), state.run.deck[u]!.tier)) if (s !== "wild") seen.add(s);
     }
     return SYMBOLS.filter((s) => seen.has(s)).length;
   };
@@ -488,7 +487,7 @@ function spentShares(game: Game, state: GameState, cards: readonly CardUid[], su
   for (const uid of cards) {
     const def = defOf(game, state.run, uid);
     if (def.type === "junk") continue;
-    const shows: readonly CardSymbol[] = def.symbols;
+    const shows = faceSymbols(def, state.run.deck[uid]!.tier);
     for (const s of SYMBOLS) mean(sums.cond, `spent.${s}`, shows.includes(s) || shows.includes("wild") ? 1 : 0);
     const face = faceOf(game, state.run, uid);
     mean(sums.cond, "spent.drink", face !== null && hasOp(face.effect, "drink") ? 1 : 0);

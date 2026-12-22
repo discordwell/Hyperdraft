@@ -13,6 +13,7 @@
 // here); a relic with no measurement counts 0.
 
 import type { Game, Sym } from "@yard/core";
+import { faceSymbols } from "@yard/core";
 import type { BenchBuild } from "./bench.ts";
 import { benchMean } from "./bench.ts";
 import type { Features, PlayRates } from "./policy.ts";
@@ -36,10 +37,10 @@ const SYMS: readonly Sym[] = ["boot", "lens", "lips", "key", "book"];
 function sharesOf(game: Game, build: BenchBuild): Record<Sym, number> {
   const n: Record<Sym, number> = { boot: 0, lens: 0, lips: 0, key: 0, book: 0 };
   let all = 0;
-  for (const [card] of build.deck) {
+  for (const [card, upgraded] of build.deck) {
     const def = game.content.cards[card as keyof typeof game.content.cards];
-    if (def === undefined || def.type === "junk") continue;
-    for (const s of def.symbols) if (s !== "wild") {
+    if (def === undefined) continue;
+    for (const s of faceSymbols(def, upgraded ? 1 : 0)) if (s !== "wild") {
       n[s]++;
       all++;
     }

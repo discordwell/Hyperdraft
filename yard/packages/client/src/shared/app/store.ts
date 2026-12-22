@@ -1209,20 +1209,22 @@ export class Store {
     return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst) ?? null;
   }
 
-  /** Whether TAKE SYMBOLS FIRST shows: a legal end of turn with the staged set takes the optional step first (§6.7). */
+  /** Whether the optional step can go first: a legal end of turn with the staged set, an empty one too, takes it so (§6.7). */
   optionalFirstOffered(): boolean {
     return this.session?.endTurnKey(this.staging.spend, true) != null;
   }
 
-  /**
-   * Whether the staged spend would put symbols on the optional step only if it goes first (rule 42), with FIRST off: the
-   * toggle then asks to be seen. The look (2026-12-12) missed the small glyph twice and spent the cufflink's key and the
-   * notebook's book where only the optional step would have taken them.
-   */
+  /** Whether the staged spend puts symbols on the case that the optional step would take, were it first (rule 42): its frame then lights. */
   optionalFirstWanted(): boolean {
     if (this.staging.optionalFirst || this.staging.spend.length === 0 || this.session === null) return false;
     const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
-    return onOptional(true) > 0 && onOptional(false) === 0;
+    return onOptional(true) > onOptional(false);
+  }
+
+  /** Stages a card for the optional step: it goes first this turn. A card staged already only puts it first. */
+  stageOptional(uid: CardUid): void {
+    this.stage(uid);
+    if (this.staging.spend.includes(uid) && !this.staging.optionalFirst) this.toggleOptionalFirst();
   }
 
   stage(uid: CardUid): void {
@@ -1303,8 +1305,10 @@ export class Store {
       this.stagedTurn = enc.turn;
       return;
     }
-    if (this.staging.spend.length === 0) return;
     const s = this.session!;
+    // Filled in the middle of a turn, it can go first no more.
+    if (enc.pending === null && this.staging.optionalFirst && s.endTurnKey([], true) === null) this.staging = { ...this.staging, optionalFirst: false };
+    if (this.staging.spend.length === 0) return;
     const spendable = this.spendable();
     const why: string[] = [];
     let spend = this.staging.spend.filter((u) => {
@@ -1312,9 +1316,8 @@ export class Store {
       if (gone !== null) why.push(gone);
       return gone === null;
     });
-    let optionalFirst = this.staging.optionalFirst;
+    const { optionalFirst } = this.staging;
     if (enc.pending === null) {
-      if (optionalFirst && s.endTurnKey(spend, true) === null) optionalFirst = false;
       while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
         const back = spend[spend.length - 1]!;
         spend = spend.slice(0, -1);

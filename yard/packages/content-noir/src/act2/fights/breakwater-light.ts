@@ -35,7 +35,7 @@ export const breakwaterLight: Fight = {
       step("the_lamp_room_door", "The lamp room door", [symbols(5, "key", "boot")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the lamp room door", at: 0.1 } }),
     ),
     // Held for one turn, and open again the next (mechanics case/rooms/act2/beam.ts).
-    optional: { key: stepKey("hold_the_lamp"), name: "Hold the lamp", goal: symbols(1, "lens"), reward: [], does: "the light stays where it is for a turn" },
+    optional: { key: stepKey("hold_the_lamp"), name: "Hold the lamp", goal: symbols(1, "lens"), reward: [], does: "the light stays where it is for a turn", asked: true },
     rival: null, onClose: [], followUps: [],
   },
   enemies: people,

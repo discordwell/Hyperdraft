@@ -60,7 +60,7 @@ export const NOTES: readonly Note[] = [
   // Roof's at Section Four, where nobody comes in (the Her Mark 4b look, for the maintainer).
   { id: "wave", line: "Another one comes in next turn.", on: inFight, at: '[data-wave-tail], [data-stander="waiting"]' },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
-  { id: "optional", line: "This one is optional. It pays if you fill it.", on: inFight, at: '[data-optional="true"]' },
+  { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional="true"]' },
   // Each after its showing (encounter/Lessons.tsx), and says what it showed.
   { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get a Hunch: ${count(hunch.wilds)} ${hunch.wilds === 1 ? "wild, which fits" : "wilds, which fit"} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
   { id: "window", line: "Your window is the cards you have seen on top of your draw pile.", on: afterShowing(WINDOW_SHOWN), at: '[data-region="window"], [data-pile="draw"]' },
