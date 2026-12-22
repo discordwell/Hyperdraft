@@ -372,7 +372,7 @@ const act2: Scene[] = [
     key: "a2-home", act: 2, day: 0.7, slot: "office", title: "The Block, Busier", fight: false,
     names: { objects: ["obj.camera"] }, states: ["frame.watched"],
     lines: [
-      host("Most of the doors on my block are shut now, and every one has my mark on it."),
+      host("Most of the doors on my block are shut now, and every one has my chalk on it."),
       say("guard", "Don't look at me. I got out.", { when: "running past the end of the block" }),
       say("trader", "Prices have gone up, dear. There's a breach on."),
       say("keeper", "They'll come for me up there. I've been on your camera all night."),
@@ -443,7 +443,7 @@ const act2: Scene[] = [
   // any row past its own.
   fight("a2-typing", 2, 2, "The Typing Pool", host("Forty typewriters are all typing the same page, all by themselves."), host("They've all stopped on the same letter."),
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
-  find("a2-filing", 2, 2, "The Filing Room", host("There are clerks hiding in the filing cabinets, one to a drawer."), host("Every drawer with a clerk in it has my mark on it now."),
+  find("a2-filing", 2, 2, "The Filing Room", host("There are clerks hiding in the filing cabinets, one to a drawer."), host("Every drawer with a clerk in it has my chalk on it now."),
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the thing at the head of the table says it isn't over."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),

@@ -40,6 +40,8 @@ export type DragState = {
 
 /** How far past a target's edge a drop still lands on it, and how far a press moves before it is a drag. */
 export const SLOP = 24;
+/** The same for a card from the hand, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
+export const SEAM = 4;
 const THRESHOLD = 6;
 
 function inside(r: Rect, x: number, y: number, slop: number): boolean {
@@ -206,6 +208,8 @@ export function startDrag(opts: {
   readonly blocked: () => boolean;
   /** What the drop means: the view sends the action whose key its model holds for this card on this target. */
   readonly onDrop: (uid: number, target: string | null) => DropResult;
+  /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
+  readonly away?: boolean;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -226,16 +230,18 @@ export function startDrag(opts: {
   let hand: Rect | null = null;
   const measure = () => {
     targets = targetsOnPage();
-    if (opts.from === "hand") hand = designRect(document.querySelector('[data-zone="hand"]'));
+    if (opts.from === "hand" || opts.away === true) hand = designRect(document.querySelector('[data-zone="hand"]'));
   };
   const over = (point: { x: number; y: number }) => {
     if (hand !== null && inside(hand, point.x, point.y, 0)) return null;
-    return dropUnder(targets, point.x, point.y, hand === null ? SLOP : 0);
+    return dropUnder(targets, point.x, point.y, opts.from === "hand" ? SEAM : SLOP);
   };
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
+    // The button came up outside the window, where no release reached the page: the card is not held any more.
+    if (ev.pointerType === "mouse" && ev.buttons === 0) return cancel(new Event("lost"));
     client = { x: ev.clientX, y: ev.clientY };
     const p = designPoint(ev.clientX, ev.clientY);
     if (!dragging) {
@@ -278,6 +284,7 @@ export function startDrag(opts: {
     window.removeEventListener("pointerup", up, { capture: true });
     window.removeEventListener("pointercancel", cancel, { capture: true });
     window.removeEventListener("pointerdown", other, { capture: true });
+    window.removeEventListener("keydown", escape, { capture: true });
     window.removeEventListener("blur", cancel);
     window.removeEventListener("orientationchange", cancel);
     window.removeEventListener("resize", resized);
@@ -300,7 +307,7 @@ export function startDrag(opts: {
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
     const target = over(point);
-    if (target === null || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
+    if ((target === null && opts.away !== true) || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const cancel = (event: Event) => {
@@ -319,6 +326,14 @@ export function startDrag(opts: {
     if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
   };
   const lost = () => cancel(new Event("lost"));
+  // Escape lets go of the card held, and of nothing else the page would close by it.
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !dragging) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    swallowReleaseClick();
+    cancel(event);
+  };
   live.add(lost);
   // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips over the page stay as they were).
   if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
@@ -333,6 +348,7 @@ export function startDrag(opts: {
   window.addEventListener("pointerup", up, { capture: true });
   window.addEventListener("pointercancel", cancel, { capture: true });
   window.addEventListener("pointerdown", other, { capture: true });
+  window.addEventListener("keydown", escape, { capture: true });
   window.addEventListener("blur", cancel);
   window.addEventListener("orientationchange", cancel);
   window.addEventListener("resize", resized);

@@ -404,6 +404,28 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect([twice.course.dug, twice.hurt()]).toEqual([2 * once, 0]);
     },
   },
+  "lifted-cairn": {
+    says: "no",
+    shows: "a Pick after two Cairns hits for the same next to the second as a block further on; after a bluesilver Cairn it hits for more than after a stone one",
+    play: () => {
+      const deck: Card[] = ["cairn", "cairn", "brace", "pick"];
+      expect(dealt("cairn@1 cairn2@2 pick@3", deck)).toBe(dealt("cairn@1 cairn2@2 brace@3 pick@4", deck, { seam: seam(0) }));
+      expect(dealt("cairn@1 pick@2", [["cairn", 2], "pick"])).toBeGreaterThan(dealt("cairn@1 pick@2", ["cairn", "pick"]));
+    },
+  },
+  "muffled-loose-ore": {
+    says: "no",
+    shows: "a Muffle quiets the Pick that digs to its right; Shake Loose and Struck Lode after it are heard as they are alone",
+    play: () => {
+      const heard = (row: string, deck: readonly Card[]): number => fight(deck, { seam: seam(90) }).work(row).heard;
+      expect(heard("pick@4", ["muffle", ["pick", 2]])).toBeGreaterThan(0);
+      expect(heard("muffle@1 pick@4", ["muffle", ["pick", 2]])).toBe(0);
+      for (const k of ["shake", "lode"] as const) {
+        expect(heard(`${k}@2`, ["muffle", k])).toBeGreaterThan(0);
+        expect(heard(`muffle@1 ${k}@2`, ["muffle", k])).toBe(heard(`${k}@2`, ["muffle", k]));
+      }
+    },
+  },
   "lifted-dig": {
     says: "yes",
     shows: "a Pick on the face right of a Cairn digs more ore than alone; a stone Pick digs nothing of a lake-iron seam, and right of a Cairn it digs",
