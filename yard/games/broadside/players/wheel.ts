@@ -262,9 +262,14 @@ function person(s: Fight, d: Die): Turn {
   const turner = back ?? spare.filter((u) => kit(s, u).wheel === "turn").sort((a, b) => plain(s, a) - plain(s, b))[0];
   if (back !== undefined) consider(lean, [...free, back], true);
   else if (turner !== undefined) consider({ len: lean.len, turn: (Math.sign(lean.turn) || (d() < 0.5 ? 1 : -1)) * (fight.most(at, lean.len) + K.TURN) }, [...free, turner]);
-  // 7: the best of these again, a touch to one side and a touch longer or shorter.
+  // 7: the best of these again, a touch to one side or a touch longer or shorter: out from under what is painted over its end, if one of those is.
   const now = best().plan;
-  consider({ len: now.course.len + (d() < 0.5 ? 1 : -1), turn: now.course.turn + (d() < 0.5 ? 15 : -15) }, now.wheel, now.wheel.some((u) => says(s, u, "back")));
+  const backs = now.wheel.some((u) => says(s, u, "back"));
+  const under = (c: Course): number => { const { threat, crash } = look(s, c, backs); return threat.port + threat.starboard + threat.bow + threat.stern + (crash ? 5 : 0); };
+  const touches = ([[0, 15], [0, -15], [0, 30], [0, -30], [1, 0], [-1, 0], [1, 15], [-1, -15]] as const)
+    .map(([l, t]): Course => ({ len: now.course.len + l, turn: now.course.turn + t }))
+    .map((c) => ({ c, under: under(c) + d() }));
+  consider(touches.reduce((a, b) => (b.under < a.under ? b : a)).c, now.wheel, backs);
   // 8: the same course, with the bumpers where the page says it will hurt.
   const last = best();
   const hurt: Record<Side, number> = { port: 0, starboard: 0, bow: 0, stern: 0 };
@@ -279,8 +284,9 @@ function person(s: Fight, d: Die): Turn {
 // ---------------------------------------------------------------------------
 // The strong player.
 
-const LINES = 6;
-const DEEP = 4;
+const LINES = 4;
+const ROUNDS = 3;
+const DEEP = 3;
 const GUESSES = 2;
 
 /** The courses of the fan, `l` lengths by `q` bends. */
@@ -336,7 +342,7 @@ function strong(s: Fight): Turn {
   // Each of the best made better, one change at a time, until none helps.
   for (const from of top(LINES)) {
     let at = from;
-    for (let round = 0; round < 4; round++) {
+    for (let round = 0; round < ROUNDS; round++) {
       const { plan } = at;
       const more: Plan[] = [];
       for (const [dl, dt] of [[0, 5], [0, -5], [0, 15], [0, -15], [0.5, 0], [-0.5, 0], [1, 0], [-1, 0]] as const) more.push({ ...plan, course: { len: plan.course.len + dl, turn: plan.course.turn + dt } });

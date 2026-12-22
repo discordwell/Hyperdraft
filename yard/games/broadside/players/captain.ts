@@ -6,6 +6,7 @@
 
 import { book, tongue } from "../content/index.ts";
 import { ahead, stopOf } from "../rules/chart.ts";
+import { loose } from "../rules/dice.ts";
 import { asked, berthsOf, lookOf, rulesOf } from "../rules/reckon.ts";
 import type { Act, Ask, Rank, RunState, Stop, Use } from "../rules/types.ts";
 
@@ -14,10 +15,12 @@ export type Habits = "careful" | "owner";
 /** What the owner did where he could do otherwise: 94 of 114 rests went to a card, 93 of 108 open hard fights were taken. */
 export const OWNER = { tunesUp: 94 / 114, takesHard: 93 / 108 } as const;
 /** The share of the hull under which he does repair, and under which he does go round a hard fight: set so that he comes out near those counts. */
-const REPAIRS = 0.32;
-const GOES_ROUND = 0.3;
+const REPAIRS = 0.15;
+const GOES_ROUND = 0.26;
 /** What a card of the build is worth to him over one that is not, in points of hull. */
 const BUILD = 9;
+/** How far his first guess at a card or a souvenir can be off, either way: nobody knows the pool on a first run. */
+const GUESS = 7;
 
 const GOLD = 1 / 3;
 /** What the careful one expects a fight to cost, by act: measured on its own runs. */
@@ -31,14 +34,13 @@ const best = <T>(from: readonly T[], worth: (x: T) => number): T => from.reduce(
 // The way: every path to the boss, weighed by what its stops give to a ship with this hull and purse.
 
 function wayOn(s: RunState, habits: Habits): Stop {
-  const open = ahead(s.chart, s.path);
+  let open = ahead(s.chart, s.path);
   const act = s.act - 1;
   const late = (4 - s.act) / 3;
   const bold = habits === "owner";
-  if (bold && s.hull >= s.hullMax * GOES_ROUND) {
-    const hard = open.find((x) => x.kind === "hard");
-    if (hard) return hard;
-  }
+  const hard = bold ? open.find((x) => x.kind === "hard") : undefined;
+  if (hard && s.hull >= s.hullMax * GOES_ROUND) return hard;
+  if (hard && open.length > 1) open = open.filter((x) => x !== hard);
   const weigh = (stop: Stop, hull: number, gold: number): number => {
     let worth = 0;
     const { kind } = stop;
@@ -79,10 +81,13 @@ export function buildHeld(s: RunState): string | null {
 }
 
 /** What a card adds to the deck: how much better it is than the deck's middling card, over the turns still to come. */
+/** What the owner makes of a card or a souvenir this run, over what it is worth: the same all run, another next run. */
+const fancy = (s: RunState, id: string): number => (loose(s.dice.seed ^ [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 7))() * 2 - 1) * GUESS;
+
 function cardGain(s: RunState, id: string, level: number, habits: Habits): number {
   const at = lookOf(s);
   const mean = s.deck.reduce((n, c) => n + tongue.cardWorth(c.id, c.level, at), 0) / s.deck.length;
-  const wanted = habits === "owner" && drafted(id) && buildOf(id) === buildHeld(s) ? BUILD : 0;
+  const wanted = habits === "owner" && drafted(id) ? fancy(s, id) + (buildOf(id) === buildHeld(s) ? BUILD : 0) : 0;
   return (tongue.cardWorth(id, level, at) + wanted - mean - s.deck.length * 0.06) * 3;
 }
 
@@ -108,6 +113,7 @@ function cardFor(s: RunState, ask: Extract<Ask, { ask: "pick" }>, uids: readonly
 export function choose(s: RunState, acts: readonly Act[], habits: Habits): string {
   const at = lookOf(s);
   const owner = habits === "owner";
+  const souvenir = (id: string): number => tongue.artifactWorth(id, at) + (owner ? 3 * fancy(s, id) : 0);
   const [ask] = s.asks;
   if (ask?.ask === "offer") {
     if (ask.cards) {
@@ -115,7 +121,7 @@ export function choose(s: RunState, acts: readonly Act[], habits: Habits): strin
       const pays = ask.pass ? ask.pass.gold * GOLD + Math.min(ask.pass.hull, s.hullMax - s.hull) : 0;
       return cardGain(s, card.id, card.level, habits) > pays ? `card:${card.id}` : "pass";
     }
-    const id = best(ask.artifacts ?? [], (a) => tongue.artifactWorth(a, at));
+    const id = best(ask.artifacts ?? [], (a) => souvenir(a));
     return owner || tongue.artifactWorth(id, at) > 0 ? `artifact:${id}` : "decline";
   }
   if (ask) return `pick:${cardFor(s, ask, acts.flatMap((a) => (a.do === "pick" ? [a.uid] : [])), habits)}`;
@@ -133,7 +139,7 @@ export function choose(s: RunState, acts: readonly Act[], habits: Habits): strin
     if (a.do === "remove") return removeGain(s) - cost(place.at === "shop" ? (place.shelf.removal ?? 0) : 0);
     if (a.do === "buy" && place.at === "shop") {
       const ware = place.shelf[a.ware].find((w) => w.id === a.id) as { id: string; price: number; level?: number };
-      const worth = a.ware === "cards" ? cardGain(s, ware.id, ware.level ?? 0, habits) * 1.6 : a.ware === "artifacts" ? tongue.artifactWorth(ware.id, at) : tongue.worth(book.odd[ware.id]?.does ?? [], at);
+      const worth = a.ware === "cards" ? cardGain(s, ware.id, ware.level ?? 0, habits) * 1.6 : a.ware === "artifacts" ? souvenir(ware.id) : tongue.worth(book.odd[ware.id]?.does ?? [], at);
       return worth - cost(ware.price);
     }
     if (a.do === "berth") {

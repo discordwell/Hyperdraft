@@ -25,6 +25,8 @@ export class Fought {
   readonly rank: Rank;
   readonly group: string;
   readonly used: Record<string, Used> = {};
+  /** Who set each driver alight, and by how much: what the fire takes is shared out by it. */
+  readonly lit: Record<string, Record<string, number>> = {};
   constructor(from: RunState, rank: Rank, group: string) {
     this.from = from;
     this.rank = rank;
@@ -45,7 +47,15 @@ export class Fought {
     for (const e of events) {
       if (e.e !== "fight") continue;
       const ev = e.event as Ev;
-      if (ev.t === "hit" && ev.by === "me" && ev.card !== undefined) { const c = of(ev.card); if (c) c.harm += ev.dmg ?? 0; }
+      const dmg = ev.dmg ?? 0;
+      if (ev.t === "burn" && ev.to !== undefined && ev.card !== undefined && of(ev.card)) { const lit = (this.lit[ev.to] ??= {}); lit[ev.card] = (lit[ev.card] ?? 0) + (ev.n ?? 0); }
+      if (ev.t !== "hit") continue;
+      if (ev.card === "fire") {
+        const lit = Object.entries(this.lit[ev.to ?? ""] ?? {});
+        const all = lit.reduce((n, [, k]) => n + k, 0);
+        for (const [c, n] of lit) (of(c) as Used).harm += (dmg * n) / all;
+      } else if (ev.card === "mine") { if (ev.by === "me" && this.used["cones"]) this.used["cones"].harm += dmg; }
+      else if (ev.by === "me" && ev.card !== undefined) { const c = of(ev.card); if (c) c.harm += dmg; }
     }
   }
 

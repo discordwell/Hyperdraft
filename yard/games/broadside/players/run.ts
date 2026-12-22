@@ -1,7 +1,7 @@
 // Whole runs, and one table that says what a run is like.
 //
 //   node players/run.ts [--runs 200] [--seed 1] [--wheel person|strong] [--habits owner|careful] [--difficulty hard|regular]
-//                       [--workers 2] [--seconds 55] [--json file]
+//                       [--workers 2] [--seconds 55] [--json file] [--try '{"FOES.trailer.guns.0.hit":11}'] [--brief 1] [--keep file]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The person at the
 // wheel (wheel.ts) with the owner's habits (captain.ts) is the one the numbers are set by; the strong one is the ceiling.
@@ -17,7 +17,8 @@ import { type Die, loose } from "../rules/dice.ts";
 import type { Difficulty, Rank, RunState } from "../rules/types.ts";
 import { choose, type Habits } from "./captain.ts";
 import { Fought, type FightLog } from "./fought.ts";
-import { againstStarter, type Pair, tableOf } from "./table.ts";
+import { againstStarter, type Met, type Pair, tableOf } from "./table.ts";
+import { tryOut } from "./try.ts";
 import { turn, type Wheel } from "./wheel.ts";
 
 export type Who = { readonly wheel: Wheel; readonly habits: Habits };
@@ -111,17 +112,19 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
 // ---------------------------------------------------------------------------
 // The command.
 
-type Job = { readonly who: Who; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number };
+type Job = { readonly who: Who; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string };
 type Done = { readonly played: readonly Played[]; readonly pairs: readonly Pair[] };
 
 /** Every `step`th seed from the first, until the runs or the time are used up; then what the decks came to, against the starter. */
 function work(job: Job): Done {
   const played: Played[] = [];
   const pairs: Pair[] = [];
+  tryOut(job.tried);
   for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) {
     const p = play(job.first + i, job.difficulty, pilot(job.who, job.first + i));
     played.push(p);
-    pairs.push(...againstStarter(p, job.who.wheel));
+    // The strong player thinks long: a third of its runs say enough.
+    if (job.who.wheel === "person" || i % 3 === 0) pairs.push(...againstStarter(p, job.who.wheel));
   }
   return { played, pairs };
 }
@@ -131,9 +134,9 @@ const flag = (name: string, or: string): string => {
   return i < 0 ? or : (process.argv[i + 1] ?? or);
 };
 
-export async function many(who: Who, o: { readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number }): Promise<Done> {
+export async function many(who: Who, o: { readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string }): Promise<Done> {
   const until = Date.now() + o.seconds * 1000;
-  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ who, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until }));
+  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ who, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried }));
   const done = await Promise.all(jobs.map((job) => new Promise<Done>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
     w.once("message", good);
@@ -146,13 +149,16 @@ if (!isMainThread && workerData && "who" in (workerData as object)) parentPort?.
 else if (import.meta.main) {
   const began = Date.now();
   const who: Who = { wheel: flag("wheel", "person") as Wheel, habits: flag("habits", "owner") as Habits };
+  const strong = who.wheel === "strong";
   const { played, pairs } = await many(who, {
-    runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty: flag("difficulty", "hard") as Difficulty,
-    workers: Math.min(availableParallelism(), Number(flag("workers", "2"))), seconds: Number(flag("seconds", "55")),
+    tried: flag("try", ""), runs: Number(flag("runs", strong ? "40" : "200")), seed: Number(flag("seed", "1")), difficulty: flag("difficulty", "hard") as Difficulty,
+    workers: Math.min(availableParallelism(), Number(flag("workers", "2"))), seconds: Number(flag("seconds", strong ? "45" : "55")),
   });
   const table = tableOf(played, pairs);
   console.log(`${who.wheel === "person" ? "A person" : "The strong player"} with ${who.habits === "owner" ? "the owner's" : "careful"} habits, ${flag("difficulty", "hard")}: ${played.length} runs in ${Math.round((Date.now() - began) / 1000)} s\n`);
-  console.log(table.text);
+  console.log(flag("brief", "") === "" ? table.text : table.brief);
+  // The fights they met, for bench.ts to play again with other numbers.
+  if (flag("keep", "") !== "") writeFileSync(flag("keep", ""), JSON.stringify(played.flatMap((p) => p.fights.map(({ act, rank, group, hullMax, deck, artifacts }): Met => ({ act, rank, group, hullMax, deck, artifacts })))));
   if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table.data, null, 1));
 }
 

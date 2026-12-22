@@ -18,7 +18,7 @@ const pct = (x: number): string => (Number.isFinite(x) ? `${Math.round(100 * x)}
 const sign = (x: number): string => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${x.toFixed(1)}` : "-");
 
 /** Rows in columns, the first to the left and the others to the right. */
-function columns(rows: readonly (readonly string[])[]): string {
+export function columns(rows: readonly (readonly string[])[]): string {
   const wide = (rows[0] ?? []).map((_, i) => Math.max(...rows.map((r) => (r[i] ?? "").length)));
   return rows.map((r) => `  ${r.map((c, i) => (i === 0 ? c.padEnd(wide[i]!) : c.padStart(wide[i]!))).join("  ")}`.trimEnd()).join("\n");
 }
@@ -26,6 +26,8 @@ function columns(rows: readonly (readonly string[])[]): string {
 // ---------------------------------------------------------------------------
 // A built deck against the starter.
 
+/** A fight as a run came to it. */
+export type Met = Pick<FightLog, "act" | "rank" | "group" | "hullMax" | "deck" | "artifacts">;
 type Went = { readonly lost: number; readonly turns: number; readonly won: boolean };
 /** The same fight, from a whole hull and the same dice, with what the run had built and with what it began with. */
 export type Pair = { readonly act: number; readonly rank: Rank; readonly built: Went; readonly starter: Went };
@@ -119,7 +121,21 @@ export function tableOf(played: readonly Played[], pairs: readonly Pair[]) {
   })).filter((x) => x.n > 0);
 
   const drawn = (u: Used): number => u.loaded + u.wheel + u.idle;
+  const cost = (rank: Rank) => kinds.find((k) => k.act === 1 && k.rank === rank)?.share ?? Number.NaN;
+  const built = (act: number, rank: Rank, k: "lost" | "turns") => { const x = duel.find((y) => y.act === act && y.rank === rank); return x ? `${f0(x.built[k])} / ${f0(x.starter[k])}` : "-"; };
+  // The aims of docs/yard/broadside/run.md and the brief, on Hard, beside what came out.
+  const aims = [
+    ["", "through Act 1", "won", "Act 1 fight", "hard fight", "boss", "turns: a fight", "turns: a hard fight", "turns: the boss", "lost in Act 2", "Act 3", "hull lost, built / starter: boss 1", "hard 2", "boss 2", "turns: boss 1", "boss 2"],
+    ["aim, a person", "50%", "few", "17%", "33%", "45%", "5-7", "5-7", "8-10", "most", "", "far less", "far less", "far less", "sooner", "sooner"],
+    ["aim, strong", "all", "33-50%", ...Array<string>(13).fill("")],
+    ["came out", pct(1 - ends.act1), pct(ends.won), pct(cost("fight")), pct(cost("hard")), pct(cost("boss")), ...RANKS.map((r) => f1(kinds.find((k) => k.act === 1 && k.rank === r)?.turns ?? Number.NaN)), pct(ends.act2), pct(ends.act3), built(1, "boss", "lost"), built(2, "hard", "lost"), built(2, "boss", "lost"), built(1, "boss", "turns"), built(2, "boss", "turns")],
+  ];
+  const turned = (aims[0] as string[]).map((_, i) => aims.map((r) => r[i] ?? ""));
+  const brief = `${columns(turned)}\n  tunes up ${pct(habits.tunes)}, open hard fights ${pct(habits.hard)}`;
   const text = [
+    "THE AIMS",
+    columns(turned),
+    "",
     `WHERE RUNS END   in Act 1: ${pct(ends.act1)}   Act 2: ${pct(ends.act2)}   Act 3: ${pct(ends.act3)}   won: ${pct(ends.won)}        through Act 1: ${pct(1 - ends.act1)}`,
     `  lost to a fight ${pct(ends.at[0]!)}, a hard fight ${pct(ends.at[1]!)}, a boss ${pct(ends.at[2]!)}   ${[...sunkBy].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g, k]) => `${g} ${k}`).join(", ")}`,
     "",
@@ -144,7 +160,7 @@ export function tableOf(played: readonly Played[], pairs: readonly Pair[]) {
     "SOUVENIRS",
     columns([["", "offered", "taken", "further", ""], ...souvenirs.sort((a, b) => b.further - a.further).map((r) => [`${r.id} (${tongue.name(r.id)})`, String(r.offered), pct(r.taken / r.offered), sign(r.further), `(${r.n[0]}, ${r.n[1]})`])]),
   ].join("\n");
-  return { text, data: { runs: n, ends, kinds, groups, coins, deck, habits, duel, cards, souvenirs } };
+  return { text, brief, data: { runs: n, ends, kinds, groups, coins, deck, habits, duel, cards, souvenirs } };
 }
 
 const run = (p: Played): "won" | "lost" => (p.end.place.at === "end" && p.end.place.won ? "won" : "lost");
