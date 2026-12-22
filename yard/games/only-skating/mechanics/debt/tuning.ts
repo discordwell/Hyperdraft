@@ -19,7 +19,9 @@ export const DEBT_TUNING: DebtTuning = {
   seen: "act1",
   // Synthesis 3, the session arm: 30, 60, 120, 180 health by act; a first hit of 4, 6, 8, 16, 35% more for each blessing
   // she held when she took his, doubling each turn he stands.
-  bailiff: { hp: [30, 60, 120, 180], hit: [4, 6, 8, 16], perBlessing: 0.35, times: 2 },
+  // Act 1's Bailiff is 20 health and hits for 2 (2026-12-22): at 30 and 4, taking a second gift lost 22 of 41 runs in Act 1,
+  // most in the fight right after it; at these numbers, 1 of 10.
+  bailiff: { hp: [20, 60, 120, 180], hit: [2, 6, 8, 16], perBlessing: 0.35, times: 2 },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // Synthesis 3, the session arm: 4 most health for each debt a won fight leaves unpaid, never under 30.
