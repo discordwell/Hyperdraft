@@ -4,7 +4,7 @@ In and out of the fire, and a whole hand in one turn.
 
 Early, Roof Runner attacks from the dark and draws a card each time. Throwing Stars costs nothing and counts as a card played.
 
-In the middle, play a cheap card first and then the ones that want it: Red Cut (4 instead of 2), Twin Knives (3 damage, to a minion or the hero), Silent Visitor (destroys a minion). The Lone Shadow gets +2/+2 for each card before it.
+In the middle, play a cheap card first and then the ones that want it: Red Cut (4 instead of 2), Twin Knives (2 damage, to a minion or the hero), Silent Visitor (destroys a minion). The Lone Shadow gets +2/+2 for each card before it.
 
 Your power is the engine: for 1 mana a stone comes back to your hand and you may burn one more card, which gives the mana back at once. Swap every turn: the Ember of the card you burn happens, and you lose no stone. Late, Night Smuggler makes each card you take back 2 cheaper, Quick Hands takes two and The Grandmaster two more. Out of the Dark comes last: a Shade with Charge for each card you have taken back in the match.
 

@@ -38,6 +38,10 @@ export interface Card {
   /** Cards it keeps in exile. */
   held?: string[];
   modes?: string[];
+  /** In your hand: what else it can be cast for than its cost. */
+  also?: { how: 'warp' | 'adventure' | 'spree'; cost: string; name?: string }[];
+  /** What it was cast for by its warp: it leaves at end of turn, and may be cast from exile later. */
+  warped?: string;
   /** What can be done with it besides; a move finds its own by place in this list, or by `id` ("use:evoke"). */
   uses?: { id?: string; label: string; cost: string; tap: boolean }[];
   [key: string]: unknown;

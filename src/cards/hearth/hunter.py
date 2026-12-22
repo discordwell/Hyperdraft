@@ -79,7 +79,7 @@ def _again(g, me, m, seat, info):
         m.swings -= 1
 
 
-minion(H, "red_hunter", "Chain Fang", 5, 5, 4, "Beast. Rush. After this attacks and kills a minion, it may attack again.",
+minion(H, "red_hunter", "Chain Fang", 5, 5, 5, "Beast. Rush. After this attacks and kills a minion, it may attack again.",
        "ravnica/hellhole_flailer", "Rush", on={"attacked": _again}, worth=1, **BEAST)
 
 minion(H, "blade_rat", "Blade Rat", 3, 4, 2, "Beast. Charge.", "kamigawa/ink_eyes_servant_of_oni", "Charge", **BEAST)
