@@ -384,8 +384,8 @@ export function deckFacts(played: readonly Played[], quick: boolean, kept: reado
   if (own.came.runs === 0) return null;
   const sides = [...forced].map(([name, xs]) => ({ name, it: side(xs.map((x) => x.row)) }));
   const by = measureOf([own, ...sides.map((x) => x.it)], FEW_WON);
-  const inLots = (runs: readonly (readonly [seed: number, won: boolean])[]): InLot[] => runs.map(([lot, w]) => ({ lot, x: w ? 1 : 0 }));
-  // The kinds share their seeds, so a seed is one toss, however many kinds were played on it.
+  /** The share won on each seed: the kinds share their seeds, so one is one toss, however many were played on it. */
+  const inLots = (runs: readonly (readonly [seed: number, won: boolean])[]): InLot[] => [...groupBy(runs, ([seed]) => seed)].map(([lot, its]) => ({ lot, x: its.filter(([, w]) => w).length / its.length }));
   const all = [...forced.values()].flat().map((x) => x.row);
   const ownRuns = old !== undefined && old.runs.length > plain.length ? old.runs.map(([seed, w]) => [seed, w === 1] as const) : plain.map((r) => [r.seed, won(r)] as const);
   const pAll = all.length === 0 ? 1 : apartInLots([{ weight: 1, a: inLots(all.map((r) => [r.seed, won(r)])), b: inLots(ownRuns) }]);
