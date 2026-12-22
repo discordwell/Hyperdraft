@@ -18,7 +18,7 @@ export const DECKS = {
   first: [...n(3, 'charge'), 'double', 'shutter', 'gust', 'hook', 'tug', 'fighters', 'torpedo'],
   side: [...n(2, 'charge'), ...n(3, 'double'), ...n(2, 'breath'), 'hands', 'echo', 'shutter', 'tug'],
   under: [...n(2, 'double'), ...n(4, 'hook'), ...n(2, 'winch'), 'deep', 'shutter', 'tug'],
-  weight: [...n(2, 'anchor'), ...n(3, 'winch'), 'shutter', ...n(2, 'torpedo'), ...n(2, 'bombers')],
+  weight: [...n(2, 'anchor'), ...n(4, 'winch'), 'deep', 'shutter', 'tug', ...n(2, 'torpedo'), ...n(2, 'bombers')],
 }
 /** Three fights in a row: ../board/voyage.js. What can be offered has a home: none of it is good in every deck. */
 export const VOYAGE = {
