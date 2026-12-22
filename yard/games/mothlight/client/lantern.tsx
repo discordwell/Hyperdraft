@@ -53,14 +53,23 @@ export function stakes({ beacon, warms }: WickView, won: Won, lantern: Lantern, 
   return [beacon > 0 ? { says: `${win}: +${most} max`, glyph: "health", now } : { says: `${win}: +${flame}`, glyph: "grit", now }, { says: `If not: heal ${warms}`, now: !now }];
 }
 
-/** By the end of the turn: what winning now would do to the lantern. Nothing for one that is never lit. */
-export function LanternStake({ lantern, wick }: { readonly lantern: Lantern; readonly wick: WickView | null }) {
-  const won = wick?.won ?? null, on = numbers(wick?.ones ?? [1]);
+/**
+ * What stands by the lantern while a card is held that would win the fight (`would`): what that win leaves, ringed like a
+ * foe's changed move where it is not what a win now would leave.
+ */
+export const stakeOf = (wick: WickView | null, would: Won | null): { readonly won: Won | null; readonly turns: boolean } => {
+  const now = wick?.won ?? null;
+  return now === null || would === null ? { won: now, turns: false } : { won: would, turns: keeps(would) !== keeps(now) };
+};
+
+/** By the end of the turn: what winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
+export function LanternStake({ lantern, wick, would }: { readonly lantern: Lantern; readonly wick: WickView | null; readonly would: Won | null }) {
+  const { won, turns } = stakeOf(wick, would), on = numbers(wick?.ones ?? [1]);
   const tip = useTip(stakeTip(wick, on));
   if (won === null || wick === null) return null;
   const kept = keeps(won);
   return (
-    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)" }}>
+    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 4, borderRadius: 8 } : {}) }}>
       <Glyph name={kept ? "lantern" : "lantern-out"} size={30} />
       <span>
         {stakes(wick, won, lantern, on).map(({ says, glyph, now }) => (

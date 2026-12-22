@@ -16,8 +16,9 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
-import { HandFull, LostCard, keeps, lostToDark, numbers, stakeTip, stakes } from "../lantern.tsx";
-import { Loss, outcomeOf } from "../outcome.tsx";
+import { HandFull, LostCard, keeps, lostToDark, numbers, stakeOf, stakeTip, stakes } from "../lantern.tsx";
+import type { Outcome } from "../outcome.tsx";
+import { Loss, outcomeOf, wonBy } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
 import type { HandCard } from "../table.tsx";
 import { Column, PhonePlate, rowsOf, setRows } from "./figure.tsx";
@@ -68,14 +69,14 @@ function Piles({ held, l }: { readonly held: NonNullable<ReturnType<typeof prese
   );
 }
 
-/** What winning now would do to the lantern. Nothing for one that is never lit. */
-function Stake({ o, enc, l }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight }) {
-  const wick = wickOf(enc), won = wick?.won ?? null, on = numbers(wick?.ones ?? [1]);
+/** What winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
+function Stake({ o, enc, l, would }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight; readonly would: Outcome["won"] }) {
+  const wick = wickOf(enc), { won, turns } = stakeOf(wick, would), on = numbers(wick?.ones ?? [1]);
   const tip = useTip(stakeTip(wick, on));
   if (won === null || wick === null) return null;
   const kept = keeps(won);
   return (
-    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="ph-stake display" style={at(l.lantern)}>
+    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="ph-stake display" style={{ ...at(l.lantern), ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}) }}>
       {stakes(wick, won, o.lantern, on).map(({ says, glyph, now }, i) => (
         <span key={says} data-now={now ? "" : undefined}>
           {i === 0 && <Glyph name={kept ? "lantern" : "lantern-out"} size={16} />}
@@ -150,6 +151,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const hp = m.view?.hp ?? o.run.hp;
   // What the card held would do, before it is let go of: where it is dragged now, or on everyone once lifted if it needs no foe.
   const tried = outcomeOf(m.obs, dragged !== null ? playAt(goes, onPip(goes, over)) : onSea);
+  const takesOf = (uid: number): ActionKey | null => aimed.find((x) => x.target === uid)?.key ?? null;
 
   const act = (key: ActionKey) => {
     setRead(null);
@@ -204,7 +206,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         const plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
         const f = l.figures.find((x) => x.id === id)!;
         const name = e?.name ?? "Pip";
-        const takes = e === undefined ? null : (aimed.find((x) => x.target === e.uid)?.key ?? null);
+        const takes = e === undefined ? null : takesOf(e.uid);
         const would = tried ?? (e === undefined ? null : outcomeOf(m.obs, takes));
         const taken = e === undefined ? null : would?.foes[e.uid];
         const next = e === undefined ? null : would?.next[e.uid];
@@ -247,7 +249,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>
-            <Stake o={o} enc={enc} l={l} />
+            <Stake o={o} enc={enc} l={l} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} />
             <EndTurn o={o} enc={enc} action={endTurnKey(m.legal)} l={l} />
           </>
         ) : (
