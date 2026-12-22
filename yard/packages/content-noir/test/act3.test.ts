@@ -34,8 +34,8 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
 
   // Story v2 C1 (Her Mark 4d): sal_page, the plan's eighth exhibit, which wave c's ruling 9 left for Act 1's C1.
   it("starts from the exhibits Acts 1 and 2 set, each a flag of the game with a name, at 1 each up to 3", () => {
-    // The eight the cases set, and those a kind of lead or a caller gives (exhibits.ts).
-    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sorkin_tickets", "survey_read", ...exhibitFlags.map((f) => f.id)].sort());
+    // Those the cases set, and those a kind of lead or a caller gives (exhibits.ts).
+    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sorkin_tickets", "survey_read", "sids_testimony", "burial_slip", ...exhibitFlags.map((f) => f.id)].sort());
     for (const f of BALL_EXHIBITS) expect(content.flags[f as FlagId]?.name, f).toBeDefined();
     const step = caseSteps(ball).find((s) => s.key === "serve_the_papers")!;
     expect(step.startFrom).toEqual([{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }]);

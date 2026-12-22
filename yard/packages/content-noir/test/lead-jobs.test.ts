@@ -130,7 +130,7 @@ describe("the kinds of lead", () => {
 
   it("Evidence turns up the exhibit its lead names", () => {
     const s = board(EVIDENCE, { inKind: 1 });
-    expect(shown(s).reward).toBe("5 to 10 gold and Old Tuesday's chalk map");
+    expect(shown(s).reward).toBe("5 to 10 gold and a map of the chalked doors");
     expect(closed(follow(s)).run.flags).toContain("tuesdays_map");
   });
 
