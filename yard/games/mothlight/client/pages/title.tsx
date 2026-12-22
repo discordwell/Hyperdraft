@@ -111,7 +111,7 @@ export function NewRun(props: Props) {
     >
       <div className="setting-out">
         <div className="pip" aria-hidden="true">
-          <img src={art.picture("panel/pip")} alt="" draggable={false} />
+          <img src={art.picture("panel/pip") ?? undefined} alt="" draggable={false} />
         </div>
         <div className="setting-how">
           <div className="ways" role="radiogroup" aria-label="Difficulty">
