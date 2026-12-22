@@ -435,7 +435,7 @@ export function Fight(props: Props) {
   // The last place is empty while one that may rise is held: its card would lie there (water.tsx `RiseSlot`).
   const slots = slotsOf(box, l, row.length + (riser === null ? 0 : 1));
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
-  const cards = cardsOf({ row, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null });
+  const cards = cardsOf({ row, viewOf, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null });
   const last = slots[row.length - 1];
   const roomEnd = (slots.at(-1)?.x ?? 0) + (slots.at(-1)?.w ?? 0);
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;

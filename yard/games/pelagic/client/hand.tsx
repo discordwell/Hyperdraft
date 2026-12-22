@@ -79,16 +79,17 @@ export const playsIn = (legal: readonly Legal<Shape>[], uid: number): readonly A
 const leaves = (uid: number, on: readonly ActionKey[]): Says | null => (on.length === 0 ? null : { what: "leaves", of: `card:${uid}`, n: null, on });
 
 /** The hand's cards with their ways. `t`: her turn, or null while something plays; `answer`: what a card is to the question asked of the hand now. */
-export function cardsOf(o: { readonly row: readonly HandCard[]; readonly fall: FallView; readonly t: TurnView | null; readonly given: number; readonly held: CardHeld | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
+export function cardsOf(o: { readonly row: readonly HandCard[]; readonly viewOf: (uid: number) => HandView | null; readonly fall: FallView; readonly t: TurnView | null; readonly given: number; readonly held: CardHeld | null; readonly legal: readonly Legal<Shape>[]; readonly answer: ((uid: number) => ActionKey | null) | null }): readonly OneCard[] {
   const { fall, held, t } = o;
   const listed: ReadonlySet<string> = new Set(o.legal.map((l) => l.key as string));
   const inks = t !== null && armsOut(fall, o.given) > 0;
   return o.row.map((h): OneCard => {
-    const view = fall.hand.find((x) => x.card === h.uid) ?? null;
+    const view = o.viewOf(h.uid);
     const card = { uid: h.uid, face: faceInHand(h, h.uid, view), ways: [] };
     if (o.answer !== null) {
       const answer = o.answer(h.uid);
-      return { ...card, answer, says: leaves(h.uid, answer === null ? [] : [answer]) };
+      // A card marked to be spent stands in the row until the turn ends.
+      return { ...card, answer, says: leaves(h.uid, answer === null || t?.spend?.open === true ? [] : [answer]) };
     }
     if (t === null || view === null) return card;
     const mine = held?.now.uid === h.uid ? held : null;
