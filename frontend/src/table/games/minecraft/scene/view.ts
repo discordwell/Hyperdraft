@@ -5,6 +5,7 @@ import type { Fig } from './folk.js';
 import { hero, type Worn } from './folk2.js';
 import type { P3 } from './gl.js';
 import type { Places } from './places';
+import type { SKY } from './sky.js';
 import { cube, lodeFig, thing } from './things.js';
 import './things2.js';
 import { U } from './vox.js';
@@ -28,9 +29,10 @@ export interface Actor {
   shadow: number;
 }
 
+export type Hour = keyof typeof SKY;
 export interface View {
   actors: Actor[];
-  hour: 'morning' | 'day' | 'dusk' | 'night';
+  hour: Hour;
   station: number;
   fog: boolean;
   /** Lamps: a place and how far its light reaches. */
@@ -78,6 +80,23 @@ export function order(board: McBoard, ids: string[]): string[] {
   return [...ids.filter(tired), ...ids.filter((id) => !tired(id))];
 }
 
+/** Where everybody of a side stands in a lane: its mobs, and its player when they are out there. */
+export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mobs: { id: string; at: P3 }[]; player: P3 | null; crowd: boolean } {
+  const lane = board.lanes[n];
+  const ids = order(board, lane[who].mobs).filter((id) => known(board.cards[id]));
+  const out = board[who].stands === lane.name;
+  const { mined } = lane[who];
+  // A player who has struck stands in one row with the mobs: at its front, or seen from behind, where they would hide them, at its back.
+  const among = out && !mined && ids.length > 0 ? 1 : 0;
+  const back = places.phone ? among : 0;
+  const all = ids.length + among;
+  return {
+    crowd: all > 2,
+    mobs: ids.map((id, i) => ({ id, at: places.mob(who, n, i + back, all) })),
+    player: out ? (back ? places.mob(who, n, 0, all) : places.out(who, n, mined)) : null,
+  };
+}
+
 export interface Seen { decks: Partial<Record<Who, string>>; ghosts?: ReadonlySet<string> }
 
 /** `light` is the board the light is taken from: the previewed one while a torch or a night is in the hand. */
@@ -102,9 +121,9 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
 
   (['you', 'foe'] as const).forEach((who) => {
     const side = board[who];
-    board.lanes.forEach((lane, n) => {
-      const ids = order(board, lane[who].mobs).filter((id) => known(board.cards[id]));
-      ids.forEach((id, i) => mobAt(id, board.cards[id], places.mob(who, n, i, ids.length), who, ids.length));
+    board.lanes.forEach((_, n) => {
+      const { mobs } = rowOf(board, places, who, n);
+      mobs.forEach(({ id, at }) => mobAt(id, board.cards[id], at, who, mobs.length));
     });
     side.base.forEach((square, q) => {
       const card = square.piece ? board.cards[square.piece] : undefined;
@@ -114,7 +133,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
       const fig = figOf({ ...card, side: card.side ?? who });
       const flat = FLAT.has(card.name);
       actors.push({
-        id: square.piece, fig, at, yaw: phone ? -90 : 0, how: 'stand', size: size.built, squash: phone ? [1, TALL.has(card.name) ? 0.62 : flat ? 0.95 : size.tall, 1] : undefined,
+        id: square.piece, fig, at, yaw: phone ? -90 : 0, how: 'stand', size: size.built, squash: phone ? [1, TALL.has(card.name) ? 0.4 : flat ? 0.95 : size.tall, 1] : undefined,
         as: 'thing', fade: ghost(square.piece), up: 0, shadow: fig.vox && card.name !== 'Farm Plot' ? fig.vox.w / 32 * 1.25 : 0,
       });
       if (LAMPS.has(card.name) && !clock.fog) lamps.push([at[0], at[1] + (card.name === 'Torch' ? 0.95 : 0.8), at[2] + (card.name === 'Torch' ? 0.05 : 0.45), card.name === 'Torch' ? 2.7 : 2.2]);
@@ -134,7 +153,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
     const out = board.lanes.findIndex((lane) => lane.name === side.stands);
     const mines = out >= 0 && board.lanes[out][who].mined;
     actors.push({
-      id: side.id, fig: hero(decks[who], wornBy(board, who), who === 'foe'), at: out < 0 ? places.home(who) : places.out(who, out, mines), yaw: places.yaw(who) * (who === 'you' && !phone ? 0.8 : 1),
+      id: side.id, fig: hero(decks[who], wornBy(board, who), who === 'foe'), at: (out < 0 ? null : rowOf(board, places, who, out).player) ?? places.home(who), yaw: places.yaw(who) * (who === 'you' && !phone ? 0.8 : 1),
       how: out < 0 ? 'stand' : mines ? 'work' : 'guard', size: size.you, as: 'folk', up: 0, shadow: 0.46,
     });
   });
@@ -161,7 +180,7 @@ export function viewOf(board: McBoard, light: McBoard, places: Places, { decks, 
   const gone = Math.max(0, 4 - clock.turns_until_next);
   return {
     actors, lamps, pools, eyes, solid, fog: clock.fog, station: clock.now === 'day' ? Math.min(3, gone) : 4 + Math.min(3, gone),
-    hour: clock.now === 'night' ? 'night' : gone === 0 ? 'morning' : gone >= 3 ? 'dusk' : 'day', caveLit: light.lanes[2].lit,
+    hour: clock.fog ? (clock.now === 'night' ? 'fognight' : 'fog') : clock.now === 'night' ? (clock.blood_moon ? 'blood' : 'night') : gone === 0 ? 'morning' : gone >= 3 ? 'dusk' : 'day', caveLit: light.lanes[2].lit,
   };
 }
 

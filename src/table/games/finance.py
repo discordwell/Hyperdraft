@@ -7,7 +7,7 @@ from typing import Any
 from src.ai.core.port import Action, Result
 from src.ai.finance import registry, search
 from src.ai.finance.judge import JUDGE
-from src.ai.finance.port import PORT, SEATS, move_of, names
+from src.ai.finance.port import PORT, SEATS, label, move_of, names
 from src.cards.finance.floor import DECK_FACE, DECK_LINE, DECKS
 from src.engine import finance_core as C
 from src.engine.finance_core import Card, Floor, Piece
@@ -39,7 +39,7 @@ class Finance(TableGame):
         return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
-        return "Bear Raid", "Quick Money"
+        return "Bull Run", "Old Money"                 # you borrow, as the introduction says, and they are slow enough to let you
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -66,17 +66,18 @@ class Finance(TableGame):
         move = move_of(action.id)
         if move[0] == "play" and next(card for cid, card in game.seats[C.to_move(game)].hand if cid == move[1]).kind == C.HIDDEN:
             return "Lays an order face down"
-        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0], action.label)
+        seat = C.to_move(game)
+        return {"swap": "Keeps a card after all" if move[-1] in game.sent else "Swaps a card", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".
 
         ``turn`` (turn, day, rate), ``draw`` and ``burn`` (a full hand drops the card), ``play`` (card, aims), ``lay`` (face
         down), ``come`` (a Trader takes the floor), ``wear`` (gear), ``use``, ``cash`` (n), ``debt`` (n, less than 0 when it
-        goes), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
+        goes), ``bill`` (rate: it is about to be paid), ``capital`` (n, why: attack, rate, due, dry, gain or the card's name, by), ``grow`` for good and ``now`` for
         this turn (attack, health), ``mark`` (n it holds), ``link`` (a bet, to), ``rate`` and ``tape`` (the Rate changes),
         ``attack`` (ids), ``clash`` (attacker, blocker, there and back: the damage), ``hurt`` (n, by), ``spring`` (a face-down
-        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due)."""
+        order: card, at), ``insured``, ``take`` (changes sides), ``leave`` (to: discard, hand; debt that fell due; into: the Trader it became one with)."""
         me = SEATS.index(seat)
         return [{**{k: v for k, v in e.items() if v is not None},
                  **({"seat": "you" if e["seat"] == me else "foe"} if "seat" in e else {})} for e in after.log or ()]
@@ -122,7 +123,7 @@ class Finance(TableGame):
             s, own = f.seats[i], i == me
             debt, day = s.debt, f.bill_day(i)
             rate = f.rate(i, day)
-            return {"id": SEATS[i], "capital": s.capital, "cash": s.cash, "cash_each_turn": s.cash_most,
+            return {"id": SEATS[i], "capital": max(0, s.capital), "cash": s.cash, "cash_each_turn": s.cash_most,
                     "cash_next_turn": min(C.CASH_MOST, s.cash_most + 1),
                     "debt": debt, "rate": rate, "bill": debt * rate, "bill_day": day + 1, "capital_after_bill": s.capital - debt * rate,
                     "due_if_all_die": sum(p.debt for p in s.floor if C.DEFAULTS not in p.words),

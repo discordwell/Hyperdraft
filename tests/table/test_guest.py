@@ -240,7 +240,7 @@ def test_the_line_that_wins_most_is_named_first_and_a_line_asked_about_is_weighe
     fared = weigh(game, game, "p1", lines, 1, tries=400, keep=[lines[3]])
     assert fared[0].line[0].id == "good" and 0.8 < fared[0].mean < 1.0
     asked = next(w for w in fared if w.line == lines[3])
-    assert len(asked.won) == len(fared[0].won) > len(next(w for w in fared if w.line == lines[0]).won)
+    assert asked.tries == fared[0].tries > next(w for w in fared if w.line == lines[0]).tries
 
 
 @pytest.mark.parametrize("game", ["minecraft", "yugioh"])
@@ -254,6 +254,21 @@ def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
     assert len(ids) == 1 and "no such thing" in wrong
     said = think(chair, 4.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
     assert said.count("YOUR LINE") == 1 and "WINS" in said
+
+
+def test_a_game_with_a_search_of_its_own_is_asked_for_its_odds():
+    from src.table.thinking import best, think
+    match = seat_two("cats", 4)
+    chair, rng = Seat(match, Guest(new_code())), random.Random(3)
+    while not (chair.mine and match.ask(chair.seat) == "main" and len(moves_of(match)) > 6):
+        assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+    own = (moves_of(match)[-1],)
+    fared = best(match.rules, match.game, chair.seat, chair.deck, 1.0, 1, [own])
+    assert {w.line[0].id for w in fared} == {m.id for m in moves_of(match)} and len(fared) == len(moves_of(match))
+    assert fared[0].tries == max(w.tries for w in fared) and all(0 <= w.mean <= 1 for w in fared)
+    # With the time all gone (a busy machine), the line asked about is still told, wherever it stands (2026-12-22).
+    for seconds in (1.0, 0.01):
+        assert think(chair, seconds, [own]).count("YOUR LINE") == 1
 
 
 def test_a_guest_is_not_asked_again_only_to_end_its_turn():

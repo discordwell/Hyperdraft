@@ -18,7 +18,8 @@ function tell(step: Step<Hearthstone>, before: Hearthstone) {
     case 'take': return `takes ${card(step.source)} back`;
     case 'attack': return `attacks ${at} with ${card(step.source)}`;
     case 'power': return `uses ${card(step.source)}${on}`;
-    case 'pick': return /^(Burn|Melt|Take back) /.test(step.label) ? step.label.replace(/^Take/, 'takes').replace(/^(Burn|Melt)/, (verb) => `${verb.toLowerCase()}s`) : `chooses ${at ?? 'no more'}`;
+    case 'pick': return step.placement === 'hearth' ? `burns ${card(step.source)}` : step.placement === 'hand' ? `takes ${card(step.source)} back`
+      : step.placement === 'table' ? `brings ${card(step.source)} out of the fire` : step.label.startsWith('Melt ') ? `melts ${at}` : `chooses ${at ?? 'no more'}`;
     case 'toss': return at === 'a card' || !at ? 'looks at a card' : step.board.put_back.includes(step.targets[0]) ? `puts ${at} aside` : `keeps ${at}`;
     case 'done': return `${step.label.charAt(0).toLowerCase()}${step.label.slice(1)}`.replace(/^keep/, 'keeps').replace(/^put/, 'puts');
     case 'end': return 'ends the turn';
@@ -47,12 +48,12 @@ export default defineGame<Hearthstone>({
   about: (card) => ({
     text: card.text,
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
-    terms: card.keywords ?? [],
+    terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
   }),
-  reminder: (board) => (board.you.burns_left > 0 ? 'You can still burn a card' : null),
+  reminder: (board) => (board.you.burns_left <= 0 ? null : board.you.stones && !board.you.tended ? 'You can still burn or take back' : 'You can still burn a card'),
   intro: [
-    { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. You can take the card back later, for less.', picture: <BurnScreen /> },
+    { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. Or take a stone back instead: it costs less now.', picture: <BurnScreen /> },
     { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw takes your oldest stone.', picture: <FightScreen /> },
   ],
   tell,

@@ -27,6 +27,8 @@ export interface McCard {
   lane?: string | null;
   square?: number;
   slot?: string | null;
+  /** Where a mob comes into play. */
+  comes?: 'light' | 'dark' | 'light or dark';
   keywords: string[];
   says: string;
   text: string;
@@ -74,7 +76,7 @@ export interface Side {
 
 export interface McBoard extends Board {
   active: Who;
-  clock: { now: 'day' | 'night'; next: string; turns_until_next: number; coming: ('day' | 'night')[]; fog: boolean };
+  clock: { now: 'day' | 'night'; next: string; turns_until_next: number; coming: ('day' | 'night')[]; fog: boolean; fog_lifts_in: number; blood_moon: boolean };
   lanes: LaneNow[];
   you: Side;
   foe: Side;

@@ -1,5 +1,6 @@
 /** The board of Cats as the server sends it (`src/table/games/cats.py`). */
 import type { Board } from '../../types';
+import type { Bets } from './bets';
 
 export type Who = 'you' | 'foe';
 export const PLACES = ['couch', 'sunbeam', 'bowl'] as const;
@@ -10,7 +11,7 @@ export type Part = [string, number];
 
 export interface CatCard {
   name: string;
-  /** `cat` has a number and a breed; `head` is the head of a house; `place` is one of its three places. */
+  /** `cat` has a number and a breed; `head` is the head of a house; `place` is one of its three places, its points or the hedge. */
   kind: 'cat' | 'head' | 'place';
   key: string;
   text: string;
@@ -28,6 +29,7 @@ export interface House extends Record<PlaceName, string[]> {
   hand_size: number;
   library: number;
   counts: Record<PlaceName, number>;
+  /** By where they come from; `more` lies nowhere: what cats did, and what they are worth by being there. They add up to `score`. */
   points: Record<PlaceName | 'more', number>;
   better: number;
   couch_better: number;
@@ -73,8 +75,8 @@ export interface CatsBoard extends Board {
   foe: House;
   trick: Trick | null;
   marks: Record<string, Mark>;
-  /** What two cats more at a place would be worth to each house: points, and how much better its cats get. */
-  stakes: Record<PlaceName, Record<Who, { points: number; better: number }>>;
+  /** What each cat in your hand may meet and bring, while that is not certain; empty in a look ahead. */
+  bets: Bets;
   gone: string[];
   cards: Record<string, CatCard>;
 }

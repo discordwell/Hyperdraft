@@ -35,3 +35,7 @@ No More Lies wants you to be short of three mana: from turn six on, pay for it. 
 ## Against Jeskai Control
 
 Lightning Helix and Jeskai Revelation give life back, unless Sunspine Lynx stands. Play it the turn before their seventh land.
+
+## What some three hundred matches showed
+
+It wins quickly or not: its wins came on turn 11 in the middle, counting both sides' turns, and past turn 20 it lost more than it won. A match in which Nova Hellkite was cast went to Red 33 times in 40, one with Sunspine Lynx 28 in 32. Hired Claw made no such difference: the small creatures win time for the big ones, so keep land for those. Fear Golgari, whose creatures are as large and come as early, and Dimir, which kills each thing you play. The control decks fear you.
