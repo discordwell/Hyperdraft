@@ -85,7 +85,7 @@ describe("a question of what a term is", () => {
     };
     const mask: AskPage = { id: "c:mask", kind: "card", title: "Creepy Mask", text: "Creepy Mask: Give it 1 Spooked.", links: ["t:spooked"] };
     const a = answerLocal("What is Spooked?", { v: 1, game: "g", title: "G", build: "x", pages: [page, mask] }, null);
-    expect(a).toEqual({ answer: `${page.short} Made by Creepy Mask.`, pages: ["t:spooked", "c:mask"], term: "Spooked" });
+    expect(a).toEqual({ answer: `${page.short} Made by Creepy Mask.`, pages: ["t:spooked", "c:mask"], term: "Spooked", named: true });
   });
 
   it("lists no long row of names: none for what a term is, and fourteen and a count where its makers are asked for", () => {

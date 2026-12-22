@@ -381,10 +381,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * ADDENDUM-16 and -17 (2026-12-20): the hosted 0418b3dd1's content was f3793bc54's (0528…, 023e…), already listed.
  * ADDENDUM-18 (2026-12-20): the head eb09ef6e1, whose words name the mountain (239f…, and f9db… its ring-and-a-half);
  * its saves are test/fixtures/hosted-eb09ef6e1.
+ * 2026-12-22: the hosted 2e6225981, the first tuning round (d1ac…, and 615f… its ring-and-a-half). One corrected
+ * sentence of the Fold's rule moves the hash after it. Its saves are test/fixtures/hosted-2e6225981. The build with
+ * the sentence corrected (ebb4…, 048c…) is listed too: its saves are test/fixtures/hosted-41bbb23b6.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e"]],
 ];
 
 /**

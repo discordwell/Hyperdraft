@@ -17,7 +17,10 @@ const crowd = { group: "crowd", route: "crowd" } as const;
 
 export const CROWD_KINDS = {
   // A maker that leaves the cage calm: the room near half its nerve, nothing in the cage pushing harder for it.
-  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 4), c("calm")), upgraded: face(0, c("scareLoose", 6), c("calm")) },
+  // 2026-12-21 (LN743; the balance paper's 6): its calm lands after what its Fright runs in (`calmAfter`), as it reads; it
+  // landed before, so what the card broke stood terrified in the cage it had just calmed. It pays in bars, for the crowd
+  // it runs in, and its better face pays at a better rate too (LN735, LN740).
+  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 4), c("calmAfter"), c("barsByCalm", 50)), upgraded: face(0, c("scareLoose", 6), c("calmAfter"), c("barsByCalm", 75)) },
   // Special Guest's maker (the fixer's F1: each Plus One adds one).
   plus_one: { name: "Plus One", ...crowd, role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("guest", 1)), upgraded: face(1, c("scare", 8), c("guest", 1)) },
   // Block by the head: read first for paying twice (LN141), since the heads it reads still pay at the door.

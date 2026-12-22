@@ -608,7 +608,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   masongloves: `Your hits deal ${KEEP.masongloves.rise} more for each Cairn standing.`,
   oldapron: `The forge can raise a card past the metal of the ore you pay, at ${halves(2 * KEEP.oldapron.times)} the price.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
-  masonplumb: `Raise the Fold counts from the first wall. Each Fold standing rings ${times(KEEP.masonplumb.rings)} more at every Work.`,
+  masonplumb: `Raise the Fold counts from the first other wall. Each Fold standing rings ${times(KEEP.masonplumb.rings)} more at every Work.`,
   bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. Every fight opens ${said(NOISE_TUNING.sackLevels)} noise level higher.`,
   bargain: `Every card fires ${tiers(KEEP.bargain.tiers)} higher. Every arrival comes ${said(NOISE_TUNING.bargainLevels)} levels higher.`,
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.

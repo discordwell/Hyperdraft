@@ -12,7 +12,7 @@ import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { volume } from "../../mechanics/cage/ops/volume.ts";
 import { emptyCage, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
-import { cageCardText } from "../../mechanics/cage/words.ts";
+import { cageCardText, cageLine } from "../../mechanics/cage/words.ts";
 import { openingOf } from "../../../../harness/checks/page/look-alike.check.ts";
 import { cageIn, edit, endTurn, fightOf, inHand, read } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
@@ -56,7 +56,7 @@ describe("P-volume", () => {
   });
 });
 
-describe("Mosh Pit: the panic in the cage onto what is loose, then the cage calmed", () => {
+describe("Mosh Pit: the cage calmed, and its panic onto what is loose", () => {
   for (const tier of TIERS) {
     it(`every loose thing takes its share of the cage's panic as Fright, and the cage is calmed (${tier})`, () => {
       // Two things in the cage with 3 and 2 panic; two loose.
@@ -68,7 +68,7 @@ describe("Mosh Pit: the panic in the cage onto what is loose, then the cage calm
     });
   }
 
-  it("on an empty cage, or one with no panic, its floor lands and it says why the rest does nothing", () => {
+  it("on an empty cage, or one with no panic, its floor lands and the line says the rest did nothing", () => {
     const empty = fakeRoom([{ nerve: 40, push: 3 }]);
     playKind(empty, "mosh_pit");
     expect(empty.fright(1)).toBe(num("mosh_pit", "base", "scareLoose"));
@@ -76,7 +76,7 @@ describe("Mosh Pit: the panic in the cage onto what is loose, then the cage calm
     const calm = fakeRoom([{ nerve: 40, push: 3 }, { nerve: 8, push: 4, fright: 8 }], { inside: [2] });
     playKind(calm, "mosh_pit");
     expect(calm.fright(1)).toBe(num("mosh_pit", "base", "scareLoose"));
-    expect(calm.said("idle").map((e) => e.n)).toEqual([1]);
+    expect([calm.said("calmed").map((e) => e.n), cageLine("calmed", 0)]).toEqual([[0], "The cage calms, but nothing in it is past its nerve."]);
   });
 });
 
@@ -185,8 +185,8 @@ describe("the Volume's words, as the cage renders them", () => {
   const text = (k: KindKey, tier: 0 | 1): string | null => cageCardText(game, game.content.cards[kindId(k)] as CardDef, tier);
   it("each new card says what it does at both faces", () => {
     expect([text("mosh_pit", 0), text("mosh_pit", 1)]).toEqual([
-      "Frighten every loose thing 2. Every loose thing takes the panic in the cage as Fright, then calm the cage. Quiet.",
-      "Frighten every loose thing 2. Every loose thing takes one and a half times the panic in the cage as Fright, then calm the cage. Quiet.",
+      "Frighten every loose thing 2. Calm the cage: every loose thing takes the panic calmed as Fright. Put up as many bars as a third of the panic calmed. Quiet.",
+      "Frighten every loose thing 2. Calm the cage: every loose thing takes one and a half times the panic calmed as Fright. Put up as many bars as a third of the panic calmed. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
       "Frighten a thing 4. Frighten it 3 for each point of big noise this turn. Quiet.",
@@ -198,8 +198,8 @@ describe("the Volume's words, as the cage renders them", () => {
     ]);
     expect([text("eleven", 0), text("eleven", 1)]).toEqual(["Every card you play after this one this turn is Loud 3 more. Loud 3.", "Every card you play after this one this turn is Loud 4 more. Loud 3."]);
     expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([
-      "After its noise lands, calm the cage: everything in it falls back to its nerve. Loud 6.",
-      "After its noise lands, calm the cage: everything in it falls back to its nerve. Loud 8.",
+      "After what it frightens has run in, calm the cage. Draw a card for every 8 panic calmed. Loud 6.",
+      "After what it frightens has run in, calm the cage. Draw a card for every 6 panic calmed. Loud 8.",
     ]);
   });
 

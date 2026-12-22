@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { MASON_KINDS } from "../../content/pool/mason.ts";
+import { course } from "../../mechanics/course/index.ts";
+import { KEEP, KEEPSAKE_WORDS } from "../../mechanics/course/keepsakes.ts";
 import { FOE_HP_AT_LEAF, WALLS_SCALE, WALL_OPS, frontWall, unbattered, wallPort } from "../../mechanics/course/ops/walls.ts";
 import { SCALES, courseScales } from "../../mechanics/course/scales.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
@@ -272,5 +274,24 @@ describe("A4 r2: a wall is a wall to every card that counts walls (LN443)", () =
       return [foldCounted(op, c, data), foldSteps(op, c, data, courseTuning(game))];
     };
     expect([read(0), read(1), read(2)]).toEqual([[2, 1], [2, 1], [2, 1]]);
+  });
+
+  // Regression (2026-12-21): the rules' page said "the walls standing, counted from the second", straight after "each
+  // wall, the Fold among them", so a player with the Fold and one wall waited for a step the Work never gives.
+  it("the rules' page says the count as the Work reads it: the other walls and no Fold, with the size once, 3 and 6 times for two, three and four", () => {
+    const op = MASON_KINDS.fold.course.ops[0] as Parameters<typeof foldSteps>[0];
+    const data = rulesWith("fell", [wall, theFold]).data;
+    const steps = (others: number, from = op.from) => {
+      const c = { built: [built(10, theFold, 0, { health: 10 }), ...Array.from({ length: others }, (_, i) => built(20 + i, wall, 1 + i, { health: 10 }))] } as never;
+      return foldSteps({ ...op, from }, c, data, courseTuning(game));
+    };
+    const times = (n: number) => (n === 1 ? "once" : `${n} times`);
+    const text = (id: string) => course.rules.find((r) => r.id === id)!.text;
+    expect(steps(1)).toBe(0);
+    expect(text("course.fold-strike")).toContain(`The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size ${times(steps(2))}, with three ${times(steps(3))}, with four ${times(steps(4))}, and more after; with one, nothing more.`);
+    expect(text("course.count")).toContain("Raise the Fold the other walls standing from the second,");
+    // Under Mason's Plumb it pays from the first of them, and a Fold alone still gives nothing.
+    expect([steps(0, KEEP.masonplumb.from), steps(1, KEEP.masonplumb.from)]).toEqual([0, 1]);
+    expect(KEEPSAKE_WORDS.masonplumb).toContain("Raise the Fold counts from the first other wall.");
   });
 });

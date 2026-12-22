@@ -1,5 +1,6 @@
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
+import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import { PORTER, figureOf, makeCast, makeFallen } from "./cast.ts";
 import { makeWorld } from "./world.ts";
 
@@ -22,3 +23,5 @@ const show = {
 
 export const Broadcast = makeTitle(show);
 export const Theatre = makeStage(show);
+/** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
+export const stills = makeStills(show);

@@ -223,7 +223,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `lower ${a ? "a thing's" : "its"} count by ${num}`;
     case "unbonus":
       // The fixer's F9: Cut to Black leads with its answer, so it opens as no Frighten card does (B5.29-look-alike).
-      return `${a ? "pick a thing: its" : "its"} next move takes no hit bonus from Cornered or the count`;
+      return `${a ? "pick a thing: " : ""}Cornered and the count add nothing to its next move`;
     case "spookLoose":
       // As `spook` says it (words.ts, B7).
       return "make every loose thing Spooked: every Loud number lands on it once more for each Spooked";

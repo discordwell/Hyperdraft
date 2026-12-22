@@ -13,6 +13,7 @@ import { runlogHandler } from "../../tools/play-server/handler.ts";
 // The shell's home-screen files, taken whole: node:zlib only, nothing of the shell's app (DESIGN 1.1; unit hermark-phone).
 import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
+import { withWaitingPage } from "../shell/node/waiting.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
@@ -74,11 +75,16 @@ function runlogInDev(): Plugin {
 function homeScreen(): Plugin {
   const c = skin.color;
   const title = skin.title.name;
-  const files: readonly HomeFile[] = homeScreenFiles(title, { ground: c.ground, paper: c.paper, onPaper: c.onPaper, hot: c.hot.fill });
+  const inks = { ground: c.ground, paper: c.paper, onPaper: c.onPaper, hot: c.hot.fill };
+  const files: readonly HomeFile[] = homeScreenFiles(title, inks);
   const tags = homeScreenTags(title, c.ground);
   return {
     name: "yard-home-screen",
-    transformIndexHtml: { order: "post", handler: () => tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) },
+    transformIndexHtml: {
+      order: "post",
+      // Until the script has come the page shows the game's name (packages/shell/node/waiting.ts).
+      handler: (html) => ({ html: withWaitingPage(html, title, inks), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
+    },
     generateBundle() {
       for (const f of files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });
     },

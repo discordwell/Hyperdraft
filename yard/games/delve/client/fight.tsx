@@ -22,7 +22,6 @@ import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import type { DragState, DragStore } from "../../../packages/shell/src/ui/drag.ts";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
-import { ExplainContext } from "../../../packages/shell/src/ui/explain.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { glyphs as glyphTable } from "./glyphs.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -678,9 +677,6 @@ export function stageLineOf(o: DelveObs): { readonly by: string | null; readonly
   return line === null ? null : { by: line.narrated === true ? null : line.name, text: line.says };
 }
 
-/** Where words stand that no press reaches: marked, and no anchor of their own. */
-const QUIET_WORDS = { depth: 0, held: false } as const;
-
 /**
  * The stage's line: who says it on a tab over the caption, and the caption the line alone; narration has no tab, as a
  * cutscene draws a narrated line (slice.tsx `pictureOf`). A line holds 12 words at most (core content.ts `Line`, lint
@@ -705,12 +701,7 @@ function StageLine(props: { readonly line: { readonly by: string | null; readonl
           {props.line.by}
         </span>
       )}
-      {/* No press reaches the line, so its terms are marked and are no anchors, as words in an explanation only shown
-          are (Words.tsx `TermWord`). Regression (delve-wiki, 2026-12-21; client/test/phone-walk.test.tsx): with the game's
-          terms given, "light" in the ravine's opening line was an anchor of words no finger reached. */}
-      <ExplainContext.Provider value={QUIET_WORDS}>
-        <Captions lines={[{ by: null, text: props.line.text }]} style={{ maxWidth: "100%" }} />
-      </ExplainContext.Provider>
+      <Captions lines={[{ by: null, text: props.line.text }]} style={{ maxWidth: "100%" }} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
 import type { AskFile, AskPage, GameTerm, GameTerms, Ref } from "./registry.ts";
-import { compileTerms, pageOf } from "./registry.ts";
+import { OTHER_WORDS, compileTerms, pageOf } from "./registry.ts";
 import { cardTiers, foeMoves, unmetRows, wikiVoice } from "./said.ts";
 
 // The file's shape is the registry's (registry.ts), which a game's page reads it with.
@@ -70,6 +70,8 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
   const has = (id: string): boolean => titles.has(id);
+  const asks = input.terms.asks ?? {};
+  for (const page of Object.keys(asks)) if (!has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
   const terms = compileTerms(input.terms, title);
   // A thing named as the game is (the third game's card Everybody Back In) is found by its name all the same.
   const named = [
@@ -97,6 +99,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
       ...(things(makes).length > 0 ? [`Makes it: ${listed(things(makes))}.`] : []),
       ...(ruled.length > 0 ? [`Made by the rule${ruled.length > 1 ? "s" : ""} ${and(ruled)}.`] : []),
       ...(reads.length > 0 ? [`Reads it: ${listed(reads)}.`] : []),
+      ...(asks[d.id] === undefined ? [] : [`${OTHER_WORDS}${asks[d.id]!.join(", ")}.`]),
     ].filter((x) => x !== "");
     // A line said once: a page's first line is its popout, which a game's page may say again.
     const text = lines.filter((x, i) => lines.indexOf(x) === i).join("\n");
