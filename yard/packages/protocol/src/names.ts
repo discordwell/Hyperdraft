@@ -55,6 +55,10 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
   switch (a.t) {
     case "play":
       return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
+    case "answer": {
+      const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.intent?.answer?.gold : undefined;
+      return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold ?? ""} ${w.money ?? "gold"}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}`;
+    }
     case "endTurn":
       // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
       return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);

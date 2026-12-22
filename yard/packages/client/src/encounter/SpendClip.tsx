@@ -36,6 +36,7 @@ import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
 import { poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
+import { PaysNow, SaysShort } from "./Says.tsx";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { PlayAfter } from "./targeting.ts";
@@ -290,6 +291,12 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
     layout.phone === true
       ? { left: layout.clip.x, width: right(layout.endTurn) - layout.clip.x, bottom: layout.backdrop.h - layout.clip.y + 8, maxHeight: layout.clip.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
       : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, alignContent: "flex-start" };
+  const rule = (
+    <>
+      <SaysShort m={m} reduced={reduced} />
+      <PaysNow m={m} reduced={reduced} />
+    </>
+  );
   const question = asking && (
     <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
       End without spending? Your hand is discarded.
@@ -303,7 +310,14 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} hidden={dragging?.uid === uid} reduced={reduced} />;
         return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
       })}
+      {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads. */}
+      {layout.phone === true && (
+        <div data-region="clip-rule" className="enc-rule" style={{ left: layout.runBar.x - 24, top: layout.runBar.y + layout.runBar.h - 6 }}>
+          {rule}
+        </div>
+      )}
       <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+        {layout.phone !== true && rule}
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />

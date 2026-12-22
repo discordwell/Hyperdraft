@@ -43,7 +43,7 @@ export function rungsOf(m: Manifest): { readonly rungs: readonly Rung[]; readonl
 /**
  * The run search over a module's acts between fights (P4's `hub` kind: each act listed is taken on two resampled
  * futures, the act's boss played on from each) and the turn search's two probes where the module grows its rows (the
- * kill probe, the loss plateau's ranking): harness unit HT-a's census player. Its beam keeps one line of each outcome
+ * kill probe, the loss plateau's ranking): harness unit HT-a's measuring player. Its beam keeps one line of each outcome
  * (`--distinct 1`; ask beast T5-search-order): with the same cards in other orders kept apart, a beam of 10 held one to
  * four different lines, and a search five times as wide beat it on 5.1% of the third game's turns, 0.5% with it. One
  * decision's work is bounded in engine steps (`--max-steps`, LIMITS `search.decision-steps`; harness unit ID): the
@@ -71,7 +71,7 @@ export function searchBeam(m: Manifest): number | null {
 }
 
 /**
- * The measuring player: the strongest player the census, the growth measure, the boss reading, the player-cause
+ * The measuring player: the strongest player the growth measure, the boss reading, the player-cause
  * reading and the fight-ends reading play by (packages/discover/bin/players.ts, checks/content/lab-result.ts). It is
  * the reference rung, else the search rung, choosing a module's act between fights by the run search and searching its
  * turns with the two probes (RUN_SEARCH). On the second game's T4 r4 build it wins 95 of 200 bare Hard runs where the

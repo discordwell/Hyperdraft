@@ -262,7 +262,7 @@ export function settle(i: SettleIn): Settlement {
 
 // ---- the counter's words -------------------------------------------------------------------------------------------
 
-const KIND_WORD: Readonly<Record<Kind, readonly [one: string, more: string]>> = { spin: ["spin", "spins"], grind: ["grind", "grinds"], hands: ["Hands", "Hands"], flip: ["flip", "flips"] };
+const KIND_WORD: Readonly<Record<Kind, readonly [one: string, more: string]>> = { spin: ["spin", "spins"], grind: ["grind", "grinds"], hands: ["hand trick", "hand tricks"], flip: ["flip", "flips"] };
 const NUMBER_WORD = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] as const;
 const numberWord = (n: number): string => NUMBER_WORD[n] ?? String(n);
 

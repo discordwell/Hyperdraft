@@ -10,7 +10,8 @@
 //     (sim.ts `lit`);
 //   - a card laid over a flat wall under `wallFlat` "open" sends the wall to the discard pile before the Work fires
 //     (sim.ts `wallOpen`).
-// The Work stops the moment the fight ends (`port.over()`), so nothing to the right of the killing blow fires or digs.
+// The Work stops the moment the fight ends (`port.over()`), so nothing to the right of the killing blow fires or digs; the
+// card that struck it still pays the run what it says (`PAYS_RUN`).
 //
 // The three roads (T3 rounds 5 and 6 with LN92's five changes; synthesis 2.4, 6.1, promises 25, 28 and 29) read their
 // counts from standing.ts, the one place the leaf and the words read them too. Where the document leaves a case open:
@@ -40,7 +41,7 @@ import type { FireCtx, HitGives, Slot, StrikeOpts, WorkCtx, WorkScratch } from "
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, liftHit, liftsHits, rideFall, rideHit, ridesFall } from "./ops/index.ts";
 import { falls, gain as gainHealth } from "./ops/walls.ts";
-import { idleAt, magnitudeAt, sizeAt, stepsAt } from "./tiers.ts";
+import { idleAt, magnitudeAt, sizeAt, standingTier, stepsAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
 const holds = (b: Built, x: number): boolean => b.at >= 0 && b.at <= x && x < b.at + b.width;
@@ -50,6 +51,12 @@ const holds = (b: Built, x: number): boolean => b.at >= 0 && b.at <= x && x < b.
  * wall whose own `fall` keeps its block lying flat (A3 r1 S16: Turf Wall).
  */
 const open = (b: Built, r: WorkRules): boolean => b.flat && r.t.wallFlat === "open" && r.data(b.card).kind === "stands" && r.data(b.card).wall?.fall !== "flat";
+
+/**
+ * The ops that pay the run, not the fight. A card whose own hit ends the fight still does these. Regression (2026-12-22,
+ * played on Hard): Lucky Find paid no ore for the last foe of a fight, nor did Struck Lode shake any loose.
+ */
+const PAYS_RUN: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["oreOnFall", "loose", "forgeFree", "mend"]);
 
 /** S38's read of what fells a foe (WorkPort `toFell`), which a fake fight gives as the real port does. */
 export type FellRead = Pick<WorkPort, "toFell">;
@@ -157,7 +164,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, again: [], builtNow, laidNow };
+  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], builtNow, laidNow };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -344,7 +351,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
 
   /**
    * The Fold the walls mend by now (promise 28): each Fold standing on the course, not flat, gives its step
-   * (`foldSteps`, from the walls of its kind standing) times its own M at the tier it was built. Under `foldCopies` "add"
+   * (`foldSteps`, from the walls of its kind standing) times its own M at the tier it last fired at. Under `foldCopies` "add"
    * (A3 r1 cap 5, as decided) the steps add, and the leftmost Fold names whom the walls strike and the kind they count;
    * under "largest" the largest counts alone, of two alike the one to the left. `firing`, a Fold lying flat that fires
    * now and so stands again, is read as standing. Null while no Fold stands.
@@ -355,7 +362,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     for (const f of c.built) {
       const op = foldOf(r.data(f.card));
       if (op === undefined || !(onCourse(f) || f === firing)) continue;
-      const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, f.tier);
+      const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, standingTier(f));
       all += more;
       if (t.foldCopies === "add" && best !== null) continue;
       if (best === null || more > best.more) best = { uid: f.uid, more, who: op.who, count: op.count };
@@ -386,9 +393,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
    * mends, and a flat wall stands again with what it mends (promise 18). While a Fold stands, every wall, the Fold among
    * them, mends the Fold's step times its M more and strikes for what it mends; a wall the Fold counts, built while the
    * Fold stands, strikes at once (promise 28; the tuning's `foldFresh`). A3 r1 S16: one that `guards` gives Wren Guard
-   * equal to each mend, standing again included (Rampart). A wall with `healthPer` gains `per` for each of its count after
-   * the Work it is built in (Tailings Heap: M an ore dug this fight; 2026-12-22, the digger on the face fires last), and
-   * breaks if it has no health then.
+   * equal to each mend, standing again included, and to what it strikes for as it is built (Rampart). A wall with
+   * `healthPer` gains `per` for each of its count after the Work it is built in (Tailings Heap: M an ore dug this fight;
+   * 2026-12-22, the digger on the face fires last), and breaks if it has no health then.
    */
   const wallFires = (w: Built, wall: WallData, tier: Tier, fresh: boolean, fx: FireCtx): void => {
     const fold = foldNow();
@@ -406,6 +413,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         });
       if (fold !== null && isOtherWall(r.data(w.card)) && t.foldFresh !== "none") {
         const strikes = sizeAt(t, wall.mend, tier) + (t.foldFresh === "whole" ? fold.more : 0);
+        // 2026-12-22: it gave no Guard for the gain it hits for, until its second Work.
+        if (wall.guards === true && strikes > 0) port.guard(strikes);
         strike(w.uid, foesOf(spreadAt(w.at, fold.who)), () => strikes, { block: w.at });
       }
       return;
@@ -415,7 +424,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (w.flat) {
       w.flat = false;
       port.emit("stood", w.health, { card: w.uid, block: w.at });
-    } else port.emit("mended", mend, { card: w.uid, block: w.at });
+    } else if (mend > 0) port.emit("mended", mend, { card: w.uid, block: w.at });
     if (wall.guards === true && mend > 0) port.guard(mend);
     if (fold !== null) strike(w.uid, foesOf(spreadAt(w.at, fold.who)), () => mend, { block: w.at });
   };
@@ -423,11 +432,11 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /**
    * Topple (2.4): every wall to the card's left is thrown down to the discard pile, and `who` is hit for their health,
    * while a Fold stands that times 1 and the tuning's `toppleFold` for each wall thrown (fork mason-blow), and for `more`
-   * (2026-12-22: with no wall to its left it still hits). A3 r1
+   * (2026-12-22: with no wall to its left it still hits). Under `toppleWalls` only so many, the nearest first. A3 r1
    * (synthesis 7): the walls are those the Fold counts (ops/counts.ts `isOtherWall`), so not the Fold.
    */
   const topple = (uid: number, b: number, who: Who, more: number): void => {
-    const walls = c.built.filter((w) => w.at >= 0 && w.at + w.width <= b && isOtherWall(r.data(w.card)));
+    const walls = c.built.filter((w) => w.at >= 0 && w.at + w.width <= b && isOtherWall(r.data(w.card))).slice(t.toppleWalls === undefined ? 0 : -t.toppleWalls);
     const times = t.toppleFold > 0 && foldNow() !== null ? 1 + t.toppleFold * walls.length : 1;
     let sum = 0;
     for (const w of walls) {
@@ -471,6 +480,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const tier = s.tier + up + keptTiers(x, s, FROM_HAND) + startTiers(x, s, FROM_HAND);
     port.fired(FROM_HAND, s.uid, tier, times);
     fire(s, FROM_HAND, tier, times);
+    honeAfter(x, s, FROM_HAND);
     if (s.data.usedUp === true) port.usedUp(s.uid);
   };
 
@@ -509,6 +519,10 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       fresh = true;
     }
     const self = s.built;
+    if (self !== null) {
+      if (tier === self.tier) delete self.lift;
+      else self.lift = tier - self.tier;
+    }
     const fx = at(self, fresh);
     if (s.data.spike !== undefined && self !== null) {
       self.n += s.data.spike.grows;
@@ -543,8 +557,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** A fire's ops in order (`fire`), through the pool's families or the course's own. */
   const fireOps = (ops: readonly CourseOp[], fx: FireCtx, self: Built | null, b: number, end: number, tier: Tier): void => {
     for (const op of ops) {
-      if (port.over()) return;
-      if (idleAt(op, fx.s.tier)) continue;
+      if ((port.over() && !PAYS_RUN.has(op.op)) || idleAt(op, fx.s.tier)) continue;
       // A3 r1: the pool's ops fire through their family (ops/index.ts); the ops below are the course's own.
       if (isPoolOp(op)) {
         firePool(op, fx);
@@ -636,7 +649,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   for (const thing of c.built.filter((x) => x.at < 0)) {
     if (port.over()) return unfired(0);
     const s: Slot = { uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: r.data(thing.card), laid: false, built: thing };
-    const tier = thing.tier + up + keptTiers(x, s, -1);
+    const tier = thing.tier + up + keptTiers(x, s, -1) + startTiers(x, s, -1);
     port.fired(-1, thing.uid, tier, 1);
     fire(s, -1, tier, 1);
     honeAfter(x, s, -1);
@@ -688,9 +701,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     b.width = 0;
   }
   c.built.sort((x, y) => x.at - y.at);
-  // Sand the Blocks: each block nothing stood on or was laid on as this Work fired, a thawed one among them.
+  // Sand the Blocks: its own block, and each nothing stood on or was laid on as this Work fired, a thawed one among them.
   if (w.sand > 0) {
-    const left = emptyBlocks(slots, len);
+    const left = [...w.sandOn, ...emptyBlocks(slots, len)].sort((x, y) => x - y);
     if (left.length > 0) {
       c.sand = Object.fromEntries(left.map((b) => [String(b), w.sand]));
       port.emit("sanded", left.length);
