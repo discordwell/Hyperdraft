@@ -2,7 +2,9 @@
 
 Burn more cards than anyone. Pay in blood, win in fire.
 
-Early, Grinning Goblin on turn one. Burn your largest minion first: it is getting cheap for later, or waiting for Lord Under the Fire.
+You are the fastest: nearly all your matches are over within seven turns each, one way or the other.
+
+Early, burn and burn: every stone is mana now. Your largest minions get cheap there, or wait for Lord Under the Fire.
 
 In the middle, Ash Fiend, then burn: Feed the Fire, Midnight Rite and each attack of Burning Mare burn cards beside the turn's own, and each makes him larger. Hearth Keeper lets you burn twice every turn. Feed the Fire with a dear card kills any minion and leaves you its stone, for as much of your own life.
 
@@ -10,7 +12,9 @@ Late, Lord Under the Fire calls up to three minions out of your hearth at once: 
 
 ## What to keep
 
-Grinning Goblin, Ash Fiend, Lord Under the Fire or a Red Sky Dragon to burn first, Midnight Rite.
+Pyre Tender and Midnight Rite. Put Pit Lord back (12 fewer matches won in 100): 4 life on turn three is too dear.
+
+Burn Grinning Goblin first: the Imp comes and the 2 damage does not. Not Lantern Goblin, and not Burning Mare.
 
 ## Lines
 

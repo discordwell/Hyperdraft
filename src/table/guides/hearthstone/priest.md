@@ -2,15 +2,19 @@
 
 Whatever they burn is yours to use, and your healing hurts them.
 
+Stay alive: matches of ten turns each and more you win three times in four, short ones one time in four.
+
 Read their hearth every turn: it is your second hand. Early, Ash Reader copies the best card there, Bell Ringer draws a card with each minion you heal, Burning Prayer and Cellar Scorpion hold the table. Smoke Drinker grows with every card either of you burns: against a deck that burns two a turn he is your best early minion.
 
 In the middle, Steal the Fire takes a stone, its mana and its price: a card that has lain long comes to you cheap. It costs 1 less for each stone they have more than you, so it is best when you are behind. Mercy Turned makes each heal a blow at the enemy hero for as much.
 
-Late, Speaker for the Ashes brings a copy of the largest minion in their hearth into play. Call Them Back brings the largest that has died on either side. The Whisper takes the one you cannot beat.
+Late, Morning Star, The Whisper and Speaker for the Ashes win the matches they are played in. The Speaker brings a copy of any minion in their hearth into play, Call Them Back of any that has died on either side. The Whisper takes the one you cannot beat.
 
 ## What to keep
 
-Bell Ringer, Ash Reader, Burning Prayer, Paper Ward. Burn Morning Star first: it comes back in time to end the match.
+Steal the Fire (12 more matches won in 100) and Smoke Drinker. Put Open Heart back, and do not burn it first either.
+
+With nothing to copy yet, Ash Reader is the best first burn.
 
 ## Lines
 
