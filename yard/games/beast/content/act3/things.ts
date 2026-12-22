@@ -64,7 +64,7 @@ import { PREFIX } from "../keys.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
-import { PORTAL_SAYS, SPINNER } from "./script.ts";
+import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
 export const ACT_THREE_THING_KEYS = [
@@ -90,7 +90,7 @@ export type ActThreeThing = {
   /** Moves made once, first, before the cycle. */
   readonly opener?: readonly Move[];
   readonly moves: NonEmpty<Move>;
-  /** Moves it has that neither its opener nor its cycle reaches: the gate sets them (the spider's Derealizing). */
+  /** Moves it has that neither its opener nor its cycle reaches: its own rule puts them in (mechanics/cage/foes `puts`), or the gate sets them (the spider's Derealizing). */
   readonly besides?: readonly Move[];
   readonly hides?: true;
   readonly counts?: number;
@@ -185,7 +185,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Baton", "club", 9), move("Hold the Line", "club", 13)] },
   // It sits, for 0, while it has company, and fetches when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
   // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
-  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0), move("Fetch", "bite", 8, 3)] },
+  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0)], besides: [move("Fetch", "bite", 8, 3)] },
   // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.
   // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
   // five on Hard. 32 before, when it counted his draws as well.
@@ -268,7 +268,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // Its moves are the script's turns (T1 to T8), each turn's name the terminal's: a spinner verb on each fight turn (LN715).
   terminal: {
     name: "The Terminal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
-    moves: [still("Booting Up"), still("Listening"), still(SPINNER[3]), still(SPINNER[4]), still(SPINNER[5]), still(SPINNER[6]), still(SPINNER[7]), still("Requesting Permission")],
+    moves: [still("Booting Up"), still("Listening"), still(SPINNER[3]), still(SPINNER[4]), still(SPINNER[5]), still(SPINNER[6]), still(SPINNER[7]), still(LAST_TURN_SHOWN)],
     traits: [{ name: "Ruth's at the keyboard", says: "It does nothing to you, and nothing you play reaches it." }],
   },
   portal: {

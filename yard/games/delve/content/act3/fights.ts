@@ -57,8 +57,9 @@ export type Act3Fight = {
 
 export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // Cold opens: a run meets one (the profile's pick, rule 150).
-  // Three of the King's Miners together: the crowd.
-  { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household", "household", "household"] },
+  // Three of the King's Miners: one, then two (2026-12-22; all three together cost the strongest player 39 health on Hard,
+  // and two, then a third, 44, where the act's hard fights cost 12: two of them strike for up to 60 a turn between them).
+  { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household"], then: ["household", "household"] },
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
   { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"] },
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
@@ -74,8 +75,10 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more. Its
   // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).
   { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song", seam: { metal: 3, ore: 10 } },
-  // The fountain's guard, in order: a Miner and a Lamp-eater, then two Miners more.
-  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "hungry"], then: ["household", "household"] },
+  // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
+  // one, the good card left in the hand pays the other), then a Miner and a Lamp-eater. On Hard, from 58 health, over
+  // 24 fights with six decks: 17.3 health lost and one fight; a Miner and a Lamp-eater, then two Miners, took 22.0 and two.
+  { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], then: ["household", "hungry"] },
   // Three Stone Hounds together: many small bites.
   { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"] },
   // The late fight: his folk in rows before his hall, in order, two ranks of two: a Miner and a Mender, then a Miner and

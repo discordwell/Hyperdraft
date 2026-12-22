@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { FoeSign } from "../../mechanics/types.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { doingOf } from "../foe-looks.ts";
@@ -11,9 +12,9 @@ import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView } from "../shape.tsx";
+import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
-import { figure, figureAspect, plain, posesOf, tallOf } from "../skin/cast.ts";
+import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
 import { besideShown, foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
 
@@ -112,10 +113,45 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: undefined })).toBeNull();
   });
 
+  it("stands a card in the Toll-taker's box for each he has, and holds his hand out until he has taken this turn's", () => {
+    const takes: FoeSign = { foe: 7, kind: "takes", on: { card: 3 } };
+    expect(does({ ask: "toll" })).toBe("box-0");
+    expect(does({ ask: "toll", holds: [4, 5] }, { will: [takes] })).toBe("box-2-asks");
+    expect(does({ ask: "toll", holds: [4, 5] }, { will: [takes], done: [takes] })).toBe("box-3");
+    // Every count up to a full box has its own picture.
+    const pictures = Array.from({ length: 9 }, (_, n) => modelOf(`enemy/delve_toll+box-${n}`, "idle").stand(false, 1).raster.pixels.join());
+    expect(new Set(pictures).size).toBe(9);
+  });
+
+  it("flies the card he takes from her hand into his box as he reaches for it, and all of them from where he fell as she draws", () => {
+    const flights = (s: DelveState) => {
+      const r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      const [before, after] = [engine.observe(s), engine.observe(r.state)];
+      const laid = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, timing: { level: "light", reach: () => 0 } } as never, "normal").cues;
+      return { state: r.state, beats: laid.flatMap((c) => c.beats) };
+    };
+    const f = foeFight([{ key: "toll" }], [{ kind: "pick", tier: 4 }], { hard: true, lit: true }), [toll, best] = [f.foes[0]!, f.uids[0]!];
+    const took = flights({ inner: f.s, row: [] });
+    expect(took.beats).toContainEqual({ beat: "card", uid: best, from: "hand", to: `box:${toll}` });
+    expect(took.beats).toContainEqual(expect.objectContaining({ beat: "own", who: foeFigure(toll) }));
+    // He has it, and falls to the next blow; the other foe keeps the fight on.
+    const g = foeFight([{ key: "toll", hp: 1 }, { key: "household" }], ["pick", { kind: "pick", tier: 4 }], { hard: true, lit: true, before: (es, c) => {
+      const held = es.enc.piles.hand.splice(1, 1)[0]!;
+      es.enc.piles.exhausted.push(held.uid);
+      c.foes = { ...c.foes, [es.enc.enemies[0]!.uid]: { ask: "toll", holds: [held.uid] } } as never;
+    } });
+    const back = flights({ inner: g.s, row: [{ uid: g.uids[0]! as unknown as number, at: 0 }] });
+    expect(back.beats).toContainEqual({ beat: "card", uid: g.uids[1]!, from: `box:${g.foes[0]!}`, to: "hand" });
+    expect(back.beats.filter((b) => b.beat === "card" && b.uid === g.uids[1]!)).toHaveLength(1);
+  });
+
   it("turns the shield as its bearer does, and has it for no other foe", () => {
     const bearer = { uid: 7, ask: "bearer", from: 3, to: 5 } as unknown as CourseView["foes"][number];
     expect(shieldAt(bearer, [sign("stops")])).toEqual({ from: 3, to: 5 });
     expect(shieldAt(bearer, [{ foe: 7, kind: "turns", on: { block: 0, to: 2 } }])).toEqual({ from: 0, to: 2 });
+    const unset = { uid: 7, ask: "bearer" } as unknown as CourseView["foes"][number];
+    expect([shieldAt(unset, []), shieldAt(unset, [{ foe: 7, kind: "turns", on: { block: 3, to: 5 } }])], "he sets it as he first moves").toEqual([null, { from: 3, to: 5 }]);
     expect(shieldAt({ uid: 7, ask: "hound", at: 2 } as unknown as CourseView["foes"][number], [])).toBeNull();
   });
 
