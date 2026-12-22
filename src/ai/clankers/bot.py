@@ -262,6 +262,7 @@ class Bot:
         self.won = False  # the plan is a sure win: a card turned up on the way does not change it
         self.clock: Optional[Callable[[], float]] = None
         self._from = self._until = 0.0
+        self._looked = 0.0  # how long this move has looked for a sure win, its own and theirs: the plans are played on for less
 
     # ------------------------------------------------------------ the table's call
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
@@ -281,8 +282,8 @@ class Bot:
             self.plan = self.plan[1:]
             return legal[0]
         kind = C.to_move(s)[1]
-        self._from = self.clock() if self.clock is not None else 0.0
-        self._until = self._in(1.0)
+        self._from = self._now()
+        self._until, self._looked = self._in(1.0), 0.0
         if kind == "block":
             return self._block(s)
         if kind == "mulligan":
@@ -309,6 +310,7 @@ class Bot:
             return []
         self._until = self._in(0.2)
         line = winning(in_sight(s, self.me), self.me, self.level.sure, self._late)
+        self._looked += self._now() - self._from
         return [" ".join(m) for m in line or ()]
 
     def _dealt(self, s: C.State) -> C.State:
@@ -370,12 +372,14 @@ class Bot:
             return found[0][1]
         alive = self._out_of_danger(s, found, self._unlike(s, found)) if lv.sure else self._unlike(s, found)
         rounds = max(1, (len(alive) - 1).bit_length())
+        began, made = self._now(), 0
         for _ in range(rounds):
             if len(alive) == 1:
                 break
             for _ in range(max(1, lv.tries // rounds // len(alive))):
-                if self._late():
+                if self._late() or 0 < self._looked * made >= (lv.tries - made) * (self._now() - began):  # the rest would take no longer
                     break
+                made += len(alive)
                 deal, seed = self._dealt(s), self.rng.randrange(1 << 30)
                 for x in alive:
                     w = C.clone(deal)
@@ -389,7 +393,7 @@ class Bot:
     def _out_of_danger(self, s: C.State, found: list[tuple[float, list[str]]], best: list["_Tried"]) -> list["_Tried"]:
         """Of the best plans those after which the other side has no sure win in plain sight; if there are none, others; if there
         are none of those either, the best as they are."""
-        lv = self.level
+        lv, began = self.level, self._now()
         self._until = self._in(0.7)
         danger = Danger(1 - self.me, lv.sure, self._late)
         out = [x for x in best if not self._loses(s, x.moves, danger)]
@@ -401,6 +405,7 @@ class Bot:
             if not any([x.moves == moves for x in best]) and not self._loses(s, moves, danger):
                 out.append(_Tried(moves, lv.trust, lv.trust * chance(worth)))
         self._until = self._in(1.0)
+        self._looked += self._now() - began
         return out or best
 
     def _loses(self, s: C.State, moves: list[str], danger: Danger) -> bool:
@@ -464,6 +469,9 @@ class Bot:
         return attacks(t, self.judge, 1, 0.1)[0][0]
 
     # ------------------------------------------------------------ the plan
+    def _now(self) -> float:
+        return self.clock() if self.clock is not None else 0.0
+
     def _in(self, part: float) -> float:
         """When this part of the level's seconds is over, by the clock."""
         return self._from + part * self.level.seconds
