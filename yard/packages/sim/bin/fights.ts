@@ -2,7 +2,7 @@
 // step, summed per case and per case kind (src/fight-table.ts). With --a and
 // --b, two configurations on the same seeds, each fight paired by seed.
 //
-//   pnpm sim:fights --skill newcomer --runs 200 --seeds dev --workers 4
+//   pnpm sim:fights --skill expert --runs 200 --seeds dev --workers 4
 //   pnpm sim:fights --a "--skill expert" --b "--skill expert --content enemies.peacoat.hp=42" --runs 150 --workers 4
 //   pnpm sim:fights ... --case big_sals_back_office,twelve_dollars_and_a_watch
 //

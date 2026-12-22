@@ -34,7 +34,7 @@ export type ShellSaveFormat = {
   readonly schema: number;
   /** The default variant's content hash. */
   readonly contentHash: string;
-  /** Each named variant's content hash. */
+  /** Each named variant's content hash, and each deal's by the name a save holds. */
   readonly variants: Readonly<Record<string, string>>;
 };
 
@@ -50,9 +50,9 @@ export async function writeSaveFormat(m: Manifest, dist: string): Promise<ShellS
   if (refused !== null) throw new Error(refused);
   const ns = namespaceOf(m.id);
   const e = client.engine;
-  const variants = Object.fromEntries(e.variants.flatMap((v) => {
-    const h = e.contentHash(v.name);
-    return h === null ? [] : [[v.name, h] as const];
+  const variants = Object.fromEntries([...e.variants.map((v) => v.name), ...(e.deals?.list ?? []).map((d) => d.tuning)].flatMap((name) => {
+    const h = e.contentHash(name);
+    return h === null ? [] : [[name, h] as const];
   }));
   const format: ShellSaveFormat = { key: storageKey(ns, KEY.save), storage: storagePrefix(ns), v: ENVELOPE_VERSION, game: ns, schema: e.schema, contentHash: e.contentHash(null) ?? "", variants };
   writeFileSync(join(dist, "save-format.json"), `${JSON.stringify(format)}\n`);
@@ -90,12 +90,14 @@ export async function termsModule(m: Manifest): Promise<TermsModule> {
  * Builds a game's own page of its rules beside its client, for a game whose rules are its own and not core's (its lead
  * asked, 2026-12-22): the game's `wiki/build.ts`, run with `--out <dist>/wiki`, writes `index.html` there, next to
  * the words `writeShellAsk` put beside the page. Packages/wiki makes the pages of a game whose manifest names a `wiki`,
- * so that game's are never made here. The page's path, or null for a game with none.
+ * so that game's are never made here. It runs for production: the dev server this process loaded the client with has left
+ * NODE_ENV at development, and a page built so calls what React's production half does not have. The page's path, or
+ * null for a game with none.
  */
 export function buildOwnWiki(m: Manifest, dist: string): string | null {
   const builder = join(m.root, "yard", "games", m.id, "wiki", "build.ts");
   if (m.wiki !== undefined || !existsSync(builder)) return null;
-  const status = spawnSync(process.execPath, [builder, "--out", join(dist, "wiki")], { cwd: join(m.root, "yard"), stdio: "inherit", env: process.env }).status;
+  const status = spawnSync(process.execPath, [builder, "--out", join(dist, "wiki")], { cwd: join(m.root, "yard"), stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } }).status;
   if (status !== 0) throw new Error(`games/${m.id}/wiki/build.ts failed (${status ?? "no status"})`);
   const page = join(dist, "wiki", "index.html");
   if (!existsSync(page)) throw new Error(`games/${m.id}/wiki/build.ts wrote no wiki/index.html`);

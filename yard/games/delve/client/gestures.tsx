@@ -26,14 +26,20 @@ export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[d
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
 
+/**
+ * The block a card held by its middle is let go over to lie from block `at` on (table.tsx `liesOn`): a card two blocks
+ * wide over its first, one three wide over its second.
+ */
+const over = (at: number, width: number): string => sel.drop(DROP.block(at + Math.floor((width - 1) / 2)));
+
 export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   switch (a.t) {
     case "lay":
-      return { kind: "drag", from: handCard(a.card), to: sel.drop(DROP.block(a.at)) };
+      return { kind: "drag", from: handCard(a.card), to: over(a.at, o.turn?.widths[a.card] ?? 1) };
     case "move": {
       const from = o.row.find((x) => x.uid === a.card);
-      return { kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at), to: sel.drop(DROP.block(a.at)) };
+      return { kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at), to: over(a.at, o.turn?.widths[a.card] ?? 1) };
     }
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };

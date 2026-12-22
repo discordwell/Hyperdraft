@@ -44,11 +44,29 @@ export function est(xs: readonly number[]): Est | null {
 /** 1: `e` is clear above 0; -1: clear below; 0: not clear. */
 export const clear = (e: Est | null): -1 | 0 | 1 => (e === null ? 0 : e.lo > 0 ? 1 : e.hi < 0 ? -1 : 0);
 
+/**
+ * How likely a split at least as uneven as `a` against `b` is between two equals: the exact two-sided paired test, over
+ * the seeds that one of two ways won and the other did not. With few such seeds the normal interval of the difference is
+ * too narrow: 15 against 6 of 60 is clear of 0 by it, and 0.078 by this.
+ */
+export function pairedP(a: number, b: number): number {
+  const n = a + b;
+  let log = -n * Math.LN2;
+  let tail = Math.exp(log);
+  for (let k = 1; k <= Math.min(a, b); k++) {
+    log += Math.log((n - k + 1) / k);
+    tail += Math.exp(log);
+  }
+  return Math.min(1, 2 * tail);
+}
+
 export type Pair = {
   readonly a: string;
   readonly b: string;
   /** Wins of a less wins of b, run by run on the seeds both played: 0.1 is 10 runs of 100. */
   readonly wins: Est | null;
+  /** The seeds a won and b did not, and the other way round. */
+  readonly alone: { readonly a: number; readonly b: number };
   /** By act and measure: the score of a less that of b on the seeds where both came to the act. */
   readonly scores: ReadonlyMap<string, Est | null>;
 };
@@ -73,6 +91,7 @@ export function pairsOf(runs: readonly RunEnd[], scores: readonly ScoreRow[]): P
   for (let i = 0; i < ways.length; i++)
     for (let j = i + 1; j < ways.length; j++) {
       const wins = (a: string, b: string): Est | null => est(seeds.flatMap((s) => (won.has(`${a}|${s}`) && won.has(`${b}|${s}`) ? [won.get(`${a}|${s}`)! - won.get(`${b}|${s}`)!] : [])));
+      const alone = (a: string, b: string): number => seeds.filter((s) => won.get(`${a}|${s}`) === 1 && won.get(`${b}|${s}`) === 0).length;
       const first = wins(ways[i]!, ways[j]!);
       const [a, b] = (first?.mean ?? 0) >= 0 ? [ways[i]!, ways[j]!] : [ways[j]!, ways[i]!];
       const diffs = new Map<string, Est | null>();
@@ -85,18 +104,23 @@ export function pairsOf(runs: readonly RunEnd[], scores: readonly ScoreRow[]): P
           });
           diffs.set(scoreKey(act, m), est(xs));
         }
-      out.push({ a, b, wins: wins(a, b), scores: diffs });
+      out.push({ a, b, wins: wins(a, b), alone: { a: alone(a, b), b: alone(b, a) }, scores: diffs });
     }
   return out;
 }
 
+/** Whether a pair's wins are clear of each other, and which way: as `clear`. */
+export type WinsClear = (p: Pair) => -1 | 0 | 1;
+export const EXACT: WinsClear = ({ alone: { a, b } }) => (pairedP(a, b) >= 0.05 ? 0 : a > b ? 1 : -1);
+export const NORMAL: WinsClear = (p) => clear(p.wins);
+
 /** What a measure did over the pairs whose wins are clear of each other. `level`: it gave both ways one number (both never get through, say); `unread`: it has no number for them. */
 export type Verdict = { readonly clearPairs: number; readonly same: number; readonly sameClear: number; readonly level: number; readonly against: number; readonly againstClear: number; readonly unread: number };
 
-export function verdictOf(pairs: readonly Pair[], act: number, measure: string): Verdict {
+export function verdictOf(pairs: readonly Pair[], act: number, measure: string, winsClear: WinsClear = EXACT): Verdict {
   const v = { clearPairs: 0, same: 0, sameClear: 0, level: 0, against: 0, againstClear: 0, unread: 0 };
   for (const p of pairs) {
-    const w = clear(p.wins);
+    const w = winsClear(p);
     if (w === 0) continue;
     v.clearPairs++;
     const d = p.scores.get(scoreKey(act, measure)) ?? null;
@@ -153,7 +177,7 @@ export function withinWays(runs: readonly RunEnd[], scores: readonly ScoreRow[],
 }
 
 const n2 = (x: number): string => (Math.abs(x) < 0.005 ? "0.00" : x.toFixed(2));
-const say = (e: Est | null): string => (e === null ? "-" : `${e.mean > 0 ? "+" : ""}${n2(e.mean)} [${n2(e.lo)}, ${n2(e.hi)}] ${e.n}${clear(e) === 0 ? "" : " *"}`);
+const say = (e: Est | null, star = clear(e)): string => (e === null ? "-" : `${e.mean > 0 ? "+" : ""}${n2(e.mean)} [${n2(e.lo)}, ${n2(e.hi)}] ${e.n}${star === 0 ? "" : " *"}`);
 
 /** The whole reading, as text. */
 export function report(runs: readonly RunEnd[], scores: readonly ScoreRow[]): string {
@@ -177,23 +201,44 @@ export function report(runs: readonly RunEnd[], scores: readonly ScoreRow[]): st
     for (const { way } of ways) out.push(`  ${way}: ${measures.map(([m, f]) => `${m} ${say(est(scores.filter((s) => s.way === way && s.act === act).flatMap((s) => f(s) ?? [])))}`).join("; ")}`);
   }
   const pairs = pairsOf(runs, scores);
-  out.push("", "pairs, the one with more wins first: difference in wins, then in each score on the seeds where both came to the act (* clear of 0)");
+  out.push("", "pairs, the one with more wins first: difference in wins, then in each score on the seeds where both came to the act (* clear of 0; wins: by the exact paired test, p below 0.05)");
   for (const p of pairs) {
-    out.push(`  ${p.a} over ${p.b}: wins ${say(p.wins)}`);
+    out.push(`  ${p.a} over ${p.b}: wins ${say(p.wins, EXACT(p))}; ${p.alone.a} seeds against ${p.alone.b}, p = ${pairedP(p.alone.a, p.alone.b).toFixed(3)}`);
     for (const act of actsOf(scores)) out.push(`    act ${act}: ${measures.map(([m]) => `${m} ${say(p.scores.get(scoreKey(act, m)) ?? null)}`).join("; ")}`);
   }
-  out.push("", "over the pairs whose wins are clear of each other: ordered as the wins are (of them clear of 0), against them (clear of 0), level");
+  out.push("", "over the pairs whose wins are clear of each other by the exact test: ordered as the wins are (of them clear of 0), against them (clear of 0), level; then the same over those clear by the normal interval");
   for (const act of actsOf(scores))
     for (const [m] of measures) {
-      const v = verdictOf(pairs, act, m);
-      out.push(`  act ${act}, ${m}: ${v.same} of ${v.clearPairs} (${v.sameClear}), ${v.against} (${v.againstClear}), ${v.level}${v.unread === 0 ? "" : `, ${v.unread} not read`}`);
+      const [exact, normal] = [EXACT, NORMAL].map((c) => {
+        const v = verdictOf(pairs, act, m, c);
+        return `${v.same} of ${v.clearPairs} (${v.sameClear}), ${v.against} (${v.againstClear}), ${v.level}${v.unread === 0 ? "" : `, ${v.unread} not read`}`;
+      });
+      out.push(`  act ${act}, ${m}: ${exact}; normal ${normal}`);
     }
   out.push("", "within one way: of two runs, one that won (that got through the act) and one that did not, how often the first scored higher (0.5 knows nothing)");
-  const plain: readonly (readonly [string, (s: ScoreRow) => number | null])[] = [...measures, ["health held", (s) => s.hp / s.maxHp]];
+  const plain: readonly (readonly [string, (s: ScoreRow) => number | null])[] = [...measures, ["health held, no trial at all", (s) => s.hp / s.maxHp]];
   for (const act of actsOf(scores))
     for (const [m, f] of plain) {
       const [w, t] = [withinWays(runs, scores, act, f), withinWays(runs, scores, act, f, THROUGH)].map((w) => (w === null ? "-" : `${n2(w.auc)} [${n2(w.lo)}, ${n2(w.hi)}] ${w.won} against ${w.lost}`));
       out.push(`  act ${act}, ${m}: ${w} (${t})`);
     }
+  return out.join("\n");
+}
+
+/**
+ * The two pilots side by side: on the states both scored, the chance to get through by the trials of each, and how many
+ * of these runs did. Where the two agree, what the chain gets wrong is not the pilot's doing.
+ */
+export function pilotsReport(runs: readonly RunEnd[], cheap: readonly ScoreRow[], own: readonly ScoreRow[]): string {
+  const key = (s: ScoreRow): string => `${s.way}|${s.seed}|${s.act}`;
+  const quick = new Map(cheap.map((s) => [key(s), s.through]));
+  const end = new Map(runs.map((r) => [`${r.way}|${r.seed}`, r]));
+  const out = ["the two pilots on the states both scored: the chain's chance to get through by the quick pilot's trials, by the player's own search, the second less the first; and of these runs so many did"];
+  for (const [where, all] of by([...own].sort((a, b) => (a.way < b.way ? -1 : a.way > b.way ? 1 : a.act - b.act)), (s) => `${s.way}, act ${s.act}`)) {
+    const both = all.filter((s) => quick.has(key(s)));
+    const did = both.flatMap((s) => { const r = end.get(`${s.way}|${s.seed}`); const t = r === undefined ? null : THROUGH(r, s.act); return t === null ? [] : [t ? 1 : 0]; });
+    const alone = all.length - both.length;
+    out.push(`  ${where}: ${say(est(both.map((s) => quick.get(key(s))!)))}; ${say(est(both.map((s) => s.through)))}; ${say(est(both.map((s) => s.through - quick.get(key(s))!)))}; ${say(est(did))}${alone === 0 ? "" : `; ${alone} more scored by the own search alone`}`);
+  }
   return out.join("\n");
 }

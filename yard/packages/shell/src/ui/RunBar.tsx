@@ -18,6 +18,7 @@ import { ATTR } from "../page.ts";
 import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
+import { DealInBar } from "./Deals.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -116,7 +117,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
   if (!rules && !plan) return null;
   const m = phone ? PHONE.edge : 12;
   return (
-    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)", display: "flex", gap: 8 }}>
+    <div data-region="page-rules" style={{ position: "absolute", top: m, right: m, zIndex: "var(--z-live)" }}>
       {plan && (
         <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>
           PLAN A RUN
@@ -131,8 +132,16 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
   );
 }
 
-/** The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the tooltip's. */
+/**
+ * The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the
+ * tooltip's. A run with a deal shows the deal's own mark and name in its place, its face the tooltip's.
+ */
 function VariantMark(props: { readonly name: string | null }) {
+  const deal = useStore().deal();
+  return deal === null ? <TuningMark name={props.name} /> : <DealInBar deal={deal} />;
+}
+
+function TuningMark(props: { readonly name: string | null }) {
   const store = useStore();
   const v = props.name === null ? undefined : store.game.engine.variants.find((x) => x.name === props.name);
   const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${store.commit === null ? "" : ` Build ${store.commit}.`}` });

@@ -17,6 +17,7 @@
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
+import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -63,6 +64,20 @@ const FEET = 0.68;
 const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" };
 
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, padding: "0 14px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 15, fontSize: "var(--fs-lg)" };
+
+/**
+ * The picture of a phone held upright (the shell's app/Upright.tsx, over which it writes the name and the ask to turn):
+ * the title's hall and him in it, waving, one still frame.
+ */
+export function UprightCover() {
+  const { w, h } = useViewport();
+  return (
+    <>
+      <Art artKey={ART.home} w={w} h={h} fit="cover" />
+      <Broadcast still />
+    </>
+  );
+}
 
 export function Cover(props: ViewProps<Shape>) {
   const store = useStore();

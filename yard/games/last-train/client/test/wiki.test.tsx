@@ -4,13 +4,20 @@
 // shows and no more. Read on the frames of the game's facts, on a desk's box and a phone's.
 // From yard/: node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/wiki.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { game } from "../../content/index.ts";
 import { terms } from "../../wiki/terms.ts";
+import { bossName, underOf } from "../chart.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
@@ -92,15 +99,16 @@ describe("a thing's wiki page", () => {
 
   it("is found by the words its tooltip opens with", () => {
     for (const [title, page] of [
-      ["Flatcar 3: free", "t:flatcar"],
-      ["Flatcar 2: car lost", "t:flatcar"],
-      ["Put Brace on flatcar 2", "c:brace"],
+      ["Carriage 3: empty", "t:carriage"],
+      ["Carriage 2: carriage lost", "t:carriage"],
+      ["Put Brace on carriage 2", "c:brace"],
+      ["Rides on carriage 2", "t:berth"],
       ["Taken by the hook: Brace", "t:hook"],
       ["Money: 30", "t:scrip"],
       ["Highball: 2 energy", "t:highball"],
       ["Draw pile", "t:draw-pile"],
       ["End turn", "t:end-of-turn"],
-      ["Hits a car", "u:train.car-hit"],
+      ["Hits a carriage", "u:train.car-hit"],
       ["The Hangman Express", "e:hangman"],
       ["Cowbell costs 150", "r:brass_bell"],
       ["Unknown: you see what it is when you get there", "t:map"],
@@ -113,7 +121,7 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|New run|Regular|Ride again|Rules|Settings|Skip|Start|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+)$/;
+  const NO_PAGE = /^(Back|Choose how hard|Close|Continue|Credits|Done|Leave|Leave it|New run|Regular|Take it again|Rules|Settings|Skip|Start|Title|Undo|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Healed \d+|(?:Show|Hide) the details)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
     const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
@@ -125,6 +133,18 @@ describe("a thing's wiki page", () => {
         } else if (!NO_PAGE.test(t.title) && !hidden.includes(t.title)) lost.add(`${t.title}: no page (${p.where})`);
       }
     expect([...lost]).toEqual([]);
+  });
+
+  it("is reached from the boss drawn at the end of the map, but for the last act's, whom the wiki names nowhere", () => {
+    const { store } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
+    const waits = (act: number) => {
+      const under = underOf({ stops: [{ id: "end", kind: LAST_STOP }] } as unknown as MapFacts, act)["end"];
+      return tipsOf(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, under))).map((t) => [t.title, t.page]);
+    };
+    expect(waits(1)).toEqual([["The Hangman Express", "e:hangman"]]);
+    expect(waits(2)).toEqual([["The Company Town", "e:company_town"]]);
+    expect(waits(3)).toEqual([[bossName(3), null]]);
+    expect(thingPage(`${bossName(3)}: pays 0`)).toBeNull();
   });
 
   it("is the locomotive's, the caboose's and each foe's where they stand on the stage, on both forms", () => {
@@ -147,7 +167,7 @@ describe("the ask box", () => {
   // Regression (2026-12-22, found asking the built game): "How do I heal?" stood on Water's page word for word, and the box
   // gave Water's opening line instead, as three other wordings did.
   it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     let asked = 0;
     for (const pages of [file.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? []))
@@ -160,7 +180,7 @@ describe("the ask box", () => {
 
   // Regression (2026-12-22): a foe answered with its health alone, and only by its whole name ("Repossessor", "Model T-Bone").
   it("answers of a foe by the short of its name, with every move it makes", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     for (const [kind, ...asked] of [
       ["yard_bull", "What does the bull do?", "how do I beat the yard bull"],
       ["rail_gang", "what does the gang do"],
@@ -201,10 +221,10 @@ describe("the game's terms", () => {
     // Each surface: its frame, its region, and a term its sentence says.
     for (const [frame, region, term] of [
       ["run-offer", "offer-head", "the-offer"],
-      ["run-berth", "berth-head", "flatcar"],
-      ["reward-berth", "berth-head", "flatcar"],
-      ["reward-berth-set", "berth-set", "flatcar"],
-      ["run-picked", "picked", "flatcar"],
+      ["run-berth", "berth-head", "carriage"],
+      ["reward-berth", "berth-head", "carriage"],
+      ["reward-berth-set", "berth-set", "carriage"],
+      ["run-picked", "picked", "carriage"],
       ["run-offDuty", "stop-choice", "water"],
     ] as const)
       for (const form of ["desk", "phone"] as const) {
@@ -239,7 +259,7 @@ describe("a refused card's Why", () => {
     expect(table).toMatchObject({ heat: o.train.heat, drag: o.train.drag, energy: o.energy });
     expect(table.train).toHaveLength(o.train.flatcars.length);
     expect(table.foes.map((f) => f.name)).toEqual(enc.enemies.map((e) => e.name));
-    expect(table.foes.some((f) => /^aboard flatcar \d+$/.test(f.stands))).toBe(true);
+    expect(table.foes.some((f) => /^aboard carriage \d+$/.test(f.stands))).toBe(true);
     expect(why(drawnAt("run-ways", { w: 1440, h: 900 }, "desk").model)).toBeNull();
   });
 

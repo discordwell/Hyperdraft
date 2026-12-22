@@ -1,7 +1,8 @@
 // The dares' side of the cage (A3 r1, P-dares; the run's results/A3/r1/p1/contract.md): what a dare trophy does in the
 // cage, at the points of mechanics/cage/ops/family.ts. The dare writes none of the cage's state (promise 21), so its
 // trophies' cage halves are a family of the cage's: Poker Chip's bars for each dare taken (the `dared` point, which the
-// dare card's own `dared` operation reaches) and Prize Budget's card for each prize that takes a move (`prized`). Their
+// dare card's own `dared` operation reaches), Prize Budget's card for each prize that takes a move (`prized`), and the bars
+// the last fight's won dares put up as this one starts (`init`; Last to Leave's better face, 2026-12-22). Their
 // forfeit and pay halves (Stunt Mat, Double or Nothing, Prize Budget's price) are the dare's own, in
 // mechanics/dare/index.ts.
 //
@@ -60,12 +61,18 @@ export const dares: Family = {
   grows: {},
   line: (ev, n) => {
     if (ev === "dares:chip") return `Poker Chip: you put up ${n} bars.`;
+    if (ev === "dares:ahead") return `A dare you won last fight put up ${n} bars.`;
     if (ev === "dares:budget") return `Prize Budget: you draw ${cardsWord(n)}.`;
     return null;
   },
   counts: () => [],
   value: () => 0,
   at: {
+    init: ({ s, port, ahead }) => {
+      if (ahead <= 0) return;
+      s.bars += ahead;
+      port.emit("dares:ahead", ahead);
+    },
     // A trophy that changes a number names itself where it changes it (T5 r7, looker-screen S3), as Crowd Pleaser does.
     dared: ({ s, port, ctx }) => {
       if (!ctx.r.poker_chip) return;

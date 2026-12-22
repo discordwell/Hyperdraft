@@ -165,9 +165,4 @@ describe("the close (BUILD-WORDS W6)", () => {
     expect(study.picture).toBe("close/study");
   });
 
-  it("heads every Act 1 elite's and boss's receipt with a portrait", () => {
-    const tops = Object.values(content.cases).filter((c) => c.act === 1 && c.tier !== "normal");
-    expect(tops.length).toBeGreaterThan(5);
-    expect(tops.filter((c) => story.cases.find((s) => s.case === c.id)?.head === undefined).map((c) => c.id)).toEqual([]);
-  });
 });

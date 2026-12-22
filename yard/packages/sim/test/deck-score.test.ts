@@ -88,6 +88,11 @@ describe("the states a run keeps", () => {
     expect(s.screen.screen).toBe("board");
     expect(s.run.act).toBe(start.act);
     expect(observe(game, s).legal.some((l) => l.action.t === "travel")).toBe(true);
-    expect(score(game, unpackState(packState(s)), 2)).toEqual(score(game, s, 2));
+    const read = score(game, s, 2);
+    expect(score(game, unpackState(packState(s)), 2)).toEqual(read);
+    // With acts still to come, the deck is tried against them too: the last act's boss and the next act's first hard fight.
+    const ready = read.fights.filter((f) => f.role === "ready");
+    expect(ready).toHaveLength(2);
+    for (const f of ready) expect([f.lost, f.foes, f.turns].map((xs) => xs.length), f.case).toEqual([2, 2, 2]);
   });
 });
