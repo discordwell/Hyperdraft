@@ -182,6 +182,8 @@ export type MapStop = {
   readonly case: CaseId | null;
   /** The stops of the next row a path leads to from it, left to right. */
   readonly to: readonly StopId[];
+  /** It stands on a side road (content `MapRules.detours`), right of its row's other stops. */
+  readonly detour?: true;
 };
 
 export type MapState = {

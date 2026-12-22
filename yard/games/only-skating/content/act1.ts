@@ -27,8 +27,9 @@ import type { ActDef, ActNo, ActionDef, Amount, CaseDef, CaseId, EnemyDef, Enemy
 import { HERO, actionId, leadId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { parties, story } from "../bible/story.ts";
-import type { CaseLine, DebtFoeEv, FoeDebt, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
+import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
+import { habitTrait } from "../mechanics/line/habits.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "./keys.ts";
 import { levelled } from "./level.ts";
@@ -55,8 +56,8 @@ export type Does =
 /** A move: its name, how its hits are done (only a move that hits), and what it does. */
 export type Move = { readonly name: string; readonly how?: HowDone; readonly does: readonly Does[] };
 
-/** A foe: its name, its health, its moves once in order (`first`, core's opener) and its cycle after, and its traits. */
-export type Foe = { readonly name: string; readonly hp: number; readonly first?: readonly Move[]; readonly cycle: NonEmpty<Move>; readonly traits?: readonly TraitDef[] };
+/** A foe: its name, its health, its moves once in order (`first`, core's opener) and its cycle after, its traits, and its habit, which is a trait with a rule of its own (line/habits.ts). */
+export type Foe = { readonly name: string; readonly hp: number; readonly first?: readonly Move[]; readonly cycle: NonEmpty<Move>; readonly traits?: readonly TraitDef[]; readonly habit?: FoeHabit };
 
 export const hit = (n: Amount, ...flags: HitFlag[]): Does => (flags.length === 0 ? { hit: n } : { hit: n, flags });
 export const hits = (n: number, times: number): Does => ({ hit: n, times });
@@ -99,7 +100,8 @@ export function foeDefOf(key: FoeKey, f: Foe, more: FoeMore = {}): EnemyDef {
   const order = f.cycle.map(idOf) as unknown as NonEmpty<ReturnType<typeof actionId>>;
   const actions = distinct.map((m, i): ActionDef => ({ id: actionId(`${key}_${i}`), name: m.name, effect: effectOf(m), ...(m.how === undefined ? {} : { how: m.how }) })) as unknown as NonEmpty<ActionDef>;
   const role = more.role ?? (spec.kind === "boss" ? "boss" : undefined);
-  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }) };
+  const data: FoeLine = { party: spec.party, ...(role === undefined ? {} : { role }), ...(f.habit === undefined ? {} : { habit: f.habit }) };
+  const traits = [...(f.habit === undefined ? [] : [habitTrait(f.habit)]), ...(f.traits ?? [])];
   return {
     id: foe(key),
     name: f.name,
@@ -109,7 +111,7 @@ export function foeDefOf(key: FoeKey, f: Foe, more: FoeMore = {}): EnemyDef {
     pattern: { actions, opener, then: { kind: "cycle", order }, swaps: [] },
     triggers: [],
     mech: { [LINE]: data, ...(more.debt === undefined ? {} : { [DEBT]: more.debt }) },
-    ...(f.traits === undefined ? {} : { traits: f.traits }),
+    ...(traits.length === 0 ? {} : { traits }),
   };
 }
 
@@ -154,6 +156,7 @@ const WALL = (block_: number, shove: number): Move => move("Plate Wall", "club",
 
 const CAPTAIN = { wall: WALL(14, 5), turn: TURN(7) };
 const hammer = (r: number): Move => move("Great Hammer", "club", hit(13 + 3 * (r - 1)));
+const OLD_NO = { post: move("Mind the Post", "club", block(12), hit(5)), nono: move("No, No, No", "club", hits(3, 3)) };
 const PROVOST = { whistle: move("Whistle", "fist", hit(7), line("whistle")), call: move("Call the Watch", null, { call: "trooper", upTo: 2 }) };
 const pistol = (r: number): Move => move("Pistol", "gun", hit(12 + 3 * (r - 1)));
 const CATHEDRAL = { glass: move("Stained Glass", "club", block(10), hit(7)) };
@@ -218,6 +221,25 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
       { id: "paymaster", name: "Paymaster", says: `It pays each Trooper it calls ${TROOPER_HP} of its own health.` },
     ],
   },
+  // The undercity's: each has a habit that goes after how she skates, and its moves are only hits.
+  many: {
+    name: "Brother Many",
+    hp: 30,
+    traits: [{ id: "comes_apart", name: "Comes Apart", says: "When he falls, two Handfuls crawl out of the robe." }],
+    cycle: [move("Laying On of Hands", "fist", hit(9)), move("A Long Sermon", "club", hits(3, 3)), move("Warm Embrace", "fist", hit(11))],
+  },
+  handful: { name: "Handful", hp: 9, habit: { does: "worms", n: 1 }, cycle: [move("Nibble", "knife", hit(3)), move("Tickle", "fist", hit(4))] },
+  bedtime: { name: "Bedtime", hp: 25, habit: { does: "upLate", n: 3 }, cycle: [move("Tick", "club", hit(4)), move("Tock", "club", hit(4)), move("Lights Out", "knife", hit(8))] },
+  inspector: { name: "The Inspector", hp: 28, habit: { does: "unimpressed", n: 12 }, cycle: [move("Clipboard", "club", hit(7)), move("Tick a Box", "fist", block(8), hit(4)), move("Fail", "club", hit(9))] },
+  quiet: { name: "Quiet Please", hp: 27, habit: { does: "hush", n: 3 }, cycle: [move("Shh", "fist", hit(5)), move("Shh!", "fist", hit(7)), move("SHH", "fist", hit(10))] },
+  lost: { name: "Lost Property", hp: 26, habit: { does: "keeps", n: 4 }, cycle: [move("Umbrella", "knife", hit(7)), move("Rummage", "fist", hits(3, 2)), move("Chew", "club", hit(8))] },
+  old_no: {
+    name: "Old No",
+    hp: 62,
+    habit: { does: "signs", n: 4 },
+    ...rounds((r) => [move("No", "club", hit(11 + 3 * (r - 1))), OLD_NO.post, OLD_NO.nono]),
+    traits: [{ id: "firmer", name: "Firmer Each Time", says: "His No hits 3 more each time he says it." }],
+  },
 };
 
 // ---- a fight's spot (LN616, LN617, LN638; mechanic synthesis 2.9; story 6.9) ---------------------------------------------
@@ -255,6 +277,11 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   "a1-label": ["grind"],
   "a1-statue": ["spin", "grind"],
   "a1-bridge": ["hands", "flip"],
+  // The undercity's storm drain is one long full pipe, so its spots favour spin and flip.
+  "a1-under-many": ["spin", "flip"],
+  "a1-under-safety": ["flip", "spin"],
+  "a1-under-hush": ["grind", "flip"],
+  "a1-under-no": ["spin", "flip"],
   // The Pay Wagon runs on the Carver's power (story `gods.spin.bought`).
   "a1-boss": ["hands", "spin"],
   // Act 2: firsts spin 6, flip 4, grind 4, Hands 3; worn in all, flip 8, grind 8, Hands 8, spin 7.
@@ -342,6 +369,10 @@ const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
   clown: ["mummer"],
   reviewer: ["critic"],
   hanger: ["framer"],
+  brother: ["many"],
+  warden: ["inspector"],
+  hush: ["quiet"],
+  "old-no": ["old_no"],
   turncoat: ["oathless"],
   seer: ["seer"],
   taker: ["bailiff_spin", "bailiff_grind", "bailiff_hands", "bailiff_flip"],
@@ -424,10 +455,14 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
     onClose: [],
     followUps: [],
     marks: marksOf(key),
+    ...(f.under === true ? { goldTimes: UNDER_PAYS } : {}),
     ...(told === null ? {} : { told }),
     ...more,
   };
 }
+
+/** What the undercity pays: a street fight's coin this many times over. */
+export const UNDER_PAYS = 2;
 
 /** The act's first fights, by its page. */
 export const firstsOf = (act: 1 | 2 | 3): NonEmpty<CaseId> => FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act && FIGHTS[k]!.first).map(fight) as unknown as NonEmpty<CaseId>;
@@ -447,7 +482,7 @@ export function leadTo(key: string, kind: LeadKind): LeadDef {
  * boss, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
  * first cold open; the fight a new player's first run opens on is `firstRun`, in no pool. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
  */
-export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string): ActPack {
+export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string, waves: Readonly<Record<string, NonEmpty<FoeKey>>> = {}): ActPack {
   const keys = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act);
   const missing = keys.filter((k) => rooms[k] === undefined);
   const stray = Object.keys(rooms).filter((k) => !keys.includes(k));
@@ -474,7 +509,7 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // boss part core pays. The Last Park's wins the run and pays nothing.
   const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "relic", tier: "normal" } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
-  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k) })), leads, act: actDef };
+  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), ...(waves[k] === undefined ? {} : { waves: [{ enemies: waves[k].map((w) => ({ enemy: foe(w), cast: null, ownStep: null })) as unknown as NonEmpty<EnemySlot>, turn: null }] }) })), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------
@@ -503,10 +538,19 @@ export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-statue": ["knight", "attendant"], // a wall that asks for one big line, and polish that shortens a long one
   "a1-bridge": ["knight"], // closed_bridge
   "a1-boss": ["pay_wagon"], // pay_wagon
+  // The undercity: a clock that wants her down at once beside an inspector who takes only big landings, and a hush on her
+  // third trick beside a trunk that eats what she does not play.
+  "a1-under-many": ["many"],
+  "a1-under-safety": ["bedtime", "inspector"],
+  "a1-under-hush": ["quiet", "lost"],
+  "a1-under-no": ["old_no"],
 };
+
+/** What crawls out of a fight once its room is cleared: Brother Many's two Handfuls. */
+const ACT1_WAVES: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a1-under-many": ["handful", "handful"] };
 
 /** Act 1, as the story's act card names it. Its midpoint is the nave, the plain fight nearest the act's middle row. */
 export function act1(): ActPack {
   const foes = (Object.entries(ACT1_FOES) as [FoeKey, Foe][]).map(([k, f]) => foeDefOf(k, f));
-  return actPackOf(1, "Holy Ground", foes, ACT1_ROOMS, "a1-marble");
+  return actPackOf(1, "Holy Ground", foes, ACT1_ROOMS, "a1-marble", ACT1_WAVES);
 }

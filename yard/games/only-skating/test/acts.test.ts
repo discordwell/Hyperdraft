@@ -81,6 +81,8 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   turncoats: { asks: "come owing nothing", holds: (d) => has(d, says(DEBT, "sign"), flagged("oath")) },
   // Their hiding is the line's, read by their party (mechanics/line/foes.ts `lineIntentHidden`).
   seers: { asks: "land to see them", holds: (d) => lineOfFoe(d)?.party === "seers" },
+  // Each of the undercity's has a habit of its own (line/habits.ts), and Brother Many comes apart into two who do.
+  management: { asks: "skate round its rule", holds: (d) => lineOfFoe(d)?.habit !== undefined || (d.traits ?? []).some((t) => t.id === "comes_apart") },
   // A god's Bailiff: his god under the debt, and his hook in that god's coin.
   collectors: { asks: "the feat, or the arm's price", holds: (d) => godOf(d) !== undefined && has(d, flagged(dueFlag(godOf(d)!))) },
 };

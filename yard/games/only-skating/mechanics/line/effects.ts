@@ -17,6 +17,7 @@ import { blessingSize } from "./bar.ts";
 import { cardFxOf } from "./data.ts";
 import { doAgain } from "./cardop.ts";
 import { FOE_STATUS, setStacks } from "./foes.ts";
+import { spinsLost } from "./habits.ts";
 import { isVelvet } from "./landing.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
@@ -534,9 +535,10 @@ export function heldNow(es: EncSim, s: LineState, by: CardUid, act: StandKey): n
   return clausesOf(es, by).reduce((n, c) => n + (c.on === "held" ? c.do.reduce((m, d) => m + (d.act === act ? amountOf(d, at) : 0), 0) : 0), 0);
 }
 
-/** The spins a bar counts for in the multiplier: its own, or every symbol of it under Eye of the Storm, and Edge's. */
+/** The spins a bar counts for in the multiplier: its own, or every symbol of it under Eye of the Storm, and Edge's, less the worms' in her bearings (`habits.ts`). */
 export function spinsCounted(es: EncSim, s: LineState, bar: BarRead): number {
-  return (standing(es, s, "allSpin") > 0 ? barSize(bar) : bar.spin) + (blessingWorks(es, "edge") ? blessingSize(es, "edge", "spins", 1) : 0);
+  const own = (standing(es, s, "allSpin") > 0 ? barSize(bar) : bar.spin) + (blessingWorks(es, "edge") ? blessingSize(es, "edge", "spins", 1) : 0);
+  return Math.max(0, own - spinsLost(es));
 }
 
 /** What cards in the line and in play add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */

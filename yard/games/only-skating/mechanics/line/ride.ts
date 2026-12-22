@@ -23,6 +23,7 @@ import { LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
 import { addPoints, fire, loseHealth, spendGrip, standing, stood } from "./effects.ts";
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
+import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -135,6 +136,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     const lost = size - barSize(s.bar);
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
   }
+  habitsAtTurnStart(es, s);
   s.tookOnRide = false;
   s.noSaves = false;
   s.riding = null;

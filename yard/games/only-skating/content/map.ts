@@ -34,7 +34,7 @@ import { HERO, personId } from "../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { StopKey } from "./keys.ts";
-import { FIGHTS, FIGHT_KEYS, fight } from "./keys.ts";
+import { FIGHTS, FIGHT_KEYS, UNDER_DOOR, fight } from "./keys.ts";
 
 // ---- rows ------------------------------------------------------------------------------------------------------------
 
@@ -56,8 +56,8 @@ const sceneOf = (key: string): Scene => {
   return s;
 };
 
-/** Every fight of the page, the bosses aside: by key, with its scene. */
-const PAGE = FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier !== "boss").map((k) => ({ key: k, spec: FIGHTS[k]!, scene: sceneOf(k) }));
+/** Every fight of the page, the bosses and the undercity's aside: by key, with its scene. */
+const PAGE = FIGHT_KEYS.filter((k) => FIGHTS[k]!.tier !== "boss" && FIGHTS[k]!.under !== true).map((k) => ({ key: k, spec: FIGHTS[k]!, scene: sceneOf(k) }));
 
 /** A follow-up and the fight it follows, by case (the bible's `follows`). */
 export const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.fromEntries(PAGE.flatMap((p) => (p.scene.follows === undefined ? [] : [[fight(p.key), fight(p.scene.follows)] as const])));
@@ -76,6 +76,19 @@ export const AGAIN: readonly CaseId[] = PAGE.filter((p) => isFollowUp(p.key)).ma
 /** The hard fights. */
 export const HARD: readonly CaseId[] = PAGE.filter((p) => p.spec.tier === "elite").map((p) => fight(p.key));
 
+/**
+ * The undercity's fights (2026-12-22), on Act 1's side road alone (`MAP.detours`): Brother Many at the way in on every
+ * run, then one of the rest, then Old No.
+ */
+export const UNDER: { readonly door: readonly CaseId[]; readonly plain: readonly CaseId[]; readonly hard: readonly CaseId[] } = (() => {
+  const under = FIGHT_KEYS.filter((k) => FIGHTS[k]!.under === true);
+  return {
+    door: under.filter((k) => k === UNDER_DOOR).map(fight),
+    plain: under.filter((k) => k !== UNDER_DOOR && FIGHTS[k]!.tier === "normal").map(fight),
+    hard: under.filter((k) => FIGHTS[k]!.tier === "elite").map(fight),
+  };
+})();
+
 // ---- the kinds -----------------------------------------------------------------------------------------------------------
 
 /** The map's kinds: the page's six (content/keys.ts `STOP_KINDS`) and the follow-ups' own. */
@@ -87,7 +100,7 @@ export type MapKind = StopKey | "again";
  * three of rows 1 to 7 fights, as the T3 simulation's road was (`sim7.py` `ACT_PATH`: seven fights and four services
  * before the boss).
  */
-export const WEIGHTS: Readonly<Record<Exclude<MapKind, "first">, number>> = { fight: 9, again: 3, hard: 3, stash: 1, rest: 1, shop: 1 };
+export const WEIGHTS: Readonly<Record<Exclude<MapKind, "first" | "door" | "under" | "under_hard">, number>> = { fight: 9, again: 3, hard: 3, stash: 1, rest: 1, shop: 1 };
 
 const KINDS: Readonly<Record<MapKind, StopKindDef>> = {
   first: { does: { does: "fight", tier: "normal", cases: FIRSTS }, word: "Fight", weight: 0, named: true },
@@ -100,6 +113,9 @@ const KINDS: Readonly<Record<MapKind, StopKindDef>> = {
   // Story 6.2: rest, or fix the board, one or the other; the gods make their offer here (the debt's `hub`).
   rest: { does: { does: "either", of: ["rest", "study"] }, word: "Rest", weight: WEIGHTS.rest },
   shop: { does: { does: "fence" }, word: "Shop", weight: WEIGHTS.shop },
+  door: { does: { does: "fight", tier: "normal", cases: UNDER.door }, word: "Undercity", weight: 0, named: true },
+  under: { does: { does: "fight", tier: "normal", cases: UNDER.plain }, word: "Undercity", weight: 0, named: true },
+  under_hard: { does: { does: "fight", tier: "elite", cases: UNDER.hard }, word: "Undercity, hard fight", weight: 0, named: true },
 };
 
 // ---- the scenes by row -----------------------------------------------------------------------------------------------
@@ -211,4 +227,7 @@ export const MAP: MapRules = {
   opens: "fork",
   // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one.
   waits: ["rooms"],
+  // The undercity: down after the act's third row, a fight, a fight, a stash and Old No, and up again on the row before the
+  // Rests. The page beside it is dealt as if it were not there.
+  detours: [{ act: 1, from: 3, road: ["door", "under", "stash", "under_hard"] }],
 };

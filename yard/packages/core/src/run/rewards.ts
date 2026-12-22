@@ -152,8 +152,8 @@ export function fenceOnlyCards(game: Game): RewardCard[] {
  * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
  * says what was paid.
  */
-export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey): number {
-  const { lo, hi } = goldRange(game.content.economy, tier);
+export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, times = 1): number {
+  const { lo, hi } = goldRange(game.content.economy, tier, times);
   return hi === lo ? lo : lo + rollIndex(run, rngKeys.gold(enc), hi - lo + 1);
 }
 
@@ -308,7 +308,7 @@ export function closeCase(es: EncSim): void {
   fireCaseClosed(es, heals);
   // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
   dealOnClose(es, def, gainGold);
-  gainGold(es, caseGold(game, run, def.tier, enc.key));
+  gainGold(es, caseGold(game, run, def.tier, enc.key, def.goldTimes));
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   // Rule 100 (the one tuning's dial, 2026-12-08, BRIEF 5.19, the owner: "consistent double card rewards for elites ... We

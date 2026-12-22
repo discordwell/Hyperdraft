@@ -1,5 +1,6 @@
 import { tolley } from './tolley.ts';
 import { limb, join, hand, boot } from './limbs.ts';
+import { belowRig, isBelow } from './below/index.ts';
 import { partyRig, isParty } from './parties.ts';
 import { receiver } from './receiver.ts';
 import { heroGodsOf, KINDS } from '../shape.tsx';
@@ -75,6 +76,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (name === 'bailiff' && raw !== 'bailiff') gods = KINDS.filter(kind => raw === 'bailiff_' + kind);
   if(name==='receiver') return receiver(key);
   if (raw === 'pay_wagon') return wagonRig(step);
+  if (isBelow(name)) return belowRig(key, name, rank);
   if (isParty(name)) return partyRig(key, name, rank, step);
   const id = dyes[name] !== undefined ? name : 'plain';
   const scuff = id === 'scuff', dealer = id === 'velvet', old = id === 'wheels', guard = id === 'attendant', lord = id === 'alabaster',

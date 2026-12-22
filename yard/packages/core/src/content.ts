@@ -504,6 +504,8 @@ export type CaseDef = {
   readonly act: ActNo;
   /** Rule 100 sets the gold and relic from the tier; rule 123 the card odds. */
   readonly tier: CaseTier;
+  /** It pays its tier's gold this many times over (only-skating's undercity pays double, 2026-12-22); absent, once. */
+  readonly goldTimes?: number;
   /** Rule 122: street cases may be played more than once. */
   readonly street: boolean;
   /**
@@ -823,9 +825,15 @@ export type Economy = {
  * or a flat `gold` and `Economy.goldSpread` each way (ask only-skating T3-coin-shop, LN540). One number, `lo` equal to
  * `hi`, where the game states neither. The fight draws its gold with run/rewards.ts `caseGold`, and a screen that says a
  * fight's pay before the fight says this range. Throws for a spread that is not a whole number from 0 to the tier's
- * gold, which would pay a fraction or take gold, and for a tier that states a range both ways.
+ * gold, which would pay a fraction or take gold, and for a tier that states a range both ways. `times` is the case's own
+ * (`CaseDef.goldTimes`).
  */
-export function goldRange(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
+export function goldRange(eco: Economy, tier: CaseTier, times = 1): { readonly lo: number; readonly hi: number } {
+  const once = tierGold(eco, tier);
+  return { lo: once.lo * times, hi: once.hi * times };
+}
+
+function tierGold(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
   const gold = eco.gold[tier];
   const spread = eco.goldSpread?.[tier] ?? 0;
   if (typeof gold !== "number") {
@@ -1105,7 +1113,17 @@ export type MapRules = {
    * the run's own cold open (rule 150). Absent: one stop in every act, which the run goes straight on to.
    */
   readonly opens?: "fork";
+  /**
+   * The acts' side roads (only-skating's undercity, the owner, 2026-12-22): each a line of stops of its own beside the
+   * page's rows, right of them all, entered from the last stop of the row before it and coming out on the last stop of the
+   * row after it. Its kinds are its own (weight 0, so the page never draws them), and the page's widths, spacing and
+   * counts do not read it: the page beside it is the same page with it or without it.
+   */
+  readonly detours?: readonly Detour[];
 };
+
+/** A side road of an act (`MapRules.detours`): the row its first stop stands on, from 1 (rows count from 0), and the kind of each of its stops in order. */
+export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind> };
 
 /**
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
