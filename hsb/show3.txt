@@ -1,0 +1,127 @@
+    > Looks through its hand
+    > Put back 1 card
+    > Looks through its hand
+    > Looks through its hand
+    > Looks through its hand
+    > Looks through its hand
+    > Put back 4 cards
+--- turn 1 Rogue mana 1  chance 0.08
+   Rogu 30+0 deck 25 hand 5[Night Smuggler:2, The Lone Shadow:3, Roof Runner:3, Throwing Stars:0, Twin Knives:3]
+        fire[]
+        board[]
+   Hunt 30+0 deck 24 hand 6[Beast Friend:4, Blade Rat:3, Jaws:0, The Old Tracker:6, Old Fox:2, Aimed Shot:3]
+        fire[]
+        board[]
+    > Burn Roof Runner
+    > Out of the Fire on Roof Runner
+    > Burn The Lone Shadow
+    > Play Roof Runner
+    > End turn
+--- turn 2 Hunter mana 2  chance 0.37
+   Rogu 30+0 deck 25 hand 3[Night Smuggler:2, Throwing Stars:0, Twin Knives:3]
+        fire[The Lone Shadow:3]
+        board[Roof Runner 3/2]
+   Hunt 30+0 deck 22 hand 8[Beast Friend:4, Blade Rat:3, Jaws:0, The Old Tracker:6, Old Fox:2, Aimed Shot:3, Ambush:0, Old Fox:2]
+        fire[]
+        board[]
+    > Burns a card face down
+    > Play Blade Rat
+    > Its own Blade Rat (4/2) attacks Kuro Nightblade
+    > End turn
+--- turn 3 Rogue mana 2  chance 0.07
+   Rogu 26+0 deck 23 hand 5[Night Smuggler:2, Throwing Stars:0, Twin Knives:3, Smoke Bomb:2, Stone Breaker:4]
+        fire[The Lone Shadow:2]
+        board[Roof Runner 3/2]
+   Hunt 30+0 deck 22 hand 6[Beast Friend:4, The Old Tracker:6, Old Fox:2, Aimed Shot:3, Ambush:0, Old Fox:2]
+        fire[*Jaws:0]
+        board[Blade Rat 4/2]
+    > Play Throwing Stars on Blade Rat (4/2)
+    > Burn Stone Breaker
+    > Out of the Fire on Stone Breaker
+    > Play Stone Breaker on face-down stone no. 1
+    > Burn Smoke Bomb
+    > Its own Kuro Nightblade attacks Inuo the Houndmaster
+    > Its own Roof Runner (3/2) attacks Inuo the Houndmaster
+    > End turn
+--- turn 4 Hunter mana 1  chance 0.09
+   Rogu 26+0 deck 22 hand 3[Night Smuggler:2, Twin Knives:3, Lantern Goblin:2]
+        fire[The Lone Shadow:2, Smoke Bomb:2]
+        board[Roof Runner 3/2, Stone Breaker 4/3] weapon [1, 1]
+   Hunt 26+0 deck 20 hand 8[Beast Friend:4, The Old Tracker:6, Old Fox:2, Aimed Shot:3, Ambush:0, Old Fox:2, Snare:0, Beetle Keeper:2]
+        fire[]
+        board[]
+    > Burns a card face down
+    > Play Beetle Keeper
+    > End turn
+--- turn 5 Rogue mana 3  chance 0.30
+   Rogu 26+0 deck 20 hand 5[Night Smuggler:2, Twin Knives:3, Lantern Goblin:2, Red Sky Dragon:8, The Grandmaster:6]
+        fire[The Lone Shadow:1, Smoke Bomb:1]
+        board[Roof Runner 3/2, Stone Breaker 4/3] weapon [1, 1]
+   Hunt 26+0 deck 20 hand 6[Beast Friend:4, The Old Tracker:6, Old Fox:2, Aimed Shot:3, Ambush:0, Old Fox:2]
+        fire[*Snare:0]
+        board[Beetle Keeper 2/2]
+    > Burn Red Sky Dragon, Ember on Inuo the Houndmaster
+    > Out of the Fire on Smoke Bomb
+    > Play Smoke Bomb on Beetle Keeper (2/2)
+    > Burn Lantern Goblin
+    > Its own Stone Breaker (4/3) attacks Inuo the Houndmaster
+    > Its own Kuro Nightblade attacks Inuo the Houndmaster
+    > Its own Roof Runner (3/2) attacks Inuo the Houndmaster
+    > Play Ashborn Falconer
+    > Play Quick Hands on Red Sky Dragon
+    > Take back The Lone Shadow
+    > Burn Red Sky Dragon
+    > Inuo the Houndmaster
+    > Play The Lone Shadow
+    > End turn
+--- turn 6 Hunter mana 2  chance 0.01
+   Rogu 26+0 deck 18 hand 4[Night Smuggler:2, Twin Knives:3, The Grandmaster:6, Stone Breaker:6]
+        fire[Lantern Goblin:2, Red Sky Dragon:8]
+        board[Roof Runner 3/2, Ashborn Falconer 3/2, The Lone Shadow 8/8]
+   Hunt 18+0 deck 18 hand 9[Beast Friend:4, The Old Tracker:6, Old Fox:2, Aimed Shot:3, Ambush:0, Old Fox:2, Beetle Keeper:2, Smoke Drinker:2, Beetle Keeper:2]
+        fire[Snare:0]
+        board[]
+    > Burn The Old Tracker
+    > Play Aimed Shot on Roof Runner (3/2)
+    > End turn
+--- turn 7 Rogue mana 3  chance 0.87
+   Rogu 26+0 deck 16 hand 6[Night Smuggler:2, Twin Knives:3, The Grandmaster:6, Stone Breaker:6, Hearth Keeper:4, Twin Knives:3]
+        fire[Lantern Goblin:1, Red Sky Dragon:7]
+        board[Ashborn Falconer 3/2, The Lone Shadow 8/8]
+   Hunt 18+0 deck 18 hand 7[Beast Friend:4, Old Fox:2, Ambush:0, Old Fox:2, Beetle Keeper:2, Smoke Drinker:2, Beetle Keeper:2]
+        fire[Snare:0, The Old Tracker:6]
+        board[]
+    > Its own The Lone Shadow (8/8) attacks Inuo the Houndmaster
+    > Its own Ashborn Falconer (3/2) attacks Inuo the Houndmaster
+    > Burn The Grandmaster
+    > Play Hearth Keeper
+    > Burn Night Smuggler
+    > Out of the Fire on Red Sky Dragon
+    > Burn Red Sky Dragon, Ember on Inuo the Houndmaster
+    > End turn
+--- turn 8 Hunter mana 3  chance 0.00
+   Rogu 26+0 deck 16 hand 3[Twin Knives:3, Stone Breaker:6, Twin Knives:3]
+        fire[Lantern Goblin:1, The Grandmaster:6, Night Smuggler:2, Red Sky Dragon:5]
+        board[Ashborn Falconer 3/2, The Lone Shadow 8/8, Hearth Keeper 3/5]
+   Hunt 5+0 deck 16 hand 9[Beast Friend:4, Old Fox:2, Ambush:0, Old Fox:2, Beetle Keeper:2, Smoke Drinker:2, Beetle Keeper:2, The Horned King:8, Coal Thrower:1]
+        fire[Snare:0, The Old Tracker:5]
+        board[]
+    > Play Smoke Drinker
+    > Burns a card face down
+    > Play Beetle Keeper
+    > End turn
+--- turn 9 Rogue mana 5  chance 0.96
+   Rogu 26+0 deck 14 hand 5[Twin Knives:3, Stone Breaker:6, Twin Knives:3, Out of the Dark:4, The Lone Shadow:3]
+        fire[Lantern Goblin:0, The Grandmaster:5, Night Smuggler:1, Red Sky Dragon:4]
+        board[Ashborn Falconer 3/2, The Lone Shadow 8/8, Hearth Keeper 3/5]
+   Hunt 5+0 deck 16 hand 6[Beast Friend:4, Old Fox:2, Old Fox:2, Beetle Keeper:2, The Horned King:8, Coal Thrower:1]
+        fire[Snare:0, The Old Tracker:5, *Ambush:0]
+        board[Smoke Drinker 2/4, Beetle Keeper 2/2]
+    > Its own The Lone Shadow (8/8) attacks Inuo the Houndmaster
+   Rogu 26+0 deck 14 hand 5[Twin Knives:3, Stone Breaker:6, Twin Knives:3, Out of the Dark:4, The Lone Shadow:3]
+        fire[Lantern Goblin:0, The Grandmaster:5, Night Smuggler:1, Red Sky Dragon:4]
+        board[Ashborn Falconer 3/2, The Lone Shadow 8/8, Hearth Keeper 3/5]
+   Hunt 0+0 deck 16 hand 6[Beast Friend:4, Old Fox:2, Old Fox:2, Beetle Keeper:2, The Horned King:8, Coal Thrower:1]
+        fire[Snare:0, The Old Tracker:5, *Ambush:0]
+        board[Smoke Drinker 2/4, Beetle Keeper 2/2]
+winner 0 the hero fell turns 9 [0.25, 0.24] [0.9, 0.7]

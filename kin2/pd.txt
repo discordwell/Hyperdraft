@@ -1,0 +1,20 @@
+{
+ "game": "kindling",
+ "size": "desk",
+ "moves": 12,
+ "over": {
+  "won": false,
+  "cause": "The last candle went out: Emberchick fell",
+  "turns": 13,
+  "broke": false
+ },
+ "pressed": 72,
+ "previews": 11,
+ "preview_ms": {
+  "median": 97,
+  "worst": 143
+ },
+ "wrong": {
+  "could not be made on the board: lay (Lay Downy)": 1
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "row": {
+  "id": "newid",
+  "game": "newid",
+  "title": "Newid",
+  "hook": null,
+  "formerly": [
+   "oldid"
+  ],
+  "cover": null,
+  "difficulties": [
+   "regular",
+   "hard"
+  ],
+  "screen": null,
+  "contentHash": "h-newid",
+  "saveKey": "yard.newid.save",
+  "storage": "yard.newid.",
+  "runlogFormat": 1,
+  "wiki": false,
+  "art": null,
+  "commit": "cccccccc",
+  "note": null,
+  "news": null,
+  "date": "2026-12-21T00:00:00+00:00",
+  "version": "cccccccc-23207858613f"
+ },
+ "files": {
+  "assets/index.js": "aa0463c153a7cce47604d0a34a2897094a36eb3678cb20b9f0d0090d643ac0f1",
+  "entry.json": "73fb205ffc2ac33da09bb8798ddeb6dcc3ded3eda14a05034e42fe73eb0c36f8",
+  "index.html": "ae07fa6aa760170335d9544e8442f244961d073ac0168cb8cc0b06f23cde7717",
+  "save-format.json": "887c19a5ea2002dd383b8c6fcfd07984d3e1d8d863896886c89bd5b306e0de64",
+  "wiki/ask.json": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+ }
+}

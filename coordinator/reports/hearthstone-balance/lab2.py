@@ -61,9 +61,10 @@ def play(a, b, seed, la, lb, watch=None):
     for s in g.sides:
         for c in [*s.hand, *s.deck]: key[c.id] = c.key
     born = [{}, {}]
-    times = [[], []]
+    times = [[], []]; early = [{'dealt': [], 'tossed': [], 'burns': [], 'plays': []} for _ in (0, 1)]
     while not g.over and g.turn < 120:
         i = g.seat
+        if g.phase != 'main' and not early[i]['dealt']: early[i]['dealt'] = [c.key for c in g.sides[i].hand]
         t = time.process_time()
         mv = bots[i].move(g)
         times[i].append(time.process_time() - t)
@@ -81,6 +82,8 @@ def play(a, b, seed, la, lb, watch=None):
             for c in g.sides[q].hand:
                 key[c.id] = c.key; born[q].setdefault(c.id, g.turn)
         if mv.kind in ('play', 'burn', 'take'): st[i][key[mv.src]][mv.kind] += 1
+        if mv.kind == 'toss' and mv.src: early[i]['tossed'].append(key[mv.src])
+        if mv.kind in ('burn', 'play') and turn <= 8: early[i][mv.kind + 's'].append((key[mv.src], turn))
         if mv.kind == 'play': st[i][key[mv.src]]['held'] += (turn - born[i].pop(mv.src, turn)) // 2
         if mv.kind == 'burn': born[i].pop(mv.src, None)
         if mv.kind == 'power': st[i]['_']['power'] += 1
@@ -92,6 +95,7 @@ def play(a, b, seed, la, lb, watch=None):
         for c in g.sides[q].hand: st[q][c.key]['stuck'] += 1
         st[q]['_']['decked'] += not g.sides[q].deck
         st[q]['_']['games'] += 1
+    st[0]['early'], st[1]['early'] = early
     return g, st, times
 
 def job(x):
@@ -107,7 +111,8 @@ def cards(R):
         for i, x in enumerate((a, b)):
             n[x] += 1; won[x] += w == i
             for k, v in st[i].items():
-                tot[x][k].update(v)
+                if k != 'early': tot[x][k].update(v)
+                if k == 'early': continue
                 if k != '_':
                     for what in ('play', 'burn'):
                         if v.get(what): tot[x][k]['g' + what] += 1; tot[x][k]['w' + what] += w == i
@@ -142,7 +147,8 @@ def report(R, jobs):
         for x in order: print(f'{x:9} {100*W[x][0]/W[x][1]:4.0f}  ' + ' '.join('   . ' if not W[x, y][1] else f'{100*W[x,y][0]/W[x,y][1]:5.0f}' for y in order))
         print('beyond 60:', [f'{x}>{y} {100*W[x,y][0]/W[x,y][1]:.0f}' for x in order for y in order if W[x, y][1] and W[x, y][0] / W[x, y][1] > .6])
         import json; print('RAW', json.dumps([[a, b, w, f == w, t] for (a, b, *_), w, t, f, c, *_ in R]))
-        if '-cards' in sys.argv: cards(R)
+        if '-cards' in sys.argv:
+            print('EARLY', json.dumps([[a, b, w, st[0]['early'], st[1]['early'], [{k: [v.get('play', 0), v.get('burn', 0) + v.get('burnby', 0), v.get('take', 0)] for k, v in q.items() if k not in ('_', 'early')} for q in st]] for (a, b, *_), w, t, f, c, st, _ in R])); cards(R)
 
 
 if __name__ == '__main__':

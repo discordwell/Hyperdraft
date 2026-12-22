@@ -1,0 +1,276 @@
+    > Looks through its hand
+    > Looks through its hand
+    > Put back 2 cards
+    > Looks through its hand
+    > Put back 1 card
+--- turn 1 Druid mana 1  chance 0.21
+   Drui 30+0 deck 25 hand 5[Cellar Scorpion:3, The Woods Walk:5, Cellar Scorpion:3, Shape Walker:5, Ember Mountain:11]
+        fire[]
+        board[]
+   Sham 30+0 deck 24 hand 6[Tide Walker:3, Coal Thrower:1, Tide Dragon:8, Five Stars:2, Frog Song:3, Clear Sky:1]
+        fire[]
+        board[]
+    > Burn Shape Walker
+    > Bark and Claw
+    > Its own Old Mossbeard attacks Raiko Stormcaller
+    > End turn
+--- turn 2 Shaman mana 2  chance 0.20
+   Drui 30+1 deck 25 hand 4[Cellar Scorpion:3, The Woods Walk:5, Cellar Scorpion:3, Ember Mountain:10]
+        fire[Shape Walker:5]
+        board[]
+   Sham 29+0 deck 22 hand 8[Tide Walker:3, Coal Thrower:1, Tide Dragon:8, Five Stars:2, Frog Song:3, Clear Sky:1, Wind Singer:2, Black Storm:3]
+        fire[]
+        board[]
+    > Burn Clear Sky
+    > Play Tide Walker
+    > Stone Spirit: 0/2, Taunt
+    > End turn
+--- turn 3 Druid mana 2  chance 0.08
+   Drui 30+1 deck 23 hand 6[Cellar Scorpion:3, The Woods Walk:5, Cellar Scorpion:3, Ember Mountain:10, Awaken:5, Spring Rain:1]
+        fire[Shape Walker:4]
+        board[]
+   Sham 29+0 deck 22 hand 6[Coal Thrower:1, Tide Dragon:7, Five Stars:2, Frog Song:3, Wind Singer:2, Black Storm:3]
+        fire[Clear Sky:1]
+        board[Tide Walker 4/4, Stone Spirit 0/2]
+    > Burn The Woods Walk
+    > Play Cellar Scorpion
+    > Its own Treant (2/2) attacks Stone Spirit (0/2)
+    > Its own Cellar Scorpion (1/3) attacks Tide Walker (4/4)
+    > End turn
+--- turn 4 Shaman mana 1  chance 0.15
+   Drui 30+1 deck 23 hand 4[Cellar Scorpion:3, Ember Mountain:9, Awaken:5, Spring Rain:1]
+        fire[Shape Walker:4, The Woods Walk:5]
+        board[Treant 2/2]
+   Sham 29+0 deck 20 hand 8[Coal Thrower:1, Tide Dragon:8, Five Stars:2, Frog Song:3, Wind Singer:2, Black Storm:3, Four Winds:3, Thunderbolt:1]
+        fire[Clear Sky:0]
+        board[]
+    > Burn Four Winds
+    > Play Wind Singer
+    > End turn
+--- turn 5 Druid mana 3  chance 0.18
+   Drui 30+1 deck 21 hand 6[Cellar Scorpion:3, Ember Mountain:9, Awaken:5, Spring Rain:1, Spring Rain:1, Forest Kirin:4]
+        fire[Shape Walker:3, The Woods Walk:4]
+        board[Treant 2/2]
+   Sham 29+0 deck 20 hand 6[Coal Thrower:1, Tide Dragon:8, Five Stars:2, Frog Song:3, Black Storm:3, Thunderbolt:1]
+        fire[Clear Sky:0, Four Winds:3]
+        board[Stone Spirit 1/2, Wind Singer 1/3]
+    > Burn Forest Kirin
+    > Play Cellar Scorpion
+    > Its own Treant (2/2) attacks Stone Spirit (1/2)
+    > Its own Cellar Scorpion (1/3) attacks Wind Singer (1/3)
+    > Play Spring Rain
+    > End turn
+--- turn 6 Shaman mana 3  chance 0.07
+   Drui 30+1 deck 20 hand 4[Ember Mountain:6, Awaken:5, Spring Rain:1, Awaken:5]
+        fire[Shape Walker:1, The Woods Walk:2, Forest Kirin:2]
+        board[Treant 2/1, Cellar Scorpion 1/2]
+   Sham 29+0 deck 18 hand 8[Coal Thrower:1, Tide Dragon:8, Five Stars:2, Frog Song:3, Black Storm:3, Thunderbolt:1, Frog Song:3, Tide Dragon:8]
+        fire[Clear Sky:0, Four Winds:2]
+        board[]
+    > Burn Coal Thrower, Ember on Treant (2/1)
+    > Play Frog Song on Cellar Scorpion (1/2)
+    > Flame Spirit: 1/1
+    > End turn
+--- turn 7 Druid mana 4  chance 0.39
+   Drui 30+1 deck 18 hand 6[Ember Mountain:6, Awaken:5, Spring Rain:1, Awaken:5, Grandfather Tree:5, The Green Star:8]
+        fire[Shape Walker:0, The Woods Walk:1, Forest Kirin:1]
+        board[Frog 0/1]
+   Sham 29+0 deck 18 hand 6[Tide Dragon:7, Five Stars:2, Black Storm:3, Thunderbolt:1, Frog Song:3, Tide Dragon:7]
+        fire[Clear Sky:0, Four Winds:2, Coal Thrower:1]
+        board[Flame Spirit 1/1]
+    > Burn The Green Star
+    > Play Ember Mountain
+    > End turn
+--- turn 8 Shaman mana 3  chance 0.04
+   Drui 30+1 deck 18 hand 4[Awaken:5, Spring Rain:1, Awaken:5, Grandfather Tree:5]
+        fire[Shape Walker:0, The Woods Walk:1, Forest Kirin:1, The Green Star:10]
+        board[Frog 0/1, Ember Mountain 8/8]
+   Sham 29+0 deck 16 hand 8[Tide Dragon:8, Five Stars:2, Black Storm:3, Thunderbolt:1, Frog Song:3, Tide Dragon:8, Fox Spirits:3, Smoke Drinker:2]
+        fire[Clear Sky:0, Four Winds:1, Coal Thrower:0]
+        board[Flame Spirit 1/1]
+    > Play Frog Song on Ember Mountain (8/8)
+    > Burn Five Stars
+    > Stone Spirit: 0/2, Taunt
+    > Its own Flame Spirit (1/1) attacks Frog no. 1 (0/1)
+    > End turn
+--- turn 9 Druid mana 5  chance 0.40
+   Drui 30+1 deck 16 hand 6[Awaken:5, Spring Rain:1, Awaken:5, Grandfather Tree:5, Mirror Maiden:5, Hearth Keeper:4]
+        fire[Shape Walker:0, The Woods Walk:0, Forest Kirin:0, The Green Star:9]
+        board[Frog 0/1]
+   Sham 29+0 deck 16 hand 6[Tide Dragon:7, Black Storm:3, Thunderbolt:1, Tide Dragon:7, Fox Spirits:3, Smoke Drinker:2]
+        fire[Clear Sky:0, Four Winds:1, Coal Thrower:0, Five Stars:2]
+        board[Flame Spirit 1/1, Stone Spirit 0/2]
+    > Play Hearth Keeper
+    > Burn Awaken
+    > Burn Awaken
+    > Play Spring Rain
+    > Bark and Claw
+    > Its own Old Mossbeard attacks Stone Spirit (0/2)
+    > End turn
+--- turn 10 Shaman mana 4  chance 0.07
+   Drui 30+2 deck 15 hand 3[Grandfather Tree:5, Mirror Maiden:5, Forest Kirin:4]
+        fire[Shape Walker:0, The Woods Walk:0, Forest Kirin:0, The Green Star:7, Awaken:3, Awaken:3]
+        board[Frog 0/1, Hearth Keeper 3/5]
+   Sham 29+0 deck 14 hand 8[Tide Dragon:8, Black Storm:3, Thunderbolt:1, Tide Dragon:8, Fox Spirits:3, Smoke Drinker:2, Stone Elder:4, Stone Breaker:4]
+        fire[Clear Sky:0, Four Winds:0, Coal Thrower:0, Five Stars:1]
+        board[Flame Spirit 1/1, Stone Spirit 0/1]
+    > Play Stone Breaker on Forest Kirin
+    > Burn Tide Dragon
+    > Its own Flame Spirit (1/1) attacks Frog (0/1)
+    > Stone Spirit: 0/2, Taunt
+    > End turn
+--- turn 11 Druid mana 6  chance 0.37
+   Drui 30+2 deck 13 hand 5[Grandfather Tree:7, Mirror Maiden:5, Forest Kirin:4, Sapling Rite:2, Wild Swing:4]
+        fire[Shape Walker:0, The Woods Walk:0, The Green Star:6, Awaken:2, Awaken:2]
+        board[Hearth Keeper 3/5]
+   Sham 29+0 deck 14 hand 6[Black Storm:3, Thunderbolt:1, Tide Dragon:7, Fox Spirits:3, Smoke Drinker:2, Stone Elder:4]
+        fire[Clear Sky:0, Four Winds:0, Coal Thrower:0, Five Stars:1, Tide Dragon:8]
+        board[Flame Spirit 1/1, Stone Spirit 0/1, Stone Breaker 4/3, Stone Spirit 0/2]
+    > Play Wild Swing on Stone Breaker (4/3)
+    > Take back Shape Walker
+    > Play Shape Walker: 4/7 with Taunt
+    > Burn Forest Kirin
+    > Its own Hearth Keeper (3/5) attacks Stone Spirit (0/1)
+    > Play Sapling Rite
+    > Bark and Claw
+    > Its own Old Mossbeard attacks Raiko Stormcaller
+    > End turn
+--- turn 12 Shaman mana 5  chance 0.04
+   Drui 30+3 deck 12 hand 2[Grandfather Tree:5, Mirror Maiden:5]
+        fire[The Woods Walk:0, The Green Star:6, Awaken:2, Awaken:2, Forest Kirin:4, Sapling Rite:2]
+        board[Hearth Keeper 3/5, Shape Walker 4/7]
+   Sham 27+0 deck 12 hand 8[Black Storm:3, Thunderbolt:1, Tide Dragon:8, Fox Spirits:3, Smoke Drinker:2, Stone Elder:4, Thunderbolt:1, Clear Sky:1]
+        fire[Clear Sky:0, Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:7]
+        board[]
+    > Play Fox Spirits
+    > Play Smoke Drinker
+    > Burn Thunderbolt, Ember on Shape Walker (4/7)
+    > Play Clear Sky
+    > End turn
+--- turn 13 Druid mana 7  chance 0.43
+   Drui 30+3 deck 10 hand 4[Grandfather Tree:5, Mirror Maiden:5, Stone Breaker:4, The Old River:8]
+        fire[The Woods Walk:0, The Green Star:5, Awaken:1, Awaken:1, Forest Kirin:3, Sapling Rite:1]
+        board[Hearth Keeper 3/5, Shape Walker 4/4]
+   Sham 27+0 deck 11 hand 5[Black Storm:3, Tide Dragon:8, Stone Elder:4, Thunderbolt:1, Red Sky Dragon:8]
+        fire[Clear Sky:0, Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:7, Thunderbolt:1]
+        board[Fox Spirit 2/3, Fox Spirit 2/3, Smoke Drinker 2/4]
+    > Play Stone Breaker on Clear Sky
+    > Its own Hearth Keeper (3/5) attacks Fox Spirit no. 1 (2/3)
+    > Burn Mirror Maiden
+    > Its own Shape Walker (4/4) attacks Fox Spirit (2/3)
+    > Burn The Old River
+    > Play Grandfather Tree: Draw 3 cards
+    > End turn
+--- turn 14 Shaman mana 6  chance 0.01
+   Drui 30+3 deck 7 hand 3[Red Sky Dragon:6, Hearth Keeper:4, Petal Beast:5]
+        fire[The Woods Walk:0, The Green Star:5, Awaken:1, Awaken:1, Forest Kirin:3, Sapling Rite:1, Mirror Maiden:5, The Old River:10]
+        board[Hearth Keeper 3/3, Shape Walker 4/2, Stone Breaker 4/3, Grandfather Tree 5/6]
+   Sham 27+0 deck 9 hand 7[Black Storm:3, Tide Dragon:8, Stone Elder:4, Thunderbolt:1, Red Sky Dragon:8, Stone Elder:4, Five Stars:2]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:6, Thunderbolt:0]
+        board[Smoke Drinker 4/4]
+    > Play Black Storm
+    > Burn Thunderbolt, Ember on Grandfather Tree (5/3)
+    > Stone Spirit: 0/2, Taunt
+    > Play Tide Dragon
+    > Its own Smoke Drinker (5/4) attacks Old Mossbeard
+    > Its own Tide Dragon (4/6) attacks Old Mossbeard
+    > Its own Tide Dragon (4/6) attacks Old Mossbeard
+    > End turn
+--- turn 15 Druid mana 9  chance 0.14
+   Drui 20+0 deck 5 hand 5[Red Sky Dragon:6, Hearth Keeper:4, Petal Beast:5, Wild Swing:4, Grandfather Tree:5]
+        fire[The Woods Walk:0, The Green Star:4, Awaken:0, Awaken:0, Forest Kirin:2, Sapling Rite:0, Mirror Maiden:4, The Old River:8]
+        board[]
+   Sham 27+0 deck 9 hand 4[Stone Elder:4, Red Sky Dragon:8, Stone Elder:4, Five Stars:2]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:6, Thunderbolt:0, Thunderbolt:1]
+        board[Smoke Drinker 5/4, Stone Spirit 0/2, Tide Dragon 4/6]
+    > Play Wild Swing on Smoke Drinker (5/4)
+    > Play Petal Beast
+    > Take back Awaken no. 1
+    > Play Awaken on The Old River
+    > Its own The Old River (9/9) attacks Stone Spirit (0/1)
+    > End turn
+--- turn 16 Shaman mana 3  chance 0.07
+   Drui 20+0 deck 5 hand 3[Red Sky Dragon:6, Hearth Keeper:4, Grandfather Tree:5]
+        fire[The Woods Walk:0, The Green Star:4, Awaken:0, Forest Kirin:2, Sapling Rite:0, Mirror Maiden:4]
+        board[Petal Beast 8/8, The Old River 9/9]
+   Sham 26+0 deck 7 hand 6[Stone Elder:4, Red Sky Dragon:8, Stone Elder:4, Five Stars:2, Red Sky Dragon:8, Black Storm:3]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:5, Thunderbolt:0, Thunderbolt:0]
+        board[Tide Dragon 4/6]
+    > Burn Red Sky Dragon, Ember on Petal Beast (8/8)
+    > Play Stone Elder
+    > Stone Spirit: 0/2, Taunt
+    > End turn
+--- turn 17 Druid mana 7  chance 0.36
+   Drui 20+0 deck 3 hand 5[Red Sky Dragon:6, Hearth Keeper:4, Grandfather Tree:5, Red Sky Dragon:6, Thorn or Seed:2]
+        fire[The Woods Walk:0, The Green Star:3, Awaken:0, Forest Kirin:1, Sapling Rite:0, Mirror Maiden:3]
+        board[Petal Beast 8/6, The Old River 9/9]
+   Sham 26+0 deck 7 hand 4[Stone Elder:4, Five Stars:2, Red Sky Dragon:8, Black Storm:3]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:5, Thunderbolt:0, Thunderbolt:0, Red Sky Dragon:8]
+        board[Tide Dragon 4/6, Stone Elder 6/6, Stone Spirit 0/2]
+    > Play Grandfather Tree: Restore 8 Health to your hero
+    > Its own Petal Beast (8/6) attacks Stone Elder (6/6)
+    > Burn Red Sky Dragon, Ember on Stone Spirit (0/2)
+    > Its own The Old River (9/9) attacks Raiko Stormcaller
+    > Play Thorn or Seed: Deal 3 damage to a minion on Tide Dragon (4/6)
+    > End turn
+--- turn 18 Shaman mana 5  chance 0.03
+   Drui 28+0 deck 3 hand 2[Hearth Keeper:4, Red Sky Dragon:6]
+        fire[The Woods Walk:0, The Green Star:3, Awaken:0, Forest Kirin:1, Sapling Rite:0, Mirror Maiden:3, Red Sky Dragon:8]
+        board[The Old River 9/9, Grandfather Tree 5/6]
+   Sham 17+0 deck 5 hand 6[Stone Elder:4, Five Stars:2, Red Sky Dragon:8, Black Storm:3, Eye of the Storm:4, Tide Walker:3]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:4, Thunderbolt:0, Thunderbolt:0, Red Sky Dragon:7]
+        board[Tide Dragon 4/3]
+    > Play Eye of the Storm
+    > Play Stone Elder
+    > Burn Red Sky Dragon, Ember on The Old River (9/9)
+    > Stone Spirit: 0/2, Taunt
+    > End turn
+--- turn 19 Druid mana 8  chance 0.34
+   Drui 28+0 deck 1 hand 4[Hearth Keeper:4, Red Sky Dragon:6, The Green Star:8, The Woods Walk:5]
+        fire[The Woods Walk:0, The Green Star:2, Awaken:0, Forest Kirin:0, Sapling Rite:0, Mirror Maiden:2, Red Sky Dragon:7]
+        board[The Old River 9/7, Grandfather Tree 5/6]
+   Sham 17+0 deck 5 hand 3[Five Stars:2, Black Storm:3, Tide Walker:3]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:4, Thunderbolt:0, Thunderbolt:0, Red Sky Dragon:7, Red Sky Dragon:8]
+        board[Tide Dragon 4/3, Eye of the Storm 3/5, Stone Elder 6/6, Stone Spirit 0/2]
+    > Play Red Sky Dragon
+    > Its own Grandfather Tree (5/3) attacks Stone Elder (6/3)
+    > Its own The Old River (9/4) attacks Raiko Stormcaller
+    > Bark and Claw
+    > Its own Old Mossbeard attacks Raiko Stormcaller
+    > Take back The Green Star
+    > Play The Green Star
+    > End turn
+--- turn 20 Shaman mana 9  chance 0.00
+   Drui 28+1 deck 1 hand 3[Hearth Keeper:4, The Green Star:8, The Woods Walk:5]
+        fire[The Woods Walk:0, Awaken:0, Forest Kirin:0, Sapling Rite:0, Mirror Maiden:2, Red Sky Dragon:7]
+        board[The Old River 9/4, Red Sky Dragon 7/7, The Green Star 8/8]
+   Sham 3+0 deck 3 hand 5[Five Stars:2, Black Storm:3, Tide Walker:3, Wind Singer:2, Eye of the Storm:4]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Tide Dragon:3, Thunderbolt:0, Thunderbolt:0, Red Sky Dragon:6, Red Sky Dragon:7]
+        board[]
+    > Take back Tide Dragon
+    > Play Tide Dragon
+    > Its own Tide Dragon (4/6) attacks The Old River (9/4)
+    > Play Tide Walker
+    > Stone Spirit: 0/2, Taunt
+    > Its own Tide Dragon (4/6) attacks Old Mossbeard
+    > Play Five Stars
+    > Play Eye of the Storm
+    > Play Wind Singer
+    > End turn
+--- turn 21 Druid mana 6  chance 0.26
+   Drui 25+0 deck 0 hand 5[Hearth Keeper:4, The Green Star:8, The Woods Walk:5, Shape Walker:5, The Woods Walk:0]
+        fire[Awaken:0, Forest Kirin:0, Sapling Rite:0, Mirror Maiden:1, Red Sky Dragon:6]
+        board[Red Sky Dragon 7/7, The Green Star 8/8]
+   Sham 3+0 deck 3 hand 1[Black Storm:3]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Thunderbolt:0, Thunderbolt:0, Red Sky Dragon:6, Red Sky Dragon:7]
+        board[Tide Dragon 5/6, Tide Walker 11/10, Stone Spirit 1/2, Eye of the Storm 4/5, Wind Singer 1/3]
+    > Take back Red Sky Dragon
+    > Play Red Sky Dragon
+    > Its own Red Sky Dragon no. 1 (7/4) attacks Raiko Stormcaller
+   Drui 25+0 deck 0 hand 5[Hearth Keeper:4, The Green Star:8, The Woods Walk:5, Shape Walker:5, The Woods Walk:0]
+        fire[Awaken:0, Forest Kirin:0, Sapling Rite:0, Mirror Maiden:1]
+        board[Red Sky Dragon 7/4, The Green Star 8/5, Red Sky Dragon 7/7]
+   Sham 0+0 deck 3 hand 1[Black Storm:3]
+        fire[Four Winds:0, Coal Thrower:0, Five Stars:0, Thunderbolt:0, Thunderbolt:0, Red Sky Dragon:6, Red Sky Dragon:7]
+        board[Tide Dragon 4/3, Tide Walker 10/7, Eye of the Storm 3/2]
+winner 0 the hero fell turns 21 [0.25, 0.25] [2.4, 2.2]

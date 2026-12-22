@@ -1,0 +1,149 @@
+
+== turn 1 (dragon0)  judge says 0.56
+   dragon0 8000 hand[Stamping Destruction, Blue-Eyes White Dragon, The White Stone of Legend, Bottomless Trap Hole, Snatch Steal] field[] back[] deck 35
+   burn1 8000 hand[Ojama Trio, Poison of the Old Man, Wave-Motion Cannon, Swords of Revealing Light, Stealth Bird] field[] back[] deck 35
+  0: Summon The White Stone of Legend   Summon The White Stone of Legend 0.36 (6)
+  0: Set Bottomless Trap Hole face-down   Set Bottomless Trap Hole face-down 0.36 (4)
+  0: End turn   End turn 0.35 (4)
+
+== turn 2 (burn1)  judge says 0.40
+   dragon0 8000 hand[Stamping Destruction, Blue-Eyes White Dragon, Snatch Steal] field[The White Stone of Legend 300] back[Bottomless Trap Hole (down)] deck 35
+   burn1 8000 hand[Ojama Trio, Poison of the Old Man, Wave-Motion Cannon, Swords of Revealing Light, Stealth Bird, Giant Germ] field[] back[] deck 34
+  1: Set Giant Germ face-down   Set Giant Germ face-down 0.83 (13)
+  1: Play Wave-Motion Cannon   Play Wave-Motion Cannon 0.83 (9)
+  1: Set Ojama Trio face-down   Set Ojama Trio face-down 0.84 (7)
+  1: Set Poison of the Old Man face-down   Set Poison of the Old Man face-down 0.84 (6)
+  1: Play Swords of Revealing Light   Play Swords of Revealing Light 0.84 (3)
+
+== turn 3 (dragon0)  judge says 0.45
+   dragon0 8000 hand[Stamping Destruction, Blue-Eyes White Dragon, Snatch Steal, Blizzard Dragon] field[The White Stone of Legend 300] back[Bottomless Trap Hole (down)] deck 34
+   burn1 8000 hand[Stealth Bird] field[Giant Germ/set 100] back[Wave-Motion Cannon; Ojama Trio (down); Poison of the Old Man (down); Swords of Revealing Light] deck 34
+  0: Play Stamping Destruction on Wave-Motion Cannon   Play Stamping Destruction on Wave-Motion Cannon 0.31 (11)
+  0: Summon Blizzard Dragon   Summon Blizzard Dragon 0.29 (5)
+  0: Use Blizzard Dragon on the face-down monster   Use Blizzard Dragon on the face-down monster 0.28 (6)
+  0: Guess the 2nd face-down card: it answers an attack   Guess the 2nd face-down card: it answers an attack 0.32 (5)
+       GUESS attack at Poison of the Old Man odds {'attack': 0.6, 'summon': 0.12, 'neither': 0.33}
+  0: Set Snatch Steal face-down   Set Snatch Steal face-down 0.41 (3)
+  0: End turn   End turn 0.41 (2)
+        1: Answer with Ojama Trio   Answer with Ojama Trio 0.80 (2)
+
+== turn 4 (burn1)  judge says 0.68
+   dragon0 8000 hand[Blue-Eyes White Dragon] field[The White Stone of Legend 300; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 34
+   burn1 7500 hand[Stealth Bird, Pot of Greed] field[Giant Germ/set 100] back[Swords of Revealing Light] deck 33
+  1: Play Pot of Greed   Play Pot of Greed 0.80 (5)
+  1: Set Stealth Bird face-down   Set Stealth Bird face-down 0.73 (5)
+  1: Set Mirror Force face-down   Set Mirror Force face-down 0.72 (3)
+  1: Set Dimension Wall face-down   Set Dimension Wall face-down 0.73 (2)
+
+== turn 5 (dragon0)  judge says 0.50
+   dragon0 8000 hand[Blue-Eyes White Dragon, Luster Dragon] field[The White Stone of Legend 300; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 33
+   burn1 7500 hand[] field[Giant Germ/set 100; Stealth Bird/set 1700] back[Mirror Force (down); Dimension Wall (down); Swords of Revealing Light] deck 31
+  0: Use Blizzard Dragon on the 2nd face-down monster   Use Blizzard Dragon on the 2nd face-down monster 0.27 (7)
+  0: End turn   End turn 0.28 (5)
+
+== turn 6 (burn1)  judge says 0.61
+   dragon0 8000 hand[Blue-Eyes White Dragon, Luster Dragon] field[The White Stone of Legend 300; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 33
+   burn1 7500 hand[Spirit Reaper] field[Giant Germ/set 100; Stealth Bird/set 1700] back[Mirror Force (down); Dimension Wall (down); Swords of Revealing Light] deck 30
+  1: End turn   End turn 0.67 (4)
+
+== turn 7 (dragon0)  judge says 0.57
+   dragon0 8000 hand[Blue-Eyes White Dragon, Luster Dragon, Luster Dragon] field[The White Stone of Legend 300; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 32
+   burn1 7500 hand[Spirit Reaper] field[Giant Germ/set 100; Stealth Bird/set 1700] back[Mirror Force (down); Dimension Wall (down); Swords of Revealing Light] deck 30
+  0: Use Blizzard Dragon on the 2nd face-down monster   Use Blizzard Dragon on the 2nd face-down monster 0.26 (7)
+  0: Summon Blue-Eyes White Dragon for The White Stone of Legend and Blizzard Dragon   Summon Blue-Eyes White Dragon for The White Stone of Legend and Blizzard Dragon 0.27 (5)
+  0: Guess the 2nd face-down card: it answers an attack   Guess the 2nd face-down card: it answers an attack 0.30 (3)
+       GUESS attack at Dimension Wall odds {'attack': 0.64, 'summon': 0.14, 'neither': 0.28}
+
+== turn 8 (burn1)  judge says 0.32
+   dragon0 8000 hand[Luster Dragon, Luster Dragon, Blue-Eyes White Dragon] field[Blue-Eyes White Dragon 3000; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 31
+   burn1 7500 hand[Spirit Reaper, Chain Strike] field[Giant Germ/set 100; Stealth Bird/set 1700] back[Mirror Force (down)] deck 29
+  1: Set Spirit Reaper face-down   Set Spirit Reaper face-down 0.69 (5)
+  1: Set Chain Strike face-down   Set Chain Strike face-down 0.71 (3)
+  1: End turn   End turn 0.70 (2)
+
+== turn 9 (dragon0)  judge says 0.67
+   dragon0 8000 hand[Luster Dragon, Luster Dragon, Blue-Eyes White Dragon, Heavy Storm] field[Blue-Eyes White Dragon 3000; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 30
+   burn1 7500 hand[] field[Giant Germ/set 100; Stealth Bird/set 1700; Spirit Reaper/set 200] back[Mirror Force (down); Chain Strike (down)] deck 29
+  0: Summon Luster Dragon   Summon Luster Dragon 0.36 (10)
+  0: Guess the 2nd face-down card: it answers an attack   Guess the 2nd face-down card: it answers an attack 0.37 (12)
+       GUESS attack at Chain Strike odds {'attack': 0.56, 'summon': 0.16, 'neither': 0.35}
+  0: Luster Dragon 1900 attacks the 2nd face-down monster   Luster Dragon 1900 attacks the 2nd face-down monster 0.22 (10)
+        1: Answer with Mirror Force   Answer with Mirror Force 0.77 (2)
+        1: Let it happen   Let it happen 0.78 (2)
+  0: End turn   End turn 0.26 (3)
+
+== turn 10 (burn1)  judge says 0.73
+   dragon0 6500 hand[Luster Dragon, Blue-Eyes White Dragon, Heavy Storm] field[Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 30
+   burn1 7500 hand[Chain Strike] field[Giant Germ/set 100; Stealth Bird/set 1700; Spirit Reaper/set 200] back[Chain Strike (down)] deck 28
+  1: End turn   End turn 0.82 (5)
+
+== turn 11 (dragon0)  judge says 0.35
+   dragon0 6500 hand[Luster Dragon, Blue-Eyes White Dragon, Heavy Storm, Stamping Destruction] field[Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 29
+   burn1 7500 hand[Chain Strike] field[Giant Germ/set 100; Stealth Bird/set 1700; Spirit Reaper/set 200] back[Chain Strike (down)] deck 28
+  0: Guess the face-down card: it answers neither attack nor summon   Guess the face-down card: it answers neither attack nor summon 0.32 (7)
+       GUESS neither at Chain Strike odds {'attack': 0.0, 'summon': 0.23, 'neither': 0.77}
+  0: Summon Luster Dragon   Summon Luster Dragon 0.33 (6)
+  0: Luster Dragon 1900 attacks the 3rd face-down monster   Luster Dragon 1900 attacks the 3rd face-down monster 0.35 (9)
+  0: End turn   End turn 0.36 (7)
+
+== turn 12 (burn1)  judge says 0.64
+   dragon0 6500 hand[Blue-Eyes White Dragon, Heavy Storm, Stamping Destruction] field[Luster Dragon 1900; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 29
+   burn1 7500 hand[Chain Strike, Torrential Tribute] field[Giant Germ/set 100; Stealth Bird/set 1700; Spirit Reaper/def 200] back[] deck 27
+  1: End turn   End turn 0.79 (6)
+
+== turn 13 (dragon0)  judge says 0.48
+   dragon0 6500 hand[Blue-Eyes White Dragon, Heavy Storm, Stamping Destruction, Exploder Dragon] field[Luster Dragon 1900; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down); Snatch Steal (down)] deck 28
+   burn1 7500 hand[Chain Strike, Torrential Tribute] field[Giant Germ/set 100; Stealth Bird/set 1700; Spirit Reaper/def 200] back[] deck 27
+  0: Play Snatch Steal on Spirit Reaper   Play Snatch Steal on Spirit Reaper 0.24 (13)
+  0: Summon Exploder Dragon   Summon Exploder Dragon 0.22 (10)
+  0: Luster Dragon 1900 attacks the 2nd face-down monster   Luster Dragon 1900 attacks the 2nd face-down monster 0.23 (10)
+  0: Exploder Dragon 1000 attacks the face-down monster   Exploder Dragon 1000 attacks the face-down monster 0.26 (6)
+  0: End turn   End turn 0.25 (5)
+
+== turn 14 (burn1)  judge says 0.76
+   dragon0 5000 hand[Blue-Eyes White Dragon, Heavy Storm, Stamping Destruction] field[Luster Dragon 1900; Exploder Dragon 1000; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down)] deck 28
+   burn1 7500 hand[Chain Strike, Torrential Tribute, Solar Flare Dragon] field[Giant Germ 1000; Giant Germ 1000] back[] deck 24
+  1: the 1st Giant Germ 1000 attacks Exploder Dragon 1000   the 1st Giant Germ 1000 attacks Exploder Dragon 1000 0.63 (9)
+  1: Set Torrential Tribute face-down   Set Torrential Tribute face-down 0.65 (8)
+  1: End turn   End turn 0.68 (5)
+
+== turn 15 (dragon0)  judge says 0.33
+   dragon0 4500 hand[Blue-Eyes White Dragon, Heavy Storm, Stamping Destruction, Blizzard Dragon] field[Luster Dragon 1900; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down)] deck 27
+   burn1 7500 hand[Chain Strike, Solar Flare Dragon] field[Giant Germ 1000] back[Torrential Tribute (down)] deck 24
+  0: Play Stamping Destruction on the face-down card   Play Stamping Destruction on the face-down card 0.42 (10)
+  0: Summon Blizzard Dragon   Summon Blizzard Dragon 0.51 (7)
+  0: Use Blizzard Dragon on Giant Germ   Use Blizzard Dragon on Giant Germ 0.52 (7)
+  0: Blizzard Dragon 1800 attacks Giant Germ 1000   Blizzard Dragon 1800 attacks Giant Germ 1000 0.56 (6)
+  0: Luster Dragon 1900 attacks directly   Luster Dragon 1900 attacks directly 0.54 (5)
+  0: End turn   End turn 0.49 (3)
+
+== turn 16 (burn1)  judge says 0.56
+   dragon0 4000 hand[Blue-Eyes White Dragon, Heavy Storm] field[Luster Dragon 1900; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[Bottomless Trap Hole (down)] deck 27
+   burn1 4300 hand[Chain Strike, Solar Flare Dragon, Magic Cylinder] field[] back[] deck 23
+  1: Set Chain Strike face-down   Set Chain Strike face-down 0.69 (5)
+  1: Set Magic Cylinder face-down   Set Magic Cylinder face-down 0.70 (4)
+  1: Summon Solar Flare Dragon   Summon Solar Flare Dragon 0.68 (3)
+        0: Answer with Bottomless Trap Hole   Answer with Bottomless Trap Hole 0.84 (2)
+
+== turn 17 (dragon0)  judge says 0.42
+   dragon0 4000 hand[Blue-Eyes White Dragon, Heavy Storm, Ancient Rules] field[Luster Dragon 1900; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[] deck 26
+   burn1 4300 hand[] field[] back[Chain Strike (down); Magic Cylinder (down)] deck 23
+  0: Play Heavy Storm   Play Heavy Storm 0.93 (10)
+        1: Answer with Chain Strike   Answer with Chain Strike 0.03 (2)
+  0: Luster Dragon 1900 attacks directly   Luster Dragon 1900 attacks directly 0.97 (8)
+  0: Blizzard Dragon 1800 attacks directly   Blizzard Dragon 1800 attacks directly 0.96 (6)
+  0: End turn   End turn 0.97 (4)
+
+== turn 18 (burn1)  judge says 0.11
+   dragon0 3200 hand[Blue-Eyes White Dragon, Ancient Rules] field[Luster Dragon 1900; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[] deck 26
+   burn1 600 hand[Just Desserts] field[] back[] deck 22
+  1: Set Just Desserts face-down   Set Just Desserts face-down 0.00 (2)
+
+== turn 19 (dragon0)  judge says 0.90
+   dragon0 3200 hand[Blue-Eyes White Dragon, Ancient Rules, Trade-In] field[Luster Dragon 1900; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[] deck 25
+   burn1 600 hand[] field[] back[Just Desserts (down)] deck 22
+  0: Play Trade-In   Play Trade-In 0.98 (10)
+  0: Luster Dragon 1900 attacks directly   Luster Dragon 1900 attacks directly 0.98 (7)
+   dragon0 3200 hand[Ancient Rules, Masked Dragon, Cards of Consonance] field[Luster Dragon 1900; Blizzard Dragon 1800; Ojama Token/def 1000; Ojama Token/def 1000; Ojama Token/def 1000] back[] deck 23
+   burn1 0 hand[] field[] back[Just Desserts (down)] deck 22
+OVER (0, 'life') 19

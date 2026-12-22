@@ -1,0 +1,145 @@
+    > Looks through its hand
+    > Looks through its hand
+    > Put back 2 cards
+    > Looks through its hand
+    > Put back 1 card
+--- turn 1 Warlock mana 1  chance 0.54
+   Pala 30+0 deck 24 hand 6[Lay Down Arms:2, Loyal Hound:1, Golden Oath:4, Muster:3, Coal Thrower:1, Muster:3]
+        fire[]
+        board[]
+   Warl 30+0 deck 25 hand 5[Smoke Drinker:2, Drink the Heart:3, Pyre Tender:3, Feed the Fire:1, Everything Burns:4]
+        fire[]
+        board[]
+    > Burn Drink the Heart
+    > Play Smoke Drinker
+    > End turn
+--- turn 2 Paladin mana 2  chance 0.07
+   Pala 30+0 deck 22 hand 8[Lay Down Arms:2, Loyal Hound:1, Golden Oath:4, Muster:3, Coal Thrower:1, Muster:3, Silver Lancer:3, Golden Oath:4]
+        fire[]
+        board[]
+   Warl 30+0 deck 25 hand 3[Pyre Tender:3, Feed the Fire:1, Everything Burns:4]
+        fire[Drink the Heart:3]
+        board[Smoke Drinker 1/4]
+    > Play Loyal Hound
+    > Burn Muster
+    > Play Lay Down Arms on Smoke Drinker (2/4)
+    > End turn
+--- turn 3 Warlock mana 2  chance 0.40
+   Pala 30+0 deck 22 hand 5[Golden Oath:4, Coal Thrower:1, Muster:3, Silver Lancer:3, Golden Oath:4]
+        fire[Muster:3]
+        board[Loyal Hound 2/3, Retainer 1/1]
+   Warl 30+0 deck 23 hand 5[Pyre Tender:3, Feed the Fire:1, Everything Burns:4, Coal Thrower:1, Burning Mare:5]
+        fire[Drink the Heart:2]
+        board[Smoke Drinker 1/1]
+    > Burn Coal Thrower, Ember on Retainer (1/1)
+    > Play Feed the Fire on Loyal Hound (2/3)
+    > Burn Everything Burns
+    > Play Pyre Tender
+    > Its own Smoke Drinker (3/1) attacks Lady Shirogane
+    > End turn
+--- turn 4 Paladin mana 2  chance 0.02
+   Pala 27+0 deck 20 hand 7[Golden Oath:4, Coal Thrower:1, Muster:3, Silver Lancer:3, Golden Oath:4, Banner Bearer:2, Fox Guard:2]
+        fire[Muster:2]
+        board[]
+   Warl 25+0 deck 22 hand 1[Burning Mare:5]
+        fire[Drink the Heart:2, Coal Thrower:1, Everything Burns:4, Everything Burns:4]
+        board[Smoke Drinker 4/1, Pyre Tender 1/5]
+    > Burn Coal Thrower, Ember on Smoke Drinker (4/1)
+    > Play Silver Lancer
+    > End turn
+--- turn 5 Warlock mana 5  chance 0.63
+   Pala 27+0 deck 20 hand 5[Golden Oath:4, Muster:3, Golden Oath:4, Banner Bearer:2, Fox Guard:2]
+        fire[Muster:2, Coal Thrower:1]
+        board[Silver Lancer 3/1]
+   Warl 25+0 deck 20 hand 3[Burning Mare:5, Pit Lord:4, Coal Thrower:1]
+        fire[Drink the Heart:1, Coal Thrower:0, Everything Burns:3, Everything Burns:3]
+        board[Pyre Tender 1/5]
+    > Play Burning Mare
+    > Burn Coal Thrower, Ember on Silver Lancer (3/1)
+    > Its own Pyre Tender (1/5) attacks Silver Lancer (3/1)
+    > Its own Burning Mare (5/5) attacks Lady Shirogane
+    > Burn Pit Lord
+    > Dark Bargain
+    > End turn
+--- turn 6 Paladin mana 3  chance 0.01
+   Pala 22+0 deck 18 hand 7[Golden Oath:4, Muster:3, Golden Oath:4, Banner Bearer:2, Fox Guard:2, Drill Captain:4, Sworn Brothers:5]
+        fire[Muster:1, Coal Thrower:0]
+        board[]
+   Warl 22+0 deck 18 hand 1[Red Sky Dragon:8]
+        fire[Drink the Heart:1, Coal Thrower:0, Everything Burns:3, Everything Burns:3, Coal Thrower:1, Pit Lord:4, Grinning Goblin:1]
+        board[Pyre Tender 1/2, Burning Mare 5/5, Imp 1/1]
+    > Burn Muster
+    > Play Golden Oath on its own Retainer (1/1)
+    > End turn
+--- turn 7 Warlock mana 8  chance 0.88
+   Pala 22+0 deck 18 hand 5[Golden Oath:4, Banner Bearer:2, Fox Guard:2, Drill Captain:4, Sworn Brothers:5]
+        fire[Muster:1, Coal Thrower:0, Muster:3]
+        board[Retainer 5/5]
+   Warl 22+0 deck 16 hand 3[Red Sky Dragon:8, Red Sky Dragon:8, Drink the Heart:3]
+        fire[Drink the Heart:0, Coal Thrower:0, Everything Burns:2, Everything Burns:2, Coal Thrower:0, Pit Lord:3, Grinning Goblin:0]
+        board[Pyre Tender 1/2, Burning Mare 5/5, Imp 1/1]
+    > Play Drink the Heart on Retainer (5/5)
+    > Its own Burning Mare (5/5) attacks Lady Shirogane
+    > Burn Red Sky Dragon
+    > Retainer (5/2)
+    > Take back Pit Lord
+    > Play Pit Lord
+    > Its own Pyre Tender (1/2) attacks Lady Shirogane
+    > Its own Imp (1/1) attacks Lady Shirogane
+    > Dark Bargain
+    > End turn
+--- turn 8 Paladin mana 4  chance 0.00
+   Pala 15+0 deck 16 hand 7[Golden Oath:4, Banner Bearer:2, Fox Guard:2, Drill Captain:4, Sworn Brothers:5, Stone Breaker:4, Candle Priestess:3]
+        fire[Muster:0, Coal Thrower:0, Muster:2]
+        board[]
+   Warl 18+0 deck 14 hand 2[Red Sky Dragon:8, Midnight Rite:2]
+        fire[Drink the Heart:0, Coal Thrower:0, Everything Burns:2, Everything Burns:2, Coal Thrower:0, Grinning Goblin:0, Red Sky Dragon:8, Ash Fiend:3]
+        board[Pyre Tender 1/2, Burning Mare 5/5, Imp 1/1, Pit Lord 6/6]
+    > Play Fox Guard
+    > Burn Banner Bearer
+    > Play Candle Priestess
+    > End turn
+--- turn 9 Warlock mana 9  chance 0.94
+   Pala 17+0 deck 16 hand 4[Golden Oath:4, Drill Captain:4, Sworn Brothers:5, Stone Breaker:4]
+        fire[Muster:0, Coal Thrower:0, Muster:2, Banner Bearer:2]
+        board[Fox Guard 2/2, Candle Priestess 2/4]
+   Warl 18+0 deck 12 hand 4[Red Sky Dragon:8, Midnight Rite:2, Feed the Fire:1, Ember Mountain:3]
+        fire[Drink the Heart:0, Coal Thrower:0, Everything Burns:1, Everything Burns:1, Coal Thrower:0, Grinning Goblin:0, Red Sky Dragon:7, Ash Fiend:2]
+        board[Pyre Tender 1/2, Burning Mare 5/5, Imp 1/1, Pit Lord 6/6]
+    > Take back Drink the Heart
+    > Play Drink the Heart on Fox Guard (2/2)
+    > Its own Pit Lord (6/6) attacks Lady Shirogane
+    > Play Ember Mountain
+    > Its own Imp (1/1) attacks Candle Priestess (2/4)
+    > Its own Burning Mare (5/5) attacks Candle Priestess (2/3)
+    > Burn Feed the Fire
+    > Its own Pyre Tender (1/2) attacks Lady Shirogane
+    > Play Midnight Rite
+    > Burn Midnight Rite
+    > End turn
+--- turn 10 Paladin mana 5  chance 0.00
+   Pala 10+0 deck 14 hand 6[Golden Oath:4, Drill Captain:4, Sworn Brothers:5, Stone Breaker:4, Sworn Brothers:5, Drill Captain:4]
+        fire[Muster:0, Coal Thrower:0, Muster:1, Banner Bearer:1]
+        board[]
+   Warl 18+0 deck 9 hand 2[Red Sky Dragon:8, Grinning Goblin:1]
+        fire[Coal Thrower:0, Everything Burns:1, Everything Burns:1, Coal Thrower:0, Grinning Goblin:0, Red Sky Dragon:7, Ash Fiend:2, Feed the Fire:1, Midnight Rite:2]
+        board[Pyre Tender 1/2, Burning Mare 5/3, Pit Lord 6/6, Ember Mountain 8/8]
+    > Play Sworn Brothers
+    > Burn Drill Captain
+    > End turn
+--- turn 11 Warlock mana 10  chance 0.97
+   Pala 10+0 deck 14 hand 4[Golden Oath:4, Stone Breaker:4, Sworn Brothers:5, Drill Captain:4]
+        fire[Muster:0, Coal Thrower:0, Muster:1, Banner Bearer:1, Drill Captain:4]
+        board[Sworn Brothers 3/3, Sworn Brothers 3/3]
+   Warl 18+0 deck 7 hand 4[Red Sky Dragon:8, Grinning Goblin:1, Ember Mountain:2, Lantern Goblin:2]
+        fire[Coal Thrower:0, Everything Burns:0, Everything Burns:0, Coal Thrower:0, Grinning Goblin:0, Red Sky Dragon:6, Ash Fiend:1, Feed the Fire:0, Midnight Rite:1]
+        board[Pyre Tender 1/2, Burning Mare 5/3, Pit Lord 6/6, Ember Mountain 8/8]
+    > Its own Ember Mountain (8/8) attacks Lady Shirogane
+    > Its own Burning Mare (5/3) attacks Lady Shirogane
+   Pala 0+0 deck 14 hand 4[Golden Oath:4, Stone Breaker:4, Sworn Brothers:5, Drill Captain:4]
+        fire[Muster:0, Coal Thrower:0, Muster:1, Banner Bearer:1, Drill Captain:4]
+        board[Sworn Brothers 3/3, Sworn Brothers 3/3]
+   Warl 18+0 deck 7 hand 4[Red Sky Dragon:8, Grinning Goblin:1, Ember Mountain:2, Lantern Goblin:2]
+        fire[Coal Thrower:0, Everything Burns:0, Everything Burns:0, Coal Thrower:0, Grinning Goblin:0, Red Sky Dragon:6, Ash Fiend:1, Feed the Fire:0, Midnight Rite:1]
+        board[Pyre Tender 1/2, Burning Mare 5/3, Pit Lord 6/6, Ember Mountain 8/8]
+winner 1 the hero fell turns 11 [0.28, 0.18] [0.9, 1.0]

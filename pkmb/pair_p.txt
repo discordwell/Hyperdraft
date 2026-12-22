@@ -1,0 +1,150 @@
+
+## Charizard v Chien-Pao: 52 of 3505; turns 10.7
+  its KOs by: Burning Darkness 2.26; *Dusknoir 0.15; *Dusclops 0.14; Scorching Earth 0.08; Blustery Wind 0.01; Cruel Arrow 0.00 | of: Chien-Pao ex 1.41; Radiant Greninja 0.33; Mew ex 0.27; Frigibax 0.26; Baxcalibur 0.24; Arctibax 0.08; Iron Bundle 0.05
+  loses by: Hail Blade 1.86; Moonlight Shuriken 1.28; Buster Tail 0.15; Genome Hacking 0.03; Refrigerated Stream 0.01; Sharp Fin 0.01 | : Charmander 1.26; Charizard ex 0.85; Chi-Yu 0.49; Duskull 0.28; Dusclops 0.14; Pidgey 0.13; Fezandipiti ex 0.12; Charmeleon 0.05
+  used (points more, share): !Burning Darkness +57 (0.89); Rare Candy +50 (0.87); Boss's Orders +15 (0.38); Charmeleon +14 (0.30); Charizard ex +13 (0.43); *Dusclops +10 (0.15); Night Stretcher +9 (0.60); Nest Ball +9 (0.72); Arven +7 (0.84); Professor's Research +6 (0.65); Unfair Stamp +6 (0.39); Dusclops +6 (0.34)  ...  Technical Machine: Evolution -13 (0.57); Chi-Yu -14 (0.58); Pidgey -17 (0.09); Counter Catcher -22 (0.33); !Scorching Earth -23 (0.34)
+
+## Charizard v Dragapult: 51 of 3505; turns 12.5
+  its KOs by: Burning Darkness 2.53; *Dusknoir 0.22; Scorching Earth 0.07; *Dusclops 0.05; Cruel Arrow 0.03; Blustery Wind 0.02 | of: Dragapult ex 1.09; Dreepy 0.71; Drakloak 0.57; Bloodmoon Ursaluna ex 0.55
+  loses by: Phantom Dive 3.03; Blood Moon 0.16; Jet Headbutt 0.14; Dragon Headbutt 0.08; Bite 0.01; Petty Grudge 0.00 | : Duskull 1.04; Charizard ex 0.80; Chi-Yu 0.43; Charmander 0.39; Pidgey 0.31; Fezandipiti ex 0.23; Dusclops 0.11; Charmeleon 0.09
+  used (points more, share): Rare Candy +42 (0.94); *Dusknoir +21 (0.24); Dusknoir +20 (0.13); Dusclops +14 (0.21); *Pidgeot ex +9 (0.06); Charizard ex +7 (0.48); Arven +6 (0.87); Professor's Research +1 (0.70); *Dusclops +1 (0.06); Charmeleon +1 (0.45); Night Stretcher +0 (0.64); Super Rod -5 (0.52)  ...  *Fezandipiti ex -19 (0.66); Chi-Yu -21 (0.58); Iono -23 (0.52); Pidgey -26 (0.07); Counter Catcher -34 (0.14)
+
+## Charizard v Festival: 43 of 3504; turns 11.0
+  its KOs by: Burning Darkness 2.23; Scorching Earth 1.20; *Dusclops 0.33; *Dusknoir 0.22; Blustery Wind 0.04; Steady Firebreathing 0.04 | of: Dipplin 1.72; Applin 0.85; Seaking 0.57; Goldeen 0.32; Thwackey 0.28; Grookey 0.26; Manaphy 0.10
+  loses by: Do the Wave 2.07; Rapid Draw 0.81; Tumbling Attack 0.03; Beat 0.01; Smash Kick 0.00; Whirlpool 0.00 | : Chi-Yu 0.92; Charizard ex 0.91; Charmander 0.61; Duskull 0.16; Pidgey 0.10; Charmeleon 0.10; Fezandipiti ex 0.07; Dusclops 0.03
+  used (points more, share): !Burning Darkness +20 (0.87); Rare Candy +19 (0.89); !Scorching Earth +7 (0.65); Charmeleon +4 (0.37); Arven +4 (0.81); Professor's Research +1 (0.64); Charizard ex +1 (0.34); *Dusknoir -1 (0.22); Dusclops -1 (0.34); Buddy-Buddy Poffin -2 (0.92); *Dusclops -3 (0.32); Night Stretcher -4 (0.58)  ...  Pidgey -20 (0.07); !Evolution -20 (0.29); *Fezandipiti ex -21 (0.63); Iono -29 (0.47); Counter Catcher -42 (0.13)
+
+## Charizard v Gardevoir: 57 of 3504; turns 17.1
+  its KOs by: Burning Darkness 2.92; *Dusknoir 0.46; Scorching Earth 0.12; *Dusclops 0.10; Cruel Arrow 0.02; Blustery Wind 0.01 | of: Gardevoir ex 1.34; Munkidori 0.61; Mimikyu 0.55; Scream Tail 0.33; Drifloon 0.30; Ralts 0.18; Manaphy 0.17; Kirlia 0.17
+  loses by: Ghost Eye 1.09; *Munkidori 0.74; Miracle Force 0.70; Roaring Scream 0.18; Balloon Blast 0.10; Mind Bend 0.08 | : Duskull 0.76; Chi-Yu 0.58; Charizard ex 0.43; Fezandipiti ex 0.34; Charmander 0.31; Pidgey 0.22; Dusclops 0.20; Charmeleon 0.05
+  used (points more, share): *Dusknoir +38 (0.46); Dusknoir +30 (0.20); *Dusclops +6 (0.13); Dusclops +1 (0.35); !Evolution -2 (0.53); Buddy-Buddy Poffin -4 (0.88); Charizard ex -6 (0.55); Charmander -7 (0.37); Duskull -7 (0.22); Arven -8 (0.91); Fezandipiti ex -9 (0.22); Charmeleon -10 (0.42)  ...  !Scorching Earth -25 (0.50); Unfair Stamp -27 (0.40); Ultra Ball -27 (0.80); Iono -29 (0.61); Counter Catcher -33 (0.24)
+
+## Charizard v Miraidon: 51 of 3504; turns 14.2
+  its KOs by: Burning Darkness 2.27; *Dusknoir 0.11; *Dusclops 0.06; Scorching Earth 0.01; Cruel Arrow 0.00; Steady Firebreathing 0.00 | of: Iron Thorns ex 0.56; Miraidon ex 0.56; Raikou 0.53; Iron Hands ex 0.31; Bloodmoon Ursaluna ex 0.17; Fezandipiti ex 0.13; Latias ex 0.13; Squawkabilly ex 0.06
+  loses by: Volt Cyclone 1.39; Photon Blaster 0.57; Electro Fall 0.44; Blood Moon 0.20; Amp You Very Much 0.18; Arm Press 0.12 | : Charizard ex 0.78; Charmander 0.55; Chi-Yu 0.54; Fezandipiti ex 0.50; Duskull 0.16; Dusclops 0.16; Charmeleon 0.10; Pidgey 0.09
+  used (points more, share): !Burning Darkness +61 (0.83); Rare Candy +51 (0.89); *Dusclops +24 (0.06); Buddy-Buddy Poffin +23 (0.93); Arven +19 (0.87); Professor's Research +19 (0.70); Charizard ex +18 (0.44); Boss's Orders +14 (0.52); *Fezandipiti ex +12 (0.42); Night Stretcher +9 (0.62); Charmeleon +7 (0.37); Nest Ball +7 (0.73)  ...  Technical Machine: Evolution -10 (0.62); Chi-Yu -11 (0.68); Counter Catcher -16 (0.30); !Scorching Earth -18 (0.29); Pidgey -23 (0.12)
+
+## Chien-Pao v Charizard: 48 of 3505; turns 10.7
+  its KOs by: Hail Blade 1.86; Moonlight Shuriken 1.28; Buster Tail 0.15; Genome Hacking 0.03; Refrigerated Stream 0.01; Sharp Fin 0.01 | of: Charmander 1.26; Charizard ex 0.85; Chi-Yu 0.49; Duskull 0.28; Dusclops 0.14; Pidgey 0.13; Fezandipiti ex 0.12; Charmeleon 0.05
+  loses by: Burning Darkness 2.26; *Dusknoir 0.15; *Dusclops 0.14; Scorching Earth 0.08; Blustery Wind 0.01; Cruel Arrow 0.00 | : Chien-Pao ex 1.41; Radiant Greninja 0.33; Mew ex 0.27; Frigibax 0.26; Baxcalibur 0.24; Arctibax 0.08; Iron Bundle 0.05
+  used (points more, share): *Baxcalibur +46 (0.94); !Moonlight Shuriken +44 (0.50); Superior Energy Retrieval +37 (0.90); Rare Candy +33 (0.88); Irida +31 (0.89); *Radiant Greninja +27 (0.82); !Buster Tail +20 (0.12); Nest Ball +6 (0.80); !Hail Blade +6 (0.92); Radiant Greninja +5 (0.38); *Mew ex +3 (0.53); Chien-Pao ex +0 (0.83)  ...  Frigibax -15 (0.22); Boss's Orders -16 (0.24); Iron Bundle -18 (0.23); *Iron Bundle -36 (0.47); Counter Catcher -41 (0.08)
+
+## Chien-Pao v Dragapult: 57 of 3504; turns 10.2
+  its KOs by: Hail Blade 1.99; Moonlight Shuriken 0.96; Buster Tail 0.15; Refrigerated Stream 0.01; Frost Smash 0.01; Genome Hacking 0.00 | of: Dreepy 1.00; Drakloak 0.86; Dragapult ex 0.73; Bloodmoon Ursaluna ex 0.53
+  loses by: Phantom Dive 2.03; Blood Moon 0.42; Jet Headbutt 0.08; Dragon Headbutt 0.02; Bite 0.01; Petty Grudge 0.00 | : Frigibax 0.95; Chien-Pao ex 0.90; Baxcalibur 0.25; Radiant Greninja 0.19; Mew ex 0.19; Arctibax 0.05; Iron Bundle 0.03
+  used (points more, share): *Baxcalibur +51 (0.93); Rare Candy +37 (0.85); !Moonlight Shuriken +35 (0.42); Irida +20 (0.90); !Buster Tail +18 (0.13); *Radiant Greninja +12 (0.83); Superior Energy Retrieval +10 (0.90); Radiant Greninja -2 (0.36); Arctibax -3 (0.42); Baxcalibur -5 (0.26); Nest Ball -6 (0.79); !Hail Blade -8 (0.90)  ...  Prime Catcher -28 (0.28); Boss's Orders -29 (0.20); Iono -30 (0.31); Iron Bundle -31 (0.19); *Iron Bundle -47 (0.46)
+
+## Chien-Pao v Festival: 45 of 3504; turns 12.1
+  its KOs by: Hail Blade 2.15; Moonlight Shuriken 1.43; Buster Tail 0.65; Refrigerated Stream 0.02; Frost Smash 0.02; Genome Hacking 0.01 | of: Dipplin 2.16; Applin 0.67; Seaking 0.64; Goldeen 0.28; Grookey 0.25; Thwackey 0.19; Manaphy 0.09
+  loses by: Do the Wave 2.30; Rapid Draw 0.41; Tumbling Attack 0.02; Beat 0.00; Whirlpool 0.00; Smash Kick 0.00 | : Chien-Pao ex 1.29; Radiant Greninja 0.47; Baxcalibur 0.40; Frigibax 0.26; Mew ex 0.19; Arctibax 0.08; Iron Bundle 0.06
+  used (points more, share): *Baxcalibur +41 (0.93); Rare Candy +29 (0.89); !Moonlight Shuriken +28 (0.70); *Radiant Greninja +21 (0.83); Irida +20 (0.89); Superior Energy Retrieval +17 (0.89); !Hail Blade +10 (0.88); !Buster Tail +7 (0.40); Radiant Greninja +3 (0.37); Nest Ball +3 (0.79); Switch +2 (0.25); Baxcalibur -1 (0.25)  ...  Iron Bundle -22 (0.21); Boss's Orders -24 (0.15); Iono -28 (0.38); *Iron Bundle -32 (0.26); Counter Catcher -41 (0.08)
+
+## Chien-Pao v Gardevoir: 43 of 3505; turns 14.4
+  its KOs by: Hail Blade 2.13; Moonlight Shuriken 1.01; Buster Tail 0.49; Refrigerated Stream 0.02; Frost Smash 0.01; Sharp Fin 0.00 | of: Gardevoir ex 0.76; Kirlia 0.72; Ralts 0.57; Mimikyu 0.49; Munkidori 0.43; Scream Tail 0.31; Drifloon 0.27; Manaphy 0.11
+  loses by: Miracle Force 1.88; Ghost Eye 0.31; *Munkidori 0.30; Balloon Blast 0.07; Roaring Scream 0.05; Mind Bend 0.04 | : Chien-Pao ex 1.40; Radiant Greninja 0.34; Baxcalibur 0.31; Mew ex 0.27; Frigibax 0.26; Arctibax 0.08; Iron Bundle 0.02
+  used (points more, share): !Buster Tail +28 (0.33); Rare Candy +25 (0.92); !Hail Blade +16 (0.92); !Moonlight Shuriken +14 (0.63); *Radiant Greninja +8 (0.85); Radiant Greninja -1 (0.37); Boss's Orders -4 (0.50); Artazon -5 (0.36); Nest Ball -5 (0.84); *Mew ex -7 (0.59); Super Rod -7 (0.51); Switch -9 (0.46)  ...  Iron Bundle -18 (0.21); Ultra Ball -20 (0.49); Iono -26 (0.48); *Iron Bundle -40 (0.63); Counter Catcher -41 (0.11)
+
+## Chien-Pao v Miraidon: 34 of 3504; turns 12.7
+  its KOs by: Hail Blade 2.05; Buster Tail 0.09; Genome Hacking 0.03; Moonlight Shuriken 0.02; Tackle 0.00; Refrigerated Stream 0.00 | of: Raikou 0.55; Miraidon ex 0.54; Iron Thorns ex 0.51; Iron Hands ex 0.24; Bloodmoon Ursaluna ex 0.13; Squawkabilly ex 0.10; Latias ex 0.07; Fezandipiti ex 0.04
+  loses by: Photon Blaster 1.02; Volt Cyclone 1.01; Electro Fall 0.38; Blood Moon 0.29; Arm Press 0.10; Amp You Very Much 0.07 | : Chien-Pao ex 1.64; Frigibax 0.36; Baxcalibur 0.27; Radiant Greninja 0.23; Mew ex 0.23; Arctibax 0.13; Iron Bundle 0.03
+  used (points more, share): *Baxcalibur +38 (0.90); !Hail Blade +36 (0.92); *Chien-Pao ex +35 (0.93); Rare Candy +27 (0.84); Irida +24 (0.88); Superior Energy Retrieval +23 (0.88); *Radiant Greninja +13 (0.72); !Buster Tail +9 (0.12); Nest Ball +6 (0.79); Professor's Research +4 (0.32); Baxcalibur +1 (0.27); *Mew ex +1 (0.49)  ...  Frigibax -15 (0.25); Ultra Ball -16 (0.44); !Moonlight Shuriken -18 (0.10); *Iron Bundle -22 (0.52); Counter Catcher -26 (0.13)
+
+## Dragapult v Charizard: 49 of 3505; turns 12.5
+  its KOs by: Phantom Dive 3.03; Blood Moon 0.16; Jet Headbutt 0.14; Dragon Headbutt 0.08; Bite 0.01; Petty Grudge 0.00 | of: Duskull 1.04; Charizard ex 0.80; Chi-Yu 0.43; Charmander 0.39; Pidgey 0.31; Fezandipiti ex 0.23; Dusclops 0.11; Charmeleon 0.09
+  loses by: Burning Darkness 2.53; *Dusknoir 0.22; Scorching Earth 0.07; *Dusclops 0.05; Cruel Arrow 0.03; Blustery Wind 0.02 | : Dragapult ex 1.09; Dreepy 0.71; Drakloak 0.57; Bloodmoon Ursaluna ex 0.55
+  used (points more, share): !Phantom Dive +56 (0.86); Dragapult ex +41 (0.80); Crispin +25 (0.83); Drakloak +22 (0.86); Nest Ball +18 (0.86); Arven +15 (0.67); Buddy-Buddy Poffin +15 (0.89); !Evolution +14 (0.48); Switch +13 (0.25); Rare Candy +11 (0.36); Professor's Research +10 (0.42); Sparkling Crystal +9 (0.66)  ...  !Jet Headbutt -15 (0.35); !Dragon Headbutt -17 (0.18); !Petty Grudge -19 (0.21); Counter Catcher -21 (0.24); !Bite -26 (0.11)
+
+## Dragapult v Chien-Pao: 43 of 3504; turns 10.2
+  its KOs by: Phantom Dive 2.03; Blood Moon 0.42; Jet Headbutt 0.08; Dragon Headbutt 0.02; Bite 0.01; Petty Grudge 0.00 | of: Frigibax 0.95; Chien-Pao ex 0.90; Baxcalibur 0.25; Radiant Greninja 0.19; Mew ex 0.19; Arctibax 0.05; Iron Bundle 0.03
+  loses by: Hail Blade 1.99; Moonlight Shuriken 0.96; Buster Tail 0.15; Refrigerated Stream 0.01; Frost Smash 0.01; Genome Hacking 0.00 | : Dreepy 1.00; Drakloak 0.86; Dragapult ex 0.73; Bloodmoon Ursaluna ex 0.53
+  used (points more, share): !Phantom Dive +60 (0.65); Dragapult ex +45 (0.61); *Drakloak +40 (0.89); Crispin +28 (0.66); Nest Ball +27 (0.77); Drakloak +26 (0.82); Switch +25 (0.19); Rare Candy +24 (0.31); Sparkling Crystal +22 (0.55); Night Stretcher +20 (0.57); Boss's Orders +19 (0.46); Arven +14 (0.57)  ...  Earthen Vessel -1 (0.50); Counter Catcher -1 (0.31); !Dragon Headbutt -13 (0.14); !Petty Grudge -19 (0.19); !Bite -24 (0.13)
+
+## Dragapult v Festival: 57 of 3504; turns 10.7
+  its KOs by: Phantom Dive 3.77; Jet Headbutt 0.19; Blood Moon 0.16; Dragon Headbutt 0.11; Bite 0.06; Petty Grudge 0.00 | of: Dipplin 1.47; Applin 1.35; Goldeen 0.40; Seaking 0.38; Thwackey 0.32; Grookey 0.22; Manaphy 0.15
+  loses by: Do the Wave 2.00; Rapid Draw 0.37; Beat 0.01; Tumbling Attack 0.00; Branch Poke 0.00; Smash Kick 0.00 | : Dreepy 0.76; Dragapult ex 0.62; Drakloak 0.58; Bloodmoon Ursaluna ex 0.43
+  used (points more, share): !Phantom Dive +70 (0.78); *Drakloak +47 (0.91); Dragapult ex +47 (0.71); Drakloak +25 (0.82); Rare Candy +25 (0.34); Crispin +25 (0.74); Nest Ball +19 (0.78); Arven +18 (0.60); Buddy-Buddy Poffin +17 (0.83); Sparkling Crystal +16 (0.58); !Evolution +13 (0.43); Switch +11 (0.25)  ...  Boss's Orders -16 (0.32); !Bite -27 (0.10); !Petty Grudge -27 (0.16); Counter Catcher -30 (0.16); !Blood Moon -35 (0.14)
+
+## Dragapult v Gardevoir: 57 of 3503; turns 15.3
+  its KOs by: Phantom Dive 3.65; Blood Moon 0.15; Dragon Headbutt 0.14; Jet Headbutt 0.13; Bite 0.01; Petty Grudge 0.00 | of: Munkidori 1.15; Gardevoir ex 0.72; Ralts 0.59; Kirlia 0.46; Manaphy 0.39; Scream Tail 0.29; Drifloon 0.25; Mimikyu 0.23
+  loses by: Miracle Force 1.66; Ghost Eye 0.70; *Munkidori 0.34; Roaring Scream 0.09; Mind Bend 0.06; Balloon Blast 0.05 | : Dragapult ex 1.11; Drakloak 0.84; Dreepy 0.57; Bloodmoon Ursaluna ex 0.39
+  used (points more, share): !Phantom Dive +61 (0.91); Dragapult ex +42 (0.86); Crispin +25 (0.89); Drakloak +24 (0.92); Boss's Orders +19 (0.80); Nest Ball +17 (0.92); Rare Candy +16 (0.43); Sparkling Crystal +11 (0.74); !Evolution +10 (0.50); Professor's Research +9 (0.44); Arven +8 (0.70); Night Stretcher +7 (0.73)  ...  !Petty Grudge -15 (0.16); !Jet Headbutt -21 (0.31); Counter Catcher -34 (0.23); !Bite -35 (0.12); !Blood Moon -35 (0.21)
+
+## Dragapult v Miraidon: 43 of 3503; turns 14.1
+  its KOs by: Phantom Dive 2.08; Blood Moon 0.28; Jet Headbutt 0.05; Dragon Headbutt 0.01; Bite 0.00; Petty Grudge 0.00 | of: Iron Thorns ex 0.60; Miraidon ex 0.59; Raikou 0.57; Iron Hands ex 0.26; Squawkabilly ex 0.13; Bloodmoon Ursaluna ex 0.11; Fezandipiti ex 0.11; Latias ex 0.06
+  loses by: Volt Cyclone 1.18; Photon Blaster 0.68; Electro Fall 0.46; Arm Press 0.24; Blood Moon 0.18; Amp You Very Much 0.18 | : Dragapult ex 0.98; Dreepy 0.76; Drakloak 0.65; Bloodmoon Ursaluna ex 0.52
+  used (points more, share): !Phantom Dive +52 (0.82); *Drakloak +43 (0.92); Dragapult ex +42 (0.79); Crispin +30 (0.83); Drakloak +27 (0.85); Nest Ball +25 (0.84); Boss's Orders +19 (0.61); Switch +19 (0.35); Artazon +19 (0.72); Arven +18 (0.67); Sparkling Crystal +17 (0.68); Buddy-Buddy Poffin +17 (0.87)  ...  !Dragon Headbutt -9 (0.14); !Jet Headbutt -12 (0.31); !Petty Grudge -15 (0.18); !Bite -19 (0.10); Counter Catcher -27 (0.30)
+
+## Festival v Charizard: 57 of 3504; turns 11.0
+  its KOs by: Do the Wave 2.07; Rapid Draw 0.81; Tumbling Attack 0.03; Beat 0.01; Smash Kick 0.00; Whirlpool 0.00 | of: Chi-Yu 0.92; Charizard ex 0.91; Charmander 0.61; Duskull 0.16; Pidgey 0.10; Charmeleon 0.10; Fezandipiti ex 0.07; Dusclops 0.03
+  loses by: Burning Darkness 2.23; Scorching Earth 1.20; *Dusclops 0.33; *Dusknoir 0.22; Blustery Wind 0.04; Steady Firebreathing 0.04 | : Dipplin 1.72; Applin 0.85; Seaking 0.57; Goldeen 0.32; Thwackey 0.28; Grookey 0.26; Manaphy 0.10
+  used (points more, share): Dipplin +54 (0.93); *Thwackey +48 (0.74); !Do the Wave +42 (0.88); Hyper Aroma +42 (0.75); Thwackey +41 (0.80); Professor's Research +36 (0.74); Seaking +35 (0.72); Buddy-Buddy Poffin +31 (0.88); Bug Catching Set +31 (0.90); !Rapid Draw +23 (0.57); Night Stretcher +17 (0.78); Vitality Band +17 (0.69)  ...  Goldeen -4 (0.40); Manaphy -6 (0.25); Boss's Orders -14 (0.43); !Smash Kick -28 (0.08); !Tumbling Attack -32 (0.33)
+
+## Festival v Chien-Pao: 55 of 3504; turns 12.1
+  its KOs by: Do the Wave 2.30; Rapid Draw 0.41; Tumbling Attack 0.02; Beat 0.00; Whirlpool 0.00; Smash Kick 0.00 | of: Chien-Pao ex 1.29; Radiant Greninja 0.47; Baxcalibur 0.40; Frigibax 0.26; Mew ex 0.19; Arctibax 0.08; Iron Bundle 0.06
+  loses by: Hail Blade 2.15; Moonlight Shuriken 1.43; Buster Tail 0.65; Refrigerated Stream 0.02; Frost Smash 0.02; Genome Hacking 0.01 | : Dipplin 2.16; Applin 0.67; Seaking 0.64; Goldeen 0.28; Grookey 0.25; Thwackey 0.19; Manaphy 0.09
+  used (points more, share): !Do the Wave +56 (0.91); *Thwackey +49 (0.79); Hyper Aroma +44 (0.80); Thwackey +42 (0.84); Bug Catching Set +36 (0.92); Seaking +33 (0.75); Professor's Research +29 (0.74); Vitality Band +29 (0.78); Black Belt's Training +27 (0.61); Buddy-Buddy Poffin +22 (0.87); Night Stretcher +16 (0.80); !Rapid Draw +15 (0.57)  ...  Manaphy +3 (0.20); Grookey +1 (0.65); Goldeen -5 (0.38); !Smash Kick -25 (0.10); !Tumbling Attack -29 (0.35)
+
+## Festival v Dragapult: 43 of 3504; turns 10.7
+  its KOs by: Do the Wave 2.00; Rapid Draw 0.37; Beat 0.01; Tumbling Attack 0.00; Branch Poke 0.00; Smash Kick 0.00 | of: Dreepy 0.76; Dragapult ex 0.62; Drakloak 0.58; Bloodmoon Ursaluna ex 0.43
+  loses by: Phantom Dive 3.77; Jet Headbutt 0.19; Blood Moon 0.16; Dragon Headbutt 0.11; Bite 0.06; Petty Grudge 0.00 | : Dipplin 1.47; Applin 1.35; Goldeen 0.40; Seaking 0.38; Thwackey 0.32; Grookey 0.22; Manaphy 0.15
+  used (points more, share): Dipplin +42 (0.92); !Do the Wave +42 (0.89); Hyper Aroma +22 (0.76); *Thwackey +21 (0.75); Bug Catching Set +17 (0.90); Professor's Research +15 (0.73); Thwackey +13 (0.81); Seaking +8 (0.64); Vitality Band +7 (0.71); Arven +3 (0.35); Black Belt's Training +3 (0.62); Defiance Band +2 (0.56)  ...  Grookey -12 (0.59); Iono -12 (0.35); !Tumbling Attack -16 (0.28); Applin -19 (0.72); !Smash Kick -25 (0.10)
+
+## Festival v Gardevoir: 53 of 3503; turns 12.9
+  its KOs by: Do the Wave 3.10; Rapid Draw 0.52; Tumbling Attack 0.01; Beat 0.01; Branch Poke 0.00; Smash Kick 0.00 | of: Munkidori 0.80; Gardevoir ex 0.73; Mimikyu 0.65; Kirlia 0.39; Scream Tail 0.33; Ralts 0.30; Drifloon 0.26; Manaphy 0.19
+  loses by: Miracle Force 2.38; *Munkidori 0.93; Ghost Eye 0.33; Mind Bend 0.17; Roaring Scream 0.13; Balloon Blast 0.12 | : Dipplin 1.95; Applin 0.78; Seaking 0.48; Thwackey 0.41; Goldeen 0.29; Grookey 0.12; Manaphy 0.06
+  used (points more, share): Hyper Aroma +34 (0.82); *Thwackey +33 (0.84); Bug Catching Set +28 (0.94); Thwackey +24 (0.88); Professor's Research +22 (0.77); Seaking +14 (0.75); Vitality Band +14 (0.76); Arven +6 (0.35); Buddy-Buddy Poffin +5 (0.90); Super Rod +3 (0.51); Boss's Orders +2 (0.68); Black Belt's Training +1 (0.59)  ...  Manaphy -9 (0.17); Applin -9 (0.72); Iono -13 (0.41); !Tumbling Attack -21 (0.30); !Smash Kick -32 (0.09)
+
+## Festival v Miraidon: 34 of 3503; turns 13.3
+  its KOs by: Do the Wave 1.87; Rapid Draw 0.31; Tumbling Attack 0.01; Beat 0.00; Whirlpool 0.00; Smash Kick 0.00 | of: Iron Thorns ex 0.64; Raikou 0.57; Iron Hands ex 0.37; Miraidon ex 0.29; Bloodmoon Ursaluna ex 0.12; Squawkabilly ex 0.11; Latias ex 0.07; Fezandipiti ex 0.04
+  loses by: Volt Cyclone 1.76; Electro Fall 0.86; Amp You Very Much 0.56; Arm Press 0.49; Photon Blaster 0.41; Blood Moon 0.26 | : Dipplin 2.20; Seaking 0.55; Applin 0.51; Thwackey 0.47; Goldeen 0.28; Grookey 0.25; Manaphy 0.09
+  used (points more, share): !Do the Wave +37 (0.90); Dipplin +36 (0.93); *Thwackey +35 (0.77); Bug Catching Set +30 (0.91); Thwackey +30 (0.83); Hyper Aroma +30 (0.78); Black Belt's Training +29 (0.71); Professor's Research +27 (0.74); Vitality Band +22 (0.75); Seaking +21 (0.71); Buddy-Buddy Poffin +21 (0.88); Night Stretcher +13 (0.83)  ...  Goldeen -3 (0.40); Manaphy -3 (0.28); Iono -5 (0.47); !Smash Kick -13 (0.10); !Tumbling Attack -18 (0.35)
+
+## Gardevoir v Charizard: 43 of 3504; turns 17.1
+  its KOs by: Ghost Eye 1.09; *Munkidori 0.74; Miracle Force 0.70; Roaring Scream 0.18; Balloon Blast 0.10; Mind Bend 0.08 | of: Duskull 0.76; Chi-Yu 0.58; Charizard ex 0.43; Fezandipiti ex 0.34; Charmander 0.31; Pidgey 0.22; Dusclops 0.20; Charmeleon 0.05
+  loses by: Burning Darkness 2.92; *Dusknoir 0.46; Scorching Earth 0.12; *Dusclops 0.10; Cruel Arrow 0.02; Blustery Wind 0.01 | : Gardevoir ex 1.34; Munkidori 0.61; Mimikyu 0.55; Scream Tail 0.33; Drifloon 0.30; Ralts 0.18; Manaphy 0.17; Kirlia 0.17
+  used (points more, share): !Ghost Eye +30 (0.78); *Munkidori +29 (0.85); Gardevoir ex +25 (0.93); Boss's Orders +24 (0.81); Kirlia +22 (0.91); Buddy-Buddy Poffin +11 (0.92); Night Stretcher +7 (0.75); Arven +7 (0.74); Super Rod +6 (0.67); Artazon +6 (0.92); Munkidori +2 (0.44); Professor's Research +1 (0.70)  ...  Counter Catcher -15 (0.35); Drifloon -15 (0.13); !Roaring Scream -18 (0.21); Iono -18 (0.78); !Balloon Blast -18 (0.19)
+
+## Gardevoir v Chien-Pao: 57 of 3505; turns 14.4
+  its KOs by: Miracle Force 1.88; Ghost Eye 0.31; *Munkidori 0.30; Balloon Blast 0.07; Roaring Scream 0.05; Mind Bend 0.04 | of: Chien-Pao ex 1.40; Radiant Greninja 0.34; Baxcalibur 0.31; Mew ex 0.27; Frigibax 0.26; Arctibax 0.08; Iron Bundle 0.02
+  loses by: Hail Blade 2.13; Moonlight Shuriken 1.01; Buster Tail 0.49; Refrigerated Stream 0.02; Frost Smash 0.01; Sharp Fin 0.00 | : Gardevoir ex 0.76; Kirlia 0.72; Ralts 0.57; Mimikyu 0.49; Munkidori 0.43; Scream Tail 0.31; Drifloon 0.27; Manaphy 0.11
+  used (points more, share): *Gardevoir ex +59 (0.86); !Miracle Force +55 (0.82); Gardevoir ex +50 (0.82); *Munkidori +50 (0.82); Kirlia +26 (0.89); Boss's Orders +14 (0.66); Night Stretcher +12 (0.70); !Ghost Eye +9 (0.53); Arven +9 (0.76); Super Rod +9 (0.65); Professor's Research +9 (0.70); !Evolution +5 (0.50)  ...  Scream Tail -9 (0.19); Drifloon -16 (0.13); !Mind Bend -17 (0.17); Counter Catcher -17 (0.43); !Slap -20 (0.13)
+
+## Gardevoir v Dragapult: 43 of 3503; turns 15.3
+  its KOs by: Miracle Force 1.66; Ghost Eye 0.70; *Munkidori 0.34; Roaring Scream 0.09; Mind Bend 0.06; Balloon Blast 0.05 | of: Dragapult ex 1.11; Drakloak 0.84; Dreepy 0.57; Bloodmoon Ursaluna ex 0.39
+  loses by: Phantom Dive 3.65; Blood Moon 0.15; Dragon Headbutt 0.14; Jet Headbutt 0.13; Bite 0.01; Petty Grudge 0.00 | : Munkidori 1.15; Gardevoir ex 0.72; Ralts 0.59; Kirlia 0.46; Manaphy 0.39; Scream Tail 0.29; Drifloon 0.25; Mimikyu 0.23
+  used (points more, share): Gardevoir ex +24 (0.91); *Munkidori +23 (0.94); !Miracle Force +23 (0.91); Kirlia +8 (0.89); !Mind Bend +6 (0.17); Arven +5 (0.82); Boss's Orders +4 (0.66); !Balloon Blast +2 (0.08); !Evolution +2 (0.48); Artazon +1 (0.63); Buddy-Buddy Poffin +0 (0.87); Technical Machine: Evolution -0 (0.75)  ...  Scream Tail -17 (0.35); Nest Ball -19 (0.64); Drifloon -20 (0.16); Counter Catcher -35 (0.19); Iono -40 (0.76)
+
+## Gardevoir v Festival: 47 of 3503; turns 12.9
+  its KOs by: Miracle Force 2.38; *Munkidori 0.93; Ghost Eye 0.33; Mind Bend 0.17; Roaring Scream 0.13; Balloon Blast 0.12 | of: Dipplin 1.95; Applin 0.78; Seaking 0.48; Thwackey 0.41; Goldeen 0.29; Grookey 0.12; Manaphy 0.06
+  loses by: Do the Wave 3.10; Rapid Draw 0.52; Tumbling Attack 0.01; Beat 0.01; Branch Poke 0.00; Smash Kick 0.00 | : Munkidori 0.80; Gardevoir ex 0.73; Mimikyu 0.65; Kirlia 0.39; Scream Tail 0.33; Ralts 0.30; Drifloon 0.26; Manaphy 0.19
+  used (points more, share): *Gardevoir ex +48 (0.86); Gardevoir ex +45 (0.83); *Munkidori +44 (0.83); *Kirlia +42 (0.92); !Miracle Force +41 (0.83); Kirlia +27 (0.85); Bravery Charm +27 (0.92); !Ghost Eye +18 (0.34); Artazon +16 (0.89); Arven +15 (0.66); Professor's Research +10 (0.71); Night Stretcher +10 (0.69)  ...  Boss's Orders -12 (0.42); Scream Tail -16 (0.28); Iono -23 (0.72); Drifloon -25 (0.14); Counter Catcher -26 (0.26)
+
+## Gardevoir v Miraidon: 45 of 3504; turns 17.2
+  its KOs by: Miracle Force 1.97; Ghost Eye 0.29; *Munkidori 0.19; Balloon Blast 0.07; Roaring Scream 0.04; Mind Bend 0.02 | of: Raikou 0.66; Iron Thorns ex 0.55; Miraidon ex 0.49; Iron Hands ex 0.36; Squawkabilly ex 0.17; Fezandipiti ex 0.17; Bloodmoon Ursaluna ex 0.11; Latias ex 0.05
+  loses by: Volt Cyclone 1.42; Electro Fall 1.07; Photon Blaster 0.46; Amp You Very Much 0.28; Arm Press 0.25; Blood Moon 0.19 | : Munkidori 1.15; Gardevoir ex 0.67; Mimikyu 0.50; Kirlia 0.39; Ralts 0.30; Scream Tail 0.25; Manaphy 0.24; Drifloon 0.19
+  used (points more, share): *Gardevoir ex +47 (0.90); !Miracle Force +47 (0.87); *Munkidori +42 (0.75); Gardevoir ex +36 (0.88); Kirlia +22 (0.88); Artazon +21 (0.92); Boss's Orders +16 (0.77); Buddy-Buddy Poffin +13 (0.91); Arven +12 (0.79); !Ghost Eye +9 (0.59); !Evolution +9 (0.54); Professor's Research +7 (0.70)  ...  !Balloon Blast -14 (0.10); Drifloon -14 (0.18); !Slap -18 (0.10); Counter Catcher -20 (0.46); Iono -21 (0.78)
+
+## Miraidon v Charizard: 49 of 3504; turns 14.2
+  its KOs by: Volt Cyclone 1.39; Photon Blaster 0.57; Electro Fall 0.44; Blood Moon 0.20; Amp You Very Much 0.18; Arm Press 0.12 | of: Charizard ex 0.78; Charmander 0.55; Chi-Yu 0.54; Fezandipiti ex 0.50; Duskull 0.16; Dusclops 0.16; Charmeleon 0.10; Pidgey 0.09
+  loses by: Burning Darkness 2.27; *Dusknoir 0.11; *Dusclops 0.06; Scorching Earth 0.01; Cruel Arrow 0.00; Steady Firebreathing 0.00 | : Iron Thorns ex 0.56; Miraidon ex 0.56; Raikou 0.53; Iron Hands ex 0.31; Bloodmoon Ursaluna ex 0.17; Fezandipiti ex 0.13; Latias ex 0.13; Squawkabilly ex 0.06
+  used (points more, share): !Volt Cyclone +28 (0.82); !Photon Blaster +14 (0.56); Nest Ball +10 (0.90); Professor's Research +9 (0.80); *Miraidon ex +7 (0.92); Switch +6 (0.38); *Squawkabilly ex +2 (0.22); !Amp You Very Much +2 (0.18); Prime Catcher -5 (0.48); Iron Hands ex -5 (0.32); Boss's Orders -5 (0.69); Arven -5 (0.87)  ...  !Arm Press -18 (0.22); Energy Switch -18 (0.17); *Fezandipiti ex -20 (0.53); Iono -22 (0.35); !Blood Moon -22 (0.22)
+
+## Miraidon v Chien-Pao: 66 of 3504; turns 12.7
+  its KOs by: Photon Blaster 1.02; Volt Cyclone 1.01; Electro Fall 0.38; Blood Moon 0.29; Arm Press 0.10; Amp You Very Much 0.07 | of: Chien-Pao ex 1.64; Frigibax 0.36; Baxcalibur 0.27; Radiant Greninja 0.23; Mew ex 0.23; Arctibax 0.13; Iron Bundle 0.03
+  loses by: Hail Blade 2.05; Buster Tail 0.09; Genome Hacking 0.03; Moonlight Shuriken 0.02; Tackle 0.00; Refrigerated Stream 0.00 | : Raikou 0.55; Miraidon ex 0.54; Iron Thorns ex 0.51; Iron Hands ex 0.24; Bloodmoon Ursaluna ex 0.13; Squawkabilly ex 0.10; Latias ex 0.07; Fezandipiti ex 0.04
+  used (points more, share): !Photon Blaster +35 (0.65); !Volt Cyclone +30 (0.73); *Miraidon ex +22 (0.91); Nest Ball +22 (0.87); Professor's Research +20 (0.75); !Amp You Very Much +18 (0.07); Arven +13 (0.85); Switch +13 (0.39); Battle Cage +11 (0.89); Boss's Orders +5 (0.57); *Squawkabilly ex +5 (0.23); Night Stretcher +4 (0.50)  ...  Iron Hands ex -5 (0.29); Iono -8 (0.35); Energy Switch -8 (0.17); *Fezandipiti ex -9 (0.50); !Motivate -29 (0.07)
+
+## Miraidon v Dragapult: 57 of 3503; turns 14.1
+  its KOs by: Volt Cyclone 1.18; Photon Blaster 0.68; Electro Fall 0.46; Arm Press 0.24; Blood Moon 0.18; Amp You Very Much 0.18 | of: Dragapult ex 0.98; Dreepy 0.76; Drakloak 0.65; Bloodmoon Ursaluna ex 0.52
+  loses by: Phantom Dive 2.08; Blood Moon 0.28; Jet Headbutt 0.05; Dragon Headbutt 0.01; Bite 0.00; Petty Grudge 0.00 | : Iron Thorns ex 0.60; Miraidon ex 0.59; Raikou 0.57; Iron Hands ex 0.26; Squawkabilly ex 0.13; Bloodmoon Ursaluna ex 0.11; Fezandipiti ex 0.11; Latias ex 0.06
+  used (points more, share): !Amp You Very Much +24 (0.14); !Volt Cyclone +14 (0.80); *Squawkabilly ex +4 (0.26); !Photon Blaster +3 (0.68); !Electro Fall +1 (0.62); !Arm Press -0 (0.32); Professor's Research -0 (0.81); Fezandipiti ex -2 (0.22); Switch -3 (0.46); Nest Ball -3 (0.91); Battle Cage -4 (0.90); *Miraidon ex -5 (0.92)  ...  Prime Catcher -18 (0.45); Miraidon ex -18 (0.39); Energy Switch -21 (0.17); !Blood Moon -24 (0.23); Iono -30 (0.38)
+
+## Miraidon v Festival: 66 of 3503; turns 13.3
+  its KOs by: Volt Cyclone 1.76; Electro Fall 0.86; Amp You Very Much 0.56; Arm Press 0.49; Photon Blaster 0.41; Blood Moon 0.26 | of: Dipplin 2.20; Seaking 0.55; Applin 0.51; Thwackey 0.47; Goldeen 0.28; Grookey 0.25; Manaphy 0.09
+  loses by: Do the Wave 1.87; Rapid Draw 0.31; Tumbling Attack 0.01; Beat 0.00; Whirlpool 0.00; Smash Kick 0.00 | : Iron Thorns ex 0.64; Raikou 0.57; Iron Hands ex 0.37; Miraidon ex 0.29; Bloodmoon Ursaluna ex 0.12; Squawkabilly ex 0.11; Latias ex 0.07; Fezandipiti ex 0.04
+  used (points more, share): !Volt Cyclone +25 (0.77); !Amp You Very Much +13 (0.39); Professor's Research +9 (0.76); Nest Ball +8 (0.89); *Squawkabilly ex +4 (0.22); *Miraidon ex +4 (0.91); !Photon Blaster +3 (0.32); Switch +0 (0.31); Fezandipiti ex -3 (0.22); Iron Hands ex -3 (0.32); !Electro Fall -3 (0.66); Battle Cage -5 (0.88)  ...  Squawkabilly ex -20 (0.07); Iono -22 (0.35); !Blood Moon -22 (0.21); !Motivate -24 (0.06); Boss's Orders -24 (0.41)
+
+## Miraidon v Gardevoir: 55 of 3504; turns 17.2
+  its KOs by: Volt Cyclone 1.42; Electro Fall 1.07; Photon Blaster 0.46; Amp You Very Much 0.28; Arm Press 0.25; Blood Moon 0.19 | of: Munkidori 1.15; Gardevoir ex 0.67; Mimikyu 0.50; Kirlia 0.39; Ralts 0.30; Scream Tail 0.25; Manaphy 0.24; Drifloon 0.19
+  loses by: Miracle Force 1.97; Ghost Eye 0.29; *Munkidori 0.19; Balloon Blast 0.07; Roaring Scream 0.04; Mind Bend 0.02 | : Raikou 0.66; Iron Thorns ex 0.55; Miraidon ex 0.49; Iron Hands ex 0.36; Squawkabilly ex 0.17; Fezandipiti ex 0.17; Bloodmoon Ursaluna ex 0.11; Latias ex 0.05
+  used (points more, share): !Amp You Very Much +20 (0.22); !Electro Fall +16 (0.79); Professor's Research +10 (0.85); !Photon Blaster +9 (0.55); !Volt Cyclone +9 (0.81); *Squawkabilly ex +1 (0.23); Boss's Orders -1 (0.88); Switch -1 (0.57); Nest Ball -1 (0.92); *Miraidon ex -4 (0.92); !Arm Press -4 (0.37); Prime Catcher -4 (0.63)  ...  Miraidon ex -12 (0.47); Squawkabilly ex -16 (0.08); Iono -22 (0.45); Energy Switch -23 (0.26); !Blood Moon -27 (0.23)

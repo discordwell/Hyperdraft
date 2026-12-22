@@ -1,0 +1,3 @@
+await ctx.ui('end'); const out = []; let seen = ''
+for (let i = 0; i < 60; i++) { const v = await page.evaluate(() => { const q = (s) => document.querySelector(s)?.textContent?.slice(0, 80) ?? ''; return [q('.t-strip-said'), document.querySelector('.scp-reveal:not([data-gone])') ? 'REVEAL' : '', document.querySelector('.scp-scene:not([data-gone])') ? 'SCENE' : '', document.querySelector('.t-play').hasAttribute('data-watching') ? 'w' : 'mine'].join('|') }); if (v !== seen) { out.push(i + ' ' + v); seen = v; if (/REVEAL/.test(v)) { await wait(500); await shot('ev' + i) } } if (/mine/.test(v) && i > 5) break; await wait(150) }
+await wait(600); await shot('t2'); return out.join('\n') + '\n' + await st()

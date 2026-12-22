@@ -1,0 +1,17 @@
+{
+ "game": "minecraft",
+ "size": "phone",
+ "moves": 12,
+ "over": null,
+ "pressed": 36,
+ "previews": 14,
+ "preview_ms": {
+  "median": 133,
+  "worst": 184
+ },
+ "wrong": {
+  "off the side: BurnsZombie23": 6,
+  "off the side: ClimbsSpider23": 5,
+  "off the side: Creeper Ambush": 1
+ }
+}

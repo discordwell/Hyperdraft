@@ -1,0 +1,20 @@
+{
+ "game": "kindling",
+ "size": "phone",
+ "moves": 12,
+ "over": {
+  "won": false,
+  "cause": "The last candle went out: Downy fell",
+  "turns": 11,
+  "broke": false
+ },
+ "pressed": 94,
+ "previews": 35,
+ "preview_ms": {
+  "median": 101,
+  "worst": 133
+ },
+ "wrong": {
+  "off the side: ": 4
+ }
+}

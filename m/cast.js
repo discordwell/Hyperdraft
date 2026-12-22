@@ -1,2 +1,8 @@
-const fs=await import('node:fs');
-const film=async(name,ms,act,every=1)=>{const c=await page.context().newCDPSession(page);let n=0,k=0;const t0=Date.now(),marks=[];c.on('Page.screencastFrame',f=>{c.send('Page.screencastFrameAck',{sessionId:f.sessionId}).catch(()=>{});if(k++%every===0){fs.writeFileSync(`/tmp/m/shots/${name}-${String(n).padStart(3,'0')}.jpg`,Buffer.from(f.data,'base64'));marks.push(Date.now()-t0);n++}});await c.send('Page.startScreencast',{format:'jpeg',quality:70,maxWidth:1100,maxHeight:900});await act();await wait(ms);await c.send('Page.stopScreencast');return marks};
+await page.goto('http://127.0.0.1:8262/play/ID'); await page.waitForSelector('.t-play',{timeout:60000}); await wait(5000);
+const cdp=await page.context().newCDPSession(page); const fr=[]; const t0=Date.now();
+cdp.on('Page.screencastFrame',async(f)=>{ fr.push([Date.now()-t0,f.data]); await cdp.send('Page.screencastFrameAck',{sessionId:f.sessionId}).catch(()=>0); });
+await cdp.send('Page.startScreencast',{format:'jpeg',quality:70,maxWidth:1000,maxHeight:900});
+const log=[]; const iv=setInterval(async()=>{ try{ log.push([Date.now()-t0, await page.evaluate(()=>[...document.querySelectorAll('.ty-num')].map(e=>e.innerText.replace(/\s+/g,'/')).join(' ')+' # '+[...document.querySelectorAll('.ty-pt')].map(e=>e.getAttribute('aria-label')).join(' ; '))]) }catch{} },150);
+await page.locator('.t-controls button').last().click(); await wait(6500); clearInterval(iv); await cdp.send('Page.stopScreencast');
+const fs=await import('node:fs'); fs.rmSync('/tmp/m/shots/cast',{recursive:true,force:true}); fs.mkdirSync('/tmp/m/shots/cast',{recursive:true}); fr.forEach(([t,d])=>fs.writeFileSync('/tmp/m/shots/cast/'+String(t).padStart(5,'0')+'.jpg',Buffer.from(d,'base64')));
+const seen=[]; for(const [t,s] of log) if(!seen.length||seen.at(-1)[1]!==s) seen.push([t,s]); return [fr.length, seen]

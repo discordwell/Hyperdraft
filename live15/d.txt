@@ -1,0 +1,13 @@
+{
+ "game": "draft",
+ "size": "desk",
+ "moves": 14,
+ "over": null,
+ "pressed": 28,
+ "previews": 7,
+ "preview_ms": {
+  "median": 132,
+  "worst": 160
+ },
+ "wrong": {}
+}

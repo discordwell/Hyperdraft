@@ -1,0 +1,8 @@
+# 10:41 ~/lab/ygo/d12 w4
+hard:stops=1 against hard mixed: 52% of 80 (+-11) ; turns 12.2
+  warrior 44% of 18 (+-23); goat 56% of 16 (+-24); monarch 56% of 16 (+-24); burn 50% of 16 (+-24); dragon 57% of 14 (+-26)
+  hard:stops=1 laid 3.23 bluff 0.15 asked 3.11 answered 1.26 could_guess 1.43 guess 0.93 right 0.57 bluff_seen 0.05 attack 4.74 decisions 27.40 ms/dec 226 slowest 4.93s
+     guesses 74 right 62% believed 63% {'attack': '53 right 58% believed 61%', 'summon': '7 right 86% believed 63%', 'neither': '14 right 64% believed 70%'} in battle 16%
+  hard laid 2.84 bluff 0.09 asked 2.59 answered 1.30 could_guess 1.71 guess 1.04 right 0.64 bluff_seen 0.04 attack 3.92 decisions 25.76 ms/dec 230 slowest 3.93s
+     guesses 83 right 61% believed 64% {'attack': '56 right 61% believed 62%', 'summon': '14 right 64% believed 70%', 'neither': '13 right 62% believed 69%'} in battle 14%
+# done 10:45

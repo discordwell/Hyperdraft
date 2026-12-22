@@ -59,4 +59,6 @@ SCENES = {
     900012: lambda: scene(("clockwright", (R, R, L, E), 2, {"asleep": True}), ("nobody", (M, M, L, R), 7), bench=[("stormchaser", (R, E)), ("sizzle", (R,))], foe_bench=["snitch"], hand=["prism"], decks=("storm", "thieves")),
     900014: lambda: scene(("threesister", (L, L, S, S), 5), ("finale", (E, E, M, M), 6), bench=[("gatepaw", (S, S), 3), "petal", "quillkit", "twiglet"], foe_bench=[("jack", (E, M)), "rattle", "cackle", ("redeye", (M, M), 4)],
                           hand=["blossomstone", "mending", "secondhelping", "twiglet", "archive"], ghosts=["twinbough", "petal", "gatepaw"], foe_ghosts=["ringmistress", "sip", "oldruin"], candles=(2, 1), decks=("orchard", "tent"), place="stairtree"),
+    900016: lambda: scene(("twinblade", (E, E, S, S), 5), ("sizzle", (R,), 1), bench=["emberchick", ("downy", (E, S)), "musketeer", "gryphon"], foe_bench=[("coinfang", (R, M), 2), ("quillkit", (S,)), "snitch"], hand=["mending", "temper"], ghosts=["downy"], foe_ghosts=["stormchaser", "indexowl"], candles=(2, 1), turn=21, decks=("dawn", "storm")),
+    900018: lambda: scene(("downy", (S,), 2), ("stormchaser", (R, E), 1), bench=[], hand=["mending", "temper", "dawnglass", "emberchick", "gryphon", "musketeer", "archive", "relight", "holdfast"], foe_bench=[("coinfang", (R, M), 2)], candles=(1, 3), turn=21, decks=("dawn", "storm")),
 }

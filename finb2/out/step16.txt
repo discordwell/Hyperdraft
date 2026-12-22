@@ -1,0 +1,4 @@
+4394 matches 37552 positions
+37552 pos, ridge 300.0: scale 1.15 held-out 0.5059 right 74.6; learned from 0.4931
+37552 pos, ridge 1000.0: scale 1.12 held-out 0.5133 right 73.8; learned from 0.5042
+kept ridge 30.0 scale 1.07

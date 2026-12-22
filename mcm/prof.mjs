@@ -1,0 +1,22 @@
+import { createRequire } from 'module'
+const { chromium } = createRequire(process.env.HOME + '/tools/')('playwright')
+const base = `http://127.0.0.1:${process.argv[2]}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 1728, height: 934 } })).newPage()
+await p.goto(`${base}/draft/minecraft`)
+const id = await p.evaluate(async (m) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['minecraft'])); return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) })).json()).id }, { game: 'minecraft', level: 'regular', seed: 9001, deck: 'compleated', foe_deck: 'builder' })
+await p.goto(`${base}/play/${id}`); await p.waitForSelector('.mc[data-ready]', { timeout: 60000 }); await wait(2500)
+const cdp = await p.context().newCDPSession(p)
+await cdp.send('Profiler.enable'); await cdp.send('Performance.enable')
+const card = await p.evaluate(() => { const e = document.querySelector('.t-hand [data-thing]'); const r = e.getBoundingClientRect(); return { x: r.left + r.width * .4, y: r.top + r.height / 2 } })
+await p.mouse.move(card.x, card.y); await p.mouse.down()
+const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
+const a = await met(); await cdp.send('Profiler.start'); const t0 = Date.now()
+const frames = p.evaluate(async () => { let n = 0; const t0 = performance.now(); await new Promise((ok) => { const f = () => { n++; performance.now() - t0 < 5000 ? requestAnimationFrame(f) : ok() }; requestAnimationFrame(f) }); return n / 5 })
+for (let i = 0; Date.now() - t0 < 5000; i++) { await p.mouse.move(1728 * (.5 + .2 * Math.sin(i / 6)), 934 * (.5 + .15 * Math.cos(i / 6))); await wait(16) }
+console.log('fps', await frames)
+const { profile } = await cdp.send('Profiler.stop'), z = await met()
+for (const k of ['ScriptDuration', 'LayoutDuration', 'RecalcStyleDuration', 'TaskDuration', 'LayoutCount', 'RecalcStyleCount']) console.log(k, (z[k] - a[k]).toFixed(2))
+const self = new Map(), nodes = new Map(profile.nodes.map((n) => [n.id, n])); const dt = profile.timeDeltas
+profile.samples.forEach((s, i) => { const n = nodes.get(s), k = `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}`; self.set(k, (self.get(k) ?? 0) + dt[i] / 1e6) })
+console.log([...self].sort((x, y) => y[1] - x[1]).slice(0, 22).map(([k, v]) => `${v.toFixed(2)}s ${k}`).join('\n'))
+await p.mouse.up(); await b.close()

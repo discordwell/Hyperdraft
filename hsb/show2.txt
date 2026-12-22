@@ -1,0 +1,302 @@
+    > Looks through its hand
+    > Looks through its hand
+    > Looks through its hand
+    > Put back 3 cards
+    > Keep this hand
+--- turn 1 Mage mana 1  chance 0.20
+   Mage 30+0 deck 25 hand 5[Falling Star:4, Sky Dancer:3, Rising Tide:6, Cold Moon:3, Lantern Goblin:2]
+        fire[]
+        board[]
+   Warr 30+0 deck 24 hand 6[Molten Steel:2, The Wounded General:8, Stone Breaker:4, Ashborn Falconer:3, Iron Wall:2, Iron Wall:2]
+        fire[]
+        board[]
+    > Burn Falling Star
+    > Play Lantern Goblin
+    > End turn
+--- turn 2 Warrior mana 2  chance 0.45
+   Mage 30+0 deck 25 hand 3[Sky Dancer:3, Rising Tide:6, Cold Moon:3]
+        fire[Falling Star:4]
+        board[Lantern Goblin 2/2]
+   Warr 28+0 deck 22 hand 8[Molten Steel:2, The Wounded General:8, Stone Breaker:4, Ashborn Falconer:3, Iron Wall:2, Iron Wall:2, The Old River:10, Shield Rush:1]
+        fire[]
+        board[]
+    > Burn The Wounded General
+    > Play Ashborn Falconer
+    > End turn
+--- turn 3 Mage mana 2  chance 0.11
+   Mage 30+0 deck 23 hand 5[Sky Dancer:3, Rising Tide:6, Cold Moon:3, Red Sky Dragon:8, Cloud Reader:2]
+        fire[Falling Star:3]
+        board[Lantern Goblin 2/2]
+   Warr 28+0 deck 22 hand 6[Molten Steel:2, Stone Breaker:4, Iron Wall:2, Iron Wall:2, The Old River:10, Shield Rush:1]
+        fire[The Wounded General:8]
+        board[Ashborn Falconer 3/2]
+    > Burn Cloud Reader
+    > Play Sky Dancer
+    > Its own Lantern Goblin (2/2) attacks Tetsu the Smith
+    > End turn
+--- turn 4 Warrior mana 2  chance 0.33
+   Mage 30+0 deck 23 hand 3[Rising Tide:6, Cold Moon:3, Red Sky Dragon:8]
+        fire[Falling Star:3, Cloud Reader:2]
+        board[Lantern Goblin 2/2, Sky Dancer 2/4]
+   Warr 26+0 deck 20 hand 8[Molten Steel:2, Stone Breaker:4, Iron Wall:2, Iron Wall:2, The Old River:10, Shield Rush:1, Red Sky Dragon:8, Finishing Cut:1]
+        fire[The Wounded General:7]
+        board[Ashborn Falconer 3/2]
+    > Burn Red Sky Dragon, Ember on Sky Dancer (2/4)
+    > Its own Ashborn Falconer (3/2) attacks Sky Dancer (2/2)
+    > Play Stone Breaker on Cloud Reader
+    > End turn
+--- turn 5 Mage mana 2  chance 0.03
+   Mage 30+0 deck 21 hand 5[Rising Tide:6, Cold Moon:3, Red Sky Dragon:8, Lantern Goblin:2, Star Charts:3]
+        fire[Falling Star:2]
+        board[Lantern Goblin 2/2]
+   Warr 26+0 deck 20 hand 6[Molten Steel:2, Iron Wall:2, Iron Wall:2, The Old River:10, Shield Rush:1, Finishing Cut:1]
+        fire[The Wounded General:7, Red Sky Dragon:8, Ashborn Falconer:3]
+        board[Stone Breaker 4/3]
+    > Burn Rising Tide
+    > Its own Lantern Goblin (2/2) attacks Stone Breaker (4/2)
+    > Play Star Charts
+    > Burn Lantern Goblin
+    > End turn
+--- turn 6 Warrior mana 4  chance 0.69
+   Mage 30+0 deck 19 hand 4[Cold Moon:3, Red Sky Dragon:8, Temple Guardian:4, Coal Thrower:1]
+        fire[Falling Star:2, Rising Tide:6, Lantern Goblin:2]
+        board[]
+   Warr 26+0 deck 18 hand 8[Molten Steel:2, Iron Wall:2, Iron Wall:2, The Old River:10, Shield Rush:1, Finishing Cut:1, Finishing Cut:1, Ember Blade:3]
+        fire[The Wounded General:6, Red Sky Dragon:7, Ashborn Falconer:2]
+        board[]
+    > Burn The Old River
+    > Plate Up
+    > Play Ember Blade
+    > End turn
+--- turn 7 Mage mana 4  chance 0.06
+   Mage 30+0 deck 17 hand 6[Cold Moon:3, Red Sky Dragon:8, Temple Guardian:4, Coal Thrower:1, Echo:1, Coal Thrower:1]
+        fire[Falling Star:1, Rising Tide:5, Lantern Goblin:1]
+        board[]
+   Warr 26+2 deck 18 hand 6[Molten Steel:2, Iron Wall:2, Iron Wall:2, Shield Rush:1, Finishing Cut:1, Finishing Cut:1]
+        fire[The Wounded General:6, Red Sky Dragon:7, Ashborn Falconer:2, The Old River:10]
+        board[] weapon [2, 2]
+    > Play Temple Guardian
+    > Burn Red Sky Dragon, Ember on Tetsu the Smith
+    > End turn
+--- turn 8 Warrior mana 5  chance 0.56
+   Mage 30+0 deck 17 hand 4[Cold Moon:3, Coal Thrower:1, Echo:1, Coal Thrower:1]
+        fire[Falling Star:1, Rising Tide:5, Lantern Goblin:1, Red Sky Dragon:8]
+        board[Temple Guardian 2/7]
+   Warr 26+0 deck 16 hand 8[Molten Steel:2, Iron Wall:2, Iron Wall:2, Shield Rush:1, Finishing Cut:1, Finishing Cut:1, Ashborn Falconer:3, Anvil Brute:4]
+        fire[The Wounded General:5, Red Sky Dragon:6, Ashborn Falconer:1, The Old River:8]
+        board[] weapon [2, 2]
+    > Play Anvil Brute on Red Sky Dragon
+    > Its own Anvil Brute (10/6) attacks Temple Guardian (2/7)
+    > Burn Shield Rush
+    > Plate Up
+    > Its own Tetsu the Smith attacks Ayame of the Moon
+    > End turn
+--- turn 9 Mage mana 5  chance 0.01
+   Mage 28+0 deck 15 hand 6[Cold Moon:3, Coal Thrower:1, Echo:1, Coal Thrower:1, Echo:1, Mirror Twin:4]
+        fire[Falling Star:0, Rising Tide:4, Lantern Goblin:0, Red Sky Dragon:7]
+        board[]
+   Warr 26+6 deck 16 hand 6[Molten Steel:2, Iron Wall:2, Iron Wall:2, Finishing Cut:1, Finishing Cut:1, Ashborn Falconer:3]
+        fire[The Wounded General:5, Ashborn Falconer:1, The Old River:8, Shield Rush:1]
+        board[Anvil Brute 10/4] weapon [2, 1]
+    > Play Mirror Twin
+    > Play Echo on Red Sky Dragon
+    > Anvil Brute (10/4)
+    > Burn Coal Thrower, Ember on Tetsu the Smith
+    > Play Echo on Lantern Goblin
+    > End turn
+--- turn 10 Warrior mana 5  chance 0.47
+   Mage 28+0 deck 13 hand 4[Cold Moon:3, Coal Thrower:1, Scroll Keeper:5, Scroll Keeper:5]
+        fire[Falling Star:0, Rising Tide:4, Lantern Goblin:0, Red Sky Dragon:7, Coal Thrower:1]
+        board[Mirror Twin 3/4]
+   Warr 26+4 deck 14 hand 8[Molten Steel:2, Iron Wall:2, Iron Wall:2, Finishing Cut:1, Finishing Cut:1, Ashborn Falconer:3, Forge Maiden:2, Forge Maiden:2]
+        fire[The Wounded General:4, Ashborn Falconer:0, The Old River:6, Shield Rush:0]
+        board[] weapon [2, 1]
+    > Its own Tetsu the Smith attacks Mirror Twin (3/4)
+    > Play Finishing Cut on Mirror Twin (3/2)
+    > Play Ashborn Falconer
+    > Burn Molten Steel
+    > Plate Up
+    > End turn
+--- turn 11 Mage mana 6  chance 0.05
+   Mage 28+0 deck 11 hand 6[Cold Moon:3, Coal Thrower:1, Scroll Keeper:5, Scroll Keeper:5, Moonlit Warden:4, The Moon Queen:8]
+        fire[Falling Star:0, Rising Tide:3, Lantern Goblin:0, Red Sky Dragon:6, Coal Thrower:0]
+        board[]
+   Warr 26+4 deck 14 hand 5[Iron Wall:2, Iron Wall:2, Finishing Cut:1, Forge Maiden:2, Forge Maiden:2]
+        fire[The Wounded General:4, Ashborn Falconer:0, The Old River:6, Shield Rush:0, Molten Steel:2]
+        board[Ashborn Falconer 3/2]
+    > Play Scroll Keeper on Falling Star
+    > Burn Coal Thrower, Ember on Ashborn Falconer (3/2)
+    > Moonbeam on Ashborn Falconer (3/1)
+    > End turn
+--- turn 12 Warrior mana 7  chance 0.53
+   Mage 28+0 deck 11 hand 5[Cold Moon:3, Scroll Keeper:5, Moonlit Warden:4, The Moon Queen:8, Falling Star:1]
+        fire[Falling Star:0, Rising Tide:3, Lantern Goblin:0, Red Sky Dragon:6, Coal Thrower:0, Coal Thrower:1]
+        board[Scroll Keeper 3/5]
+   Warr 26+4 deck 12 hand 7[Iron Wall:2, Iron Wall:2, Finishing Cut:1, Forge Maiden:2, Forge Maiden:2, Master of the Forge:5, Smelt:1]
+        fire[The Wounded General:3, Ashborn Falconer:0, The Old River:4, Shield Rush:0, Molten Steel:1, Ashborn Falconer:2]
+        board[]
+    > Play Master of the Forge
+    > Burn Forge Maiden
+    > Play Smelt on The Wounded General
+    > Play Iron Wall
+    > End turn
+--- turn 13 Mage mana 7  chance 0.06
+   Mage 28+0 deck 9 hand 7[Cold Moon:3, Scroll Keeper:5, Moonlit Warden:4, The Moon Queen:8, Falling Star:1, Cold Moon:3, Sky Dancer:3]
+        fire[Falling Star:0, Rising Tide:2, Lantern Goblin:0, Red Sky Dragon:5, Coal Thrower:0, Coal Thrower:0]
+        board[Scroll Keeper 3/5]
+   Warr 26+15 deck 10 hand 6[Iron Wall:2, Finishing Cut:1, Forge Maiden:2, The Wounded General:3, Master of the Forge:5, Red Mask:3]
+        fire[Ashborn Falconer:0, The Old River:4, Shield Rush:0, Molten Steel:1, Ashborn Falconer:2, Forge Maiden:2]
+        board[Master of the Forge 4/5]
+    > Play Falling Star on Master of the Forge (4/5)
+    > Play Scroll Keeper on Falling Star
+    > Burn Moonlit Warden
+    > Its own Scroll Keeper no. 1 (3/5) attacks Tetsu the Smith
+    > Moonbeam on Tetsu the Smith
+    > End turn
+--- turn 14 Warrior mana 7  chance 0.30
+   Mage 28+0 deck 9 hand 5[Cold Moon:3, The Moon Queen:8, Cold Moon:3, Sky Dancer:3, Falling Star:1]
+        fire[Falling Star:0, Rising Tide:2, Lantern Goblin:0, Red Sky Dragon:5, Coal Thrower:0, Coal Thrower:0, Moonlit Warden:4]
+        board[Scroll Keeper 3/5, Scroll Keeper 3/5]
+   Warr 26+11 deck 8 hand 8[Iron Wall:2, Finishing Cut:1, Forge Maiden:2, The Wounded General:3, Master of the Forge:5, Red Mask:3, Shield Rush:1, Molten Steel:2]
+        fire[Ashborn Falconer:0, The Old River:2, Shield Rush:0, Molten Steel:0, Ashborn Falconer:1, Forge Maiden:1]
+        board[]
+    > Play The Wounded General
+    > Take back The Old River
+    > Play The Old River
+    > Its own The Wounded General (4/9) attacks Ayame of the Moon
+    > Play Shield Rush on Ayame of the Moon
+    > End turn
+--- turn 15 Mage mana 8  chance 0.01
+   Mage 13+0 deck 7 hand 7[Cold Moon:3, The Moon Queen:8, Cold Moon:3, Sky Dancer:3, Falling Star:1, Moonlit Warden:4, Temple Guardian:4]
+        fire[Falling Star:0, Rising Tide:1, Lantern Goblin:0, Red Sky Dragon:4, Coal Thrower:0, Coal Thrower:0, Moonlit Warden:3]
+        board[Scroll Keeper 3/5, Scroll Keeper 3/5]
+   Warr 26+0 deck 8 hand 6[Iron Wall:2, Finishing Cut:1, Forge Maiden:2, Master of the Forge:5, Red Mask:3, Molten Steel:2]
+        fire[Ashborn Falconer:0, Shield Rush:0, Molten Steel:0, Ashborn Falconer:1, Forge Maiden:1]
+        board[The Wounded General 4/9, The Old River 9/9]
+    > Burn Temple Guardian
+    > Play The Moon Queen
+    > End turn
+--- turn 16 Warrior mana 6  chance 0.19
+   Mage 13+6 deck 6 hand 6[Cold Moon:3, Cold Moon:3, Sky Dancer:3, Falling Star:1, Moonlit Warden:4, Mirror Twin:4]
+        fire[Falling Star:0, Rising Tide:1, Lantern Goblin:0, Red Sky Dragon:4, Coal Thrower:0, Coal Thrower:0, Moonlit Warden:3, Temple Guardian:4]
+        board[Scroll Keeper 3/5, Scroll Keeper 3/5, The Moon Queen 6/6]
+   Warr 23+0 deck 6 hand 8[Iron Wall:2, Finishing Cut:1, Forge Maiden:2, Master of the Forge:5, Red Mask:3, Molten Steel:2, Ember Blade:3, Ring of the Hammer:1]
+        fire[Ashborn Falconer:0, Shield Rush:0, Molten Steel:0, Ashborn Falconer:0, Forge Maiden:0]
+        board[The Wounded General 10/5, The Old River 9/8]
+    > Burn Ring of the Hammer, Ember on The Moon Queen (6/6)
+    > Play Finishing Cut on The Moon Queen (6/5)
+    > Play Ember Blade
+    > Plate Up
+    > Its own Tetsu the Smith attacks Ayame of the Moon
+    > End turn
+--- turn 17 Mage mana 9  chance 0.01
+   Mage 13+2 deck 4 hand 8[Cold Moon:3, Cold Moon:3, Sky Dancer:3, Falling Star:1, Moonlit Warden:4, Mirror Twin:4, Rising Tide:6, Moon Spark:1]
+        fire[Falling Star:0, Rising Tide:0, Lantern Goblin:0, Red Sky Dragon:3, Coal Thrower:0, Coal Thrower:0, Moonlit Warden:2, Temple Guardian:3]
+        board[Scroll Keeper 3/5, Scroll Keeper 3/5]
+   Warr 23+4 deck 6 hand 5[Iron Wall:2, Forge Maiden:2, Master of the Forge:5, Red Mask:3, Molten Steel:2]
+        fire[Ashborn Falconer:0, Shield Rush:0, Molten Steel:0, Ashborn Falconer:0, Forge Maiden:0, Ring of the Hammer:1]
+        board[The Wounded General 10/5, The Old River 9/8] weapon [4, 1]
+    > Play Mirror Twin
+    > Burn Rising Tide
+    > Play Moon Spark on The Wounded General (10/3)
+    > Play Falling Star on The Old River (9/6)
+    > Its own Scroll Keeper no. 1 (3/5) attacks Tetsu the Smith
+    > Its own Scroll Keeper no. 2 (3/5) attacks Tetsu the Smith
+    > Moonbeam on Tetsu the Smith
+    > End turn
+--- turn 18 Warrior mana 7  chance 0.06
+   Mage 13+2 deck 4 hand 4[Cold Moon:3, Cold Moon:3, Sky Dancer:3, Moonlit Warden:4]
+        fire[Falling Star:0, Rising Tide:0, Lantern Goblin:0, Red Sky Dragon:3, Coal Thrower:0, Coal Thrower:0, Moonlit Warden:2, Temple Guardian:3, Rising Tide:6]
+        board[Scroll Keeper 3/5, Scroll Keeper 3/5, Mirror Twin 3/4]
+   Warr 20+0 deck 4 hand 7[Iron Wall:2, Forge Maiden:2, Master of the Forge:5, Red Mask:3, Molten Steel:2, Stone Breaker:4, Ring of the Hammer:1]
+        fire[Ashborn Falconer:0, Shield Rush:0, Molten Steel:0, Ashborn Falconer:0, Forge Maiden:0, Ring of the Hammer:0]
+        board[] weapon [4, 1]
+    > Play Stone Breaker on Moonlit Warden
+    > Plate Up
+    > Its own Tetsu the Smith attacks Mirror Twin (3/4)
+    > Burn Master of the Forge
+    > Play Iron Wall
+    > End turn
+--- turn 19 Mage mana 9  chance 0.15
+   Mage 13+2 deck 2 hand 6[Cold Moon:3, Cold Moon:3, Sky Dancer:3, Moonlit Warden:4, Star Charts:3, Moon Spark:1]
+        fire[Falling Star:0, Rising Tide:0, Lantern Goblin:0, Red Sky Dragon:2, Coal Thrower:0, Coal Thrower:0, Temple Guardian:2, Rising Tide:5]
+        board[Scroll Keeper 3/5, Scroll Keeper 3/5]
+   Warr 20+7 deck 3 hand 5[Forge Maiden:2, Red Mask:3, Molten Steel:2, Ring of the Hammer:1, Smelt:1]
+        fire[Ashborn Falconer:0, Shield Rush:0, Molten Steel:0, Ashborn Falconer:0, Forge Maiden:0, Ring of the Hammer:0, Master of the Forge:5]
+        board[Stone Breaker 4/3]
+    > Take back Red Sky Dragon
+    > Play Red Sky Dragon
+    > Play Moonlit Warden
+    > Its own Scroll Keeper no. 1 (3/2) attacks Tetsu the Smith
+    > Its own Scroll Keeper no. 2 (3/2) attacks Tetsu the Smith
+    > Moonbeam on Tetsu the Smith
+    > End turn
+--- turn 20 Warrior mana 8  chance 0.05
+   Mage 13+2 deck 2 hand 5[Cold Moon:3, Cold Moon:3, Sky Dancer:3, Star Charts:3, Moon Spark:1]
+        fire[Falling Star:0, Rising Tide:0, Lantern Goblin:0, Coal Thrower:0, Coal Thrower:0, Temple Guardian:2, Rising Tide:5]
+        board[Scroll Keeper 3/2, Scroll Keeper 3/2, Red Sky Dragon 7/7, Moonlit Warden 3/5]
+   Warr 20+0 deck 1 hand 7[Forge Maiden:2, Red Mask:3, Molten Steel:2, Ring of the Hammer:1, Smelt:1, Red Sky Dragon:8, Last One Standing:5]
+        fire[Ashborn Falconer:0, Shield Rush:0, Molten Steel:0, Ashborn Falconer:0, Forge Maiden:0, Ring of the Hammer:0, Master of the Forge:4]
+        board[]
+    > Take back Ashborn Falconer no. 2
+    > Play Ashborn Falconer
+    > Play Last One Standing on its own Ashborn Falconer (3/2)
+    > Plate Up
+    > End turn
+--- turn 21 Mage mana 8  chance 0.06
+   Mage 13+2 deck 0 hand 7[Cold Moon:3, Cold Moon:3, Sky Dancer:3, Star Charts:3, Moon Spark:1, Falling Star:4, Cloud Reader:2]
+        fire[Falling Star:0, Rising Tide:0, Lantern Goblin:0, Coal Thrower:0, Coal Thrower:0, Temple Guardian:1, Rising Tide:4]
+        board[]
+   Warr 20+4 deck 1 hand 6[Forge Maiden:2, Red Mask:3, Molten Steel:2, Ring of the Hammer:1, Smelt:1, Red Sky Dragon:8]
+        fire[Ashborn Falconer:0, Shield Rush:0, Molten Steel:0, Forge Maiden:0, Ring of the Hammer:0, Master of the Forge:4]
+        board[Ashborn Falconer 3/2]
+    > Play Sky Dancer
+    > Play Moon Spark on Ashborn Falconer (3/2)
+    > Burn Cloud Reader
+    > Moonbeam on Tetsu the Smith
+    > Play Star Charts
+    > Burn Falling Star
+    > End turn
+--- turn 22 Warrior mana 7  chance 0.14
+   Mage 13+2 deck 0 hand 2[Cold Moon:3, Cold Moon:3]
+        fire[Falling Star:0, Rising Tide:0, Lantern Goblin:0, Coal Thrower:0, Coal Thrower:0, Temple Guardian:1, Rising Tide:4, Cloud Reader:2, Falling Star:4]
+        board[Sky Dancer 2/4]
+   Warr 13+0 deck 0 hand 8[Forge Maiden:2, Red Mask:3, Molten Steel:2, Ring of the Hammer:1, Smelt:1, Red Sky Dragon:8, Anvil Brute:4, Ashborn Falconer:0]
+        fire[Shield Rush:0, Molten Steel:0, Forge Maiden:0, Ring of the Hammer:0, Master of the Forge:3, Ashborn Falconer:2]
+        board[]
+    > Play Anvil Brute on Master of the Forge
+    > Its own Anvil Brute (7/6) attacks Sky Dancer (2/4)
+    > Plate Up
+    > Burn Red Sky Dragon, Ember on Ayame of the Moon
+    > Play Ashborn Falconer
+    > End turn
+--- turn 23 Mage mana 8  chance 0.03
+   Mage 13+0 deck 0 hand 4[Cold Moon:3, Cold Moon:3, Falling Star:0, Rising Tide:0]
+        fire[Lantern Goblin:0, Coal Thrower:0, Coal Thrower:0, Temple Guardian:0, Rising Tide:3, Cloud Reader:1, Falling Star:3]
+        board[]
+   Warr 13+5 deck 0 hand 5[Forge Maiden:2, Red Mask:3, Molten Steel:2, Ring of the Hammer:1, Smelt:1]
+        fire[Shield Rush:0, Molten Steel:0, Forge Maiden:0, Ring of the Hammer:0, Ashborn Falconer:2, Red Sky Dragon:8]
+        board[Anvil Brute 7/4, Ashborn Falconer 3/2]
+    > Play Rising Tide
+    > Play Falling Star on Tetsu the Smith
+    > Take back Falling Star
+    > Play Falling Star on Tetsu the Smith
+    > Moonbeam on Tetsu the Smith
+    > End turn
+--- turn 24 Warrior mana 6  chance 0.12
+   Mage 13+0 deck 0 hand 2[Cold Moon:3, Cold Moon:3]
+        fire[Lantern Goblin:0, Coal Thrower:0, Coal Thrower:0, Temple Guardian:0, Rising Tide:3, Cloud Reader:1]
+        board[]
+   Warr 3+0 deck 0 hand 7[Forge Maiden:2, Red Mask:3, Molten Steel:2, Ring of the Hammer:1, Smelt:1, Shield Rush:0, Molten Steel:0]
+        fire[Forge Maiden:0, Ring of the Hammer:0, Ashborn Falconer:1, Red Sky Dragon:7, Ashborn Falconer:2]
+        board[]
+    > Play Smelt on Red Sky Dragon
+    > Plate Up
+    > Play Shield Rush on Ayame of the Moon
+   Mage 0+0 deck 0 hand 2[Cold Moon:3, Cold Moon:3]
+        fire[Lantern Goblin:0, Coal Thrower:0, Coal Thrower:0, Temple Guardian:0, Rising Tide:3, Cloud Reader:1]
+        board[]
+   Warr 3+0 deck 0 hand 6[Forge Maiden:2, Red Mask:3, Molten Steel:2, Ring of the Hammer:1, Molten Steel:0, Forge Maiden:0]
+        fire[Ring of the Hammer:0, Ashborn Falconer:1, Ashborn Falconer:2]
+        board[]
+winner 1 the hero fell turns 24 [0.33, 0.35] [2.7, 2.4]

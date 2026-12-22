@@ -1,4 +1,4 @@
-const PID='eec54925b2d748f0';
+const PID='3e5c4e90f9da42f2';
 const P = async()=> (await fetch('http://127.0.0.1:8261/api/table/'+PID+'?since=999999')).json();
 const open = async()=>{ if(!page.url().includes(PID)){ await page.goto('http://127.0.0.1:8262/play/'+PID); await page.waitForSelector('.t-play',{timeout:60000}); await wait(5000);} };
 const at = async(name, where='')=> page.evaluate(([n,w])=>{ const all=[...document.querySelectorAll(w+' [data-id], '+w+' [data-card], '+w+' [data-thing]')]; const e=all.find(x=>(x.getAttribute('aria-label')||x.title||x.innerText||'').includes(n)); if(!e) return null; const r=e.getBoundingClientRect(); return [r.x+r.width/2,r.y+r.height/2,r.width,r.height] },[name,where]);
@@ -13,4 +13,11 @@ const cast = async(name,to,hold)=> drag(await hand(name), to??mid, hold);
 const brief = async()=>{ const [t,w,ms]=await st(); return [t,w,ms.filter(x=>!/top at|Tap |Keep priority|<.*on you\b/.test(x))] };
 const film = async(name,n=8,gap=450)=>{ for(let i=0;i<n;i++){ await shot(name+i); await wait(gap);} };
 const pressNow = async(t)=>{ await page.locator('button:visible',{hasText:t}).last().click({timeout:4000}); };
-await pressNow('End turn'); await film('a',10,600); return brief()
+const tapAt=async(p)=>{ await page.touchscreen.tap(p[0],p[1]); await wait(900); };
+const tcast=async(name,to,pic)=>{ const b=await page.locator('.t-hand-card[aria-label^="'+name+'"]').first().boundingBox(); await tapAt([Math.max(8,b.x)+18,b.y+50]); if(pic) await shot(pic); await tapAt(to??mid); await wait(900); };
+const go = async(t)=>{ const b=page.locator('button:visible',{hasText:t}).last(); await b.tap({timeout:4000}); };
+const names=()=>page.evaluate(()=>[...document.querySelectorAll('.t-hand-card')].map(e=>e.getAttribute('aria-label')).join(', '));
+const settle=async()=>{ for(let i=0;i<40;i++){ const p=await P(); if(p.over) return 'OVER'; if(p.turn==='you'&&!(await page.locator('.t-controls button:has-text("Next")').count())) { await wait(700); return 'mine' } await wait(700);} return 'late' };
+const act=async(t)=>{ await go(t); await wait(900); };
+const attack=async(...ns)=>{ for(const n of ns){ await tapAt(await thing(n)); await tapAt([300,330]); await wait(500);} };
+await shot('q3'); await go('Attack'); await wait(150); await film('v',6,260); await wait(1500); await shot('q4'); const b=await brief(); return [b[0], await names(), b[2].slice(0,20)]

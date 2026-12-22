@@ -1,11 +1,11 @@
 // node act.mjs <desk|phone> <seed> <name> act...   acts on a scene (or a seeded match) with a real pointer
 import { open } from '~/tools/browse.mjs'
 const [, , size, seed, name, ...acts] = process.argv
-const DECKS = { 900004: ['orchard', 'tent'], 900008: ['thieves', 'dawn'], 900010: ['thieves', 'dawn'], 900012: ['storm', 'thieves'], 900014: ['orchard', 'tent'] }[seed] ?? (process.env.DECKS?.split(',') ?? ['storm', 'fen'])
+const DECKS = { 900004: ['orchard', 'tent'], 900008: ['thieves', 'dawn'], 900010: ['thieves', 'dawn'], 900012: ['storm', 'thieves'], 900016: ['dawn', 'storm'], 900018: ['dawn', 'storm'], 900014: ['orchard', 'tent'] }[seed] ?? (process.env.DECKS?.split(',') ?? ['storm', 'fen'])
 const base = `http://127.0.0.1:${process.env.PORT ?? 8291}`, touch = size === 'phone'
 const { page, shot, problems, close } = await open({ size, delay: 60 }), wait = (ms) => new Promise((r) => setTimeout(r, ms))
 page.setDefaultTimeout(60000)
-await page.goto(`${base}/draft/kindling`, { waitUntil: 'commit' }); await page.waitForSelector('.t-table')
+await page.goto(`${base}/draft/kindling`, { waitUntil: 'commit' }); await page.waitForSelector('.t-table'); await page.evaluate((p) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['kindling'])); localStorage.setItem('hyperdraft:table:pace', JSON.stringify(p)) }, process.env.PACE ?? 'normal')
 const id = process.env.MATCH ?? await page.evaluate(async (m) => { localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['kindling'])); localStorage.setItem('hyperdraft:table:pace', '"normal"')
   return (await (await fetch('/api/table', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) })).json()).id }, { game: 'kindling', level: process.env.LEVEL ?? 'regular', seed: Number(seed), deck: DECKS[0], foe_deck: DECKS[1] })
 await page.goto(`${base}/play/${id}`, { waitUntil: 'commit' }); await page.waitForSelector('.t-play')
@@ -35,6 +35,12 @@ for (const a of acts) {
   const [verb, ...rest] = a.split('='), arg = rest.join('=')
   if (verb === 'shot') { console.log(await shot(`${name}-${arg}`)); continue }
   if (verb === 'wait') { await wait(+arg); continue }
+  if (verb === 'rec') { // rec=on ... rec=<ms between pictures>,<n>: what was seen since, as pictures
+    globalThis.rc ??= await page.context().newCDPSession(page)
+    if (arg === 'on') { globalThis.fr = []; rc.removeAllListeners('Page.screencastFrame'); rc.on('Page.screencastFrame', (f) => { fr.push([f.metadata.timestamp * 1000, f.data]); rc.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}) }); await rc.send('Page.startScreencast', { format: 'jpeg', quality: 80 }); continue }
+    await rc.send('Page.stopScreencast'); const [ms, n] = arg.split(',').map(Number), t0 = fr[0]?.[0] ?? 0; let k = 0
+    console.log('FRAMES', fr.length, 'in', Math.round((fr.at(-1)?.[0] ?? 0) - t0), 'ms')
+    const fs = await import('node:fs'); for (let i = 0; i < n; i++) { while (k + 1 < fr.length && fr[k + 1][0] <= t0 + i * ms) k++; if (fr[k]) fs.writeFileSync(`./shots/${name}-r${String(i).padStart(2, '0')}.png`, Buffer.from(fr[k][1], 'base64')) } continue }
   if (verb === 'id') { console.log('ID', id); continue }
   if (verb === 'pace') { await page.evaluate((v) => localStorage.setItem('hyperdraft:table:pace', JSON.stringify(v)), arg); continue }
   if (verb === 'film') { const [ms, n] = arg.split(',').map(Number); for (let i = 0; i < n; i++) { await shot(`${name}-f${String(i).padStart(2, '0')}`); await wait(ms) } continue }
@@ -49,7 +55,7 @@ for (const a of acts) {
   if (verb === 'note') { console.log('NOTE', await page.evaluate(() => [...document.querySelectorAll('.t-note, [class*=note]')].map((e) => e.textContent))); continue }
   if (verb === 'eval') { console.log(JSON.stringify(await page.evaluate(arg))); continue }
   if (verb === 'key') { await page.keyboard.press(arg); await wait(300); continue }
-  if (verb === 'up') { await up(); await wait(700); continue }
+  if (verb === 'up') { await up(); await wait(arg === '0' ? 0 : 700); continue }
   if (verb === 'drag' || verb === 'pull') { const [A, B] = arg.split('>'); const p = await find(A), q = await find(B); if (!p || !q) { console.log('NOT THERE', arg); continue }
     from = p; await down(p.x, p.y); await glide(q, touch ? 9 : 14, 14); if (verb === 'drag') await wait(700); else { await up(); await wait(900) } continue }
   const p = await find(arg); if (!p) { console.log('NOT THERE', arg); continue }

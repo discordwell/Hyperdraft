@@ -3,7 +3,7 @@ import { open } from '~/tools/browse.mjs'
 import http from 'node:http'
 const [, , port, size, at] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const o = await open({ size, delay: 60 }), { page, shot, problems } = o
-page.setDefaultTimeout(5000)
+page.setDefaultTimeout(40000)
 const ctx = { id: null }
 const start = async (m, pace = 'normal') => {
   await page.goto(`${base}/draft`)
