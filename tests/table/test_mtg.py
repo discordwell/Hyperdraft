@@ -588,6 +588,13 @@ def test_a_seat_that_can_only_end_its_turn_has_nothing_to_think_about():
     assert not seat.worth_thinking()
 
 
+def test_a_guest_is_not_asked_only_to_end_its_turn_after_a_look():
+    """"That turned something up: look again", and "End turn" was all it could do: 21 calls of 644 (2026-12-22)."""
+    seat = chair({"board": ["Island"] * 5, "hand": ["Quantum Riddler"], "library": ["Ugin, Eye of the Storms"] * 9}, {})
+    played, stopped = seat.make(["Cast Quantum Riddler", "End turn"])
+    assert played[-1] == "End turn" and stopped is None and not seat.mine
+
+
 def test_ward_counts_only_what_is_in_play():
     """Three more Hexing Squelchers in the library made it "ward 2 life and 2 life and 2 life" (2026-12-22)."""
     foe = {"board": ["Hexing Squelcher", "Hired Claw"], "library": ["Hexing Squelcher"] * 3 + ["Mountain"] * 9}

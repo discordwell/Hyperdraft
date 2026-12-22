@@ -293,12 +293,17 @@ class Seat:
                 return played, f"{move.label}: {refused}"
             played.append(move.label)
             over = move.kind in telling.ENDS
-            if match.turned_up and self.mine and line[n + 1:] and match.rules.news(match.game):
+            if match.turned_up and self.mine and line[n + 1:] and match.rules.news(match.game) and self._last_left() is None:
                 return played, "that turned something up: look again before the rest"
-        left = self._able() if played and self.mine else []
-        if len(left) == 1 and left[0].kind in telling.ENDS and match.act(left[0].id, self.seat) is None:
-            played.append(f"{left[0].label}, for nothing else was left to do")
+        end = self._last_left() if played and self.mine else None
+        if end is not None and match.act(end.id, self.seat) is None:
+            played.append(f"{end.label}, for nothing else was left to do")
         return played, None
+
+    def _last_left(self) -> Optional[Any]:
+        """The end of the turn, when nothing else is left to do."""
+        left = self._able()
+        return left[0] if len(left) == 1 and left[0].kind in telling.ENDS else None
 
     def answered(self) -> tuple[list[str], Optional[str]]:
         """The other side has moved: go on with the line that waited for that, if its answer left things as they were foreseen."""
