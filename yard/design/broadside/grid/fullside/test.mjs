@@ -58,7 +58,7 @@ test('a torpedo of hers is as good as the side it leaves', () => { // 22 Decembe
   const load = (n) => Array.from({ length: 5 }, (_, g) => (g < n ? { card: 'shell', ready: true, holds: 1, waited: 0 } : null))
   for (const n of [1, 4]) {
     const t = structuredClone(s); t.guns = { L: load(n), R: load(0) }; const keys = rules.legal(t).filter((k) => k.card).map((k) => k.key.split(':')[2])
-    assert.ok(keys.length && keys.every((k) => k[0] === 'L')); const q = rules.see(rules.step(t, rules.legal(t).find((k) => k.card).key).state).small.find((p) => p.kind === 'torpedo'); assert.equal(q.hits, n)
+    assert.ok(keys.length && keys.every((k) => k[0] === 'L')); const q = rules.see(rules.step(t, rules.legal(t).find((k) => k.card).key).state).small.find((p) => p.kind === 'torpedo'); assert.equal(q.hits, n + 1)
   }
 })
 

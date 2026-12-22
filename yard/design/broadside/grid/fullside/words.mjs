@@ -35,14 +35,14 @@ export const WORDS = {
   free: 'Free this turn', freeGun: 'Free, in an open gun', // on a small ship that a Roll Call has brought home
   cards: {
     shell: card('charge', RED), shutter: card('shutter', GREEN, { text: 'Takes two hits. Does not fire, but counts 1 when another gun of its side does.' }), // the lead, 2026-12-22: "alone on a side the number is 0: say when it counts"
-    barge: card('tug', BLUE),
+    barge: card('tug', BLUE, { text: 'Costs no order. Takes two hits for one gun, or a Freighter\'s whole blow. That gun cannot fire.' }),
     // the rules of these six changed on 2026-12-22, so that a card can be passed: README.md
     double: card('hardOver', RED, { short: 'Over', text: 'Counts 1, and 3 on the turn after she swings. Costs no order while the wheel is over.' }), // the lead named it, 2026-12-22: what a helmsman says when the wheel is as far as it goes
     breath: card('heldBreath', RED, { short: 'Breath', text: 'Counts 1, and 2 more for each turn it waits, up to 7. It stops nothing of a hit.' }),
     lamp: card('rollCall', GOLD, { short: 'Calls', text: 'Counts 0. When its side fires, all small ships, lost ones too, come back, free this turn. Once a fight.' }), // the lead's card, 2026-12-22: "every small ship that is out or was lost this fight comes back to your hand"
     grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts nothing. When it is knocked out, its attacker is hit for 5. Does not fire.' }),
     fighters: card('fighters', BLUE), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: "Next turn, hit a foe in no gun's row for 1 plus your small ships out. Then out for this fight." }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
-    torpedo: card('torpedo', VIOLET, { text: 'Now: runs 3 spaces a turn, and hits what it meets for 1 for each gun ready on the side it left.', goes: 'Out past a gun of a side that is ready' }),
+    torpedo: card('torpedo', VIOLET, { text: 'Now: runs 3 spaces a turn, and hits what it meets for 1 more than the number of the side it left.', goes: 'Out past a gun of a side that is ready' }),
   },
   parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: SITS[id] ?? given.parts[was].text }])),
   seat,

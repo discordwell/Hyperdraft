@@ -25,7 +25,7 @@ export const CARDS = {
   lamp: { count: () => 0, calls: 1 }, // Roll Call: when its side fires, everybody who is away comes home (the lead, 2026-12-22). Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
   grudge: { count: (s) => Math.min(5, s.lost), shoots: 1 },
   trap: { count: () => 0, bites: 5 },
-  barge: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
+  barge: { ship: 1, free: () => true }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
 }
 /** Six Charges, two Shutters, and four that each ask something: Held Breath waits, Hard Over is for the wheel, Fighters are spent, and the Winch brings a foe before a gun.
  *  (The lead, 2026-12-22: "a first deck that a card player would call a deck"; then, after a fresh player found that "most hands looked alike": "Try six and one more card with a question".) */
@@ -158,9 +158,9 @@ export function lay(s, i, S, g, x) {
     if (!t || t.side !== 'foe' || t.kind === 'torpedo' || t.bombers || watched(s, t)) return false // only where no gun of hers can look
     say({ t: 'use', id: card }); t.bombers = 1; t.due = 2
   } else if (card === 'torpedo') {
-    // It is as good as the side behind it. (2026-12-22: it hit for 5 whatever stood ready, and one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn; now none.)
-    const f = 2 - g, l = 2 * OUT[S], hits = s.guns[S].filter((c) => c?.ready).length
-    if (!hits || s.pieces.some((q) => over(q, f, l))) return false
+    // It is as good as the side behind it, and 1 more: with the number of ready guns alone it was used in 34 of 100 fights and cost 4 voyages of 100, now in 73, and gives 14. (2026-12-22: it hit for 5 whatever stood ready, and one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn; now none.)
+    const f = 2 - g, l = 2 * OUT[S], hits = count(s, S) + 1
+    if (!s.guns[S].some((c) => c?.ready) || s.pieces.some((q) => over(q, f, l))) return false
     s.pieces.push({ id: s.next++, kind: 'torpedo', side: 'mine', f, l, df: 0, dl: OUT[S], needs: 1, fresh: 1, hits }); say({ t: 'use', id: card }); say({ t: 'new', piece: bodyOf(s, s.pieces.at(-1)) }); s.pile.push(card)
   } else if (card === 'barge') {
     const p = { id: s.next, kind: 'barge', side: 'mine', f: 2 - g, l: 2 * OUT[S], needs: 2 }
