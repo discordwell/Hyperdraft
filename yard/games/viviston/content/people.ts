@@ -190,7 +190,7 @@ export const PEOPLE = {
       },
       asks: {
         text: "As a container.",
-        on: { foesDone: (c, _a, n) => { for (const x of c.back()) if (x.kind === "wreck" && x.memo["fetched"] === 1) c.change(x, "crate", n.x); } },
+        on: { foesDone: (c, _a, n) => { for (const x of c.s.things) if (x.home !== null && x.kind === "wreck" && x.memo["fetched"] === 1) c.change(x, "crate", n.x); } },
       },
     }),
   },
@@ -217,8 +217,8 @@ export const PEOPLE = {
       n: {}, text: "Shells and plates she holds when a fight ends pay a container each.",
       on: {
         fightEnd: (c) => {
-          // A Paperweight is a hand that lies about, and comes home by itself.
-          const pay = inHands(c).filter((x) => (x.kind === "shell" || x.kind === "plate") && x.card === null && !c.s.arms.some((a) => a.memo["it"] === x.id)).length;
+          // A Paperweight is a hand and no plate.
+          const pay = inHands(c).filter((x) => (x.kind === "shell" || x.kind === "plate") && x.card === null).length;
           if (pay > 0) c.earn({ v: "containers", n: pay });
         },
       },

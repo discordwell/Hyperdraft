@@ -178,7 +178,9 @@ export class Band {
   }
 
   /** Every voice she has on one chord, coming in over `up` seconds and gone `down` after it ends. */
-  chord(notes: readonly number[], from: number, long: number, loud: number, seats: Pair, how: Mass, up = 1.8, down = 2.4): void {
+  chord(chord: readonly number[], from: number, long: number, loud: number, seats: Pair, how: Mass, up = 1.8, down = 2.4): void {
+    // Once there is a growl in her, there is a fifth on the bottom too, which thickens every chord there is.
+    const notes = (how.rough ?? 0) > 0.6 && chord[0]! < 46 ? [chord[0]!, chord[0]! + 7, ...chord.slice(1)] : chord;
     notes.forEach((n, i) => {
       const buf = this.record({ of: "mass", note: n, how });
       // Low notes carry it and high ones colour it.

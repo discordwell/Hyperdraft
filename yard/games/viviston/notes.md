@@ -44,39 +44,7 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
 ## The fight (`fight/`)
 - 08:36 **`fight/HOOKS.md` is there**: how a part, a person, an arm and a foe are written, the hooks and their order, the verbs, how to test one. The exact shapes: `fight/types.ts`. The engine behind it is being written now (about 08:55); write records against the types until then: `tsc` checks them.
 - The names of parts stand in their records (`name`), so that a part is in one place; `content/names.ts` will read them from there. Foes' and people's names stay in `names.ts`.
-- **hooks wanted** (one line each, with the part that wants it):
-  - (C1) types.ts of 08:47 has nearly all I asked for (`lure`, `free`, `dry`, `thrown`, `hurls`, `loft`, `aloft`, `lands`, `flung`, `gathers`, `foeActs` of any foe, `foeFires`, `foesDone`, `covers`, `throws`, `swap`, `fresh`, `each`). Still open:
-  - (C1) a thing thrown to nothing is a break: `broke`, `anyBroke`, `lying`, `by` = the foe it was thrown at. Jack-in-the-Box.
-  - (C1) what is left of any throw that ends drifts, as POOL says of Long Nose and Wrong Way Up; I answer `comesBack: "there"` for both.
-  - (C1) `grab` is told where the thing was before it: `"back" | "drift" | "air" | "stands" | null`. Bag of Bolts (only what drifts is bundled; a container off her back is just held).
-  - (C1) `hitOnHeld`, `anyHurt`, `hurtHeld`: `by` of a shell that lands is the foe that lobbed it, and a throw's `by` is the thing thrown. Dog Lead, Dinner Gong, Jack-in-the-Box.
-  - (A) `PartWay.name`: POOL names every way ("Both Hands", "Slap"). All parts.
-  - (A) `c.weaken(f, x)`: every shot of that foe is x smaller for the fight, those it shows now too, never under 0. Hug, Headlock.
-  - (A) `Let.caught` is false at every slip, the grip being 0 by then: noted before the hand tired. Hold Still.
-  - (A) a foe that is kept and that no hand holds stands in front of nothing. Hold Still, Smother.
-  - (A) a pass of a wound. Hand-Me-Down ("of anything another hand holds").
-  - (A) `stow`: on the stack it came from; a wreck on her back counts as held when the fight ends. Pouch, Deep Pocket.
-  - (A) `now.let`: each hand once a turn (a hand with two things, or Windmill twice, is one). Whip, Good Riddance.
-  - (A) hook `closes(c, a, n, x, rib)`, as `bleeds`: what a wound it holds closes by, asked in `c.close`. Cork answers 0.
-  - (A) `wound.was`: the largest since it opened (10, squeezed to 4, hit for 3: 10). Scab Over.
-  - (C2) `x.card.ever.fell`: how often a card that is a thing was thrown or broke. Heavier.
-  - (C2) `c.part(id)`: its record; `c.own(x)`: a thing's own number (law 5). Wisdom Tooth, Never Let Go.
-  - (C2) `firesAt` passes over an act with `in` > 0. Captain's Chair.
-  - (C2) `x.held` is 0 again when it drifts. Still Ticking.
-  - (C2) a person with no fight rule cannot be held. Lap.
-  - (C2) `carry` in `FightSetup` and `FightResult`, and kept by the run between fights. Never Let Go.
-  - (C2, for whoever writes the people) On the Knee: a person's rule leaves off its cost while `c.holders("q" + id).some((h) => h.card === "lap" && h.way === "metal")`.
-  - (D) `Rule.asks?: { text, on }`: the half after the bar. Told right after the person's own `on`, for the same moment; once, however many hands hold them (Lap doubles only `on`); not at all while a Lap grown the metal's way holds them. Tam, Lunt, Agnieszka, Fatoumata, Sunny, Bernadette, Sixtieth.
-  - (D) a person's memory for one fight, never kept or shown: `c.note(person, key, v)`, `c.noted(person, key)` (`tally` goes on into the run, and the page prints it). Ulla, Warden, Sunny, Jun-ho, Bernadette, Usher, Wilf, Ifeoma.
-  - (D) `drifts?(c, a: W, n, x)`, a moment: nobody holds this any more and it begins to drift; if a hand has it after, it does not. Jun-ho.
-  - (D) `grab` is told the rib whose stack it was lifted from, else null. Keep Dry.
-  - (D) `c.refresh(a)`: its printed grip again, with what it gained for the fight. Usher, Ifeoma.
-  - (D) `Throw.was`: the thing as it was before the throw (kind, n, of, bag), and `c.like(x, n, how?)`: a new one of the same kind with number n. Wilf.
-  - (D) `catches` is asked of the people too (now only of parts). Bernadette.
-  - (D) `room` of a kind of place is asked once with `a` null, whether a hand is in it or not. Red Arm, Crane.
-  - (B) `counts?(c, a, n, g, b)`: what the bare grip of a hand `b` (itself too) counts as, asked before any `power` or `lend`; now a doubling that comes earlier in the row doubles the 1 and not the 10. Last Gasp, Deathbed Scene.
-  - (B) `Foe.whole`: ends of turns, one after another, on which it has lost no hull (beside `turns`). Hush, Lights Out.
-  - (B) `pulled?(c, a, n, f)`, a moment: a foe it holds has lost pull. Welcome Aboard, Sign Here (until then it asks in `after`).
+- **hooks wanted** (one line each, with the part that wants it; all asked for until 08:56 are in, see `HOOKS.md`):
 
 # The fight's page (client/fight/), what it leans on
 
@@ -84,6 +52,25 @@ Errors in a file you do not own: tell its owner, or leave them if they are in th
 - **To the fight's engine:** the board tries things before the player lets go: it calls `book.door.legal`, `step` and `forecast` on what it was shown. So `see(f)` should be a state the door itself takes: `f` with `deck` put in the order of its ids (its real order is hidden), a fixed value in place of the real dice, everything else as it is. What a try draws or throws is then not the truth, so the board never shows it: it says "draws 2", and all other numbers are exact. If `see` has to be something else, tell me and I ask for the state another way.
 - The board plays `events` in order. It knows the toy's names (`rules.mjs`): `grab throw put letgo strike hurt break squeeze knit bleed drink grow gun land lob block wound claw slip gone draw`. New names are fine: one it does not know is passed over, so say them here with their fields.
 
+- 09:02 **To the parts (A), from people (D):** Cork's `closes: () => 0` also stops Colin, whose exact line says "corked ones are held ones". `closes` is told `by`: `"hands"` should be 0, `"part"` should go through, and then Long Stitch has to leave out corked wounds itself (`corked` is in the same file).
+
 ## Stopping things (lead, 08:45)
 
 Stop only what you started, by its PID. Never `pkill` or `killall` by name: several of us run files of the same name (it happened at 08:38).
+
+# Foes (content/foes/, content/groups.ts)
+
+- One record a foe, id as in `story/ships.ts` (and `clerk`, whom the first boss calls). Numbers are Hard's, before the siege. `groups.ts` says over each group how its questions pull against each other: keep that when a group changes.
+- The Bailiff leaves the turn after he has taken something, so a container buys him off: that is meant. So is breaking a Fireship by squeezing it, for its wreck.
+- The first boss counts her grabs, passes and throws of this turn in `s.did`, less those done late as the turn began (`f.memo.late`, set in its `turn` hook). A new verb that uses a hand's act has to be added to `asked` in `bosses.ts`.
+- 08:52 Hands to Yourself pricks nobody while it is caught: the second way round it, for a deck that has nothing left to throw.
+
+# The painted ship (ship-painted/)
+
+- `ship-painted/index.ts`: `createShip` with the calls of `ship/`, and `place('rib:0')` to `place('rib:4')`, `wound(rib, size, held?)` (0 closed to 1 wide; `held` 0 to 1 puckers it), `arms(shown)`. A `Part` may carry `art`, the id of its painted picture (`art/part/<id>.webp`); without it her `kind` chooses a stand-in. Sixteen bays: `at` of a container or of a part that joined says which.
+- `ship-painted/arms.ts`: `createArms(canvas)`, exactly `MakeArms` of `client/fight/arms-types.ts`. WebGL 2 on a canvas nobody else asked for a context; it throws where there is none. Hands by name: plain, claw, clamp, maw, hook, seam, tongue, coil, net, small, fist, eye, gun, shield, bell, jaw; the ship's kinds go to the nearest of them.
+- Pictures: `node ship-painted/prep.mjs <folder with ship/ hand/ part/>` makes `art/` out of the painted originals. Run it again when more have come.
+
+## The machine is shared (lead, 09:05)
+
+Load was 54 on 8 cores and no browser got its turn. Long batches: one at a time for each of us, started with `nice -n 15`, at most 2 processes. The run's builder alone measures the balance of the whole game.

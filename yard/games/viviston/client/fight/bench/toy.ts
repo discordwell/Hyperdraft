@@ -5,19 +5,21 @@ import type { Fight, Rules } from "../seam.ts";
 
 const LOOKS: Readonly<Record<string, string>> = { palm: "plain", sling: "coil", seam: "seam", hook: "hook", vise: "clamp", mother: "plain", cluster: "small", catcher: "net", whip: "tongue", mouth: "maw", nursery: "bell", tether: "coil", fist: "fist", plate: "shield", itch: "claw", every: "small", raw: "claw", scab: "seam", breath: "bell", nerve: "gun", great: "claw" };
 const rib = (n: number): string => ["the bow", "the fore ribs", "midships", "the after ribs", "the stern"][n] ?? "";
-export const toy: Rules & { start: typeof R.start } = {
+export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; step: typeof R.step } = {
   start: R.start,
-  legal: (f) => R.legal(f).map((a) => a.key),
-  step: (f, key) => R.step(f, key),
+  legal: (f: Fight) => R.legal(f).map((a) => a.key),
+  step: (f: Fight, key: string) => R.step(f, key),
+  tries: (f, key) => R.step(f, key),
+  ends: (f) => R.step(f, "end"),
   power: (f, a) => R.power(f, a),
   gripOn: (f, id) => R.gripOn(f, id),
   pull: (_f, x) => { const p = R.FOES[x.kind]!.pull; return p > 50 ? null : p; },
   caught: (f, x) => R.caught(f, x),
   front: (f, r) => R.front(f, r)?.id ?? null,
   keeps: (f) => R.keeps(f).map((k) => k.id),
-  clings: (_f, x) => R.FOES[x.kind]!.claw === true,
   looks: (a) => ({ looks: LOOKS[a.card] ?? "plain", metal: ["vise", "nerve", "great"].includes(a.card) }),
   name: (a) => R.CARDS[a.card]!.name,
+  words: (_f, a) => R.CARDS[a.card]!.text,
   bulk: (kind) => ({ gnat: 0.66, pike: 1, mortar: 1.25, comb: 1.6, warden: 1.8, claw: 0.6 })[kind] ?? 1,
   tell(f: Fight, id: string) {
     const a = f.arms.find((x) => x.id === id), x = f.foes.find((q) => q.id === id), t = f.things.find((q) => q.id === id);

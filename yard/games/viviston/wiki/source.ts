@@ -1,7 +1,6 @@
-// Everything the wiki reads of the game comes in here. What the content does not hold yet is made up of what it does
-// hold: a foe's sheet is read off the fight that stands behind the door now.
+// Everything the wiki reads of the game comes in here: its book, the fight's records of the foes, and what the story says.
 
-import { FOES } from "../content/foes.ts";
+import { FOES, KINDS } from "../content/foes.ts";
 import { book, tongue } from "../content/game.ts";
 import { ACT_NAMES, NAMES, STOP_NAMES, TITLE } from "../content/names.ts";
 import { ENDINGS, INSIDE, LAST_MEETING, PROVOST, SEAMS } from "../story/seams.ts";
@@ -9,34 +8,33 @@ import type { Say as Said, Scene } from "../story/seams.ts";
 import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
 import { PEOPLE as TOLD } from "../story/people.ts";
 import { SIGNALS as TALES } from "../story/signals.ts";
-import type { Sheet, Tale, Term } from "./shape.ts";
-import { FOE_SAYS, STORY_SAY } from "./words.ts";
+import type { Sheet, Tale } from "./shape.ts";
+import { readSheet } from "./sheet.ts";
+import type { STORY_SAY } from "./words.ts";
 
 export { ACT_NAMES, STOP_NAMES, TITLE, book, tongue };
 export const nameOf = (id: string): string => (NAMES as Readonly<Record<string, string>>)[id] ?? id;
 
-/** The words of the fight itself, by id. The fight brings them: until it does there are none. */
-export const FIGHT_TERMS: Readonly<Record<string, Term>> = {};
-
-/** What the story says of things by the ids it gives them; nothing for a stand-in. */
+/** What the story says of things by the ids it gives them. */
 type ShipTold = { readonly looks: string; readonly does: string; readonly half?: string };
 const shipTold = (id: string): ShipTold | undefined => ({ ...SHIPS, ...HARD, ...BOSSES } as Readonly<Record<string, ShipTold>>)[id];
 const personTold = (id: string): { readonly was: string; readonly habit: string; readonly onHer: string } | undefined => (TOLD as Readonly<Record<string, { readonly was: string; readonly habit: string; readonly onHer: string }>>)[id];
 type TaleTold = { readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string; readonly then?: string }[] };
 /** The last ship's own way is a surprise. */
-const isLast = (id: string): boolean => Object.values(book.groups).some((g) => g.rank === "boss" && g.act === book.numbers.acts && g.foes.includes(id));
+const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts && Object.values(book.groups).some((g) => g.rank === "boss" && g.foes.includes(id));
 
-/** The stand-in fight's foes strike each turn, for a quarter more or less than their number (rules/stand-in.ts). */
+const sheets = new Map<string, Sheet>();
 export function sheetOf(id: string): Sheet {
-  const foe = (FOES as Readonly<Record<string, { readonly blood: number; readonly hit: number }>>)[id] ?? { blood: 0, hit: 0 };
-  const hits = (share: number): readonly [number, number] => [Math.round(foe.hit * 0.75 * share), Math.round(foe.hit * 1.25 * share)];
-  const [hard, regular] = [hits(book.numbers.foeHits.hard), hits(book.numbers.foeHits.regular)];
-  const told = shipTold(id), ways = told === undefined ? [] : [told.does, ...(told.half === undefined ? [] : [told.half])];
-  return {
-    looks: told?.looks ?? null, health: { hard: foe.blood, regular: foe.blood }, picks: FOE_SAYS.picks, always: isLast(id) ? [] : ways, shut: isLast(id) ? ways : [],
-    moves: [{ name: FOE_SAYS.strike, when: FOE_SAYS.each, hits: { hard, regular }, words: { hard: FOE_SAYS.hits(...hard), regular: FOE_SAYS.hits(...regular) } }],
-  };
+  const had = sheets.get(id);
+  if (had !== undefined) return had;
+  const kind = KINDS[id], told = shipTold(id);
+  if (kind === undefined) throw new Error(`no foe "${id}"`);
+  const sheet: Sheet = { ...readSheet(id, kind, book.numbers.foeHits, nameOf), looks: told?.looks ?? null, told: told === undefined ? [] : [told.does, ...(told.half === undefined ? [] : [told.half])], last: isLast(id) };
+  sheets.set(id, sheet);
+  return sheet;
 }
+/** Foes whose plan calls this one. */
+export const calledBy = (id: string): string[] => Object.keys(FOES).filter((f) => f !== id && sheetOf(f).rounds.some((r) => r.moves.some((m) => m.words.hard.includes(` ${nameOf(id)},`))));
 
 export function taleOf(id: string): Tale {
   const told = (TALES as Readonly<Record<string, TaleTold>>)[id];

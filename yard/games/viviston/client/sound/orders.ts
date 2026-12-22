@@ -64,7 +64,7 @@ export const ORDERS = {
   },
   /** Something is counted, and put in its place. */
   clicks: {
-    bus: "effects", takes: 2, ms: 1000, level: -9,
+    bus: "effects", takes: 2, ms: 1000, level: -5,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
       g.connect(b.room("office", 0.35, out));

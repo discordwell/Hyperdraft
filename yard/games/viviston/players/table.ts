@@ -22,6 +22,42 @@ export function columns(rows: readonly (readonly string[])[]): string {
   return rows.map((r) => `  ${r.map((c, i) => (i === 0 ? c.padEnd(wide[i] as number) : c.padStart(wide[i] as number))).join("  ")}`.trimEnd()).join("\n");
 }
 
+/** The first act as several players played it: how far they came, what was left of them on leaving each stop, and what they were lost to. */
+export function firstAct(by: readonly (readonly [string, readonly Played[]])[]): string {
+  const ways = by.map(([who, runs]) => {
+    const stops = runs.map((p) => p.stops.filter((x) => x.act === 1 && x.kind !== "gate"));
+    const boss = runs.map((p) => p.fights.find((f) => f.act === 1 && f.rank === "boss"));
+    const ends = stops.flatMap((xs) => xs.filter((x) => x.kind === "boss" && !x.lost));
+    const killers = new Map<string, number>();
+    for (const p of runs) if (!p.won && p.act === 1 && p.end.tally.lostTo) killers.set(p.end.tally.lostTo, (killers.get(p.end.tally.lostTo) ?? 0) + 1);
+    return { who, n: runs.length, stops, boss, ends, killers: [...killers].sort((a, b) => b[1] - a[1]) };
+  });
+  const most = Math.max(...ways.flatMap((w) => w.stops.map((xs) => xs.length)));
+  const rows = [
+    ["", ...ways.map((w) => w.who)],
+    ["runs", ...ways.map((w) => `${w.n}`)],
+    ["came to the boss", ...ways.map((w) => pct(w.boss.filter(Boolean).length / w.n))],
+    ["broke the boss", ...ways.map((w) => pct(w.boss.filter((f) => f?.won).length / w.n))],
+    ["blood on coming to the boss", ...ways.map((w) => f1(mean(w.boss.flatMap((f) => (f ? [f.from] : [])))))],
+    ["blood after the boss", ...ways.map((w) => f1(mean(w.ends.map((x) => x.blood))))],
+    ["stops made with the boss, by those who broke it", ...ways.map((w) => f1(mean(w.stops.filter((xs) => xs.at(-1)?.kind === "boss" && !xs.at(-1)?.lost).map((xs) => xs.length))))],
+    ["days, by those who broke it", ...ways.map((w) => f1(mean(w.ends.map((x) => x.day - 1))))],
+    ["lights left, by those who broke it", ...ways.map((w) => f1(mean(w.ends.map((x) => x.lights))))],
+    ["turns a fight", ...ways.map((_, i) => f1(mean((by[i]?.[1] ?? []).flatMap((p) => p.fights.map((f) => f.turns)))))],
+    ["blood a fight takes, of those won", ...ways.map((_, i) => f1(mean((by[i]?.[1] ?? []).flatMap((p) => p.fights.filter((f) => f.act === 1 && f.rank === "fight" && f.won).map((f) => f.from - f.to)))))],
+    ["  a hard one", ...ways.map((_, i) => f1(mean((by[i]?.[1] ?? []).flatMap((p) => p.fights.filter((f) => f.act === 1 && f.rank === "hard" && f.won).map((f) => f.from - f.to)))))],
+    ["", ...ways.map(() => "")],
+    ["leaving stop", ...ways.map(() => "alive, blood, day")],
+    ...Array.from({ length: most }, (_, i) => [`  ${i + 1}`, ...ways.map((w) => {
+      const at = w.stops.flatMap((xs) => (xs[i] ? [xs[i]] : []));
+      const alive = w.stops.filter((xs) => !xs.slice(0, i + 1).some((x) => x.lost)).length / w.n;
+      const well = at.filter((x) => !x.lost);
+      return well.length === 0 ? `${pct(alive)}` : `${pct(alive)}  ${f1(mean(well.map((x) => x.blood)))}  ${f1(mean(well.map((x) => x.day)))}`;
+    })]),
+  ];
+  return `${columns(rows)}\n\n${ways.map((w) => `  ${w.who} was lost to: ${w.killers.map(([k, n]) => `${k} ${n}`).join(", ") || "nobody"}`).join("\n")}`;
+}
+
 export function tableOf(played: readonly Played[]) {
   const n = played.length;
   const acts = [1, 2, 3].map((act) => played.flatMap((p) => p.acts.filter((a) => a.act === act)));

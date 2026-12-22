@@ -7,8 +7,8 @@ import { box, plate, shell, ship, wreck } from "./foes.ts";
 import { C, drop, fold, write } from "./ink.ts";
 import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
-import type { Ev, Fight, Foe, Hand, Rules, Thing, Told } from "./seam.ts";
-import { RIBS, foeOf, handOf, handsOn, thingOf } from "./seam.ts";
+import type { Ev, Fight, Foe, Hand, Move, Rules, Thing, Told } from "./seam.ts";
+import { RIBS, foeOf, handOf, handsOn, isWound, moveOf, thingOf } from "./seam.ts";
 
 /** What the board needs of her: where a part of her is in the window, and the marks a fight leaves. */
 export type Her = {
@@ -60,6 +60,7 @@ export class Stage {
   /** One of the design's pixels at 1728 by 934, in CSS pixels; `z` the same for what has to be read or touched. */
   private k = 1; private z = 1; private phone = false;
   private shown: Shown | null = null;
+  private moves: readonly Move[] = [];
   /** The fight as it is drawn: while a turn plays, on its way. */
   view: Fight | null = null;
   private playing: Playing | null = null;
@@ -103,6 +104,7 @@ export class Stage {
     const was = this.shown;
     this.shown = s;
     this.outlook = null;
+    this.moves = [...s.legal].flatMap((k) => moveOf(k) ?? []);
     if (this.view === null || was === null) { this.view = clone(s.see); this.played = s.played?.n ?? -1; return; }
     if (s.played !== null && s.played.n !== this.played) {
       this.played = s.played.n;
@@ -110,7 +112,7 @@ export class Stage {
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
       if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); this.playing = null; }
     } else if (this.playing === null && s.see !== was.see) this.view = clone(s.see);
-    if (this.grab !== null && ![...s.legal].some((k) => k.split(":")[1] === this.grab?.id)) this.grab = null;
+    if (this.grab !== null && this.legalFor(this.grab.id).length === 0) this.grab = null;
   }
   /** The fight's containers and the ones on her back are the same ones: from the bow to the stern, the lower before the upper. */
   private moor(v: Fight): void {
@@ -134,12 +136,12 @@ export class Stage {
   radius(id: string): number {
     const v = this.view as Fight, f = foeOf(v, id);
     if (f !== undefined) return this.bulk(f) * (f.rib === null ? 1 : 0.8);
-    return id[0] === "w" ? 50 * this.z : handOf(v, id) !== undefined ? this.palm(id) : 44 * this.z;
+    return isWound(id) ? 50 * this.z : handOf(v, id) !== undefined ? this.palm(id) : 44 * this.z;
   }
   palm(id: string): number { const a = handOf(this.view as Fight, id); return this.z * (a === undefined ? 30 : Math.min(38, 25 + 1.6 * a.grip)); }
   private frontOf(rib: number): Spot { const r = this.rib(rib); return { x: r.x, y: r.y - 196 * this.k - (this.phone ? 6 : 0) }; }
   private layout(v: Fight): Map<string, Spot> {
-    const at = new Map<string, Spot>(), { rules } = this.o, off = v.foes.filter((f) => !rules.clings(v, f)).sort((a, b) => a.slot - b.slot), on = v.foes.filter((f) => rules.clings(v, f));
+    const at = new Map<string, Spot>(), { rules } = this.o, has = (f: Foe): Hand | undefined => (f.rib !== null ? undefined : v.arms.find((a) => a.stuck === f.id)), off = v.foes.filter((f) => has(f) === undefined).sort((a, b) => a.slot - b.slot);
     const y = this.bar + 122 * this.k, wide = off.map((f) => this.bulk(f)), room = Math.min(this.w * 0.62, wide.reduce((n, x) => n + 2 * x, 0) + off.length * 150 * this.k), gap = off.length < 2 ? 0 : (room - wide.reduce((n, x) => n + 2 * x, 0)) / (off.length - 1);
     let x = this.w * 0.53 - room / 2 + (off.length < 2 ? room / 2 - (wide[0] ?? 0) : 0);
     off.forEach((f, i) => {
@@ -161,8 +163,8 @@ export class Stage {
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     if (this.grab !== null && at.has(this.grab.id)) at.set(this.grab.id, this.mouse);
     // Her hands: the empty ones hang under her, the others are at what they hold.
-    const row = [...v.arms.map((a) => a.id), ...on.map((f) => f.id)], step = Math.min(196 * this.z, (this.w * (this.phone ? 0.62 : 0.66)) / Math.max(1, row.length)), low = this.h - (this.phone ? 44 : 128 * this.k);
-    row.forEach((id, i) => at.set(handOf(v, id) === undefined ? id : `slot${id}`, { x: this.w * (this.phone ? 0.47 : 0.48) + (i - (row.length - 1) / 2) * step, y: low }));
+    const row = v.arms.map((a) => a.id), step = Math.min(196 * this.z, (this.w * (this.phone ? 0.62 : 0.66)) / Math.max(1, row.length)), low = this.h - (this.phone ? 44 : 128 * this.k);
+    row.forEach((id, i) => at.set(`slot${id}`, { x: this.w * (this.phone ? 0.47 : 0.48) + (i - (row.length - 1) / 2) * step, y: low }));
     const tip = (a: Hand, deep: number): void => {
       if (at.has(a.id) || deep > 9) return;
       const slot = at.get(`slot${a.id}`) as Spot;
@@ -172,10 +174,12 @@ export class Stage {
       if (other !== undefined) { tip(other, deep + 1); const p = at.get(other.id) as Spot; return void at.set(a.id, { x: p.x + 58 * this.z, y: p.y + (44 + 40 * i) * this.z }); }
       const p = at.get(a.on);
       if (p === undefined) return void at.set(a.id, slot);
-      const r = a.on[0] === "w" ? 62 * this.z : this.radius(a.on) + 14 * this.z, turn = Math.PI / 2 + (i - (all.length - 1) / 2) * -Math.min(0.95, 2.7 / all.length);
+      const r = isWound(a.on) ? 62 * this.z : this.radius(a.on) + 14 * this.z, turn = Math.PI / 2 + (i - (all.length - 1) / 2) * -Math.min(0.95, 2.7 / all.length);
       at.set(a.id, { x: p.x + r * Math.cos(turn), y: p.y + r * Math.sin(turn) });
     };
     for (const a of v.arms) tip(a, 0);
+    for (const f of v.foes) { const a = has(f), p = a === undefined ? undefined : at.get(a.id); if (p !== undefined) at.set(f.id, { x: p.x + 30 * this.z, y: p.y - 92 * this.z }); }
+    v.arms.forEach((a, i) => { const p = at.get(`slot${a.id}`); if (p !== undefined) at.set(`place${(a as { at?: number }).at ?? i}`, p); });
     return at;
   }
   at = () => (id: string): Spot => this.pos.get(id) ?? this.home.get(id) ?? { x: this.w / 2, y: this.h / 2 };
@@ -183,7 +187,7 @@ export class Stage {
   /** Shots and shells that come down on a rib, in the order they are drawn from its left: each has its own place there. */
   private landings(v: Fight): Map<string, Spot> {
     const all: { readonly id: string; readonly rib: number; readonly from: number }[] = [];
-    for (const f of v.foes) f.acts.forEach((a, i) => { if (a.rib !== undefined && a.n !== undefined && a.t !== "lob") all.push({ id: `x${f.id}.${i}`, rib: a.rib, from: this.p(f.id).x }); });
+    for (const f of v.foes) f.acts.forEach((a, i) => { if (a.rib !== undefined && a.rib !== null && a.n !== undefined && a.t !== "lob") all.push({ id: `x${f.id}.${i}`, rib: a.rib, from: this.p(f.id).x }); });
     for (const q of v.things) if (typeof q.land === "number") all.push({ id: q.id, rib: q.land, from: this.p(q.id).x });
     const out = new Map<string, Spot>();
     for (let r = 0; r < RIBS; r++) {
@@ -194,32 +198,41 @@ export class Stage {
   }
 
   // ---- the pointer ----
-  private legalFor(id: string): readonly string[] { return this.shown === null ? [] : [...this.shown.legal].filter((k) => k.split(":")[1] === id); }
-  spot(key: string): Mark | null {
-    const [verb, , to = ""] = key.split(":"), z = this.z;
-    if (verb === "drop" || verb === "end") return null;
-    if (verb === "put") return { ...this.frontOf(+to), r: 104 * this.k };
-    if (to[0] === "r") return { ...this.frontOf(+to.slice(1)), r: 74 * z };
-    if (to[0] === "x") { const p = this.landings(this.view as Fight).get(to); return p === undefined ? null : { x: p.x, y: p.y - 22 * z, r: 36 * z }; }
-    return { ...this.p(to), r: to[0] === "w" ? 78 * z : handOf(this.view as Fight, to) !== undefined ? 36 * z : this.radius(to) + 26 * z };
+  private legalFor(id: string): readonly Move[] { return this.moves.filter((m) => m.who === id); }
+  /** Where what is held has to be brought for this. Two things that can be done to the same foe have a side of it each. */
+  spot(m: Move): Mark | null {
+    const { verb, to } = m, z = this.z, v = this.view as Fight;
+    if (to === null) return null;
+    if (verb === "put") return { ...this.frontOf(+to.slice(1)), r: 104 * this.k };
+    if (to.startsWith("place")) { const p = this.home.get(to); return p === undefined ? null : { x: p.x, y: p.y, r: 60 * z }; }
+    if (/^r\d$/.test(to)) return { ...this.rib(+to.slice(1)), r: 74 * z };
+    if (to[0] === "x") { const p = this.landings(v).get(to); return p === undefined ? null : { x: p.x, y: p.y - 22 * z, r: 36 * z }; }
+    if (to[0] === "q") { const p = this.o.her.place(`person:${to.slice(1)}`); return p === null ? null : { x: p.x, y: p.y, r: 60 * z }; }
+    if (to === "d" || to === "o" || (to[0] === "a" && handOf(v, to) === undefined)) { const p = this.pile(to === "d"); return { x: p.x, y: p.y, r: 60 * z }; }
+    const p = this.p(to), r = isWound(to) ? 78 * z : handOf(v, to) !== undefined ? 48 * z : this.radius(to) + 26 * z, twin = this.moves.filter((q) => q.who === m.who && q.to === to);
+    if (twin.length < 2 || twin.every((q) => q.verb === verb)) return { ...p, r };
+    const i = twin.indexOf(m);
+    return { x: p.x + (i - (twin.length - 1) / 2) * r * 1.1, y: p.y, r: r * 0.72 };
   }
-  private over(): string | null {
+  private over(): Move | null {
     const { grab } = this;
     if (grab === null) return null;
-    let top: string | null = null, near = 1;
-    for (const key of this.legalFor(grab.id)) {
-      const s = this.spot(key);
+    let top: Move | null = null, near = 1;
+    for (const m of this.legalFor(grab.id)) {
+      const s = this.spot(m);
       if (s === null) continue;
       const d = Math.hypot(s.x - this.mouse.x, s.y - this.mouse.y) / s.r;
-      if (d < near) { near = d; top = key; }
+      if (d < near) { near = d; top = m; }
     }
     if (top !== null) return top;
     // Pulled well away from what it holds, a hand lets go.
     const on = handOf(this.view as Fight, grab.id)?.on;
     if (on === undefined || on === null || !grab.moved) return null;
     const p = this.p(on);
-    return Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y) > 130 * this.z ? (this.legalFor(grab.id).find((k) => k.startsWith("drop:")) ?? null) : null;
+    return Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y) > 130 * this.z ? (this.legalFor(grab.id).find((m) => m.verb === "drop") ?? null) : null;
   }
+  /** Where the hands that wait, and those that are spent, are counted. */
+  private pile(deck: boolean): Spot { return { x: (deck ? 250 : 330) * this.z, y: this.h - (this.phone ? 78 : 130 * this.z) }; }
   /** What is under the pointer: hands first, at the places where they belong and not where they are on their way. */
   under(at: Spot): string | null {
     const v = this.view;
@@ -249,7 +262,7 @@ export class Stage {
     if (!this.grab.moved && !this.grab.stuck) { this.grab.stuck = true; this.grab.moved = false; return; }
     if (!this.grab.stuck) this.release();
   }
-  private release(): void { const key = this.over(); this.grab = null; if (key !== null) this.send(key); }
+  private release(): void { const m = this.over(); this.grab = null; if (m !== null) this.send(m.key); }
   private send(key: string): void { if (!this.busy && this.shown?.legal.has(key) === true) this.o.act(key); }
   leave(): void { if (this.grab === null || this.grab.stuck) this.mouse = { x: -999, y: -999 }; }
   cancel(): boolean { const had = this.grab !== null; this.grab = null; return had; }
@@ -272,9 +285,9 @@ export class Stage {
   /** With a hand picked by its key: the pointer goes to the next place it may go. */
   step(by: 1 | -1): void {
     if (this.grab === null) return;
-    const spots = this.legalFor(this.grab.id).flatMap((key) => { const s = this.spot(key); return s === null ? [] : [{ key, s }]; }).sort((a, b) => a.s.x - b.s.x || a.s.y - b.s.y);
+    const at = this.over(), spots = this.legalFor(this.grab.id).flatMap((m) => { const s = this.spot(m); return s === null ? [] : [{ m, s }]; }).sort((a, b) => a.s.x - b.s.x || a.s.y - b.s.y);
     if (spots.length === 0) return;
-    const i = spots.findIndex((q) => q.key === this.over()), to = spots[(i + by + spots.length) % spots.length]!;
+    const i = spots.findIndex((q) => q.m === at), to = spots[(i + by + spots.length) % spots.length]!;
     this.mouse = { x: to.s.x, y: to.s.y };
   }
   confirm(): void { if (this.grab !== null) this.release(); }
@@ -285,10 +298,10 @@ export class Stage {
 
   // ---- what would come of it ----
   private look(): NonNullable<Stage["outlook"]> {
-    const { see } = this.shown as Shown, key = this.over();
+    const { see } = this.shown as Shown, key = this.over()?.key ?? null;
     if (this.outlook === null || this.outlook.see !== see || this.outlook.key !== key) {
-      const { rules } = this.o, tried = key === null ? null : rules.step(see, key), then = tried?.state ?? see;
-      this.outlook = { see, key, then, tried: tried?.events ?? [], end: then.over === null ? rules.step(then, "end") : null };
+      const { rules } = this.o, tried = key === null ? null : rules.tries(see, key), then = tried?.state ?? see;
+      this.outlook = { see, key, then, tried: tried?.events ?? [], end: then.over === null ? rules.ends(then) : null };
     }
     return this.outlook;
   }
@@ -331,6 +344,10 @@ export class Stage {
   voice(e: Ev): void { this.o.say(e.t, e.n); }
   get her(): Her { return this.o.her; }
   get unit(): number { return this.z; }
+  /** The fight a playing turn is on its way to. */
+  get next(): Fight { const s = this.shown as Shown; return s.next ?? s.see; }
+  /** Where something stands that has no place of its own. */
+  get middle(): Spot { return { x: this.w * 0.5, y: this.bar + 250 * this.k }; }
   front(rib: number): Spot { return this.frontOf(rib); }
 
   private draw(v: Fight): void {
@@ -346,12 +363,14 @@ export class Stage {
     const lands = this.landings(then), numbers: (() => void)[] = [];
     if (!busy) {
       for (const f of v.foes) {
-        const now = foeOf(then, f.id), acts = end?.events.some((e) => e.by === f.id && ["block", "wound", "lob"].includes(e.t)) === true;
+        const now = foeOf(then, f.id), acts = end?.events.some((e) => e.by === f.id && ["block", "wound", "lob", "blank", "blast", "unknown"].includes(e.t)) === true;
         f.acts.forEach((a, i) => {
           const id = `x${f.id}.${i}`, from = this.p(f.id), r = this.radius(f.id);
           if (a.rib === undefined || a.n === undefined) return;
+          const waits = (a.in ?? 0) > 0;
+          if (a.rib === null) { const y = from.y + r + 44 * z; numbers.push(() => { t.globalAlpha = now === undefined || (!waits && !acts) ? 0.32 : 1; write(t, `${a.n}?`, from.x, y, 31 * z, "#ffc9bd"); t.globalAlpha = 1; }); return; }
           const to = a.t === "lob" ? { x: this.rib(a.rib).x + 58 * k, y: this.bar + 250 * k } : (lands.get(id) ?? { x: this.rib(a.rib).x, y: this.rib(a.rib).y - 52 * k });
-          const off = !acts || now === undefined, dim = about !== null && !about.has(id) ? 0.22 : 1;
+          const off = waits || !acts || now === undefined, dim = about !== null && !about.has(id) ? 0.22 : 1;
           this.shot(g, { x: from.x + (i - (f.acts.length - 1) / 2) * r * 0.5, y: from.y + r * 0.72 }, to, a.n, off, dim, about?.has(id) === true, a.t === "lob");
           numbers.push(() => { t.globalAlpha = off ? 0.32 : Math.max(0.35, dim); write(t, a.n as number, to.x, to.y - (a.t === "lob" ? 4 : 24) * z, 31 * z, off ? C.bone : "#ffc9bd"); t.globalAlpha = 1; });
         });
@@ -377,8 +396,8 @@ export class Stage {
     if (id === null) return null;
     const out = new Set<string>([id]), foe = foeOf(v, id.startsWith("x") ? id.slice(1).split(".")[0] : id);
     const lands = (key: string, rib: number): void => { out.add(key); out.add(`w${rib}`); const f = this.o.rules.front(v, rib); if (f !== null) out.add(f); };
-    if (foe !== undefined) { out.add(foe.id); foe.acts.forEach((a, i) => { if (a.rib !== undefined && (id === foe.id || id === `x${foe.id}.${i}`)) lands(`x${foe.id}.${i}`, a.rib); }); }
-    const thing = thingOf(v, id), rib = id[0] === "w" ? +id.slice(1) : (thing?.rib ?? null);
+    if (foe !== undefined) { out.add(foe.id); foe.acts.forEach((a, i) => { if (a.rib !== undefined && a.rib !== null && (id === foe.id || id === `x${foe.id}.${i}`)) lands(`x${foe.id}.${i}`, a.rib); }); }
+    const thing = thingOf(v, id), rib = isWound(id) ? +id.slice(1) : (thing?.rib ?? null);
     if (typeof thing?.land === "number") lands(id, thing.land);
     if (rib !== null) { for (const f of v.foes) f.acts.forEach((a, i) => { if (a.rib === rib) { out.add(f.id); lands(`x${f.id}.${i}`, rib); } }); for (const q of v.things) if (q.land === rib) out.add(q.id); }
     const on = handOf(v, id)?.on;
@@ -468,17 +487,19 @@ export class Stage {
     const id = this.grab?.id ?? focus;
     if (id === null) return;
     const dim = this.grab === null ? 0.4 : 1;
-    for (const key of this.legalFor(id)) {
-      const s = this.spot(key);
-      if (s === null) continue;
-      const hot = key === this.aimed, [verb, , to = ""] = key.split(":"), harm = verb === "throw" || to[0] === "f";
-      t.save(); t.globalAlpha = (hot ? 1 : 0.62) * dim; t.strokeStyle = hot ? "#ffffff" : harm ? "#f2b7a6" : C.lagoon; t.lineWidth = (hot ? 5 : 2.4) * this.z;
-      if (!hot) t.setLineDash([7 * this.z, 9 * this.z]);
+    for (const m of this.legalFor(id)) {
+      const s = this.spot(m);
+      if (s === null || m.to === null) continue;
+      const hot = m.key === this.aimed, { verb, to } = m, harm = ["throw", "strike"].includes(verb) || to[0] === "f", z = this.z;
+      t.save(); t.globalAlpha = (hot ? 1 : 0.62) * dim; t.strokeStyle = hot ? "#ffffff" : harm ? "#f2b7a6" : C.lagoon; t.lineWidth = (hot ? 5 : 2.4) * z;
+      if (!hot) t.setLineDash([7 * z, 9 * z]);
       t.beginPath();
-      if (verb === "put") t.roundRect(s.x - 58 * this.z, s.y - 40 * this.z, 116 * this.z, 80 * this.z, 12 * this.z);
+      if (verb === "put") t.roundRect(s.x - 58 * z, s.y - 40 * z, 116 * z, 80 * z, 12 * z);
       else if (thingOf(this.view as Fight, to)?.home != null) t.roundRect(s.x - 36 * this.k, s.y - 25 * this.k, 72 * this.k, 50 * this.k, 4 * this.k);
-      else t.arc(s.x, s.y, to[0] === "w" ? 58 * this.z : s.r - 5 * this.z, 0, 7);
-      t.stroke(); t.restore();
+      else t.arc(s.x, s.y, isWound(to) ? 58 * z : s.r - 5 * z, 0, 7);
+      t.stroke(); t.setLineDash([]);
+      if (this.legalFor(id).some((q) => q !== m && q.to === to && q.verb !== verb)) write(t, verb === "strike" ? "hit" : verb === "use" ? "use" : "hold", s.x, s.y + s.r + 12 * z, 20 * z, hot ? "#ffffff" : C.chalk);
+      t.restore();
     }
   }
   private hands(v: Fight, events: readonly Ev[] | null, about: ReadonlySet<string> | null): void {
@@ -489,7 +510,7 @@ export class Stage {
       this.shut.set(a.id, next);
       // It leaves her at the nearest place under her side.
       const near = Math.max(this.rib(4).x - 60 * this.k, Math.min(this.rib(0).x + 60 * this.k, up ? slot.x * 0.4 + p.x * 0.6 : slot.x * 0.9 + this.rib(2).x * 0.1)), rib = this.rib(2);
-      const high = up && p.y < rib.y - 40 * this.k, on = a.on === null ? null : { ...this.p(a.on), r: a.on[0] === "w" ? 34 * z : this.radius(a.on) };
+      const high = up && p.y < rib.y - 40 * this.k, on = a.on === null ? null : { ...this.p(a.on), r: isWound(a.on) ? 34 * z : this.radius(a.on) };
       return { id: a.id, ...look, root: { x: near, y: rib.y + (high ? -46 : 62) * this.k }, palm: p, on, size: this.palm(a.id), shut: next, tremble: slips.has(a.id) ? 1 : 0, tired: Math.max(0, Math.min(1, (3 - a.grip) / 3)), limp: a.limp ? 1 : 0, lit: this.hot === a.id || dragged ? 1 : 0 };
     };
     const list = [...v.arms].sort((a, b) => Number(this.grab?.id === a.id) - Number(this.grab?.id === b.id));
@@ -501,14 +522,14 @@ export class Stage {
       if (a.on === null && this.grab?.id !== a.id) {
         const wide = Math.min(178 * z, (this.w * 0.62) / Math.max(1, v.arms.length) - 12), y = slot.y + (this.phone ? 27 : 58 * k(this));
         write(t, rules.name(a), slot.x, y, (this.phone ? 13 : 20 * z), C.chalk);
-        if (!this.phone) fold(t, rules.tell(v, a.id).words, wide, 14.5 * z).slice(0, 3).forEach((line, n) => write(t, line, slot.x, y + (20 + 16 * n) * z, 14.5 * z, C.bone, "center", "sans", 400));
+        if (!this.phone) fold(t, rules.words(v, a), wide, 14.5 * z).slice(0, 3).forEach((line, n) => write(t, line, slot.x, y + (20 + 16 * n) * z, 14.5 * z, C.bone, "center", "sans", 400));
         if (!this.phone) write(t, i + 1, p.x + s * 1.25, p.y - s * 0.9, 15 * z, C.lagoon, "center", "sans");
       }
       t.restore();
     });
   }
   private blood(t: CanvasRenderingContext2D, v: Fight, end: Fight | null): void {
-    const z = this.z, x = this.phone ? 30 : 66 * z, y = this.h - (this.phone ? 30 : 74 * z), after = end?.blood ?? v.blood;
+    const z = this.z, x = this.phone ? 30 : 66 * z, y = this.h - (this.phone ? 78 : 130 * z), after = end?.blood ?? v.blood;
     drop(t, x, y, 21 * z, C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, C.chalk, "left");
     if (after !== v.blood) write(t, `→${after}`, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
   }

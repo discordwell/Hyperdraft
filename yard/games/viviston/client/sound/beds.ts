@@ -76,7 +76,7 @@ function pads(b: Band, prog: Prog, from: number, unit: number, bars: number, lou
 function her(grown: number): { readonly far: Mass; readonly near: (more?: Partial<Hum>) => Omit<Hum, "unit"> } {
   const v = voiceOf(grown);
   return {
-    far: { vowel: grown > 0.6 ? "oh" : "oo", size: v.size, apart: v.apart, air: 0.3 },
+    far: { vowel: grown > 0.6 ? "oh" : "oo", size: v.size, apart: v.apart, air: 0.3, rough: grown < 0.3 ? 0 : grown },
     near: (more = {}) => ({ singers: v.singers, vowel: "mm", loose: 0.13, size: v.size, low: v.low, fourth: v.fourth, rough: v.rough, breath: 1, wide: 0.85, ...more }),
   };
 }
@@ -115,7 +115,8 @@ export function title(ctx: BaseAudioContext, grown: number): void {
   const at = (group: number): number => group * 24 * TU;
   const plan: readonly Prog[] = [[[0, D5]], P1, I1, P2, I2, [[0, D], [12, G]], P3, HOME, [[0, D], [14, C]], I3, P1, [[0, G], [12, D]], [[0, D5]]];
   plan.forEach((p, i) => pads(b, p, at(i), TU, 4, i === 0 || i === 12 ? 0.2 : 0.29, all, far, 2.4, 3));
-  b.hum(HALF, at(1), 0.62, few, { ...near({ singers: 5, low: 0.1, loose: 0.08, wide: 0.5 }), unit: TU });
+  // Soon, since a title is not looked at for long: five of them, and then the rest breathe in.
+  b.hum(HALF, 4.4, 0.72, few, { ...near({ singers: 5, low: 0.1, loose: 0.08, wide: 0.5 }), unit: TU });
   b.hum(HALF, at(3), 0.72, few, { ...near(), unit: TU });
   b.hum(ALTO, at(3), 0.4, few, { ...near({ singers: 9 }), unit: TU });
   b.hum(LOST_IT, at(4), 0.4, few, { ...near({ singers: 6 }), unit: TU });

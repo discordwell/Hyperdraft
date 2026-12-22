@@ -5,31 +5,37 @@ import { useMemo, useState } from "react";
 import type { Shown, Way } from "../../rules/types.ts";
 import { among, partsOf, poolOf, reckon, showsOf } from "../../wiki/odds.ts";
 import type { Made, Step } from "../../wiki/odds.ts";
-import { ACTS, actsOf, carriersOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
+import { EXACT_PARTS } from "../../wiki/exact.ts";
+import { RULED_PARTS } from "../../wiki/rulings.ts";
+import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, actsOf, carriersOf, entryAt, leadsTo, rankOf, signalsWith } from "../../wiki/pages.ts";
 import { book, nameOf, tongue } from "../../wiki/source.ts";
 import { USUAL } from "../../wiki/usual.ts";
 import { PARTS_SAY, words } from "../../wiki/words.ts";
-import { Hands, Mark } from "../marks.tsx";
+import { Mark } from "../marks.tsx";
 import { Grain } from "../card.tsx";
-import { Chance, Changed, FoeArt, Leaf, OnHer, PartArt, Say, To, bare, stopMark } from "./bits.tsx";
+import { faceOf } from "../face.ts";
+import { Answers, Chance, Changed, FoeArt, Leaf, OnHer, PartArt, Say, To, Weighs, bare, stopMark } from "./bits.tsx";
 
 const { numbers, cards } = book;
-const ALL = Object.keys(cards);
+const ALL = PART_IDS;
 const shown = new Set(partsOf(book));
 type From = keyof typeof PARTS_SAY.from;
 const pools = { port: new Set(poolOf(book, "port")), graveyard: new Set(poolOf(book, "graveyard")), quiet: new Set(poolOf(book, "quiet")) };
 /** Signals that hand it over and that anybody can meet. */
 const openSignals = (id: string): string[] => signalsWith(id).filter((s) => book.signals[s]?.after === undefined);
+/** Signals show parts of a family and a rarity; a few parts are never among them. */
+const bySome = (id: string): boolean => (cards[id]?.family === "grown" || cards[id]?.family === "taken") && book.mayShow(id, "signal") && Object.values(book.signals).some((s) => s.after === undefined && s.choices.some((c) => c.gain.some((u) => u.v === "parts" && (u["family"] == null || u["family"] === cards[id]?.family) && (u["rarity"] == null || u["rarity"] === cards[id]?.rarity))));
 const sourcesOf = (id: string): From[] => [
-  ...(book.starter.includes(id) ? (["start"] as const) : []), ...(shown.has(id) && carriersOf(id).length > 0 ? (["wreck"] as const) : []), ...(["quiet", "port", "graveyard"] as const).filter((k) => pools[k].has(id)), ...(signalsWith(id).length > 0 ? (["signal"] as const) : []),
+  ...(cards[id]?.rarity === "burden" ? (["made"] as const) : []), ...(book.starter.includes(id) ? (["start"] as const) : []), ...(shown.has(id) && carriersOf(id).length > 0 ? (["wreck"] as const) : []), ...(["quiet", "port", "graveyard"] as const).filter((k) => pools[k].has(id)), ...(signalsWith(id).length > 0 || bySome(id) ? (["signal"] as const) : []),
 ];
-/** What a verb does, in the game's own words, with n for its number. */
-const verbWords = (v: string): string => tongue.words([{ v, n: 1 }]).replace(/\b1\b/g, "n").replace(/\.$/, "");
-const VERBS = [...new Set(ALL.flatMap((id) => (cards[id]?.does ?? []).map((u) => u.v)))];
+/** The words of the fight that a part's own words use, as it comes or further. */
+const SPEAKS: ReadonlyMap<string, ReadonlySet<string>> = new Map(ALL.map((id) => [id, new Set((tongue.more(id) ? ([null, "own", "metal"] as const) : [null]).flatMap((way) => leadsTo(tongue.card(id, way).text, `c:${id}`, true)))]));
+const TERMS = [...FIGHT_RULES, ...RULE_LIST].filter((r) => ALL.some((id) => SPEAKS.get(id)?.has(`t:${r.id}`))).sort((a, b) => a.name.localeCompare(b.name));
 const RARITIES = ["starter", "common", "uncommon", "rare", "burden"] as const;
 const rank = (id: string): number => RARITIES.indexOf((cards[id]?.rarity ?? "common") as (typeof RARITIES)[number]);
-const handsOf = (id: string): number => tongue.card(id, null).hands ?? 99;
-const HANDS = [...new Set(ALL.map(handsOf))].sort((a, b) => a - b);
+const gripOf = (id: string): number => cards[id]?.grip ?? 0;
+const placesOf = (id: string): number => cards[id]?.places ?? 1;
+const [GRIPS, PLACES] = [gripOf, placesOf].map((of) => [...new Set(ALL.map(of))].sort((a, b) => a - b)) as [number[], number[]];
 
 /** How likely each is seen in a run that goes the usual way: what "easiest to meet" goes by. */
 let seen: ReadonlyMap<string, number> | null = null;
@@ -39,18 +45,18 @@ const easy = (id: string): number => {
 };
 
 type Sort = keyof typeof PARTS_SAY.sorts;
-type Sift = { readonly from: From | null; readonly carrier: string | null; readonly rarity: string | null; readonly hands: number | null; readonly does: string | null; readonly sort: Sort; readonly view: "faces" | "list" };
-const OPEN: Sift = { from: null, carrier: null, rarity: null, hands: null, does: null, sort: "rarity", view: "faces" };
+type Sift = { readonly from: From | null; readonly carrier: string | null; readonly rarity: string | null; readonly grip: number | null; readonly places: number | null; readonly says: string | null; readonly sort: Sort; readonly view: "faces" | "list" };
+const OPEN: Sift = { from: null, carrier: null, rarity: null, grip: null, places: null, says: null, sort: "rarity", view: "faces" };
 /** Kept while another page is open. */
 let kept = OPEN;
 
 const SORTS: Readonly<Record<Sort, (a: string, b: string) => number>> = {
   rarity: (a, b) => rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b)), name: (a, b) => nameOf(a).localeCompare(nameOf(b)),
-  hands: (a, b) => handsOf(a) - handsOf(b) || rank(a) - rank(b), odds: (a, b) => easy(b) - easy(a),
+  grip: (a, b) => gripOf(b) - gripOf(a) || rank(a) - rank(b), odds: (a, b) => easy(b) - easy(a),
 };
 const passes = (s: Sift) => (id: string): boolean =>
   (s.from === null || sourcesOf(id).includes(s.from)) && (s.carrier === null || (book.foes[s.carrier]?.parts.includes(id) ?? false)) && (s.rarity === null || cards[id]?.rarity === s.rarity)
-  && (s.hands === null || handsOf(id) === s.hands) && (s.does === null || (cards[id]?.does ?? []).some((u) => u.v === s.does));
+  && (s.grip === null || gripOf(id) === s.grip) && (s.places === null || placesOf(id) === s.places) && (s.says === null || (SPEAKS.get(id)?.has(s.says) ?? false));
 
 function Pick<T extends string | number>({ title, of, at, set, face }: { readonly title: string; readonly of: readonly T[]; readonly at: T | null; readonly set: (to: T | null) => void; readonly face: (t: T) => ReactNode }) {
   return <fieldset><legend>{title}</legend>{of.map((t) => <button key={t} type="button" aria-pressed={at === t} onClick={() => set(at === t ? null : t)}>{face(t)}</button>)}</fieldset>;
@@ -64,10 +70,11 @@ export function PartsShelf() {
   return (
     <div className="hb-parts">
       <div className="hb-sift">
-        <Pick title={PARTS_SAY.filters.from} of={["start", "wreck", "quiet", "port", "graveyard", "signal"] as const} at={sift.from} set={(from) => set({ from })} face={(f) => PARTS_SAY.from[f]} />
-        <Pick title={PARTS_SAY.filters.rarity} of={RARITIES.filter((r) => ALL.some((id) => cards[id]?.rarity === r))} at={sift.rarity as (typeof RARITIES)[number] | null} set={(rarity) => set({ rarity })} face={(r) => <>{PARTS_SAY.rarity[r]}<Grain rarity={r} /></>} />
-        <Pick title={PARTS_SAY.filters.hands} of={HANDS} at={sift.hands} set={(hands) => set({ hands })} face={(n) => (n === 99 ? "–" : n)} />
-        <label>{PARTS_SAY.filters.does}<select value={sift.does ?? ""} onChange={(e) => set({ does: e.currentTarget.value || null })}><option value="">{PARTS_SAY.anything}</option>{VERBS.map((v) => <option key={v} value={v}>{verbWords(v)}</option>)}</select></label>
+        <Pick title={PARTS_SAY.filters.from} of={["start", "wreck", "quiet", "port", "graveyard", "signal", "made"] as const} at={sift.from} set={(from) => set({ from })} face={(f) => PARTS_SAY.from[f]} />
+        <Pick title={PARTS_SAY.filters.rarity} of={RARITIES.filter((r) => r !== "burden" && ALL.some((id) => cards[id]?.rarity === r))} at={sift.rarity as (typeof RARITIES)[number] | null} set={(rarity) => set({ rarity })} face={(r) => <>{PARTS_SAY.rarity[r]}<Grain rarity={r} /></>} />
+        <Pick title={PARTS_SAY.filters.grip} of={GRIPS} at={sift.grip} set={(grip) => set({ grip })} face={(n) => n} />
+        <Pick title={PARTS_SAY.filters.places} of={PLACES} at={sift.places} set={(places) => set({ places })} face={(n) => n} />
+        <label>{PARTS_SAY.filters.says}<select value={sift.says ?? ""} onChange={(e) => set({ says: e.currentTarget.value || null })}><option value="">{PARTS_SAY.anything}</option>{TERMS.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.name}</option>)}</select></label>
         <label>{PARTS_SAY.carrier}<select value={sift.carrier ?? ""} onChange={(e) => set({ carrier: e.currentTarget.value || null })}><option value="">{PARTS_SAY.anyone}</option>{ACTS.map((a, i) => <optgroup key={a} label={a}>{Object.keys(book.foes).filter((f) => actsOf(f).includes(i + 1) && (book.foes[f]?.parts.length ?? 0) > 0).map((f) => <option key={f} value={f}>{nameOf(f)}</option>)}</optgroup>)}</select></label>
         <label>{PARTS_SAY.sort}<select value={sift.sort} onChange={(e) => set({ sort: e.currentTarget.value as Sort })}>{(Object.keys(PARTS_SAY.sorts) as Sort[]).map((k) => <option key={k} value={k}>{PARTS_SAY.sorts[k]}</option>)}</select></label>
         <fieldset className="hb-views">{(["faces", "list"] as const).map((v) => <button key={v} type="button" aria-pressed={sift.view === v} onClick={() => set({ view: v })}>{PARTS_SAY.views[v]}</button>)}</fieldset>
@@ -84,7 +91,7 @@ const Side = ({ list }: { readonly list: readonly string[] }) => (
     <thead><tr><th /><th>{PARTS_SAY.as.null}</th><th><Mark name="own" size={18} />{PARTS_SAY.as.own}</th><th><Mark name="metal" size={18} />{PARTS_SAY.as.metal}</th><th>{PARTS_SAY.source}</th></tr></thead>
     <tbody>{list.map((id) => (
       <tr key={id}>
-        <th><To to={`c:${id}`} className="hb-row"><span className="hb-art"><PartArt id={id} /></span><span><b>{nameOf(id)}</b><small><Hands n={tongue.card(id, null).hands} size={16} /><Grain rarity={cards[id]?.rarity ?? ""} /></small></span></To></th>
+        <th><To to={`c:${id}`} className="hb-row"><span className="hb-art"><PartArt id={id} /></span><span><b>{nameOf(id)}</b><small><Weighs id={id} size={14} /><Grain rarity={cards[id]?.rarity ?? ""} /></small></span></To></th>
         {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <Changed id={id} way={way} /> : null}</td>)}
         <td className="hb-from">{sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
       </tr>
@@ -114,11 +121,19 @@ function Sources({ id }: { readonly id: string }) {
           <li key={f}><To to={`e:${f}`} className="hb-from-foe"><FoeArt id={f} w={86} /><b>{nameOf(f)}</b></To><Chance p={p} /><span>{PARTS_SAY.perWreck}<small>{actsOf(f).map((a) => ACTS[a - 1]).join(", ")}{rankOf(f) === "fight" ? "" : `. ${PARTS_SAY.ranks[rankOf(f) as "hard" | "boss"]}`}</small></span></li>
         ))}
         {rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(bare(r.to))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><Chance p={r.p} /><span>{r.line}</span></li>)}
-        {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{nameOf(s)}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}
+        {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}
+        {bySome(id) && <li><To to="t:signal" className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get("t:signal")?.title}</b></To><i /><span>{PARTS_SAY.bySome}</span></li>}
       </ul>
-      {starts === 0 && carriers.length === 0 && rows.length === 0 && openSignals(id).length === 0 && <p>{PARTS_SAY.signalOnly}</p>}
+      {starts === 0 && carriers.length === 0 && rows.length === 0 && openSignals(id).length === 0 && !bySome(id) && <p>{PARTS_SAY.signalOnly}</p>}
     </section>
   );
+}
+
+/** What its words leave open, answered: as it comes, and each way further. */
+function Exactly({ id }: { readonly id: string }) {
+  const x = EXACT_PARTS[id], r = RULED_PARTS[id], rows = ([["null", x?.as, r?.as], ["own", x?.own, r?.own], ["metal", x?.metal, r?.metal]] as const).filter(([, line, more]) => line !== undefined || more !== undefined);
+  if (rows.length === 0) return null;
+  return <section className="hb-exact"><h2>{PARTS_SAY.exact}</h2><dl>{rows.map(([way, line, more]) => <div key={way}><dt>{way === "null" ? PARTS_SAY.as.null : <><Mark name={way} size={18} />{faceOf({ id, way }).way ?? PARTS_SAY.as[way]}</>}</dt><dd><Answers line={line} more={more} own={`c:${id}`} /></dd></div>)}</dl></section>;
 }
 
 export function PartPage({ id }: { readonly id: string }) {
@@ -126,9 +141,10 @@ export function PartPage({ id }: { readonly id: string }) {
   if (c === undefined) return null;
   return (
     <article className="hb-page" data-kind="part">
-      <header><h1>{nameOf(id)}</h1><p>{PARTS_SAY.rarity[c.rarity]}. {PARTS_SAY.family[c.family]}</p></header>
+      <header><h1>{nameOf(id)}</h1><p>{c.rarity === "burden" ? PARTS_SAY.made : `${PARTS_SAY.rarity[c.rarity]}. ${PARTS_SAY.family[c.family]}`}</p></header>
       <div className="hb-first"><div className="hb-three">{ways.map((way) => <figure key={`${way}`}><Leaf id={id} way={way} w={262} linked /><figcaption>{PARTS_SAY.as[`${way}`]}</figcaption></figure>)}{ways.length === 1 && <p>{PARTS_SAY.same}</p>}</div><OnHer of={id} maybe={{ is: "card", card: { id, level: 0, way: null } }} /></div>
-      <Sources id={id} />
+      <Exactly id={id} />
+      {c.rarity !== "burden" && <Sources id={id} />}
     </article>
   );
 }

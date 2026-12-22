@@ -1,22 +1,29 @@
 // What the board knows of the fight's rules. The board tries things on what it was shown and draws what would come of it;
-// it never works out a rule of its own. Two make one of these: the real fight's door (door.ts) and the toy (bench/toy.ts).
+// it never works out a rule of its own. Two make one of these: the fight itself (rules.ts) and the toy (bench/toy.ts).
 
-export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean };
-export type Act = { readonly t: string; readonly rib?: number; readonly n?: number };
+export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null };
+/** `rib` null: nobody knows yet. `in`: turns until it happens. */
+export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string };
 export type Foe = { readonly id: string; readonly kind: string; hull: number; readonly max: number; readonly slot: number; rib: number | null; readonly tame: boolean; acts: readonly Act[] };
-export type Thing = { readonly id: string; readonly kind: string; n: number; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null };
+export type Thing = { readonly id: string; kind: string; n: number; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; stands?: boolean };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
 export type Fight = { readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null };
 /** Something that happened: `t` its name, the rest its fields. */
-export type Ev = { readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string; readonly from?: string; readonly by?: string; readonly rib?: number; readonly n?: number; readonly left?: number; readonly now?: number; readonly wreck?: string | null };
+export type Ev = {
+  readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
+  readonly wreck?: string | null; readonly kind?: string; readonly in?: string | number | null; readonly on?: number | string;
+};
+export type Tried = { readonly state: Fight; readonly events: readonly Ev[] };
 
 /** What is said of a thing that is pointed at. */
 export type Told = { readonly title: string; readonly words: string; /** A foe: what it does at the end of this turn, and what is known of the next. */ readonly now?: string; readonly next?: string };
 
 export interface Rules {
-  legal(f: Fight): readonly string[];
-  step(f: Fight, key: string): { readonly state: Fight; readonly events: readonly Ev[] };
+  /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
+  tries(f: Fight, key: string): Tried;
+  /** The end of this turn, up to where the next begins. */
+  ends(f: Fight): Tried;
   power(f: Fight, hand: Hand): number;
   gripOn(f: Fight, id: string): number;
   /** The grip that catches a foe; null when nothing does. */
@@ -26,19 +33,35 @@ export interface Rules {
   front(f: Fight, rib: number): string | null;
   /** The things she would keep if it ended so. */
   keeps(f: Fight): readonly string[];
-  /** A foe that sits on one of her places instead of standing off. */
-  clings(f: Fight, foe: Foe): boolean;
   /** How a hand looks: a name in the ship's `KINDS`, and whether it is taken metal. */
   looks(hand: Hand): { readonly looks: string; readonly metal: boolean };
   name(hand: Hand): string;
+  /** A hand's words, short enough to stand under it. */
+  words(f: Fight, hand: Hand): string;
   /** How large a foe is, 1 an ordinary one. */
   bulk(kind: string): number;
-  tell(f: Fight, id: string): Told;
+  tell(f: Fight, id: string): Told | null;
 }
 
-export const handsOn = (f: Fight, id: string): Hand[] => f.arms.filter((a) => a.on === id || a.also?.includes(id) === true);
+/** A key of the fight, as a drag does it: what is taken up, and what it is brought to. `to` null: it is let go. */
+export type Move = { readonly key: string; readonly verb: string; readonly who: string; readonly to: string | null };
+export function moveOf(key: string): Move | null {
+  const [verb = "", a = "", b = ""] = key.split(":");
+  switch (verb) {
+    case "end": return null;
+    case "drop": return { key, verb, who: a, to: null };
+    // What another hand holds is brought to the hand that takes it over.
+    case "pass": return { key, verb, who: b, to: a };
+    case "put": return { key, verb, who: a, to: `r${b}` };
+    case "sit": return { key, verb, who: a, to: `place${b}` };
+    default: return { key, verb, who: a, to: b };
+  }
+}
+
+export const holds = (a: Hand, id: string): boolean => a.on === id || a.also?.includes(id) === true;
+export const handsOn = (f: Fight, id: string): Hand[] => f.arms.filter((a) => holds(a, id));
 export const foeOf = (f: Fight, id: string | null | undefined): Foe | undefined => f.foes.find((x) => x.id === id);
 export const thingOf = (f: Fight, id: string | null | undefined): Thing | undefined => f.things.find((x) => x.id === id);
 export const handOf = (f: Fight, id: string | null | undefined): Hand | undefined => f.arms.find((x) => x.id === id);
-/** A foe's place among those that stand off, as the board orders them: left to right. */
+export const isWound = (id: string): boolean => /^w\d$/.test(id);
 export const RIBS = 5;

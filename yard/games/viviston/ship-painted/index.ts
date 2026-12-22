@@ -2,9 +2,11 @@
 // joins her is a painted part grown out of one. Same calls as ../ship, and `wound`, `arms`, and `place('rib:0')` to `place('rib:4')`.
 import places from "./places.json";
 import type { Part, Ship as Bones, View } from "../ship/index.ts";
-import { BODY_F, BODY_V, BOX_F, BOX_V } from "./body.ts";
+import { BODY_F, BODY_V, BOX_F, BOX_V, DROP_F, DROP_V } from "./body.ts";
 import type { GL, Grid, Pic, Program } from "./gl.ts";
 import { Pictures, grid, pictures, program } from "./gl.ts";
+import type { Limb } from "./limb.ts";
+import { Limbs } from "./limb.ts";
 import { PART_F, PART_V } from "./part.ts";
 import type { Stage, V3 } from "./warp.ts";
 import { FIN, Spine, live, outline, smooth, stations } from "./warp.ts";
@@ -33,7 +35,7 @@ export const pictureOf = (p: Part & { readonly art?: string }): string | null =>
   const stand = `part/${STAND[p.kind] ?? "stand-heart"}`; return pictures.includes(stand) ? stand : null;
 };
 /** A thing on her: a container or a part in a bay, or a part on her skin where the bays are full. */
-type Thing = { part: Part; bay: number; spot: readonly [number, number] | null; pic: string | null; seed: number; grown: number; to: number; lit: number; hurt: number; blow: number; blowTo: readonly [number, number] };
+type Thing = { part: Part; bay: number; spot: readonly [number, number, number] | null; pic: string | null; seed: number; grown: number; to: number; lit: number; hurt: number; blow: number; blowTo: readonly [number, number] };
 
 const pairOf = (f: number): readonly [Stage, Stage, number] => {
   let i = 0; while (i < STAGES.length - 1 && numberOf(STAGES[i + 1] as Stage) <= f) i++;
@@ -51,9 +53,10 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
   if (first === undefined) throw new Error("no picture of her");
   const low = opts.quality === "low";
   const sheet: Grid = grid(gl, low ? 160 : 260, low ? 64 : 104), leaf = grid(gl, 20, 20), plain = grid(gl, 3, 3), pics = new Pictures(gl, plain);
-  const body = program(gl, BODY_V, BODY_F), box = program(gl, BOX_V, BOX_F), part = program(gl, PART_V, PART_F);
-  const spine = new Spine(), table = new Map(STAGES.map((s) => [s, stations(s)] as const));
+  const body = program(gl, BODY_V, BODY_F), box = program(gl, BOX_V, BOX_F), part = program(gl, PART_V, PART_F), drop = program(gl, DROP_V, DROP_F);
+  const limbs = new Limbs(gl, pics), spine = new Spine(), table = new Map(STAGES.map((s) => [s, stations(s)] as const));
   const things = new Map<string, Thing>(), wounds = Array.from({ length: 5 }, () => ({ size: 0, held: 0, to: 0, hold: 0 }));
+  let hung: readonly Part[] = [], out = 1, outTo = 1;
   const eye = { zoom: 1, x: 0, y: 0, yaw: 0, pitch: 0 }, want = { ...eye }; let look: View = {};
   let grownTo = 0, grown = 0, time = 0, frozen: number | null = null, last = 0, raf = 0, dead = false, started = false, drawn = 0, flash = [0, 0, 0, 0], wide = 1, high = 1;
   const facts = { frame: 0, parts: 0, stage: 0, triangles: 0 };
@@ -70,8 +73,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
   };
   const bayAt = (i: number): ReturnType<typeof between> => between((st) => [st.bays.x[i >> 1] as number, st.bays.y[i & 1] as number]);
   const ribAt = (i: number): ReturnType<typeof between> => between((st) => st.ribs[clamp(i, 0, 4)] as readonly [number, number]);
-  const onSkin = (spot: readonly [number, number]): ReturnType<typeof between> => between((st) => { const o = outline(table.get(st) as Float32Array, spot[0]), q = spot[1], m = (o[1] + o[2]) / 2, y = q > 1 ? o[1] + (q - 1) * FIN : m + (q * (o[1] - o[2])) / 2; return [st.bow - (st.bow - st.stern) * spot[0], 512 - y * 2048]; });
-  const whereIs = (t: Thing): ReturnType<typeof between> => (t.bay >= 0 ? bayAt(t.bay) : onSkin(t.spot ?? [0.5, 0.5]));
+  const onSkin = (spot: readonly [number, number, number]): ReturnType<typeof between> => between((st) => { const o = outline(table.get(st) as Float32Array, spot[0]), q = spot[1], m = (o[1] + o[2]) / 2, y = q > 1 ? o[1] + (q - 1) * FIN : m + (q * (o[1] - o[2])) / 2; return [st.bow - (st.bow - st.stern) * spot[0], 512 - y * 2048]; });
+  const whereIs = (t: Thing): ReturnType<typeof between> => (t.bay >= 0 ? bayAt(t.bay) : onSkin(t.spot ?? [0.5, 0.5, 0]));
 
   // ---- the eye
   const turnOf = (): Float32Array => { const cy = Math.cos(eye.yaw), sy = Math.sin(eye.yaw), cp = Math.cos(eye.pitch), sp = Math.sin(eye.pitch); return new Float32Array([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]); };
@@ -106,6 +109,11 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
     gl.uniform4fv(p.at("wound[0]"), wounds.flatMap((w, i) => { const at = ribAt(i); return [at.x, at.y, w.size, w.held]; }));
     put(sheet);
   };
+  const drawDrops = (): void => {
+    if (!wounds.some((w) => w.size > 0.02 && w.held < 0.98)) return; const { a, b } = now(), p = drop, at = wounds.map((_, i) => ribAt(i)); common(p, a, b);
+    gl.uniform4fv(p.at("wound[0]"), wounds.flatMap((w, i) => [(at[i] as { x: number }).x, (at[i] as { y: number }).y, w.size, w.held])); gl.uniform4fv(p.at("seat[0]"), at.flatMap((o) => [o.s, o.mid, 0.06, 0]));
+    gl.bindVertexArray(plain.vao); gl.drawElementsInstanced(gl.TRIANGLES, plain.count, gl.UNSIGNED_INT, 0, 35); drawn += 35 * plain.count / 3;
+  };
   const FRONT = 0.03, BACK = -0.045;
   const drawBox = (t: Thing, i: number): void => {
     const { a, b, gone, flip } = now(), [A, B] = skins(a, b), at = bayAt(t.bay), pic = pics.now(`ship/box-${PAINTS[i % 16]}`); if (pic === null) return;
@@ -120,7 +128,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
   const drawPart = (t: Thing, layer: number): void => {
     if (t.pic === null) return; const pic = pics.now(t.pic); if (pic === null) return;
     const { a, b, gone, flip } = now(), [A, B] = skins(a, b), at = whereIs(t), e = formed(at.s, gone, flip), p = part; common(p, a, b);
-    const level = t.part.level ?? 0, metal = level > 0 && t.part.origin === "taken" ? 1 : 0, own = level > 0 && metal === 0 ? 1 : 0, half = sizeIn(t) * (1 + 0.16 * own * level), turn = t.bay >= 0 ? 0 : (t.spot as readonly number[])[2] ?? 0;
+    const level = t.part.level ?? 0, metal = level > 0 && t.part.origin === "taken" ? 1 : 0, own = level > 0 && metal === 0 ? 1 : 0, half = sizeIn(t) * (1 + 0.16 * own * level), turn = t.bay >= 0 ? 0 : t.spot?.[2] ?? 0;
     bind(p, "skin", 0, pic.skin); bind(p, "relief", 1, pic.relief); bind(p, "overA", 2, A.skin); bind(p, "overB", 3, B.skin);
     gl.uniform4f(p.at("spot"), at.x, at.y, half, turn); gl.uniform2f(p.at("bay"), a.bays.w / 4096, a.bays.h / 4096); gl.uniform2f(p.at("deep"), t.bay >= 0 ? 0.02 : 0.05, 0.085);
     gl.uniform1f(p.at("where"), at.s); gl.uniform1f(p.at("mid"), at.mid); gl.uniform1f(p.at("seed"), t.seed); gl.uniform1f(p.at("layer"), layer); gl.uniform1f(p.at("flip"), 0); gl.uniform4f(p.at("blow"), t.blowTo[0] * t.blow, t.blowTo[1] * t.blow, t.blow * 0.06, pic.top);
@@ -128,7 +136,19 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
     put(leaf);
   };
   /** Half the width of a part's picture, in her lengths. */
-  const sizeIn = (t: Thing): number => { const size = t.part.size ?? 1, near = { "part/stand-heart": 0.052, "part/stand-coil": 0.052, "part/stand-gun": 0.07, "part/stand-horns": 0.085, "part/stand-plates": 0.05 }[t.pic ?? ""]; return (near ?? 0.085) * Math.sqrt(size); };
+  const sizeIn = (t: Thing): number => { const size = t.part.size ?? 1, near = { "part/stand-heart": 0.036, "part/stand-coil": 0.036, "part/stand-gun": 0.062, "part/stand-horns": 0.075, "part/stand-plates": 0.036 }[t.pic ?? ""]; return (near ?? 0.085) * Math.sqrt(size); };
+
+  /** Where the arm at place `i` of `n` leaves her keel, and where its hand hangs when it has nothing to do. */
+  const hangs = (i: number, n: number, id: string): { root: { x: number; y: number }; palm: { x: number; y: number }; size: number } => {
+    const seed = hashed(id), s = 0.77 - (0.50 * (i + 0.5)) / Math.max(1, n) + (seed - 0.5) * 0.02, root = screen(onSkin([s, -0.62, 0]), 0.02), unit = wide * 0.875 * eye.zoom, long = (0.105 + 0.06 * hashed(`${id}l`)) * (0.35 + 0.65 * out);
+    // Each hand hangs in water: it follows her late, and drifts at its own time.
+    const late = spine.joint(clamp(s + 0.12)), slow = opts.still === true ? 0 : 1, x = (seed - 0.6) * 0.085 + slow * (0.010 * Math.sin(time * 0.53 + seed * 20) + 0.005 * Math.sin(time * 0.91 + i * 2)) - late[2] * 0.03, y = long + slow * 0.006 * Math.sin(time * 0.44 + seed * 11) - late[0] * 0.5;
+    return { root, palm: { x: root.x + x * unit, y: root.y + y * unit }, size: (0.0105 + 0.002 * hashed(`${id}w`)) * unit };
+  };
+  const drawArms = (): void => {
+    if (out < 0.02) return; const n = hung.length, dark = clamp((grown - 1.6) / 1.2);
+    limbs.draw(hung.map((p, i): Limb => { const h = hangs(i, n, p.id); return { id: p.id, looks: (p as { art?: string }).art ?? p.kind, metal: false, root: h.root, palm: h.palm, on: null, size: h.size, shut: 0.12 + 0.2 * hashed(`${p.id}s`) + 0.6 * (1 - out), tremble: 0, tired: p.hurt ?? 0, limp: 0.25, lit: p.lit ?? 0, dark, thick: 1.9, hangs: true }; }), time, opts.still === true, wide, high);
+  };
 
   function frame(): void {
     drawn = 0; gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -136,9 +156,10 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
     const alone = things.size === 1 && parts.length === 1;
     if (!alone) { drawBody(-1); for (const t of crates) drawBox(t, t.bay); }
     for (const t of parts) if (t.bay >= 0) drawPart(t, 0);
-    if (!alone) drawBody(1);
+    if (!alone) { drawArms(); drawBody(1); }
     for (const t of parts) if (!alone) drawPart(t, -1);
     for (const t of parts) drawPart(t, 1);
+    if (!alone) drawDrops();
     facts.triangles = drawn; facts.parts = parts.length; facts.stage = grown;
   }
   const fit = (): void => { const r = canvas.getBoundingClientRect(), d = Math.min(2, globalThis.devicePixelRatio || 1); wide = Math.max(1, r.width); high = Math.max(1, r.height); const w = Math.round(wide * d), h = Math.round(high * d); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } };
@@ -147,25 +168,26 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
     grown += (grownTo - grown) * k; if (Math.abs(grownTo - grown) < 1e-3) grown = grownTo;
     for (const [id, t] of things) { t.grown = quick ? t.to : t.grown + clamp(t.to - t.grown, -dt * 1.4, dt * 0.55); t.lit += ((t.part.lit ?? 0) - t.lit) * f; t.hurt += ((t.part.hurt ?? 0) - t.hurt) * f; t.blow *= Math.exp(-dt * 5); if (t.to === 0 && t.grown <= 0.001) things.delete(id); }
     for (const w of wounds) { w.size += (w.to - w.size) * f; w.held += (w.hold - w.held) * f; }
-    flash[3] = (flash[3] as number) * Math.exp(-dt * 6);
+    out = quick ? outTo : out + clamp(outTo - out, -dt * 1.6, dt * 1.2); flash[3] = (flash[3] as number) * Math.exp(-dt * 6);
   }
-  const loop = (ms: number): void => { if (dead) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (ms - last) / 1000); last = ms; if (document.hidden) return; const t0 = performance.now(); fit(); step(dt); frame(); facts.frame = facts.frame * 0.95 + (performance.now() - t0) * 0.05; };
+  const loop = (ms: number): void => { if (dead) return; raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (ms - last) / 1000); last = ms; if (document.hidden || frozen !== null) return; const t0 = performance.now(); fit(); step(dt); frame(); facts.frame = facts.frame * 0.95 + (performance.now() - t0) * 0.05; };
 
   const bayOf = (p: Part): number => (p.at === undefined ? -1 : clamp(Math.round(((0.83 - p.at) / 0.66) * 16 - 0.5), 0, 15));
   function take(parts: readonly Part[]): void {
     const here = new Set(parts.map((p) => p.id)), taken = new Set<number>(); let spare = 0; for (const t of things.values()) if (!here.has(t.part.id)) t.to = 0;
     let count = 0;
     for (const p of parts) {
-      if (p.kind === "arm" || p.id.startsWith("arm:")) continue; if (p.origin !== "cargo") count++;
+      if (p.id.startsWith("arm:")) continue; if (p.origin !== "cargo") count++;
       let bay = p.kind === "container" || p.at !== undefined ? bayOf(p) : -1; if (bay >= 0 && taken.has(bay)) bay = -1; if (bay >= 0) taken.add(bay);
-      const spot = bay >= 0 || p.at === undefined ? null : (SPOTS[spare++ % SPOTS.length] as readonly [number, number, number]);
+      const spot = bay >= 0 || p.at === undefined || spare >= SPOTS.length ? null : (SPOTS[spare++] as readonly [number, number, number]);
       const had = things.get(p.id); if (had !== undefined) { had.part = p; had.to = 1; had.bay = bay; had.spot = spot; had.pic = p.origin === "cargo" ? null : pictureOf(p); continue; }
       things.set(p.id, { part: p, bay, spot, pic: p.origin === "cargo" ? null : pictureOf(p), seed: hashed(p.id), grown: started && opts.still !== true ? 0 : 1, to: 1, lit: p.lit ?? 0, hurt: p.hurt ?? 0, blow: 0, blowTo: [0, 0] });
     }
-    grownTo = stageOf(count - 10);
+    hung = parts.filter((p) => p.id.startsWith("arm:")); grownTo = stageOf(count - 10);
   }
   const wait = async (): Promise<void> => {
     const [a, b] = pairOf(grownTo), [c, d] = pairOf(grown); await Promise.all([...new Set([a, b, c, d])].map((s) => pics.get(`ship/${s.pic}`)));
+    if (hung.length > 0) await limbs.ready(hung.map((p) => (p as { art?: string }).art ?? p.kind));
     await Promise.all([...things.values()].map((t) => (t.part.origin === "cargo" ? pics.get(`ship/box-${PAINTS[t.bay % 16]}`) : t.pic === null ? null : pics.get(t.pic))));
   };
   const ship: Ship = {
@@ -183,17 +205,18 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: { qualit
     },
     place(id) {
       if (id.startsWith("rib:")) return { ...screen(ribAt(Number(id.slice(4))), 0.06), r: 0.02 * wide * 0.875 * eye.zoom };
+      const arm = hung.findIndex((p) => p.id === id); if (arm >= 0) { const h = hangs(arm, hung.length, id); return { ...h.palm, r: h.size * 2 }; }
       const t = things.get(id); if (t === undefined) return { x: 0, y: 0, r: 0 };
-      if (t.bay < 0 && t.spot === null) return { ...screen(onSkin([0.12 + 0.7 * t.seed, 0.8]), 0.04), r: 0.02 * wide * 0.875 * eye.zoom };
+      if (t.bay < 0 && t.spot === null) return { ...screen(onSkin([0.12 + 0.7 * t.seed, 0.8, 0]), 0.04), r: 0.02 * wide * 0.875 * eye.zoom };
       return { ...screen(whereIs(t), 0.05), r: (t.part.origin === "cargo" ? 0.026 : sizeIn(t) * 0.75) * wide * 0.875 * eye.zoom };
     },
-    pick(x, y) { let best: string | null = null, far = 1; for (const [id, t] of things) { if (t.bay < 0 && t.spot === null) continue; const p = ship.place(id), d = Math.hypot(p.x - x, p.y - y) / p.r; if (d < far) { far = d; best = id; } } return best; },
+    pick(x, y) { let best: string | null = null, far = 1; if (out > 0.5) for (const a of hung) { const p = ship.place(a.id), d = Math.hypot(p.x - x, p.y - y) / p.r; if (d < far) { far = d; best = a.id; } } for (const [id, t] of things) { if (t.bay < 0 && t.spot === null) continue; const p = ship.place(id), d = Math.hypot(p.x - x, p.y - y) / p.r; if (d < far) { far = d; best = id; } } return best; },
     async still(parts, v, w, h) {
       const el = document.createElement("canvas"); el.style.cssText = `position:fixed;left:-9999px;width:${w}px;height:${h}px`; document.body.append(el);
       const one = createShip(el, { ...opts, still: true, quality: "low" }); try { one.view(v as View); await one.set([...parts]); one.view(v as View); one.draw(); return el.toDataURL("image/webp", 0.9); } finally { one.dispose(); el.remove(); }
     },
     wound(rib, size, held = 0) { const w = wounds[rib]; if (w === undefined) return; w.to = clamp(size); w.hold = clamp(held); },
-    arms() { /* they hang from limb.ts, which comes next */ },
+    arms(shown) { outTo = shown ? 1 : 0; },
     draw() { fit(); step(0); frame(); },
     freeze(t) { frozen = t; },
     dispose() { dead = true; cancelAnimationFrame(raf); gl.getExtension("WEBGL_lose_context")?.loseContext(); if (canvas !== host) canvas.remove(); },

@@ -60,9 +60,13 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false }: { readonl
       </span>
     );
   }
-  const pic = tall < 1.2 ? 0.44 : long > 120 ? 0.5 : long > 80 ? 0.55 : 0.6;
+  // The words take what they need and the picture has the rest: so many lines of about so many letters.
+  const size = w * (long > 120 ? 0.069 : long > 80 ? 0.076 : 0.084);
+  const lines = (of: string, em: number): number => Math.ceil((of.length * em * 0.56) / (w * 0.8));
+  const words = lines(face.text, size) * size * 1.26 + (lines(face.name, size * 1.35) + (face.way === null ? 0 : 0.8)) * size * 1.4 + size * 1.6;
+  const pic = Math.max(0.3, Math.min(0.62, 1 - words / h - 0.075));
   return (
-    <span className="hf-card" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: w * (long > 120 ? 0.069 : long > 80 ? 0.076 : 0.084), "--w": `${w}px` } as CSSProperties}>
+    <span className="hf-card" data-family={face.family} data-card={card.id} data-rarity={face.rarity} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
       <Hide family={face.family} id={card.id} w={w} h={h} />
       <PartPicture card={card} w={w * 0.88} h={h * pic} />
       <Grip face={face} size={w * 0.23} />

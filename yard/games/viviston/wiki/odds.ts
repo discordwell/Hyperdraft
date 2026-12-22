@@ -48,7 +48,10 @@ export const peopleOf = (b: Lists): string[] => Object.keys(b.people).filter((id
 export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.keys(b.groups).filter((id) => b.groups[id]?.act === act && b.groups[id]?.rank === rank);
 export const signalsOf = (b: Lists, act: number): string[] => Object.keys(b.signals).filter((id) => b.signals[id]?.after === undefined && (b.signals[id]?.acts?.includes(act) ?? true));
 const poolAt = { port: undefined, graveyard: "taken", quiet: "grown" } as const;
-export const poolOf = (b: Lists, at: keyof typeof poolAt): string[] => partsOf(b, poolAt[at]);
+/** The list such a stop shows parts from: some parts have one place of their own. */
+export const poolOf = (b: Lists, at: keyof typeof poolAt): string[] => partsOf(b, poolAt[at]).filter((id) => b.mayShow(id, at));
+/** Who is locked up in a group's ships. */
+export const lockedIn = (b: Lists, group: string): string | null => b.groups[group]?.foes.map((f) => b.foes[f]?.frees).find((p) => p !== undefined) ?? null;
 export const showsOf = (b: Lists, rank: Rank): number => b.numbers.shows[rank] + b.numbers.rules.shown;
 const pays = (b: Lists, t: Turn): boolean => t.kind !== "boss" || t.act < b.numbers.acts;
 
@@ -124,7 +127,7 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
   const port = among(b, poolOf(b, "port"), numbers.port.deals.part);
   const graves = among(b, poolOf(b, "graveyard"), numbers.graveyard.parts);
   const grown = among(b, poolOf(b, "quiet"), numbers.rules.grown);
-  const hands = numbers.start.arms + numbers.rules.lift;
+  const hands = numbers.start.arms;
 
   for (const id of partsOf(b)) {
     const seen: number[] = [], able: number[] = [];
@@ -151,13 +154,33 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
     out.set(id, { seen, able });
   }
 
-  // Nobody is met twice, so each one met is any one of them alike: it is enough to count how many were met.
+  // Whoever is locked up is met where their ship is.
+  for (const id of new Set(Object.keys(b.groups).flatMap((g) => lockedIn(b, g) ?? []))) {
+    const seen: number[] = [], unnamed = new Map<string, number>();
+    let missed = 1;
+    for (const t of turns) {
+      if ((t.kind === "hard" || t.kind === "boss") && pays(b, t)) {
+        if (t.group !== null) missed *= lockedIn(b, t.group) === id ? 0 : 1;
+        else unnamed.set(`${t.act} ${t.kind}`, (unnamed.get(`${t.act} ${t.kind}`) ?? 0) + 1);
+      }
+      let some = 1;
+      for (const [k, n] of unnamed) { const [act, r] = k.split(" ") as [string, Rank]; some *= meanProduct(open(Number(act), r).map((g) => (lockedIn(b, g) === id ? 0 : 1)), n); }
+      seen.push(1 - missed * some);
+    }
+    out.set(id, { seen, able: seen });
+  }
+  /** The share of an act's hard ships that hold nobody by name: those free a stranger. */
+  const strange = (t: Turn): number => {
+    const of = t.group === null ? open(t.act, "hard") : [t.group];
+    return of.filter((g) => lockedIn(b, g) === null).length / Math.max(1, of.length);
+  };
+  // Nobody is met twice, so each stranger met is any one of them alike: it is enough to count how many were met.
   const plain = peopleOf(b);
   const can = within(numbers.port.person, means.containers);
   let met = 0, could = 0;
   const people: Chance = { seen: [], able: [] };
   for (const t of turns) {
-    const free = t.kind === "hard" ? 1 : t.kind === "lifeboat" ? numbers.lifeboat : 0;
+    const free = t.kind === "hard" ? strange(t) : t.kind === "lifeboat" ? numbers.lifeboat : 0;
     const sold = t.kind === "port" ? numbers.port.deals.person : 0;
     const room = Math.max(0, plain.length - met), n = Math.min(room, free + sold);
     met += n;
@@ -234,12 +257,12 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
   const w = new Map(partsOf(b).map((id) => [id, numbers.weight[rarityOf(b, id) as Shown]]));
   const weight = (id: string): number => w.get(id) ?? 0;
   const pools = { port: poolOf(b, "port"), graveyard: poolOf(b, "graveyard"), quiet: poolOf(b, "quiet") };
-  const plain = peopleOf(b), hands = numbers.start.arms + numbers.rules.lift;
+  const plain = peopleOf(b), hands = numbers.start.arms;
   const cost = ([lo, hi]: Range): number => lo + Math.floor(d() * (hi - lo + 1));
   for (let r = 0; r < runs; r++) {
     const folk = shuffled(d, plain);
     const foes = new Map<string, string[]>();
-    const heard = new Set<string>();
+    const heard = new Set<string>(), freed = new Set<string>();
     turns.forEach((t, i) => {
       const note = (id: string, can: boolean): void => {
         const k = at.get(id);
@@ -264,7 +287,8 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
         }
         const g = t.group ?? left.pop();
         if (g !== undefined) for (const foe of b.groups[g]?.foes ?? []) if (means.held >= 1 || d() < means.held) weighed(d, b.foes[foe]?.parts ?? [], weight, showsOf(b, t.kind), (id) => note(id, true));
-        if (t.kind === "hard") meet(() => true);
+        const who = g === undefined || !pays(b, t) ? null : lockedIn(b, g);
+        if (who !== null && !freed.has(who)) { freed.add(who); note(who, true); } else if (t.kind === "hard") meet(() => true);
       } else if (t.kind === "port") {
         weighed(d, pools.port, weight, numbers.port.deals.part, (id) => {
           const more = b.cards[id]?.ways !== null && d() < (numbers.furthered[t.act - 1] ?? 0) ? numbers.port.furthered : 0;

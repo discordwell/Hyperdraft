@@ -6,13 +6,17 @@ import { held } from "../../../packages/wiki/src/plan/held.ts";
 import { oddsAlong } from "../../../packages/wiki/src/plan/odds.ts";
 import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
 import { book, run, tongue } from "../content/index.ts";
+import { KINDS } from "../content/foes.ts";
 import { loose } from "../rules/dice.ts";
 import { drawChart } from "../rules/chart.ts";
 import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
-import { reckon, roll } from "../wiki/odds.ts";
-import { ENTRIES, STOPS, entryAt, leadsTo, linesOf, lookUp } from "../wiki/pages.ts";
+import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
+import { shownAt } from "../rules/stock.ts";
+import { poolOf, reckon, roll } from "../wiki/odds.ts";
+import { ENTRIES, PART_IDS, STOPS, entryAt, leadsTo, linesOf, lookUp } from "../wiki/pages.ts";
 import { deal, plan } from "../wiki/plan.ts";
+import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { sheetOf, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
@@ -23,7 +27,7 @@ const at = (id: string) => entryAt.get(id)!;
 
 describe("the wiki", () => {
   it("has a page for every part, person, arm, ship, stop and signal, and says of each what the game says", () => {
-    for (const id of Object.keys(book.cards)) for (const way of tongue.more(id) ? ([null, "own", "metal"] as const) : [null]) expect(at(`c:${id}`).text, id).toContain(tongue.card(id, way).text);
+    for (const id of PART_IDS) for (const way of tongue.more(id) ? ([null, "own", "metal"] as const) : [null]) expect(at(`c:${id}`).text, id).toContain(tongue.card(id, way).text);
     for (const id of Object.keys(book.people)) expect(at(`r:${id}`).text, id).toContain(tongue.personWords(id));
     for (const id of Object.keys(book.arms)) if (id !== "plain") expect(at(`a:${id}`).text, id).toContain(tongue.personWords(id));
     for (const id of Object.keys(book.foes)) expect(at(`e:${id}`).title, id).not.toBe(id);
@@ -39,9 +43,10 @@ describe("the wiki", () => {
   it("shows each ship on both difficulties, and keeps the last one's ways shut", () => {
     for (const id of Object.keys(book.foes)) {
       const s = sheetOf(id);
-      expect(s.moves.length, id).toBeGreaterThan(0);
-      for (const d of ["hard", "regular"] as const) expect(s.health[d], id).toBeGreaterThan(0);
-      if (s.shut.length > 0) for (const line of s.shut) expect(s.always, id).not.toContain(line);
+      expect(s.hull * s.pull, id).toBeGreaterThan(0);
+      for (const r of s.rounds) for (const m of r.moves) for (const d of ["hard", "regular"] as const) expect(m.words[d], id).not.toMatch(/^$|undefined|NaN|[{}]/);
+      expect(s.rounds.length, id).toBeGreaterThan(0);
+      if (s.last) for (const line of [s.rule, ...s.always]) expect(at(`e:${id}`).text, id).not.toContain(line);
     }
   });
 
@@ -50,10 +55,26 @@ describe("the wiki", () => {
     expect(later.length).toBeGreaterThan(0);
     for (const l of later) {
       for (const e of ENTRIES) if (!e.later) expect(e.text.includes(l.title), `${e.title} names ${l.title}`).toBe(false);
-      expect(lookUp(l.title)[0]?.id).toBe(l.id);
-      expect(lookUp(l.title.split(" ").slice(0, 2).join(" ")).some((e) => e.id === l.id), l.title).toBe(false);
+      expect(lookUp(l.title).filter((e) => e.title === l.title).map((e) => e.id)).toContain(l.id);
+      const short = l.title.split(" ").slice(0, -1).join(" ");
+      if (short !== "") expect(lookUp(short).some((e) => e.id === l.id), l.title).toBe(false);
     }
     for (const id of Object.keys(book.signals)) for (const line of Object.values(taleOf(id).later)) expect(at(`u:${id}`).text).not.toContain(line);
+  });
+
+  it("answers for things that are in the game, and types no number there that can be tuned", () => {
+    for (const id of [...Object.keys(EXACT_PARTS), ...Object.keys(RULED_PARTS)]) expect(book.cards[id], id).toBeDefined();
+    for (const id of [...Object.keys(EXACT_PEOPLE), ...Object.keys(RULED_PEOPLE)]) expect(book.people[id], id).toBeDefined();
+    for (const id of [...Object.keys(EXACT_ARMS), ...Object.keys(RULED_ARMS)]) expect(book.arms[id], id).toBeDefined();
+    // 0, 1 and the count of turns are the rules' own; every other number stands on the part.
+    for (const line of [...Object.values(EXACT_PARTS), ...Object.values(RULED_PARTS)].flatMap((x) => Object.values(x).flat())) expect(line).not.toMatch(/[3-9]|\d\d/);
+  });
+
+  it("says a part can be found where the run shows it, and nowhere else", () => {
+    for (const at of ["port", "quiet", "graveyard"] as const) {
+      const family = { port: null, quiet: "grown", graveyard: "taken" } as const;
+      expect([...poolOf(book, at)].sort(), at).toEqual([...shownAt(book, at, family[at], null)].sort());
+    }
   });
 
   it("finds a thing by its name first", () => {
@@ -62,6 +83,8 @@ describe("the wiki", () => {
   });
 });
 
+/** An act nobody has written yet meets another's ships (`content/foes.ts`), and nobody can be locked up in two places. */
+const BORROWED = Object.values(book.groups).some((g) => g.rank !== "fight" && g.foes.some((f) => KINDS[f]?.act !== g.act));
 describe("the odds", () => {
   const means = { held: 1, containers: book.numbers.start.containers };
   const route: Route = USUAL.map((a) => a.stops.flatMap((kind): Step[] => (kind === "boss" ? [] : [{ kind: kind as Made }])));
@@ -69,6 +92,7 @@ describe("the odds", () => {
   it("worked out are the odds rolled", () => {
     const said = reckon(book, route, means), rolled = roll(book, route, means, 4000, 5);
     for (const [id, c] of said) {
+      if (BORROWED && id in book.people) continue;
       const first = rolled.first(id, false);
       const seen = first.reduce((n, x) => n + (x < rolled.turns ? 1 : 0), 0) / rolled.runs;
       expect(Math.abs(seen - (c.seen.at(-1) ?? 0)), id).toBeLessThan(0.05);
@@ -77,10 +101,10 @@ describe("the odds", () => {
 
   it("of the plan are the odds the run deals, and the ones worked out here", { timeout: 120_000 }, () => {
     expect(planFaults(plan)).toEqual([]);
-    expect(held(plan, deal, { runs: 600 }).apart).toEqual([]);
+    expect(held(plan, deal, { runs: 600 }).apart.filter((line) => !(BORROWED && line.includes("r:")))).toEqual([]);
     const said = reckon(book, route, means);
     // A few of each kind are enough: the plan's own odds of all of them take seconds.
-    for (const id of ["c:hook", "c:deckgun", "r:butcher"].filter((x) => plan.things.some((t) => t.id === x))) {
+    for (const id of ["c:letterbox", "c:whip", ...(BORROWED ? [] : ["r:tam", "r:szabo"])].filter((x) => plan.things.some((t) => t.id === x))) {
       const p = oddsAlong(plan, usualRoute(plan), id).at(-1)!;
       expect(Math.abs(p.seen - (said.get(id.slice(2))?.seen.at(-1) ?? 0)), id).toBeLessThan(0.03);
     }

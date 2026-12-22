@@ -56,7 +56,7 @@ export type Span = { readonly text: string; readonly changed: boolean };
 /** A part as it is read: as it is taken (`way` null), or grown further one of its two ways. */
 export type CardView = Face & {
   readonly id: string;
-  readonly way: Way | null;
+  readonly way: Way | "both" | null;
   readonly name: string;
   /** The same as `places`, for the pages that still ask so. */
   readonly hands: number;
@@ -94,7 +94,8 @@ export type Tongue<C> = {
   rules(base: Rules, people: readonly string[], arms: readonly string[]): Rules;
   /** Whether a part can grow further at all. */
   more(id: string): boolean;
-  card(id: string, way: Way | null): CardView;
+  /** `both`: for a part in the deck that has grown its other way as well (`CardInDeck.both`). */
+  card(id: string, way: Way | "both" | null): CardView;
   cardWorth(id: string, way: Way | null): number;
   /** What a person or a kind of arm does, in words: what they give and then what they ask for it. */
   personWords(id: string): string;
@@ -143,7 +144,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     more: (id) => cardOf(id).ways !== null,
     card(id, way) {
       const c = cardOf(id);
-      const f: Face = way === null ? c : (c.ways?.[way] ?? c);
+      const f: Face = (way === null ? null : way === "both" ? c.both : c.ways?.[way]) ?? c;
       return {
         id, way, called: f.called, text: f.text, grip: f.grip, places: f.places, name: t.name(id), hands: f.places, handsChanged: f.places !== c.places, gripChanged: f.grip !== c.grip, placesChanged: f.places !== c.places, spans: marked(c.text, f.text),
         rarity: c.rarity, family: c.family, looks: c.looks, more: way === null && c.ways !== null,

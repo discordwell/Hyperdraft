@@ -38,8 +38,9 @@ export const ARMS = {
   crane: {
     boss: 2, looks: "mast",
     fight: rule({
-      n: { places: 2, itself: 1 }, text: "A hand that takes {places:word} places takes only this one. No other fits.",
-      on: { fits: (_c, _a, n, places) => places >= n.places, places: (_c, _a, n) => n.itself },
+      n: { places: 2, itself: 1, others: 0 }, text: "A hand that takes {places:word} places takes only this one. No other fits.",
+      // It is no place for the draw to fill: a great hand that comes along goes there, and takes none of the others.
+      on: { fits: (_c, _a, n, places) => places >= n.places, places: (_c, _a, n) => n.others, room: (_c, _a, n, r) => r - n.itself },
     }),
   },
 } as const satisfies Record<string, Arm>;

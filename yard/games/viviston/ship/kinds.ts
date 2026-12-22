@@ -49,6 +49,7 @@ const nail = (g: Grow, a: V3, b: V3, c: V3, w: number, o: Opt = {}) => g.S.tube(
 function hand(g: Pick<Grow, 'S' | 'r'>, w: V3, dir: V3, back: V3, size: number, u: number): void {
   const { S, r } = g, D = unit(dir), N = unit(sub(back, mul(D, back[0] * D[0] + back[1] * D[1] + back[2] * D[2]))), A = cross(D, N);
   const at = (d: number, n: number, a: number): V3 => add(w, add(mul(D, d * size), add(mul(N, n * size), mul(A, a * size))));
+  S.palm = at(0.42, -0.05, 0);
   S.sac(at(0.24, 0.01, 0), D, N, 0.34 * size, 0.1 * size, 0.2 * size, { k: 0.12 * size, u0: u, u1: u });
   for (let i = 0; i < 4; i++) {
     const a = (i - 1.5) * 0.115, L = [0.86, 1.08, 1.02, 0.78][i]!, sp = (i - 1.5) * 0.2 + (r() - 0.5) * 0.08, cu = 0.12 + 0.26 * r();

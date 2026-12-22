@@ -5,13 +5,14 @@ import type { CSSProperties, ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Family, StopKind, Way } from "../../rules/types.ts";
 import type { Entry } from "../../wiki/pages.ts";
-import { crewOf, entryAt, pieces } from "../../wiki/pages.ts";
+import { FIGHT_RULES, crewOf, entryAt, pieces } from "../../wiki/pages.ts";
 import { book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
 import { FAR_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
 import { painted, useWhole } from "../art.ts";
-import { Grain } from "../card.tsx";
+import { Grain, Grip } from "../card.tsx";
+import { faceOf, lineOf } from "../face.ts";
 import type { Maybe } from "../her.ts";
 import { withMaybe } from "../her.ts";
 import type { MarkName } from "../marks.tsx";
@@ -47,11 +48,11 @@ export function To({ to, className = "", children, quiet = false, style }: { rea
 }
 
 /** A sentence. Each word that has a page leads there, the first time it is said. */
-export function Say({ text, own }: { readonly text: string; readonly own?: string }) {
+export function Say({ text, own, inFight = false }: { readonly text: string; readonly own?: string; /** It is about a fight, where "hold" and "place" are words of the game. */ readonly inFight?: boolean }) {
   const of = useMemo(() => {
     const said = new Set<string>();
-    return pieces(text, own).map((p) => { const to = p.to !== null && !said.has(p.to) ? p.to : null; if (to !== null) said.add(to); return { text: p.text, to }; });
-  }, [text, own]);
+    return pieces(text, own, inFight).map((p) => { const to = p.to !== null && !said.has(p.to) ? p.to : null; if (to !== null) said.add(to); return { text: p.text, to }; });
+  }, [text, own, inFight]);
   return <>{of.map((p, i) => (p.to === null ? p.text : <To key={i} to={p.to} className="hb-word">{p.text}</To>))}</>;
 }
 
@@ -73,14 +74,20 @@ function TipOf({ tip, i, keep }: { readonly tip: Tip; readonly i: number; readon
       <Depth.Provider value={i + 1}>
         <span className="hb-tip-pic"><Picture e={e} size={64} /></span>
         <div>
-          <b>{e.title}{e.kind === "part" && <Hands n={tongue.card(id, null).hands} size={17} />}</b>
-          <p><Say text={e.short === "" ? TIP_SAY[e.kind as keyof typeof TIP_SAY] ?? "" : e.short} own={e.id} /></p>
+          <b>{e.title}{e.kind === "part" && <Weighs id={id} />}</b>
+          <p><Say text={e.short === "" ? TIP_SAY[e.kind as keyof typeof TIP_SAY] ?? "" : e.kind === "person" ? lineOf(id) : e.short} own={e.id} inFight={FIGHTING.has(e.kind) || WORD_IDS.has(id)} /></p>
           {e.kind === "part" && tongue.more(id) && (["own", "metal"] as const).map((way) => <p key={way} className="hb-tip-way"><Mark name={way} size={15} /><Changed id={id} way={way} /></p>)}
         </div>
       </Depth.Provider>
     </div>
   );
 }
+
+/** Entries whose words are the fight's. */
+const FIGHTING: ReadonlySet<string> = new Set(["part", "person", "arm", "foe"]);
+const WORD_IDS: ReadonlySet<string> = new Set(FIGHT_RULES.map((r) => r.id));
+/** Its grip, and a hand for each place when it takes more than one. */
+export const Weighs = ({ id, way = null, size = 17 }: { readonly id: string; readonly way?: Way | null; readonly size?: number }) => { const f = faceOf({ id, way }); return <span className="hb-weighs" title={PARTS_SAY.weighs(f.grip ?? 0, f.places)}>{f.grip}{f.places > 1 && <Hands n={f.places} size={size} />}</span>; };
 
 /** Holds the hovers of all that stands in it. */
 export function Hovers({ go, children }: { readonly go: (page: string) => void; readonly children: ReactNode }) {
@@ -110,35 +117,38 @@ export function Hovers({ go, children }: { readonly go: (page: string) => void; 
 const cardAt = (id: string): (typeof book.cards)[string] | undefined => book.cards[id];
 /** A part's own picture: painted, or its plate. */
 export function PartArt({ id, way = null }: { readonly id: string; readonly way?: Way | null }) {
-  const url = painted(`card:${id}`), c = cardAt(id);
+  const url = (way === null ? null : painted(`part/${id}-${way}`)) ?? painted(`part/${id}`), c = cardAt(id);
   return url !== null ? <img src={url} alt="" /> : <Plate id={id} looks={c?.looks ?? "gland"} metal={c?.family === "taken"} way={way} />;
 }
 const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
-export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}><Drawn slot={`person:${id}`}><Face id={id} size={size} /></Drawn></span>;
-export const FoeArt = ({ id, w }: { readonly id: string; readonly w: number }) => <Drawn slot={`foe:${id}`}><FoeShape id={id} w={w} /></Drawn>;
+export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}><Drawn slot={`face/${id}`}><Face id={id} size={size} /></Drawn></span>;
+export const FoeArt = ({ id, w }: { readonly id: string; readonly w: number }) => <Drawn slot={`foe/${id}`}><FoeShape id={id} w={w} /></Drawn>;
 
+const BOSS = Object.values(book.groups).find((g) => g.rank === "boss")?.foes[0] ?? "";
 export const stopMark = (kind: string): MarkName => STOP_MARK[kind as Exclude<StopKind, "fight" | "hard" | "boss">] ?? (kind === "hard" ? "lock" : "her");
+
+export const ArmPic = ({ id }: { readonly id: string }) => <Drawn slot={`arm/${id}`}><Plate id={id} looks={book.arms[id]?.looks ?? "arm"} metal={false} /></Drawn>;
 
 export function Picture({ e, size }: { readonly e: Entry; readonly size: number }) {
   const id = bare(e.id);
   switch (e.kind) {
     case "part": return <span className="hb-art" style={{ width: size, height: size }}><PartArt id={id} /></span>;
     case "person": return <PersonArt id={id} size={size} />;
-    case "arm": return <span className="hb-art" style={{ width: size, height: size }}><Plate id={id} looks={book.arms[id]?.looks ?? "arm"} metal={false} /></span>;
+    case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} /></span>;
     case "foe": return <span className="hb-foe-pic"><FoeArt id={id} w={size} /></span>;
     case "signal": return <Mark name="signal" size={size * 0.6} />;
-    case "stop": return ["fight", "boss"].includes(id) ? <span className="hb-foe-pic"><FoeShape id={id === "boss" ? "gatekeeper" : "picket"} w={size} /></span> : <Mark name={stopMark(id)} size={size * 0.6} />;
+    case "stop": return ["fight", "boss"].includes(id) ? <span className="hb-foe-pic"><FoeShape id={id === "boss" ? BOSS : "picket"} w={size} /></span> : <Mark name={stopMark(id)} size={size * 0.6} />;
     case "rule": return <RuleMark id={id} size={size * 0.6} />;
   }
 }
 
-const RULE_MARKS: Readonly<Record<string, MarkName>> = { blood: "blood", rack: "port", part: "her", arm: "her", further: "own", graft: "her", eat: "blood", light: "lamp", day: "day", "open-water": "gate", aboard: "lifeboat", home: "home", between: "go", undo: "undo", difficulty: "lock", wreck: "graveyard" };
+const RULE_MARKS: Readonly<Record<string, MarkName>> = { blood: "blood", rack: "port", part: "her", arm: "her", further: "own", graft: "her", eat: "blood", light: "lamp", day: "day", "open-water": "gate", aboard: "lifeboat", home: "home", between: "go", undo: "undo", difficulty: "lock", wreck: "graveyard", wound: "blood", bleed: "blood", open: "blood", plate: "metal", pays: "graveyard", siege: "lamp" };
 export function RuleMark({ id, size }: { readonly id: string; readonly size: number }) {
-  if (id === "hand") return <Hands n={1} size={size} />;
+  if (["hand", "limp", "grab", "let-go", "come", "act", "finger", "place"].includes(id)) return <Hands n={1} size={size} />;
   if (id === "container" || id === "strip" || id === "rack") return <span className="hb-boxes" style={{ width: size * 1.1 }}>{[1, 4, 2].slice(0, id === "rack" ? 3 : 1).map((i) => <BoxShape key={i} i={i} open={id === "rack" && i === 2} />)}</span>;
   if (id === "rarity") return <Grain rarity="rare" />;
   const mark = RULE_MARKS[id];
-  return mark === undefined ? <Mark name="signal" size={size} /> : <Mark name={mark} size={size} />;
+  return mark === undefined ? null : <Mark name={mark} size={size} />;
 }
 const BoxShape = ({ i, open }: { readonly i: number; readonly open: boolean }) => <svg viewBox="0 0 34 20" aria-hidden="true"><rect x={1} y={1} width={32} height={18} rx={1} fill={open ? "none" : ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296"][i]} stroke="currentColor" strokeWidth={1.4} strokeDasharray={open ? "3 3" : undefined} />{!open && <path d="M6 4V16M11 4V16M16 4V16M21 4V16M27 2V18" stroke="#0005" strokeWidth={1.4} />}</svg>;
 
@@ -150,11 +160,11 @@ export function Changed({ id, way }: { readonly id: string; readonly way: Way | 
   return <span>{tongue.card(id, way).spans.map((s, i) => (s.changed ? <em key={i}>{s.text}</em> : <span key={i}>{s.text}</span>))}</span>;
 }
 /** The same with its words linked: a page has room for it. */
-export const ChangedSay = ({ id, way }: { readonly id: string; readonly way: Way | null }) => <span>{tongue.card(id, way).spans.map((s, i) => { const words = <Say key={i} text={s.text} own={`c:${id}`} />; return s.changed ? <em key={i}>{words}</em> : words; })}</span>;
+export const ChangedSay = ({ id, way }: { readonly id: string; readonly way: Way | null }) => <span>{tongue.card(id, way).spans.map((s, i) => { const words = <Say key={i} text={s.text} own={`c:${id}`} inFight />; return s.changed ? <em key={i}>{words}</em> : words; })}</span>;
 
 const outlineOf = (family: Family, id: string, w: number, h: number): string => (family === "taken" ? plated(id, w, h) : skinned(id, w, h, family === "start" ? 0.55 : 1));
 export function Leaf({ id, way = null, w, linked = false }: { readonly id: string; readonly way?: Way | null; readonly w: number; readonly linked?: boolean }) {
-  const view = tongue.card(id, way);
+  const view = faceOf({ id, way });
   const { family } = view, h = Math.round(w * 1.42), long = view.text.length;
   const d = useMemo(() => outlineOf(family, id, w, h), [family, id, w, h]);
   const pic = long > 90 ? 0.4 : 0.47;
@@ -162,9 +172,9 @@ export function Leaf({ id, way = null, w, linked = false }: { readonly id: strin
     <span className="hf-card hb-leaf" data-family={family} data-card={id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: w * (long > 120 ? 0.066 : long > 80 ? 0.071 : 0.077) }}>
       <svg className="hf-hide" data-family={family} viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true"><path className="fill" d={d} /><path className="rim" d={d} /></svg>
       <span className="hb-leaf-art" style={{ width: w * 0.86, height: h * pic }}><PartArt id={id} way={way} /></span>
-      <span className="hf-cost" data-changed={view.handsChanged}><Hands n={view.hands} size={w * 0.13} /></span>
+      <Grip face={view} size={w * 0.21} />
       {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
-      <span className="hf-words" style={{ top: h * (pic + 0.045) }}><b>{view.name}</b><Grain rarity={view.rarity} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}</span>
+      <span className="hf-words" style={{ top: h * (pic + 0.045) }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Grain rarity={view.rarity} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}</span>
     </span>
   );
 }
@@ -174,6 +184,9 @@ export function OnHer({ of, maybe }: { readonly of: string; readonly maybe: Mayb
   const url = useWhole(`wiki:${maybe.is}:${of}`, () => withMaybe(STARTER_BODY, maybe).parts, 760, 380);
   return url === null ? null : <figure className="hb-on-her"><img src={url} alt="" /><figcaption>{PARTS_SAY.onHer}</figcaption></figure>;
 }
+
+/** What the words leave open: the rule in full, then the smaller questions, a line each. */
+export const Answers = ({ line, more, own }: { readonly line?: string | undefined; readonly more?: readonly string[] | undefined; readonly own: string }) => <>{line !== undefined && <p><Say text={line} own={own} inFight /></p>}{(more ?? []).map((m) => <p key={m} className="hb-ruled"><Say text={m} own={own} inFight /></p>)}</>;
 
 // ---------------------------------------------------------------------------
 // Numbers.

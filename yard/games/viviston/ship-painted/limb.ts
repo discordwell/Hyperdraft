@@ -45,7 +45,7 @@ const HAND_F = `${NOISE}${LIGHT}
 in vec2 a,b;in float reach;in vec2 loc;out vec4 o;uniform sampler2D skinA,reliefA,skinB,reliefB;uniform vec4 seat;uniform sampler2D armSkin;uniform vec4 wrists;uniform float shut,flip,tired,lit1,shadow,seed,now;uniform vec3 tint;
 vec4 of(sampler2D t,vec2 p){vec2 i=step(vec2(0),p)*step(p,vec2(1));return texture(t,p)*i.x*i.y;}
 void main(){float m=smoothstep(.30,.70,shut+(reach-.5)*.22+(grain(loc*22.)-.5)*.10);m=shut<=.01?0.:shut>=.99?1.:m;
- if(shadow>0.){float s=mix(textureLod(skinA,a,4.).a,textureLod(skinB,b,4.).a,m)*step(0.,a.x)*step(a.x,1.);vec2 e2=min(a,1.-a);s=smoothstep(.02,.75,s)*.6*smoothstep(.0,.14,loc.y)*smoothstep(0.,.1,min(e2.x,1.));o=vec4(vec3(.004,.008,.012)*s,s);return;}
+ if(shadow>0.){vec2 ea=min(a,1.-a),eb=min(b,1.-b);float s=mix(textureLod(skinA,a,4.).a*smoothstep(0.,.07,min(ea.x,a.y)),textureLod(skinB,b,4.).a*smoothstep(0.,.07,min(eb.x,b.y)),m);s=smoothstep(.02,.75,s)*.6*smoothstep(.0,.14,loc.y);o=vec4(vec3(.004,.008,.012)*s,s);return;}
  vec4 ca=of(skinA,a),cb=of(skinB,b),c=mix(ca,cb,m);c.rgb=mix(ca.rgb*ca.a,cb.rgb*cb.a,m)/max(.001,mix(ca.a,cb.a,m));vec4 r=mix(texture(reliefA,a),texture(reliefB,b),m*cb.a/max(.001,c.a));
  float al=c.a*smoothstep(.0,.13,loc.y+(grain(vec2(loc.x*60.,3.))-.5)*.05);if(al<.01)discard;vec3 n0=unpack(r),n=n0;n.x*=flip;float ct=cos(seat.w),st=sin(seat.w);n.xy=vec2(ct*n.x-st*n.y,st*n.x+ct*n.y);
  vec4 wa=textureLod(skinA,vec2(wrists.x,wrists.y-.06),4.5);vec3 like=clamp(textureLod(armSkin,vec2(.5),6.).rgb/max(vec3(.02),wa.rgb),.3,1.8);
@@ -59,8 +59,9 @@ export type Limb = Reach & { /** How far she has darkened, 0..1. */ readonly dar
 export class Limbs {
   private readonly arm: Program; private readonly hand: Program; private readonly ribbon: Grid; private readonly leaf: Grid;
   private readonly had = new Map<string, Memory>(); private readonly bone = new Float32Array(POINTS * 4);
-  constructor(private readonly gl: GL, private readonly pics: Pictures) {
-    this.arm = program(gl, ARM_V, ARM_F); this.hand = program(gl, HAND_V, HAND_F); this.ribbon = grid(gl, 96, 10); this.leaf = grid(gl, 22, 26);
+  private readonly gl: GL; private readonly pics: Pictures;
+  constructor(gl: GL, pics: Pictures) {
+    this.gl = gl; this.pics = pics; this.arm = program(gl, ARM_V, ARM_F); this.hand = program(gl, HAND_V, HAND_F); this.ribbon = grid(gl, 96, 10); this.leaf = grid(gl, 22, 26);
   }
   /** Brings the pictures that will be wanted. */
   async ready(looks: readonly string[]): Promise<void> { await Promise.all([...new Set(looks.flatMap((l) => { const k = handOf(l); return [`hand/${k}-open`, `hand/${k}-shut`]; })), "hand/arm-pale", "hand/arm-dark", "hand/arm-metal"].filter((n) => pictures.includes(n)).map((n) => this.pics.get(n))); }
@@ -70,10 +71,10 @@ export class Limbs {
     const { gl, pics } = this, kind = handOf(a.looks), open = pics.now(`hand/${kind}-open`) ?? pics.now("hand/plain-open"), shutPic = pics.now(`hand/${kind}-shut`) ?? open, skin = pics.now(a.metal ? "hand/arm-metal" : (a.dark ?? 0) > 0.5 ? "hand/arm-dark" : "hand/arm-pale") ?? pics.now("hand/arm-pale");
     if (open === null || shutPic === null || skin === null) return;
     const shape = sizeOf(`hand/${kind}-open`)?.hand ?? [0.5, 1, 0.08, 0.5, 0.6, 0.13], other = sizeOf(`hand/${kind}-shut`)?.hand ?? shape, g = (i: number): number => shape[i] as number;
-    const seed = hashed(a.id), side = seed > 0.5 ? 1 : -1, still = calm ? 0 : 1, palmR = clamp(g(5), 0.11, 0.17), px = a.size / palmR, palmUp = clamp(g(1) - g(4), 0.16, 0.6), wristR = clamp(g(2), 0.05, 0.12) * px;
+    const seed = hashed(a.id), side = hashed(`${a.id}s`) > 0.45 ? 1 : -1, still = calm ? 0 : 1, palmR = clamp(g(5), 0.11, 0.17), px = a.size / palmR, palmUp = clamp(g(1) - g(4), 0.16, 0.6), wristR = clamp(g(2), 0.05, 0.12) * px;
     const dx = a.palm.x - a.root.x, dy = a.palm.y - a.root.y, far = Math.hypot(dx, dy) || 1, ux = dx / far, uy = dy / far;
     // It leaves her outwards, bows to one side, and comes to the palm from a little below: a thing with weight, not a line.
-    let m = this.had.get(a.id); const out = a.hangs === true ? 1 : -1, slack = Math.max(0, a.size * 11 - far) * 0.6 + far * 0.30, bow = side * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
+    let m = this.had.get(a.id); const out = a.hangs === true ? 1 : -1, slack = Math.max(0, a.size * 11 - far) * 0.6 + far * (a.hangs === true ? 0.34 + 0.3 * hashed(`${a.id}b`) : 0.30), bow = side * slack * (0.75 + 0.25 * Math.sin(now * 0.5 + seed * 9) * still);
     const t1x = a.root.x + ux * far * 0.24 - uy * bow * 1.25, t1y = a.root.y + uy * far * 0.24 + ux * bow * 1.25 + out * (a.hangs === true ? 0 : a.size * 0.8), reach = palmUp * px;
     const hx = a.on === null ? a.palm.x : a.on.x, hy = a.on === null ? a.palm.y : a.on.y, offX = hx - a.palm.x, offY = hy - a.palm.y;
     const aim = Math.atan2(-(uy * far * 0.9 - ux * bow * 0.8 + offY * 2 + a.limp * far * 0.9), ux * far * 0.9 + uy * bow * 0.8 + offX * 2) - Math.PI / 2;

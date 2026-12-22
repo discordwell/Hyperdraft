@@ -2,7 +2,7 @@
 // words get their numbers, and what no fight needs is left out.
 
 import type { Part } from "../fight/types.ts";
-import { fill } from "../rules/fill.ts";
+import { textOf } from "../fight/words.ts";
 import type { Card, Face, Way } from "../rules/types.ts";
 import * as WRITTEN from "./parts/index.ts";
 import { MISSING } from "./parts/missing.ts";
@@ -12,17 +12,16 @@ const isPart = (x: unknown): x is Part => typeof x === "object" && x !== null &&
 /** The parts as the fight takes them, by id. */
 export const PARTS: Readonly<Record<string, Part>> = { ...MISSING, ...Object.fromEntries(Object.values(WRITTEN).filter(isPart).map((p) => [p.id, p])) };
 
-const INSTEAD = "Instead:";
-/** A part as it is, or as one of its ways makes it: what a way says stands under the part's own words, or in their place. */
-function faceOf(p: Part, way: Way | null): Face {
-  const w = way === null ? undefined : p[way];
-  const [grip, places] = [w?.grip ?? p.grip, w?.places ?? p.places];
-  const said = w === undefined ? p.text : w.text.startsWith(INSTEAD) ? w.text.slice(INSTEAD.length) : `${p.text} ${w.text}`;
-  return { called: w?.name ?? "", grip, places, text: fill(said.trim(), { ...p.n, ...w?.n, grip, places }) };
+/** A part as it is, or as one of its ways makes it, or both. */
+function faceOf(p: Part, way: Way | "both" | null): Face {
+  const ways = way === null ? [] : way === "both" ? [p.own, p.metal] : [p[way]];
+  const grips = ways.map((w) => w?.grip ?? p.grip);
+  const places = ways.map((w) => w?.places ?? p.places);
+  return { called: ways.map((w) => w?.name ?? "").join(", "), grip: grips.length > 0 ? Math.max(...grips) : p.grip, places: places.length > 0 ? Math.min(...places) : p.places, text: textOf(p, way) };
 }
 
 export const CARDS: Readonly<Record<string, Card>> = Object.fromEntries(Object.values(PARTS).map((p): [string, Card] => [
-  p.id, { ...faceOf(p, null), name: p.name, rarity: p.rarity, family: p.family, looks: p.looks, job: p.job, ways: p.own && p.metal ? { own: faceOf(p, "own"), metal: faceOf(p, "metal") } : null },
+  p.id, { ...faceOf(p, null), name: p.name, rarity: p.rarity, family: p.family, looks: p.looks, job: p.job, ways: p.own && p.metal ? { own: faceOf(p, "own"), metal: faceOf(p, "metal") } : null, both: p.own && p.metal ? faceOf(p, "both") : null },
 ]));
 
 export const STARTER = ["palm", "palm", "palm", "palm", "palm", "seam", "seam", "sling", "sling", "greatArm"] as const;

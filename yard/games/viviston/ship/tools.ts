@@ -1,0 +1,104 @@
+// What the particular parts are made with: hands in every pose, limbs, turned and cut metal, chain, lamps, figures. All in the frame of the
+// part's own place: f towards the bow, n out of her skin (from a bay of the cage: towards the eye), s across (on her side and in a bay: down).
+import { LAYER } from './field.ts';
+import type { Grow } from './kinds.ts';
+import type { Opt, V3 } from './sculpt.ts';
+import { add, cross, dot, len, lerp, mix, mul, sub, unit } from './sculpt.ts';
+
+export type Pose = 'slack' | 'flat' | 'spread' | 'fist' | 'point' | 'grip' | 'cup' | 'flick';
+/** for each pose: the bend at the three joints of a finger, how far they stand apart, and the thumb's bend */
+const POSE: Record<Pose, readonly [number, number, number, number, number]> = {
+  slack: [0.18, 0.4, 0.5, 0.5, 0.3], flat: [0.02, 0.06, 0.05, 0.28, 0.1], spread: [-0.12, 0.12, 0.2, 1.25, -0.1], fist: [1.25, 1.65, 1.2, 0.05, 1.1],
+  point: [1.25, 1.65, 1.2, 0.05, 1.1], grip: [0.75, 0.85, 0.7, 0.35, 0.8], cup: [0.3, 0.45, 0.35, 0.45, 0.25], flick: [-0.55, 0.1, -0.1, 1.0, -0.4],
+};
+/** A brass surface, a mirror one, white enamel, moss, black leather: what `ink` turns each stuff into (look.ts). */
+export const BRASS: Opt = { is: 'metal', ink: 1 }, MIRROR: Opt = { is: 'metal', ink: 0.5 }, STEEL: Opt = { is: 'metal' }, WHITE: Opt = { is: 'bone', ink: 1 }, MOSS: Opt = { is: 'skin', ink: 1 }, BLACK: Opt = { is: 'tendon', ink: 1 }, LIGHT: Opt = { is: 'wet', glow: 1, layer: LAYER.INNER, k: 0.01 };
+
+export type Marks = { p: V3; d: V3; r: number }[];
+export type HandOpt = { is?: Opt['is']; ink?: number; broad?: number; u?: number; fingers?: number; glow?: number; own?: number; palm?: Opt };
+export type Tools = ReturnType<typeof tools>;
+
+export function tools(g: Grow) {
+  const { S, z, r } = g, marks: Marks = [];
+  const p = g.p, D = (a: V3): V3 => unit(g.d(a[0], a[1], a[2])), P = (a: V3): V3 => g.p(a[0], a[1], a[2]);
+  const T = {
+    g, marks, p, D, P, r,
+    tube(pts: readonly V3[], w: readonly number[], o: Opt = {}) { S.tube(pts.map(P), w.map((v) => v * z), { k: 0.08, ...o }); },
+    thread(pts: readonly V3[], w: readonly number[], o: Opt & { sides?: number } = {}) { S.thread(pts.map(P), w.map((v) => v * z), { u0: 0, u1: 0.3, ...o }); },
+    /** half sizes along f, n and s, or along the two directions given and the third */
+    sac(at: V3, a: number, b: number, c: number, o: Opt = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) { S.sac(P(at), D(x), D(y), a * z, b * z, c * z, { k: 0.08, ...o }); },
+    slab(at: V3, a: number, b: number, c: number, o: Opt & { ty?: number; tz?: number; round?: number } = {}, x: V3 = [1, 0, 0], y: V3 = [0, 1, 0]) { S.slab(P(at), D(x), D(y), a * z, b * z, c * z, (o.round ?? 0.02) * z, o.ty ?? 0, o.tz ?? 0, o); },
+    /** a turned pipe from one place to another */
+    pipe(a: V3, b: V3, r0: number, r1 = r0, o: Opt & { groove?: number; grooves?: number; round?: number } = {}) { const A = P(a), B = P(b), d = sub(B, A); S.barrel(mix(A, B, 0.5), unit(d), len(d) / 2, r0 * z, r1 * z, { ...o, round: (o.round ?? 0.012) * z, groove: (o.groove ?? 0) * z, grooves: (o.grooves ?? 0) / z }); },
+    bore(a: V3, b: V3, w: number) { T.pipe(a, b, w, w, { layer: LAYER.METALCUT, k: 0.008 }); },
+    ring(at: V3, x: V3, R: number, w: number, o: Opt & { squash?: number; stretch?: number; fold?: number; folds?: number } = {}) { S.ring(P(at), D(x), Math.abs(x[1]) > 0.8 ? D([1, 0, 0]) : D([0, 1, 0]), R * z, w * z, { k: 0.05, ...o, fold: (o.fold ?? 0) * z, layer: o.layer ?? (o.is === 'metal' ? LAYER.METAL : LAYER.FLESH) }); },
+    nail(a: V3, b: V3, c: V3, w: number, o: Opt = {}) { S.tube([P(a), P(b), P(c)], [w * z, w * 0.72 * z, 0.012], { is: 'horn', k: 0.035, fine: 5, tip: true, ...o }); },
+    /** the flesh it stands on, and its roots */
+    base(a = 0.5, h = 0.24, b = 0.4, n = 6, o: Opt = {}) {
+      S.sac(p(0, 0, 0), g.F.f, g.F.n, a * z, h * z, b * z, { k: 0.3 * z, own: 0.5, ...o });
+      for (let i = 0; i < n; i++) { const t = ((i + r() * 0.6) / n) * 6.283, c = Math.cos(t) * (1 + 0.5 * Math.abs(Math.cos(t))), s = Math.sin(t), R = a * (1.15 + 0.5 * r()), w = 0.1 * (0.7 + 0.5 * r()); S.tube([p(c * 0.1, h * 0.9, s * 0.1), p(c * R * 0.45, h * 0.45, s * R * 0.45), p(c * R * 0.85, 0, s * R * 0.8), p(c * R * 1.2, -0.1, s * R * 1.1)], [w * z, w * 0.8 * z, w * 0.5 * z, 0.014], { k: 0.15 * z, is: i % 3 === 1 ? 'tendon' : 'skin', own: 0.7, fine: 3 }); }
+    },
+    /** cords that climb a thing and hold it: from a ring of width R at its foot to `to` */
+    hold(to: V3, R: number, n = 6, w = 0.06, from = 0) {
+      for (let i = 0; i < n; i++) { const a = from + ((i + 0.6 * r()) / n) * 6.283, c = Math.cos(a), s = Math.sin(a), q = 0.7 + 0.5 * r(); S.tube([p(c * R * 1.35, -0.04, s * R * 1.15), p(c * R * 1.02, to[1] * 0.45, s * R * 0.95), P([to[0] * 0.6 + c * R * 0.8, to[1] * 0.95, to[2] * 0.6 + s * R * 0.75]), P([to[0] + c * R * 0.3 * q, to[1] * 1.08, to[2] + s * R * 0.3 * q])], [w * 1.7 * z, w * 1.2 * z, w * 0.8 * z, 0.014], { k: 0.09 * z, is: i % 2 ? 'tendon' : 'skin', fine: 4 }); }
+    },
+    /** a hand at w: dir the way its fingers go, back the way its back looks; sizes in the part's own unit */
+    hand(w: V3, dir: V3, back: V3, size: number, pose: Pose, o: HandOpt = {}) { handAt(g, P(w), D(dir), D(back), size * z, pose, o); },
+    /** a limb through places, with cords over it, and a hand at the end if one is asked for */
+    limb(pts: readonly V3[], w: number, o: Opt & { taper?: number; pose?: Pose; size?: number; back?: V3; hand?: HandOpt; dir?: V3; cords?: boolean } = {}) {
+      const Q = pts.map(P), n = Q.length, taper = o.taper ?? 0.62, W = Q.map((_, i) => w * z * lerp(1, taper, i / (n - 1)) * (i === 0 ? 1.7 : 1)), u = o.pose ? 0.6 : (o.u1 ?? 0.7), end = Q[n - 1]!, before = Q[n - 2]!;
+      S.tube(Q, W, { k: 0.2 * z, u0: 0, fine: 6, ring: 0.005, rings: 2.6, ...o, u1: u });
+      if (o.cords !== false) for (const q of [0.7, -0.7]) S.tube(Q.map((c, i) => add(c, add(mul(g.F.f, W[i]! * q), mul(g.F.n, W[i]! * 0.55)))), W.map((v, i) => v * (i === n - 1 ? 0.2 : 0.34)), { is: o.is === 'metal' ? 'metal' : 'tendon', k: 0.03 * z, u0: 0, u1: u, fine: 5, own: o.own ?? 1 });
+      for (let i = 0; i + 1 < n; i++) marks.push({ p: mix(Q[i]!, Q[i + 1]!, 0.55), d: unit(sub(Q[i + 1]!, Q[i]!)), r: (W[i]! + W[i + 1]!) / 2 });
+      if (o.pose) handAt(g, end, o.dir ? D(o.dir) : unit(sub(end, before)), o.back ? D(o.back) : g.F.n, (o.size ?? 0.6) * z, o.pose, { ...(o.is ? { is: o.is } : {}), ...(o.ink === undefined ? {} : { ink: o.ink }), u: 0.6, ...o.hand });
+    },
+    /** iron links through places */
+    chain(pts: readonly V3[], w: number, o: Opt = STEEL) {
+      const Q = pts.map(P), step = w * z * 2.5; let up = false, left = 0;
+      for (let i = 0; i + 1 < Q.length; i++) { const a = Q[i]!, b = Q[i + 1]!, L = len(sub(b, a)), d = unit(sub(b, a)), e = unit(cross(d, Math.abs(d[2]) < 0.8 ? [0, 0, 1] : [0, 1, 0])), h = cross(d, e); for (let t = left; t < L; t += step) { const c = add(a, mul(d, t)), side = up ? e : h; up = !up; for (const q of [1, -1]) S.tube([add(c, add(mul(d, -w * z * 1.5), mul(side, q * w * z * 0.35))), add(c, add(mul(d, -w * z * 0.9), mul(side, q * w * z))), add(c, add(mul(d, w * z * 0.9), mul(side, q * w * z))), add(c, add(mul(d, w * z * 1.5), mul(side, q * w * z * 0.35)))], [w * z * 0.42, w * z * 0.42, w * z * 0.42, w * z * 0.42], { layer: LAYER.METAL, k: 0.008, fine: 2, u0: 0.1, ...o }); left = step - (L - t); } }
+    },
+    /** a round iron housing with a light in it, looking along dir */
+    lamp(at: V3, dir: V3, w: number, o: Opt = STEEL, light: Opt = LIGHT) {
+      const a = P(at), d = D(dir); S.barrel(a, d, 0.55 * w * z, 0.62 * w * z, 1.0 * w * z, { round: 0.02 * z, ...o }); S.barrel(add(a, mul(d, 0.55 * w * z)), d, 0.12 * w * z, 1.1 * w * z, 1.1 * w * z, { round: 0.02 * z, ...o });
+      S.barrel(add(a, mul(d, 0.62 * w * z)), d, 0.2 * w * z, 0.86 * w * z, 0.9 * w * z, { layer: LAYER.METALCUT, k: 0.01 }); S.sac(add(a, mul(d, 0.42 * w * z)), d, Math.abs(d[1]) > 0.8 ? g.F.f : [0, 1, 0], 0.3 * w * z, 0.84 * w * z, 0.84 * w * z, light);
+    },
+    bolts(at: V3, axis: V3, R: number, n: number, w = 0.03, skip = -1, o: Opt = STEEL) { const a = P(at), x = D(axis), e = unit(cross(x, Math.abs(x[1]) < 0.8 ? [0, 1, 0] : [1, 0, 0])), h = cross(x, e); for (let i = 0; i < n; i++) { if (i === skip) continue; const t = (i / n) * 6.283, c = add(a, add(mul(e, Math.cos(t) * R * z), mul(h, Math.sin(t) * R * z))); S.barrel(c, x, w * 0.8 * z, w * z, w * z, { k: 0.004, ...o }); } },
+    /** figures as painted ones stand: x the way they read, y up */
+    figures(text: string, at: V3, x: V3, y: V3, h: number, o: Opt = WHITE) {
+      const X = D(x), Y = D(y), N = cross(X, Y), w = h * 0.52, C = P(at);
+      const seg = (a: V3, b: V3) => S.tube([a, b], [h * 0.085 * z, h * 0.085 * z], { layer: LAYER.INNER, k: 0.004, flat: 2, blade: N, fine: 1, ...o });
+      [...text].forEach((ch, i) => { const strokes = STROKES[ch.toUpperCase()] ?? ''; const q = (c: string): V3 => { const n = GRID.indexOf(c), u = (n % 3) / 2 - 0.5, v = Math.floor(n / 3) / 4 - 0.5; return add(C, add(mul(X, ((i - (text.length - 1) / 2) * h * 0.86 + u * w) * z), mul(Y, -v * h * z))); }; for (const s of strokes.split(' ')) for (let k = 0; k + 1 < s.length; k++) seg(q(s[k]!), q(s[k + 1]!)); });
+    },
+  };
+  return T;
+}
+
+// letters as strokes on a grid three wide and five high: abc / def / ghi / jkl / mno
+const GRID = 'abcdefghijklmno';
+const STROKES: Record<string, string> = {
+  '0': 'acoma', '1': 'dbn mo', '2': 'acigmo', '3': 'acom gi', '4': 'agi co', '5': 'cagiom', '6': 'camoig', '7': 'acn', '8': 'acomag gi', '9': 'igacom',
+  A: 'mdbfo jl', B: 'abfhlnma gh', C: 'cam mo', D: 'abflnma', E: 'camo gh', F: 'cam gh', G: 'camoih', H: 'am co gi', I: 'bn', K: 'am cgo', L: 'amo', M: 'mahco', N: 'maoc', O: 'bdjnlfb', P: 'macig', R: 'macigo', S: 'cagiom', T: 'ac bn', U: 'amoc', V: 'anc', W: 'amhoc', Y: 'ahc hn',
+};
+
+/** A hand that takes a pose: a narrow palm, four fingers with too much knuckle, and one that stands off. */
+export function handAt(g: Pick<Grow, 'S' | 'r'>, w: V3, dir: V3, back: V3, size: number, pose: Pose, o: HandOpt = {}): void {
+  const { S, r } = g, d = unit(dir), n0 = sub(back, mul(d, dot(back, d))), N = len(n0) < 1e-3 ? unit(cross(d, [0.3, 0.5, 0.8])) : unit(n0), A = cross(d, N), u = o.u ?? 0.3, b = o.broad ?? 1;
+  const at = (x: number, y: number, a: number): V3 => add(w, add(mul(d, x * size), add(mul(N, y * size), mul(A, a * size)))), J = POSE[pose], m: Opt = { is: o.is ?? 'skin', ink: o.ink ?? 0, glow: o.glow ?? 0, own: o.own ?? 1 };
+  S.palm = at(0.42, -0.05, 0);
+  S.sac(at(0.26, 0.0, 0), d, N, 0.32 * size, (pose === 'fist' ? 0.17 : 0.105) * size, 0.215 * b * size, { k: 0.1 * size, u0: u, u1: u, ...m, ...o.palm });
+  S.tube([at(-0.08, 0, 0), at(0.12, 0.01, 0)], [0.11 * size, 0.12 * size], { k: 0.12 * size, u0: u, u1: u, fine: 2, ...m });
+  const finger = (from: V3, way: V3, bendTo: V3, L: number, c: readonly number[], thick: number) => {
+    const P: V3[] = [sub(from, mul(way, 0.16 * size)), from], R = [0.052, 0.068]; let a = 0, q = from;
+    [0.42, 0.33, 0.25].forEach((k, i) => { a += c[i]!; const v = add(mul(way, Math.cos(a)), mul(bendTo, Math.sin(a))), e = add(q, mul(v, k * L * size)); P.push(mix(q, e, 0.5), e); R.push([0.046, 0.04, 0.034][i]!, [0.058, 0.05, 0.012][i]!); q = e; });
+    S.thread(P, R.map((v) => v * thick * size), { u0: u, u1: 1, fine: 3, sides: 8, ...m });
+  };
+  const down = mul(N, -1), many = o.fingers ?? 4;
+  for (let i = 0; i < many; i++) {
+    const a = (i - (many - 1) / 2) * 0.118 * b * (4 / Math.max(4, many)), L = ([0.86, 1.04, 1.0, 0.78][i % 4] ?? 0.9) * (0.95 + 0.1 * r()), sp = (i - (many - 1) / 2) * 0.16 * J[3] + (r() - 0.5) * 0.05, straight = pose === 'point' && i === 0, k = 0.85 + 0.3 * r();
+    const c = straight ? [-0.05, 0.08, 0.06] : [J[0] * k, J[1] * k, J[2] * k], way = unit(add(d, mul(A, sp)));
+    S.tube([at(0.06, 0.04, a * 0.5), at(0.36, 0.06, a), at(0.47, 0.055, a * 1.08)], [0.04, 0.07 * Math.sqrt(b), 0.06].map((v) => v * size), { k: 0.06 * size, u0: u, u1: u, fine: 3, ...m });
+    finger(at(0.45, 0.05, a * 1.08), way, down, straight ? L * 1.1 : L, c, Math.sqrt(b));
+  }
+  S.tube([at(0.06, -0.01, -0.1), at(0.22, -0.04, -0.24 * b)], [0.08 * size, 0.07 * size], { k: 0.07 * size, u0: u, u1: u, fine: 3, ...m });
+  finger(at(0.2, -0.04, -0.23 * b), unit(add(mul(d, 0.75), mul(A, J[4] > 0.7 ? -0.25 : -0.75))), unit(add(down, mul(A, J[4] > 0.7 ? 0.9 : 0.15))), 0.74, [J[4] * 0.5, J[4] * 0.8, J[4] * 0.6], 1.12);
+}

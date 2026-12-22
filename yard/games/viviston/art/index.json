@@ -8,7 +8,7 @@
  "ship/body-4": {
   "w": 2048,
   "h": 1024,
-  "top": 0.0909,
+  "top": 0.0791,
   "stand": true
  },
  "ship/box-moss": {
@@ -74,7 +74,7 @@
  "part/stand-horns": {
   "w": 512,
   "h": 512,
-  "top": 0.1202,
+  "top": 0.106,
   "stand": true
  },
  "part/stand-plates": {

@@ -8,6 +8,7 @@ import type { Observation, SeenStop } from "../rules/observe.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
@@ -18,7 +19,7 @@ import { point } from "./point.ts";
 import { beginWords } from "./say.ts";
 import { drawSea } from "./sea.ts";
 import type { Pt } from "./shapes.ts";
-import { dealt, skinned } from "./shapes.ts";
+import { dealt } from "./shapes.ts";
 import { ARRIVES } from "../story/seams.ts";
 import { CHART, STOPS, days, lights } from "./words.ts";
 
@@ -85,20 +86,21 @@ function Sea({ act, seed }: { readonly act: number; readonly seed: string }) {
   return createPortal(<canvas ref={setCanvas} className="hf-sea" />, under().sheet);
 }
 
-/** Viviston: forty quarters, seen from above. Those a journey would cost go dark as it is pointed at. */
+/** Viviston, the photograph everybody aboard has seen: its quarters go dark one by one, and those a journey would cost
+ *  tremble as it is pointed at. The heart of the city is the last to go. */
+const ACROSS = 8;
 function City({ lit, to, max, r, x, y }: { readonly lit: number; readonly to: number; readonly max: number; readonly r: number; readonly x: number; readonly y: number }) {
-  const cells = useMemo(() => Array.from({ length: max }, (_, i) => {
-    const a = i * 2.39996 + 0.6;
-    const d = Math.sqrt((i + 0.5) / max) * 0.86;
-    return { x: Math.cos(a) * d, y: Math.sin(a) * d, d: skinned(`quarter ${i}`, 0.225, 0.225, 3).replace(/-?\d+(\.\d+)?/g, (v) => v) };
-  }), [max]);
+  const rows = Math.ceil(max / ACROSS);
+  const place = useMemo(() => {
+    const far = (i: number): number => Math.hypot((i % ACROSS) - 4.2, (Math.floor(i / ACROSS) - rows * 0.42) * 1.5);
+    const order = Array.from({ length: max }, (_, i) => i).sort((a, b) => far(a) - far(b));
+    return order.map((_, i) => order.indexOf(i));
+  }, [max, rows]);
   return (
-    <div className="hf-city" style={{ left: x - r * 1.15, top: y - r * 1.15, width: r * 2.3 }}>
-      <svg viewBox="-1.15 -1.15 2.3 2.3" width={r * 2.3} height={r * 2.3} aria-hidden="true">
-        <circle r={1.06} className="wall" />
-        <circle r={0.98} className="ground" />
-        {cells.map((c, i) => <circle key={i} cx={c.x} cy={c.y} r={0.098} className="quarter" data-lit={i < Math.min(lit, to)} data-goes={i < lit && i >= to} />)}
-      </svg>
+    <div className="hf-city" style={{ left: x - r * 1.3, top: y - r, width: r * 2.6 }}>
+      <span style={{ height: r * 1.76, backgroundImage: `url("${painted("sky/viviston") ?? ""}")`, gridTemplateColumns: `repeat(${ACROSS}, 1fr)` }}>
+        {place.map((n, i) => <i key={i} data-lit={n < Math.min(lit, to)} data-goes={n < lit && n >= to} />)}
+      </span>
       <b>{CHART.city}</b><small>{lights(lit)}</small>
     </div>
   );

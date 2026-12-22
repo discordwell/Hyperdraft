@@ -86,7 +86,7 @@ export type Thing = {
   air: number;
   /** A part whose words it carries: that part's `aloft`, `lands` and `flung` are asked of it. */
   words: { readonly card: string; readonly way: Face } | null;
-  /** The hand it is: it takes a place, and goes among the spent when nobody holds it as the turn ends, or when it breaks. */
+  /** The hand it is; `ever.fell`: how often it was thrown or broke. It takes a place, and goes among the spent when nobody holds it as the turn ends, or when it breaks. */
   card: Card | null;
   /** For a wreck: what its ship was about to do. */
   plan: readonly Act[];
@@ -124,6 +124,8 @@ export type Foe = {
   turns: number;
   /** Hull it has lost this turn. */
   lost: number;
+  /** Ends of turns, one after another, on which it lost none. */
+  whole: number;
   /** Things it has taken. They drift when it is caught or broken; those with `gift` 1 only when it is broken. `ticks` 1: when it next acts it loses the thing's number, and the thing is gone. */
   has: readonly Thing[];
   /** Its shots are smaller by this. */
@@ -193,6 +195,8 @@ export type State = {
   /** Who has been used this turn, of the people. */
   used: readonly string[];
   earned: readonly Use[];
+  /** What a person remembers for this fight, by "person.key". */
+  notes: Memo;
   /** What goes on into the next fight. */
   carry: Readonly<Record<string, Json>>;
   over: "won" | "lost" | null;
@@ -214,7 +218,7 @@ export type Let = { readonly id: string; readonly why: Why; readonly rib: number
 /** A hit that lands on something in front of a rib. A `stop` hook changes `loss` and `through`. */
 export type Hit = { readonly id: string; readonly by: string; readonly rib: number; readonly n: number; /** What the thing loses; less than 0: it grows. */ loss: number; /** What goes on into her. */ through: number };
 /** A throw that is done. `act`: she threw it, and not another part's words. `n`: what it weighed. `did`: what it did in all. `left`: what was left of it. */
-export type Throw = { readonly act: boolean; readonly id: string; readonly to: string; readonly n: number; readonly did: number; readonly left: number; readonly kind: ThingKind | "foe" | "hand" | "wound"; readonly hit: readonly string[] };
+export type Throw = { readonly act: boolean; readonly id: string; readonly to: string; readonly n: number; readonly did: number; readonly left: number; readonly kind: ThingKind | "foe" | "hand" | "wound"; readonly hit: readonly string[]; /** A thing, as it was before. */ readonly was: SeenThing | null };
 /** Something that broke. A foe leaves `wreck`. `pull`, `most`: a foe's pull at the end, and its largest shot. */
 export type Broken = { readonly id: string; readonly kind: ThingKind | "foe"; readonly of: string | null; readonly n: number; readonly rib: number | null; readonly by: string; readonly wreck: string | null; readonly pull: number; readonly most: number };
 /** A moment that a hand lying in the deck or among the spent may answer. */
@@ -229,6 +233,8 @@ export type Numbers = Readonly<Record<string, number>>;
  */
 export type Hooks<N = Numbers, W = Hand, S = Card> = {
   // --- questions ---
+  /** What the bare grip `g` of a hand counts as, `b` being this hand or another; asked before every `power` and `lend`. */
+  counts?(c: C, a: Hand, n: N, g: number, b: Hand): number;
   /** Its grip on what it holds. `g`: so far. Read other hands' `grip` here, never their power. */
   power?(c: C, a: Hand, n: N, g: number, on: string | null): number;
   /** The grip another hand `b` has, because of this one. */
@@ -308,12 +314,17 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   fits?(c: C, a: null, n: N, places: number): boolean;
   /** For a kind of place: the card that comes into it, in place of one from the deck; asked with `a` null. */
   fills?(c: C, a: null, n: N): Card | undefined;
+  /** A person it holds does not do what they ask for (`Rule.asks`). */
+  excuses?(c: C, a: Hand, n: N, person: string): boolean;
   /** The targets of its own act, for `use`. */
   uses?(c: C, a: W, n: N): readonly string[];
 
   // --- moments ---
-  /** It took hold of this (or, for r0-r4, was laid on a bare rib and holds nothing yet). */
-  grab?(c: C, a: Hand, n: N, id: string): void;
+  /**
+   * It took hold of this (or, for r0-r4, was laid on a bare rib and holds nothing yet). `stack`: the rib whose stack a container was lifted
+   * from. `was`: where a thing was that no hand held.
+   */
+  grab?(c: C, a: Hand, n: N, id: string, stack: number | null, was: "back" | "drift" | "air" | "stands" | null): void;
   otherGrab?(c: C, a: Hand, n: N, b: Hand, id: string): void;
   /** It hits a foe and holds nothing. Having this hook is what lets it. */
   strike?(c: C, a: Hand, n: N, id: string): void;
@@ -361,6 +372,10 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   anyBroke?(c: C, a: W, n: N, what: Broken): void;
   /** A wound closed in it: it holds nothing now, and lets go unless you give it something. */
   closed?(c: C, a: Hand, n: N, rib: number, was: number): void;
+  /** Nobody holds this any more, or never did, and it begins to drift. Give it to a hand, and it does not. */
+  drifts?(c: C, a: W, n: N, x: SeenThing): void;
+  /** A foe it holds has lost `x` pull. */
+  pulled?(c: C, a: Hand, n: N, f: SeenFoe, x: number): void;
   /** Any wound closed. `held`: a hand was on it. */
   anyClosed?(c: C, a: W, n: N, rib: number, was: number, held: boolean): void;
   wounded?(c: C, a: W, n: N, rib: number, x: number, by: string): void;
@@ -473,7 +488,13 @@ export type Part = PartOf<any>;
 export const part = <const K extends string, N extends Record<string, number>>(p: PartOf<N> & { readonly id: K }): PartOf<N> & { readonly id: K } => p;
 
 /** What somebody aboard, or a kind of place, does in a fight. */
-export type Rule<N> = { readonly n: N; readonly text: string; readonly on: Hooks<N, null, null> };
+export type Rule<N> = {
+  readonly n: N;
+  readonly text: string;
+  readonly on: Hooks<N, null, null>;
+  /** What they ask for it: words and hooks, told right after `on`, once however many hands hold them, and not at all while a hand that `excuses` them holds them. */
+  readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null> };
+};
 export const rule = <N extends Record<string, number>>(r: Rule<N>): Rule<any> => r;
 
 export type FoeOf<N> = {
@@ -543,6 +564,10 @@ export interface C {
   emptyHands(): readonly Hand[];
   /** Places her hands take now. */
   taken(): number;
+  /** A part's record. */
+  part(id: string): Part;
+  /** The number a thing was made with: a container's, its kind's for a wreck, their sum for a bundle; else what it has now. */
+  own(x: SeenThing): number;
   roll(k: number): number;
 
   // --- verbs: foes ---
@@ -610,6 +635,8 @@ export interface C {
   away(a: Hand, to: "gone" | "out"): void;
   /** Its grip changes until it is spent. At 0 it slips. */
   grip(a: Hand, by: number): void;
+  /** It has its record's grip again, with what it gained for the fight. */
+  refresh(a: Hand): void;
   /** Its grip changes for the whole fight. */
   plus(a: Hand, by: number): void;
   /** It loses grip, `x` of it. */
@@ -640,6 +667,8 @@ export interface C {
   gun(x: number, of: string | null, how?: Put): SeenThing;
   scrap(x: number, how?: Put): SeenThing;
   crate(how?: Put): SeenThing;
+  /** Another of the same kind, with this number. */
+  like(x: SeenThing, n: number, how?: Put): SeenThing;
   /** Its number changes; at 0 it breaks. */
   grow(x: SeenThing, by: number, who?: string): void;
   /** It becomes another kind of thing. */
@@ -675,6 +704,9 @@ export interface C {
   /** What somebody counts, and keeps from fight to fight. Answers the new number. */
   tally(person: string, key: string, by: number): number;
   count(person: string, key: string): number;
+  /** What a person remembers for this fight and no longer; the page does not show it. */
+  note(person: string, key: string, value: number | string): void;
+  noted(person: string, key: string): number | string | undefined;
   /** Done when the fight is won: a verb of the run. */
   earn(use: Use): void;
   /** Kept for the next fight. */

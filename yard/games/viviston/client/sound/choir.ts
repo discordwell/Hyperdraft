@@ -76,6 +76,8 @@ export type Mass = {
   readonly apart: number;
   /** How much of it is breath, 0 to 1. */
   readonly air: number;
+  /** How much of a growl there is in the low ones, 0 to 1. */
+  readonly rough?: number;
 };
 export const TURN = 2 ** 17;
 /** Five and a half seconds of a crowd on one note, whose end is its beginning. */
@@ -88,9 +90,14 @@ export function mass(note: number, how: Mass, seed: number): Float32Array {
     const at = f * k;
     const wide = Math.max(0.35, at * (2 ** (how.apart / 1200) - 1));
     const l = (throat(k, 0.9) * out(at, how.vowel, how.size)) / Math.sqrt(wide);
-    const from = Math.max(2, Math.floor((at - wide * 3) / bin));
-    const to = Math.min(TURN / 2 - 1, Math.ceil((at + wide * 3) / bin));
-    for (let i = from; i <= to; i++) loud[i]! += l * Math.exp(-(((i * bin - at) / wide) ** 2));
+    // A growl is a note shaken some thirty times a second: the same note again, a little above itself and below.
+    const shake = note < 58 ? (how.rough ?? 0) : 0;
+    for (const [by, much] of shake > 0 ? ([[0, 1], [-29, 0.42 * shake], [29, 0.42 * shake], [-58, 0.16 * shake], [58, 0.16 * shake]] as const) : ([[0, 1]] as const)) {
+      const mid = at + by;
+      const from = Math.max(2, Math.floor((mid - wide * 3) / bin));
+      const to = Math.min(TURN / 2 - 1, Math.ceil((mid + wide * 3) / bin));
+      for (let i = from; i <= to; i++) loud[i]! += l * much * Math.exp(-(((i * bin - mid) / wide) ** 2));
+    }
   }
   if (how.air > 0) {
     const some = 32;
@@ -306,5 +313,5 @@ export const voiceOf = (grown: number) => ({
   fourth: grown < 0.3 ? 0 : mix(0.06, 0.2, grown),
   size: mix(1, 1.26, grown),
   rough: grown * 0.9,
-  apart: mix(17, 40, grown),
+  apart: mix(16, 40, grown),
 });

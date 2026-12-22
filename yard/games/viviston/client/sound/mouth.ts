@@ -17,7 +17,8 @@ let mouth: AudioPlayer<Shape> | null = null;
 
 /** Made as the page loads, so that the first press makes every sound ready and the first blow is not late. */
 if (typeof window !== "undefined") {
-  const audio: GameAudio<Shape> = { sounds: SAID, beds: {}, ...(SOUND.mix === undefined ? {} : { mix: SOUND.mix }), bed: () => null };
+  // Its limiter stands lower than the shell's: what the two of them play is added up outside of both.
+  const audio: GameAudio<Shape> = { sounds: SAID, beds: {}, mix: { ...SOUND.mix, truePeak: -3 }, bed: () => null };
   const player = (mouth = new AudioPlayer<Shape>(audio, browserWorld(), settings()));
   pageShown((on) => player.shown(on));
   // Once the page has drawn itself.

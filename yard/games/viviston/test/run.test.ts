@@ -186,7 +186,7 @@ describe("the stops", () => {
   });
 
   test("a port: a deal is made once, for what it says it costs, and somebody goes home once", () => {
-    const s = { ...find((x, p) => isAt("port")(x, p) && grafted(x) > 0 && grafted(x) < 6), containers: 9 };
+    const s = { ...find((x, p) => isAt("port")(x, p) && at(x, "port").deals.every((d) => !d.done) && grafted(x) > 0 && grafted(x) < 6), containers: 9 };
     const page = pageOf(s);
     if (!("at" in page) || page.at !== "port") return expect.fail("no port");
     expect(page.deals.map((d) => d.goods.kind)).toEqual(["part", "part", "part", "person", "surgery", "blood"]);

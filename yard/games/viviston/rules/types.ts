@@ -61,6 +61,8 @@ export type Card = Face & {
   readonly job: string;
   /** What it is once it has grown further, each of its two ways. Null: it cannot. */
   readonly ways: Readonly<Record<Way, Face>> | null;
+  /** What it is once it has grown both ways. */
+  readonly both: Face | null;
 };
 
 /** `plain`: in lifeboats and ports. `ship`: locked up in the one ship that `frees` them. `signal`: only by the signal that names them. */

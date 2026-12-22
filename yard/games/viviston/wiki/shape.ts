@@ -2,29 +2,34 @@
 
 import type { Difficulty } from "../rules/types.ts";
 
-/** One thing a foe can do on its turn. */
+/** What a foe does on one turn of its round. */
 export type Move = {
-  readonly name: string;
-  /** What it does, in the game's words, with its numbers as they are on that difficulty. */
-  readonly words: Readonly<Record<Difficulty, string>>;
-  /** The blood it costs if nothing is done about it, least and most; null for a move that hits nobody. */
-  readonly hits: Readonly<Record<Difficulty, readonly [number, number]>> | null;
-  /** How often it comes, or when: "One time in three". */
+  /** "Turn 1", "Turns 2, 4, 6 and so on". */
   readonly when: string;
+  /** What it does then, in words, with its numbers as they are on that difficulty and before the siege adds to them. */
+  readonly words: Readonly<Record<Difficulty, string>>;
 };
+/** A foe's turns from the first on. `if`: what they hang on, for a foe that has more than one round. */
+export type Round = { readonly if: string | null; readonly moves: readonly Move[]; /** How it picks what comes next, in one plain line. */ readonly picks: string };
 
 /** A kind of foe as a sheet: what the fight knows of it. */
 export type Sheet = {
   /** One line: how to tell it from every other. Null until somebody has written it. */
   readonly looks: string | null;
-  readonly health: Readonly<Record<Difficulty, number>>;
-  readonly moves: readonly Move[];
-  /** How it picks what comes next, in one plain line. */
-  readonly picks: string;
-  /** What is true of it all the time. */
+  readonly hull: number;
+  /** The grip that catches it. */
+  readonly pull: number;
+  /** What its wreck weighs. */
+  readonly wreck: number;
+  /** Its rule, as the fight says it. */
+  readonly rule: string;
+  readonly rounds: readonly Round[];
+  /** What else is true of it all the time. */
   readonly always: readonly string[];
-  /** What it does that gives the last fight away: shut until it is asked for. */
-  readonly shut: readonly string[];
+  /** What the story says of what it does. */
+  readonly told: readonly string[];
+  /** All of that gives the last fight away, and is shut until it is asked for. */
+  readonly last: boolean;
 };
 
 /** A signal in words. */

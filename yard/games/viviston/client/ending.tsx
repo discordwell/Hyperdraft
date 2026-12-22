@@ -2,7 +2,7 @@
 // and who is still aboard. Then once more.
 
 import { PICTURES } from "../story/seams.ts";
-import { useWhole } from "./art.ts";
+import { painted, useWhole } from "./art.ts";
 import { nameOf, names } from "./engine.ts";
 import { lineOf } from "./face.ts";
 import { partsOf } from "./her.ts";
@@ -10,7 +10,6 @@ import { Face, Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Page, bodyOf, isPhone } from "./parts.tsx";
 import { endOf } from "./say.ts";
-import { Scene } from "./scene.tsx";
 import { STARTER_BODY } from "./start.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CHART, END } from "./words.ts";
@@ -27,12 +26,13 @@ export function EndPage(props: Props) {
   const { tally } = obs;
   const home = obs.story.filter((l) => l.what === "home");
   const told = endOf(obs, won);
+  const scene = painted(told.slot);
   const by = tally.lostTo === null ? null : names((obs.chart.stops.find((s) => s.group === tally.lostTo)?.foes ?? [{ id: tally.lostTo }]).map((f) => f.id));
   return (
-    <Page {...props} at="end" without="her" last foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again}<Mark name="go" size={18} /></button></>}>
+    <Page {...props} at="end" place={won ? "arrived" : "end"} without="her" last foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again}<Mark name="go" size={18} /></button></>}>
       <div className="hf-end" data-won={won}>
         <article className="hf-told">
-          <Scene slot={told.slot} says={told.picture} />
+          {scene !== null && <figure className="hf-scene" style={{ backgroundImage: `url("${scene}")` }} role="img" aria-label={told.picture} />}
           <div>
             <h1>{won ? END.won : END.lost}{by !== null && <small>{END.lostLine(by)}</small>}</h1>
             {told.says.map((line) => <p key={line}>{line}</p>)}

@@ -38,10 +38,12 @@ export const bayOf = (B: Body, slot: number): V3 => { const x = FORE - PITCH * (
 export class Body {
   /** 0 as she set out .. 1 the horror, in steps */
   readonly g: number;
+  /** her head follows late: it is the whale's until about twenty parts */
+  readonly head: number;
   private readonly taken: readonly Taken[];
   /** the bays that hold a crate: nothing grows over those */
   readonly full: readonly boolean[];
-  constructor(g: number, taken: readonly Taken[], racks: readonly Rack[]) { this.g = g; this.taken = taken; this.full = Array.from({ length: BAYS }, (_, i) => racks.some((r) => r.slot >> 1 === i)); }
+  constructor(g: number, taken: readonly Taken[], racks: readonly Rack[]) { this.g = g; this.head = smooth(0.4, 0.95, g); this.taken = taken; this.full = Array.from({ length: BAYS }, (_, i) => racks.some((r) => r.slot >> 1 === i)); }
   /** how much a crate at x keeps clear, 0..1 */
   clear(x: number): number { const b = (FORE - x) / PITCH; let c = 0; for (let i = 0; i < BAYS; i++) if (this.full[i]) c = Math.max(c, smooth(0.95, 0.55, Math.abs(b - i - 0.5))); return c; }
   /** how much has grown near x: 0..1 */
@@ -51,13 +53,13 @@ export class Body {
     return 1 - Math.exp(-s * 0.55);
   }
   /** the whole length on the screen, flukes and all: middle and half */
-  span(): readonly [number, number] { const a = this.stern() - 2.7 - 0.9 * this.g, b = this.bow() + 0.2 * this.g; return [(a + b) / 2, (b - a) / 2]; }
-  bow() { return lerp(9.72, 11.3, this.g); }
+  span(): readonly [number, number] { const a = this.stern() - 2.7 - 0.9 * this.g, b = this.bow() + 0.2 * this.head; return [(a + b) / 2, (b - a) / 2]; }
+  bow() { return lerp(9.72, 11.3, this.head); }
   stern() { return lerp(-9.3, -10.8, this.g); }
   /** a measure of her at x: between the two shapes, each read at the same share of its own bow or tail */
   private of(x: number, v: 1 | 2 | 3 | 4): number {
     const read = (t: typeof GENTLE) => { const a = t[0]![0], b = t[t.length - 1]![0]; return sample(t, x > FORE ? FORE + ((x - FORE) * (a - FORE)) / (this.bow() - FORE) : x < AFT ? AFT + ((x - AFT) * (b - AFT)) / (this.stern() - AFT) : x, v); };
-    return lerp(read(GENTLE), read(TERRIBLE), this.g);
+    return lerp(read(GENTLE), read(TERRIBLE), lerp(this.g, this.head, smooth(FORE - 0.5, FORE + 1.6, x)));
   }
   /** her posture: the line her middle follows */
   mid(x: number): number {
@@ -89,7 +91,7 @@ export const WOUND_PHI = 2.2;
 type Station = [number, number, number, number, number, number];
 
 export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Rack[], ownArms: boolean, seed: string): V3[] {
-  const g = B.g, mid = (x: number) => B.mid(x), hard = smooth(0.2, 0.9, g);
+  const g = B.g, hd = B.head, mid = (x: number) => B.mid(x), hard = smooth(0.2, 0.9, g);
   S.part = 0;
   const st = (x: number, k: number): Station => [x, mid(x), 0, B.up(x) * k, B.down(x) * k, B.wide(x) * k];
   const nose = B.bow(), end = B.stern(), both = [1, -1] as const;
@@ -98,7 +100,7 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
   const H: Station[] = [st(FORE - 0.35, 0.5), st(FORE - 0.05, 0.84), st(FORE + 0.35, 0.985)];
   for (let x = FORE + 0.8; x < nose - 0.6; x += 0.45) H.push(st(x, 1));
   H.push(st(nose - 0.45, 1), st(nose - 0.27, 1), st(nose - 0.16, 1), st(nose - 0.06, 1), st(nose, 1));
-  S.loft(H, { k: 0.3, pleat: lerp(0.15, 0.07, g), pleats: 9, from: FORE - 0.6, to: nose - 0.7 });
+  S.loft(H, { k: 0.3, pleat: lerp(0.15, 0.07, hd), pleats: 9, from: FORE - 0.6, to: nose - 0.7 });
   // ---- tail
   const T: Station[] = [st(AFT + 0.12, 0.5), st(AFT - 0.12, 0.86), st(AFT - 0.45, 0.985)];
   for (let x = AFT - 0.85; x > end + 0.35; x -= 0.45) T.push(st(x, 1));
@@ -164,18 +166,18 @@ export function growBody(S: Sculpt, B: Body, crates: Crate[], racks: readonly Ra
   }
 
   // ---- the head: a long shut mouth that will not always be shut
-  const open = smooth(0.2, 0.9, g), hinge = nose - lerp(3.1, 4.4, g);
+  const open = smooth(0.2, 0.9, hd), hinge = nose - lerp(3.1, 4.4, hd);
   if (open > 0.12) jaws(S, B, open, nose, hinge);
   for (const s of both) {
-    const P: V3[] = [], lip = lerp(1.74, 1.5, g);
-    for (let i = 0; i <= 7; i++) { const t = i / 7; P.push(B.at(nose - 0.05 - t * (nose - hinge), (lip - lerp(0.1, -0.12, g) * Math.sin(t * 2.6) + 0.36 * t ** 3) * s, 1.0)); }
+    const P: V3[] = [], lip = lerp(1.74, 1.5, hd);
+    for (let i = 0; i <= 7; i++) { const t = i / 7; P.push(B.at(nose - 0.05 - t * (nose - hinge), (lip - lerp(0.1, -0.12, hd) * Math.sin(t * 2.6) + 0.36 * t ** 3) * s, 1.0)); }
     if (open < 0.5) S.tube(P, [0.03, 0.03, 0.032, 0.034, 0.034, 0.032, 0.026, 0.01], { is: 'wet', layer: LAYER.CUT, k: 0.09, fine: 4 });
     S.tube(P.map((p) => add(p, [0, 0.12, 0])), [0.05, 0.075, 0.09, 0.095, 0.09, 0.08, 0.06, 0.025], { k: 0.2, fine: 3 }); // the lip above it
     // gill holes
     for (let i = 0; i < 3; i++) { const c = B.at(FORE + 1.15 + 0.4 * i, (1.24 - 0.04 * i) * s, 1.0), n = unit([0.05, 0.3, s]), z = 1 - 0.22 * i; S.ring(c, n, [0.35, 1, 0], 0.13 * z, 0.05 * z, { squash: 1.5, k: 0.09 }); S.sac(c, n, [0.35, 1, 0], 0.16, 0.17 * z, 0.09 * z, { is: 'wet', layer: LAYER.CUT, k: 0.06 }); }
     // a small old eye
-    const ex = nose - lerp(2.45, 3.1, g), E = B.at(ex, 1.36 * s, 0.975), N = unit([0.18, 0.12, s]);
-    S.sac(E, N, [0, 1, 0], 0.1, 0.105 + 0.03 * g, 0.125 + 0.04 * g, { is: 'wet', layer: LAYER.INNER, k: 0.025, ink: 1, glow: 0.12 * hard });
+    const ex = nose - lerp(2.45, 3.1, hd), E = B.at(ex, 1.36 * s, 0.975), N = unit([0.18, 0.12, s]);
+    S.sac(E, N, [0, 1, 0], 0.1, 0.105 + 0.03 * hd, 0.125 + 0.04 * hd, { is: 'wet', layer: LAYER.INNER, k: 0.025, ink: 1, glow: 0.12 * hd });
     for (const [d, w] of [[0.095, 0.05], [-0.095, 0.045], [0.18, 0.035], [-0.17, 0.03], [0.26, 0.024]] as const) S.tube([B.at(ex + 0.3, (1.36 - d * 0.2) * s, 0.995), B.at(ex + 0.12, (1.36 - d * 0.95) * s, 1.012), B.at(ex - 0.1, (1.36 - d) * s, 1.012), B.at(ex - 0.36, (1.36 - d * 0.1) * s, 0.995)], [0.014, w, w, 0.012], { k: 0.05, layer: LAYER.INNER, fine: 4 });
     // windows: somebody is home
     for (let i = 0; i < 40; i++) { const x = nose - 2.6 - i * 0.29, p = B.at(x, (0.47 + 0.03 * Math.sin(i * 0.9) + (i % 3 === 1 ? 0.09 : 0)) * s, 0.995); if ((i * 7) % 5 !== 0) S.sac(p, unit([0, 0.8, s]), [1, 0, 0], 0.035, 0.045, 0.035, { is: 'wet', glow: 1, k: 0.012, layer: LAYER.INNER }); }

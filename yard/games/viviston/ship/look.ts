@@ -91,7 +91,9 @@ void main(){
     // what is not there lies flat on her, like a lid over the place it grows from
     float gone = (1.-st.x)*own; vec4 lid = texelFetch(states, ivec2(part,3), 0); vec3 d = p-root.xyz, l = d - lid.xyz*dot(d,lid.xyz); p = mix(p, root.xyz + l/max(1., length(l)/lid.w), gone); n = normalize(mix(n, lid.xyz, gone*.97)); away0 = gone;
     p = mix(p, root.xyz, st.z*.22*own);
-    p += push.xyz*own*mix(1., pow(u,1.3), push.w);
+    vec4 tip = texelFetch(states, ivec2(part,4), 0);
+    if (tip.w > 0.) { float f = smoothstep(.62,1.,u)*tip.w*own; vec3 c = tip.xyz + vec3(0.,-.10,0.); vec3 e = p - c; p = mix(p, c + e*vec3(.62,.40,.62) + vec3(0.,.05,0.)*f, f*.8); }   // the fingers close
+    p += push.xyz*own*(tip.w > 0. ? pow(smoothstep(0.,.72,u),1.15) : mix(1., pow(u,1.3), push.w));
   }
   float metal0 = mat.w;
   #ifndef SHEET

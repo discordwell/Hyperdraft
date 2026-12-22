@@ -111,12 +111,13 @@ export const FURTHER = {
 export const HOME = { title: "Who goes home?", frees: "A rack comes free.", start: "Was here from the start: no rack comes free.", bye: "Goodbye" } as const;
 export const LIFEBOAT = { title: "A lifeboat", yes: "Come aboard", next: "Hear the next one", last: "Leave them the boat", behind: (n: number): string => (n === 0 ? "Nobody is behind them" : `${n} still behind`) } as const;
 export const PORT = {
-  title: "A port", wants: "wants", home: { title: "Somebody goes home", line: "A part leaves for good. Free, once." }, leave: "Cast off", done: "Done",
-  kinds: { part: "a part", person: "a passage", surgery: "a surgeon's work", blood: "blood" } satisfies Record<DealKind, string>,
-  surgery: "One part grows further.", blood: (n: number): string => `+${n} blood`,
+  title: "A port", leave: "Cast off",
+  wants: (n: number, for_: DealKind): string => `wants ${boxes(n)} for ${{ part: "a part", person: "a passage", surgery: "a day's work", blood: "blood" }[for_]}`,
+  home: { title: "Somebody goes home", wants: "wants nothing for it", name: "One part leaves", line: "It goes ashore for good, and its rack is free. Once." },
+  surgery: "One part grows further", surgeryIs: "Whichever we say, one of its two ways.", blood: (n: number): string => `+${n} blood`, bloodIs: (to: number, most: number): string => `That makes ${to} of ${most}.`,
 } as const;
 export const QUIET = {
-  title: "Quiet water", costs: (d: number): string => `The next thing takes ${days(d)}`,
+  title: "Quiet water", costs: (d: number): string => `takes ${days(d)}`,
   heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Grow further", line: "One part, one of two ways." }, grow: { title: "Grow", line: (n: number): string => `One of ${n} parts of our own.` }, leave: "Go on",
 } as const;
 export const GRAVES = {

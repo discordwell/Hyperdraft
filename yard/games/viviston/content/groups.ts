@@ -12,8 +12,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   lanesTurnAbout: soft(1, "picket", "picket"),
   // Two that must be hit, and one who keeps what is thrown until a hand is on it.
   lanesSaucepans: soft(1, "bumboat", "greaser", "greaser"),
-  // Two hands are wanted to free two hands, and the Picket says when.
-  lanesStuck: soft(1, "limpet", "picket", "limpet"),
+  // The Limpet wants a hand prised free, the Tagalong wants the Picket held, and the Picket says when.
+  lanesStuck: soft(1, "limpet", "picket", "tagalong"),
   // What stops the Picket's shot is what the Bailiff takes. Hold the big one and the small one is in reach.
   lanesReceipt: soft(1, "bailiff", "picket", "tagalong"),
   // Break the small ones loose and the Wrecker grows; and they are only in reach while it is held.
@@ -24,8 +24,8 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   lanesSlippery: fight(1, "greaser", "picket", "wrecker"),
   // Everything to do with a Fireship is a thing let go of; one takes what is held, one what isn't.
   lanesFinders: fight(1, "bailiff", "fireship", "wrecker", "tagalong"),
-  // Hands go to free hands while two guns are out of reach behind each other.
-  lanesShortHanded: fight(1, "limpet", "picket", "tagalong", "limpet"),
+  // Two hands go to free two hands, and one gun or the other fires every turn.
+  lanesShortHanded: fight(1, "limpet", "picket", "limpet", "picket"),
   // Throwing needs hands and the Limpet has the best one.
   lanesButterfingers: fight(1, "limpet", "greaser", "greaser"),
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.

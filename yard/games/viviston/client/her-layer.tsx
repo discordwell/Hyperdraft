@@ -48,7 +48,7 @@ let seen = "";
 function theShip(): Ship | null {
   if (ship !== null) return ship;
   try {
-    ship = (createShip as MakeShip)(under().her, { still: calm(), quality: innerHeight < 500 ? "low" : "high" });
+    ship = (createShip as MakeShip)(under().her, { bare: true, still: calm(), quality: innerHeight < 500 || new URLSearchParams(location.search).has("low") ? "low" : "high" });
     drawnBy(ship);
     (globalThis as { her?: Ship }).her = ship;
   } catch (e) {

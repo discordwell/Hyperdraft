@@ -538,9 +538,9 @@ export const bagOfBolts = part({
   text: "Grabs everything that drifts, as one thing.",
   job: "picks up the whole floor",
   on: {
-    grab: (c, a, n, id) => {
+    grab: (c, a, n, id, _stack, was) => {
       const x = c.thing(id);
-      if (!x) return;
+      if (!x || was !== "drift") return;
       const y = c.bundle([x, ...c.adrift()]) ?? x;
       if (n.each > 0) c.memo(y, "each", n.each);
       if (n.spread > 0) c.words(y, a);
@@ -625,16 +625,27 @@ export const oneWithButtons = part({
 
 const rings = (c: C, a: Hand, on: (b: Hand) => boolean): void => { for (const b of others(c, a)) if (b.on !== null && on(b)) c.squeeze(b); };
 const onWound = (c: C, b: Hand): boolean => c.held(b).some(isWound);
+/** Whether this hurt was a shot at a foe, and no shot at a rib: out of a hand that shoots, a foe or a wreck she has fire for her, the city. */
+const shotAt = (c: C, by: string): boolean => {
+  const b = c.hand(by);
+  return b ? has(b, "niceGun") || has(b, "sorryGun") : by === "city" || c.holders(by).length > 0;
+};
 export const dinnerGong = part({
   id: "dinnerGong", name: "Dinner Gong", family: "taken", rarity: "uncommon", looks: "bell", grip: 3, places: 1, n: {},
   text: "When a shot hits what it holds, every other hand on a foe squeezes.",
   job: "gives her a turn inside theirs",
-  on: { hitOnHeld: (c, a) => rings(c, a, (b) => onFoe(c, b)) },
+  on: {
+    // A shot at a rib tells both what it hit and what it hurt: it is one shot.
+    stop: (c, a) => c.memo(a, "struck", 1),
+    hitOnHeld: (c, a) => { c.memo(a, "struck", 0); rings(c, a, (b) => onFoe(c, b)); },
+    hurtHeld: (c, a, _n, _f, _x, by) => { if (a.memo["struck"] !== 1 && shotAt(c, by)) rings(c, a, (b) => onFoe(c, b)); },
+  },
   own: {
     name: "Seconds", text: "Hands on wounds, too.",
     on: {
       // What goes through opens its wound first: then the hands on wounds squeeze.
       hitOnHeld: (c, a, _n, h) => {
+        c.memo(a, "struck", 0);
         rings(c, a, (b) => onFoe(c, b) || (h.through <= 0 && onWound(c, b)));
         c.memo(a, "rung", h.through > 0 ? h.rib + 1 : 0);
       },
@@ -648,7 +659,10 @@ export const dinnerGong = part({
   metal: {
     name: "Silence, Please", text: "Whoever fired it does nothing more this turn.",
     on: {
-      stop: (c, a, _n, h) => { if (c.foe(h.by)) c.memo(a, `hush ${h.by}`, c.s.turn); },
+      stop: (c, a, _n, h) => {
+        c.memo(a, "struck", 1);
+        if (c.foe(h.by)) c.memo(a, `hush ${h.by}`, c.s.turn);
+      },
       foeActs: (c, a, _n, _act, f) => a.memo[`hush ${f.id}`] !== c.s.turn,
     },
   },

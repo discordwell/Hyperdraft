@@ -16,8 +16,8 @@ export const whip = part({
   text: "Lets go: {x} to every foe.",
   job: "pays for an open hand",
   on: { letGo: (c, a, n) => { for (const f of c.s.foes) c.hurt(f, n.x, a); } },
-  own: { text: "Lets go: {x} to every foe, once for each other empty hand too.", on: { letGo: (c, a, n) => { for (let i = c.emptyHands().length; i > 0; i--) for (const f of c.s.foes) c.hurt(f, n.x, a); } } },
-  metal: { n: { x: 6 }, text: "Slips: {x} to every foe.", on: { letGo: (c, a, n, l) => { if (l.why === "slip") for (const f of c.s.foes) c.hurt(f, n.x, a); } } },
+  own: { name: "Whiplash", text: "Once more for each other empty hand.", on: { letGo: (c, a, n) => { for (let i = c.emptyHands().length; i > 0; i--) for (const f of c.s.foes) c.hurt(f, n.x, a); } } },
+  metal: { name: "Snap", n: { x: 6 }, text: "Instead: slips: {x} to every foe.", on: { letGo: (c, a, n, l) => { if (l.why === "slip") for (const f of c.s.foes) c.hurt(f, n.x, a); } } },
 });
 
 /** A question: what its grip is. The words say twice, and the number is in `n`. */
@@ -37,8 +37,10 @@ export const hug = part({
 
 - **`n` holds every number.** `{x}` prints `n.x`. Also `{grip}`, `{places}`, `{x|hand|hands}` ("1 hand", "2 hands"), `{x:word}` ("two"),
   `{x:times}` ("twice", "three times"). A digit or a number word typed in a text fails the test ("one" and "once" may be typed).
-- **A way** (`own`, `metal`) gives `text`, and only what differs: `n`, `grip`, `places`, `on`. A hook in it takes the place of the part's hook
+- **A way** (`own`, `metal`) gives `name` and `text`, and only what differs. Its text is **what it adds**: it is printed under the part's own words, or, if it begins
+  with `Instead:`, in their place. The printer makes the first letter of a sentence large. The other fields: `n`, `grip`, `places`, `on`. A hook in it takes the place of the part's hook
   of that name; the others stay. To take one away, give one that does nothing. A number only a way uses stands in the part's `n` too.
+  A part can have grown **both ways** (`a.way === "both"`): where both ways give the same hook, both run, `own` first. So ask `a.way === "own" || a.way === "both"`, never `=== "own"` alone.
 - `now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: ... }) }` is a line under the words for what the board changes.
 - `brief: true`: made in a fight (a Finger), gone when empty. Rarity `burden`: never offered.
 - `a.memo` / `c.memo(a, key, v)`: remembered until it is spent. `a.ever` / `c.ever`: for the whole fight. Forget by writing 0.
@@ -46,7 +48,9 @@ export const hug = part({
 **A person** (`content/people.ts`) and **an arm**, a kind of place (`content/arms.ts`), carry `fight: rule({ n, text, on })` with the same
 hooks. A person's hook is asked and told **of every hand**, `a` being that hand, so they need no `other…` hooks; for a moment that is
 nobody's hand (`W` in types.ts: `turn`, `after`, `night`, `room`, `hurts`, ...) `a` is null and it comes once. An arm's hooks are those of
-whatever hand is in that place. What a person counts from fight to fight: `c.tally("cook", "eaten", 1)`, `c.count("cook", "eaten")`.
+whatever hand is in that place; `room`, `fits` (which hands may sit there) and `fills` (which card comes into it) are asked once with `a` null, a hand in it or not.
+`asks: { text, on }` on a person is what they ask for it (the half after the bar): done right after `on`, once however many hands hold them, and not while a hand that `excuses` them does.
+`c.note(id, key, v)`, `c.noted(id, key)`: a person's memory for this fight. What a person counts from fight to fight: `c.tally("cook", "eaten", 1)`, `c.count("cook", "eaten")`.
 
 ## A foe
 
@@ -68,8 +72,8 @@ the siege (`rules/siege.ts`: +1 to +4 by the lights left), to every act with a `
 | act | what happens |
 |---|---|
 | `shot {rib,n}` | hits that rib now. `rib: null`: unknown until it happens, or until a hand takes hold of the foe |
-| `lob {rib,n}` | a shell in the air: down at the end of the next turn, and a hand can take it first |
-| `blast {rib,n,in}` | stands in the plan; `in` falls by one each turn; at 0 it hits. While it has one, `plan` is not asked |
+| `lob {rib,n}` | a shell in the air: down at the end of the next turn, and a hand can take it first. It hits as its foe (`by`) |
+| `blast {rib,n,in}` | at `in` 0 it goes off at the rib it is held in front of, else at `rib`: it is gone, with no wreck, and what else stands there is hit |
 | `load {n,in}`, `none` | nothing now; the page shows what comes |
 | `call {of,most}` | a foe of kind `of` comes, if fewer than `most` are there |
 | `seize {id}` | takes that thing (`f.has`); it drifts when the foe is caught or broken |
@@ -80,8 +84,7 @@ the siege (`rules/siege.ts`: +1 to +4 by the lights left), to every act with a `
 | `light`, `leave` | a quarter goes out; it goes off with what it has |
 | a name of your own | `does: { name: { text, run: (c, f, n, act) => ... } }` |
 
-`if: foeId` on any act: only while that foe is there and not caught. `always: true`: done though this foe is caught (a `blast` then goes off at the rib it is held in front of, and
-meets what stands there, itself included). `light: true` on the record: once caught it can be thrown the same turn. `look` comes after every act of hers and as a turn begins, once
+`in` on any act: it waits, `in` falls by one each turn, and at 0 it is done; while a foe has one that waits, `plan` is not asked. `if: foeId`: only while that foe is there and not caught. `always: true`: done though this foe is caught. `light: true` on the record: once caught it can be thrown the same turn. `look` comes after every act of hers and as a turn begins, once
 the foes have planned. In `putsOff`, `c.s.did` has every act of this turn before this one, those that were put off too. Foe hooks (`FoeHooks`): `canGrab`, `canHit`, `caught`, `squeezed`, `hurts`, `pull`, `thrownAt`,
 `putsOff`, `forbids`, `room`, `weight` (thrown), `tire` (a hand on it), and the moments `enter`, `look`, `turn`, `grab`, `letGo`, `threw`, `hurt`, `after`, `broke`, `anyBroke`, `night`. A counter: `c.memo(f, "k", v)`,
 `f.memo["k"]`. `meek: true`: the fight is won without breaking it.
@@ -101,18 +104,21 @@ becomes a shell in the hand), an empty hand, a hand among the spent (`a7`; it co
 For each moment: **the hand itself** (its part, then parts it has learned, then its place), **her other hands** in order (`other…`), **the people** as they came aboard, **the foes**.
 A question that carries a number goes through the same line, each changing what the one before answered. Power: own `power`, then every other hand's `lend`, then people.
 
-**A grab**: `putsOff`? → it holds → `grab`, `otherGrab`. **A pass**: the giver opens (`letGo`, why `pass`), the taker holds, then the taker's `grab` and `passed`, the giver's `gave`.
-**A throw**: `weight` of every hand on it, `thrownAt` of the foes, the way it flies (`fliesOn`), the hands open (`letGo`, why `throw`) unless `comesBack`, both lose the smaller number, then `threw`, `otherThrew`.
-**A hand opens**: it is limp; hands holding *it* open too; what nobody holds drifts, and is gone at the third end of a turn; then `letGo`, `otherLetGo`. `l.why`: `drop`, `slip`, `throw`, `pass`, `gone` (what it held is no more), `made`.
-So a slip and a throw are lettings go: look at `l.why` when the words mean less.
-**A hit at a rib**: `aimed`, then what stands in front: `stop` (change `h.loss`, `h.through`), it loses, `hitOnHeld`; the rest: `wounds`, a wound, `wounded`.
+**A grab**: `putsOff`? → it holds → `grab(c, a, n, id, stack, was)`, `otherGrab`. **A pass**: the giver opens (`letGo`, why `pass`), the taker holds, then the taker's `grab` and `passed`, the giver's `gave`.
+**A throw**: `weight` of every hand on it, `weightOther` of the rest; `hurls` (true: it did it its own way, nothing flies); `thrownAt` of the foes; the way it flies (`gathers`, `fliesOn`); the hands open (`letGo`, why `throw`) unless
+`comesBack`; both lose the smaller number; then `threw`, `otherThrew`. A thing thrown down to nothing has broken on what it hit (`broke`, `anyBroke`, `by` = that foe). `t.act` is true only for an act of hers. `throws`: false, this hand cannot be
+the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown.
+**A hand opens**: it is limp; hands holding *it* open too; what nobody holds drifts (`drifts`), and is gone at the third end of a turn; then `letGo`, `otherLetGo`. `l.why`: `drop`, `slip`, `throw`, `pass`, `gone` (what it held is no more), `made`
+(by another part's words; a hand that cannot let go does not). So a slip and a throw are lettings go: look at `l.why` when the words mean less. `l.caught`, `l.tame`: how the foe was just before.
+**A hit at a rib**: `blanks` (true: nothing happens), then what stands there, or `covers` it from beside: `stop`, `stopOther` (change `h.loss`, `h.through`; a loss under 0 grows it), it loses, `hitOnHeld`; the rest: `wounds`, a wound, `wounded`.
+**A foe's act**: `foeActs` of every hand and person, for any foe (false: it does not); a shot, or a lob as it leaves: `aimed`, then `foeFires`; if the foe is gone by then the shot does not come. A caught foe's turn: `idles`. After the last foe: `foesDone`.
 
 **The end of a turn**
 1. Who is caught is noted. Every hand's power is taken at once; `work` for each; what they answer is added up for each foe, wound and gun, and done (a gun fires). A wound that closes: `closed`, and its other hands open.
 2. `empty` for each empty hand; `after` for every hand, person and foe. The city fires.
 3. Wounds bleed what the hands left of them (`bleeds`), `bled`. Foes that nobody holds bleed. Blood at 0: `dying`, or she is lost.
 4. No foe left (but the meek), and nobody says `mayWin: false`: won. `fightEnd`.
-5. Shells land. Each foe that was not caught, or is not any more, acts. Hands that `worksAt` "late" squeeze.
+5. What is in the air lands (what stays up longer: `aloft`). Each foe that was not caught, or is not any more, acts. Hands that `worksAt` "late" squeeze.
 6. Every hand that holds tires by 1, unless a hand holds it (`tire`, `tireOther`); at 0 `slip`, then it opens.
 7. What drifts goes. `night`. Empty hands go among the spent (`stays`, `spent`). From the ninth turn a quarter of the city goes out.
 8. The next turn: acts that were put off; `room` places are filled (`drawn`); foes plan; `turn`; hands that `worksAt` "dawn" squeeze.
@@ -121,10 +127,15 @@ So a slip and a throw are lettings go: look at `l.why` when the words mean less.
 
 ## The verbs of `c`
 
-Foes: `hurt mendFoe pull bleedFoe still keep loose setActs firesAt enter leave seize drops stick out`. Her: `heal lose wound close hit`. Hands: `give letGo draw more born fetch away grip plus tire rest again
-squeeze hurl become learn memo ever`. Things: `wreck shell guard gun scrap crate grow change smash stand stow loft bundle fire point pays`. The rest: `tally count darken earn carry win`. To read: `c.s` (the state), `foe thing hand holders held power gripOn
-pullOf caught front openWounds bareRib adrift back weakest strongest nextFoe emptyHands taken roll`. Each has its line in `types.ts`.
+Foes: `hurt mendFoe breakFoe pull weaken bleedFoe still keep loose setActs firesAt enter leave seize drops stick out`. Her: `heal lose wound close hit`. Hands: `give swap letGo draw more born fetch asThing away grip refresh plus tire rest again
+squeeze hurl become learn memo ever`. Things: `wreck shell guard gun scrap crate like grow change remove smash stand stow loft words bundle fire point pays`. The rest: `lure tally count note noted darken earn carry win`. To read: `c.s` (the state), `foe thing hand
+holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding back weakest strongest nextFoe emptyHands taken part own roll`. Each has its line in `types.ts`.
 
+- `remove` is gone without a break, `smash` is a break. `letGo(a, "made", id)` opens a hand; `swap(a, from, to)` changes what it holds without opening it.
+- What a hand's words leave behind goes on the thing: `c.words(x, a)`, then the part's `aloft`, `lands`, `flung` are asked of that thing, by any hand. `loft(x, on, 1)`: down at the end of the next turn; what is left of it drifts.
+- Flags the engine reads, set with `c.memo`: on a hand `free` 1 (takes no place while it holds); on a thing `dry` 1 (standing alone, the wound behind it does not bleed), `each` 1 (every wreck in the bundle pays), `free` 1; on a thing a foe has (`seize`): `gift` 1 (it
+  keeps it until it breaks), `ticks` 1 (goes off as the foe next acts); on a foe `thrown` 2 (what is thrown at it hurts twice). `c.pays(x, 0)`: it does not pay.
+- A hand that is a thing (`asThing`): `x.card`; it takes a place, goes among the spent when nobody holds it as the turn ends, and `ever.fell` counts how often it was thrown or broke.
 - A foe bleeds by her own rule: what is on `bleeds` is lost at each end of a turn on which **nobody holds it**.
 - `c.hurt` inside `hurtHeld` comes back to you: check `by` so that an echo ends. After 600 hooks in one act the engine stops calling them and the test fails.
 - An act of its own (give a thing to a foe, eat a wreck, point at a target): `uses` answers the ids it can be done to, `use` does it; it takes the hand's act, or a person's once a turn.
@@ -133,13 +144,17 @@ pullOf caught front openWounds bareRib adrift back weakest strongest nextFoe emp
 ## Testing one
 
 ```ts
-import { board, press, end } from "./board.ts";
-const s = board({ hand: ["whip", "palm"], foes: ["pike"], things: [{ kind: "wreck", n: 6 }], wounds: { 2: 5 } });
-// hands are a0, a1, ... in that order; foes f1, f2, ...; things t.. as `s.things` lists them. A way: "whip+own".
-const after = press(s, "grab:a0:f1", "drop:a0");
-expect(after.foes[0].hull).toBe(26 - 4);
-expect(end(after).blood).toBe(...);
+import { board, press, end, night, ask, events, allowed } from "./board.ts";
+const shot = { t: "shot", rib: 2, n: 6 };
+const s = board({ hand: ["whip", "palm+own"], foes: ["picket", { hull: 20, pull: 3, acts: [shot] }], things: [{ kind: "wreck", n: 6 }, { kind: "plate", n: 5, in: "a1" }], crates: 9, wounds: { 2: 5 }, on: { a0: "f1" } });
+const after = press(s, "drop:a0");                 // throws, and lists what can be done, if a key cannot
+expect(after.foes[0]?.hull).toBe(26 - 4);
+expect(end(after).blood).toBe(65);                 // the next turn has begun; night(after): the end of this one, before the draw
+expect(ask(after).caught(after.foes[1]!)).toBe(false);
 ```
+
+Hands are a0, a1, ... in that order, then the spent and the deck; foes f1, f2, ...; containers c0, c1, ...; other things as `s.things` lists them. A foe given as an object is a post: it does `acts` every turn and nothing
+else (hull 100, pull 99 unless you say). Also `deck`, `gone`, `people`, `places`, `blood`, `lights`, `city`, `turn`, `seed`.
 
 Keys: `grab:<hand>:<id>`, `pass:<taker>:<thing>:<giver>`, `throw:<what>:<foe, or w0-w4>`, `strike:<hand>:<foe>`, `use:<hand or q-person>:<id>`, `drop:<hand>`, `put:<what>:<rib>`, `sit:<hand>:<place>`, `end`.
 One act a turn for each hand (grab, pass, throw, strike, use); `drop`, `put` and `sit` are free. `node_modules/.bin/vitest run --project game --maxWorkers 1 games/viviston/test/<yours>.test.ts` from `yard/`.

@@ -58,7 +58,7 @@ export function lookOf(card: Pick<CardOffer, "id" | "level" | "way">, id: string
   const c = CARDS[card.id as keyof typeof CARDS] as { readonly looks: string; readonly family: string; readonly rarity: string } | undefined;
   const metal = c?.family === "taken" || card.way === "metal";
   return {
-    id, kind: kindOf(c?.looks, "gland"), level: card.level, origin: metal ? "taken" : "grown",
+    id, what: card.id, ...(card.way === null ? {} : { way: card.way }), kind: kindOf(c?.looks, "gland"), level: card.level, origin: metal ? "taken" : "grown",
     size: c?.rarity === "rare" ? 1.5 : c?.rarity === "uncommon" ? 1.2 : c?.family === "start" ? 0.85 : 1,
   };
 }
@@ -70,13 +70,13 @@ export function partsOf(body: Body): Part[] {
   const racks = racksOf(body);
   const at = new Map(racks.flatMap((r, i) => (r.holds === "part" ? [[r.card.uid, along(i, body.racks)] as const] : [])));
   return [
-    ...racks.flatMap((r, i): Part[] => (r.holds === "container" ? [{ id: boxPart(i), kind: "container", origin: "cargo", at: along(i, body.racks), around: 0 }] : [])),
+    ...racks.flatMap((r, i): Part[] => (r.holds === "container" ? [{ id: boxPart(i), kind: "container", origin: "cargo", at: along(i, body.racks) }] : [])),
     ...body.deck.map((c): Part => {
       const rack = at.get(c.uid);
       return { ...lookOf(c, cardPart(c.uid)), ...(rack === undefined ? {} : { at: rack }) };
     }),
-    ...body.people.map((p): Part => ({ id: personPart(p.id), kind: personLook(p.id), origin: "grown", size: 0.8 })),
-    ...body.arms.map((kind, i): Part => ({ id: armPart(i), kind: armLook(kind), origin: "grown", at: 0.2 + (0.6 * (i + 0.5)) / Math.max(4, body.arms.length), around: i % 2 === 0 ? 1.45 : -1.45, size: 1.3 })),
+    ...body.people.map((p): Part => ({ id: personPart(p.id), what: p.id, kind: personLook(p.id), origin: "grown", size: 0.8 })),
+    ...body.arms.map((kind, i): Part => ({ id: armPart(i), what: kind, kind: armLook(kind), origin: "grown", at: 0.2 + (0.6 * (i + 0.5)) / Math.max(4, body.arms.length), around: i % 2 === 0 ? 1.45 : -1.45, size: 1.3 })),
   ];
 }
 

@@ -4,16 +4,18 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Observation } from "../rules/observe.ts";
 import type { CardInDeck, CardOffer } from "../rules/types.ts";
 import { painted, useArmPicture } from "./art.ts";
-import { Scene } from "./scene.tsx";
-import { PartCard, PartTile } from "./card.tsx";
+import { Holding } from "./holding.tsx";
+import { StoryPage } from "./story.tsx";
+import { Hide, PartCard, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
-import { Box, Face, Hand, Hands, Mark, WreckShape } from "./marks.tsx";
+import { Box, Face, Hand, Hands, Mark, Portrait, WreckShape } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
-import { Choice, Exchange, Go, Head, Lines, Page, Person, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
+import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
+import { HIGH } from "./her-layer.tsx";
 import { personSays, seamOf, signalWords } from "./say.ts";
 import { skinned } from "./shapes.ts";
 import type { Will } from "./point.ts";
-import { ABOARD, ARM, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, SEAM, SIGNAL, WRECKS, days } from "./words.ts";
+import { ABOARD, ARM, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, SEAM, SIGNAL, WRECKS, boxes, days } from "./words.ts";
 
 const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
 const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "ask" in page && page.ask === ask ? (page as AskOf<K>) : null; };
@@ -48,7 +50,7 @@ export function WrecksPage(props: Props) {
   if (page === null || obs === null) return null;
   const phone = isPhone(box);
   const { w, h } = box.size;
-  const top = restOf(box);
+  const top = phone ? 124 : h * 0.4;
   const cols = page.wrecks.length;
   const left = page.wrecks.filter((x) => x.fate === null);
   // Wrecks that are dealt with fold up, and leave their room to the others.
@@ -56,14 +58,15 @@ export function WrecksPage(props: Props) {
   const gap = phone ? 8 : 16;
   const room = w - (phone ? 24 : 96) - (cols - left.length) * (phone ? 74 : 150) - left.length * (phone ? 14 : 44) - gap * cards;
   const cardW = Math.min(phone ? 196 : 206, room / cards);
-  const cardH = h - top - (phone ? 92 : 252);
+  const cardH = h - top - (phone ? 98 : 262);
   return (
-    <Page {...props} at="wrecks" foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
+    <Page {...props} at="wrecks" rest={top} foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
       <Head under={left.length === 0 ? null : <Exchange obs={obs} room={page.graft} />}>{WRECKS.title(cols)}</Head>
+      <Holding arms={obs.arms} edge={(top - 12) * box.scale + box.offset.y} />
       <div className="hf-wrecks">
         {page.wrecks.map((x, i) => (
           <section key={i} className="hf-wreck" data-fate={x.fate ?? "held"}>
-            <Held w={phone ? 78 : 170} foe={x.foe} small={phone} />
+            <span className="hf-held" {...(x.fate === null ? { "data-held": "" } : {})}><WreckShape id={x.foe} w={phone ? 92 : 214} /></span>
             <h2 className="hf-order">{nameOf(x.foe)}</h2>
             {x.fate !== null ? <p className="hf-fate">{WRECKS.fate[x.fate]}</p> : (
               <>
@@ -87,45 +90,39 @@ export function WrecksPage(props: Props) {
   );
 }
 
-/** A wreck in one of her hands. */
-function Held({ foe, w, small }: { readonly foe: string; readonly w: number; readonly small: boolean }) {
+/** Somebody who may come aboard, or has: as large as they will be remembered. She lies beside them. */
+function Somebody(props: Props & { readonly at: string; readonly who: string; readonly from: string | null; readonly foot: ReactNode; readonly children?: ReactNode }) {
+  const { box, who, from, at, children, foot } = props;
+  const phone = isPhone(box);
+  const { w, h } = box.size;
+  const bar = barOf(box);
+  const tall = phone ? 282 : h - bar - 128;
+  const wide = tall / 1.25;
+  const left = phone ? 20 : 74;
+  const words = left + wide + (phone ? 24 : 74);
+  const [top, bottom] = [bar + 4, phone ? 128 : h * 0.4];
+  const says = personSays(who);
+  const growth = painted(`person/${who}`);
   return (
-    <span className="hf-held" style={{ width: w }}>
-      <WreckShape id={foe} w={w} />
-      {!small && (
-        <svg viewBox="0 0 170 120" width={w} height={w * 0.7} aria-hidden="true" className="hf-grip">
-          <path className="back" d="M84 -60C80 -20 92 4 84 26" />
-          {[[60, 30, 44, 56], [76, 24, 68, 60], [93, 24, 96, 60], [110, 30, 122, 54]].map(([x, y, u, v], i) => <path key={i} className="finger" d={`M84 14C${84 + ((x ?? 0) - 84) * 0.7} 14 ${x} ${y} ${u} ${v}`} />)}
-        </svg>
-      )}
-    </span>
-  );
-}
-
-export function AboardPage(props: Props) {
-  const page = askOf(props, "aboard");
-  if (page === null) return null;
-  const phone = isPhone(props.box);
-  return (
-    <Page {...props} at="aboard" bare foot={<Go k="on">{ABOARD.on}</Go>}>
-      <div className="hf-one hf-paper" data-solid="">
-        <Face id={page.who} size={phone ? 116 : 236} />
-        <div><h1>{nameOf(page.who)}</h1><small>{personSays(page.who)?.was ?? ABOARD[page.from]}</small><Aboard id={page.who} /><Lines id={page.who} /></div>
-        <Growth id={page.who} />
+    <Page {...props} at={at} bare foot={foot} stand={{ x: (words + w) / 2, y: (top + bottom) / 2, w: Math.min(w - words - 20, (bottom - top) / HIGH), band: [top, bottom], near: ((bottom - top) / h) * 1.35 }}>
+      <div className="hf-somebody" key={who}>
+        <span className="hf-their-face" style={{ left, top: phone ? 6 : 24 }}><Portrait id={who} w={wide} /></span>
+        <div style={{ left: words, top: bottom - bar + (phone ? 2 : 12), right: phone ? 14 : 70 }}>
+          <h1>{nameOf(who)}</h1>
+          <small>{[says?.was, from].filter((x) => x !== undefined && x !== null).join(". ")}</small>
+          {says !== null && <q>{says.aboard}</q>}
+          <Lines id={who} />
+          {children}
+        </div>
+        {growth !== null && !phone && <span className="hf-growth" style={{ backgroundImage: `url("${growth}")` }} />}
       </div>
     </Page>
   );
 }
 
-/** What they will grow on her, where it is painted. */
-function Growth({ id }: { readonly id: string }) {
-  const url = painted(`person/${id}`);
-  return url === null ? null : <span className="hf-growth" style={{ backgroundImage: `url("${url}")` }} />;
-}
-/** What they say as they come aboard. */
-function Aboard({ id }: { readonly id: string }) {
-  const says = personSays(id)?.aboard;
-  return says === undefined ? null : <q className="hf-quote">{says}</q>;
+export function AboardPage(props: Props) {
+  const page = askOf(props, "aboard");
+  return page === null ? null : <Somebody {...props} at="aboard" who={page.who} from={ABOARD[page.from]} foot={<Go k="on">{ABOARD.on}</Go>} />;
 }
 
 export function ArmPage(props: Props) {
@@ -227,20 +224,25 @@ export function HomePage(props: Props) {
 export function LifeboatPage(props: Props) {
   const page = placeOf(props, "lifeboat");
   if (page === null) return null;
-  const phone = isPhone(props.box);
   return (
-    <Page {...props} at="lifeboat" bare foot={<><Choice k="next" control="next">{page.behind === 0 ? LIFEBOAT.last : LIFEBOAT.next}</Choice><Choice k="yes" className="hf-go" control="yes" moveOn="on" maybe={{ is: "person", id: page.who }}>{LIFEBOAT.yes}<Mark name="go" size={18} /></Choice></>}>
-      <div className="hf-one hf-paper" data-solid="">
-        <Face key={page.who} id={page.who} size={phone ? 116 : 236} />
-        <div><h1>{nameOf(page.who)}</h1>{personSays(page.who) !== null && <small>{personSays(page.who)?.was}</small>}<Aboard id={page.who} /><Lines id={page.who} /></div>
-        <Growth id={page.who} />
-        <aside className="hf-behind">{Array.from({ length: page.behind }, (_, i) => <i key={i} />)}<small>{LIFEBOAT.behind(page.behind)}</small></aside>
-      </div>
-    </Page>
+    <Somebody {...props} at="lifeboat" who={page.who} from={null} foot={<><Choice k="next" control="next">{page.behind === 0 ? LIFEBOAT.last : LIFEBOAT.next}</Choice><Choice k="yes" className="hf-go" control="yes" moveOn="on" maybe={{ is: "person", id: page.who }}>{LIFEBOAT.yes}<Mark name="go" size={18} /></Choice></>}>
+      <p className="hf-behind">{Array.from({ length: page.behind }, (_, i) => <i key={i} />)}{LIFEBOAT.behind(page.behind)}</p>
+    </Somebody>
   );
 }
 
-const Price = ({ n, have, size = 15 }: { readonly n: number; readonly have: number; readonly size?: number }) => <span className="hf-price" data-poor={n > have}>{Array.from({ length: n }, (_, i) => <Box key={i} i={i + 3} size={size} />)}</span>;
+/** What it costs, as the containers it takes, standing beside the thing. */
+const Price = ({ n, have, size }: { readonly n: number; readonly have: number; readonly size: number }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={i + 3} size={size} />)}</span><b>{boxes(n)}</b></span>;
+/** Something to be had that is no part of the ship, on a card like any other. */
+function Deed({ id, picture, name, w, h, children }: { readonly id: string; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+  return (
+    <span className="hf-card hf-wide" data-family="grown" style={{ width: w, height: h, fontSize: Math.max(10.5, Math.min(h * 0.1, w * 0.056, 16)) }}>
+      <Hide family="grown" id={id} w={w} h={h} />
+      <span className="hf-deed-pic" style={{ width: w * 0.36 }}>{picture}</span>
+      <span className="hf-words"><b>{name}</b><span>{children}</span></span>
+    </span>
+  );
+}
 
 export function PortPage(props: Props) {
   const page = placeOf(props, "port");
@@ -250,13 +252,18 @@ export function PortPage(props: Props) {
   const phone = isPhone(box);
   const { w, h } = box.size;
   const cols = 4;
-  const gap = phone ? 6 : 16;
-  const slipW = (w - (phone ? 20 : 100) - gap * (cols - 1)) / cols;
-  const rest = phone ? 118 : h * 0.375;
-  const slipH = (h - rest - (phone ? 48 : 88) - gap) / 2;
+  const gap = phone ? 6 : 18;
+  const slipW = Math.floor((w - (phone ? 20 : 96) - gap * (cols - 1)) / cols);
+  const rest = phone ? 92 : h * 0.285;
+  const slipH = Math.floor((h - rest - (phone ? 46 : 84) - gap) / 2);
+  // A slip: who wants how much on its first line, and under it the price beside what it buys.
+  const [priceW, head, pad] = phone ? [32, 24, 5] : [76, 56, 12];
+  const cardW = slipW - priceW - pad * 2 - (phone ? 3 : 8);
+  const cardH = slipH - head - pad * 2 - (phone ? 2 : 6);
+  const mark = Math.min(cardW * 0.26, cardH * 0.5);
   return (
-    <Page {...props} at="port" rest={rest} foot={<Go k="leave">{PORT.leave}</Go>}>
-      <Head>{PORT.title}</Head>
+    <Page {...props} at="port" bare rest={rest} foot={<Go k="leave">{PORT.leave}</Go>}>
+      <h1 className="hf-corner-head">{PORT.title}</h1>
       <div className="hf-port" style={{ gridTemplateColumns: `repeat(${cols}, ${slipW}px)`, gridAutoRows: slipH, gap }}>
         {page.deals.map((d) => {
           const { goods } = d;
@@ -264,19 +271,21 @@ export function PortPage(props: Props) {
           const over = goods.kind === "part" ? { maybe: { is: "card" as const, card: goods.card }, will: joins(obs, obs.racks.free + d.price <= 0, paid), card: goods.card, send }
             : goods.kind === "person" ? { maybe: { is: "person" as const, id: goods.id }, will: paid } : goods.kind === "blood" ? { will: { ...paid, blood: Math.min(obs.bloodMax, obs.blood + goods.n) } } : { will: paid };
           return (
-            <Choice key={d.key} k={d.key} className="hf-slip hf-paper" control={d.key} can={d.done ? { open: false, why: null } : d} {...over}>
-              <span className="hf-slip-head"><Face id={d.who} size={phone ? 26 : 50} /><span><b>{nameOf(d.who)}</b><small>{d.done ? PORT.done : PORT.kinds[goods.kind]}</small></span><Price n={d.price} have={obs.containers} size={phone ? 9 : 15} /></span>
+            <Choice key={d.key} k={d.key} className="hf-slip" control={d.key} can={d.done ? { open: false, why: "done" } : d} {...over}>
+              <span className="hf-slip-head" style={{ height: head }}><Face id={d.who} size={phone ? 22 : 50} /><span><b>{nameOf(d.who)}</b><small>{PORT.wants(d.price, goods.kind)}</small></span></span>
               <span className="hf-goods">
-                {goods.kind === "part" ? <PartCard card={goods.card} w={slipW - (phone ? 10 : 28)} tall={(slipH - (phone ? 40 : 88)) / (slipW - (phone ? 10 : 28))} wide />
-                  : goods.kind === "person" ? <Person id={goods.id} size={phone ? 40 : 92} />
-                  : goods.kind === "blood" ? <span className="hf-big"><Mark name="blood" size={phone ? 26 : 50} />{PORT.blood(goods.n)}</span>
-                  : <span className="hf-big"><Mark name="own" size={phone ? 24 : 46} /><Mark name="metal" size={phone ? 22 : 42} /><small>{PORT.surgery}</small></span>}
+                <Price n={d.price} have={obs.containers} size={phone ? 11 : 24} />
+                {goods.kind === "part" ? <PartCard card={goods.card} w={cardW} tall={cardH / cardW} wide />
+                  : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={cardW} h={cardH} picture={<Face id={goods.id} size={Math.min(cardW * 0.32, cardH * 0.62)} />}><Lines id={goods.id} /></Deed>
+                  : goods.kind === "blood" ? <Deed id={d.key} name={PORT.blood(goods.n)} w={cardW} h={cardH} picture={<Mark name="blood" size={mark} />}>{PORT.bloodIs(Math.min(obs.bloodMax, obs.blood + goods.n), obs.bloodMax)}</Deed>
+                  : <Deed id={d.key} name={PORT.surgery} w={cardW} h={cardH} picture={<Mark name="own" size={mark} />}>{PORT.surgeryIs}</Deed>}
               </span>
             </Choice>
           );
         })}
-        <Choice k="home" className="hf-slip hf-paper hf-homeward" control="home" can={page.home}>
-          <span className="hf-big"><Mark name="home" size={phone ? 26 : 54} /></span><b>{PORT.home.title}</b><small>{PORT.home.line}</small>
+        <Choice k="home" className="hf-slip" control="home" can={page.home}>
+          <span className="hf-slip-head" style={{ height: head }}><span><b>{PORT.home.title}</b><small>{PORT.home.wants}</small></span></span>
+          <span className="hf-goods"><Deed id="home" name={PORT.home.name} w={slipW - pad * 2} h={cardH} picture={<Mark name="home" size={mark} />}>{PORT.home.line}</Deed></span>
         </Choice>
       </div>
     </Page>
@@ -289,15 +298,17 @@ export function QuietPage(props: Props) {
   if (page === null || obs === null) return null;
   const phone = isPhone(props.box);
   const will = daysWill(obs, page.days, page.after);
-  const size = phone ? 34 : 74;
+  const size = phone ? 34 : 78;
+  const price = <span className="hf-takes">{QUIET.costs(page.days)}</span>;
   return (
     <Page {...props} at="quiet" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
-      <Head under={<b className="hf-days">{QUIET.costs(page.days)}</b>}>{QUIET.title}</Head>
+      <Head>{QUIET.title}</Head>
       <div className="hf-row hf-offer hf-still">
-        <Choice k="heal" className="hf-deed" control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}><Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span></Choice>
-        <Choice k="further" className="hf-deed" control="further" can={page.further} will={will}><Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span></Choice>
-        <Choice k="grow" className="hf-deed" control="grow" can={page.grow} will={will}><Mark name="her" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{page.grow.open && <small><Exchange obs={obs} room={page.grow} /></small>}</Choice>
+        <Choice k="heal" className="hf-deed" control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}><Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
+        <Choice k="further" className="hf-deed" control="further" can={page.further} will={will}><Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
+        <Choice k="grow" className="hf-deed" control="grow" can={page.grow} will={will}><Mark name="her" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
       </div>
+      {page.grow.open && <p className="hf-under-row"><Exchange obs={obs} room={page.grow} /></p>}
     </Page>
   );
 }
@@ -342,23 +353,18 @@ export function SignalPage(props: Props) {
   if (page === null || obs === null) return null;
   const words = signalWords(page.id, obs);
   return (
-    <Page {...props} at="signal" bare rest={isPhone(props.box) ? 104 : props.box.size.h * 0.4} foot={props.model.legal.has("leave") ? <Go k="leave" quiet>{SIGNAL.leave}</Go> : undefined}>
-      <article className="hf-signal hf-paper" data-solid="">
-        <Scene slot={`log/${page.id}`} says={words.picture} />
-        <div>
-          {words.says.length === 0 && <h1>{nameOf(page.id)}</h1>}
-          {words.says.map((line) => <p key={line}>{line}</p>)}
-          <div className="hf-choices">
-            {page.choices.map((c) => (
-              <Choice key={c.id} k={`choose:${c.id}`} className="hf-answer" control={`choose-${c.id}`} can={c} will={willOf(obs, c.pays, c.gives)}>
-                <b>{words.choice(c.id)}</b>
-                <span>{c.price !== "" && <em className="hf-bad">{c.price}</em>}{c.gain !== "" && <em className="hf-good">{c.gain}</em>}</span>
-              </Choice>
-            ))}
-          </div>
-        </div>
-      </article>
-    </Page>
+    <StoryPage {...props} at="signal" slot={`log/${page.id}`} picture={words.picture} foot={props.model.legal.has("leave") ? <Go k="leave" quiet>{SIGNAL.leave}</Go> : undefined}>
+      <h1>{nameOf(page.id)}</h1>
+      {words.says.map((line) => <p key={line}>{line}</p>)}
+      <div className="hf-choices">
+        {page.choices.map((c) => (
+          <Choice key={c.id} k={`choose:${c.id}`} className="hf-answer" control={`choose-${c.id}`} can={c} will={willOf(obs, c.pays, c.gives)}>
+            <b>{words.choice(c.id)}</b>
+            <span>{c.price !== "" && <em className="hf-bad">{c.price}</em>}{c.gain !== "" && <em className="hf-good">{c.gain}</em>}</span>
+          </Choice>
+        ))}
+      </div>
+    </StoryPage>
   );
 }
 /** What a choice leaves, as far as it is only numbers. */
@@ -382,16 +388,11 @@ export function SeamPage(props: Props) {
   if (page === null || obs === null) return null;
   const told = seamOf(obs);
   return (
-    <Page {...props} at="seam" bare rest={isPhone(props.box) ? 88 : props.box.size.h * 0.4} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
-      <article className="hf-signal hf-paper" data-solid="">
-        <Scene slot={told.slot} says={told.picture} />
-        <div>
-          <h1>{SEAM.after[obs.act] ?? ""}</h1>
-          {told.says.map((line) => <p key={line}>{line}</p>)}
-          {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}
-        </div>
-      </article>
-    </Page>
+    <StoryPage {...props} at="seam" slot={told.slot} picture={told.picture} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
+      <h1>{SEAM.after[obs.act] ?? ""}</h1>
+      {told.says.map((line) => <p key={line}>{line}</p>)}
+      {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}
+    </StoryPage>
   );
 }
 export { bodyOf, days };

@@ -1,5 +1,6 @@
 // Pictures by id. A painted one is used where its file is: `client/art/<folder>/<id>.webp`, the folders `foe`, `face`,
-// `log`, `part`, `person` (what they grow on her), `arm`, `hand` and `ship` (`node client/art/bring.mjs <folder of paintings>` makes the files). Without one, a part
+// `log`, `part`, `person` (what they grow on her), `arm`, `hand`, `ship` and
+// `sky` (`node client/art/bring.mjs <folder of paintings>` makes the files). Without one, a part
 // is drawn by the ship itself, alone and close, and everything else by `marks.tsx`.
 
 import { useEffect, useState } from "react";
@@ -27,7 +28,7 @@ function still(key: string, parts: () => Part[], view: Parameters<Ship["still"]>
   if (had !== undefined) return had;
   const it = line.then(async () => {
     if (maker === null) await new Promise<void>((go) => waits.push(go));
-    const url = await (maker as Ship).still(parts(), view, w, h);
+    const url = await (maker as Ship).still(parts(), { ...view, bare: true }, w, h);
     ready.set(key, url);
     return url;
   });

@@ -13,7 +13,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: CSS }));
   const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" });
   touch.dataset["solid"] = "";
-  layers.append(host); page.append(touch, card);
+  layers.append(host); page.append(touch); document.body.append(card);
   let phone = false, said: Told | null = null;
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null) card.style.visibility = "hidden"; said = null; return; }

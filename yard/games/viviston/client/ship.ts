@@ -5,5 +5,5 @@
 import type { Ship } from "../ship/index.ts";
 
 export type { Origin, Part, Ship, View as ViewArgs } from "../ship/index.ts";
-export type MakeShip = (host: HTMLElement, opts: { readonly quality?: "low" | "high"; readonly still?: boolean }) => Ship;
+export type MakeShip = (host: HTMLElement, opts: { readonly quality?: "low" | "high"; readonly still?: boolean; /** Only the containers and arms that are named. */ readonly bare?: boolean }) => Ship;
 export { KINDS, createShip } from "../ship/index.ts";

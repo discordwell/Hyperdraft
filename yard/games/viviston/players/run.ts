@@ -1,12 +1,13 @@
 // Whole runs, and one table that says what a run is like.
 //
 //   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 4] [--container 5] [--workers 2]
-//                       [--seconds 55] [--json file] [--brief 1] [--try '{"NUMBERS.dark":6}']
+//                       [--seconds 55] [--json file] [--brief 1] [--try '{"NUMBERS.dark":6}'] [--who STRONG] [--act1 STRONG,KEEP]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
 // the whole chart and plans the stops it can afford (road.ts), fights one act at a time (fighter.ts) and weighs all
 // else by the content's own worths (captain.ts). `--day` is what a quarter of the city is worth to it, in blood: a low
-// one lingers, a high one hurries.
+// one lingers, a high one hurries. `--who` fights for it (fighter.ts); `--act1` lets several of them play the first act
+// alone, side by side.
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,10 +16,11 @@ import { book, run } from "../content/index.ts";
 import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
+import { stopOf } from "../rules/chart.ts";
 import { choose, HABITS, type Habits } from "./captain.ts";
-import { fighter, WITS, type Wits } from "./fighter.ts";
+import { type Fighter, fighter } from "./fighter.ts";
 import { plan, TAKES } from "./road.ts";
-import { tableOf } from "./table.ts";
+import { firstAct, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
 
 /** One fight, as it went. */
@@ -39,11 +41,13 @@ export type ActLog = {
   readonly chart: Readonly<Record<StopKind, number>>;
   readonly over: boolean;
 };
-export type Played = { readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number };
+/** A stop as she left it, or was lost at it. */
+export type Left = { readonly act: number; readonly kind: StopKind; readonly day: number; readonly lights: number; readonly blood: number; readonly lost: boolean };
+export type Played = { readonly stops: readonly Left[];  readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number };
 
 /** A player: the next key for a state. Give each run its own. */
-export function pilot(habits: Habits = HABITS, wits: Wits = WITS): (s: RunState) => string {
-  const strike = fighter(wits);
+export function pilot(habits: Habits = HABITS, who: Fighter = "STRONG", seed = 1): (s: RunState) => string {
+  const strike = fighter(who, seed);
   return (s) => {
     if (s.asks.length === 0 && s.place.at === "fight") return `f:${strike(s.place.fight)}`;
     if (s.asks.length === 0 && s.place.at === "chart") return `go:${plan(s, habits, harder(s)).stops[0]}`;
@@ -58,7 +62,8 @@ function harder(s: RunState): number {
 
 const less = <T>(a: T, b: T): T => (typeof a === "number" ? ((a - (b as number)) as T) : typeof a === "object" && a !== null ? (Object.fromEntries(Object.entries(a).map(([k, v]) => [k, less(v, (b as Record<string, unknown>)[k])])) as T) : a);
 
-export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string): Played {
+/** `upTo`: she stops once she has left that many behind her. */
+export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string, upTo = 3): Played {
   let s = run.newRun({ seed, difficulty });
   const fights: Fought[] = [];
   const acts: ActLog[] = [];
@@ -73,9 +78,13 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
       deck: end.deck.length, people: end.people.length, tally: less(end.tally, before), chart, over: end.act === began.act && end.place.at === "end",
     });
   };
+  const stops: Left[] = [];
+  const left = (at: RunState): void => void stops.push({ act: at.act, kind: stopOf(at.chart, at.at).kind, day: at.day, lights: at.lights, blood: at.blood, lost: run.ended(at) === "lost" });
   let steps = 0;
-  while (run.ended(s) === null) {
-    const r = run.step(s, choice(s));
+  while (run.ended(s) === null && s.act <= upTo) {
+    const key = choice(s);
+    if (s.asks.length === 0 && (key.startsWith("go:") || s.place.at === "seam")) left(s);
+    const r = run.step(s, key);
     if (!r.ok) throw new Error(`seed ${seed}, after ${steps} steps: ${r.why}`);
     const n = r.state;
     if (n.place.at === "fight" && n.asks.length === 0 && entered === null) entered = n;
@@ -96,20 +105,23 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
     s = n;
     if (++steps > 20_000) throw new Error(`seed ${seed}: a run that does not end`);
   }
-  close(s);
+  if (run.ended(s) !== null) {
+    close(s);
+    left(s);
+  }
   const { lights, containers, racks, deck, people, arms, tally, day } = s;
-  return { seed, won: run.ended(s) === "won", act: s.act, acts, fights, end: { lights, containers, racks, deck, people, arms, tally, day }, steps };
+  return { stops, seed, won: run.ended(s) === "won", act: s.act, acts, fights, end: { lights, containers, racks, deck, people, arms, tally, day }, steps };
 }
 
 // ---------------------------------------------------------------------------
 // The command.
 
-type Job = { readonly habits: Habits; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string };
+type Job = { readonly habits: Habits; readonly who: Fighter; readonly acts: number; readonly difficulty: Difficulty; readonly first: number; readonly runs: number; readonly step: number; readonly until: number; readonly tried: string };
 
 function work(job: Job): Played[] {
   tryOut(job.tried);
   const played: Played[] = [];
-  for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) played.push(play(job.first + i, job.difficulty, pilot(job.habits)));
+  for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) played.push(play(job.first + i, job.difficulty, pilot(job.habits, job.who, job.first + i), job.acts));
   return played;
 }
 
@@ -118,9 +130,9 @@ const flag = (name: string, or: string): string => {
   return i < 0 ? or : (process.argv[i + 1] ?? or);
 };
 
-export async function many(o: { readonly habits: Habits; readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string }): Promise<Played[]> {
+export async function many(o: { readonly habits: Habits; readonly who: Fighter; readonly acts: number; readonly runs: number; readonly seed: number; readonly difficulty: Difficulty; readonly workers: number; readonly seconds: number; readonly tried: string }): Promise<Played[]> {
   const until = Date.now() + o.seconds * 1000;
-  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ habits: o.habits, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried }));
+  const jobs = Array.from({ length: Math.min(o.workers, o.runs) }, (_, i): Job => ({ habits: o.habits, who: o.who, acts: o.acts, difficulty: o.difficulty, first: o.seed + i, runs: o.runs - i, step: o.workers, until, tried: o.tried }));
   const done = await Promise.all(jobs.map((job) => new Promise<Played[]>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
     w.once("message", good);
@@ -134,9 +146,17 @@ else if (import.meta.main) {
   const began = Date.now();
   const difficulty = flag("difficulty", "hard") as Difficulty;
   const habits: Habits = { ...HABITS, day: Number(flag("day", String(HABITS.day))), container: Number(flag("container", String(HABITS.container))) };
-  const played = await many({ habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Math.min(3, Number(flag("workers", "2"))), seconds: Number(flag("seconds", "55")), tried: flag("try", "") });
-  const table = tableOf(played);
-  console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
-  console.log(flag("brief", "") === "" ? table.text : table.brief);
-  if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table.data, null, 1));
+  const o = { habits, runs: Number(flag("runs", "200")), seed: Number(flag("seed", "1")), difficulty, workers: Math.min(3, Number(flag("workers", "2"))), seconds: Number(flag("seconds", "55")), tried: flag("try", "") };
+  const side = flag("act1", "").split(",").filter(Boolean) as Fighter[];
+  if (side.length > 0) {
+    const by: [string, Played[]][] = [];
+    for (const who of side) by.push([who, await many({ ...o, who, acts: 1 })]);
+    console.log(`The first act, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n\n${firstAct(by)}`);
+  } else {
+    const played = await many({ ...o, who: flag("who", "STRONG") as Fighter, acts: 3 });
+    const table = tableOf(played);
+    console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
+    console.log(flag("brief", "") === "" ? table.text : table.brief);
+    if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table.data, null, 1));
+  }
 }

@@ -77,6 +77,8 @@ export class Sculpt {
   tables: number[] = [];
   /** threads: opaque, too thin for the field */
   threads = new Soup();
+  /** the middle of the last hand that was made */
+  palm: V3 | null = null;
   /** membranes: seen from both sides, light comes through */
   sheets = new Soup();
   part = 0;

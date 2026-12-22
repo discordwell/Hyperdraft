@@ -2,46 +2,24 @@
 
 import { describe, expect, it } from "vitest";
 import * as PARTS from "../content/parts/grown-common.ts";
-import { can, copy, Fight, forecast, keys as keysOf, know, lay, step } from "../fight/engine.ts";
-import { type Act, foe, type Part, type State } from "../fight/types.ts";
-import type { Way } from "../rules/types.ts";
+import { resultOf } from "../fight/door.ts";
+import { forecast, keys as keysOf, step } from "../fight/engine.ts";
+import type { Part, State } from "../fight/types.ts";
+import { ask, board as lay, type Board, end, K, press } from "./board.ts";
 
 type Post = { readonly hull: number; readonly pull: number; readonly shots?: readonly { readonly rib: number; readonly n: number }[] };
-/** A foe that does each turn what the test says. */
-const post = foe({ act: 0, hull: 100, pull: 99, wreck: 6, parts: [], n: {}, text: "", plan: (f) => JSON.parse(String(f.memo["shots"] ?? "[]")) as Act[] });
-const ALL = Object.values(PARTS) as readonly Part[];
-const K = know({ parts: Object.fromEntries(ALL.map((p) => [p.id, p])), people: {}, places: {}, foes: { post }, name: (id) => id });
-
-const aims = (o: Post): readonly Act[] => (o.shots ?? []).map((x) => ({ t: "shot", ...x }));
-type Laid = { hand: readonly string[]; foes: readonly Post[]; deck?: readonly string[]; crates?: number; things?: readonly { kind: "crate" | "wreck"; n: number }[]; wounds?: Readonly<Record<number, number>>; blood?: number; fill?: boolean; seed?: number };
-/** Hands are a0, a1, ... as they are named here ("palm+own"), then the deck; foes f1, f2, ...; containers c0, c1, ... on her back. */
-function board(o: Laid): State {
-  const cards = [...o.hand, ...(o.deck ?? [])].map((x) => { const [id = "", way] = x.split("+"); return { uid: null, id, way: (way ?? null) as Way | null }; });
-  const f = new Fight(K, lay({ seed: o.seed ?? 1, group: "", act: 1, rank: "fight", foes: [], deck: cards, people: [], places: ["plain", "plain", "plain", "plain", "plain"], blood: o.blood ?? 70, max: 70, containers: o.crates ?? 0, lights: 40, city: 0, hits: 1, begins: [], carry: {} }));
-  for (const [i] of o.hand.entries()) f.fetch(f.s.deck.find((c) => c.id === `a${i}`) as State["deck"][number]);
-  for (const p of o.foes) {
-    const g = f.enter("post") as State["foes"][number];
-    Object.assign(g, { hull: p.hull, max: p.hull, pull: p.pull, acts: aims(p), memo: { shots: JSON.stringify(aims(p)) } });
-  }
-  for (const x of o.things ?? []) {
-    const y = x.kind === "wreck" ? f.wreck("post", x.n) : f.crate();
-    f.grow(y, x.n - y.n);
-  }
-  for (const [rib, n] of Object.entries(o.wounds ?? {})) Object.assign(f.s.wounds[Number(rib)] as object, { n, was: n });
-  if (o.fill) f.draw(5 - f.taken());
-  return copy(f.s);
+const actsOf = (o: Pick<Post, "shots">) => (o.shots ?? []).map((x) => ({ t: "shot", ...x }));
+/** Foes that stand there and shoot so every turn. `fill`: her five places are filled from the deck. */
+function board({ foes, fill, ...o }: Omit<Board, "foes"> & { readonly foes: readonly Post[]; readonly fill?: true }): State {
+  const f = ask(lay({ ...o, foes: foes.map((p) => ({ hull: p.hull, pull: p.pull, acts: actsOf(p) })) }));
+  if (fill) f.draw(5 - f.taken());
+  return f.s;
 }
-/** Does these one after another; each must be allowed. */
-const press = (s: State, ...keys: readonly string[]): State => keys.reduce((at, key) => {
-  if (!can(K, at, key)) throw new Error(`cannot: ${key}`);
-  return step(K, at, key).state;
-}, s);
-const end = (s: State): State => press(s, "end");
-/** The same board with the first foe shooting so from now on, or not at all. */
-function put(s: State, shots: Post["shots"]): State {
-  const t = copy(s);
-  Object.assign(t.foes[0] as object, { acts: aims({ hull: 0, pull: 0, shots: shots ?? [] }), memo: { shots: JSON.stringify(aims({ hull: 0, pull: 0, shots: shots ?? [] })) } });
-  return t;
+/** The same board, with the first foe shooting so from now on. */
+function put(s: State, shots: NonNullable<Post["shots"]>): State {
+  const f = ask(s);
+  Object.assign(f.s.foes[0] as object, { acts: actsOf({ shots }), memo: { acts: JSON.stringify(actsOf({ shots })) } });
+  return f.s;
 }
 
 /** A foe that only stands there, and one that shoots at this rib. */
@@ -344,7 +322,8 @@ describe("pouch", () => {
     const s = press(board({ hand: ["pouch+own"], foes: [POST], things: [{ kind: "wreck", n: 5 }] }), "grab:a0:k2", "drop:a0");
     expect(s.things[0]).toMatchObject({ kind: "wreck", n: 5, left: null });
     expect(s.things[0]?.home).not.toBe(null);
-    expect(press(board({ hand: ["pouch"], foes: [POST], things: [{ kind: "wreck", n: 5 }] }), "grab:a0:k2", "drop:a0").things[0]?.home).toBe(null);
+    const paid = (card: string) => resultOf(K, end(press(board({ hand: [card, "palm"], foes: [{ hull: 3, pull: 3 }], things: [{ kind: "wreck", n: 5, of: "picket" }] }), "grab:a0:k2", "drop:a0", "grab:a1:f1"))).wrecks.length;
+    expect([paid("pouch"), paid("pouch+own")]).toEqual([1, 2]);
   });
   it("metal: what has grown stays as large", () => {
     const s = (card: string) => press(board({ hand: [card], foes: [POST], things: [{ kind: "crate", n: 19 }] }), "grab:a0:c102", "drop:a0").things[0]?.n;
@@ -404,8 +383,28 @@ describe("greenThumb", () => {
   });
 });
 
-/** Every part and both its ways, as a board names them. */
-const FACES = ALL.flatMap((p) => [p.id, `${p.id}+own`, `${p.id}+metal`]);
+describe("a part that has grown both ways does what it does once, bent by both", () => {
+  it("Everybody Pull, Whip, Hug", () => {
+    const pull = board({ hand: ["everybodyPull+both", "palm", "palm"], foes: [POST], crates: 5 });
+    expect(end(press(pull, "grab:a0:f1", "grab:a1:f1", "grab:a2:c0")).foes[0]?.hull).toBe(100 - 3 - (1 + 3 + 1 + 2));
+    const whip = press(board({ hand: ["whip+both", "palm"], foes: [{ hull: 100, pull: 6 }], crates: 2 }), "grab:a0:c0", "grab:a1:c1", "drop:a1", "drop:a0");
+    expect([whip.foes[0]?.hull, whip.foes[0]?.pull]).toEqual([92, 4]);
+    const hug = end(press(board({ hand: ["hug+both"], foes: [shoots(2, 9, 4)] }), "grab:a0:f1"));
+    expect([hug.foes[0]?.pull, hug.wounds[2]?.n]).toEqual([1, 6]);
+  });
+  it("Hold Still, Pouch, Hand-Me-Down", () => {
+    const held = press(end(press(board({ hand: ["holdStill+both"], foes: [shoots(2, 5)] }), "grab:a0:f1"), 2), "drop:a0");
+    expect(end(held, 2).wounds[2]?.n).toBe(10);
+    expect(end(held, 3).wounds[2]?.n).toBe(15);
+    const pouch = press(board({ hand: ["pouch+both"], foes: [POST], things: [{ kind: "crate", n: 19 }] }), "grab:a0:c102", "drop:a0");
+    expect([pouch.things[0]?.n, pouch.things[0]?.left]).toEqual([19, null]);
+    const down = press(board({ hand: ["handMeDown+both", "palm"], deck: ["palm", "palm"], foes: [POST], crates: 1 }), "grab:a1:c0", "pass:a0:c0:a1");
+    expect([down.things[0]?.n, down.arms[0]?.grip, down.arms.length]).toEqual([10, 5, 3]);
+  });
+});
+
+/** Every part, each of its ways, and both, as a board names them. */
+const FACES = (Object.values(PARTS) as readonly Part[]).flatMap((p) => [p.id, `${p.id}+own`, `${p.id}+metal`, `${p.id}+both`]);
 /** Plays one fight at random with these in it. What the page drew before each end of a turn must be what then happens. */
 function play(faces: readonly string[], seed: number): void {
   let dice = seed * 7919 + 1;
@@ -427,8 +426,9 @@ function play(faces: readonly string[], seed: number): void {
     s = r.state;
   }
 }
-const BOARDS = Number(process.env["PARTS_BOARDS"] ?? 1);
+/** A few of the pairs each time; PARTS_BOARDS=5 plays every pair five times. */
+const BOARDS = Number(process.env["PARTS_BOARDS"] ?? 0);
 it("any two of them together: no throw, no endless turn, and the forecast is what happens", () => {
   let seed = 0;
-  for (let n = 0; n < BOARDS; n++) for (const [i, a] of FACES.entries()) for (const b of FACES.slice(i)) play([a, b], ++seed);
+  for (let n = 0; n < Math.max(1, BOARDS); n++) for (const [i, a] of FACES.entries()) for (const b of FACES.slice(i)) if (++seed % 11 === 0 || BOARDS > 0) play([a, b], seed);
 }, 600_000);

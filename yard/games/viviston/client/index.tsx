@@ -8,6 +8,7 @@ import { EndPage } from "./ending.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage, board } from "./fight.tsx";
+import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, LifeboatPage, PartsPage, PortPage, QuietPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
@@ -26,7 +27,7 @@ const styled = (Of: View<Shape>): View<Shape> => (props) => {
     document.head.append(at);
   }
   // Her own page takes her canvas: the page under it is not drawn meanwhile.
-  return props.model.local?.look === "her" && props.model.obs !== null ? null : <Of {...props} />;
+  return <>{!(props.model.local?.look === "her" && props.model.obs !== null) && <Of {...props} />}<Handbook /></>;
 };
 
 const REWARDS = ["wrecks", "parts", "arm"];

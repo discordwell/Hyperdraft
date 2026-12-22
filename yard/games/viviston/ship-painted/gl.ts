@@ -56,7 +56,9 @@ export class Pictures {
   private readonly ready = new Map<string, Pic>();
   private pack: Program | null = null;
   readonly blank: Pic;
-  constructor(private readonly gl: GL, private readonly sheet: Grid) {
+  private readonly gl: GL; private readonly sheet: Grid;
+  constructor(gl: GL, sheet: Grid) {
+    this.gl = gl; this.sheet = sheet;
     const dot = (v: readonly number[]): WebGLTexture => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(v)); return t; };
     this.blank = { w: 1, h: 1, top: 0, skin: dot([0, 0, 0, 0]), relief: dot([128, 128, 0, 0]), mean: [0.2, 0.15, 0.15] };
   }

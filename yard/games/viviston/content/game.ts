@@ -1,5 +1,6 @@
 // The game, put together: its content, its fight and the rules of a run. The page imports this.
 
+import { door } from "../fight/door.ts";
 import type { Rule } from "../fight/types.ts";
 import type { Book } from "../rules/book.ts";
 import type { Hands } from "../rules/run-verbs.ts";
@@ -7,7 +8,6 @@ import { runOf } from "../rules/run.ts";
 import type { Arm, Person } from "../rules/types.ts";
 import { type Lexicon, tongue as makeTongue } from "../rules/verbs.ts";
 import { ARMS } from "./arms.ts";
-import { bridge } from "./bridge.ts";
 import { CARDS, PARTS, STARTER } from "./cards.ts";
 import { FOES, GROUPS, KINDS } from "./foes.ts";
 import { NAMES } from "./names.ts";
@@ -29,7 +29,7 @@ const inFights = (of: Readonly<Record<string, Person | Arm>>): Record<string, Ru
 
 export const book: Book = {
   tongue, mayShow, cards: CARDS, people: PEOPLE, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, numbers: NUMBERS,
-  door: bridge({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, name: tongue.name }),
+  door: door({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, name: tongue.name }),
 };
 
 /** The rules of a run of this game. */

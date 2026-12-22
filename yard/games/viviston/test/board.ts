@@ -11,8 +11,8 @@ import type { Json, Way } from "../rules/types.ts";
 /** A foe that does each turn what the board says, and nothing else. */
 const post = foe({ act: 0, hull: 100, pull: 99, wreck: 6, parts: [], n: {}, text: "", plan: (f) => JSON.parse(String(f.memo["acts"] ?? "[]")) as Act[] });
 
-const rulesOf = (of: Readonly<Record<string, { readonly fight?: object }>>): Record<string, Rule<any>> =>
-  Object.fromEntries(Object.entries(of).flatMap(([id, x]) => (x.fight && "on" in x.fight ? [[id, x.fight as Rule<any>]] : [])));
+const rulesOf = (of: Readonly<Record<string, object>>): Record<string, Rule<any>> =>
+  Object.fromEntries(Object.entries(of).flatMap(([id, x]) => ("fight" in x && typeof x.fight === "object" && x.fight !== null && "on" in x.fight ? [[id, x.fight as Rule<any>]] : [])));
 export const BOOK: FightBook = { parts: PARTS, people: rulesOf(PEOPLE), places: rulesOf(ARMS), foes: { ...KINDS, post }, name: (id) => id };
 export const K = know(BOOK);
 

@@ -60,8 +60,8 @@ function cutOut(p, dark = 13) {
   const { w, h, d } = p, l = new Float32Array(w * h); for (let i = 0; i < l.length; i++) l[i] = Math.max(d[i * 4], d[i * 4 + 1], d[i * 4 + 2] * 0.92);
   // The ground is a soft light from the corner: known along the top and the left, and falling off between.
   const near = blur(l, w, h, 1.5), far = blur(l, w, h, 12), ground = (i) => Math.max(7, far[Math.min(w - 1, Math.round(Math.hypot(i % w, ((i / w) | 0) * 1.25)))]);
-  const body = filled(near.map((x, i) => (x > ground(i) + dark ? 1 : 0)), w, h), soft = blur(body, w, h, 1);
-  for (let i = 0; i < l.length; i++) d[i * 4 + 3] = Math.min(d[i * 4 + 3], 255 * smooth(0.5, 0.95, soft[i]));
+  const body = filled(near.map((x, i) => (x > ground(i) + dark ? 1 : 0)), w, h), soft = blur(body, w, h, 2);
+  for (let i = 0; i < l.length; i++) d[i * 4 + 3] = Math.min(d[i * 4 + 3], 255 * smooth(0.7, 1, soft[i]));
   return p;
 }
 /** The colour of the edge carried outwards, and the edge itself cleared of the ground it was painted on. */
@@ -153,27 +153,31 @@ for (let k = 0; k < 5; k++) {
       for (let b = 0; b < 8; b++) { const e = Math.min(cx - at(b) - 7, at(b + 1) - 7 - cx, cy - 339, 486 - cy); if (e > 0) d[i] *= 1 - smooth(0, 2.5, e); }
     }
   }
+  if (k === 4) {
+    // The arms and what they hold are not her body: only what is above this line stays.
+    const low = [[0, 575], [110, 560], [160, 512], [300, 462], [430, 448], [540, 455], [650, 505], [760, 520], [850, 500], [1130, 498], [1300, 508], [1420, 500], [1536, 440]];
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < w; x++) { const cx = (x * 3) / 4, cy = (y * 3) / 4 + 30; let j = 1; while (j < low.length - 1 && low[j][0] < cx) j++; const [a, b] = [low[j - 1], low[j]], line = a[1] + ((b[1] - a[1]) * (cx - a[0])) / (b[0] - a[0]) + 7 * Math.sin(cx * 0.07) + 4 * Math.sin(cx * 0.19); d[(y * w + x) * 4 + 3] *= 1 - smooth(line - 10, line + 6, cy); }
+  }
   finish('ship', name, p, { flat: hullOf(name), say: { stand: true } });
 }
 // ---- the parts: the growth's root is in the middle of the picture, where the bay is
-const cutPart = (name, file, w, h, crop, ring, middle) => {
-  const p = load(join(from, file), w, h, crop), n = ring.length; if (middle !== undefined) p.middle = middle;
+const cutPart = (name, file, w, h, crop, ring, dark) => {
+  const p = load(join(from, file), w, h, crop), n = ring.length; if (dark !== undefined) cutOut(p, dark);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let inside = false, far = 1e9; for (let a = 0, b = n - 1; a < n; b = a++) { const [ax, ay] = ring[a], [bx, by] = ring[b], X = (x + 0.5) / w, Y = (y + 0.5) / h; if (ay > Y !== by > Y && X < ((bx - ax) * (Y - ay)) / (by - ay) + ax) inside = !inside; const u = clamp(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)); far = Math.min(far, Math.hypot(X - ax - u * (bx - ax), Y - ay - u * (by - ay))); }
-    p.d[(y * w + x) * 4 + 3] = 255 * smooth(-0.01, 0.075, inside ? far : -far);
+    p.d[(y * w + x) * 4 + 3] *= smooth(-0.01, 0.075, inside ? far : -far);
   }
   finish('part', name, p, { say: { stand: true } });
 };
 const parts = existsSync(join(from, 'part')) ? readdirSync(join(from, 'part')).filter((f) => f.endsWith('.png')) : [];
 for (const f of parts) { const name = basename(f, '.png'); if (wanted(name)) finish('part', name, load(join(from, 'part', f), 640, 640), { say: { painted: true } }); }
 if (has('concept/ship-2-changed.png') && (only.length === 0 || wanted('stand-'))) {
-  const two = 'concept/ship-2-changed.png', box = [[0.02, 0.02], [0.98, 0.02], [0.98, 0.98], [0.02, 0.98]];
+  const two = 'concept/ship-2-changed.png';
   cutPart('stand-heart', two, 512, 512, '160x160+405+327', [[0.3, 0.06], [0.7, 0.04], [0.78, 0.3], [0.78, 0.7], [0.72, 0.96], [0.36, 0.94], [0.24, 0.6], [0.24, 0.25]]);
   cutPart('stand-coil', two, 512, 512, '160x160+800+330', [[0.24, 0.05], [0.78, 0.05], [0.82, 0.5], [0.76, 0.97], [0.26, 0.97], [0.2, 0.5]]);
   cutPart('stand-gun', two, 512, 512, '210x210+576+275', [[0.2, 0.28], [0.3, 0.24], [0.5, 0.3], [0.62, 0.32], [0.89, 0.27], [0.92, 0.31], [0.92, 0.42], [0.75, 0.48], [0.66, 0.56], [0.72, 0.74], [0.66, 0.92], [0.24, 0.92], [0.18, 0.7], [0.24, 0.52]]);
-  cutPart('stand-horns', two, 512, 512, '250x250+518+175', [[0.14, 0.08], [0.42, 0.08], [0.6, 0.27], [0.68, 0.22], [0.78, 0.4], [0.95, 0.46], [0.9, 0.56], [0.62, 0.6], [0.5, 0.52], [0.3, 0.42], [0.0, 0.36], [0.0, 0.2], [0.24, 0.2]]);
+  cutPart('stand-horns', two, 512, 512, '250x250+518+175', [[0.14, 0.08], [0.42, 0.08], [0.6, 0.27], [0.68, 0.22], [0.78, 0.4], [0.95, 0.46], [0.9, 0.56], [0.62, 0.6], [0.5, 0.52], [0.3, 0.42], [0.0, 0.36], [0.0, 0.2], [0.24, 0.2]], 20);
   cutPart('stand-plates', two, 512, 512, '150x150+598+438', [[0.08, 0.44], [0.24, 0.24], [0.6, 0.2], [0.88, 0.2], [0.93, 0.36], [0.8, 0.62], [0.52, 0.8], [0.3, 0.78], [0.08, 0.6]]);
-  void box;
 }
 // ---- the containers
 for (const c of ['moss', 'brick', 'mustard', 'blue', 'white', 'plum']) {

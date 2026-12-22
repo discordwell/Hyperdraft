@@ -1,25 +1,41 @@
 // People and arms: who can come aboard, what they do there, where they are met and how likely.
 
-import { actsOf, entryAt, signalsWith } from "../../wiki/pages.ts";
+import { EXACT_ARMS, EXACT_PEOPLE } from "../../wiki/exact.ts";
+import { actsOf, cellOf, entryAt, rankOf, signalsWith } from "../../wiki/pages.ts";
 import { peopleOf } from "../../wiki/odds.ts";
 import { ACT_NAMES, book, nameOf, habitsOf, tongue, wasOf } from "../../wiki/source.ts";
 import { PEOPLE_SAY, STOPS_SAY, oneIn } from "../../wiki/words.ts";
 import { Mark } from "../marks.tsx";
-import { Chance, OnHer, PersonArt, Say, To, stopMark } from "./bits.tsx";
-import { Plate } from "./plates.tsx";
+import { RULED_ARMS, RULED_PEOPLE } from "../../wiki/rulings.ts";
+import { linesOf } from "../face.ts";
+import { Answers, ArmPic, Chance, FoeArt, OnHer, PersonArt, Say, To, stopMark } from "./bits.tsx";
+import { Shut } from "./stops.tsx";
 
 const { numbers, people, arms } = book;
 export const ARM_IDS = Object.keys(arms).filter((id) => id !== "plain");
+/** Named hard ships an act has to deal from. */
+const hardIn = (act: number): number => Object.values(book.groups).filter((g) => g.act === act && g.rank === "hard").length;
+/** The act whose boss leaves this kind of arm, and how many kinds that boss has. */
+const bossOf = (id: string): number => arms[id]?.boss ?? 1;
+const kindsOf = (act: number): number => ARM_IDS.filter((a) => bossOf(a) === act).length;
 const open = (id: string): boolean => entryAt.get(`r:${id}`)?.later === false;
 
-export const ArmArt = ({ id }: { readonly id: string }) => <span className="hb-art"><Plate id={id} looks={arms[id]?.looks ?? "arm"} metal={false} /></span>;
+export const ArmArt = ({ id }: { readonly id: string }) => <span className="hb-art"><ArmPic id={id} /></span>;
+
+/** What they give, and what they ask for it. */
+function Lines({ id, linked = false }: { readonly id: string; readonly linked?: boolean }) {
+  const { gives, asks } = linesOf(id), say = (text: string) => (linked ? <Say text={text} own={`r:${id}`} inFight /> : text);
+  return <span className="hb-gives"><span>{say(gives)}</span>{asks !== null && <span className="hb-asks"><i>{PEOPLE_SAY.asks}</i> {say(asks.charAt(0).toLowerCase() + asks.slice(1))}</span>}</span>;
+}
+/** The rule behind the words, where they leave a question. */
+const Exactly = ({ line, more, own }: { readonly line: string | undefined; readonly more: readonly string[] | undefined; readonly own: string }) => (line === undefined && more === undefined ? null : <section className="hb-exact"><h2>{PEOPLE_SAY.exact}</h2><Answers line={line} more={more} own={own} /></section>);
 
 export function PeopleShelf() {
   const ids = Object.keys(people).filter(open).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   return (
     <>
       <p className="hb-lead"><Say text={PEOPLE_SAY.aboard} /></p>
-      <div className="hb-people">{ids.map((id) => <To key={id} to={`r:${id}`} quiet className="hb-person"><PersonArt id={id} size={92} /><span><b>{nameOf(id)}</b><span>{tongue.personWords(id)}</span></span></To>)}</div>
+      <div className="hb-people">{ids.map((id) => <To key={id} to={`r:${id}`} quiet className="hb-person"><PersonArt id={id} size={92} /><span><b>{nameOf(id)}</b><Lines id={id} /></span></To>)}</div>
       <h2>{PEOPLE_SAY.arms}</h2>
       <p className="hb-lead"><Say text={PEOPLE_SAY.armsLine(Math.min(3, ARM_IDS.length))} /></p>
       <div className="hb-people">{ARM_IDS.map((id) => <To key={id} to={`a:${id}`} quiet className="hb-person"><ArmArt id={id} /><span><b>{nameOf(id)}</b><span>{tongue.personWords(id)}</span></span></To>)}</div>
@@ -29,24 +45,28 @@ export function PeopleShelf() {
 
 export function PersonPage({ id }: { readonly id: string }) {
   const n = peopleOf(book).length, plain = people[id]?.tier === "plain", was = wasOf(id);
+  const cell = cellOf(id);
   const from = signalsWith(id).filter((s) => book.signals[s]?.after === undefined);
   const rows = [
-    { to: "t:hard", p: 1 / n, line: PEOPLE_SAY.at.hard },
     { to: "t:lifeboat", p: Math.min(1, numbers.lifeboat / n), line: PEOPLE_SAY.at.lifeboat(numbers.lifeboat) },
     { to: "t:port", p: Math.min(1, numbers.port.deals.person / n), line: PEOPLE_SAY.at.port(...numbers.port.person) },
   ];
   return (
     <article className="hb-page" data-kind="person">
-      <header className="hb-face-head"><PersonArt id={id} size={230} /><div><h1>{nameOf(id)}</h1>{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Say text={tongue.personWords(id)} own={`r:${id}`} /></p>{habitsOf(id).map((h) => <p key={h}>{h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
+      <header className="hb-face-head"><PersonArt id={id} size={230} /><div><h1>{nameOf(id)}</h1>{was !== null && <p>{was.charAt(0).toUpperCase() + was.slice(1)}.</p>}<p className="hb-does"><Lines id={id} linked /></p>{habitsOf(id).map((h) => <p key={h}>{h}</p>)}<p><Say text={PEOPLE_SAY.aboard} /></p></div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meet}</h2>
         {plain ? <>
           <p>{PEOPLE_SAY.plain(n)} {PEOPLE_SAY.chances}</p>
           <ul>{rows.map((r) => <li key={r.to}><To to={r.to} className="hb-from-stop"><Mark name={stopMark(r.to.slice(2))} size={30} /><b>{entryAt.get(r.to)?.title}</b></To><b className="hb-odd">{oneIn(r.p)}</b><span>{r.line}</span></li>)}</ul>
+        </> : cell !== undefined ? <>
+          <p><Say text={rankOf(cell) === "boss" ? PEOPLE_SAY.lockedBoss(ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "") : PEOPLE_SAY.locked(hardIn(actsOf(cell)[0] ?? 1), ACT_NAMES[(actsOf(cell)[0] ?? 1) - 1] ?? "")} /></p>
+          <Shut says={PEOPLE_SAY.which}><To to={`e:${cell}`} className="hb-from-foe"><FoeArt id={cell} w={150} /><b>{nameOf(cell)}</b></To></Shut>
         </> : <>
           <p>{PEOPLE_SAY.signal}</p>
           <ul>{from.map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{nameOf(s)}</b></To><i /><span>{STOPS_SAY.acts((book.signals[s]?.acts ?? [1, 2, 3]).map((a) => ACT_NAMES[a - 1] ?? ""))}</span></li>)}</ul>
         </>}
+        <Exactly line={EXACT_PEOPLE[id]} more={RULED_PEOPLE[id]} own={`r:${id}`} />
       </section><OnHer of={id} maybe={{ is: "person", id }} /></div>
     </article>
   );
@@ -56,11 +76,12 @@ export function ArmPage({ id }: { readonly id: string }) {
   const bosses = Object.keys(book.foes).filter((f) => Object.values(book.groups).some((g) => g.rank === "boss" && g.foes.includes(f) && g.act < numbers.acts)).sort((a, b) => (actsOf(a)[0] ?? 0) - (actsOf(b)[0] ?? 0));
   return (
     <article className="hb-page" data-kind="arm">
-      <header className="hb-face-head"><ArmArt id={id} /><div><h1>{nameOf(id)}</h1><p className="hb-does"><Say text={tongue.personWords(id)} own={`a:${id}`} /></p><p><Say text={PEOPLE_SAY.armHand} /></p></div></header>
+      <header className="hb-face-head"><ArmArt id={id} /><div><h1>{nameOf(id)}</h1><p className="hb-does"><Say text={tongue.personWords(id)} own={`a:${id}`} inFight /></p><p><Say text={PEOPLE_SAY.armHand} /></p></div></header>
       <div className="hb-two"><section className="hb-sources">
         <h2>{PEOPLE_SAY.meetArm}</h2>
         <p><Say text={PEOPLE_SAY.armsLine(Math.min(3, ARM_IDS.length))} /> {PEOPLE_SAY.armOnce}</p>
-        <ul>{Array.from({ length: numbers.acts - 1 }, (_, i) => <li key={i}><To to="t:boss" className="hb-from-stop"><Mark name="her" size={30} /><b>{ACT_NAMES[i]}</b></To><Chance p={Math.min(3, Math.max(0, ARM_IDS.length - 3 * i)) / ARM_IDS.length} /><span>{PEOPLE_SAY.armShown}: {bosses.filter((f) => actsOf(f).includes(i + 1)).map(nameOf).join(", ")}</span></li>)}</ul>
+        <ul><li><To to="t:boss" className="hb-from-stop"><Mark name="her" size={30} /><b>{ACT_NAMES[bossOf(id) - 1]}</b></To><Chance p={Math.min(1, 3 / kindsOf(bossOf(id)))} /><span>{PEOPLE_SAY.armShown}: {bosses.filter((f) => actsOf(f).includes(bossOf(id))).map(nameOf).join(", ")}</span></li></ul>
+        <Exactly line={EXACT_ARMS[id]} more={RULED_ARMS[id]} own={`a:${id}`} />
       </section><OnHer of={id} maybe={{ is: "arm", kind: id }} /></div>
     </article>
   );

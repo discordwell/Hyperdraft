@@ -2,19 +2,7 @@
 
 import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
-
-/** What it takes if there is something to take, and otherwise the shot it had planned. Told again after every act of hers. */
-function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): void {
-  const a = f.acts[0];
-  if (a?.t !== "shot" && a?.t !== "seize") return;
-  if (prey && a.id !== prey.id) {
-    if (a.t === "shot") {
-      c.memo(f, "rib", a.rib ?? 0);
-      c.memo(f, "n", a.n ?? 0);
-    }
-    c.setActs(f, [{ t: "seize", id: prey.id }]);
-  } else if (!prey && a.t === "seize") c.setActs(f, [{ t: "shot", rib: Number(f.memo["rib"]), n: Number(f.memo["n"]) }]);
-}
+import { dropsWhenCaught, takesOrFires } from "./common.ts";
 
 /** Is a hand free on the turn it matters? */
 export const picket = foe({
@@ -77,7 +65,10 @@ export const bumboat = foe({
   act: 1, hull: 16, pull: 3, wreck: 4, parts: CARRIES.bumboat, n: {}, meek: true,
   text: "Keeps whatever we throw at anybody else, until it's caught.",
   plan: (): readonly Act[] => [{ t: "none" }],
-  on: { thrownAt: (c, f, _n, t) => (t.to !== f.id && c.thing(t.id) && !c.caught(f) ? "keeps" : undefined) },
+  on: {
+    look: dropsWhenCaught,
+    thrownAt: (c, f, _n, t) => (t.to !== f.id && c.thing(t.id) && !c.caught(f) ? "keeps" : undefined),
+  },
 });
 
 /** Which wreck do you want enough to hold now? */
@@ -117,7 +108,7 @@ export const limpet = foe({
 /** How long do you hold a thing that hurts to hold? */
 export const fireship = foe({
   act: 1, hull: 24, pull: 7, wreck: 6, parts: CARRIES.fireship, n: { fuse: 3, first: 12, more: 6, tires: 2 }, light: true,
-  text: "Goes off after {fuse:word} turns, {more} harder each turn. Tires hands by {tires}. Can be thrown at once.",
+  text: "Goes off when thrown, or after {fuse:word} turns, {more} harder each turn. Tires hands by {tires}.",
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {
     weight: (_c, f, _n, w) => f.acts[0]?.n ?? w,

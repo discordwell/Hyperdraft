@@ -131,14 +131,17 @@ const TONE = [["#f0d3c1", "#b98577"], ["#d9a988", "#8f5a47"], ["#a8745a", "#5f3a
 const COAT = ["#3f5f63", "#6f1d3b", "#7b7a6d", "#46506a", "#8a6a4c", "#5b4a5e"] as const;
 const from = <T,>(of: readonly T[], r: number): T => of[Math.floor(r * of.length) % of.length] as T;
 
-/** Somebody: their old identity photograph where there is one, whole when it is large. */
+/** Somebody's face, small: out of their old identity photograph where there is one. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
   const url = painted(`face/${id}`);
-  if (url === null) return <DrawnFace id={id} size={size} />;
-  const large = size >= 90;
-  return <span className="hf-photo" data-large={large} style={{ width: size, height: large ? size * 1.25 : size, backgroundImage: `url("${url}")` }} />;
+  return url === null ? <DrawnFace id={id} size={size} /> : <span className="hf-photo" style={{ width: size, height: size, backgroundImage: `url("${url}")` }} />;
 }
-function DrawnFace({ id, size }: { readonly id: string; readonly size: number }) {
+/** The whole photograph, out of their papers. */
+export function Portrait({ id, w }: { readonly id: string; readonly w: number }) {
+  const url = painted(`face/${id}`);
+  return <span className="hf-portrait" style={{ width: w, height: w * 1.25, ...(url === null ? {} : { backgroundImage: `url("${url}")` }) }}>{url === null && <DrawnFace id={id} size={w * 1.3} whole />}</span>;
+}
+function DrawnFace({ id, size, whole = false }: { readonly id: string; readonly size: number; readonly whole?: boolean }) {
   const r = dealt(`face/${id}`);
   const [light, dark] = from(TONE, r());
   const hair = from(HAIR, r());
@@ -148,7 +151,7 @@ function DrawnFace({ id, size }: { readonly id: string; readonly size: number })
   const style = r();
   const turn = (r() - 0.5) * 5;
   const eye = 47 + r() * 3;
-  const key = `face-${id.replace(/\W/g, "")}`;
+  const key = `face-${id.replace(/\W/g, "")}${whole ? "w" : ""}`;
   const top: Pt[] = [[50 - wide - 2, 50], [50 - wide - 1, 36], [50 - wide * 0.5, 50 - tall - 5], [50 + wide * 0.5, 50 - tall - 5], [50 + wide + 1, 36], [50 + wide + 2, 50], [50 + wide * 0.7, 40], [50 + turn, 50 - tall + 7 + r() * 5], [50 - wide * 0.7, 40]];
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" className="hf-face">
@@ -156,7 +159,7 @@ function DrawnFace({ id, size }: { readonly id: string; readonly size: number })
         <radialGradient id={`${key}g`} cx="38%" cy="30%" r="80%"><stop offset="0" stopColor={light} /><stop offset="1" stopColor={dark} /></radialGradient>
         <linearGradient id={`${key}b`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b9c1b8" /><stop offset="1" stopColor="#7e8f8b" /></linearGradient>
         <filter id={`${key}s`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation={1.5} /></filter>
-        <clipPath id={`${key}c`}><ellipse cx={50} cy={50} rx={43} ry={48} /></clipPath>
+        <clipPath id={`${key}c`}>{whole ? <rect width={100} height={100} /> : <ellipse cx={50} cy={50} rx={43} ry={48} />}</clipPath>
       </defs>
       <g clipPath={`url(#${key}c)`}>
         <rect width={100} height={100} fill={`url(#${key}b)`} />
@@ -174,7 +177,7 @@ function DrawnFace({ id, size }: { readonly id: string; readonly size: number })
           <path d={`M${50 + turn} 50q${turn > 0 ? 3 : -3} 6 0 7.6`} strokeWidth={1} opacity={0.6} />
         </g>
       </g>
-      <ellipse cx={50} cy={50} rx={43} ry={48} fill="none" stroke={ink("bone")} strokeWidth={2.6} />
+      {!whole && <ellipse cx={50} cy={50} rx={43} ry={48} fill="none" stroke={ink("bone")} strokeWidth={2.6} />}
     </svg>
   );
 }

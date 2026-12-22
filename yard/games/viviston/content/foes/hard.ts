@@ -2,10 +2,11 @@
 
 import { type Act, foe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
+import { dropsWhenCaught } from "./common.ts";
 
 /** What is it worth to know? */
 export const seenAndNotHeard = foe({
-  act: 1, hull: 52, pull: 11, wreck: 12, parts: CARRIES.seenAndNotHeard, n: { first: 6, big: 10, small: 5 },
+  act: 1, hull: 60, pull: 15, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 10, small: 5 },
   text: "We can't tell where it will fire until a hand is on it.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x });
@@ -15,8 +16,8 @@ export const seenAndNotHeard = foe({
 
 /** What would you mind least having done to you? */
 export const ifEveryoneDidThat = foe({
-  act: 1, hull: 60, pull: 11, wreck: 12, parts: CARRIES.ifEveryoneDidThat, n: { first: 7, hit: 8, thrown: 10, tires: 1, mends: 4 },
-  text: "Does back what we did most last turn: throws, squeezes, or mends.",
+  act: 1, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 9, thrown: 11, tires: 1 },
+  text: "Does back what we did most last turn: throws, squeezes, or takes a container.",
   plan: (_f, turn, roll, n, c) => {
     let threw = 0, held = 0, kept = 0;
     for (const d of c.s.didLast) {
@@ -28,9 +29,10 @@ export const ifEveryoneDidThat = foe({
     const acts: Act[] = [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }];
     if (most === 0) return acts;
     if (threw === most) for (let i = 0; i < most; i++) acts.push({ t: "shot", rib: roll(5), n: n.thrown });
-    else acts.push(held === most ? { t: "squeeze", n: n.tires } : { t: "mend", n: n.mends * most });
+    else acts.push(held === most ? { t: "squeeze", n: n.tires } : { t: "lift" });
     return acts;
   },
+  on: { look: dropsWhenCaught },
   does: {
     squeeze: {
       text: "Every hand that holds loses {n} more grip.",
@@ -41,7 +43,7 @@ export const ifEveryoneDidThat = foe({
 
 /** Can you fight without holding on? */
 export const handsToYourself = foe({
-  act: 1, hull: 46, pull: 10, wreck: 12, parts: CARRIES.handsToYourself, n: { first: 6, big: 11, small: 6, prick: 4 },
+  act: 1, hull: 54, pull: 12, wreck: 12, parts: CARRIES.handsToYourself, frees: "ulla", n: { first: 6, big: 11, small: 6, prick: 4 },
   text: "Hands on it when the turn ends come away with a wound of {prick} each, unless it's caught.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });

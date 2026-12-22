@@ -12,9 +12,9 @@ const { dark, drift, foes, least, ribs } = LAW;
 export const TURN = {
   hers: [
     "The free places are filled with hands from the top of the deck. The ships show what they will do.",
-    "Each hand may do one thing: take hold of something, take something out of another hand, throw what it holds, or hit, if its words say so.",
+    "Each hand acts once: take hold of something, take something out of another hand, throw what it holds, or hit, if its words say so.",
     "What a hand took hold of this turn it can throw next turn at the earliest.",
-    "Letting go is free, and so is putting what she holds in front of another rib. If something stands there, the two change places.",
+    "Letting go is free, and so is putting what she holds in front of another rib. If something stands there, the two swap.",
     "The page shows the whole end of the turn before you end it.",
   ],
   ends: [
@@ -57,7 +57,7 @@ export const WORDS: Readonly<Record<string, Word>> = {
   next: { name: "Next foe", forms: [], inFight: ["next foe", "the next"], short: "The ship to the right. After the last comes the first.", more: [] },
   shot: { name: "Shot", forms: ["shots?"], short: "What a ship fires at a rib. The line shows where, the number how hard.", more: ["What stands in front of the rib loses that much. What it cannot stop goes on and opens a wound."] },
   shell: { name: "Shell", forms: ["shells?"], short: "A shot that is in the air for a turn. A hand can take it before it comes down, and throw it.", more: [] },
-  rib: { name: "Rib", forms: ["ribs?"], short: `One of ${ribs} places along her side where shots land.`, more: ["Room for one thing in front of it, and for one wound.", `Containers lie on them in stacks. The first goes on rib ${STACKING[0] + 1}, then ${STACKING.slice(1).map((r) => r + 1).join(", ")}, and round again.`] },
+  rib: { name: "Rib", forms: ["ribs?"], short: `Her side has ${ribs} of them, and every shot goes to one.`, more: ["Room for one thing in front of it, and for one wound.", `Containers lie on them in stacks. The first goes on rib ${STACKING[0] + 1}, then ${STACKING.slice(1).map((r) => r + 1).join(", ")}, and round again.`] },
   bare: { name: "Bare", forms: ["bare"], short: "Nothing stands in front of that rib. A shot at it reaches her.", more: ["Whether it has a wound does not matter."] },
   stand: { name: "Stand", forms: [], inFight: ["stands?", "standing"], short: "To be in front of a rib and take what comes there.", more: ["It needs a hand on it, unless a part says otherwise. One thing for each rib."] },
   wound: { name: "Wound", forms: ["wounds?", "wounded"], short: "A hole in her side, with a number. When a turn ends, she loses that much blood.", more: ["A hand on it makes it smaller first, by its grip. At 0 it is closed.", "A shot that gets through at the same rib makes it larger. A new one bleeds when the next turn ends, so there is always one turn to put a hand on it."] },

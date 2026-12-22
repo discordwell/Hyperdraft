@@ -1,0 +1,88 @@
+// The fight as the run and the page have it: `door(book)`. Every function is pure. What she sees (`see`) is a state like
+// any other, so the page may try an act on it with the door's own `legal`, `step` and `forecast`.
+
+import type { FightAct, FightDoor, FightResult } from "../rules/fight-door.ts";
+import type { FightBook, Known } from "./engine.ts";
+import { can, Fight, forecast, guess, heldBy, keys, know, start, step } from "./engine.ts";
+import { value } from "./players.ts";
+import type { State, Thing } from "./types.ts";
+import { actText, tell, type Told } from "./words.ts";
+
+/** What stands on the board, asked of the rules. */
+export type Asked = {
+  /** The grip of a hand on what it holds, with everything that adds to it. */
+  power(hand: string): number;
+  gripOn(id: string): number;
+  /** The grip that catches this foe now. */
+  pull(foe: string): number;
+  caught(foe: string): boolean;
+  /** The id of what stands in front of a rib. */
+  front(rib: number): string | null;
+  /** The things that would pay if it ended now. */
+  keeps(): readonly string[];
+  tell(id: string): Told;
+};
+export type Door = FightDoor<State> & { readonly known: Known; ask(f: State): Asked };
+
+const isHeld = (s: State, id: string): boolean => s.arms.some((a) => heldBy(a).includes(id));
+/** How often a thing pays: 0, when she does not have it. */
+function pays(s: State, x: Thing): number {
+  const said = x.memo["pays"];
+  if (x.card !== null || x.land !== null) return 0;
+  if (typeof said === "number") return said;
+  return x.home !== null || isHeld(s, x.id) ? 1 : 0;
+}
+const many = <T>(x: T, times: number): T[] => Array.from({ length: times }, () => x);
+
+export function resultOf(k: Known, s: State): FightResult {
+  const wrecks: { foe: string; parts: readonly string[] }[] = [];
+  let containers = 0;
+  for (const x of s.things) {
+    const times = pays(s, x);
+    if (times <= 0) continue;
+    if (x.kind === "crate") containers += times * Math.max(1, x.bag.filter((b) => b === "crate").length);
+    if (x.kind !== "wreck" || x.of === null) continue;
+    for (const foe of x.memo["each"] === 1 && x.bag.length > 0 ? x.bag.filter((b) => b !== "crate") : [x.of]) wrecks.push(...many({ foe, parts: k.foes.get(foe)?.parts ?? [] }, times));
+  }
+  return { blood: s.blood, containers, wrecks, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])) };
+}
+
+export function door(book: FightBook): Door {
+  const k = know(book);
+  const act = (s: State, key: string): FightAct => {
+    const kind = key.split(":")[0] as string;
+    return { key, kind, moves: kind === "put" || kind === "sit", text: actText(k, s, key) };
+  };
+  return {
+    known: k,
+    start: (o) => start(k, {
+      seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
+      containers: o.containers, lights: o.lights, city: o.city, hits: o.rules.foeHits, begins: o.begins, carry: o.carry,
+    }),
+    legal: (s) => keys(k, s).map((key) => act(s, key)),
+    read: (s, key) => (can(k, s, key) ? act(s, key) : null),
+    step(s, a) {
+      const r = step(k, s, a.key);
+      return { state: r.state, events: r.events, reveals: r.showed || a.kind === "end" };
+    },
+    forecast: (s) => forecast(k, s).state,
+    over: (s) => s.over,
+    health: (s) => ({ you: s.blood, youMax: s.max, foes: s.foes.reduce((n, f) => n + f.hull, 0), foesMax: s.foes.reduce((n, f) => n + f.max, 0) }),
+    value: (s) => value(k, s),
+    guess: (s, seed) => guess(k, s, seed),
+    see: (s) => ({ ...s, dice: 0, deck: s.deck.slice().sort((a, b) => (a.id < b.id ? -1 : 1)) }),
+    result: (s) => resultOf(k, s),
+    ask(s) {
+      const f = new Fight(k, s);
+      return {
+        power: (id) => { const a = f.hand(id); return a ? f.power(a) : 0; },
+        gripOn: (id) => f.gripOn(id),
+        pull: (id) => { const x = f.foe(id); return x ? f.pullOf(x) : 0; },
+        caught: (id) => { const x = f.foe(id); return x !== undefined && f.caught(x); },
+        front: (rib) => f.front(rib)?.id ?? null,
+        keeps: () => s.things.filter((x) => (x.kind === "crate" || x.kind === "wreck") && pays(s, x) > 0).map((x) => x.id),
+        tell: (id) => tell(k, s, id),
+      };
+    },
+  };
+}
