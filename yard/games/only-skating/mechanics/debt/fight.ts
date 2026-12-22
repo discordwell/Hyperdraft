@@ -28,7 +28,7 @@ import { featName, settle } from "../feats.ts";
 import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
-import { DUES, DUES_STATUS, SIGNED_GOD, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, walkIn, yoursHits } from "./bailiff.ts";
+import { DUES, DUES_STATUS, SIGNED_GOD, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, waitsFirst, walkIn, yoursHits } from "./bailiff.ts";
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
@@ -102,9 +102,10 @@ export function openDebt(es: EncSim, s: DebtState, god: Kind, blessing: Blessing
   return debt;
 }
 
-/** Her turn's start: Bailiffs knocked out are marked out (promise 45); every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
+/** Her turn's start: Bailiffs knocked out are marked out (promise 45); the one a fight opens with waits turn 1 out; every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
 export function debtTurnStart(es: EncSim, s: DebtState): void {
   markOut(es, s);
+  waitsFirst(es, s);
   sizeHits(es, s);
   if (blessingWorks(es, "callus")) addBlock(es, { unit: "player" }, sized(es.game, "callus", "block"));
 }

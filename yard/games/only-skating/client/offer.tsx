@@ -50,6 +50,9 @@ export const godName = (k: Kind): string => gods[k].name;
 /** What a debt means while she owes it: when its Bailiff comes, what lets it go, and what he does then. */
 export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Pay it while he stands and he fights for you from then on. Knock him out and he's gone till the next fight.";
 
+/** The deal in two lines, beside the gods' words until she has taken her first. */
+export const DEAL_RULE = ["Take one and it works at once, for good.", "His Bailiff comes to every fight until you land what's asked. Then he fights for you."] as const;
+
 /** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds." */
 export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => `${capital(godName(d.god))}: ${lower(d.asks)}`).join(" ");
 
@@ -118,7 +121,18 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
   const box: CSSProperties = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", gap: 10, justifyContent: row ? "flex-end" : "flex-start" };
   return (
     <div data-region="offer" style={box}>
-      {props.say !== undefined && props.say !== null && <GodsSay line={props.say} />}
+      {props.say !== undefined && props.say !== null && (
+        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+          <GodsSay line={props.say} />
+          {drawn && props.gods.places.every((x) => x.blessing === null) && (
+            <p data-deal-rule="" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
+              {DEAL_RULE[0]}
+              <br />
+              {DEAL_RULE[1]}
+            </p>
+          )}
+        </div>
+      )}
       <div style={{ display: "flex", flexDirection: row ? "row" : "column", gap: GAP, alignItems: "stretch", minHeight: 0 }}>
         {blessings.map((g) => (
           <BlessingTile key={g.id} id={g.id} view={g.view} gods={props.gods} act={props.act} deck={props.deck} row={row} drawn={drawn} onLook={props.onLook} />
