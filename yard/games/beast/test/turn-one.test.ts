@@ -62,6 +62,27 @@ describe.each(["regular", "hard"] as const)("turn one in Act 1 on %s", (difficul
   });
 });
 
+// 2026-12-22: both hands of Cell Nine wound up on turn one and struck together on turn two, for 26, or 38 after a burst
+// cage, and took 28 of a hurt man's 34.
+describe.each(["regular", "hard"] as const)("Cell Nine on %s", (difficulty) => {
+  it("has its two hands strike one after the other, each when its sign says", () => {
+    const texts: string[][] = [];
+    const coming: number[] = [];
+    let s = enter("cell_nine", difficulty);
+    for (let t = 0; t < 3; t++) {
+      texts.push(view(s).enemies.map((e) => e.intent!.text));
+      coming.push(view(s).incoming.total);
+      s = endTurn(s);
+    }
+    const blow = signs(enter("cell_nine", difficulty))[0]!.winds!;
+    expect(texts[0]).toEqual([`Feel for You: winds up, and hits for ${blow} next turn`, `Feel for You: winds up, and hits for ${blow} the turn after next`]);
+    expect(texts[1]).toEqual([`Grab and Pull ${blow}`, `Feel for You: winds up, and hits for ${blow} next turn`]);
+    expect(texts[2]![1]).toBe(`Grab and Pull ${blow}`);
+    expect(coming.slice(0, 2)).toEqual([0, blow]);
+    expect(coming[2]).toBeLessThanOrEqual(20);
+  });
+});
+
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
     const s = enter("guards", "regular");

@@ -10,6 +10,8 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
+import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
@@ -551,5 +553,33 @@ describe("Left Shoes in the air", () => {
     expect(first).toBe(0);
     expect(half).toBeGreaterThan(0.1);
     expect(Math.abs(hung! - air)).toBeLessThan(0.05);
+  });
+});
+
+// Regression (the sweep over the scripted frames, 2026-12-22): a card the Thing in Gold hands back was said to leave the
+// hand, and the Thing in the Wall to leave a cage it was not in.
+describe("what the page says its controls do is what their steps do, under the things' own rules", () => {
+  /** Each claim on the page, by what it is of, with the step's word against it where there is one. */
+  const claims = (f: FoeFight, w?: number, h?: number) =>
+    saysIn(page(f, null, w, h)).flatMap((c) => {
+      if ("bad" in c) throw new Error(c.bad);
+      return c.on.map((key) => {
+        const r = client.engine.step(f.s as Shape["state"], key as ActionKey);
+        if (!r.ok) throw new Error(r.reason);
+        return { of: c.of, what: c.what, key, against: heldTo(client, c, client.engine.observe(f.s as Shape["state"]), client.engine.observe(r.state)) };
+      });
+    });
+  const said = (f: FoeFight, of: string, w?: number, h?: number) => [...new Set(claims(f, w, h).filter((c) => c.of.startsWith(of)).map((c) => `${c.what}${c.against === null ? "" : `, but ${JSON.stringify(c.against)}`}`))];
+
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("the card the Thing in Gold hands back stays in the hand, and leaves it the second time, on %s", (_, w, h) => {
+    const f = foeFight(["gold"], ["duck", "duck"]);
+    expect(said(f, "card:", w, h)).toEqual(["stays"]);
+    expect(said(playIn(f, 0), "card:", w, h)).toEqual(["leaves"]);
+  });
+
+  it("the Thing in the Wall is loose before and after a burst it walked into, and leaves for its cell where the door shuts", () => {
+    const ends = (f: FoeFight) => claims(f).filter((c) => c.of.startsWith("thing:")).map((c) => [c.key, c.what, c.against]);
+    expect(ends(foeFight(["tapper"], ["duck"]))).toEqual([["endTurn:press", "stays", null], ["endTurn:hold", "leaves", null]]);
+    expect(ends(foeFight(["tapper"], ["duck"], { bars: 20 }))).toEqual([["endTurn:press", "leaves", null]]);
   });
 });
