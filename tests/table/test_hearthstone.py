@@ -6,10 +6,12 @@ import random
 
 import pytest
 
-from src.ai.hearthstone.port import HAND, PORT, Hearth, deal
+from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, deal
 from src.cards.hearth.decks import CLASSES
-from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, Card, Minion, Move, Stone
-from src.table.games.hearthstone import GAME
+from src.engine.hearthstone_core import CARDS, FIRE, HEARTH_MAX, KEYWORDS, LIFE, SHIELD, TAUNT, Card, Minion, Move, Stone
+from src.table.game import Dealt, Setup
+from src.table.games.hearthstone import GAME, Hearthstone
+from src.table.match import Match
 
 
 def table(mine: str = "Mage", theirs: str = "Warrior") -> tuple[Hearth, int, int]:
@@ -193,6 +195,11 @@ def test_one_of_two_like_stones_played_at_once_is_named_once():
     assert said == ["Take back Five Stars no. 1 and play it", "Take back Five Stars no. 2 and play it"]
 
 
+def lies(game: Hearth, id: int) -> str:
+    return next((where for s in game.core.sides for where, cards in
+                 (("hearth", [x.card for x in s.hearth]), ("hand", s.hand), ("table", s.board)) for c in cards if c.id == id), "")
+
+
 @pytest.mark.parametrize("cls", CLASSES)
 def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
     """Whole matches of any legal moves: no card fails, no two moves read the same, no card is lost or doubled."""
@@ -204,10 +211,15 @@ def test_every_move_of_every_deck_can_be_made_and_is_told_apart(cls):
             if g.over:
                 break
             listed = [a for a in HAND.legal(game, HAND.decision(game)) if a.disabled_reason is None]
+            asks, was = g.ask, {c.id: lies(game, c.id) for c in g.ask.cards} if g.ask else {}
             labels = [a.label for a in listed]
             assert len(set(labels)) == len(labels), sorted(labels)
-            done = HAND.apply(game, rng.choice(listed))
+            picked = rng.choice(listed)
+            done = HAND.apply(game, picked)
             assert done.ok, done.reason
+            if picked.kind == "pick" and (card := int(picked.source or (picked.targets or (0,))[0])) in was:
+                # A card chosen to go somewhere is chosen by putting it there: the fire refused it (a stranger, 2026-12-22).
+                assert lies(game, card) in ("", asks.into or was[card]), f"{asks.source}: say where the card goes with into="
             for s in g.sides:
                 assert s.mana >= 0 and len(s.hearth) <= HEARTH_MAX
             ids = [c.id for s in g.sides for c in (*s.deck, *s.hand, *s.grave, *(x.card for x in s.hearth), *s.board)]
@@ -234,3 +246,142 @@ def test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see()
 
     for seed in range(12):
         assert seen("snare", seed) == seen("powder_keg", seed)
+
+
+
+def seated(game: Hearth) -> Match:
+    """That game as a match, with a person as its first seat."""
+
+    class Laid(Hearthstone):
+        def deal(self, setup: Setup) -> Dealt:
+            return Dealt(game, SEATS, {})
+
+    return Match("laid", Setup("hearthstone", ("", ""), 0, "regular", 1), Laid())
+
+
+TRAPS = ("ambush", "jaws", "powder_keg", "snare")
+
+
+def before_a_trap(trap: str) -> tuple[Hearth, int, int]:
+    """A Mage to move, with a Trapper on the table and another in hand, before a hidden stone; the other three traps are in the
+    Hunter's deck, so that any of the four may lie there."""
+    game, me, foe = table("Mage", "Hunter")
+    g = game.core
+    g.sides[me].mana = 9
+    mine = stand(game, me, "trapper")
+    held = hold(game, me, "pack_mother")[0]
+    of = {c.key: c for c in g.sides[foe].deck if c.key in TRAPS}
+    ids = sorted(c.id for c in of.values())  # which trap has which id says nothing
+    assert len(ids) == len(TRAPS), of
+    first, *rest = [Card(id, key) for id, key in zip(ids, (trap, *(k for k in TRAPS if k != trap)))]
+    g.sides[foe].deck = [c for c in g.sides[foe].deck if c.key not in TRAPS][:3] + rest
+    g.sides[foe].hearth.append(Stone(first, True))
+    return game, mine, held
+
+
+def test_a_preview_before_a_hidden_trap_shows_the_move_without_it_and_names_what_could_spring():
+    """Three deals agreed on one trap by chance, and its work was shown as certain (a stranger, 2026-12-22)."""
+    hits, plays = [], []
+    for trap in TRAPS:
+        game, mine, held = before_a_trap(trap)
+        match, face = seated(game), game.core.sides[1].hero_id
+        hit, play = match.preview(f"attack:{mine}:{face}"), match.preview(f"play:{held}")
+        hits.append({k: v for k, v in hit["board"].items() if k != "cards"} | {"sure": hit["sure"]})
+        plays.append({k: v for k, v in play["board"].items() if k != "cards"} | {"sure": play["sure"]})
+        assert hit["board"]["foe"]["life"] == LIFE - CARDS["trapper"].atk
+        assert str(mine) in hit["board"]["you"]["minions"] and str(held) in play["board"]["you"]["minions"]
+    assert all(h == hits[0] for h in hits) and all(p == plays[0] for p in plays), "it hangs on what the player cannot know"
+    assert not hits[0]["sure"] and not plays[0]["sure"]
+    assert {(a["name"], a["does"], a["left"]) for a in hits[0]["answers"]} == {("Snare", "back", 1), ("Powder Keg", 2, 1)}
+    assert {(a["name"], a["does"]) for a in plays[0]["answers"]} == {("Jaws", CARDS["pack_mother"].hp > 4 and 4 or "dies")}
+
+
+def test_a_trap_set_again_stays_known():
+    """It had been seen face up in the hearth, and turned into a "?" (a stranger, 2026-12-22)."""
+    game, me, foe = table("Mage", "Hunter")
+    keg = lay(game, foe, "powder_keg", down=True)[0]
+    wolf = stand(game, me, "trapper")
+    make(game, f"attack:{wolf}:{game.core.sides[foe].hero_id}")
+    game.core.arm(foe, keg)
+    board = GAME.board(game, "p1")
+    assert board["cards"][str(keg)]["name"] == "Powder Keg" and board["foe"]["face_down"] == [str(keg)]
+    for i in range(10):
+        world = Hearth(game.core.clone())
+        PORT.redeal(world, "p1", random.Random(i))
+        assert world.core.sides[foe].hearth[0].card.key == "powder_keg"
+    other = stand(game, me, "trapper")
+    look = seated(game).preview(f"attack:{other}:{game.core.sides[foe].hero_id}")
+    assert look["sure"] and look["board"]["cards"][str(other)]["health"] == CARDS["trapper"].hp - 2
+
+
+def test_a_minion_a_trap_kills_as_it_is_played_is_seen_on_the_table_first():
+    """It went from the hand to the ashes in one step (a stranger, 2026-12-22)."""
+    game, me, foe = table("Mage", "Hunter")
+    lay(game, foe, "jaws", down=True)
+    fox = hold(game, me, "pack_leader")[0]
+    game.core.sides[me].mana = 2
+    match = seated(game)
+    assert match.act(f"play:{fox}") is None
+    step = match.steps[-1]
+    lands, trap, hit = step.beats[:3]
+    assert (lands["kind"], lands["source"]) == ("lands", str(fox))
+    assert lands["set"]["you.minions"] == [str(fox)] and str(fox) not in lands["set"]["you.hand"]
+    assert trap["kind"] == "trap" and trap["set"]["foe.face_down"] == []
+    assert hit["targets"] == [str(fox)] and str(fox) not in step.board["you"]["minions"]
+
+
+def test_the_beats_of_a_step_add_up_to_its_board():
+    """Each carries what it changed, so all of them on the board before give the board after, but for what the end shows."""
+    game, me, foe = table("Mage", "Hunter")
+    lay(game, foe, "powder_keg", down=True)
+    mine = [stand(game, me, "trapper") for _ in range(3)]
+    before = GAME.board(game, "p1")
+    match = seated(game)
+    assert match.act(f"attack:{mine[0]}:{game.core.sides[foe].hero_id}") is None
+    step = match.steps[-1]
+    assert [b["kind"] for b in step.beats] == ["trap", "hit", "attack"]
+    assert set(step.beats[1]["targets"]) == {str(i) for i in (game.core.sides[me].hero_id, *mine)}
+    for beat in step.beats:
+        for path, value in beat["set"].items():
+            part, _, key = path.partition(".")
+            if key:
+                before[part][key] = value
+            else:
+                before[part] = value
+    for part in ("you", "foe"):
+        assert before[part] == step.board[part]
+
+
+def test_an_attacker_kept_off_is_told_what_stands_in_the_way():
+    game, me, foe = table("Mage", "Hunter")
+    mine, wall = stand(game, me, "trapper"), stand(game, foe, "beast_friend")
+    game.core.minion(wall)[1].kw |= KEYWORDS["Taunt"]
+    assert refused(game, f"attack:{mine}:{game.core.sides[foe].hero_id}") == "Beast Friend stands in the way"
+    assert refused(game, f"attack:{mine}:{wall}") is None
+
+
+def test_a_hero_shows_its_armor_on_its_card():
+    game, me, foe = table("Mage", "Warrior")
+    game.core.sides[foe].armor = 4
+    board = GAME.board(game, "p1")
+    assert board["cards"][board["foe"]["hero"]]["armor"] == 4
+
+
+def test_the_board_says_what_can_be_dealt_to_a_hero_next_turn():
+    """Nothing warned that what stood there could end the match."""
+    game, me, foe = table("Mage", "Hunter")
+    g = game.core
+    threat = lambda: GAME.board(game, "p1")["you"]["threat"]
+    assert threat() == 0
+    big, small, held = stand(game, foe, "pack_mother"), stand(game, foe, "beast_friend"), stand(game, foe, "trapper")
+    assert threat() == 6 + 4 + 3
+    g.minion(held)[1].frozen = 2
+    assert threat() == 6 + 4
+    wall = stand(game, me, "trapper")  # 3 health: the 4 has to go for it
+    g.minion(wall)[1].kw |= TAUNT
+    assert threat() == 6
+    g.minion(wall)[1].kw |= SHIELD  # and now both
+    assert threat() == 0
+    assert GAME.board(game, "p1")["foe"]["threat"] == 3
+    g.minion(wall)[1].sick = True
+    assert GAME.board(game, "p1")["foe"]["threat"] == 0

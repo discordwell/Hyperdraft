@@ -120,7 +120,7 @@ _HEARTH, _BURNED, _MINIONS = MANUAL[0][4], MANUAL[1][4], MANUAL[5][4]
 GLOSSARY = (
     ("Hearth", "The cards you burned. It holds {HEARTH}, and gives {ONE} mana a turn for each, and {FIRE} for its own fire.", _HEARTH),
     ("Stone", "A card in the hearth: {ONE} mana a turn. With each turn there it costs {LESS} less, if you take it back.", _HEARTH),
-    ("Burn", "Put a card of your hand into your hearth, once a turn.", _HEARTH),
+    ("Burn", "Put a card of your hand into your hearth. One card a turn goes in or out: burn one, or take one back.", _HEARTH),
     ("Ember", "Happens when you burn the card.", _BURNED),
     ("Glow", "Works while the card lies in your hearth.", _BURNED),
     ("Trap", "Is burned face down, and springs once, on the enemy’s turn.", _BURNED),

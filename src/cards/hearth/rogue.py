@@ -16,7 +16,7 @@ spell(R, "first_strike", "Throwing Stars", 0, "Deal {2} damage to an unhurt mini
 
 def _sleight(g, me, src, t):
     g.take_back(me, t)
-    g.question(me, "sleight", "Which card do you burn?", cards=g.sides[me].hand)
+    g.question(me, "sleight", "Which card do you burn?", cards=g.sides[me].hand, into="hearth")
 
 
 spell(R, "sleight", "Quick Hands", 1, "Take a card back from your hearth, then burn a card.", "kamigawa/ninjas_cunning",
@@ -90,7 +90,7 @@ spell(R, "strike_force", "Out of the Dark", 4, "Summon a 1/1 Shade with Charge f
 
 
 def _grand(g, me, m, t, left=2):
-    g.question(me, "grandmaster", "Take a card back", cards=stones(g, me), note=left, skip="No more")
+    g.question(me, "grandmaster", "Take a card back", cards=stones(g, me), note=left, skip="No more", into="hand")
 
 
 def _granted(g, me, ask, id):

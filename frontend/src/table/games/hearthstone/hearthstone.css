@@ -297,6 +297,7 @@
 .hs[data-phone] .hs-mana .hs-gem { --g: 100%; }
 .hs[data-phone] .hs-hero .hs-gem { --g: calc(40 * var(--u)); bottom: calc(-4 * var(--u)); }
 .hs[data-phone] .hs-hero .hs-armor { left: auto; right: calc(-4 * var(--u)); --g: calc(34 * var(--u)); }
+.hs[data-phone] .hs-hero[data-who=foe] .hs-armor { left: calc(-4 * var(--u)); right: auto; }
 .hs[data-phone] .hs-hero .hs-attack { left: calc(-4 * var(--u)); right: auto; bottom: auto; top: 30%; --g: calc(34 * var(--u)); }
 .hs[data-phone] .hs-arms { gap: calc(8 * var(--u)); justify-content: flex-start; }
 .hs[data-phone] .hs-arms[data-who=foe] { flex-direction: row; }
@@ -362,3 +363,28 @@
   .hs-screen { zoom: .56; }
 }
 .hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }
+
+/* What stands against a hero, at that hero. */
+.hs-threat { position: absolute; z-index: 4; left: calc(-4 * var(--u)); bottom: calc(82 * var(--u)); display: flex; align-items: center; gap: .2em; padding: .2em .5em .16em .34em; font: 700 calc(25 * var(--u)) / 1 var(--t-display); color: #ffe2a0; background: #2b2630; border-radius: .22em; box-shadow: 0 0 0 calc(2 * var(--u)) var(--came), 0 calc(3 * var(--u)) calc(8 * var(--u)) rgb(20 10 10 / .5); }
+.hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-4 * var(--u)); }
+.hs-threat[data-change=good] { color: #8ff0b4; }
+.hs-threat[data-change=bad] { color: #ff9d8a; }
+.hs-threat[data-kills] { color: #fff6e2; background: #b01028; }
+.hs[data-phone] .hs-threat { left: calc(-3 * var(--u)); bottom: calc(40 * var(--u)); font-size: calc(17 * var(--u)); }
+.hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-6 * var(--u)); bottom: calc(40 * var(--u)); }
+
+/* The traps that could spring at the move being weighed. */
+.hs-springs { left: 50%; top: calc(80 * var(--u)); z-index: 12; display: flex; align-items: flex-start; gap: calc(16 * var(--u)); width: max-content; max-width: 96%; translate: -50% 0; padding: calc(7 * var(--u)) calc(16 * var(--u)) calc(6 * var(--u)); border-radius: calc(6 * var(--u)); background: #2b2630; color: #fbeecb; box-shadow: 0 calc(5 * var(--u)) calc(16 * var(--u)) rgb(20 10 10 / .5); pointer-events: none; }
+.hs-springs > b { align-self: center; font: 700 calc(18 * var(--u)) / 1.1 var(--t-display); }
+.hs-springs > span { position: relative; display: grid; justify-items: center; gap: calc(3 * var(--u)); min-width: calc(74 * var(--u)); }
+.hs-springs .hs-glass { position: relative; display: block; width: calc(58 * var(--u)); height: calc(58 * var(--u)); --day: 1; }
+.hs-springs small { font: 400 calc(15 * var(--u)) / 1 var(--t-font); white-space: nowrap; }
+.hs-springs em { position: absolute; left: 50%; top: calc(34 * var(--u)); display: flex; align-items: center; gap: .3em; margin-left: calc(8 * var(--u)); padding: .16em .36em .1em; border-radius: .3em; font: 700 calc(19 * var(--u)) / 1 var(--t-display); background: #b01028; color: #fff6e2; white-space: nowrap; }
+.hs-springs em i { display: inline-flex; align-items: center; font-style: normal; }
+.hs[data-phone] .hs-springs { top: calc(146 * var(--u)); gap: calc(7 * var(--u)); padding: calc(4 * var(--u)) calc(8 * var(--u)); }
+.hs[data-phone] .hs-springs > b { font-size: calc(12 * var(--u)); }
+.hs[data-phone] .hs-springs > span { min-width: calc(58 * var(--u)); }
+.hs[data-phone] .hs-springs .hs-glass { width: calc(38 * var(--u)); height: calc(38 * var(--u)); }
+.hs[data-phone] .hs-springs small { font-size: calc(10.5 * var(--u)); }
+.hs[data-phone] .hs-springs em { top: calc(18 * var(--u)); font-size: calc(14 * var(--u)); }
+.hs-price.hs-shut { opacity: .28; }

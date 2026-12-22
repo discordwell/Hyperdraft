@@ -33,13 +33,14 @@ def _fed(g, me, ask, id):
 
 spell(W, "feed_the_fire", "Feed the Fire", 1, "Burn a card. Deal damage equal to its printed cost to a minion.",
       "kamigawa/honden_of_cleansing_fire",
-      lambda g, me, src, t: g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t),
+      lambda g, me, src, t: g.question(me, "feed_the_fire", "Which card do you burn?", cards=g.sides[me].hand, note=t,
+                                       into="hearth"),
       "any:minion", chosen=_fed, playable=lambda g, me: None if len(g.sides[me].hand) > 1 else "You have no other card")
 
 
 def _rite(g, me, src, t):
     g.draw(me, 2)
-    g.question(me, "blood_rite", "Which card do you burn?", cards=g.sides[me].hand)
+    g.question(me, "blood_rite", "Which card do you burn?", cards=g.sides[me].hand, into="hearth")
 
 
 spell(W, "blood_rite", "Midnight Rite", 2, "Draw 2 cards, then burn a card.", "kamigawa/dark_ritual", _rite,
@@ -72,7 +73,7 @@ spell(W, "heart_drinker", "Drink the Heart", 3, "Deal {3} damage to any target. 
 
 
 def _hoof(g, me, m, t, left=2):
-    g.question(me, "burning_mare", "Which card do you burn?", cards=g.sides[me].hand, note=left)
+    g.question(me, "burning_mare", "Which card do you burn?", cards=g.sides[me].hand, note=left, into="hearth")
 
 
 def _hoofed(g, me, ask, id):
@@ -110,7 +111,7 @@ spell(W, "last_fire", "The Last Fire", 8, "Melt your whole hearth. Deal 2 damage
 def _gate(g, me, m, t, left=3):
     if len(g.sides[me].board) < 6:
         g.question(me, "demon_gate", "Who steps out of the fire?", cards=stones(g, me, lambda c: c.d.kind == "minion"),
-                   note=left, skip="No more")
+                   note=left, skip="No more", into="table")
 
 
 def _stepped(g, me, ask, id):
