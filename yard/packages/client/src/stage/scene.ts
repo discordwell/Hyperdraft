@@ -145,7 +145,7 @@ export type SceneInput = {
 export type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell"> & { readonly room: { readonly at: Mark | null; readonly arrivals: readonly ArrivalView[] } };
 
 /** Whether a figure is painted sitting too, and that painting has its body: he sits while he only waits (the mourners at the wake). */
-const sitsToWait = (figure: string): boolean => morePoses(figure).includes("seated") && MADE.includes(enemyFile(figure, "seated"));
+const sitsToWait = (figure: string): boolean => morePoses(figure).includes("seated") && MADE.has(enemyFile(figure, "seated"));
 
 /** The room's intent as presented (its "scene" entry once an `intent` cue has landed), else the observation's. */
 export function roomIntentOf(snap: { readonly intents: ReadonlyMap<string, IntentView | null> }, enc: EncounterView): IntentView | null {
