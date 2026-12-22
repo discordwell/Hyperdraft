@@ -9,7 +9,7 @@ import {
   loseBlock, loseHp, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, staticsOf, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
-import { WICK } from "./kinds.ts";
+import { MARKS, WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, turnsLeft, unarmed } from "./worth.ts";
@@ -114,7 +114,6 @@ export type Fight = {
 };
 
 const noPlay = (): Play => ({ card: null, cost: 0, habits: 0, landed: false, twice: false, again: false, back: false, spent: 0, burnt: 0, burntCost: 0, out: 0, dropped: 0, dealt: {}, marked: [] });
-const MARKS: readonly StatusId[] = ["bleeding", "exposed", "shaken"];
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: WICK }, target: null, subject: null, paired: false };
 const own = (ev: Does, n = 1): Op => ({ op: "mech", id: WICK, ev, n });
@@ -133,13 +132,12 @@ const sideOf = (es: EncSim, card: CardUid): Side => dataOf(defOf(es.game, es.run
 /** The numbers of a standing rule, one for each Power or relic that has it. */
 const rules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((s) => (s.id === WICK && s.of === of ? [s.n] : []));
 const holds = (es: EncSim, of: Rule): boolean => rules(es, of).length > 0;
-/** Rules that hold or do not: a second Power that brings one brings nothing. */
+/** Rules that hold or do not: a second Power that brings one brings nothing more. */
 const ONCE: ReadonlySet<Rule> = new Set(["third", "asOne"]);
 const holdsOnce = (game: Game, card: CardId): boolean => {
   const def = game.content.cards[card]!;
   if (def.type !== "habit") return false;
-  const { statics, triggers } = def.base.passives;
-  return triggers.length === 0 && statics.length > 0 && statics.every((s) => s.mod === "mech" && s.id === WICK && ONCE.has(s.of as Rule));
+  return def.base.passives.statics.some((s) => s.mod === "mech" && s.id === WICK && ONCE.has(s.of as Rule));
 };
 /** The same for a run between fights, where only relics hold. */
 export const heldRule = (game: Game, run: RunState, of: Rule): number | null => {
@@ -337,7 +335,7 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   pileEmpty: (es) => (es.enc.piles.window.length + es.enc.piles.unseen.length === 0 ? 1 : 0),
   drawn: (_es, s) => s.drawn,
   deck: (_es, s) => s.deck,
-  lacks: (es, _s, ctx) => Math.max(0, 5 - COUNTS.hand(es, _s, ctx)),
+  lacks: (es, _s, ctx) => Math.max(0, 6 - COUNTS.hand(es, _s, ctx)),
   allBleeding: (es) => es.enc.enemies.reduce((n, e) => n + e.statuses.bleeding, 0),
   twelves: (es) => Math.floor(es.enc.player.block / 12),
   came: (_es, s) => s.now?.n ?? 0,
@@ -452,7 +450,11 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       if (holds(es, "chart")) addCard(es, key("soot"), 0);
       return { lit, last, ...(gave > 0 ? { gave } : {}), road: closeFight(es, run, last === "lit" ? lit : last === "given" ? gave / beaconGives(es) : 0) };
     },
-    carried: (game, run) => [...(run.lit === 0 ? [] : [`lantern lit: next fight starts with ${flameOf(run.lit, game)} Flame`]), ...carriedWords(run)].join("; ") || null,
+    carried(game, run, fight) {
+      const lit = fight?.s?.lit ?? run.lit;
+      const lantern = fight !== undefined ? `${lit} ${lit === 1 ? "light" : "lights"} in your lantern` : `lantern lit: next fight starts with ${flameOf(lit, game)} Flame`;
+      return [...(lit === 0 ? [] : [lantern]), ...carriedWords(run)].join("; ") || null;
+    },
     settle(sim, run, after) {
       const lights = after === "rest" ? heldRule(sim.game, sim.state.run, "stone") : null;
       return lights === null ? run : { ...run, lit: Math.min(run.lit + lights, heldRule(sim.game, sim.state.run, "star") ?? Infinity), last: "lit" };
@@ -499,9 +501,11 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     text: (es, line) => lineWords(es, line),
   },
   playing(es, s, card, paid, effect) {
-    const third = (s.plays + 1) % 3 === 0 && holds(es, "third");
-    s.play = { ...noPlay(), landed: s.play.landed, card, cost: paid, habits: es.enc.piles.habits.length, twice: third || s.twice > 0 || everyCardTwice(es.game) };
-    s.twice = Math.max(0, s.twice - 1);
+    // Twin Stars waits for a card that would not happen twice without it.
+    const { landed } = s.play;
+    const twice = everyCardTwice(es.game) || ((s.plays + 1) % 3 === 0 && holds(es, "third")) || (landed && holds(es, "candle"));
+    s.play = { ...noPlay(), landed, card, cost: paid, habits: es.enc.piles.habits.length, twice: twice || s.twice > 0 };
+    if (!twice) s.twice = Math.max(0, s.twice - 1);
     return [...effect, own("again")];
   },
   playedTo: (es, s, card) => {
@@ -557,6 +561,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     afterDraw(es, s) {
       if (es.enc.turn === 1) es.enc.player.energy += energyBy(s.waiting);
       if (unarmed(es)) make(es, "firefly", (uid) => toHandOrDiscard(es, uid));
+      if (holds(es, "boats")) changeEnergy(es, -es.enc.player.energy);
     },
     cardDrawn(es, s, card) {
       s.drawn += 1;
@@ -568,7 +573,9 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       burnedWords(es, s);
     },
     energyChanged(es, s, _before, after) {
-      if (es.enc.phase !== "player" || !countsAsOne(es, after)) return;
+      if (es.enc.phase !== "player") return;
+      if (after === 0) later(es, s, { ev: "empty" });
+      if (!countsAsOne(es, after)) return;
       if (es.enc.piles.resolving !== null) s.play.landed = true;
       catches(es, s, 1);
     },

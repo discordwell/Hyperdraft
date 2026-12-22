@@ -85,8 +85,8 @@ export type Count =
    * Paper Trail, the Legwork hit that grows with the digging done this fight).
    */
   | { readonly count: "scriedThisEncounter" }
-  /** Every Angle: how many of the four statuses (rule 78) the unit has. */
-  | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
+  /** Every Angle: how many of the four statuses (rule 78) the unit has, or of those named in `among` (Mothlight's marks, 2026-12-22: the Flame of a foe is none). */
+  | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player">; readonly among?: readonly StatusId[] }
   | { readonly count: "filledSteps" }
   /** Steps still to be filled, one passed over not among them. */
   | { readonly count: "stepsLeft" }

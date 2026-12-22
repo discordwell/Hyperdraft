@@ -31,7 +31,7 @@ const AS_IT_IS: NamedTuning = { name: "as-it-is", title: "As it is", about: "The
 
 export const game: Game = {
   rules: { ...rules, mechanics: { defining: wick, risk: foes } }, statuses: CLASSIC_STATUSES.map(status => status.id === "grit" ? { ...status, name: "Flame" } : status),
-  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Choose a lantern for the crossing." },
+  words: { ...CHASSIS_WORDS, hero: "Pip", health: "health", encounter: "fight", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", exhaust: "Burned", hits: "reached", opening: "Choose a lantern for the crossing." },
   content,
   deckKinds: DECK_KINDS,
   tunings: withDeals({ base: content, list: [AS_IT_IS] }, DEALS),

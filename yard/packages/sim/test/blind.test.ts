@@ -112,7 +112,8 @@ describe("asked for by name, as a command does", () => {
 
   it("blind is the blind player with the whole habits, and no player that searches", async () => {
     const by = (g: typeof game): Bot => new BlindBot(g);
-    const own = SEEDS.map((n) => played(n, new HabitBot(game, by(game), "full", { salt: 0, make: by }), () => {}).run);
+    // The kit's salt 0 is the sim's own, 17: the habits roll the same in both.
+    const own = SEEDS.map((n) => played(n, new HabitBot(game, by(game), "full", { salt: 17, make: by }), () => {}).run);
     const rows = await rowsOf("blind");
     expect(rows.map((r) => [r.act, r.day, r.deck.map((c) => c.replace("+", ""))])).toEqual(own.map((r) => [r.act, r.day, Object.values(r.deck).map((c) => c.card)]));
     expect(fights(rows)).not.toEqual(fights(await rowsOf("habits")));

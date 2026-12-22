@@ -3,7 +3,7 @@
 import type { ActionCardDef, Amount, CardFace, Condition, Count, HabitCardDef, HabitFace, Json, Keyword, MechData, MechOp, Op, StaticMod, Trigger } from "../../../../packages/core/src/index.ts";
 import { cardId, opsIn } from "../../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Less, Need, Rule, Side } from "../../mechanics/kinds.ts";
-import { WICK } from "../../mechanics/kinds.ts";
+import { MARKS, WICK } from "../../mechanics/kinds.ts";
 
 export const cardKey = (key: string) => cardId(`moth_${key}`);
 export const hit = (amount: Amount, times: Amount = 1): Op => ({ op: "damage", amount, times, target: { sel: "chosen" } });
@@ -35,7 +35,7 @@ export const energy: Count = { count: "energy" };
 export const plays: Count = { count: "playedThisTurn" };
 export const guard: Count = { count: "block" };
 export const burned: Count = { count: "exhausted" };
-export const marks: Count = { count: "differentStatusesOn", target: { sel: "chosen" } };
+export const marks: Count = { count: "differentStatusesOn", target: { sel: "chosen" }, among: MARKS };
 export const brine: Count = { count: "statusStacks", status: "bleeding", target: { sel: "chosen" } };
 export const heat: Count = { count: "statusStacks", status: "grit", target: { sel: "player" } };
 export const kill: Condition = { cond: "targetDefeated" };
