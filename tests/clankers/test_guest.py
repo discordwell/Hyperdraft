@@ -5,13 +5,16 @@ import random
 
 import pytest
 
-from src.ai.clankers.port import HAND, PORT, ClankersGame, new_game
+from src.ai.clankers.bot import HARD, Bot
+from src.ai.clankers.port import HAND, PORT, SEATS, ClankersGame, new_game
 from src.engine import clankers_core as C
 from src.table import telling
 from src.table.game import Setup
 from src.table.games.clankers import GAME, Clankers
 from src.table.guest import Guest, Seat
 from src.table.match import Match
+from tests.clankers.test_rules import give, stand
+from tests.clankers.test_win import floor
 
 
 def opening(seed: int, name: str) -> ClankersGame:
@@ -88,3 +91,64 @@ def test_a_part_that_is_welded_on_is_told_as_being_there():
     told = chair.attempt([move.id])
     assert f"[{telling.short(move.source)}]" in told and f"-> on [{telling.short(move.targets[0])}]" in told
     assert "cost on" not in told and "out of sight" not in told
+
+
+def test_a_poor_opening_hand_is_not_told_as_good_as_a_new_one():
+    """Both lines read "WINS 49%", played on for four turns, and the AI kept hands that thousands of matches call 27 and 34
+    points worse (2026-12-22)."""
+    game = opening(3, "Big Swing")
+    lines = GAME.lines(game, "p1", "forge", 1.0, 1)
+    new, same = next(x for x in lines if len(x) > 1), next(x for x in lines if len(x) == 1)
+    won = [sum(GAME.try_line(game, "p1", line, seed) for seed in range(6)) / 6 for line in (new, same)]
+    assert won[0] > won[1] + 0.1
+
+
+def turn_by_first_lines(s: C.State, game: ClankersGame) -> None:
+    """The turn of the seat to move, by the first line it is offered each time; Hard chooses the other side's blocks."""
+    turn, me = s.turn, s.active
+    other = Bot(SEATS[1 - me], HARD, random.Random(1))
+    while s.phase != "over" and s.turn == turn:
+        if C.to_move(s)[0] != me:
+            C.do(s, other.move(s))
+            continue
+        for move in GAME.lines(game, SEATS[me], "", 1.0, 1)[0]:
+            assert HAND.apply(game, move).ok
+
+
+def test_a_sure_win_is_the_only_line_told():
+    """It stood among others, and a quick player who did not see it through could put another one first."""
+    s = floor(7, "mirth", "forge")
+    s.seats[0].compute, s.seats[0].life, s.seats[1].life = 5, 14, 27
+    stand(s, 0, "Sparkbot", "Joybuzzer"), stand(s, 0, "Linked Crawler", "Joybuzzer")
+    for name in ("Whirring Initiate", "Affection Module", "Tinkerling"):
+        stand(s, 0, name)
+    stand(s, 1, "Smelter Frame", "Forge-Cannon", "Lugnut Cradle", "Modular Railgun").ready = False
+    stand(s, 1, "Salvager-7")
+    for name in ("Affection Module", "Hum-Swarm Alpha", "Joybomb", "Mass-Production Line", "Whirring Initiate", "Affection-Bot"):
+        give(s, 0, name)
+    game = ClankersGame(s)
+    assert len(GAME.lines(game, "p1", "mirth", 1.0, 1)) == 1
+    turn_by_first_lines(s, game)
+    assert s.winner == 0
+
+
+def test_no_line_told_leaves_the_other_side_its_win():
+    """Four robots at home and a mortar take the last six of a workshop at the end of their turn; a hit on one that has no
+    damage keeps it from firing."""
+    s = floor(16, "bulwark", "bulwark")
+    s.seats[1].compute, s.seats[1].life, s.seats[0].life = 9, 6, 22
+    stand(s, 0, "Embankment"), stand(s, 0, "Embankment"), stand(s, 0, "Bastion Frame", "Reactive Shielding")
+    stand(s, 0, "Counterweight Walker", "Riot Mortar", "Coolant Cradle", "Vault Bracer", "Containment Lining").ready = False
+    stand(s, 1, "Containment Sergeant"), stand(s, 1, "Embankment")
+    stand(s, 1, "Mortar Lieutenant", "Riot Mortar").dmg = 4
+    for name in ("Containment Lining", "Bunker Cradle", "Sentinel Crane", "Reactive Shielding", "Repair Subroutine", "Riot Mortar"):
+        give(s, 1, name)
+    for line in GAME.lines(ClankersGame(s), "p2", "bulwark", 1.0, 1):
+        game = ClankersGame(C.clone(s))
+        for move in line:
+            assert HAND.apply(game, move).ok
+        then, bots = game.state, [Bot(seat, HARD, random.Random(1)) for seat in SEATS]
+        while then.turn == 16:
+            C.do(then, bots[C.to_move(then)[0]].move(then))
+        C.do(then, ("end",))
+        assert then.phase != "over", [m.label for m in line]
