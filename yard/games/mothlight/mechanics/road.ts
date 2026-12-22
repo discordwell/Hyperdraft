@@ -266,9 +266,12 @@ export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(
 export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
   if (id === null) return null;
-  const named = (foes: readonly EnemyId[]): string => list([...new Set(foes.map((foe) => enemyDef(game.content, foe).name))]);
+  const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
+    const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
+    return n === 1 ? name : `${n} ${name}s`;
+  }));
   const then = ((caseDef(game.content, id).mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
-  return [list(foesOf(game, id)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
+  return [named(caseDef(game.content, id).enemies.map((slot) => slot.enemy)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
 }
 
 /**
