@@ -110,13 +110,17 @@ function hunterFalls(es: EncSim, s: FallState, e: EnemyState): void {
 /** Blot: on a turn she inks the hunt does not eat. */
 const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
 
+/** The flag that keeps what the hunter ate this round: it is stronger by it from the next round on, so the strikes it shows are the strikes that come. */
+const ATE = "turn.ate";
+
 function eats(es: EncSim, s: FallState, e: EnemyState, n: number): void {
   // Going to eat is what it does this turn, whatever is left to eat: a kin is tapped by it.
   if (isKin(es, e)) foeMark(s, e.uid).tapped = true;
   const took = blotted(es, s) ? 0 : Math.min(n, s.fall);
   if (took <= 0) return;
   s.fall -= took;
-  foeGrows(es, s, e.uid, took);
+  if (isKin(es, e)) foeGrows(es, s, e.uid, took);
+  else s.flags[ATE] = (s.flags[ATE] ?? 0) + took;
   tell(es, s, FALL_EV.huntEats, took, { who: { e: e.uid }, cause: foeCause(es, e.uid) });
 }
 
@@ -260,10 +264,12 @@ export function huntBegins(es: EncSim, s: FallState): void {
   }
 }
 
-/** The round is over: what was Dazzled no longer is, the kin's wounds close, and each may block again. Of a foe that is gone nothing is kept. */
+/** The round is over: what the hunter ate makes it stronger, what was Dazzled no longer is, the kin's wounds close, and each may block again. Of a foe that is gone nothing is kept. */
 export function huntRests(es: EncSim, s: FallState): void {
   const here = new Set(es.enc.enemies.map((e) => String(e.uid)));
   for (const uid of Object.keys(s.foes)) if (!here.has(uid)) delete s.foes[uid];
+  const hunter = theHunter(es);
+  if (hunter !== null) foeGrows(es, s, hunter, s.flags[ATE] ?? 0);
   for (const e of es.enc.enemies) {
     const now = foeMark(s, e.uid);
     now.dazzled = 0;
