@@ -18,6 +18,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PlayHere, PlayRing, WhereItGoes } from "../../../packages/shell/src/ui/PlayHere.tsx";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -38,7 +39,7 @@ import { LanternItem, LanternStake, numbers } from "./lantern.tsx";
 import { useWhyNot } from "./wiki.tsx";
 import { Loss, outcomeOf, useOver } from "./outcome.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
+import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -92,17 +93,15 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
   );
 }
 
-function Reminder(props: { readonly glyph: string; readonly title: string; readonly lines: readonly string[]; readonly valueOf: string; readonly label?: string | undefined }) {
+function Reminder(props: { readonly glyph: string; readonly title: string; readonly lines: readonly string[]; readonly valueOf: string }) {
   const line = props.lines.join(" · ");
   const tip = useTip({ title: props.title, line });
   if (props.lines.length === 0) return null;
   return (
     <span {...tip} role="img" aria-label={`${props.title}. ${line}`} className="display row" style={{ alignItems: "center", gap: 6, fontSize: "var(--fs-md)", color: "var(--line)" }}>
       <Glyph name={props.glyph} size={20} />
-      {props.label ?? <>
-        <span data-value-of={props.valueOf} style={{ color: "var(--paper)" }}>{props.lines.length}</span>
-        {props.title}
-      </>}
+      <span data-value-of={props.valueOf} style={{ color: "var(--paper)" }}>{props.lines.length}</span>
+      {props.title}
     </span>
   );
 }
@@ -118,10 +117,8 @@ function waitsNow(w: WickView | null): string[] {
 }
 
 function Reminders({ enc }: { readonly enc: EncounterView }) {
-  const habit = enc.habits.length === 1 ? cardLabel(enc.habits[0]!) : "";
   return (
     <div className="col" style={{ position: "absolute", right: 20, top: 18, gap: 7, alignItems: "flex-end" }}>
-      <Reminder glyph="habit" title="Powers" valueOf="habits" label={habit && habit.length <= 16 ? habit : undefined} lines={enc.habits.map(h => `${cardLabel(h)} — ${habitLine(h)}`)} />
       <Reminder glyph="later" title="Now" valueOf="this-turn" lines={waitsNow(wickOf(enc))} />
       <Reminder glyph="later" title="Next turn" valueOf="next-turn" lines={enc.nextTurn.map(line => line.replace(/^Next turn: /, ""))} />
     </div>
@@ -328,6 +325,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {aimStage !== null ? <PlayHere card={aimName} actionKey={aimStage} rect={l.stage} /> : heldFor.some((k) => k.target === null) && <PlayRing rect={l.stage} />}
+      {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
       {tried !== null && <Loss at={hero} n={tried.you} />}
       {enemies.map((e) => {

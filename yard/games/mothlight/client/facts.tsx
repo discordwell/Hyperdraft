@@ -65,7 +65,7 @@ export const facts: FactsTable<Shape> = {
       Object.assign(t, {
         [valueField.block(HERO)]: e.block, energy: e.energy,
         draw: e.unseenCount + e.window.length, discard: e.discard.length, exhausted: e.exhausted.length,
-        habits: e.habits.length, "next-turn": e.nextTurn.length,
+        "next-turn": e.nextTurn.length,
       });
       if (e.pending !== null && e.pending.choice !== "scryPlace") t["choice-left"] = e.pending.remaining;
       for (const x of e.enemies) Object.assign(t, { [valueField.hp(enemyId(x.uid))]: x.hp, [valueField.maxHp(enemyId(x.uid))]: x.maxHp, [valueField.block(enemyId(x.uid))]: x.block });
@@ -176,13 +176,13 @@ function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
     if (!result) throw new Error(`Mothlight frame could not take ${key}`);
     return result;
   };
-  /** The first fight, drawing `cards` in this order. */
+  /** The first fight, drawing `cards` in this order, with no lantern to change the count. */
   const fightWith = (cards: readonly string[]) => {
     const state = play(newRun(g, {
       seed: seed(1), difficulty: "hard",
       deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
       forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
-    }), "takeRelic:moth_flint");
+    }), "leaveRelic");
     startEncounter({ game: g, state, log: createLog(false) }, { caseId: coldOpen, soured: false, street: null });
     return state;
   };

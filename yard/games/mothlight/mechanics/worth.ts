@@ -10,8 +10,11 @@ const PLAN = 5;
 /** What another copy of a card is worth beside the one before it; of a Power, whose rule is often in play already. */
 const AGAIN = 0.8;
 const POWER_AGAIN = 0.4;
-/** What a relic gives that no single fight shows: a light kept, a rest, Block carried on, cards that come upgraded, Soot. */
-const BESIDE: Readonly<Record<string, number>> = { fee: 1.5, stone: 0.8, honey: 3, reading: 3, chart: -2 };
+/**
+ * What a relic gives that the measured fights do not show: a light kept, a rest, cards that come upgraded, Soot. Those
+ * fights begin with the lantern lit, as fewer than half of a run's do.
+ */
+const BESIDE: Readonly<Record<string, number>> = { fee: 1.5, stone: 0.8, reading: 3, chart: -2, porch: -9, owl: 3 };
 
 const short = (id: string): string => id.slice("moth_".length);
 

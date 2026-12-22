@@ -23,6 +23,8 @@ export type Layout = {
   readonly hand: Rect;
 
   slots(n: number): readonly HandSlot[];
+  /** Where the Powers in play stand (the shell's ui/InPlay.tsx): over the hero, left of every foe and its intent. */
+  readonly inPlay: { readonly x: number; readonly y: number; readonly w: number };
   readonly figures: readonly Placed[];
 };
 
@@ -72,6 +74,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     // Long rules such as Tinderbox need a full face. Fan larger hands and
     // expose each full card on hover, touch or keyboard focus.
     slots: (count) => roomyRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: 96 }),
+    inPlay: { x: win.x + EDGE, y: win.y + EDGE, w: from - win.x - 2 * EDGE },
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), from + (i + 0.5) * spacing, foeHeight, plateW))],
   };
 }
@@ -89,21 +92,25 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   const v = m.view?.encounter ?? null;
   const faces = new Map<number, CardFaceView & { readonly uid: number }>();
   for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
-  for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
-  for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
+  for (const h of [...page.hand, ...page.habits, ...(newest?.hand ?? []), ...(newest?.habits ?? [])]) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {
     const f = faces.get(uid);
     return f === undefined ? [] : [{ ...f, uid, playable: playable.get(uid) ?? false }];
   });
-  if (v === null || v.turn === 0) return { hand, draw: null, discard: null, exhausted: null, top: [] };
+  /** The Powers in play, oldest first, each saying what it goes on doing. */
+  const inPlay = (v?.habits ?? []).flatMap((uid) => {
+    const f = faces.get(uid as unknown as number);
+    return f === undefined ? [] : [{ ...faceOf(f), text: habitLine(f) }];
+  });
+  if (v === null || v.turn === 0) return { hand, inPlay, draw: null, discard: null, exhausted: null, top: [] };
   // A card put back on top is still in the draw pile. Only this prefix is public.
   const top = v.window.flatMap(uid => {
     const card = faces.get(uid);
     return card === undefined ? [] : [cardLabel(card)];
   });
-  return { hand, draw: v.unseen.length + v.window.length, discard: v.discard.length, exhausted: v.exhausted.length, top };
+  return { hand, inPlay, draw: v.unseen.length + v.window.length, discard: v.discard.length, exhausted: v.exhausted.length, top };
 }
 
 /**
