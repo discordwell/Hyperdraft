@@ -284,6 +284,12 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
         enc.enemies.splice(at === -1 ? enc.enemies.length : at, 0, { uid: ev.enemy, hp: ev.hp, block: 0, statuses: noStatuses(table) });
       }
       return;
+    case "moved":
+      if (enc !== null) {
+        const from = enc.enemies.findIndex((e) => e.uid === ev.enemy);
+        if (from !== -1) enc.enemies.splice(ev.at, 0, ...enc.enemies.splice(from, 1));
+      }
+      return;
     case "placed":
       if (enc !== null && !ev.optional) {
         const s = stepOf(enc, ev.step);

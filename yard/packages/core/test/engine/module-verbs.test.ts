@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameEvent, GameState, Mechanic } from "../../src/index.ts";
-import { addBlock, caseId, cloneState, createLog, encSim, legalActions, loseBlock, loseForRun, moveEnemy, newRun, seed, step } from "../../src/index.ts";
+import { addBlock, caseId, cloneState, createLog, encSim, foldEvents, legalActions, loseBlock, loseForRun, moveEnemy, newRun, projectView, seed, statusTableOf, step } from "../../src/index.ts";
 import { game as scaffold } from "../../../../harness/scaffold/content/index.ts";
 
 const flat = (blocks: readonly unknown[]): GameEvent[] => blocks.flatMap((b) => ("block" in (b as object) ? flat((b as { children: readonly unknown[] }).children) : [b as GameEvent]));
@@ -35,11 +35,21 @@ describe("a module's verbs in a fight", () => {
 
   it("moves a foe in the line, the others keeping their order", () => {
     const three = { ...scaffold, content: { ...scaffold.content, acts: scaffold.content.acts.map((a) => ({ ...a, coldOpens: [caseId("scaffold_last")] })) } } as unknown as Game;
-    const { es } = fight(three);
+    const { state, es } = fight(three);
     const order = es.enc.enemies.map((e) => e.uid);
     expect(order.length).toBe(3);
     moveEnemy(es, order[2]!, 0);
     expect(es.enc.enemies.map((e) => e.uid)).toEqual([order[2], order[0], order[1]]);
+    // Each move is said, so a view folded from the events has the line as the fight has it; a foe there already says nothing.
+    moveEnemy(es, order[2]!, 9);
+    moveEnemy(es, order[1]!, 1);
+    expect(es.enc.enemies.map((e) => e.uid)).toEqual(order);
+    es.log.close();
+    const moves = flat(es.log.take()).filter((e) => e.e === "moved");
+    expect(moves).toEqual([{ e: "moved", enemy: order[2], at: 0 }, { e: "moved", enemy: order[2], at: 2 }]);
+    const start = projectView(state);
+    expect(foldEvents(start, moves as never, statusTableOf(three)).encounter!.enemies.map((e) => e.uid)).toEqual(order);
+    expect(foldEvents(start, moves.slice(0, 1) as never, statusTableOf(three)).encounter!.enemies.map((e) => e.uid)).toEqual([order[2], order[0], order[1]]);
   });
 
   it("loses a card for the run: out of the fight now, out of the deck as the fight ends, logged as a removal", () => {

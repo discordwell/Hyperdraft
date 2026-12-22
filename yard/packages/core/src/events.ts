@@ -104,6 +104,8 @@ export type GameEvent =
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed"; readonly caged?: undefined; readonly up: number }
   /** Somebody who lay beaten stands again, with this health. */
   | { readonly e: "stoodUp"; readonly enemy: EnemyUid; readonly hp: number }
+  /** An enemy changed its place in the row, from 0, the others keeping their order (engine/damage.ts `moveEnemy`). */
+  | { readonly e: "moved"; readonly enemy: EnemyUid; readonly at: number }
   /**
    * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a
    * step's on-fill effect, because the room was cleared, or an elite's or boss's last wave again. Its enemies'

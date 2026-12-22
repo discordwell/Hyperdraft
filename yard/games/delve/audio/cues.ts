@@ -62,6 +62,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   defeated: "picked",
   // Nobody of this game gets up again.
   stoodUp: "silent",
+  moved: "silent",
   favor: "silent",
   answered: "silent",
   encounterStarted: ["fight.start"],

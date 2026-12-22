@@ -65,6 +65,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   stepWorked: null,
   defeated: null,
   stoodUp: null,
+  moved: null,
   triggered: null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),

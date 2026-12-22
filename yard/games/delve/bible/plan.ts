@@ -172,9 +172,9 @@ export const plan: Plan = {
   // The integrator (A3 r1, 2026-12-12; the referee's finding 16): the decided cards and keepsakes held out of the pack
   // until a harness ask lands, each with the ask; no player is offered one, so none fires. content.fire-census reads it.
   unfired: {
-    // A3 r2: core's moveEnemy (ask A3-move-foe, answered) moves a foe with no event, and the fire census's Tier 0 check
-    // read a step's events not adding up to its state on 85 of 114 steps that laid Hook.
-    delve_hook: "held out until ask A3-move-foe-event: core moveEnemy moves a foe with no event, so a step's events do not add up",
+    // A3 r2: core's moveEnemy moved a foe with no event, and the fire census's Tier 0 check read a step's events not
+    // adding up to its state on 85 of 114 steps that laid Hook. 2026-12-22: ask A3-move-foe-event is answered.
+    delve_hook: "held out of the pool; core says `moved` since 2026-12-22, so it can come in when the pool takes a card",
     delve_stick: "held out until ask A1-bread: nothing in the run counts bread",
     delve_luckystone: "held out until ask A3-run-keepsakes: no relic hook leans a card offer",
     delve_ledger: "held out until ask A3-run-keepsakes: no relic hook prices the trader's removal",
