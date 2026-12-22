@@ -139,7 +139,7 @@ export function takeLayout(box: Pick<DesignBox, "size" | "form">, n: number): { 
   const ch = Math.max(CARD.least, Math.min(CARD.h * 1.5, foot - top - chrome, byWidth));
   const cw = Math.round((ch * CARD.w) / CARD.h);
   // Wide enough for the line in two rows beside PEEK, however few cards it shows.
-  const width = Math.min(w - 24, Math.max(phone ? LEAST_W : 600, count * cw + (count - 1) * T.between + 2 * T.pad));
+  const width = Math.min(w - 24, Math.max(600, count * cw + (count - 1) * T.between + 2 * T.pad));
   return { left: Math.round((w - width) / 2), top, width, height: chrome + ch, card: { w: cw, h: ch } };
 }
 
