@@ -102,7 +102,7 @@ export const TOOLS_CARDS = {
       [{ do: "hit", n: 4, to: "aboard" }, { do: "while", what: "worksBoarded" }],
       [{ do: "hit", n: 7, to: "aboard" }, { do: "while", what: "worksBoarded" }],
     ],
-    own: { coupled: "Deal {hit} damage to every foe aboard. Carriages with a foe aboard activate all the same." },
+    own: { played: "Deal {hit} damage and throw the foe off your carriage.", coupled: "Deal {hit} damage to every foe aboard. Carriages with a foe aboard still activate." },
   },
   buffalo_gun: {
     name: "Buffalo Gun", rarity: "uncommon", cost: [2, 2], paint: "azure",

@@ -48,7 +48,7 @@ describe("the Dining Car's cards", () => {
     },
     return_ticket: {
       says: "Play: The next card you play this turn that costs energy comes back to your hand. Couple for #: Your next turn starts with the last card you played back in your hand.",
-      plus: "Play: The next card you play this turn that costs energy comes back to your hand and costs # less. Couple for #: Your next turn starts with the last two cards you played back in your hand.",
+      plus: "Play: The next card you play this turn that costs energy comes back to your hand and costs # less. Couple for #: Your next turn starts with the last # cards you played back in your hand.",
     },
     all_aboard: {
       says: "Play: Draw # cards. Laying a card costs nothing for the rest of this turn. Couple: Whenever you couple a card, draw a card.",

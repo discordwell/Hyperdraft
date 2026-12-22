@@ -51,7 +51,7 @@ describe("the tools", () => {
       says: "Play: The next two cards you lay this turn cost nothing. Couple for #: The first card you lay each turn costs nothing.",
       plus: "Play: The next three cards you lay this turn cost nothing. Couple for #: The first two cards you lay each turn cost nothing.",
     },
-    get_off_my_train: { says: "Play: Deal # damage. If the foe stands on a carriage, throw it off. Couple: Deal # damage to every foe aboard. Carriages with a foe aboard activate all the same." },
+    get_off_my_train: { says: "Play: Deal # damage and throw the foe off your carriage. Couple: Deal # damage to every foe aboard. Carriages with a foe aboard still activate." },
     buffalo_gun: { says: "Play: Deal # damage and Flag the foe for # turn. Couple: Deal # damage. It sits out the next pass." },
     buffalo_wings: { says: "Play: Deal # damage to every foe. Couple: Deal # damage to every foe. Whenever a foe falls, deal # damage to every other." },
     raise_the_steaks: {
