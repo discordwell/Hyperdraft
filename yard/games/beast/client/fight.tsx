@@ -73,6 +73,7 @@ import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
+import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CLERKS_IN, CutStamp, OVER_IT, StaysNote, TypedKey, WishMark, clerksIn, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { slamOf } from "./skin/foe-bodies.ts";
@@ -2066,6 +2067,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
   const signsNow = shownTurn?.signs ?? [];
   const ends = endsHeld(heldPlays, signsNow);
+  // What the turn's end does to the Doorman by his own doors, drawn on him (own-door.tsx; 2026-12-22).
+  const doors = doorsHeld(heldPlays, shownTurn?.doors ?? null);
+  const doorsNew = JSON.stringify(doors) !== JSON.stringify(shownTurn?.doors ?? null);
   const clerksCaught = clerksIn(cage, heldPlays);
   const barsAt = cage === null ? null : (preview ?? cage);
   const barsThen = barsAt === null ? { bars: 0, then: false } : { bars: barsAt.bars, ...(barsAt.counted === undefined ? {} : { counted: barsAt.counted }), then: preview !== null && (cage?.counted === undefined || preview.bars - (preview.counted?.bars ?? 0) !== cage.bars - cage.counted.bars) };
@@ -2151,7 +2155,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const barObs: BeastObs = shutNow === null ? o : { ...o, inCells: o.inCells + (tally === null ? shutNow.heads : Math.round((shutNow.heads * counted) / tally.prices.length)) };
   // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
   if ("phone" in l)
-    return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
+    return <PhoneFight bits={{ m, room, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, total, played, theatre, refusal, say, lens, lit, turnKey, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo }} />;
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
   return (
@@ -2269,12 +2273,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 <IntentRow figure={t.figure} intent={idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview)} u={1} style={sign.style} />
               </div>
             )}
-            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
+            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={uid === (landsOn(preview)?.to ?? (drag === null ? overThing : dragOver))} />}
           </div>
         );
       })}
       <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      {doors !== null && signed.filter((t) => t.x.uid === doors.on).map((t) => <OwnDoor key="own-door" doors={doors} faint={doorsNew} him={t.box} tips={lifted === null} />)}
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}

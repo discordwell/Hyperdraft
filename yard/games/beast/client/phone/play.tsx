@@ -38,10 +38,12 @@ import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
 import { useCardPicture } from "../pictured.tsx";
-import { CagePlate, CageCounts, Count, DareChips, LandsOn, END_TURN_WORDS, GO_IN_WORDS, HOLD_WORDS, useEndGate, endLine, heldOffLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, signMarks } from "../cage.tsx";
+import { CagePlate, CageCounts, Count, DareChips, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, HOLD_WORDS, useEndGate, endLine, heldOffLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, signMarks } from "../cage.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
+import type { DoorsDo } from "../../mechanics/cage/gate.ts";
 import { ENTER_TIP } from "../../mechanics/cage/words.ts";
+import { OwnDoor } from "../own-door.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
 import { AheadNote, AimRing, ChoicePrompt, DrawnBox, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, HisNumbers, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace } from "../fight.tsx";
@@ -93,6 +95,8 @@ export type PhoneFightBits = {
   readonly aimKeys: readonly { readonly key: ActionKey; readonly target: number | null }[];
   readonly freeAim: FreePlay | null;
   readonly preview: PlayPreview | null;
+  /** What the turn's end does to the Doorman by his own doors (own-door.tsx), `faint` where only the card held brings it. */
+  readonly doors: (DoorsDo & { readonly faint: boolean }) | null;
   /** The things the card held misses whole, by uid. */
   readonly missed: readonly number[];
   /** The room, where it is one hand long, as the replay has it (table.tsx `roomNow`). */
@@ -284,12 +288,14 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         const caught = t.stand === "cage" && caughtByEvery(b.shownTurn, uid);
         const sign = signAfter(shown, b.aimedAt(uid)?.move, lostBy(x));
         const ring = thingCol(uid);
+        const stood = l.stands.get(t.figure);
         return (
           <div key={uid}>
             {ir !== undefined && <IntentRow figure={t.figure} intent={idleSign(b.room, uid, b.preview?.oneHand, b.aimedAt(uid)?.move) ?? withTaken(intentOf(sign.enemy, caught, b.played, b.cage?.waiting, sign.lost), b.shownTurn, uid, b.preview)} u={PHONE.u} style={{ ...sign.style, position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />}
             {b.missed.includes(uid) && x !== null && ir !== undefined && <Misses who={x.name} uid={uid} at={{ x: ir.x + ir.w / 2 - 50, y: ir.y - 24, w: 100, h: 24 }} u={0.8} />}
             {x !== null && t.stand === "loose" && ir !== undefined && <Due x={x} after={b.aimedAt(uid)} at={{ x: ir.x + ir.w / 2 - 70, y: ir.y - 26, w: 140, h: 26 }} u={0.8} />}
-            {x !== null && <PhoneLine thing={thingNow(x, shown)} box={rect} preview={b.aimedAt(uid)} chips={chipsFor(b, uid, blockWords)} />}
+            {x !== null && <PhoneLine thing={thingNow(x, shown)} box={rect} preview={b.aimedAt(uid)} gives={b.doors?.on === uid ? b.doors.gives : 0} chips={chipsFor(b, uid, blockWords)} />}
+            {b.doors?.on === uid && stood !== undefined && <OwnDoor doors={b.doors} faint={b.doors.faint} him={figureBox(stood, e.enemy as string, b.played)} u={0.6} tips={false} />}
             {t.stand === "loose" && b.goesTo.includes(uid) && ring !== null && <AimRing figure={t.figure} box={ring} over={b.overThing === uid} />}
           </div>
         );
@@ -465,7 +471,7 @@ const THIRD_DIGITS = 16;
  * its statuses, what the card held makes of it; its push on a narrow line) stand over its top edge, each with its words,
  * which its column lists, a tap away.
  */
-function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; readonly preview: LinePreview; readonly chips: readonly LineChip[] }) {
+function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; readonly preview: LinePreview; readonly gives: number; readonly chips: readonly LineChip[] }) {
   const x = props.thing;
   const fig = thingFigure(x.uid);
   const arrived = useArrived(fig);
@@ -504,6 +510,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
           {then !== null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${then * 100}%`, background: "var(--focus)", opacity: 0.55 }} />}
           <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${share * 100}%`, background: "var(--hp-fright)" }} />
           <LandsOn thing={x} />
+          <EndGives n={props.gives} from={ghost ?? x.fright} nerve={x.nerve} />
         </span>
       </span>
       {wide && (
@@ -568,7 +575,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     const why = picked !== null && key === null && free === null && aims.length > 0 ? aimWhy : null;
     // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
     const enemy = (e?.enemy as string | undefined) ?? c?.enemy;
-    cols.push({ id: t.figure, r: col, words: { title: name, line: aside ?? [line, moves, traits].filter((w) => w !== null).join(" ") }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: [...sleepRows(b.room, t.uid, name), ...chipRows(props.chips(t.uid))], page: enemy === undefined ? null : foePage(enemy), ...(key !== null && free === null ? { aims: t.uid } : {}) });
+    cols.push({ id: t.figure, r: col, words: { title: name, line: aside ?? [line, moves, traits].filter((w) => w !== null).join(" ") }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why, rows: [...sleepRows(b.room, t.uid, name), ...(b.doors?.on === t.uid ? [doorsTip(b.doors)] : []), ...chipRows(props.chips(t.uid))], page: enemy === undefined ? null : foePage(enemy), ...(key !== null && free === null ? { aims: t.uid } : {}) });
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.
@@ -946,7 +953,7 @@ const END_FACE = {
 function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly room: CageTurn["cage"]["oneHand"]; readonly noHold: string | null; readonly free: number; readonly r: Rect }) {
   const o = props.o;
   const face = END_FACE[o.payload];
-  const tip = useTip(o.payload === "enter" ? ENTER_TIP : { title: o.name, line: `${endLine(o, undefined, props.noHold)} ${o.clears ? "" : hitsLine(o.hits, "When the turn ends, they", o.endsRun)}`.trim() });
+  const tip = useTip(o.payload === "enter" ? ENTER_TIP : { title: o.name, line: `${endLine(o, undefined, props.noHold)} ${o.clears ? "" : hitsLine(o.hits, "When the turn ends, they", o.endsRun, o.doors)}`.trim() });
   const tall = props.r.h >= 80;
   // In a room one hand long what he leaves has a line of its own, and the disc makes room for it.
   const disc = Math.min(tall && props.room === undefined ? 44 : 32, props.r.h - 12);
@@ -1020,6 +1027,14 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly wide: 
         {past === 0 && <Glyph name={h.bars === h.total ? "bars" : "block"} size={11} />}
       </span>,
     );
+  if (o.doors !== null && o.doors.swings > 0)
+    parts.push(
+      <span key="own-door" data-own-door-under={o.doors.shuts ? "shuts" : "swings"} style={{ display: "inline-flex", alignItems: "center" }}>
+        <Glyph name={o.doors.shuts ? "shut" : "swing"} size={12} />
+        {o.doors.shuts ? null : o.doors.swings}
+      </span>,
+    );
+  if (o.doors?.back === true) parts.push(<Glyph key="comes-back" name="key" size={12} />);
   if (past !== null && past > 0)
     parts.push(
       <span key="past" style={{ display: "inline-flex", alignItems: "center" }}>

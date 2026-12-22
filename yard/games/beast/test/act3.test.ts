@@ -379,7 +379,8 @@ describe("the Doorman's look into the bag", () => {
   });
 
   it("is said by him, with the number of cards he lets in", () => {
-    for (const k of ["gate_one", "gate_two"] as const) expect(ACT_THREE_THINGS[k].traits!.map((t) => t.says).filter((x) => x === '"Twenty-five cards, with my compliments. For each one over, every hit of mine lands 1 harder."'), k).toHaveLength(1);
+    // His second form's hover leaves it to his plate and his wiki page (2026-12-22).
+    for (const [k, on] of [["gate_one", "traits"], ["gate_two", "rules"]] as const) expect(ACT_THREE_THINGS[k][on]!.map((t) => t.says).filter((x) => x === '"Twenty-five cards, with my compliments. For each one over, every hit of mine lands 1 harder."'), k).toHaveLength(1);
     expect(FREE_CARDS).toBe(25);
   });
 });

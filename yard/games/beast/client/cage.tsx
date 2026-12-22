@@ -23,6 +23,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo } from "react";
 import { thingPage } from "./wiki.tsx";
+import { ACT_THREE_THINGS } from "../content/act3/things.ts";
+import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
@@ -607,8 +609,17 @@ export function LandsOn({ thing: x }: { readonly thing: CageThing }) {
   return <span data-lands={thingFigure(x.uid)} style={{ position: "absolute", left: `${100 * Math.min(1, x.fright / Math.max(1, x.nerve))}%`, top: 0, bottom: 0, width: `${100 * share}%`, background: `repeating-linear-gradient(135deg, ${PALETTE.lilacDark} 0 3px, ${PALETTE.lilac} 3px 6px)` }} />;
 }
 
+/** The Fright the end of the turn gives a thing, on its nerve bar: his chalk's hatch, from where its Fright then stands (2026-12-22). */
+export function EndGives(props: { readonly n: number; readonly from: number; readonly nerve: number }) {
+  const full = Math.max(1, props.nerve);
+  const from = Math.min(1, Math.max(0, props.from) / full);
+  const w = Math.min(1 - from, props.n / full);
+  if (w <= 0) return null;
+  return <span data-end-gives={String(props.n)} data-preview="" style={{ position: "absolute", left: `${100 * from}%`, top: 0, bottom: 0, width: `${100 * w}%`, background: `repeating-linear-gradient(135deg, ${HIS} 0 3px, transparent 3px 7px)`, borderRight: `2px solid ${HIS}`, boxSizing: "border-box" }} />;
+}
+
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
-function NerveBar({ thing: x, preview }: ThingPreview) {
+function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright the end of the turn then gives it (`CageTurn.doors`). */ readonly gives: number }) {
   const { fright, nerve, panic } = x;
   const fig = thingFigure(x.uid);
   const full = Math.max(1, nerve);
@@ -625,6 +636,7 @@ function NerveBar({ thing: x, preview }: ThingPreview) {
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * fill}%`, background: "var(--hp-fright)" }} />
         <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
+        <EndGives n={gives} from={preview?.fright ?? fright} nerve={nerve} />
       </span>
       {overW > 0 && (
         <span
@@ -675,7 +687,7 @@ export function ThingLine(props: ThingLineProps) {
           {(x.fright !== 0 || x.inCage) && <span style={{ fontSize: 12 }}>/<span data-value-of={VALUE.nerve(fig)}>{x.nerve}</span></span>}
         </span>
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
-          <NerveBar thing={x} preview={pv} />
+          <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} />
         </span>
         {/* None once its nerve is gone, where another keeps it waiting (`CageThing.waits`): it said "-1 more Fright to break" (2026-12-22). */}
         {!x.inCage && x.fright < x.nerve && <BreakTarget x={x} compact={compact} />}
@@ -716,20 +728,36 @@ export function ThingLine(props: ThingLineProps) {
  * The hits after an end, in a sentence that opens with `lead`. "When the turn ends. Then the things hit you for 15." read
  * cold as nobody's words (round 1's fixer, 2026-12-11).
  */
-export function hitsLine(h: EndOffer["hits"], lead = "Then they", endsRun = false): string {
+export function hitsLine(h: EndOffer["hits"], lead = "Then they", endsRun = false, doors: EndOffer["doors"] = null): string {
   const hidden = h.unknown ? " One of them hides its move, so it may be more." : "";
   const end = endsRun ? ` ${RUN_ENDS}` : "";
-  if (h.total === 0) return `${lead} make their moves.${hidden}${end}`;
+  const back = doorBackSays(doors);
+  if (h.total === 0) return `${lead} make their moves${back}.${hidden}${end}`;
   // A4 r3 (LN704, LN719): the bars take their share first, and Block what is left of it.
   if (h.bars > 0) {
     const rest = h.total - h.bars;
     const then = h.afterBlock === 0 ? (rest === 0 ? "" : ", and your Block stops the rest") : h.afterBlock === rest ? `, and ${h.afterBlock} reaches you` : `, and ${h.afterBlock} gets past your Block`;
-    return `${lead} hit you for ${h.total}: the bars take ${rest === 0 ? "all of it" : h.bars}${then}.${hidden}${end}`;
+    return `${lead} hit you for ${h.total}: the bars take ${rest === 0 ? "all of it" : h.bars}${then}${back}.${hidden}${end}`;
   }
-  if (h.afterBlock === h.total) return `${lead} hit you for ${h.total}.${hidden}${end}`;
-  if (h.afterBlock === 0) return `${lead} hit you for ${h.total}, and your Block stops all of it.${hidden}${end}`;
-  return `${lead} hit you for ${h.total}, and ${h.afterBlock} gets past your Block.${hidden}${end}`;
+  if (h.afterBlock === h.total) return `${lead} hit you for ${h.total}${back}.${hidden}${end}`;
+  if (h.afterBlock === 0) return `${lead} hit you for ${h.total}, and your Block stops all of it${back}.${hidden}${end}`;
+  return `${lead} hit you for ${h.total}, and ${h.afterBlock} gets past your Block${back}.${hidden}${end}`;
 }
+
+const CHANGED = ACT_THREE_THINGS.gate_two.name;
+
+/** Its words, for the hover of what is drawn. */
+export function doorsTip(d: DoorsDo): { readonly title: string; readonly line: string } {
+  const back = `He unlocks the cell and comes back as ${CHANGED}.`;
+  if (d.shuts) return { title: "His own door shuts on him", line: `Your Block stops his whole hit, so his door swings back with ${d.swings} Fright, the last of his nerve. ${d.back ? back : "He stays in for good."}` };
+  if (d.back) return { title: "He comes back changed", line: back };
+  const ones = d.gives - d.swings;
+  return { title: `${d.gives} Fright on him as your turn ends`, line: [d.swings > 0 ? "Your Block stops his whole hit, so his door swings back on him." : "", ones > 0 ? `What he let in is shut in, and that gives him ${ones}.` : ""].filter((s) => s !== "").join(" ") };
+}
+
+/** What the Doorman's own door then does to him, as the last clause of the hits (`EndOffer.doors`; 2026-12-22): nothing where it does not swing. */
+const doorBackSays = (d: EndOffer["doors"]): string =>
+  d === null || d.swings === 0 ? "" : !d.shuts ? `, so the Doorman's door gives him ${d.swings} Fright` : `, so the Doorman's door shuts on him${d.back ? " and he comes back changed" : " for good"}`;
 
 /** What an end that takes his last health says (`EndOffer.endsRun`), as round 7's build said it. */
 export const RUN_ENDS = "That takes all your health, and the run ends.";
@@ -765,10 +793,14 @@ export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock
  * (mechanics/cage/foes `slips`) shuts on nobody, and there is no cell. Regression (a fresh player, 2026-12-22): "The door
  * shuts on zero: one cell, out of the fight" stood on a door that kept nobody in.
  */
-export function shutSays(o: Pick<EndOffer, "caught" | "clears" | "barsLeft" | "cellBars">, padlock = false): { readonly title: string; readonly line: string } {
+export function shutSays(o: Pick<EndOffer, "caught" | "clears" | "barsLeft" | "cellBars"> & Partial<Pick<EndOffer, "doors">>, padlock = false): { readonly title: string; readonly line: string } {
   if (o.clears) return { title: "The last of them", line: "The door shuts on the last of them, and the fight is won." };
   if (o.caught.length === 0) return { title: "The door shuts on nobody", line: `Everything in the cage gets out again. ${cellBarsLine(o, padlock, "door")}` };
-  return { title: `The door shuts on ${numberWord(o.caught.length)}`, line: `One cell, out of the fight. ${cellBarsLine(o, padlock)}` };
+  // The Doorman's first form unlocks the cell it is shut in, and what his second let in frightens him as it is shut in (2026-12-22).
+  const d = o.doors ?? null;
+  const cell = d?.back === true && !d.shuts ? "The Doorman unlocks the cell and comes back changed." : "One cell, out of the fight.";
+  const ones = d === null ? 0 : d.gives - d.swings;
+  return { title: `The door shuts on ${numberWord(o.caught.length)}`, line: `${cell}${ones > 0 ? ` That gives the Doorman ${ones} Fright.` : ""} ${cellBarsLine(o, padlock)}` };
 }
 
 const healthList = (ns: readonly number[]): string => (ns.length === 1 ? `${ns[0]} health` : `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]} health`);
@@ -805,7 +837,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, noHo
   }
   const breaks = o.clears ? "" : breaksLine(o);
   if (breaks !== "") out.push(breaks);
-  if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun));
+  if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun, o.doors));
   out.push(...dareSaid(o.dare));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.join(" ");
@@ -847,13 +879,13 @@ function Claimed(props: { readonly claims: readonly Says[]; readonly children: R
 function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
   const h = props.o.hits;
   const ends = props.o.endsRun;
-  const tip = useTip({ title: ends ? "Hits coming: the run ends" : "Hits coming", line: hitsLine(h, "When the turn ends, they", ends) });
+  const tip = useTip({ title: ends ? "Hits coming: the run ends" : "Hits coming", line: hitsLine(h, "When the turn ends, they", ends, props.o.doors) });
   if (props.o.clears || (h.total === 0 && !h.unknown && !ends)) return null;
   const blocked = h.afterBlock !== h.total;
   const stopped = blocked && h.afterBlock === 0;
   const f = (field: string): string | undefined => (props.fields ? field : undefined);
   return (
-    <span {...tip} data-hits-after={props.o.payload} data-ends-run={ends ? "" : undefined} role="img" aria-label={hitsLine(h, "When the turn ends, they", ends)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 17, whiteSpace: "nowrap", flex: "none", ...(ends ? { ...WARN, padding: "0 5px", borderRadius: 12 } : {}) }}>
+    <span {...tip} data-hits-after={props.o.payload} data-ends-run={ends ? "" : undefined} role="img" aria-label={hitsLine(h, "When the turn ends, they", ends, props.o.doors)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 17, whiteSpace: "nowrap", flex: "none", ...(ends ? { ...WARN, padding: "0 5px", borderRadius: 12 } : {}) }}>
       <Glyph name="hit" size={18} />
       {blocked ? <span data-value-of={f(VALUE.hits)}>{h.total}</span> : <span data-value-of={f(VALUE.hitsPast)}>{h.afterBlock}</span>}
       {stopped && <Glyph name={h.bars === h.total ? "bars" : "block"} size={16} />}
@@ -864,6 +896,19 @@ function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
       )}
       {h.unknown && <span style={{ fontSize: "0.75em" }}>+?</span>}
     </span>
+  );
+}
+
+/** What an end does to the Doorman by his own door, beside the hits that Block stops: the Fright, or the door shut on him; and the key where he comes back (2026-12-22). */
+function DoorsUnder(props: { readonly o: EndOffer }) {
+  const d = props.o.doors;
+  if (d === null || (d.swings === 0 && !d.back)) return null;
+  const tip = doorsTip(d);
+  return (
+    <>
+      {d.shuts ? <Count glyph="shut" size={16} n={null} attrs={{ "data-own-door-under": "shuts" }} tip={tip} /> : d.swings > 0 && <Count glyph="swing" size={16} n={d.swings} attrs={{ "data-own-door-under": "swings" }} tip={tip} />}
+      {d.back && <Count glyph="key" size={16} n={null} attrs={{ "data-comes-back-under": "" }} tip={tip} />}
+    </>
   );
 }
 
@@ -1096,6 +1141,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; reado
       <EndUnder o={o}>
         <DoorUnder o={o} held={props.held} />
         <HitsUnder o={o} fields />
+        <DoorsUnder o={o} />
       </EndUnder>
     </div>
   );

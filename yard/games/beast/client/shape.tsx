@@ -25,6 +25,7 @@ import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
+import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { DoorPayload, FoeSign, GateStage, ThingClass } from "../mechanics/types.ts";
 
@@ -99,6 +100,8 @@ export type EndOffer = {
    * Measure Twice left every spare bar, and said the cell took only what it needed of bars Folding Chairs put up.
    */
   readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
+  /** What this end does to the Doorman by his own doors (mechanics/cage/gate.ts `doorsAhead`; 2026-12-22); null with nothing. */
+  readonly doors: DoorsDo | null;
   /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
   readonly endsRun: boolean;
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
@@ -166,6 +169,8 @@ export type PlayPreview = {
   /** `CageTurn.typed` after the play. */
   readonly typed: Readonly<Record<string, number>>;
   readonly kept: readonly number[];
+  /** `CageTurn.doors` after the play. */
+  readonly doors: DoorsDo | null;
   readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
@@ -200,6 +205,8 @@ export type CageTurn = {
   readonly typed: Readonly<Record<string, number>>;
   /** The cards of his hand that would stay in it as the turn ends (Sticky Note's), by uid; none where the whole hand stays. */
   readonly kept: readonly number[];
+  /** What pressing END TURN now does to the Doorman by his own doors: the press's `EndOffer.doors`. */
+  readonly doors: DoorsDo | null;
 };
 
 /** One cell of his block (12.2, 5): shut in an earlier fight, its days the plan's rows climbed since (a hundred more for A Hundred Days). */
@@ -806,6 +813,8 @@ export type ThingLineProps = {
   /** A calm on the cage shows every remaining amount, including a thing already at zero. */
   readonly calming?: boolean;
   readonly pick: CardPick | null;
+  /** The Fright the end of the turn gives it, on its nerve bar (`CageTurn.doors`). */
+  readonly gives?: number;
   /** What the things' own rules will do to it (cage.tsx `signMarks`). */
   readonly signs?: readonly SignMark[];
   /**

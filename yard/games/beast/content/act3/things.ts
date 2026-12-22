@@ -117,6 +117,8 @@ export type ActThreeThing = {
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
+  /** What its wiki page says beside its traits and its hover in the fight leaves out (`pageRules`): what a sign on the page says as it comes up. */
+  readonly rules?: readonly { readonly name: string; readonly says: string }[];
 };
 
 /** The Doorman's door swinging back on him (mechanics/cage/index.ts `swing`): the word a move of his ends in, `n` the Fright. */
@@ -172,6 +174,8 @@ export const KEY_STEP = 4;
  * his nerve again, for as long as it liked. Cornered is every thing's; the nerve is his own (`ThingData.wanes`).
  */
 const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out with half as much nerve left as the time before, and hits half again as hard." };
+/** What his door does where a turn's Block holds (`swing`), as his wiki page says it: in the fight END TURN and he show it (2026-12-22). */
+const SWINGS_BACK = { name: "His Own Door", says: `Block his whole hit, and his door swings back on him: ${DOOR_SWINGS} Fright. It shuts him in, whatever the bars, if that is the last of his nerve.` };
 /** The things out at which his door lets nobody more in: the row a fight's screen lays. */
 const OUT_MOST = 3;
 /** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */
@@ -281,7 +285,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   gate_one: {
     name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true,
     moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
-    traits: [bagTrait(FREE_CARDS), OUT_AGAIN, HUNDRED_DAYS_ON.gate_one],
+    traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
+    rules: [SWINGS_BACK, OUT_AGAIN],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
@@ -311,13 +316,20 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "The Doorman Unlocked", role: "boss", nerve: 210, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, ring: KEY_STEP, bag: FREE_CARDS, wanes: true,
     opener: [{ ...move("Ring for Service", "reach", 5, 1, swing(DOOR_SWINGS)), lets: OUT_MOST }, doorOpen("Key to Every Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
     moves: [doorOpen("All Doors Open", EVERY_DOOR), EVERY_DOOR],
+    // 2026-12-22 (a fresh player: his hover was about 24 lines): the three things to play by. What a sign says as it comes up is
+    // on his wiki page: who waits its turn, the keys and what each is worth, the bag's count, and what a burst leaves him.
     traits: [
-      { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },
+      { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright.` },
+      { name: "Ring of Keys", says: "Each card you have at work is a key. He turns one each turn and hits harder." },
+      HUNDRED_DAYS_ON.gate_two,
+    ],
+    rules: [
+      SWINGS_BACK,
+      { name: "All Are One", says: "The Fright of what he let in stops short of running him in." },
       { name: "One at a Time", says: "On a turn he hits, what he let in makes no move. On the turn between it does, harder by every turn he has counted." },
       { name: "Ring of Keys", says: ringSays(KEY_STEP) },
       bagTrait(FREE_CARDS),
       OUT_AGAIN,
-      HUNDRED_DAYS_ON.gate_two,
     ],
   },
   // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
@@ -419,6 +431,12 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     mech: { [CAGE]: data },
     ...(traits.length === 0 ? {} : { traits }),
   };
+}
+
+/** The rules of a thing of Act 3 that its wiki page has beside its traits (`ActThreeThing.rules`), each as a trait is said there. */
+export function pageRules(id: EnemyId | string): readonly string[] {
+  const key = ACT_THREE_THING_KEYS.find((k) => actThreeThingId(k) === id);
+  return key === undefined ? [] : (ACT_THREE_THINGS[key].rules ?? []).map((r) => `${r.name}: ${r.says}`);
 }
 
 /** Act 3's kinds, in `ACT_THREE_THING_KEYS`' order. */
