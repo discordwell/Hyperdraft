@@ -4,7 +4,7 @@ import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, bodyOf, cell, cellsOf, clone,
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
-// Two hard ones and, for a strong deck, two long ones, 24 fights with each deck: THREE 178 of 192, NEXT 82, HIDE 40, TAIL 29, PARK 8.
+// Two hard ones and, for a strong deck, two long ones, 24 fights with each deck: THREE 180 of 192, NEXT 78, HIDE 50, TAIL 46, PARK 8.
 export const LINEUPS = [
   { id: 'quay', name: 'Off the quay', about: 'Three foes, and one of them is astern: only the wheel brings it to your guns.', foes: [[0, 'toll', 1, -4], [0, 'pilot', -5, 1, 5], [2, 'toll', -1, 4]] },
   { id: 'ice', name: 'Two Freighters', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
