@@ -108,7 +108,7 @@ describe("the page as the story writes it (6.3)", () => {
       const at = `seed ${n} act ${a}`;
       expect(rowOf(map, 9).map((s) => s.kind), at).toEqual([LAST_STOP]);
       for (let r = 1; r <= 7; r++) expect(rowOf(map, r).length, `${at} row ${r + 1}`).toBeGreaterThanOrEqual(2);
-      for (let r = 1; r <= 7; r++) expect(rowOf(map, r).length, `${at} row ${r + 1}`).toBeLessThanOrEqual(4);
+      for (let r = 1; r <= 7; r++) expect(rowOf(map, r).filter((s) => s.detour !== true).length, `${at} row ${r + 1}`).toBeLessThanOrEqual(4);
     }
   });
 
@@ -170,7 +170,7 @@ describe("the page as the story writes it (6.3)", () => {
     for (const d of Object.values(MAP.kinds)) expect(key, d.word).toContain(d.word);
     expect(key).toContain(MAP.last.word);
     expect(Object.values(MAP.kinds).filter((d) => d.hidden === true)).toEqual([]);
-    expect(Object.fromEntries(Object.entries(MAP.kinds).map(([k, d]) => [k, d.word]))).toEqual({ first: "Fight", fight: "Fight", again: "Fight", hard: "Hard fight", stash: "Stash", rest: "Rest", shop: "Shop" });
+    expect(Object.fromEntries(Object.entries(MAP.kinds).map(([k, d]) => [k, d.word]))).toEqual({ first: "Fight", fight: "Fight", again: "Fight", hard: "Hard fight", stash: "Stash", rest: "Rest", shop: "Shop", door: "Undercity", under: "Undercity", under_hard: "Undercity, hard fight" });
   });
 
   it("offers at a Stash two parts, one taken; at a Rest a rest or a fix; at a Shop Wheels's cart", () => {
@@ -186,7 +186,8 @@ describe("the page as the story writes it (6.3)", () => {
 
 describe("the fights each kind deals (story 7)", () => {
   const byKey = (keys: readonly string[]) => keys.map(fight).sort();
-  const pageKeys = (pred: (k: string) => boolean) => byKey(Object.keys(page).filter(pred));
+  // The undercity's fights stand on its own side road (undercity.test.ts), never on the page.
+  const pageKeys = (pred: (k: string) => boolean) => byKey(Object.keys(page).filter((k) => FIGHTS[k]!.under !== true && pred(k)));
 
   it("deals the first fights, the plain pieces, the follow-ups and the hard fights, each from the story's page", () => {
     expect([...FIRSTS].sort()).toEqual(pageKeys((k) => FIGHTS[k]!.first));
@@ -283,7 +284,7 @@ describe("the fights each kind deals (story 7)", () => {
 
   it("stands each piece no lower than its own row, the story's row for it", () => {
     for (const [k, p] of Object.entries(page)) {
-      if (FIGHTS[k]!.first || k === NEWCOMER) continue;
+      if (FIGHTS[k]!.first || FIGHTS[k]!.under === true || k === NEWCOMER) continue;
       const s = story.scenes.find((x) => x.key === k)!;
       expect(OWN_ROWS[fight(k)], k).toBe(rowOfDay(s.day));
       expect(p.stop === "hard-fight" ? MAP.kinds["hard"] : MAP.kinds["fight"]).toBeDefined();
@@ -340,7 +341,8 @@ describe("the hard fights stand on the page beside a plain one (content.board-wa
   });
 
   it("break: a page that never draws a hard fight leaves the hard fights unoffered, caught by content.board-ways", async () => {
-    const { counts: _, ...noCount } = MAP;
+    // Without the undercity too, whose own road ends on one.
+    const { counts: _, detours: __, ...noCount } = MAP;
     const broken = onPage({ ...noCount, kinds: { ...MAP.kinds, hard: { ...MAP.kinds["hard"]!, weight: 0 } } });
     const v = await boardWays.run(broken, ctx);
     expect(v.state).toBe("fail");

@@ -1,7 +1,7 @@
 // A stop's play copy (DESIGN 2.4): the built client the stage before a stop leaves while its lane still holds everything
 // the build needs, so the owner plays the stop from the trunk's checkout, whose cones may hold none of the game's art.
 //
-// The second game's first stop (2026-12-11, ask T8-play-sparse): the page's command (`pnpm yard play --game delve`)
+// The second game's first stop (2026-12-11, ask T8-play-sparse): the page's command (`pnpm yard stage-play --game delve`)
 // failed from the trunk's checkout, whose cones held no art run while the game's client imports its art manifest, and
 // the play server failed the same way, for it loaded the client to learn the game's title; the session built and served
 // from the graphics lane's folder by hand.
@@ -95,12 +95,12 @@ export function latestCopy(runDir: string): PlayCopy | null {
 // from then the trunk held no client for it and STATUS.md said "the text game": the build he played was never a stop's
 // copy, and nothing kept it. Beside the stops' copies a run keeps two more kinds, each built outside every lane:
 //
-// - registered: a commit or a tag named by `pnpm yard play --game <id> --register <ref>` (the Beast's v0.5);
+// - registered: a commit or a tag named by `pnpm yard stage-play --game <id> --register <ref>` (the Beast's v0.5);
 // - kept: the trunk's client as it stood, made before a send-back that will remove or rebuild it, when the run keeps no
 //   copy (`keepPlayable`, which the runner and `yard back` call).
 //
 // Their records are `runs/<game>/copies/<commit>.json`, small and tracked; their builds `<git common dir>/yard/play/
-// <game>/kept-<commit>/`. The newest of every kind, by when it was built, is the game's newest playable copy: `yard play`
+// <game>/kept-<commit>/`. The newest of every kind, by when it was built, is the game's newest playable copy: `yard stage-play`
 // serves it, and STATUS.md's first line names it, whatever the trunk holds now.
 
 /** A copy kept beside the stops' copies: registered from a commit or a tag, or kept before a send-back. */
@@ -190,12 +190,12 @@ export function playNowLine(dir: string, repo: string, game: string, now: string
   const c = newestPlayable(dir);
   const client = hasClient(repo, game);
   if (c !== null) {
-    const here = copyHere(repo, c) === false ? `; it is recorded and not on this machine, so \`pnpm yard play --game ${game} --register ${short(c.commit)}\` builds it again` : "";
-    const trunk = client ? `\`pnpm yard play --game ${game} --build\` builds the trunk's client as it stands` : "the trunk holds no client now";
-    return `Play now: \`pnpm yard play --game ${game}\` serves ${copyName(c)}, ${copyAge(c, now)}${here}; ${trunk}.`;
+    const here = copyHere(repo, c) === false ? `; it is recorded and not on this machine, so \`pnpm yard stage-play --game ${game} --register ${short(c.commit)}\` builds it again` : "";
+    const trunk = client ? `\`pnpm yard stage-play --game ${game} --build\` builds the trunk's client as it stands` : "the trunk holds no client now";
+    return `Play now: \`pnpm yard stage-play --game ${game}\` serves ${copyName(c)}, ${copyAge(c, now)}${here}; ${trunk}.`;
   }
-  if (client) return `Play now: \`pnpm yard play --game ${game} --build\` builds the trunk's client as it stands; no stage has left a copy yet.`;
-  return `Play now: the text game, \`pnpm yard play --game ${game} --text\`; the screen comes with the slice (T7).`;
+  if (client) return `Play now: \`pnpm yard stage-play --game ${game} --build\` builds the trunk's client as it stands; no stage has left a copy yet.`;
+  return `Play now: the text game, \`pnpm yard stage-play --game ${game} --text\`; the screen comes with the slice (T7).`;
 }
 
 /** Whether a commit's manifest names a client for the game. */
@@ -227,7 +227,7 @@ export type KeepCopy = {
 /**
  * Builds a commit's client into a kept copy and records it: in a scratch checkout of that commit beside the game's
  * lanes and never a lane (`<lanes' folder>/<game>/scratch/play/<commit>`, run/scratch.ts), sparse as a graphics lane
- * with what its client draws from and imports, its packages installed, its own `yard play --copy` run (or the lanes'
+ * with what its client draws from and imports, its packages installed, its own `yard stage-play --copy` run (or the lanes'
  * config's `play`), and the checkout removed. A copy of that commit already built is the answer, built again only when
  * its folder is gone, and named the newest again. The record names no folder of this machine.
  */
@@ -241,7 +241,7 @@ export async function keepCopy(k: KeepCopy): Promise<{ readonly copy: KeptCopy |
     // Named again, it is the newest copy again, with no build.
     const again: KeptCopy = { ...had, made: k.made, from, built: k.now };
     L.writeJson(keptRecordPath(k.runDir, commit), again);
-    return { copy: again, lines: [`${copyName(again)} is built already (${again.folder}), and is the newest copy again; \`pnpm yard play --game ${k.game}\` serves it`] };
+    return { copy: again, lines: [`${copyName(again)} is built already (${again.folder}), and is the newest copy again; \`pnpm yard stage-play --game ${k.game}\` serves it`] };
   }
   if (!clientAt(k.repo, commit, k.game)) return { copy: null, lines: [`no copy of ${k.game} is made: at ${short(commit)} (${k.ref}) the game has no client`] };
   const c = L.readConfig(k.repo);
@@ -265,7 +265,7 @@ export async function keepCopy(k: KeepCopy): Promise<{ readonly copy: KeptCopy |
     const out = join(L.yardDir(k.repo), keptFolderName(k.game, commit));
     const fresh = `${out}.new`;
     rmSync(fresh, { recursive: true, force: true });
-    const [cmd, ...args] = copyCommand(c);
+    const [cmd, ...args] = copyCommand(c, wt);
     const limitMs = k.limitMs ?? 30 * 60_000;
     const r = await runTracked(join(dirname(wt), "started"), "play", cmd!, [...args, "--game", k.game, "--out", fresh], join(wt, "yard"), limitMs);
     if (r.code !== 0 || !existsSync(join(fresh, "index.html"))) {
@@ -278,7 +278,7 @@ export async function keepCopy(k: KeepCopy): Promise<{ readonly copy: KeptCopy |
     const committed = new Date(L.git(k.repo, ["show", "-s", "--format=%cI", commit]).trim()).toISOString();
     const copy: KeptCopy = { game: k.game, made: k.made, from, commit, committed, built: k.now, folder: keptFolderName(k.game, commit), bytes: duBytes(out), imports: clientImports(wt, k.game).outside };
     L.writeJson(keptRecordPath(k.runDir, commit), copy);
-    return { copy, lines: [`${copyName(copy)} is built (${bytesText(copy.bytes)}, ${copy.folder}), outside every lane; \`pnpm yard play --game ${k.game}\` serves it`] };
+    return { copy, lines: [`${copyName(copy)} is built (${bytesText(copy.bytes)}, ${copy.folder}), outside every lane; \`pnpm yard stage-play --game ${k.game}\` serves it`] };
   } finally {
     drop();
   }
@@ -291,7 +291,7 @@ export async function keepCopy(k: KeepCopy): Promise<{ readonly copy: KeptCopy |
  */
 export async function keepPlayable(a: { readonly repo: string; readonly game: string; readonly runDir: string; readonly why: string; readonly now: string }): Promise<{ readonly copy: Playable | null; readonly lines: readonly string[] }> {
   const newest = newestPlayable(a.runDir);
-  if (newest !== null && copyHere(a.repo, newest) === true) return { copy: newest, lines: [`${a.game}'s newest playable copy stays as it is: ${copyName(newest)}; \`pnpm yard play --game ${a.game}\` serves it`] };
+  if (newest !== null && copyHere(a.repo, newest) === true) return { copy: newest, lines: [`${a.game}'s newest playable copy stays as it is: ${copyName(newest)}; \`pnpm yard stage-play --game ${a.game}\` serves it`] };
   const trunk = L.sha(a.repo, L.readConfig(a.repo).trunk);
   if (trunk === null || !clientAt(a.repo, trunk, a.game)) return { copy: null, lines: [`no playable copy of ${a.game} is kept: the trunk holds no client for it`] };
   return keepCopy({ repo: a.repo, game: a.game, ref: trunk, runDir: a.runDir, made: "kept", from: a.why, now: a.now });
@@ -416,8 +416,9 @@ export function copyFrames(worktree: string, game: string, out: string): number 
 // ---- making one -----------------------------------------------------------------------------------------------------
 
 /** The command that builds a copy, run from a lane's `yard/` with `--game <id> --out <folder>` after it: the lane's own
- * `yard play --copy` unless the lanes' config names another (lanes.json `play`). */
-export const copyCommand = (c: Pick<L.LaneConfig, "play">): readonly string[] => (c.play && c.play.length > 0 ? c.play : [process.execPath, "harness/bin/yard.ts", "play", "--copy"]);
+ * `yard stage-play --copy` unless the lanes' config names another (lanes.json `play`). */
+export const copyCommand = (c: Pick<L.LaneConfig, "play">, checkout: string): readonly string[] =>
+  c.play && c.play.length > 0 ? c.play : [process.execPath, "harness/bin/yard.ts", existsSync(join(checkout, "yard/harness/cmd/stage-play.ts")) ? "stage-play" : "play", "--copy"];
 
 export type MakeCopy = {
   readonly repo: string;
@@ -461,7 +462,7 @@ export async function makeCopy(m: MakeCopy, trunk: string | null): Promise<{ rea
   renameSync(fresh, out);
   const copy: PlayCopy = { game: m.game, stop: m.stop, stage: m.stage, commit: m.commit, lane: m.lane, built: m.now, folder: copyFolderName(m.game, m.stop), bytes: duBytes(out), imports: imports.outside };
   if (m.runDir !== null) L.writeJson(copyRecordPath(m.runDir, m.stop), copy);
-  lines.push(`the play copy for stop ${m.stop} is built at ${m.commit.slice(0, 12)} in the ${m.lane} lane (${bytesText(copy.bytes)}, ${relative(L.yardDir(m.repo), out)}, ${pictures} of its recorded pictures for the page); \`pnpm yard play --game ${m.game}\` serves it`);
+  lines.push(`the play copy for stop ${m.stop} is built at ${m.commit.slice(0, 12)} in the ${m.lane} lane (${bytesText(copy.bytes)}, ${relative(L.yardDir(m.repo), out)}, ${pictures} of its recorded pictures for the page); \`pnpm yard stage-play --game ${m.game}\` serves it`);
   if (trunk !== null && imports.outside.length > 0) {
     const lacks = conesLacking(trunk, imports.outside);
     lines.push(

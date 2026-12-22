@@ -7,6 +7,8 @@
 
 import type { Content } from "@yard/core";
 import type { Settings, Volumes } from "../shared/session/save.ts";
+import type { Errand } from "../shared/assets/ahead.ts";
+import { ahead } from "../shared/assets/ahead.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { BedId, Beds } from "./beds.ts";
@@ -140,8 +142,23 @@ class BedLayer {
       gain.gain.linearRampToValueAtTime(1, at + fade);
     };
     if (file.meta.play === "element") {
-      const el = parked?.el ?? this.engine.mediaElement(file.url);
-      if (parked === undefined) {
+      const start = (el: HTMLAudioElement) => {
+        cur.el = el;
+        el.playbackRate = 2 ** (this.cents / 1200);
+        el.play().then(
+          () => fadeIn(ctx.currentTime),
+          (e: unknown) => {
+            cur.error = String(e);
+            this.engine.noteBedError(id, cur.error);
+          },
+        );
+      };
+      if (parked !== undefined) start(parked.el);
+      // A streamed bed is over a megabyte: it lets the scene it plays under come first, and one already passed by is never
+      // fetched.
+      else void ahead.settled().then(() => {
+        if (this.current !== cur || this.stopped) return;
+        const el = this.engine.mediaElement(file.url);
         el.loop = true;
         el.preload = "auto";
         el.preservesPitch = false;
@@ -150,16 +167,8 @@ class BedLayer {
           this.engine.noteBedError(id, cur.error);
         });
         ctx.createMediaElementSource(el).connect(gain);
-      }
-      cur.el = el;
-      el.playbackRate = 2 ** (this.cents / 1200);
-      el.play().then(
-        () => fadeIn(ctx.currentTime),
-        (e: unknown) => {
-          cur.error = String(e);
-          this.engine.noteBedError(id, cur.error);
-        },
-      );
+        start(el);
+      });
     } else {
       void this.engine.load(file.url).then((l) => {
         if (this.current !== cur) return;
@@ -303,8 +312,11 @@ export class AudioEngine {
       .then((j) => {
         this.index = j;
         this.setBeds(this.beds, true);
-        // Decode every effect now, so the first hit is not late.
-        for (const [id, n] of Object.entries(j.sfx)) for (let v = 0; v < n; v++) void this.load(sfxUrl(id, v));
+        // Every effect decoded before its first hit, but behind the scene's pictures and a few at a time: one take of each
+        // first. A cue that needs a sound sooner loads it itself.
+        const takes = (which: (v: number) => boolean): Errand[] =>
+          Object.entries(j.sfx).flatMap(([id, n]) => Array.from({ length: n }, (_, v) => v).filter(which).map((v) => ({ name: sfxUrl(id, v), go: () => this.load(sfxUrl(id, v)) })));
+        ahead.wantSounds(takes((v) => v === 0), takes((v) => v > 0));
       });
   }
 

@@ -19,7 +19,7 @@ describe("buildCommand", () => {
   });
 
   it("refuses a game with no client", () => {
-    expect(() => buildCommand(readManifest("anchor"))).toThrow("anchor has no client");
+    expect(() => buildCommand(readManifest("probe"))).toThrow("probe has no client");
   });
 });
 

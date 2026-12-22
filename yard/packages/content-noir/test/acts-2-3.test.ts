@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
 import { content, noir } from "../src/index.ts";
-import { anchor } from "../../content-anchor/src/index.ts";
 import { edit, enc, end, start } from "./verify/helpers.ts";
 
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
@@ -241,13 +240,6 @@ describe("the ending (act3-staged.md section 3.10, run-whole.md R9)", () => {
     expect(home.map((p) => p.lines)).toEqual([[], court, doorstep, []]);
   });
 
-  it("reads the anchor's ending as it was written, one line or none a picture (its content hash is pinned)", () => {
-    const anchorRun = (flags: string[]): RunState => ({ ...initialRun(anchor, { seed: seed(1), difficulty: "regular", forced: {} }), flags: flags as FlagId[] });
-    const slot = anchor.content.acts[2]!.ending![1]![0]!;
-    const said = slot.says !== null && "who" in slot.says ? slot.says.says : null;
-    expect(endingPanels(anchor, anchorRun(["dot_willing"])).map((p) => p.lines)).toEqual([[], [{ name: "Dot Pruitt", says: said }], []]);
-    expect(endingPanels(anchor, anchorRun([])).map((p) => p.lines)).toEqual([[], [], []]);
-  });
 });
 
 describe("the Man in the Rain remembers how he went", () => {
