@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A hand on a page that stays open between commands. Each session is one headless browser with one page.
-//   node _bench/hand.mjs open <session> <toy or path or url> [desk|phone]
+//   node _bench/hand.mjs open <session> <toy or path or url> [desk|phone] [smooth]
 //   node _bench/hand.mjs shot <session> <file.png> [x y w h]
 //   node _bench/hand.mjs click|hover|down|up|right <session> x y        (phone: click is a tap)
 //   node _bench/hand.mjs drag <session> x1 y1 x2 y2 [hold]              (hold: stay pressed at the end, to see the preview; then: up)
@@ -38,6 +38,17 @@ if (cmd === 'serve') {
   const ctx = await browser.newContext(phone ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1728, height: 934 } })
   const page = await ctx.newPage(), errors = []
   page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  // Pages are drawn in software on a shared machine, where one busy canvas takes a whole core. So a page nobody touches
+  // draws twice a second, and about fifteen times a second while a command runs. Clocks keep real time.
+  // For real speed (judging motion, or timing) add `smooth` after the size.
+  const calm = rest[2] !== 'smooth'
+  if (calm) await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window), live = new Map(); let n = 0, awake = true
+    const draw = (id) => { const e = live.get(id); if (e && !e.r) { clearTimeout(e.t); e.r = raf((now) => { live.delete(id); e.f(now) }) } }
+    window.requestAnimationFrame = (f) => { const id = ++n; live.set(id, { f, t: setTimeout(draw, awake ? 50 : 500, id) }); return id }
+    window.cancelAnimationFrame = (id) => { const e = live.get(id); if (!e) return; live.delete(id); clearTimeout(e.t); if (e.r) caf(e.r) }
+    window.__hand = (on) => { awake = on; if (on) for (const id of [...live.keys()]) draw(id) }
+  })
   await page.goto(url); await page.waitForTimeout(600)
   const cdp = await ctx.newCDPSession(page)
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
@@ -61,8 +72,9 @@ if (cmd === 'serve') {
     async errors() { return errors.join('\n') || 'none' },
     async close() { setTimeout(quit, 50); return 'closed' },
   }
+  if (calm) await page.evaluate(() => window.__hand?.(false)).catch(() => {})
   rmSync(sock, { force: true })
-  http.createServer((q, s) => { let b = ''; q.on('data', (d) => b += d); q.on('end', async () => { alive(); const { cmd, rest } = JSON.parse(b); try { s.end(String(await (does[cmd] ?? (() => { throw new Error('no such command: ' + cmd) }))(rest))) } catch (e) { s.statusCode = 500; s.end(String(e)) } }) }).listen(sock)
+  http.createServer((q, s) => { let b = ''; q.on('data', (d) => b += d); q.on('end', async () => { alive(); const { cmd, rest } = JSON.parse(b), wake = (on) => calm && cmd !== 'close' ? page.evaluate((v) => window.__hand?.(v), on).catch(() => {}) : null; await wake(true); try { s.end(String(await (does[cmd] ?? (() => { throw new Error('no such command: ' + cmd) }))(rest))) } catch (e) { s.statusCode = 500; s.end(String(e)) } await wake(false) }) }).listen(sock)
   alive()
 } else {
   const send = () => new Promise((ok, no) => { const r = http.request({ socketPath: sock, method: 'POST' }, (s) => { let b = ''; s.on('data', (d) => b += d); s.on('end', () => { console.log(b); s.statusCode === 200 ? ok() : no(new Error('failed')) }) }); r.on('error', no); r.end(JSON.stringify({ cmd, rest: cmd === 'open' ? [] : rest })) })
