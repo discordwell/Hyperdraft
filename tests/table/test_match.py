@@ -77,6 +77,10 @@ def test_a_preview_is_what_happens(game):
 def test_undo_gives_back_the_board_and_the_same_future(game):
     rng, undone = random.Random(2), 0
     match = begin(game, 7)
+    nothing = match.undo_refusal
+    while match.foe_step():
+        pass
+    assert match.undo_refusal == nothing, "you have not moved yet: there is nothing to say about it"
     for _ in range(60):
         while match.foe_step():
             pass

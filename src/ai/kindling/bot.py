@@ -27,10 +27,11 @@ class Effort:
     ahead: int = 2
     odd: float = 0.12
     seconds: float = 3.0
+    tidy: int = 0  # deals in which the best turn is looked at again without each of its moves
 
 
-REGULAR = Effort(turns=6, deals=1, seconds=1.0)
-HARD = Effort(turns=40, deals=8)
+REGULAR = Effort(turns=12, deals=2, odd=0.05, seconds=1.0, tidy=4)
+HARD = Effort(turns=120, deals=12, tidy=12)
 
 
 class Bot:
@@ -49,8 +50,17 @@ class Bot:
         if len(able) == 1:
             return able[0]
         if self._turn != st.turn or not self._line or self._line[0] not in able:
-            self._turn, self._line = st.turn, list(self.weigh(st, self.lines(st))[0][0])
+            best = self.weigh(st, self.lines(st))[0][0]
+            self._turn, self._line = st.turn, list(self.tidied(st, best) if self.effort.tidy else best)
         return self._line.pop(0)
+
+    def tidied(self, st: State, line: Line) -> Line:
+        """The line without a move it is no worse without: a made-up turn may hold one that does nothing."""
+        lines = [line] + [line[:i] + line[i + 1:] for i, m in enumerate(line[:-1]) if m.kind in ("play", "power", "step", "feed")]
+        who, seeds = C.to_move(st)[0], [self.rng.getrandbits(32) for _ in range(self.effort.tidy)]
+        fared = [sum(self._fares(st, who, x, seed) for seed in seeds) for x in lines]
+        best = max(range(len(lines)), key=lambda i: (fared[i], i))
+        return lines[best]
 
     def lines(self, st: State) -> list[Line]:
         """Ways to go on from here, each up to the first card it turns up."""
@@ -102,6 +112,6 @@ class Bot:
         redeal(world, who, rng)
         for move in line:
             if move not in C.moves(world):
-                return 0.0
+                return -1.0
             C.do(world, move)
         return play_on(world, who, rng, self.effort.ahead)

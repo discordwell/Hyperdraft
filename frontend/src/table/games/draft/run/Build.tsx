@@ -1,0 +1,156 @@
+/** The deck, on the table in front of you: what is in it, what is not, its lands; and whom it plays next. */
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { playOf } from '../../../../routes';
+import { Painting } from '../../../kit';
+import { COLOURS, MagicFace, NAMES, Pip, drawn, type Colour } from '../../../magic';
+import { draft, type Lists, type PackCard, type Settled } from './api';
+import { Colours, Stacks, bySight } from './piles';
+import type { PartProps } from './RunPage';
+import { Four } from './Four';
+import { Cards, useCarried, useGlide, usePhone, useRoom } from './touch';
+
+const SPELLS = 23;
+
+/** The lands for these spells, shared out by the mana signs on them. */
+export function landsFor(spells: string[], cards: Record<string, PackCard>, least: number): Lists['lands'] {
+  const need = Object.fromEntries(COLOURS.map((c) => [c, 0])) as Record<Colour, number>;
+  for (const name of spells) {
+    for (const [, sign] of cards[name]?.cost?.matchAll(/\{([^}]+)\}/g) ?? []) {
+      const of = sign.split('/').filter((c): c is Colour => c in need);
+      of.forEach((c) => { need[c] += 1 / of.length; });
+    }
+  }
+  const all = COLOURS.reduce((sum, c) => sum + need[c], 0);
+  const total = Math.max(15, least - spells.length);
+  if (!all) return {};
+  const share = COLOURS.filter((c) => need[c]).map((c) => ({ c, exact: (need[c] / all) * total }));
+  const lands = Object.fromEntries(share.map(({ c, exact }) => [c, Math.floor(exact)])) as Partial<Record<Colour, number>>;
+  let over = total - share.reduce((sum, { exact }) => sum + Math.floor(exact), 0);
+  for (const { c } of [...share].sort((a, b) => (b.exact % 1) - (a.exact % 1))) if (over-- > 0) lands[c]! += 1;
+  return lands;
+}
+
+const same = (a: Lists, b: Lists): boolean => [...a.spells].sort().join() === [...b.spells].sort().join() && COLOURS.every((c) => (a.lands[c] ?? 0) === (b.lands[c] ?? 0));
+
+export function Build({ run, does, show }: PartProps<Settled>) {
+  const go = useNavigate();
+  const [deck, setDeck] = useState<Lists>(run.deck);
+  const [byHand, setByHand] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const phone = usePhone();
+  const playing = run.phase === 'play';
+  const rest = run.pool.filter((n) => !deck.spells.includes(n));
+  const lands = COLOURS.reduce((sum, c) => sum + (deck.lands[c] ?? 0), 0);
+  const size = deck.spells.length + lands;
+  const short = run.least - size;
+
+  const kept = useRef(run.deck);
+  useEffect(() => {
+    if (playing || same(deck, kept.current)) return;
+    const timer = setTimeout(() => {
+      void does(draft.build(run.id, deck)).then((next) => next && (kept.current = deck));
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [deck, playing, does, run.id]);
+
+  const spells = useCallback((next: string[]) => setDeck((was) => ({ spells: next, lands: byHand ? was.lands : landsFor(next, run.cards, run.least) })), [byHand, run.cards, run.least]);
+  const move = (name: string) => {
+    if (playing) return 'read' as const;
+    spells(deck.spells.includes(name) ? deck.spells.filter((n) => n !== name) : [...deck.spells, name]);
+  };
+  const land = (c: Colour, by: number) => {
+    setByHand(true);
+    setDeck((was) => ({ ...was, lands: { ...was.lands, [c]: Math.max(0, (was.lands[c] ?? 0) + by) } }));
+  };
+  const play = async () => {
+    if (playing) return go(playOf(run.matches[run.matches.length - 1].match));
+    setBusy(true);
+    const saved = same(deck, kept.current) ? run : await does(draft.build(run.id, deck));
+    const next = saved && await does(draft.play(run.id));
+    if (next) {
+      kept.current = deck;
+      show(next);
+      go(playOf(next.match));
+    } else setBusy(false);
+  };
+  useGlide(root, `${deck.spells.join()}|${phone}`, () => null);
+  const foe = playing ? run.matches[run.matches.length - 1].name : run.next!.name;
+  const swap = !playing && run.swap && deck.spells.includes(run.swap.out) && !deck.spells.includes(run.swap.in) ? run.swap : null;
+  const word = playing ? `Back to ${foe}` : short > 0 ? `${short} short of ${run.least}` : `Play ${foe}`;
+
+  return (
+    <Cards className="dr-build" cards={run.cards} onTap={move} onDrop={(name, place) => {
+      if (!playing && (place === 'deck') !== deck.spells.includes(name)) move(name);
+    }}>
+      <div ref={root} className="dr-build-in" data-locked={playing ? '' : undefined}>
+        <Four run={run} next={foe} />
+        <Deck deck={deck} cards={run.cards} phone={phone} count={
+          <h2><b>{size}</b><span>cards: {deck.spells.length} spells, {lands} lands</span>
+            {!playing && !same(deck, run.suggested) && <button type="button" className="t-button" onClick={() => { setByHand(false); setDeck(run.suggested); }}>Lay it out for me</button>}
+            {!playing && deck.spells.length > SPELLS && <em>{SPELLS} spells is the usual number</em>}</h2>
+        } />
+        <Rest names={rest} cards={run.cards} phone={phone} />
+        {swap && (
+          <div className="dr-swap">
+            <div data-card={swap.in}><MagicFace id={swap.in} card={run.cards[swap.in]} size="tiny" /></div>
+            <span><b>{swap.in}</b> for {swap.out}?</span>
+            <button type="button" className="t-button t-main" onClick={() => spells([...deck.spells.filter((n) => n !== swap.out), swap.in])}>Swap</button>
+          </div>
+        )}
+        <div className="dr-lands">
+          {COLOURS.map((c) => (
+            <div key={c} className="dr-land" data-none={deck.lands[c] ? undefined : ''}>
+              <Painting art={drawn(run.cards[NAMES[c]].art)} width={320} />
+              <Pip of={c} /><b>{deck.lands[c] ?? 0}</b>
+              {!playing && <button type="button" aria-label={`One ${NAMES[c]} fewer`} disabled={!deck.lands[c]} onClick={() => land(c, -1)}>−</button>}
+              {!playing && <button type="button" aria-label={`One more ${NAMES[c]}`} onClick={() => land(c, 1)}>+</button>}
+            </div>
+          ))}
+        </div>
+        <div className="dr-go">
+          <button type="button" className="t-button t-main dr-pass" disabled={busy || (!playing && short > 0)} onClick={() => void play()}>{word}</button>
+        </div>
+      </div>
+    </Cards>
+  );
+}
+
+function Deck({ deck, cards, phone, count }: { deck: Lists; cards: Record<string, PackCard>; phone: boolean; count: React.ReactNode }) {
+  const own = useRef<HTMLDivElement>(null);
+  const room = useRoom(own);
+  const carried = useCarried();
+  const over = carried?.over === 'deck' && !deck.spells.includes(carried.name) ? carried.name : null;
+  return (
+    <section className="dr-deck" data-drop="deck" data-over={over ? '' : undefined}>
+      <header>{count}<Colours names={deck.spells} cards={cards} more={over} /></header>
+      <div ref={own} className="dr-deck-cards"><Stacks names={deck.spells} cards={cards} ghost={over} width={phone ? (room.w - 20) / 6 : Math.min(206, (room.w - 60) / 6)} height={room.h - (phone ? 34 : 170)} /></div>
+    </section>
+  );
+}
+
+/** What stays out, by colour: tap one and it is in. */
+function Rest({ names, cards, phone }: { names: string[]; cards: Record<string, PackCard>; phone: boolean }) {
+  const own = useRef<HTMLDivElement>(null);
+  const room = useRoom(own);
+  const sorted = [...names].sort(bySight(cards));
+  const columns = phone ? 6 : 2;
+  const each = Math.ceil(sorted.length / columns);
+  const width = Math.min(190, (room.w - (columns - 1) * 8) / columns);
+  const step = Math.max(width * 0.1, Math.min(width * (phone ? 0.5 : 0.165), (room.h - 30 - width * 1.4) / Math.max(1, each - 1)));
+  return (
+    <section className="dr-rest" data-drop="rest">
+      <h3>Not in it: <b>{names.length}</b></h3>
+      <div ref={own} className="dr-rest-cards" style={{ '--cw': `${width}px`, '--step': `${step}px` } as CSSProperties}>
+        {Array.from({ length: columns }, (_, k) => (
+          <div key={k} className="dr-stack-cards">
+            {sorted.slice(k * each, (k + 1) * each).map((n, i) => (
+              <div key={n} className="dr-card" data-card={n} data-glide={n} role="button" tabIndex={0} aria-label={n} style={{ '--i': i } as CSSProperties}><MagicFace id={n} card={cards[n]} size="hand" /></div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
