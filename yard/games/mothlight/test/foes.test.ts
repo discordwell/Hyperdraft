@@ -56,7 +56,8 @@ function page(state: GameState) {
   if (s.view !== "encounter") throw new Error(s.view);
   return s;
 }
-const foesOf = (state: GameState): { hp: number }[] => (state.screen as { enc: { enemies: { hp: number }[] } }).enc.enemies;
+type Stood = { hp: number; statuses: { bleeding: number } };
+const foesOf = (state: GameState): Stood[] => (state.screen as unknown as { enc: { enemies: Stood[] } }).enc.enemies;
 const foes = (state: GameState): readonly EnemyView[] => page(state).enemies;
 const hps = (state: GameState): number[] => foes(state).map((e) => e.hp);
 const names = (state: GameState): string[] => foes(state).map((e) => e.name);
@@ -363,6 +364,16 @@ describe("what comes of felling it", () => {
     expect(next.run.hp).toBe(broken.run.hp);
     expect(marks(next)).toEqual({});
     expect(play(fight("2_window", ["diver", ...FILL], { foes: [12] }), "play:1:e1").screen.screen).not.toBe("encounter");
+  });
+
+  it("the Rose Window breaks by Bleeding too, before it can strike", () => {
+    const s = fight("2_window", [...FILL, ...FILL], { foes: [90] });
+    foesOf(s)[0]!.statuses.bleeding = 10;
+    expect(page(s).incoming.afterBlock).toBe(0);
+    const next = play(s, "endTurn:");
+    expect(names(next)).toEqual(["Pane", "Pane"]);
+    expect(hps(next)).toEqual([80, 80]);
+    expect(next.run.hp).toBe(s.run.hp);
   });
 
   it("a Moon Drop leaves two Droplets", () => {
