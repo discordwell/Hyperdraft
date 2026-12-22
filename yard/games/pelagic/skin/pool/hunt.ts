@@ -180,19 +180,19 @@ function dragonfish({ body, moves }: Rig) {
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink, straight = 1 - .8 * strike
     // It lies in a tall S. Drawn back it folds up; let go, the whole of it is one straight line behind the teeth.
-    const way = (u: number) => (-1.24 * ease(u, 0, .16) + 2.62 * ease(u, .2, .5) - 2.5 * ease(u, .58, .92)) * straight * (1 + .22 * coil)
-      + .13 * sin(u * 7 - t * 1.7) * live * (.3 + u) * straight + .06 * breath * (1 - u) + recoil * (.9 * sin(u * 8) - .3) + .8 * sink * u
+    const way = (u: number) => (-1.24 * ease(u, 0, .16) + 2.62 * ease(u, .2, .5) - 2.5 * ease(u, .58, .92)) * straight * (1 + .22 * coil + .1 * recoil)
+      + .13 * sin(u * 7 - t * 1.7) * live * (.3 + u) * straight + .06 * breath * (1 - u) + recoil * (1.25 * (1 - ease(u, 0, .34)) - .5 * ease(u, .7, 1)) + .8 * sink * u
     const x = 34 + 34 * strike - 20 * coil - 6 * recoil, y = -8 + 4 * strike + 8 * coil
     lie.turn(x, y, way)
     head.position.set(x, y, 1)
     head.rotation.z = way(0) * .4 - .08 + .1 * strike + .3 * recoil
     skull.rotation.z = .12 + .02 * breath + .52 * strike + .1 * coil
-    jaw.rotation.z = -.24 - .03 * breath - .86 * strike - .1 * coil - .2 * recoil - .2 * sink
+    jaw.rotation.z = -.24 - .03 * breath - .86 * strike - .1 * coil - .5 * recoil - .2 * sink
     const root = head.rotation.z + jaw.rotation.z, cx = x - 3 * cos(head.rotation.z) + 3 * sin(head.rotation.z) + 24 * cos(root) + 9 * sin(root), cy = y - 3 * cos(head.rotation.z) - 3 * sin(head.rotation.z) + 24 * sin(root) - 9 * cos(root)
     // It fishes: a slow swing, and now and then a twitch.
     const twitch = max(0, sin(t * 1.1)) ** 12 * sin(t * 19)
     const swing = .2 * sin(t * 1.3) * live + .16 * twitch
-    hang.turn(cx, cy, u => PI - 1.36 + swing * (.4 + u) + .92 * u * (1 - strike) + coil * (.5 + .7 * u) - strike * (1.2 + .5 * u) - recoil * 1.2 * u)
+    hang.turn(cx, cy, u => PI - 1.36 + swing * (.4 + u) + .92 * u * (1 - strike) + coil * (.5 + .7 * u) - strike * (1.2 + .5 * u) + recoil * (1.1 + 1.3 * u))
     const [lx, ly] = hang.at(70)
     bulb.position.set(lx, ly, 4)
     bulb.rotation.z = hang.ahead(66) - PI / 2
@@ -316,11 +316,12 @@ function hagfishKnot({ body, moves }: Rig) {
   const all = plan.map(([out, far], i) => {
     const eel = body.joint(), coat = coats[i]!
     const snout: Knot[] = [[7, 0, 0, 2.2], [6.2, 0, 0, 4.4], [4, 0, 0, 6.4], [.6, 0, 0, 7.8]]
-    eel.tube(coat, [...snout, ...Array.from({ length: n }, (_, k): Knot => {
+    const skin = [...snout, ...Array.from({ length: n }, (_, k): Knot => {
       const u = (k + 1) / n, r = (8.6 + 1.4 * sin(PI * u)) * (1 - .6 * ease(u, .82, 1))
       return [-u * long, 0, 0, r * (1 + .5 * ease(u, .88, .97)), r * (1 - .3 * ease(u, .84, 1))]
-    })], 0, blend(coat, p.pearl, .5), 1)
-    for (let k = 0; k < 6; k++) eel.oval(p.wine, -20 - k * 5.4, -1.6, 8.6, 1.3, 1.3, .8)
+    })]
+    // One skin; but the flat drawing (profile.ts), which has no depth within a part, takes it in three to lay it over and under.
+    for (const [a, b] of 'parts' in eel ? [[0, 17], [16, 26], [25, skin.length]] : [[0, skin.length]]) eel.tube(coat, skin.slice(a, b), 0, blend(coat, p.pearl, .5), 1)
     eel.oval(p.wine, 5.8, -.6, 0, 2, 4.2, 4.2, 0, 1)
     eel.oval(p.pupil, 6.8, -.6, 0, 1.4, 2.6, 2.6, 0, 1)
     const lips = blend(coat, p.pearl, .55)
@@ -399,7 +400,7 @@ function giantIsopod({ body, moves }: Rig) {
   // Two long horns of feelers, laid back over the shell.
   const horns = [1, -1].map(s => {
     const horn = head.joint(18, 7, s * 9)
-    horn.tube(p.drift, plump([[-4, -2, 0, 3.6], [6, 6, 0, 3.2], [10, 18, 0, 2.8], [2, 34, s * 2, 2.1], [-16, 48, s * 4, 1.6], [-38, 56, s * 6, .3]], 11), 0, undefined, 1)
+    horn.tube(p.drift, plump([[-4, -2, 0, 3.8], [9, 4, 0, 3.4], [18, 15, 0, 3], [15, 28, s * 2, 2.4], [-1, 38, s * 4, 1.8], [-27, 42, s * 6, .3]], 11), 0, undefined, 1)
     return horn
   })
   const legs = [0, 1, 2, 3, 4, 5, 6].flatMap(i => [1, -1].filter(s => s > 0 || i % 3 === 0).map(s => {
@@ -559,7 +560,7 @@ function lightfish({ body, moves }: Rig) {
   const head = body.joint(), jaw = head.joint(4, -4)
   // Two tubes of eyes, held to the front, that take up the whole of the head.
   flesh(head, coat, [[-10, 0, 0, 7, 6.6], [-1, 1, 0, 10, 9], [8, .6, 0, 9.4, 9], [15, -2, 0, 6.4, 7], [20, -4, 0, 2.6, 3.4], [21, -4.4, 0, .1]], belly, 12)
-  jaw.oval(p.wine, 11, -1, 0, 5, 4, 4.4)
+  jaw.oval(p.wine, 8.6, -1, 0, 4.6, 3, 3.6)
   flesh(jaw, coat, [[-6, 0, 0, 4, 6], [4, -3, 0, 4, 6.4], [12, -3.4, 0, 3, 5], [17, -1.6, 0, 2.1, 3], [18.4, -1, 0, .1]], belly, 10)
   const far = head.joint(12, 9.6, -7), near = head.joint(8, 7, 8)
   for (const it of [far, near]) {
@@ -633,6 +634,31 @@ function longLegs({ body, moves }: Rig) {
   })
 }
 
+/** A fin drawn along -x on one side of a body (`s`: 1 above it, -1 below). A wave runs down its free edge. */
+function rippling(j: Joint, s: number) {
+  let mesh: T.Mesh | undefined, rest: Float32Array, laid = false
+  return (t: number, strike: number, recoil: number) => {
+    const to = (x: number, y: number, z: number): V => {
+      const k = min(1, max(0, abs(y) - 8) / 20), a = x * .16 + t * 4.2 + s
+      return [x - 9 * k * recoil, y + s * k * (3.6 * sin(a) - 7 * strike + 4 * recoil), z + 7 * k * cos(a)]
+    }
+    mesh ??= j.children.find((child): child is T.Mesh => child instanceof T.Mesh)
+    if (!mesh) {
+      if (!laid) j.deform(to)
+      laid = true
+      return
+    }
+    const P = mesh.geometry.getAttribute('position')
+    if (!laid) {
+      laid = true
+      rest = P.array.slice() as Float32Array
+      mesh.traverse(it => { it.frustumCulled = false })
+    }
+    for (let i = 0; i < P.count; i++) P.setXYZ(i, ...to(rest[3 * i]!, rest[3 * i + 1]!, rest[3 * i + 2]!))
+    P.needsUpdate = true
+  }
+}
+
 // The Pack Squid that leads. Its fin goes the whole way round it and never lies still, and its bars go dark when it calls.
 function packLeader({ body: j, moves }: Rig) {
   const coat = p.pearl, bar = p.wine, hem = '#b9a3d6', long = 96
@@ -642,7 +668,7 @@ function packLeader({ body: j, moves }: Rig) {
     const part = fin.joint(), n = j.detail ? 48 : 26
     const top: Knot[] = Array.from({ length: n + 1 }, (_, i): Knot => { const u = i / n, w = half * sin(PI * min(1, .05 + u * .98)) ** .62; const r = 12 * (1 - u) ** .6; const o = (12 * (1 - u) ** .6 + w) * min(1, 7 * u + .1); return [-4 - u * (long + 4), s * o / 2, 0, o / 2 + .3, 1.5] })
     part.tube(hem, top, 0, undefined, 1)
-    return part
+    return rippling(part, s)
   })
   const mantle = j.joint()
   flesh(mantle, coat, [[2, 0, 0, 13, 12], [-10, 0, 0, 16.4, 15], [-34, 0, 0, 17, 15.6], [-62, 0, 0, 13, 12], [-86, 0, 0, 6.6, 6], [-103, 0, 0, .2]], '#cdb6d8', 22)
@@ -662,18 +688,13 @@ function packLeader({ body: j, moves }: Rig) {
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
-    wave.forEach((part, k) => {
-      const mesh = part.children.find((c): c is T.Mesh => c instanceof T.Mesh)
-      ripple(part, mesh, k ? -1 : 1, t * live, strike, recoil)
-    })
+    wave.forEach(run => run(t * live, strike, recoil))
     for (const { lie, call, s, i } of arms) {
       const row = (i - 2) / 5, a = call
         ? lerp(1.0 + (s > 0 ? .24 : -.16) + .12 * sin(t * 1.5 + i), .1 * s, strike) + .4 * coil + .8 * recoil
         : lerp(-.62 + row * .74 + .07 * sin(t * 2 + i * 1.7) * live, (row - .5) * .46, strike) + (row - .5) * 1.2 * recoil
       const curl = call ? lerp(-1.5, .1, strike) : lerp(.7 - .5 * row, .1, strike)
       lie.turn(13 + (call ? -2 : 1), call ? 7 : 5 - row * 12, u => PI + a + curl * u + .16 * sin(t * 2.2 + i * 2 - u * 3) * live * u, { taut: 1 + .42 * strike - .16 * coil - .2 * recoil })
-      // Near and far arms, so that they do not lie in one plane.
-      lie.at(0)
     }
     mantle.scale.set(1 + .06 * strike - .05 * coil, 1 + .03 * breath + .1 * coil - .12 * strike - .06 * recoil, 1)
     fin.scale.x = mantle.scale.x
@@ -681,23 +702,6 @@ function packLeader({ body: j, moves }: Rig) {
     j.position.x += 6 * strike - 64 * leave
   })
 }
-/** Runs a wave down the free edge of a fin that is drawn along -x. */
-const drawn = new WeakMap<T.Mesh, Float32Array>()
-function ripple(part: Joint, mesh: T.Mesh | undefined, s: number, t: number, strike: number, recoil: number) {
-  if (!mesh) return
-  const P = mesh.geometry.getAttribute('position')
-  let rest = drawn.get(mesh)
-  if (!rest) {
-    drawn.set(mesh, rest = P.array.slice() as Float32Array)
-    mesh.traverse(it => { it.frustumCulled = false })
-  }
-  for (let i = 0; i < P.count; i++) {
-    const x = rest[3 * i]!, y = rest[3 * i + 1]!, k = min(1, max(0, abs(y) - 8) / 20), w = sin(x * .16 + t * 4.2 + s)
-    P.setXYZ(i, x - 3 * k * recoil * 3, y + s * k * (3.6 * w - 7 * strike + 4 * recoil), rest[3 * i + 2]! + k * 7 * cos(x * .16 + t * 4.2 + s))
-  }
-  P.needsUpdate = true
-}
-
 export const hunt = {
   dragonfish: { home: 'sparks', make: dragonfish },
   loosejaw: { home: 'sparks', make: loosejaw },
