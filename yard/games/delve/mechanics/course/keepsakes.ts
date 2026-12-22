@@ -28,7 +28,7 @@ import { temperTiers } from "./standing.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { noiseOre } from "../noise/index.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
-import { sizeAt } from "./tiers.ts";
+import { sizeAt, stepsAt } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
 
 // ---- the numbers ----------------------------------------------------------------------------------------------------
@@ -414,7 +414,7 @@ function cairnsStanding(game: Game, c: CourseState): number {
   let n = 0;
   for (const b of c.built) {
     const d = courseOf(game, b.card);
-    if (b.at >= 0 && !b.flat && d?.feeds === "cairn") n += d.feedsAs ?? 1;
+    if (b.at >= 0 && !b.flat && d?.feeds === "cairn") n += stepsAt(d.feedsAs ?? 1, b.tier);
   }
   return n;
 }
@@ -462,7 +462,7 @@ function stand(es: EncSim, c: CourseState, key: CourseKeepsake, card: string, at
   es.log.emit({ e: "cardGained", card: uid, def: card as CardId, tier, lifetime: "encounter" });
   toExhausted(es, uid);
   const wall = courseOf(es.game, card)?.wall as WallData | undefined;
-  const health = wall === undefined ? 0 : sizeAt(courseTuning(es.game), wall.health as Size, tier);
+  const health = wall === undefined ? 0 : sizeAt(courseTuning(es.game), wall.health, tier);
   const thing: Built = { uid, card, tier, at, width: at < 0 ? 0 : 1, health, flat: false, n: 0 };
   const i = c.built.findIndex((b) => b.at > at);
   c.built.splice(i === -1 ? c.built.length : i, 0, thing);

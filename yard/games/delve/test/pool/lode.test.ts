@@ -18,6 +18,7 @@ import { DIG_OPS, FOE_HP_AT_LEAF, canDig, digWords, lodeTerm, oreBeyondOf, oreDu
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import type { Board, Reading } from "../../mechanics/course/value.ts";
 import { FOE_HP } from "../../mechanics/course/value.ts";
+import { amountAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import { work } from "../../mechanics/course/work.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import { courseCounts } from "../../mechanics/course/counts.ts";
@@ -63,8 +64,8 @@ describe("P-lode: the seam's ops (synthesis 12.2 S25 to S31)", () => {
     expect([c.dug, c.extra ?? 0, eventsOf(f.calls, "dug")]).toEqual([2, 2, [2]]);
   });
 
-  it("S29 oreTwice: with Mother Lode standing each seam ore dug counts again as ore beyond the seam's own", () => {
-    const mother = stands("mother", { op: "oreTwice" });
+  it("S29 oreAgain: with Mother Lode standing each seam ore dug counts again as ore beyond the seam's own", () => {
+    const mother = stands("mother", { op: "oreAgain", n: 1 });
     const { c } = workOnce([laid(2, digger, FACE)], { cards: [mother], course: { built: [built(1, mother, 0)] } });
     expect([c.dug, c.beyond ?? 0]).toEqual([2, 2]);
   });
@@ -232,11 +233,11 @@ describe("P-lode: the keepsakes the dig reads (keepsakes.ts points `dig` and `di
     expect([c.dug, c.loose, beyond(c), eventsOf(f.calls, "loosed"), eventsOf(f.calls, "rang")]).toEqual([D, 1, 1, [1], [1]]);
   });
 
-  it("Pick Strap's ore is quiet after a Muffle, and Hammer and Gad, which digs off the face, shakes none", () => {
+  it("Pick Strap's ore is heard after a Muffle, which quiets the dig alone, and Hammer and Gad, which digs off the face, shakes none", () => {
     const c = courseOf("fell");
     const f = fakeFight();
     work(c, [lay(1, "muffle", 0), lay(2, "pick", FACE)], f.port, holding("delve_strap"));
-    expect([eventsOf(f.calls, "quiet"), eventsOf(f.calls, "rang")]).toEqual([[D, 1], []]);
+    expect([eventsOf(f.calls, "quiet"), eventsOf(f.calls, "rang")]).toEqual([[D], [1]]);
     const g = courseOf("fell");
     work(g, [{ ...lay(3, "gad", 0), width: 2 }], fakeFight().port, holding("delve_strap"));
     expect([g.dug, g.loose]).toEqual([g.seam.start, 0]);
@@ -288,7 +289,7 @@ describe("P-lode: the lode road's cards", () => {
 });
 
 describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (their lines: client/test/pool-lines.test.tsx)", () => {
-  const say = (tier: Tier): Say => ({ spike: false, grows: 0, beside: false, edges: "Pick", starter: 1, tier, t, n: (s) => s.m * t.magnitude[tier]! + s.plus });
+  const say = (tier: Tier): Say => ({ spike: false, grows: 0, beside: false, edges: "Pick", starter: 1, tier, own: tier, t, n: (s) => amountAt(t, s, tier, tier) });
   const words = (op: CourseOp, tier: Tier = 1): string => (DIG_OPS[op.op as keyof typeof DIG_OPS].words as (op: CourseOp, s: Say) => string)(op, say(tier));
 
   it("each op says what it does at its tier, Dowsing its ore by D", () => {
@@ -296,7 +297,7 @@ describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (
     expect(words({ op: "digAll" })).toBe("dig all the ore left in the seam, whatever its metal. It counts as ore beyond the seam's own");
     expect([words({ op: "seamAdd", d: 1 }, 1), words({ op: "seamAdd", d: 1 }, 4)].map((w) => w.split(";")[0])).toEqual(["the seam gains 2 ore", "the seam gains 7 ore"]);
     expect(words({ op: "oreExtra", n: 1 })).toContain("puts one more in your pack");
-    expect(words({ op: "oreTwice" })).toContain("counts once more, as ore beyond the seam's own");
+    expect([1, 2, 3].map((n) => words({ op: "oreAgain", n }).split(" counts ")[1])).toEqual(["once more, as ore beyond the seam's own", "twice more, as ore beyond the seam's own", "3 more times, as ore beyond the seam's own"]);
   });
 
   it("the cards whose ops are all the dig's read whole, each within the words a face holds (target cards.words)", () => {
@@ -320,7 +321,7 @@ describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (
     const full = read(courseOf("fell"));
     const out = read(courseOf("fell", { seam: { metal: 2, ore: 0, start: 4 }, dug: 4 }));
     expect([DIG_OPS.oreExtra.worth({ op: "oreExtra", n: 1 }, 0, thing, full) > 0, DIG_OPS.oreExtra.worth({ op: "oreExtra", n: 1 }, 0, thing, out)]).toEqual([true, 0]);
-    expect([DIG_OPS.oreTwice.worth({ op: "oreTwice" }, 0, thing, full), DIG_OPS.faceAt.worth({ op: "faceAt", at: "next" }, 0, thing, full), DIG_OPS.digAll.worth({ op: "digAll" }, 0, thing, full), DIG_OPS.seamAdd.worth({ op: "seamAdd", d: 1 }, 0, thing, full)]).toEqual([0, 0, 0, 0]);
+    expect([DIG_OPS.oreAgain.worth({ op: "oreAgain", n: 1 }, 0, thing, full), DIG_OPS.faceAt.worth({ op: "faceAt", at: "next" }, 0, thing, full), DIG_OPS.digAll.worth({ op: "digAll" }, 0, thing, full), DIG_OPS.seamAdd.worth({ op: "seamAdd", d: 1 }, 0, thing, full)]).toEqual([0, 0, 0, 0]);
   });
 
   it("the lode's term: nothing with no Burst in the deck; with one, the ore beyond so far and each Mother Lode's count to come, on every foe", () => {
