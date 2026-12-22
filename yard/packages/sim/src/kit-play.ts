@@ -162,7 +162,9 @@ export async function playerOf(ask: Ask): Promise<Player> {
     const under = (g: Game): Bot => {
       if (Blind !== null) return new Blind(g);
       const held = makeBot(g, spec);
-      return (spec.omit ?? []).length === 0 ? held : new OpensLikeAPerson(held, makeBot(g, { ...spec, omit: [], prefer: [] }));
+      const { draft: drawn, ...own } = spec;
+      const passes = (spec.omit ?? []).length > 0 || (drawn?.kind === "random" && drawn.take > 0);
+      return passes ? new OpensLikeAPerson(held, makeBot(g, { ...own, omit: [], prefer: [] })) : held;
     };
     let bot = under(game);
     for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under, options: (g) => botOptions(spec, g) });
