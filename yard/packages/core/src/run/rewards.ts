@@ -32,7 +32,7 @@ import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
 import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
-import { raiseMostHealth } from "./most-health.ts";
+import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { stopPay } from "./map.ts";
 
 export type RewardRarity = keyof ByRarity<number>;
@@ -91,6 +91,19 @@ export function giveRelic(sim: Sim, relic: RelicId): void {
       sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: -over, after: run.hp, cause: "damage" });
     }
   }
+}
+
+/** Takes a relic away for good, and what it gave with it: the days off, and the most health (never under 1). */
+export function takeRelicAway(sim: Sim, relic: RelicId): void {
+  const run = sim.state.run;
+  const daysOff = economyValue(sim.game, run, "offDutyPerAct");
+  shiftOpenLeads(sim, () => {
+    run.relics = run.relics.filter((r) => r !== relic);
+  });
+  run.offDutyLeft = Math.max(0, run.offDutyLeft + economyValue(sim.game, run, "offDutyPerAct") - daysOff);
+  const gave = relicDef(sim.game.content, relic).maxHp ?? 0;
+  if (gave > 0) lowerMostHealth(sim, gave);
+  else run.maxHp -= gave;
 }
 
 // ---------------------------------------------------------------------------
@@ -582,6 +595,13 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   nextChoice(sim, screen);
 }
 
+/** What somebody gives you at the office, to be chosen one after another; then the same morning goes on. */
+export function openGifts(sim: Sim, later: readonly RewardRoll[]): void {
+  const screen = { screen: "reward" as const, queue: [], later, followUps: [], bossClosed: false, stays: true as const };
+  sim.state.screen = screen;
+  nextChoice(sim, screen);
+}
+
 const onBoard = (s: GameState): boolean => s.screen.screen === "board";
 
 /** Rule 96's last part: follow-ups join; then the day ends, or the last act's boss wins the run (rule 102). */
@@ -590,6 +610,10 @@ function finishRewards(sim: Sim): void {
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
   // The run's first choice made: day 1 starts, as a run with none starts in newRun.
   if (screen.opening === true) return startDay(sim);
+  if (screen.stays === true) {
+    sim.state.screen = { screen: "board" };
+    return;
+  }
   // A run on a map has no board of leads for a follow-up to join (run/map.ts).
   if (sim.state.run.map === undefined) {
     addFollowUps(sim, screen.followUps);

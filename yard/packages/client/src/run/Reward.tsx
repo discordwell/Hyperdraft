@@ -101,6 +101,20 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
   );
 }
 
+/** Whose gift it is, in the receipt's place, when somebody at the office gives it and no case paid. */
+function Giver(props: { readonly from: { readonly name: string; readonly by: string }; readonly act: number }) {
+  return (
+    <div data-region="receipt" className="receipt">
+      <span className="receipt-head" aria-hidden="true">
+        <Portrait art={props.from.by} act={props.act} />
+      </span>
+      <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
+        {props.from.name}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The case's find (rules 190, 191; Her Mark 4c, K4): the piece it put in the kit, and the one that went out for it struck
  * through; or the find the kit did not take, struck through, and the gold it paid instead. Names under the pointer.
@@ -239,7 +253,7 @@ export function Reward(props: { readonly frame: Frame }) {
   return (
     <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
-        <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
+        <div className="reward-receipt">{obs.screen.from !== undefined ? <Giver from={obs.screen.from} act={act} /> : r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           {choice.choice === "card" && choice.picks !== undefined && (
             <div className="display enc-line" data-picks={choice.picks} style={{ fontSize: "var(--fs-lg)" }}>

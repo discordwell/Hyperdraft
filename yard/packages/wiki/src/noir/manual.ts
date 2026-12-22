@@ -24,7 +24,7 @@
 // and 186 (Her Mark 4a, 2026-12-09): a glossary term its own rule names in bold, in a line past 20 words, points to
 // that rule.
 
-import { jobPayText, jobSays } from "@yard/core";
+import { jobPayText, jobSays, wayWords } from "@yard/core";
 import type { Manual, ManualBlock, ManualSection } from "../manual.ts";
 import { cardsSection, enemiesSection, glossarySection, relicsSection, rulesInForce, scenesSection } from "../manual.ts";
 import type { Model } from "../model.ts";
@@ -77,6 +77,24 @@ function jobsBlocks(model: Model): ManualBlock[] {
   return [
     { kind: "p", text: "Most leads come as one of these, stamped on their picture. The board never shows two of a kind while it has another to show." },
     { kind: "table", head: ["Kind", "Pays in Act 1", "And"], rows: kinds.map((k) => [k.name, jobPayText(game, k.id, 1) ?? (k.id === game.content.jobs!.hard ? "what a hard case pays" : "what its case pays"), jobSays(game, k.id, 1)]) },
+  ];
+}
+
+/** Who calls at the office of a morning, act by act: each answer, what it costs, what it brings and what comes of it later. */
+function callersBlocks(model: Model): ManualBlock[] {
+  const { game } = model;
+  const { days, list } = game.content.callers ?? { days: [], list: [] };
+  const own = list.filter((c) => c.after === undefined);
+  const acts = [...new Set(own.map((c) => c.act))];
+  const rows = own.flatMap((c) =>
+    c.ways.map((w, i) => {
+      const { pays, gets } = wayWords(game, null, w);
+      return [i === 0 ? `${c.name} (Act ${c.act})` : "", w.label, pays === "" ? "nothing" : pays, [gets, w.later ?? ""].filter((x) => x !== "").join(". ")];
+    }),
+  );
+  return [
+    { kind: "p", text: `Somebody is in the office on the mornings of days ${days.join(" and ")} of Act ${acts.join(" and Act ")}. You answer him before you pick a lead, and it takes no day. Whoever called in your last run comes last in the next.` },
+    { kind: "table", head: ["Who", "Your answer", "Costs", "Brings"], rows },
   ];
 }
 
@@ -145,6 +163,8 @@ export function noirManual(model: Model): Manual {
         rules("days"),
         { kind: "h3", text: "Kinds of lead" },
         ...jobsBlocks(model),
+        { kind: "h3", text: "Who calls at the office" },
+        ...callersBlocks(model),
         { kind: "h3", text: "Rewards, the shop and upgrades" },
         rules("rewards"),
         { kind: "h3", text: "Difficulty" },

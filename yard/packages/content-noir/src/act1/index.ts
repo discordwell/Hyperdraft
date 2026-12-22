@@ -3,6 +3,7 @@
 import type { ActPack } from "../pack.ts";
 import { act1Def } from "./act.ts";
 import { act1Boss } from "./boss.ts";
+import { act1Callers, callerCards } from "./callers.ts";
 import { act1Cards } from "./cards.ts";
 import { act1VariantCases } from "./cases.ts";
 import { act1City } from "./city.ts";
@@ -26,7 +27,8 @@ export const act1: ActPack = {
   people: [...act1People, ...fightPack.people],
   flags: [...act1Flags, ...fightPack.flags],
   jobs: act1Jobs,
-  cards: [...act1Cards, ...fightPack.cards],
+  callers: act1Callers,
+  cards: [...act1Cards, ...callerCards, ...fightPack.cards],
   relics: fightPack.relics,
   hooks: {
     says: { ...act1LeadHooks, ...fightPack.hooks.says },

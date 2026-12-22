@@ -53,7 +53,7 @@ describe("the kinds of lead", () => {
       if (noir.content.jobs!.kinds[k]!.more === undefined && noir.content.jobs!.kinds[k]!.waits === undefined) continue;
       const lead = Object.values(noir.content.leads).find((l) => l.target.kind === "case" && l.target.case === id);
       if (lead === undefined) continue;
-      const here = board(k, { waited: 4, day: 8, lead: lead.id });
+      const here = board(k, { waited: 4, day: 9, lead: lead.id });
       here.run.act = p.act.act;
       let s = follow(here);
       met++;
