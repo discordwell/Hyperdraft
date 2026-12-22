@@ -51,7 +51,13 @@ function bomberWorm({ body: j, moves }: Rig) {
     palp.tube(p.rose, [[0, 0, 0, 3.3], [7, s * 1.4, 1, 3.1], [13, s * 4.4, 2, 2.5], [15.4, s * 9, 2, 1.8], [12.4, s * 11.6, 2, .5]], 0, p.pink)
     moves.push(({ t, strike: a, recoil: h }) => { palp.rotation.z = s * (.1 * sin(t * 2.3 + s) + .35 * a - .3 * h) })
   }
-  const spots: [number, number][] = [[18.5, 12.6], [30, 14], [23.5, 22.6], [35, 24]]
+  const spots: [number, number][] = [[15, 19.5], [23, 27.5], [30.5, 19], [38, 26.5]]
+  // Every sac hangs on a stalk of its own from the neck; what is left when it flies is a stub.
+  const stalks = [-1, 1].map(s => {
+    const bunch = j.joint(24, s * 4, 3)
+    spots.forEach(([x, y], i) => bunch.tube(p.pink, [[(i - 1.5) * 2.4, 0, 0, 2.2], [(x - 24) * .5 + (i - 1.5), s * (y - 4) * .55, 1, 1.5], [x - 24, s * (y - 4), 1, 1.7]], 0, p.rose, 3))
+    return bunch
+  })
   spots.forEach(([x, y], i) => {
     for (const s of [-1, 1]) {
       const sac = j.joint()
@@ -74,7 +80,8 @@ function bomberWorm({ body: j, moves }: Rig) {
       })
     }
   })
-  moves.push(({ strike: a, recoil: h }) => {
+  moves.push(({ strike: a, coil: c, recoil: h }) => {
+    for (const bunch of stalks) bunch.scale.set(1, 1 - .5 * ease(a, 0, .5) - .16 * c - .1 * h, 1)
     // It throws and backs away in one stroke.
     j.position.x -= 26 * a
     j.rotation.z += .1 + .1 * a - .24 * h
@@ -115,10 +122,13 @@ function boneWorm({ body: j, moves }: Rig) {
   for (const [x, y, r] of [[-37, -27, 2.4], [-30, -33, 1.6], [34, -27, 2], [29, -34, 1.4], [40, -34, 1.6]] as const) {
     j.oval(pit, x, y, 8.6, r, r * .8, .8)
   }
-  // The roots eat their way along the bone and fork.
-  for (const path of [[[-19, -23], [-25, -25], [-30, -29], [-36, -28]], [[-14, -23], [-15, -29], [-21, -35]],
-    [[-11, -23], [-2, -26], [5, -31], [18, -30]], [[-2, -26], [8, -25], [15, -23]], [[5, -31], [10, -35], [18, -36]]] as const) {
-    j.tube(p.red, path.map(([x, y], i): Knot => [x, y, 7.8 - abs(y + 28) * .2, 2.1 * (1 - i / path.length) + .1]), 0, undefined, 3)
+  // The roots go down into the bone: each fork leaves from inside the root before it, and each end sinks out of sight.
+  const deep = (y: number) => 1.6 + Math.sqrt(max(0, 7.4 ** 2 - (y + 28.4) ** 2)) * .92
+  for (const [from, path] of [[3, [[-17, -21], [-23, -24.4], [-29, -26.4], [-36, -26], [-41, -28]]], [2.8, [[-15, -21], [-16.6, -27], [-21, -31.6], [-28, -33.4]]],
+    [3.2, [[-12, -21], [-6, -25], [2, -28.6], [12, -30], [23, -29], [31, -31]]], [2.2, [[-7, -24.4], [2, -24.6], [11, -23.8], [21, -25.4]]],
+    [2, [[4, -29], [9, -32.4], [17, -34]]], [1.7, [[-20, -30.8], [-19, -33.4], [-14, -35]]]] as const) {
+    const end = path.length - 1
+    j.tube(p.red, path.map(([x, y], i): Knot => [x, y, deep(y) - (i === end ? 2.4 : 0), from * (1 - i / end) ** .8]), 0, undefined, 6)
   }
   const worm = (x: number, y: number, z: number, size: number, lag: number, fronds: number) => {
     const root = j.joint(x, y, z), mid = root.joint(0, 9), crown = mid.joint(0, 9)
@@ -197,9 +207,9 @@ function ventWorm({ body: j, moves }: Rig) {
   plume(below, 27, 1.4, blend(p.red, p.wine, .3), 7, .27, PI - .45, [-2, 0, 0])
   plume(below, 25, 1.3, p.red, 7, .27, PI + .2, [-3, 1, 7])
   moves.push(({ t, breath: b, strike: a, coil: c, recoil: h, sink }) => {
-    // It shoots out of the tube like a spring, and is back in it at a touch.
-    const slide = -23 + 1.4 * b + 21 * a - 19 * c - 42 * h, step = 8.4 + 1.6 * a - .8 * c
-    const bend = -.98 + .1 * b + .42 * a - .2 * c - 1.2 * sink
+    // It shoots out of the tube as straight as a spear with its gills laid back, and is back in it at a touch.
+    const slide = -23 + 1.4 * b + 25 * a - 19 * c - 42 * h, step = 8.4 + 3.4 * a - .8 * c
+    const straight = ease(a, 0, .75), bend = (-.98 + .1 * b - .2 * c) * (1 - straight) - 1.2 * sink, arch = .35 - .25 * straight
     let x = mouth[0], y = mouth[1], at = 0
     const put = (joint: Joint, s: number) => {
       if (s <= 0) {
@@ -208,7 +218,7 @@ function ventWorm({ body: j, moves }: Rig) {
         joint.rotation.z = slope
         return
       }
-      const angle = (u: number) => slope + .35 * sin(PI * u / 62) + bend * u / 58 + .07 * sin(u * .09 - t * 2.1) * (1 - sink)
+      const angle = (u: number) => slope + arch * sin(PI * u / 62) + bend * u / 58 + .07 * sin(u * .09 - t * 2.1) * (1 - sink) * (1 - .7 * straight)
       for (let n = 0; n < 4; n++) {
         const d = (s - at) / 4, m = angle(at + d * (n + .5))
         x += cos(m) * d
@@ -223,23 +233,26 @@ function ventWorm({ body: j, moves }: Rig) {
       put(part, s)
       const free = ease(s, -7, 7)
       part.scale.setScalar(.56 + .44 * free)
+      part.scale.x *= 1 + .3 * a
+      part.scale.y *= 1 - .14 * a
       part.position.z = -14 * (1 - free)
     })
     put(head, slide + (count - .1) * step)
-    above.rotation.z = .07 * sin(t * 2) + .3 * c - .5 * a + .55 * h
-    below.rotation.z = -.07 * sin(t * 2 + 1) - .3 * c + .5 * a - .55 * h
+    above.rotation.z = .07 * sin(t * 2) + .3 * c + .5 * straight + .55 * h
+    below.rotation.z = -.07 * sin(t * 2 + 1) - .3 * c - .14 * straight - .55 * h
+    for (const gills of [above, below]) gills.scale.set(1 + .4 * straight, 1 - .12 * straight, 1)
     j.position.set(4 * a - 7 * h, .5 * b - 33 * sink, 0)
-    j.rotation.set(.1, -.38 + .02 * b, .01 * b - .04 * a + .1 * h - .4 * sink)
+    j.rotation.set(.1, -.38 + .02 * b, .01 * b - .3 * straight + .1 * h - .4 * sink)
     j.scale.setScalar(1)
   })
 }
 
-// ---- swimming cucumber: Enypniastes, a wine-red balloon that rows itself up with a webbed veil ----------------------------
+// ---- swimming cucumber: Enypniastes, a long clear body with its gut in plain sight, and a webbed hood to row with ----------
 
 /** A web between ribs that stand round the joint's x axis, each at its angle from straight up; `at` gives the length and reach of one. */
 function veil(j: Joint, angles: readonly number[], at: (angle: number) => readonly [ahead: number, out: number], base: number, colors: { web: string, lining: string, rib: string }) {
-  const point = (angle: number, u: number, sag = 0): V => {
-    const [ahead, out] = at(angle), r = base + (out - base) * u - sag
+  const point = (angle: number, u: number): V => {
+    const [ahead, out] = at(angle), r = base + (out - base) * u
     return [ahead * u ** 1.7, r * cos(angle), r * sin(angle)]
   }
   const rows = j.detail ? 14 : 5, cols = j.detail ? 8 : 4
@@ -247,7 +260,7 @@ function veil(j: Joint, angles: readonly number[], at: (angle: number) => readon
     const a = angles[i - 1]!, b = angles[i]!, points: number[] = [], indices: number[] = []
     for (let row = 0; row <= rows; row++) for (let col = 0; col <= cols; col++) {
       const w = col / cols, hang = sin(PI * w)
-      points.push(...point(lerp(a, b, w), row / rows * (.93 - .17 * hang)))
+      points.push(...point(lerp(a, b, w), row / rows * (.95 - .15 * hang)))
       const n = points.length / 3 - 1, prev = n - cols - 1
       if (col && row) indices.push(prev - 1, prev, n, prev - 1, n, n - 1)
     }
@@ -260,42 +273,91 @@ function veil(j: Joint, angles: readonly number[], at: (angle: number) => readon
     }
   }
   for (const a of angles) {
-    j.tube(colors.rib, [0, .35, .7, 1].map((u): Knot => [...point(a, u), 2.3 - 1.2 * u]), 0, undefined, 3)
-    j.oval(p.pink, ...point(a, 1), 1.9)
+    j.tube(colors.rib, [0, .35, .7, 1].map((u): Knot => [...point(a, u), 2.1 - 1.1 * u]), 0, undefined, 3)
+    j.oval(p.pink, ...point(a, 1), 1.5)
   }
 }
 
+/** How thick a body of revolution is at x. */
+function girth(body: readonly Knot[], x: number) {
+  const i = Math.min(body.length - 2, max(0, body.findIndex(k => k[0] > x) - 1)), a = body[i]!, b = body[i + 1]!
+  return lerp(a[3], b[3], (x - a[0]) / (b[0] - a[0]))
+}
+
+/** A band that lies in the skin of a body of revolution: it takes the body's own light, so it is seen through the skin and not on it. */
+function inlay(j: Joint, body: readonly Knot[], color: string, path: readonly [x: number, y: number, half: number][], lift = .4) {
+  const line = new T.CatmullRomCurve3(path.map(k => new T.Vector3(...k)))
+  const rows = (path.length - 1) * (j.detail ? 8 : 3), cols = j.detail ? 8 : 4
+  const points: number[] = [], normals: number[] = [], indices: number[] = []
+  for (let row = 0; row <= rows; row++) {
+    const at = line.getPoint(row / rows), way = line.getTangent(row / rows).setZ(0).normalize()
+    for (let col = 0; col <= cols; col++) {
+      const w = (1 - 2 * col / cols) * at.z, x = at.x - way.y * w, r = girth(body, x) + lift, y = T.MathUtils.clamp(at.y + way.x * w, -.96 * r, .96 * r)
+      const z = Math.sqrt(r * r - y * y), n = new T.Vector3((girth(body, x - 3) - girth(body, x + 3)) / 6 * r, y, z).normalize()
+      points.push(x, y, z)
+      normals.push(n.x, n.y, n.z)
+      const m = points.length / 3 - 1, prev = m - cols - 1
+      if (col && row) indices.push(prev - 1, prev, m, prev - 1, m, m - 1)
+    }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+  g.setIndex(indices)
+  j.paint(g, color)
+}
+
 function swimmingCucumber({ body: j, moves }: Rig) {
-  const wine = blend(p.red, p.wine, .45), dark = blend(p.red, p.wine, .8), pale = blend(wine, p.pink, .16)
-  j.tube(wine, [[-43, 0, 0, 3], [-40, 0, 0, 8], [-29, 0, 0, 14.5], [-10, 0, 0, 18], [4, 0, 0, 17.5], [16, 0, 0, 14], [25, 0, 0, 10.5], [31, 0, 0, 7]], 0, pale)
-  // Its gut shows through its side.
-  j.tube(blend(wine, p.pink, .45), [[23, 1, 10, .5], [12, 7, 14, 2.6], [-8, 9, 15.6, 3.2], [-23, 5, 14, 3], [-25, -2, 14, 3], [-12, -3, 17.2, 3.2], [4, -3, 16.8, 2.8], [12, -6, 13, .4]], 0, undefined, 6)
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
-    const x = -24 + i * 7
-    j.tube(pale, [[x, -13, s * 7, 2.4], [x - 1, -20, s * 9, 1.9], [x - 1, -23, s * 9, .4]], 0, p.pink, 2)
+  const flesh = blend(p.red, p.pink, .2), clear = blend(p.red, p.pink, .62), gut = blend(p.wine, p.plum, .35)
+  const trunk = j.joint()
+  const body: Knot[] = [[-49, 0, 0, 2], [-46, 0, 0, 7.5], [-37, 0, 0, 13], [-22, 0, 0, 16.6], [-4, 0, 0, 17.4], [12, 0, 0, 16], [24, 0, 0, 12.6], [32, 0, 0, 8]]
+  trunk.tube(flesh, body, 0, blend(flesh, p.wine, .35))
+  // The skin is clear along the flank, and the gut runs down it, back and down again.
+  inlay(trunk, body, clear, [[-46, 0, .3], [-42, 0, 5.4], [-34, 0, 9], [-20, 0, 12], [-2, 0, 12.8], [11, 0, 11.4], [20, 0, 8.4], [25, 0, 4], [27, 0, .3]], .3)
+  const loop: [number, number, number][] = [[24, 2, .1], [15, 7, 2], [3, 8.6, 2.8], [-10, 9, 2.2], [-23, 7.6, 2.8], [-33, 4.6, 2.3], [-36, .4, 2.5], [-31, -2.6, 2.3], [-20, -1.4, 2.8],
+    [-7, .6, 2.2], [5, 1, 2.7], [12, -1.8, 2.2], [11, -6, 2.4], [2, -8.4, 2.7], [-11, -9, 2.1], [-23, -8.6, 2.4], [-34, -6.6, .1]]
+  inlay(trunk, body, gut, loop, .7)
+  inlay(trunk, body, blend(gut, p.pink, .17), loop.map(([x, y, half]) => [x, y + .5, half * .4]), .9)
+  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) {
+    const x = -34 + i * 8, r = 12.4 + 3.6 * sin(PI * (i + 1) / 8)
+    trunk.tube(flesh, [[x, -r * .7, s * 6.4, 2.6], [x - .6, -r - 3, s * 8, 2.1], [x - 1, -r - 6.4, s * 8.4, 1.5]], 0, p.pink, 2)
+    trunk.oval(p.pink, x - 1, -r - 6.8, s * 8.4, 2, 1.7, 2)
   }
-  const lips = j.joint(29, 0, 0)
-  lips.oval(p.plum, 1, 0, 0, 2.4, 6, 6)
+  const lips = trunk.joint(30, 0, 0)
+  lips.oval(p.plum, 1, 0, 0, 2.4, 6.4, 6.4)
   for (let i = 0; i < 10; i++) {
-    const a = i * PI / 5, y = cos(a), z = sin(a)
-    lips.tube(p.pink, [[0, y * 6, z * 6, 2.1], [6, y * 9.4, z * 9.4, 1.8], [10, y * 11, z * 11, 1.6]], 0, undefined, 2)
-    lips.oval(p.cream, 11, y * 11.4, z * 11.4, 2.7)
+    const a = i * PI / 5 + .2, y = cos(a), z = sin(a)
+    lips.tube(p.pink, [[-1, y * 6.6, z * 6.6, 2.2], [3.4, y * 8.6, z * 8.6, 2], [6, y * 9.6, z * 9.6, 1.8]], 0, undefined, 2)
+    lips.oval(p.cream, 7, y * 9.9, z * 9.9, 2.8, 2.6, 2.6)
   }
-  const colors = { web: wine, lining: blend(wine, p.pink, .1), rib: blend(p.red, p.pink, .3) }
-  const front = j.joint(17, 0, 0), rear = j.joint(-27, 0, 0)
-  veil(front, Array.from({ length: 9 }, (_, i) => (i - 4) * .56), a => [25, 46 - 9 * (1 - cos(a))], 11, colors)
-  veil(rear, Array.from({ length: 6 }, (_, i) => PI + (i - 2.5) * .5), () => [-17, 29], 11, { ...colors, web: dark })
+  const colors = { web: blend(p.red, p.wine, .3), lining: blend(p.red, p.wine, .15), rib: blend(p.red, p.pink, .45) }
+  const hood = trunk.joint(15, 0, 0), tail = trunk.joint(-37, 0, 0)
+  veil(hood, Array.from({ length: 8 }, (_, i) => (i - 5) * .36), a => [13, 38 - 9 * (1 - cos(a))], 12, colors)
+  veil(tail, Array.from({ length: 5 }, (_, i) => PI + (i - 3.3) * .46), () => [-11, 21], 7, colors)
+  // Hurt, it sheds its glowing skin at the one that touched it.
+  const sparks = Array.from({ length: 11 }, (_, i) => {
+    const x = -32 + i * 5.6, a = .5 + 1.3 * ((i * 7) % 11) / 11, flake = trunk.joint()
+    flake.oval(i % 3 ? p.glow : p.core, 0, 0, 0, 2.6 + i % 3, 2 + i % 2, 1.2, i, 1)
+    return { flake, x, a }
+  })
   moves.push(({ t, breath: b, strike: a, coil: c, recoil: h, sink }) => {
-    // One stroke of the veil, from far ahead to right back along its sides, throws it forward.
-    const row = .24 * sin(t * 2.2) * (1 - sink)
-    front.scale.x = 1 + row - .5 * c - 2.3 * a + .8 * h + .5 * sink
-    front.scale.y = front.scale.z = 1 - .3 * row + .14 * c - .2 * a - .46 * h - .3 * sink
-    rear.scale.x = 1 - row + .4 * c + .7 * a
-    rear.scale.y = rear.scale.z = 1 + .3 * row - .34 * a - .3 * h
-    lips.scale.x = 1 + .1 * sin(t * 3) + .8 * a - .7 * h
-    lips.scale.y = lips.scale.z = 1 + .06 * b + .2 * a - .3 * h
-    j.position.y += 2 * sin(t * 2.2 - .8) * (1 - sink)
-    j.rotation.set(.1, -.84 + .04 * b + .42 * a, .34 + .04 * b - .2 * a + .2 * c + .3 * h - 1.2 * sink)
+    // It throws the hood out ahead of its mouth like a net, and its body follows it.
+    const live = 1 - sink, row = sin(t * 2.2) * live
+    hood.scale.x = 1 + .4 * row - 1.7 * c + 1.9 * a - 2.2 * h - .6 * sink
+    hood.scale.y = hood.scale.z = 1 - .05 * row - .12 * c + .34 * a - .3 * h - .24 * sink
+    tail.scale.x = 1 - .24 * row + .3 * c + .5 * a
+    tail.scale.y = tail.scale.z = 1 + .08 * row + .1 * c - .3 * a - .3 * h
+    lips.scale.x = 1 + .1 * sin(t * 3) * live + .5 * a - .6 * h
+    lips.scale.y = lips.scale.z = 1 + .06 * b + .12 * a - .36 * h
+    trunk.scale.set(1 + .03 * row + .14 * a - .12 * c - .16 * h, 1 - .02 * row - .1 * a + .1 * c + .08 * h, 1)
+    sparks.forEach(({ flake, x, a: at }, i) => {
+      const r = 8 + 22 * h + (i % 4) * 3 * h
+      flake.position.set(x - 6 * h, r * cos(at), r * sin(at))
+      flake.scale.setScalar(max(.001, ease(h, .1, .8)))
+    })
+    j.position.y += 1.6 * sin(t * 2.2 - .8) * live
+    j.position.z = 14
+    j.rotation.set(.12, -.54 + .04 * b + .2 * a, .17 + .03 * b - .15 * a + .16 * c + .3 * h - .9 * sink)
   })
 }
 
@@ -386,47 +448,54 @@ function seaPigs({ body: j, moves }: Rig) {
   ]
   for (const { x, y, z, size, lag } of herd) {
     const pig = j.joint()
-    pig.scale.setScalar(size)
-    pig.tube(p.pink, [[-29, -1, 0, 5], [-26, 1, 0, 12], [-13, 4, 0, 18.5], [4, 4, 0, 19], [18, 1, 0, 15.6], [27, -4, 0, 9.5], [31, -6, 0, 4]], 0, p.pearl)
+    const trunk: Knot[] = [[-29, -1, 0, 5], [-26, 1, 0, 12], [-13, 4, 0, 18.5], [4, 4, 0, 19], [18, 1, 0, 15.6], [27, -4, 0, 9.5], [31, -6, 0, 4]]
+    pig.tube(p.pink, trunk, 0, p.pearl)
     // A row of small warts along the flank.
-    for (let i = 0; i < 5; i++) pig.oval(p.rose, -17 + i * 8.4, 8 - (i - 1.6) ** 2 * .8, 17.6 - abs(i - 1.7) * 1.7, 1.7, 1.4, 1)
+    for (let i = 0; i < 6; i++) {
+      const u = -20 + i * 7.4, up = (i % 2 ? 8.6 : 3.6) - (i - 2) ** 2 * .3, r = i % 2 ? 1.6 : 2.3
+      pig.oval(blend(p.rose, p.pink, .4), u, 3 + up, Math.sqrt(girth(trunk, u) ** 2 - up * up), r, r * .85, 1.3)
+    }
     for (let i = 0; i < 6; i++) {
       const a = -2.6 + i * .62
       pig.tube(p.rose, [[28, -7, 0, 2.6], [33 + cos(a), -9 + 5 * sin(a), 5 * cos(a), 2.1], [36 + cos(a), -11 + 7 * sin(a), 7 * cos(a), 1.5]], 0, p.pink, 2)
       pig.oval(p.pearl, 36.4 + cos(a), -11.4 + 7.4 * sin(a), 7.4 * cos(a), 2.4)
     }
-    const horns = pig.joint(0, 14, 0)
+    const fore = pig.joint(12, 12, 0), aft = pig.joint(-14, 14, 0)
     for (const s of [-1, 1]) {
-      horns.tube(p.pink, [[12, 0, s * 7, 3], [12, 13, s * 10, 2.4], [17, 25, s * 13, 2], [28, 30, s * 14, 1.6], [38, 26, s * 14, 1.1], [42, 20, s * 14, .3]], 0, p.pearl)
-      horns.tube(p.pink, [[-14, 1, s * 7, 3], [-18, 9, s * 9, 2.4], [-26, 14, s * 11, 1.8], [-36, 13, s * 12, .3]], 0, p.pearl)
+      fore.tube(p.pink, [[0, 0, s * 7, 3], [0, 15, s * 10, 2.4], [5, 27, s * 13, 2], [16, 32, s * 14, 1.6], [26, 28, s * 14, 1.1], [30, 22, s * 14, .3]], 0, p.pearl)
+      aft.tube(p.pink, [[0, 0, s * 7, 3], [-4, 9, s * 9, 2.4], [-12, 14, s * 11, 1.8], [-22, 13, s * 12, .3]], 0, p.pearl)
     }
-    const gaits = [0, 1].map(g => {
-      const legs = pig.joint(0, -8, 0)
-      for (let i = 0; i < 6; i++) {
-        const near = i % 2 === g, s = near ? 1 : -1, u = -19 + i * 8
-        legs.tube(near ? p.pearl : p.opal, [[u, 1, s * 9, 5], [u + 1, -8, s * 13, 4], [u + 1, -15, s * 14, 3]], 0, near ? p.pink : p.lilac, 2)
-        legs.oval(near ? p.pearl : p.opal, u + 2, -16, s * 14, 4.6, 2.8, 4)
+    // Each pair of legs swings from hips inside the belly, so none comes off in a stride.
+    for (let i = 0; i < 5; i++) {
+      const legs = pig.joint(-19 + i * 9.8, i ? -4 : -2, 0), out = i % 4 ? 8 : 5.4, fan = i / 2 - 1
+      for (const s of [1, -1]) {
+        const skin = s > 0 ? p.pearl : p.opal
+        legs.oval(skin, 0, -2, s * out, 4.6, 6, 5)
+        legs.tube(skin, [[0, -2, s * out, 4.6], [.6, -12, s * (out + 4), 3.6], [.6, -19, s * (out + 5), 2.8]], 0, s > 0 ? p.pink : p.lilac, 2)
+        legs.oval(skin, 1.4, -20, s * (out + 5), 4.4, 2.8, 4)
       }
-      return { legs, g }
-    })
+      moves.push(({ t, strike: a, coil: c, recoil: h, sink }) => {
+        // A wave runs up the legs as it walks. In the charge the front ones reach for the foe and the hind ones push.
+        const step = t * 3.2 + lag - i * 2.2, live = 1 - sink
+        legs.rotation.z = .16 * sin(step) * live + (.98 * fan + (i % 2 ? .1 : -.1)) * a - .3 * c + (.4 * fan + (i % 2 ? .3 : -.3)) * h
+        legs.scale.y = 1 - .14 * max(0, cos(step)) * live + .1 * a
+      })
+    }
     moves.push(({ t, breath: b, strike: a, coil: c, recoil: h, sink }) => {
       const beat = t * 3.2 + lag, live = 1 - sink
       const late = lag * .06, go = ease(a, late, .8 + late)
-      // The herd rears, then comes down and forward one after another.
-      pig.position.set(x + 9 * go * (1.6 - size) - 5 * c * (1.5 - size) - h * (6 + 5 * lag),
-        y + (.9 * sin(beat * 2) + .4 * b) * live + (9 * c + 5 * go) * size + h * (3 + 3 * sin(lag * 2)), z)
-      pig.rotation.z = .03 * sin(beat) * live + .5 * c - .16 * go + h * (.34 - .2 * lag) - sink * (.4 + lag)
-      pig.scale.set(size * (1 + .1 * go + .1 * h), size * (1 + .02 * b - .06 * go - .18 * h), size)
-      horns.rotation.z = .05 * sin(t * 1.9 + lag) * live + .2 * c - .34 * go + .3 * h
-      for (const { legs, g } of gaits) {
-        const step = beat + g * PI
-        legs.position.set(3 * sin(step) * live + 5 * go * (g ? 1 : -1), -8 + max(0, cos(step)) * 3 * live, 0)
-        legs.rotation.z = .3 * h * (g ? 1 : -1) - .3 * c
-      }
+      // The herd rears, then charges long and low with its horns down, the biggest well ahead.
+      pig.position.set(x + (52 * size - 20) * go - 5 * c * (1.5 - size) - h * (6 + 5 * lag),
+        y + (.9 * sin(beat * 2) + .4 * b) * live + 9 * c * size + 3 * go * size + h * (3 + 3 * sin(lag * 2)), z)
+      pig.rotation.z = .03 * sin(beat) * live + .5 * c - .06 * go + h * (.34 - .2 * lag) - sink * (.4 + lag)
+      pig.scale.set(size * (1 + .26 * go + .1 * h), size * (1 + .02 * b - .2 * go - .18 * h), size)
+      fore.rotation.z = .05 * sin(t * 1.9 + lag) * live + .2 * c - 1.2 * go + .3 * h
+      fore.scale.set(1 - .55 * go, 1 + .3 * go, 1)
+      aft.rotation.z = .05 * sin(t * 1.9 + lag + 1) * live - .3 * c + .1 * go - .3 * h
     })
   }
   moves.push(({ breath: b, strike: a, coil: c, recoil: h, sink }) => {
-    j.rotation.set(.12, -.3 + .02 * b, .02 * b - .05 * a + .05 * c + .1 * h - .5 * sink)
+    j.rotation.set(.12, -.3 + .02 * b, .02 * b - .02 * a + .05 * c + .1 * h - .5 * sink)
     j.scale.setScalar(1)
   })
 }
