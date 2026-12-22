@@ -17,6 +17,9 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { look } from "./art.tsx";
+import { OreCount } from "./bar.tsx";
+import type { Find } from "../content/digs.ts";
+import type { Amount } from "../content/events.ts";
 import type { DigBlock, DigSleeper, DigView, EventPage } from "./event.ts";
 import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
@@ -40,7 +43,8 @@ export type DigLayout = { readonly room: Rect; readonly slab: { readonly x: numb
 const DESK = { slab: 380, edge: 36, most: 5, step: 1, sky: 110 } as const;
 const PHONE_AT = { slab: 214, edge: 8, most: 4, step: 0.5, sky: 0 } as const;
 
-export function digLayout(size: Size, phone: boolean, site: { readonly w: number; readonly h: number }): DigLayout {
+/** `under`: the site lies under the ground, with rock over it to the top of the picture; else the grass is a little above it, or it is a shaft that opens there. */
+export function digLayout(size: Size, phone: boolean, site: { readonly w: number; readonly h: number }, under: boolean): DigLayout {
   const k = phone ? PHONE_AT : DESK;
   const bar = phone ? BAR_H : BAR;
   const room = { x: 0, y: bar, w: size.w, h: size.h - bar };
@@ -51,7 +55,7 @@ export function digLayout(size: Size, phone: boolean, site: { readonly w: number
   // A little nearer the slab than the middle of what is free: the rock goes on past the far side, and who wakes with it.
   const left = Math.round((free.x + (free.w - across * cell) * 0.42) / cell);
   const foot = Math.max(1, Math.floor(((room.h - tall * cell) / cell) * (phone ? 0.5 : 0.3)));
-  const over = site.h > site.w ? 0 : Math.min(14, Math.max(0, high - foot - tall));
+  const over = site.h > site.w ? 0 : under ? Math.max(0, high - foot - tall) : Math.min(14, Math.max(0, high - foot - tall));
   const block = SIDE * cell;
   return { room, slab: { x: k.edge, w: k.slab }, face: { x: left * cell, y: room.h - (foot + tall) * cell, w: across * cell, h: tall * cell }, block, lie: { wide, high, left, foot, over, cell } };
 }
@@ -70,24 +74,46 @@ function pressRect(l: DigLayout, w: number, at: number, phone: boolean): Rect {
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** What each of the sites' own finds is called; one that is what it gives (a Lampstone, a keepsake) is called by that. */
+const FIND_NAMES: Readonly<Partial<Record<Find["is"], string>>> = { star: "A star", bread: "Bread", goblet: "A goblet", silver: "The silver", dish: "A covered dish", knife: "A knife" };
+const many = (n: number, one: string, more: string): string => (n === 1 ? one : `${n} ${more}`);
+
 /** What a swing at a block does, in words. */
 export function swingWords(v: DigView, b: DigBlock): { readonly title: string; readonly line: string } {
   const s = b.swing!;
   const name = v.woken.k === "waits" ? v.woken.who.name : null;
+  // Who goes on to the next fight, and how heavy he is there.
+  const goes = v.woken.k !== "waits" ? "" : v.next === null ? `comes into your next fight on turn ${NOISE_TUNING.waitTurn} with ${v.woken.who.hp} health` : `makes the ${v.next.name} in your next fight heavier: ${v.woken.who.hp} health, not ${v.next.hp}`;
+  const heard = `The swing makes ${s.noise} noise.`;
+  if (b.either !== null) return { title: "The arrow", line: `As likely as not it is true, and ${b.either.words} lies under it. If not, it is a den: it bites for ${b.either.hp}, and what lives there ${goes}. ${heard}` };
+  if (s.den) return { title: "A den", line: `It bites for ${s.hp}, and the ${name} in it ${goes}. ${heard}` };
+  const called = b.is === null ? undefined : FIND_NAMES[b.is];
+  const title = called ?? (b.words !== null ? cap(b.words) : b.kind === "loose" ? "A loose stone" : "Stone");
+  const where = v.hears === "touching" ? "beside it" : "in the wall";
   const lines = [
-    ...(b.words === null ? ["Nothing is in it."] : v.key === "seam" && b.kind === "prize" ? ["It goes into your deck."] : []),
-    `The swing makes ${s.noise} noise.`,
-    ...(s.stirs > 0 ? [name === null ? "One in the wall opens an eye." : `The ${name} beside it opens an eye.`] : []),
-    ...(s.wakes === 0 ? [] : v.woken.k === "waits" ? [v.next === null ? `The ${v.woken.who.name} beside it wakes, and comes into your next fight on turn ${NOISE_TUNING.waitTurn} with ${v.woken.who.hp} health.` : `The one beside it wakes, and the ${v.next.name} in your next fight has ${v.woken.who.hp} health, not ${v.next.hp}.`] : [`One in the wall wakes, and bites for ${v.woken.hp} as you climb past.`]),
+    ...(called !== undefined ? [`${cap(b.words!)}.`] : b.words !== null ? (b.is === "lamp" ? ["It goes into your deck."] : []) : b.kind === "mark" && v.arrow?.drew === null ? ["It may hide a mark that says who drew the arrow."] : ["Nothing is in it."]),
+    ...(s.falls.length === 0 ? [] : [`${many(s.falls.length, "A loose stone falls", "loose stones fall")} on you: ${s.hp} health.`]),
+    heard,
+    ...(s.stirs === 0 ? [] : [v.hears === "all" ? `The ${name} opens an eye.` : v.hears === "turns" ? `The next ${name} opens an eye.` : name === null ? "One in the wall opens an eye." : `The ${name} beside it opens an eye.`]),
+    ...(s.wakes === 0 ? [] : v.woken.k === "bites" ? [`One in the wall wakes, and bites for ${v.woken.hp} as you climb past.`] : [`${v.hears === "all" || v.hears === "turns" ? `The ${v.hears === "turns" ? "next " : ""}${name}` : `The one ${where}`} wakes, and ${goes}.`]),
   ];
-  return { title: b.words === null ? "Stone" : cap(b.words), line: lines.join(" ") };
+  return { title, line: lines.join(" ") };
 }
 
 export function sleeperWords(v: DigView, s: DigSleeper): { readonly title: string; readonly line: string } {
   const left = s.of - s.heard;
-  const more = left === 1 ? "one more swing" : `${left} swings`;
-  if (v.woken.k === "waits") return { title: v.woken.who.name, line: `It sleeps. It wakes at ${more} beside it, and goes on to your next fight.` };
+  const more = left === 1 ? "one more swing" : `${left} more swings`;
+  if (v.woken.k === "waits") return { title: v.woken.who.name, line: `It sleeps. It wakes at ${more}${v.hears === "touching" ? " beside it" : ""}, and goes on to your next fight.` };
   return s.awake ? { title: "Awake", line: `It bites for ${v.woken.hp} as you climb past.` } : { title: "Asleep", line: `It wakes at ${more} below it, and bites for ${v.woken.hp} as you climb past.` };
+}
+
+/** What stands past the arrow, or in a stone she looked in: words for what she can only look at. */
+function markWords(v: DigView, at: number): { readonly title: string; readonly line: string } | null {
+  const drew = v.arrow?.drew ?? null;
+  if (drew === null) return null;
+  if (v.blocks[at]!.kind === "mark" && drew.at === at) return drew.is === "true" ? { title: "Marl's mark", line: "The arrow is Marl's." } : { title: "Claw marks", line: "Marl did not draw the arrow." };
+  if (v.blocks[at]!.kind === "past" && drew.is === "den" && v.blocks[at]!.swing === null && !v.blocks[at]!.open) return { title: "A den", line: `${cap(v.blocks[at]!.words ?? "nothing")} lies at the back of it.` };
+  return null;
 }
 
 export function noiseLine({ heard, of, now, then }: DigView["noise"]): string {
@@ -110,6 +136,17 @@ const CSS = `
 
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 4px", borderRadius: 4, background: "var(--game-ink-coal)", color: "var(--paper)", lineHeight: 1 };
 
+/** So much of a thing: its glyph, ore in its metal's ink, and the number. */
+function Much(props: { readonly of: Amount; readonly metal: number; readonly size: number }) {
+  const { of, size } = props;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+      {of.k === "ore" ? <OreCount metal={props.metal} n={of.n} size={size} /> : <Glyph name={of.k === "hp" ? "health" : of.k === "raise" ? "forge" : of.k} size={size} />}
+      {of.k === "ore" ? null : of.k === "hp" && of.n > 0 ? `+${of.n}` : of.n}
+    </span>
+  );
+}
+
 /** A block she reaches: the button that breaks it, what it gives on its foot, and an eye where one hears it. */
 function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: number; readonly k: ActionKey | null; readonly r: Rect; readonly phone: boolean }) {
   const { v, b, r, phone } = props;
@@ -128,14 +165,26 @@ function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: 
       <span className="dig-pick" style={{ position: "absolute", left: "50%", top: "44%", transform: "translate(-50%,-50%)", width: Math.round(r.w * 0.62), height: Math.round(r.w * 0.62), filter: "drop-shadow(0 0 2px var(--game-ink-coal)) drop-shadow(0 3px 0 var(--game-ink-coal))" }}>
         <Drawing drawn={pickArt} r={{ x: 0, y: 0, w: Math.round(r.w * 0.62), h: Math.round(r.w * 0.62) }} />
       </span>
-      {holds !== null && holds.k === "gold" && (
-        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", right: 3, bottom: 3, fontSize: size }}>
-          <Glyph name="gold" size={size} />
-          {holds.n}
+      {b.either !== null ? (
+        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", left: "50%", bottom: 3, transform: "translateX(-50%)", gap: 5, fontSize: size, whiteSpace: "nowrap" }}>
+          <Much of={b.either.gives} metal={v.metal} size={size} />
+          or
+          <Much of={{ k: "hp", n: -b.either.hp }} metal={v.metal} size={size} />
+        </span>
+      ) : (
+        holds !== null && "n" in holds && (
+          <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", right: 3, bottom: 3, fontSize: size }}>
+            <Much of={holds} metal={v.metal} size={size} />
+          </span>
+        )
+      )}
+      {s.hp > 0 && (
+        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", left: 3, bottom: 3, fontSize: size, background: "var(--hot)" }}>
+          <Much of={{ k: "hp", n: -s.hp }} metal={v.metal} size={size} />
         </span>
       )}
-      {(s.stirs > 0 || s.wakes > 0) && (
-        <span aria-hidden="true" style={{ ...CHIP, position: "absolute", left: 3, top: 3, ...(s.wakes > 0 ? { background: "var(--hot)" } : {}) }}>
+      {(s.stirs > 0 || s.wakes > 0 || s.den) && (
+        <span aria-hidden="true" style={{ ...CHIP, position: "absolute", left: 3, top: 3, ...(s.wakes > 0 || s.den ? { background: "var(--hot)" } : {}) }}>
           <Glyph name="reveal" size={size + 2} />
         </span>
       )}
@@ -220,8 +269,8 @@ function Rock(props: { readonly v: DigView; readonly stage: DigStage; readonly p
 export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; readonly v: DigView; readonly act: number; readonly story: string }): ReactNode {
   const { ev, v } = props;
   const phone = props.box.form === "phone";
-  const l = digLayout(props.box.size, phone, v);
   const place = placeOfAct(props.act);
+  const l = digLayout(props.box.size, phone, v, place !== "fell");
   const level = levelOf(useSnap().shell.settings.motion);
   const legal = props.model.legal;
   const mech = new Map(legal.flatMap((x) => (x.action.t === "inner" && x.action.action.t === "mech" ? [[x.action.action.payload, x.key] as const] : [])));
@@ -257,6 +306,8 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
       {v.blocks.map((b, at) => {
         const s = slept.get(at);
         if (s !== undefined && !b.open) return <Shut key={at} words={sleeperWords(v, s)} r={blockRect(l, v.w, at)} attrs={{ "data-sleeper": String(s.heard) }} />;
+        const marks = markWords(v, at);
+        if (marks !== null) return <Shut key={at} words={marks} r={blockRect(l, v.w, at)} />;
         if (b.open || b.swing !== null || b.words === null) return null;
         return <Shut key={at} words={{ title: cap(b.words), line: "Dig to the block beside it first." }} r={blockRect(l, v.w, at)} />;
       })}

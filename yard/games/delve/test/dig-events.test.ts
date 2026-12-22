@@ -4,11 +4,12 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { rngKeys, rollBelow } from "../../../packages/core/src/index.ts";
-import type { DigBlock, DigView } from "../client/event.ts";
+import type { DigView } from "../client/event.ts";
 import type { DigKey } from "../content/digs.ts";
 import { game } from "../content/index.ts";
+import { freeOf } from "../mechanics/course/forge.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import { beside, eyes, reach, siteOf } from "../mechanics/course/digsite.ts";
+import { beside, eyes, openAt, reach, siteOf } from "../mechanics/course/digsite.ts";
 import type { Dig } from "../mechanics/course/digsite.ts";
 import { waitsView } from "../mechanics/noise/index.ts";
 import { DIGS, atDigs, courseRun, digPage, digStep, eventOf } from "./helpers/dig-site.ts";
@@ -19,10 +20,7 @@ const SITES = KEYS.flatMap((key) => eventOf(key).acts.map((act) => ({ key, act }
 /** The act's count, in noises, all of it. */
 const heardOf = (s: GameState): number => ((s.run.mech?.["noise" as never] ?? { count: 0 }) as { readonly count: number }).count / 10;
 const cardsOf = (s: GameState): string[] => Object.values(s.run.deck).map((c) => c.card).sort();
-const goldIn = (b: DigBlock): readonly [number, number] => {
-  const h = b.holds;
-  return h === null ? [0, 0] : h.k === "between" ? [h.from, h.to] : h.k === "gold" ? [h.n, h.n] : [0, 0];
-};
+const oreIn = (s: GameState): number => Object.values(courseRun(s).ore).reduce((a, n) => a + n, 0);
 
 /** One swing, with everything the page said of it checked against what it did. */
 function swing(s: GameState, at: number): GameState {
@@ -35,20 +33,31 @@ function swing(s: GameState, at: number): GameState {
   expect(is.blocks[at]!.open).toBe(true);
   // It is heard for what the page said, and gives what lay there.
   expect(heardOf(now) - heardOf(s)).toBe(said.noise);
+  const holds = block.either === null ? block.holds : is.arrow!.drew!.is === "true" ? block.either.gives : null;
   const gold = now.run.gold - s.run.gold;
-  expect([gold, gold]).toEqual(goldIn(block));
-  const card = block.holds?.k === "card" ? [kindId(block.holds.kind)] : [];
+  if (holds?.k === "between") expect([gold >= holds.from, gold <= holds.to]).toEqual([true, true]);
+  else expect(gold).toBe(holds?.k === "gold" ? holds.n : 0);
+  expect(oreIn(now) - oreIn(s)).toBe(holds?.k === "ore" ? holds.n : 0);
+  expect(freeOf(courseRun(now)) - freeOf(courseRun(s))).toBe(holds?.k === "raise" ? holds.n : 0);
+  const card = holds?.k === "card" ? [kindId(holds.kind)] : [];
   expect(cardsOf(now)).toEqual([...cardsOf(s), ...card].sort());
   const keepsakes = now.run.relics.length - s.run.relics.length;
-  expect([keepsakes, is.got === (now.run.relics.at(-1) ?? null)]).toEqual(block.holds?.k === "keepsake" ? [1, true] : [0, is.got !== null || now.run.relics.length === 0]);
-  expect(now.run.hp).toBe(s.run.hp);
+  expect([keepsakes, is.got === (now.run.relics.at(-1) ?? null)]).toEqual(holds?.k === "keepsake" ? [1, true] : [0, is.got !== null || now.run.relics.length === 0]);
+  const den = said.den || (block.either !== null && is.arrow!.drew!.is === "den");
+  const takes = block.either !== null && den ? block.either.hp : said.hp;
+  expect(now.run.hp).toBe(Math.min(s.run.maxHp, s.run.hp + (holds?.k === "hp" ? holds.n : 0)) - takes);
+  for (const x of said.falls) expect(is.blocks[x]!.open).toBe(true);
+  expect(is.blocks.filter((b) => b.open).length - was.blocks.filter((b) => b.open).length).toBe(1 + said.falls.length + (was.woken.k === "waits" ? said.wakes : 0));
   // As many opened an eye, and as many woke, as it said.
-  const more = is.sleepers.filter((x, i) => x.heard > was.sleepers[i]!.heard);
-  expect([more.filter((x) => !x.awake).length, more.filter((x) => x.awake).length]).toEqual([said.stirs, said.wakes]);
+  const turned = (f: (x: DigView["sleepers"][number]) => boolean): number => is.sleepers.filter((x, i) => f(x) && !f(was.sleepers[i]!)).length;
+  expect([turned((x) => x.stirs && !x.awake), turned((x) => x.awake)]).toEqual([said.stirs, said.wakes]);
   // Who goes on ahead is who it said would.
   const next = waitsView(game, now.run, "next");
-  if (said.wakes === 1 && was.woken.k === "waits") expect(next).toEqual(was.woken.who);
-  if (said.wakes === 0 || was.woken.k === "bites") expect(next).toEqual(was.next);
+  if ((said.wakes === 1 || den) && was.woken.k === "waits") expect(next).toEqual(was.woken.who);
+  if ((said.wakes === 0 && !den) || was.woken.k === "bites") expect(next).toEqual(was.next);
+  // Who drew an arrow is told once, by a mark or by the arrow's own block, and never told otherwise.
+  if (was.arrow?.drew != null) expect(is.arrow!.drew).toEqual(was.arrow.drew);
+  else if (is.arrow?.drew != null) expect([is.arrow.drew.at, ["mark", "arrow"].includes(block.kind)]).toEqual([at, true]);
   return now;
 }
 
@@ -79,7 +88,7 @@ describe("the events that are dug", () => {
     });
   });
 
-  it.each(SITES)("$key, act $act: the gold in a block no open space touches is spread evenly over what the page says it holds", ({ key, act }) => {
+  it.each(SITES.filter((x) => DIGS[x.key].gold !== undefined))("$key, act $act: the gold in a block no open space touches is spread evenly over what the page says it holds", ({ key, act }) => {
     const rolls = new Map<string, { readonly range: readonly [number, number]; readonly fell: number[] }>();
     for (const run of atDigs(key, act, 60)) {
       let s = run;
@@ -110,7 +119,7 @@ describe("the events that are dug", () => {
     for (const face of DIGS.seam.faces) {
       const site = siteOf(DIGS.seam, face);
       const d: Dig = { key: "seam", def: DIGS.seam, site, stop: "test", dug: [] };
-      const heart = site.kinds.indexOf("prize");
+      const heart = site.kinds.indexOf("find");
       const shortest = (quiet: boolean): number => {
         let ways: number[][] = [[]];
         for (let n = 1; ways.length > 0; n++) {
@@ -118,7 +127,7 @@ describe("the events that are dug", () => {
           for (const way of ways)
             for (const at of reach(d, way)) {
               const dug = [...way, at];
-              if (quiet && site.sleepers.some((x) => eyes(d, x, dug) >= d.def.wakes)) continue;
+              if (quiet && site.sleepers.some((x) => eyes(x, dug) >= x.wakes)) continue;
               if (at === heart) return n;
               next.set([...dug].sort((a, b) => a - b).join(), dug);
             }
@@ -137,8 +146,47 @@ describe("the events that are dug", () => {
         const site = siteOf(DIGS[key], face);
         const seen = new Set(site.kinds.flatMap((k, at) => (k === "open" ? [at] : [])));
         for (const at of seen) for (const x of beside(site, at)) if (site.kinds[x] !== "solid" && site.kinds[x] !== "sleeper") seen.add(x);
-        expect([key, site.kinds.flatMap((k, at) => ((k === "gold" || k === "prize") && !seen.has(at) ? [at] : []))]).toEqual([key, []]);
+        expect([key, site.kinds.flatMap((k, at) => ((k === "gold" || k === "find" || k === "past") && !seen.has(at) ? [at] : []))]).toEqual([key, []]);
       }
+  });
+
+  it("the chalk arrow is true as often as not, two of the four blocks hide a mark, and what the mark says is so", () => {
+    const n = 200;
+    let hers = 0, first = 0;
+    for (const run of atDigs("chalk", 2, n)) {
+      const page = digPage(run)!;
+      const looks = within(page).filter((at) => page.blocks[at]!.kind === "mark");
+      const arrow = page.blocks.findIndex((b) => b.kind === "arrow");
+      expect([looks.length, page.blocks[arrow]!.either]).toEqual([4, { gives: DIGS.chalk.arrow!.gives, words: "4 lake-iron ore", hp: DIGS.chalk.arrow!.bites }]);
+      const tells = looks.filter((at) => digPage(swing(run, at))!.arrow!.drew !== null);
+      expect(tells.length).toBe(2);
+      if (tells.includes(looks[0]!)) first++;
+      const told = swing(run, tells[0]!);
+      const says = digPage(told)!.arrow!.drew!.is;
+      if (says === "true") hers++;
+      const s = swing(told, arrow);
+      expect([says, oreIn(s) > oreIn(run), s.run.hp < run.run.hp]).toEqual([says, says === "true", says === "den"]);
+      // Struck with nobody asked, it does the same.
+      expect(swing(run, arrow).run.hp).toBe(s.run.hp);
+    }
+    // Four standard errors of an even toss over so many.
+    const slack = (4 * Math.sqrt(n)) / 2;
+    expect([Math.abs(hers - n / 2) <= slack, Math.abs(first - n / 2) <= slack], `${hers} true, ${first} at the first look, of ${n}`).toEqual([true, true]);
+  });
+
+  it("each star of the low sky brings stones down on her, and each can be cleared of them first", () => {
+    for (const face of DIGS.sky.faces) {
+      const site = siteOf(DIGS.sky, face);
+      const d: Dig = { key: "sky", def: DIGS.sky, site, stop: "test", dug: [] };
+      const over = (at: number, dug: readonly number[]) => site.kinds.filter((k, x) => k === "loose" && !openAt(d, x, dug) && openAt(d, x, [...dug, at])).length;
+      for (const star of site.finds.keys()) {
+        expect([face, reach(d).includes(star), over(star, []) > 0]).toEqual([face, true, true]);
+        // Every loose stone and block she can break without one falling, and never a star: then the star falls alone.
+        let dug: number[] = [];
+        for (let next: number | undefined; (next = reach(d, dug).find((at) => site.kinds[at] !== "find" && over(at, dug) === 0)) !== undefined; ) dug = [...dug, next];
+        expect([face, over(star, dug)]).toEqual([face, 0]);
+      }
+    }
   });
 
   it("a run saved at one before it was dug, its choice taken, still reads what came of it and goes on", () => {

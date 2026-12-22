@@ -650,6 +650,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return n === 1 ? "A sleeper opens an eye." : `${n} sleepers open an eye.`;
     case "woke":
       return "A sleeper wakes.";
+    case "fell":
+      return n === 1 ? "A loose stone falls on you." : `${n} loose stones fall on you.`;
     case "climbed":
       return `The climb out is heard: ${n} noise.`;
     default:

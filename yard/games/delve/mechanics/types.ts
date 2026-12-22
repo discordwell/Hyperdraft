@@ -733,8 +733,13 @@ export type EventMet = {
   readonly dug?: readonly number[];
   /** The keepsake its chest held, once it is open. */
   readonly got?: string;
+  /** Who drew its arrow, once she knows. */
+  readonly drew?: Drew;
   readonly on?: true;
 };
+
+/** What she knows of an arrow (course/arrow.ts): it is true, or leads into a den; and the block she learned it at. */
+export type Drew = { readonly is: "true" | "den"; readonly at: number };
 
 /**
  * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
@@ -999,6 +1004,7 @@ export const COURSE_EVENTS = {
   swung: "a block of an event's face broke, and the act heard it (n: the noise)",
   stirred: "sleepers beside the block opened an eye (n: how many)",
   woke: "a sleeper woke (n: 1)",
+  fell: "loose stones came down on her (n: how many)",
   climbed: "she climbed back out of what she dug (n: the noise)",
 } as const;
 export type CourseEvent = keyof typeof COURSE_EVENTS;

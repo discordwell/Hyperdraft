@@ -31,7 +31,9 @@ import type { EventDef } from "../content/events.ts";
 import { EVENTS, betOf, walksOn } from "../content/events.ts";
 import type { DigDef } from "../content/digs.ts";
 import { DIGS, SWING_NOISE } from "../content/digs.ts";
-import { actOneFoeId } from "../content/act1/foes.ts";
+import type { Change } from "../content/events.ts";
+import { foeId } from "../content/foes.ts";
+import { getWord } from "../mechanics/course/changes.ts";
 import { siteOf } from "../mechanics/course/digsite.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
@@ -205,16 +207,31 @@ function tierSaid(act: number): string {
 /** What a site holds and who sleeps in it (content/digs.ts), at the numbers of an act: the event's line where it is dug. */
 function digLine(d: DigDef, act: number): string {
   const site = siteOf(d, d.faces[0]!);
+  const foe = d.woken.k === "waits" ? game.content.enemies[foeId(d.woken.foe)]!.name : "";
+  const swings = `${SWING_NOISE} noise a swing`;
+  const next = `comes into your next fight on turn ${NOISE.waitTurn}`;
+  const gives = (c: Change): string => (c.k === "card" ? oneOf(game.content.cards[kindId(c.kind)]!.name) : getWord(game, atAct(act), c));
+  if (d.arrow !== undefined) {
+    const looks = site.kinds.filter((k) => k === "mark").length;
+    return `You dig, at ${swings}. The arrow is as likely true as not. If it is, ${gives(d.arrow.gives)} lies under it. If it is not, it is a den: it bites for ${d.arrow.bites} health, ${oneOf(foe)} ${next}, and ${gives(d.arrow.hoard.gives)} lies past it. ${cap(said(d.arrow.marks))} of the ${said(looks)} blocks round you hide a mark that says which. Walk on whenever you like.`;
+  }
   const rows = site.kinds.flatMap((k, at) => (k === "gold" ? [Math.floor(at / site.w)] : []));
-  const [first, last] = [d.gold(Math.min(...rows)), d.gold(Math.max(...rows))];
-  const gold = first.join() === last.join() ? `A block of gold holds ${first[0]} to ${first[1]}` : `The first block of gold holds ${first[0]} to ${first[1]}, and the last ${last[0]} to ${last[1]}`;
-  const prize = d.prize.k === "card" ? `${oneOf(game.content.cards[kindId(d.prize.kind)]!.name)} lies in the rock` : "a chest with a keepsake lies under it all";
-  const heard = d.hears === "touching" ? "on a block that touches it" : "below it";
-  const does = d.woken.k === "waits"
-    ? `Each ${game.content.enemies[actOneFoeId(d.woken.foe)]!.name} asleep in the rock wakes at swing ${d.wakes} ${heard}, and comes into your next fight on turn ${NOISE.waitTurn}. A second one makes it ${d.woken.grows} levels heavier instead`
-    : `What sleeps in the walls wakes at swing ${d.wakes} ${heard}, and bites for ${d.woken.hp[act - 1]} health as you climb past`;
-  return `You dig it a block at a time. Each swing makes ${SWING_NOISE} noise${d.climb ? ", and so does each block of the climb out" : ""}. ${gold}, and ${prize}. ${does}. Walk on whenever you like.`;
+  const range = (row: number): string => { const [from, to] = d.gold!(row, act); return `${from} to ${to}`; };
+  const [top, foot] = [Math.min(...rows), Math.max(...rows)];
+  const gold = rows.length === 0 ? [] : [range(top) === range(foot) ? `A block of gold holds ${range(top)}` : `The first block of gold holds ${range(top)}, and the last ${range(foot)}`];
+  const finds = [...site.finds.values()].map((f) => gives(f.gives));
+  const all = finds.length > 1 && new Set(finds).size === 1 ? `${cap(said(finds.length))} blocks hold ${finds[0]} each` : `${cap(finds.join(", or "))} ${finds.length === 1 ? `lies at the ${d.climb ? "bottom" : "far end"}` : "for a swing each"}`;
+  const n = (k: number): string => (k === 1 ? "the first swing" : `swing ${k}`);
+  const woken = d.woken;
+  const wakes =
+    woken.k === "bites" ? `What sleeps in the walls wakes at ${n(d.wakes)} below it, and bites for ${woken.hp[act - 1]} health as you climb past`
+    : d.hears === "turns" ? `Each swing wakes one more ${foe}. The first ${next}, and each after it makes that one ${levels(woken.grows)} heavier`
+    : d.hears === "all" ? `${cap(oneOf(foe))} hears every swing, and at ${n(d.wakes)} it wakes and ${next}`
+    : `Each ${foe} asleep in the rock wakes at ${n(d.wakes)} on a block that touches it, and ${next}. A second makes that one ${levels(woken.grows)} heavier instead`;
+  return `You dig, at ${swings}${d.climb ? ", and as much for each block of the climb out" : ""}. ${[...gold, all, ...(d.falls === undefined ? [] : [`A loose stone falls once the block under it is gone, and takes ${d.falls} health`]), wakes].join(". ")}. Walk on whenever you like.`;
 }
+const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+const levels = (n: number): string => (n === 1 ? "a level" : `${said(n)} levels`);
 
 /** An event with every choice as its button and the event's page say it (mechanics/course/events.ts `priceWords`, `getsWords`), at the numbers of an act; `when` stands after its name. */
 export function eventLine(e: EventDef, act: number, when = ""): string {
@@ -336,7 +353,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Events you dig",
-        text: `At some Events you dig, a block at a time, for gold, a card or a keepsake. Each swing makes ${SWING_NOISE} noise, which goes on to the act's count, and things sleep in the rock. You see what each block holds and what a swing at it wakes before you press, and you can walk on after any swing.`,
+        text: `At some Events you dig, a block at a time, for gold, ore, a card or a keepsake. Each swing makes ${SWING_NOISE} noise, which goes on to the act's count, and things sleep in the rock. You see what each block holds and what a swing at it wakes before you press, and you can walk on after any swing.`,
         rules: rules("course.dig-event"),
       },
       {

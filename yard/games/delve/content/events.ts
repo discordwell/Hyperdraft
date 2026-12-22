@@ -40,6 +40,9 @@ export type Change =
   | { readonly k: "lose"; readonly kind: KindKey }
   | { readonly k: "keepsake" };
 
+/** A change that is so much of a thing. */
+export type Amount = Extract<Change, { readonly n: number }>;
+
 /** One way a gamble falls: its odds against the others, what it gives or takes, and what is said as it falls. */
 export type Outcome = { readonly weight: number; readonly gets: readonly Change[]; readonly says: string };
 
@@ -143,17 +146,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "well", name: "A Dry Well", acts: [1, 2], opening: n("An old well, long dry, with coins shining at the bottom."), dig: "well", choices: [],
   },
   {
-    id: "chalk", name: "Marl's Chalk", acts: [2], scene: "a2.chalk", opening: openingOf("a2.chalk"),
-    choices: [
-      { label: "Dig where it points", pays: [lose(8)], gets: [ore(4)], says: "Under the arrow is a pocket of lake-iron." },
-      {
-        label: "Follow the arrow down", pays: [], gets: { bet: [
-          { weight: 1, gets: [{ k: "keepsake" }], says: "At the end of the tunnel is something somebody left behind." },
-          { weight: 1, gets: [lose(10)], says: "The tunnel ends in a den, and the den is full." },
-        ] },
-      },
-      WALK_ON,
-    ],
+    id: "chalk", name: "Marl's Chalk", acts: [2], scene: "a2.chalk", opening: openingOf("a2.chalk"), dig: "chalk", choices: [],
   },
   {
     id: "camp", name: "An Old Camp", acts: [2], scene: "a2.camp", opening: openingOf("a2.camp"),
@@ -195,25 +188,10 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "table", name: "A Laid Table", acts: [3], scene: "a3.table", opening: openingOf("a3.table"),
-    choices: [
-      {
-        label: "Sit down and eat", pays: [], gets: { bet: [
-          { weight: 2, gets: [heal(15)], says: "It's all still good." },
-          { weight: 1, gets: [lose(6)], says: "The bread is stone, and you break a tooth on it." },
-        ] },
-      },
-      { label: "Take the silver", pays: [lose(6)], gets: [gold(70)], says: "The King's folk catch you at it, but you get away with the silver." },
-      WALK_ON,
-    ],
+    id: "table", name: "A Laid Table", acts: [3], scene: "a3.table", opening: openingOf("a3.table"), dig: "table", choices: [],
   },
   {
-    id: "sky", name: "The Low Sky", acts: [3], scene: "a3.sky", opening: openingOf("a3.sky"),
-    choices: [
-      { label: "Dig out one star", pays: [lose(8)], gets: [ore(6)], says: "The star comes out of the sky as a lump of roots-metal." },
-      { label: "Dig out two stars", pays: [lose(18)], gets: [ore(12)], says: "Two stars come down as roots-metal, and rock comes down with them." },
-      WALK_ON,
-    ],
+    id: "sky", name: "The Low Sky", acts: [3], scene: "a3.sky", opening: openingOf("a3.sky"), dig: "sky", choices: [],
   },
 ];
 

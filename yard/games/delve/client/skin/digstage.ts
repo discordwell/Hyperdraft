@@ -1,13 +1,15 @@
 // An event that is dug, as it moves (2026-12-22; dig.tsx): the cut rock (digface.ts), Wren in it, her swing, what flies
-// out of the block into her pack, an eye that opens, and one that wakes going off through the rock. A press is answered
+// out of the block into her pack, the stones that come down on her, an eye that opens, and one that wakes going off
+// through the rock. A press is answered
 // at once: a new swing settles the one before it. Times are in ms.
 
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
+import type { Find } from "../../content/digs.ts";
 import type { DigView } from "../event.ts";
 import type { Side, Step } from "../digwalk.ts";
 import { stepTo } from "../digwalk.ts";
 import type { Place } from "../shape.tsx";
-import { INK as I } from "../skin.tsx";
+import { GROUND, INK as I } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import type { CutBlock } from "./digface.ts";
 import { SIDE, cut } from "./digface.ts";
@@ -16,8 +18,7 @@ import { MOTIONS, poseAt } from "./motions.ts";
 import { keepsake } from "./keepsakes.ts";
 import { shadow, solid, surface } from "./paint.ts";
 import { tool } from "./tools.ts";
-import type { Raster } from "./voxels.ts";
-import { Model, noise } from "./voxels.ts";
+import { Model, Raster, noise } from "./voxels.ts";
 import type { Body } from "./wren.ts";
 import { wren } from "./wren.ts";
 
@@ -29,6 +30,8 @@ const RUNG = 85, BITE = 190;
 /** She steps into the block's side of the cell she swings from, by this many cells. */
 const STEP_IN = 4;
 const STEP = 60, WIND = 130, AFTER = 280, STIR = 160, FLY = 430, GO = 1300;
+/** A loose stone's way down to her, each after the first so much later, and how long she reels under a blow. */
+const FALL = 230, NEXT = 110, REEL = 260;
 /** Her size against the fight's: a block and a little more. */
 const HER = 0.8;
 
@@ -41,6 +44,7 @@ type Chip = { readonly t0: number; readonly from: Spot; readonly vx: number; rea
 type Word = { readonly t0: number; readonly at: Spot; readonly text: string; readonly ink: string };
 type Goer = { readonly t0: number; readonly from: Spot; readonly kind: string };
 type Climb = { readonly t0: number; readonly from: number; readonly rungs: number; readonly bites: readonly number[] };
+type Drop = { readonly t0: number; readonly from: Spot; readonly to: Spot };
 type Swing = { readonly t0: number; readonly step: Step; readonly hit: number };
 
 const xy = (w: number, at: number): readonly [number, number] => [at % w, Math.floor(at / w)];
@@ -58,6 +62,9 @@ export class DigStage {
   private chips: Chip[] = [];
   private words: Word[] = [];
   private goers: Goer[] = [];
+  private drops: Drop[] = [];
+  /** When each blow on her lands. */
+  private blows: number[] = [];
 
   /** The middle of a block, in cells from the picture's foot. */
   private mid(at: number): Spot {
@@ -79,14 +86,18 @@ export class DigStage {
       blocks: v.blocks.map((b, at): CutBlock => {
         const s = said.get(at) ?? by.get(at);
         const [x, y] = xy(v.w, at);
-        const bites = v.woken.k === "bites";
+        const look = [hx - x, y - hy] as const;
+        const who = v.woken.k === "bites" ? "biter" : v.key === "table" ? "guest" : v.key === "sky" ? "lookout" : "stone";
+        // The den's owner, seen once she knows of it, until its door is open.
+        const den = b.kind === "past" && v.arrow?.drew?.is === "den" && !blocks.blocks.some((x) => x.kind === "arrow" && x.open);
         return {
           kind: b.kind,
-          open: s === undefined ? b.open : bites ? false : s.awake,
+          open: s === undefined ? b.open : who === "biter" ? false : s.awake,
           near: b.swing !== null,
-          ...(b.kind === "gold" && v.key === "well" ? { rich: y / (v.h - 1) } : {}),
-          ...(b.kind === "prize" ? { prize: v.key === "well" ? ("chest" as const) : ("lamp" as const) } : {}),
-          ...(s === undefined ? {} : { sleep: { who: bites ? ("biter" as const) : ("stone" as const), eyes: s.awake ? 2 : s.heard > 0 ? 1 : 0, out: s.awake ? (x === 0 ? 1 : -1) : 0, look: [hx - x, y - hy] as const } }),
+          ...(b.kind === "gold" && v.h > v.w ? { rich: y / (v.h - 1) } : {}),
+          ...(b.is === null || den ? {} : { is: b.is }),
+          ...(b.kind === "mark" && b.open && v.arrow?.drew?.at === at ? { mark: v.arrow.drew.is } : {}),
+          ...(s !== undefined ? { sleep: { who, eyes: s.awake ? 2 : s.stirs ? 1 : 0, out: s.awake ? (x === 0 ? 1 : -1) : 0, look } as const } : den ? { sleep: { who: "den", eyes: 2, out: 0, look } as const } : {}),
         };
       }),
     });
@@ -105,18 +116,41 @@ export class DigStage {
     if (!same || last === undefined || at === undefined || v.dug.length !== was.dug.length + 1 || level === "off") {
       this.rocks = [{ from: -Infinity, raster: this.rock(v) }];
       this.swing = this.climbs = null;
+      this.blows = [];
       this.right = v.first === null || v.first % v.w >= v.her % v.w;
       return;
     }
-    const step = stepTo(v, (x) => was.blocks[x]!.open, was.her, at);
+    const step = stepTo(v, (x) => was.blocks[x]!.open, (x) => v.blocks[x]!.kind === "open", was.her, at);
     const hit = now + Math.min(3, step.path.length - 1) * STEP + WIND;
     this.swing = { t0: now, step, hit };
     if (step.side === "left") this.right = true;
     if (step.side === "right") this.right = false;
-    const stirred = v.sleepers.filter((s, i) => s.heard > was.sleepers[i]!.heard || s.awake !== was.sleepers[i]!.awake);
+    const stirred = v.sleepers.filter((s, i) => s.stirs !== was.sleepers[i]!.stirs || s.awake !== was.sleepers[i]!.awake);
     this.rocks = [{ from: -Infinity, raster: last }, { from: hit, raster: stirred.length === 0 ? this.rock(v) : this.rock(v, was) }, ...(stirred.length === 0 ? [] : [{ from: hit + STIR, raster: this.rock(v) }])];
     this.breaks(v, was, at, hit);
-    for (const s of stirred) if (s.awake && v.woken.k === "waits") this.goers.push({ t0: hit + STIR, from: this.mid(s.at), kind: v.woken.who.kind });
+    if (v.woken.k === "waits") {
+      const { kind } = v.woken.who;
+      for (const s of stirred) if (s.awake) this.goers.push({ t0: hit + STIR, from: this.mid(s.at), kind });
+      const block = was.blocks[at]!;
+      if (block.kind === "arrow" && v.arrow?.drew?.is === "den") {
+        // Its owner bites as the den opens, and goes.
+        this.goers.push({ t0: hit + STIR, from: this.mid(at + v.w), kind });
+        this.hurt(hit + STIR, block.either?.hp ?? block.swing!.hp, v);
+      }
+    }
+    const fell = was.blocks[at]!.swing?.falls ?? [];
+    [...fell].reverse().forEach((x, i) => {
+      const t0 = hit + 40 + i * NEXT, to = this.mid(v.her);
+      this.drops.push({ t0, from: this.mid(x), to });
+      this.hurt(t0 + FALL, was.blocks[at]!.swing!.hp / fell.length, v);
+    });
+  }
+
+  /** A blow lands on her: she reels, and what it took rises from her. */
+  private hurt(t0: number, hp: number, v: DigView): void {
+    const her = this.mid(v.her);
+    this.blows.push(t0);
+    this.words.push({ t0, at: { x: her.x + (this.right ? -SIDE : SIDE) * 0.5, y: her.y + SIDE * 0.35 }, text: `-${hp}`, ink: I.rose });
   }
 
   /** She climbs out past all that woke, each of whom bites; how long it takes. */
@@ -133,16 +167,21 @@ export class DigStage {
   /** What comes out of a block as it breaks: chips of its stone, and what it held, into her pack. */
   private breaks(v: DigView, was: DigView, at: number, hit: number): void {
     const from = this.mid(at), her = this.mid(v.her), to = { x: her.x - (this.right ? 6 : -6), y: her.y + 2 };
-    const holds = was.blocks[at]!.holds;
+    const block = was.blocks[at]!;
+    const holds = block.either === null ? block.holds : v.arrow?.drew?.is === "true" ? block.either.gives : null;
     for (let i = 0; i < 16; i++) {
       const n = noise(at, i, v.dug.length);
       this.chips.push({ t0: hit, from: { x: from.x + ((n % 21) - 10), y: from.y + (((n >> 5) % 21) - 10) }, vx: ((n >> 10) % 41) - 20, vy: 18 + ((n >> 15) % 40), ink: i % 3 ? I.stone : I.slateLight });
     }
     if (holds === null) return;
-    if (holds.k === "gold") {
+    if (holds.k === "ore") {
+      for (let i = 0; i < holds.n; i++) this.loot.push({ t0: hit + i * 45, from: { x: from.x + ((i * 7) % 15) - 7, y: from.y + ((i * 5) % 13) - 6 }, to, art: surface(lump(this.place)), turn: i });
+      this.words.push({ t0: hit + 120, at: { x: from.x, y: from.y + SIDE * 0.55 }, text: `+${holds.n}`, ink: ORE[this.place] });
+    } else if (holds.k === "gold") {
       for (let i = 0; i < 6; i++) this.loot.push({ t0: hit + i * 35, from: { x: from.x + ((i * 7) % 15) - 7, y: from.y + ((i * 5) % 13) - 6 }, to, art: null, turn: i });
       this.words.push({ t0: hit + 120, at: { x: from.x, y: from.y + SIDE * 0.55 }, text: `+${holds.n}`, ink: I.gold });
-    } else this.loot.push({ t0: hit + 60, from, to, art: surface((v.got === null ? null : keepsake(v.got)) ?? prizeOf(v.key === "well" ? "chest" : "lamp")), turn: 0 });
+    } else this.loot.push({ t0: hit + 60, from, to, art: surface((v.got === null || v.got === was.got ? null : keepsake(v.got)) ?? findOf(block.is ?? "chest")), turn: 0 });
+    if (holds.k === "hp") this.words.push({ t0: hit + 60 + FLY, at: { x: her.x, y: her.y + SIDE * 0.5 }, text: `+${holds.n}`, ink: I.health });
   }
 
   /** Draws it at `now` on a page `w` by `h` px; whether anything still moves. */
@@ -161,6 +200,11 @@ export class DigStage {
     this.goers = this.goers.filter((g) => now < g.t0 + GO);
     for (const g of this.goers) this.goes(stamp, g, now);
     this.stands(stamp, v, now);
+    this.drops = this.drops.filter((d) => now < d.t0 + FALL);
+    for (const d of this.drops) {
+      const u = Math.max(0, (now - d.t0) / FALL), art = surface(boulder(this.place));
+      stamp(art, d.from.x + (d.to.x - d.from.x) * u - art.width / 2, d.from.y + (d.to.y + SIDE * 0.3 - d.from.y) * u * u - art.height / 2);
+    }
     this.chips = this.chips.filter((c) => now < c.t0 + 420);
     for (const c of this.chips) {
       const t = (now - c.t0) / 1000;
@@ -194,7 +238,7 @@ export class DigStage {
       ctx.fillText(x.text, X, Y);
     }
     ctx.globalAlpha = 1;
-    return now < this.rocks.at(-1)!.from || this.swing !== null || (this.climbs !== null && now < this.climbs.t0 + 4000) || this.goers.length + this.chips.length + this.loot.length + this.words.length > 0;
+    return now < this.rocks.at(-1)!.from || this.swing !== null || (this.climbs !== null && now < this.climbs.t0 + 4000) || this.goers.length + this.chips.length + this.loot.length + this.words.length + this.drops.length > 0;
   }
 
   private stands(stamp: (image: HTMLCanvasElement, x: number, y: number, w?: number, h?: number, alpha?: number) => void, v: DigView, now: number): void {
@@ -223,6 +267,12 @@ export class DigStage {
       // The block under her is gone: she drops into its place.
       if (side === "over" && now >= s.hit) at = { x: at.x, y: at.y - SIDE * Math.min(1, ((now - s.hit) / (AFTER * 0.6)) ** 2) };
     }
+    const blow = this.blows.find((t) => now >= t && now < t + REEL);
+    if (blow !== undefined) {
+      const u = (now - blow) / REEL, k = Math.sin(Math.PI * Math.min(1, u * 1.4));
+      at = { x: at.x + (noise(Math.floor(now / 40)) % 3) - 1, y: at.y - 2 * k };
+      body = { ...body, lean: (body.lean ?? 0) - 18 * k, y: -5 * k, shut: 1 };
+    }
     const m = new Model();
     wren(m, body, { lead: { kind: "pick" }, off: null });
     const { raster, x, y } = m.stand(this.right, HER);
@@ -248,15 +298,19 @@ export class DigStage {
   }
 }
 
-const prizes = new Map<string, Raster>();
-/** What the site is dug for, by itself: its block's picture without the rock. */
-function prizeOf(kind: "lamp" | "chest"): Raster {
-  const had = prizes.get(kind);
-  if (had !== undefined) return had;
-  const made = cut({ place: "fell", w: 1, h: 1, blocks: [{ kind: "prize", prize: kind, open: false, near: true }], lamp: null, ledge: null, wide: SIDE, high: SIDE, left: 0, foot: 0, over: 0 });
-  prizes.set(kind, made);
-  return made;
-}
+/** The metal of the ore an act's events pay. */
+const ORE: Readonly<Record<Place, string>> = { fell: I.bluesilver, salt: I.lakeIron, hall: I.rootsMetal };
+const made = new Map<string, Raster>();
+const once = (key: string, make: () => Raster): Raster => {
+  const had = made.get(key) ?? make();
+  made.set(key, had);
+  return had;
+};
+/** One of the site's finds by itself: its block's picture without the rock. */
+const findOf = (is: Find["is"]): Raster => once(is, () => cut({ place: "fell", w: 1, h: 1, blocks: [{ kind: "find", is, open: false, near: true }], lamp: null, ledge: null, wide: SIDE, high: SIDE, left: 0, foot: 0, over: 0 }));
+/** A loose stone in the air, and a lump of ore. */
+const boulder = (place: Place): Raster => once(`boulder/${place}`, () => { const r = new Raster(18, 16); r.box(1, 1, 0, 15, 13, 8, GROUND[place].course, "rock", 0, 3); return r; });
+const lump = (place: Place): Raster => once(`lump/${place}`, () => { const r = new Raster(9, 9); r.box(1, 1, 0, 6, 6, 5, ORE[place], "steel", 1, 2); return r; });
 
 /** The pick by itself, as it marks the block the pointer is on. */
 export const pickArt = (size: { readonly w: number; readonly h: number }): string => {

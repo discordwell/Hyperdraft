@@ -2,6 +2,7 @@
 // blocks in the place's course stone, the mass round them that no pick opens darker and without a joint, the sky over it.
 // It is drawn front on, so a block's face is its button; where a block is gone its neighbours show their tops and sides.
 
+import type { Find } from "../../content/digs.ts";
 import type { Kind } from "../../mechanics/course/digsite.ts";
 import type { Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
@@ -14,7 +15,7 @@ const DEEP = 12;
 
 /** One asleep in the rock, or what he is awake: which of them he is, and how many of his eyes are open. */
 export type Sleep = {
-  readonly who: "stone" | "biter";
+  readonly who: "stone" | "biter" | "guest" | "lookout" | "den";
   readonly eyes: 0 | 1 | 2;
   /** He is awake and stays: his head is out over the way past him, toward this side. */
   readonly out: -1 | 0 | 1;
@@ -26,8 +27,10 @@ export type CutBlock = {
   readonly kind: Kind;
   /** How rich its gold is against the face's richest, 0 to 1. */
   readonly rich?: number;
-  /** What the prize is, on its block. */
-  readonly prize?: "lamp" | "chest";
+  /** What it is, where it is one of the site's own finds; a dish's place on the table stays once it is taken. */
+  readonly is?: Find["is"];
+  /** The mark she found in it: who drew the arrow. */
+  readonly mark?: "true" | "den";
   readonly sleep?: Sleep;
   /** Nothing stands here now. */
   readonly open: boolean;
@@ -83,6 +86,67 @@ function chest(r: Raster, x: number, y: number) {
   r.fill(x + 11, y + 11, 2, 2, I.key);
 }
 
+/** A star in the stone sky: a lump of the act's ore with points of light. */
+function star(r: Raster, x: number, y: number) {
+  for (const [a, b, w, h] of [[10, 0, 3, 23], [9, 4, 5, 15], [0, 10, 23, 3], [4, 9, 15, 5]] as const) r.box(x + a, y + b, -2, w, h, 4, I.rootsMetal, "steel", -1, a);
+  for (const [a, b] of [[4, 4], [16, 4], [4, 16], [16, 16]] as const) r.box(x + a, y + b, -1, 3, 3, 3, I.rootsMetal, "steel", -3, a + b);
+  r.box(x + 7, y + 7, -4, 9, 9, 5, I.rootsMetal, "steel", 2, 2);
+  r.box(x + 9, y + 9, -5, 5, 5, 3, I.flame, "glass", -5, 3);
+  r.fill(x + 10, y + 11, 2, 2, I.moon);
+}
+
+/** A dish on the table: what stands on its stone top. */
+function dish(r: Raster, x: number, y: number, is: Find["is"]) {
+  const t = y + 9;
+  if (is === "bread") {
+    r.box(x + 4, t, -5, 16, 7, 9, I.wood, "bed", 3, 2);
+    r.box(x + 6, t + 7, -4, 12, 3, 7, I.amber, "bed", -4, 5);
+    for (const a of [7, 11, 15]) r.box(x + a, t + 9, -5, 2, 2, 8, I.furPale, "bed", 0, a);
+  } else if (is === "goblet") {
+    r.box(x + 7, t, -4, 10, 2, 8, I.rootsMetal, "steel", -3, 1);
+    r.box(x + 10, t + 2, -3, 4, 4, 5, I.rootsMetal, "steel", -2, 2);
+    r.box(x + 6, t + 6, -5, 12, 7, 9, I.rootsMetal, "steel", 1, 3);
+    r.box(x + 8, t + 12, -6, 8, 1, 7, I.wine, "glass", 2, 4);
+  } else if (is === "silver") {
+    r.box(x + 2, t, -5, 20, 2, 10, I.iron, "steel", 2, 1);
+    for (const [a, b] of [[4, 2], [9, 2], [14, 2], [6, 5], [12, 5], [9, 8]] as const) r.box(x + a, t + b, -5, 5, 3, 5, b === 5 ? I.iron : I.crown, "steel", 2, a + b);
+  } else if (is === "dish") {
+    r.box(x + 2, t, -5, 20, 2, 10, I.iron, "steel", 1, 1);
+    r.box(x + 4, t + 2, -4, 16, 6, 9, I.iron, "steel", 3, 2);
+    r.box(x + 7, t + 8, -3, 10, 3, 7, I.iron, "steel", 5, 3);
+    r.box(x + 10, t + 11, -3, 4, 2, 4, I.crown, "steel", 3, 4);
+  } else if (is === "knife") {
+    r.box(x + 9, t, -4, 6, 6, 5, I.oak, "grain", 1, 1);
+    r.box(x + 7, t + 5, -5, 10, 2, 6, I.brass, "steel", 2, 2);
+    r.box(x + 10, t + 7, -4, 4, 7, 3, I.iron, "steel", 5, 3);
+    r.box(x + 11, t + 14, -4, 2, 1, 2, I.rime, "steel", 3, 4);
+  }
+}
+const DISHES: ReadonlySet<Find["is"]> = new Set(["bread", "goblet", "silver", "dish", "knife"]);
+
+/** A loose stone: three lumps with the dark between them. */
+function loose(r: Raster, x: number, y: number, ink: string, near: boolean, seed: number) {
+  const light = near ? 1 : -1;
+  r.box(x + 1, y, -1, 21, 9, DEEP - 2, ink, "rock", light - 1, seed);
+  r.box(x + 2 + (seed % 3), y + 10, -2, 12, 9, DEEP - 3, ink, "rock", light, seed + 1);
+  r.box(x + 15, y + 11 - (seed % 2), -1, 7, 8, DEEP - 3, ink, "rock", light - 2, seed + 2);
+  r.box(x + 7, y + 20, 0, 9, 3, DEEP - 4, ink, "rock", light - 1, seed + 3);
+}
+
+/** Marks on the rock in chalk: strokes of points, `[x, y]` from the block's own corner. */
+const chalk = (r: Raster, x: number, y: number, ink: string, points: readonly (readonly [number, number])[], thick = 2) => points.forEach(([a, b]) => r.fill(x + a, y + b, thick, thick, ink));
+const line = (x0: number, y0: number, x1: number, y1: number): (readonly [number, number])[] => {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  return Array.from({ length: n + 1 }, (_, i) => [Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n)] as const);
+};
+/** The arrow, pointing down. */
+const arrow = (r: Raster, x: number, y: number) => chalk(r, x, y, I.rime, [...line(11, 20, 11, 4), ...line(11, 3, 4, 10), ...line(11, 3, 18, 10)], 3);
+/** An M, as Marl signs; or four claws down the stone. */
+const mark = (r: Raster, x: number, y: number, is: "true" | "den") =>
+  is === "true"
+    ? chalk(r, x, y, I.rime, [...line(5, 4, 5, 18), ...line(5, 18, 11, 10), ...line(11, 10, 17, 18), ...line(17, 18, 17, 4)], 3)
+    : chalk(r, x, y, I.rose, [...line(4, 20, 7, 4), ...line(9, 21, 12, 3), ...line(14, 21, 17, 4), ...line(19, 19, 21, 7)]);
+
 /** An eye, eight cells wide: shut, a line under a lid; open, big and lit, its pupil on her. */
 function eye(r: Raster, x: number, y: number, open: boolean, lit: string, lid: string, [lx, ly]: readonly [number, number]) {
   if (!open) {
@@ -107,6 +171,33 @@ function sleeper(r: Raster, x: number, y: number, s: Sleep) {
     r.box(x, y, -2, 6, 6, 7, I.slateDeep, "rock", 0, 1);
     r.box(x + 18, y, -2, 6, 6, 7, I.slateDeep, "rock", 0, 4);
     for (const side of [0, 1] as const) eye(r, x + 3 + side * 10, y + 6, s.eyes > side, I.lamp, I.slate, s.look);
+    return;
+  }
+  if (s.who === "guest") {
+    // A hound of stone at the table, his paws on it.
+    r.box(x + 3, y, 2, 18, 9, 8, I.granite, "rock", 0, 2);
+    r.box(x + 2, y + 6, 0, 20, 13, 9, I.granite, "rock", 2, 3);
+    for (const a of [1, 17]) r.box(x + a, y + 17, 1, 6, 6, 5, I.granite, "rock", -1, a);
+    r.box(x + 8, y + 2, -4, 8, 7, 6, I.granite, "rock", 4, 5);
+    r.fill(x + 10, y + 7, 4, 2, I.coal);
+    for (const side of [0, 1] as const) eye(r, x + 3 + side * 10, y + 10, s.eyes > side, I.lamp, I.granite, s.look);
+    return;
+  }
+  if (s.who === "lookout") {
+    // One of the King's folk at a window in the rock, his horn on a cord.
+    r.box(x + 1, y, 0, 22, 6, 9, I.folkDeep, "leaf", 0, 1);
+    r.box(x + 3, y + 5, -1, 18, 13, 9, I.folk, "rock", 2, 3);
+    r.box(x + 2, y + 17, -2, 20, 5, 10, I.folkDeep, "steel", 2, 2);
+    r.box(x + 5, y + 1, -4, 12, 4, 5, I.brass, "steel", 3, 4);
+    r.box(x + 15, y, -5, 6, 7, 6, I.brass, "steel", 5, 5);
+    for (const side of [0, 1] as const) eye(r, x + 3 + side * 10, y + 8, s.eyes > side, I.lamp, I.folk, s.look);
+    return;
+  }
+  if (s.who === "den") {
+    // Eyes in the dark of a den, and the points of its claws.
+    r.fill(x, y, SIDE, SIDE, I.coal);
+    for (const side of [0, 1] as const) eye(r, x + 2 + side * 12, y + 11, true, I.rose, I.coal, s.look);
+    for (const a of [3, 7, 11, 15, 19]) r.box(x + a, y, -3, 2, 5, 3, I.furPale, "steel", 1, a);
     return;
   }
   const at = x + 1 + s.out * 9;
@@ -143,7 +234,7 @@ export function cut(c: Cut): Raster {
   const x0 = c.left, y0 = c.foot;
   const px = (at: number) => x0 + (at % c.w) * SIDE;
   const py = (at: number) => y0 + (c.h - 1 - Math.floor(at / c.w)) * SIDE;
-  for (const [at, b] of c.blocks.entries()) if (b.prize === "lamp" && !b.open) r.lamp(px(at) + SIDE / 2, py(at) + SIDE / 2, -8, c.blocks[at]!.near ? 34 : 30);
+  for (const [at, b] of c.blocks.entries()) if ((b.is === "lamp" || b.is === "star") && !b.open) r.lamp(px(at) + SIDE / 2, py(at) + SIDE / 2, -8, b.is === "star" ? 20 : b.near ? 34 : 30);
   if (c.lamp !== null) r.lamp(px(c.lamp) + SIDE / 2, py(c.lamp) + SIDE * 0.7, -8, 46);
   // The mass: beds of the place's rock from the grass down, a block at a time so its texture never repeats in rows.
   const beds = [g.strata[0]?.[0] ?? g.under, g.under, g.strata[1]?.[0] ?? g.under];
@@ -172,15 +263,35 @@ export function cut(c: Cut): Raster {
       r.box(x, y, 0, SIDE, SIDE, DEEP, bedAt(y), seed % 3 ? "bed" : "rock", -3 - (seed % 2), seed);
       continue;
     }
-    if (b.open || b.kind === "sleeper") {
+    if (b.kind === "past" && !b.open && b.is === undefined && b.sleep === undefined) {
+      r.box(x, y, 0, SIDE, SIDE, DEEP, bedAt(y), "rock", -3, seed);
+      continue;
+    }
+    if (b.is !== undefined && DISHES.has(b.is)) {
+      r.box(x, y, DEEP, SIDE, SIDE, 2, g.under, "rock", -6, seed);
+      // The table: its stone top, and where a dish was taken a piece out of it.
+      r.box(x, y + (b.open ? 0 : 4), -3, SIDE, b.open ? 4 : 5, DEEP + 3, I.granite, "rock", b.open ? -2 : 3, seed);
+      if (!b.open) {
+        r.box(x + 2, y, -1, 5, 4, DEEP, I.granite, "rock", 0, seed + 1);
+        r.box(x + 17, y, -1, 5, 4, DEEP, I.granite, "rock", 0, seed + 2);
+        dish(r, x, y, b.is);
+      }
+      continue;
+    }
+    if (b.open || b.kind === "sleeper" || b.sleep !== undefined || b.kind === "loose") {
       r.box(x, y, DEEP, SIDE, SIDE, 2, g.under, "rock", b.open ? -6 : -8, seed);
-      if (!b.open && b.sleep !== undefined) sleeper(r, x, y, b.sleep);
+      if (!b.open && b.kind === "loose") loose(r, x, y, g.course, b.near, seed);
+      if (b.sleep !== undefined && (!b.open || b.sleep.who === "den")) sleeper(r, x, y, b.sleep);
+      if (b.mark !== undefined) mark(r, x, y, b.mark);
       continue;
     }
     r.box(x, y, 0, SIDE, SIDE, DEEP, g.course, "rock", b.near ? 0 : -3, seed);
     joint(r, x, y, g.course, b.near);
+    if (b.kind === "arrow") arrow(r, x, y);
     if (b.kind === "gold") gold(r, x, y, b.near, b.rich ?? 0.5, seed);
-    if (b.kind === "prize") (b.prize === "chest" ? chest : heart)(r, x, y);
+    if (b.is === "chest") chest(r, x, y);
+    if (b.is === "lamp") heart(r, x, y);
+    if (b.is === "star") star(r, x, y);
   }
   // The ring of stones round a shaft's mouth.
   for (const [at, b] of c.blocks.entries())

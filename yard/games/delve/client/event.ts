@@ -3,16 +3,18 @@
 // gives, and once one is taken, what it did. The page itself is views.tsx `EventPage`; this file reads the state.
 
 import type { Game, GameState, RunState } from "../../../packages/core/src/index.ts";
-import type { EventHost } from "../content/events.ts";
+import type { Find, Hears } from "../content/digs.ts";
+import type { Amount, EventHost } from "../content/events.ts";
 import { betOf, walksOn } from "../content/events.ts";
-import { getWord } from "../mechanics/course/changes.ts";
+import { actMetal, getWord } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
-import { awake, eyes, nextRoom, openAt, outPayload, reach, shows, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
+import { awake, eitherWay, eyes, nextRoom, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
 import { choicePayload, digOf, eventHere, getsWords, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
 import type { ActCount } from "../mechanics/noise/act.ts";
 import { actCount, hearInAct } from "../mechanics/noise/act.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
 import { waitsView } from "../mechanics/noise/index.ts";
+import type { Drew } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { firstBlock, standsAt } from "./digwalk.ts";
 
@@ -36,15 +38,23 @@ export type DigBlock = {
   readonly kind: Kind;
   /** Nothing stands here: it was open, she broke it, or who slept here has gone. */
   readonly open: boolean;
-  /** The swing at it, while one reaches it: the course's act, its noise, and how many it stirs and wakes. */
-  readonly swing: { readonly payload: string; readonly noise: number; readonly stirs: number; readonly wakes: number } | null;
+  /**
+   * The swing at it, while one reaches it: the course's act, its noise, how many it stirs and wakes, the loose stones it
+   * brings down, the health it takes at once, and whether it opens a den. At an arrow nobody has told her of it is what
+   * the swing does for certain, and `either` the rest.
+   */
+  readonly swing: { readonly payload: string; readonly noise: number; readonly stirs: number; readonly wakes: number; readonly falls: readonly number[]; readonly hp: number; readonly den: boolean } | null;
   /** What it holds as she can tell, and in words ("11 gold", "a Lampstone"); null for plain stone. */
   readonly holds: Shown;
   readonly words: string | null;
+  /** What it is, where it is one of the site's own finds. */
+  readonly is: Find["is"] | null;
+  /** At an arrow while nobody has told her who drew it, two things as likely: what lies under a true one, and the health a den takes. */
+  readonly either: { readonly gives: Amount; readonly words: string; readonly hp: number } | null;
 };
 
-/** One asleep in the rock, or awake: his block, how many of the swings that wake him he has heard, and how many wake him. */
-export type DigSleeper = { readonly at: number; readonly heard: number; readonly of: number; readonly awake: boolean };
+/** One asleep in the rock, or awake: his block, how many of the swings that wake him he has heard, how many wake him, and whether an eye of his is open. */
+export type DigSleeper = { readonly at: number; readonly heard: number; readonly of: number; readonly stirs: boolean; readonly awake: boolean };
 
 /** The site of an event that is dug (mechanics/course/digsite.ts), as its page draws it. */
 export type DigView = {
@@ -54,6 +64,11 @@ export type DigView = {
   readonly blocks: readonly DigBlock[];
   readonly dug: readonly number[];
   readonly sleepers: readonly DigSleeper[];
+  readonly hears: Hears;
+  /** The metal of the act's ore. */
+  readonly metal: number;
+  /** Whether it has an arrow, and who drew it once she knows, with the block that told her. */
+  readonly arrow: { readonly drew: Drew | null } | null;
   /** The keepsake its chest held, once it is open. */
   readonly got: string | null;
   /** Where Wren stands, and before the first swing the block that stands out. */
@@ -88,11 +103,11 @@ export type EventPage = {
 function digView(game: Game, run: RunState, d: Dig, event: string, got: string | undefined): DigView {
   const near = new Set(reach(d));
   const up = new Set(awake(d));
-  const gone = new Set(d.def.woken.k === "waits" ? d.site.sleepers.flatMap((s, i) => (up.has(i) ? [s.at] : [])) : []);
   const first = d.dug.length === 0 ? firstBlock(d.site, [...near]) : null;
   const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x));
   const { woken } = d.def;
   const who = nextRoom(game, run, d);
+  const n = (xs: readonly number[]) => xs.length;
   const way = wayOut(run, d);
   const left = { ...run };
   hearInAct(game, left, way.noise);
@@ -101,14 +116,23 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
     w: d.site.w,
     h: d.site.h,
     blocks: d.site.kinds.map((kind, at): DigBlock => {
-      const open = kind === "open" || d.dug.includes(at) || gone.has(at);
-      const s = near.has(at) ? swingAt(game, run, d, at) : null;
+      const open = openAt(d, at, d.dug);
+      const maybe = eitherWay(game, run, d, at);
+      const s = !near.has(at) ? null : maybe === null ? swingAt(game, run, d, at) : { ...maybe.true, hp: 0 };
       const holds = open ? null : shows(game, run, d, at);
-      return { kind, open, holds, words: words(holds), swing: s === null ? null : { payload: swingPayload(event, at), noise: s.noise, stirs: s.stirs.length - s.wakes.length, wakes: s.wakes.length } };
+      return {
+        kind, open, holds, words: words(holds),
+        is: kind === "past" && d.drew?.is !== "den" ? null : (d.site.finds.get(at)?.is ?? null),
+        either: maybe === null ? null : { gives: d.def.arrow!.gives, words: getWord(game, run, d.def.arrow!.gives), hp: maybe.den.hp },
+        swing: s === null ? null : { payload: swingPayload(event, at), noise: s.noise, stirs: n(s.stirs), wakes: n(s.wakes), falls: s.falls, hp: s.hp, den: s.den },
+      };
     }),
     dug: d.dug,
     got: got ?? null,
-    sleepers: d.site.sleepers.map((s, i) => ({ at: s.at, heard: eyes(d, s), of: d.def.wakes, awake: up.has(i) })),
+    hears: d.def.hears,
+    metal: actMetal(game, run),
+    arrow: d.def.arrow === undefined ? null : { drew: d.drew ?? null },
+    sleepers: d.site.sleepers.map((s, i) => ({ at: s.at, heard: eyes(s, d.dug), of: s.wakes, stirs: stirs(s, d.dug), awake: up.has(i) })),
     her: standsAt(d.site, (at, dug) => openAt(d, at, dug), firstBlock(d.site, reach(d, [])), d.dug),
     first,
     noise: actCount(game, run),

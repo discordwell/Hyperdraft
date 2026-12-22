@@ -415,7 +415,7 @@
     {
       "id": "course.dig-event",
       "by": "course",
-      "text": "At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes 1 noise on the act's count. Things sleep in the rock. One wakes once it has heard the swings its page shows, and then waits in her next fight, or bites as she climbs out. She may stop after any swing, and climbing out of a hole makes noise too.",
+      "text": "At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes 1 noise on the act's count. Things sleep in the rock. One wakes once it has heard the swings its page shows, and then waits in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.",
       "kind": "exact",
       "examples": [
         "dig-event"

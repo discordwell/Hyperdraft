@@ -108,7 +108,7 @@ export function eventHere(game: Game, run: RunState, r: Json | null): EventHere 
 /** The site at an event that is dug, as the run left it; null at one that is not, and at one a run saved before it was dug has chosen at. */
 export function digOf(run: RunState, here: EventHere): Dig | null {
   const map = run.map;
-  return here.def.dig === undefined || map === undefined || here.met?.choice !== undefined ? null : digAt(run, mapSeed(map), here.stop, here.def.dig, here.met?.dug ?? []);
+  return here.def.dig === undefined || map === undefined || here.met?.choice !== undefined ? null : digAt(run, mapSeed(map), here.stop, here.def.dig, here.met?.dug ?? [], here.met?.drew);
 }
 
 // ---- words -----------------------------------------------------------------------------------------------------------
@@ -208,7 +208,8 @@ export function eventApply(sim: Sim, r: Json | null, payload: string): Json {
   if (dig !== null) {
     const done = here.met?.on === true ? null : digApply(sim, r, dig, here.def.id, payload);
     if (done === null) throw new Error(`the site here does not take ${payload} now`);
-    return withMet(done.r, { act: run.act, stop: here.stop, event: here.def.id, dug: done.dug, ...((got) => (got === undefined ? {} : { got }))(done.got ?? here.met?.got), ...(done.on ? { on: true as const } : {}) });
+    const got = done.got ?? here.met?.got, drew = done.drew ?? here.met?.drew;
+    return withMet(done.r, { act: run.act, stop: here.stop, event: here.def.id, dug: done.dug, ...(got === undefined ? {} : { got }), ...(drew === undefined ? {} : { drew }), ...(done.on ? { on: true as const } : {}) });
   }
   if (payload === GO_ON) {
     if (here.met === null || here.met.on === true) throw new Error("nothing has been chosen here to go on from");

@@ -175,6 +175,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   swung: "course.dug",
   stirred: "course.shied",
   woke: "course.broke",
+  fell: "course.broke",
   climbed: "course.nothing",
   barred: null,
   sign: null,

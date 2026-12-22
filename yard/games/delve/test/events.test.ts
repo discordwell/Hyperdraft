@@ -69,8 +69,12 @@ describe("the pool (LN469, LN480)", () => {
 
   // 2026-12-19, LN469 (the owner: "there should be a random pool, each with like 2-3 options. guaranteed getting a card
   // really loses its luster in the end"): every event offers two or three choices, and Walk on is one of them.
-  it("every event offers two or three choices, one of them Walk on, each act's pool at least four", () => {
+  it("every event that is not dug offers two or three choices, one of them Walk on, each act's pool at least four", () => {
     for (const e of EVENTS) {
+      if (e.dig !== undefined) {
+        expect([e.id, e.choices]).toEqual([e.id, []]);
+        continue;
+      }
       expect([e.id, e.choices.length >= 2 && e.choices.length <= 3]).toEqual([e.id, true]);
       expect([e.id, e.choices.filter(walksOn).length]).toEqual([e.id, 1]);
     }
