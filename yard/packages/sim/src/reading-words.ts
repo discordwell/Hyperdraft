@@ -181,8 +181,8 @@ const NAMED = 3;
 /** How many acts a whole run has: a won one went through them all. Null where nobody won. */
 const whole = (ps: readonly PlayerFacts[]): number | null => ps.reduce((n: number | null, p) => (p.won === 0 ? n : Math.max(n ?? 0, p.acts.length)), null);
 
-/** The build before, as a line names it. */
-const theBuildBefore = (was: Before): string => `the build before (${short(was.commit)}, of ${dayOf(was.built)})`;
+/** The build before, as a line names it: the last one with a page, where others came between. */
+const theBuildBefore = (was: Before): string => `the build ${was.between ? "last read" : "before"} (${short(was.commit)}, of ${dayOf(was.built)})`;
 
 /** That the build before was read with its players in another form, and what they came to on the same seeds: a reader has both pages and would set the two counts side by side. */
 function otherFormLine(unlike: Since["unlike"], quick: boolean): string {
@@ -239,7 +239,7 @@ function sinceLine(since: Since, was: Before, quick: boolean, fought: boolean): 
   const further = longer === null ? `, and a run wins ${all.now.fights} fights where it won ${all.then.fights}` : `. A whole run is ${longer.now} acts now, and was ${longer.then}`;
   const theirs = own.map(({ p }) => `${PLAYER[p.who!]} won ${share(p.now)} where it had won ${p.then.won}${alone.length > 0 && longer === null ? ` (${p.now.fights} fights a run, and ${p.then.fights} then)` : ""}`);
   const moved = called(won) || called(fights) || alone.length > 0;
-  const judged = moved && was.judged ? " The build's own rules for how a test player judges a move changed too, so part of this may be the player." : "";
+  const judged = !moved || !was.judged?.length ? "" : ` ${capital(list(was.judged.map((j) => (j === "value" ? "the game's own value.ts" : "the test player's code"))))} changed too, so part of this may be how it plays and not the game.`;
   return `${verdict}${was.drawn === null ? "" : DRAWN}: ${counts}${further}.${theirs.length === 0 ? "" : ` ${capital(list(theirs))}.`}${judged}${unlike}`;
 }
 
@@ -456,6 +456,10 @@ export function lines(f: Facts): string[] {
 
 const title = (f: Facts): string => `# ${f.title}: the build of ${dayOf(f.built)} (${short(f.commit)}), read on ${dayOf(f.read)}`;
 
+/** The line a page gets for each later build that has the rules of the one it was read on. */
+export const standsFor = (commit: string): string => `The build ${short(commit)}, hosted after it, has the same rules, so this page stands for it: only what is seen or heard changed.`;
+const STANDS = /^The build \S+, hosted after it, has the same rules/;
+
 /**
  * The page. `old`: the page of the build before as it stands, where this build plays the same: its lines are kept word for
  * word, those a person wrote there too, under one that says so.
@@ -464,7 +468,7 @@ export function page(f: Facts, old: string | null = null): string {
   const its = f.same === null || old === null ? [] : old.split("\n").filter((l) => /^- \S/.test(l));
   if (its.length === 0) return bulleted(f, lines(f));
   const anew = f.same?.decks === true && f.decks !== null ? [deckLine(f.decks)] : [];
-  const above = its.map((l) => l.slice(2)).filter((l) => !l.startsWith("The same game as ") && !(anew.length > 0 && (l.startsWith("Each kind of deck forced") || l.startsWith("There was no time for enough runs"))));
+  const above = its.map((l) => l.slice(2)).filter((l) => !l.startsWith("The same game as ") && !STANDS.test(l) && !(anew.length > 0 && (l.startsWith("Each kind of deck forced") || l.startsWith("There was no time for enough runs"))));
   const foot = above.findIndex((l) => l.startsWith("How: "));
   const at = foot === -1 ? above.length : foot;
   const kept = [...above.slice(0, at), ...anew, ...above.slice(at)];

@@ -77,7 +77,10 @@ export type PlayerFacts = Count & {
   readonly mostlyWon: boolean;
 };
 
-/** The build hosted before this one, as the same players found it: from runs of this reading, or from its own. */
+/** What a test player judges a move by: what the game says its board is worth (its value.ts), and its own code. */
+export type Judged = "value" | "player";
+
+/** The build this one is set beside, hosted before it, as the same players found it: from runs of this reading, or from its own. */
 export type Before = {
   readonly commit: string;
   readonly built: string;
@@ -88,8 +91,10 @@ export type Before = {
   readonly drawn: readonly PlayerFacts[] | null;
   /** Run by run. Missing or null: its page is from before runs were kept, and only the counts can be compared. */
   readonly since?: Since | null;
-  /** How the build's own test player judges a move changed between the two. */
-  readonly judged?: boolean;
+  /** What changed between the two of how the build's own test player judges a move. */
+  readonly judged?: readonly Judged[];
+  /** Builds hosted between the two that no page was made of. */
+  readonly between?: number;
 };
 
 /** The player's own picks, and cards drawn at random by the same player. */
@@ -524,7 +529,7 @@ export type Read = {
   /** What the trial of the quick player came to; null where there was none. */
   readonly pilot: Pilot | null;
   /** The build hosted before this one. `known`: the counts of its own page, where these players made it (`knownFrom`). */
-  readonly before: { readonly commit: string; readonly built: string; readonly known: Before | null; /** The game's list of what its cards are worth to a test player is another there. */ readonly otherList: boolean; /** See `Before`. */ readonly judged?: boolean } | null;
+  readonly before: { readonly commit: string; readonly built: string; readonly known: Before | null; /** The game's list of what its cards are worth to a test player is another there. */ readonly otherList: boolean; /** See `Before`. */ readonly judged?: readonly Judged[]; readonly between?: number } | null;
   /** The facts of the game's page as it stands, of whatever build. */
   readonly last?: Facts | null;
   /** Passing a card pays something in this build. */
@@ -580,7 +585,7 @@ export function factsOf(r: Read): Facts {
     signs,
     names: signs === null ? {} : Object.fromEntries([...signs.most.map((id) => [id, r.cardName(id)]), ...signs.parts.map((x) => [x.id, partName(x.id)])]),
     without: rows.length === 0 ? [] : r.refused.map((x) => x.who),
-    before: was === null ? null : { ...was, since, judged: r.before?.judged ?? false },
+    before: was === null ? null : { ...was, since, judged: r.before?.judged ?? [], ...(r.before?.between ? { between: r.before.between } : {}) },
     broken: [...(rows.length > 0 ? [] : r.refused).map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(its, failed)],
     picks: picksOf(its, quick),
     blind: blindOf(its, r.paid),

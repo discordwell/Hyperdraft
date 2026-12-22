@@ -314,6 +314,10 @@ describe("what the last change did", () => {
     const l = lines(read(now, { ...by, before: { ...THEN, commit: old.commit, known: knownFrom(old, { kit: "k1", quick: true }, 40) }, last: old }));
     expect(l[0]).toMatch(/^Harder than the build before \(a1b2c3d4e, of 20 December 2026\), (likely|sure): of 84 runs played on both with the same seeds, 16 were won only there and 1 only here, /);
     expect(l[0]).toContain("The strongest test player won 27 of 40 where it had won 34 and the player with a person's habits won 29 of 44 where it had won 37.");
+    const first = (more: object): string => lines(read(now, { ...by, before: { ...THEN, commit: old.commit, known: knownFrom(old, { kit: "k1", quick: true }, 40), ...more }, last: old }))[0]!;
+    expect(first({ judged: ["value", "player"] })).toBe(`${l[0]} The game's own value.ts and the test player's code changed too, so part of this may be how it plays and not the game.`);
+    // Builds came between that nobody read.
+    expect(first({ between: 2 })).toBe(l[0]!.replace("the build before", "the build last read"));
     // The page of a build from before the runs were kept has the counts alone.
     const { seeds: _none, ...without } = old;
     const known = knownFrom(without, { kit: "k1", quick: true }, 40);

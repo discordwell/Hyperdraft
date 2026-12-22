@@ -6,9 +6,11 @@
 // nothing but them. It never touches the branch the releases stand on.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { GitRun } from "../../../harness/run/lanes.ts";
 import { git, gitTry, sha } from "../../../harness/run/lanes.ts";
+import type { Judged } from "./reading.ts";
+import { standsFor } from "./reading-words.ts";
 
 export const READINGS = "yard/playtests/readings";
 
@@ -32,8 +34,12 @@ export type Watch = {
   /** The branch the releases stand on, and the one the readings go to. */
   readonly main: string;
   readonly trunk: string;
-  /** Reads a build: writes GAME.md and GAME.json into `to`. `last` is the facts of the build hosted before it, if that was read. */
-  readonly read: (h: Hosted, to: string, last: string | null) => Promise<void>;
+  /**
+   * Reads a build: writes GAME.md and GAME.json into `to`. `last`: the facts of the game's page as it stands, its words
+   * beside them, if it has one. While less than half of the plain runs are played it asks `overtaken` now and then, and
+   * where a newer build of other rules has come it stops: "overtaken".
+   */
+  readonly read: (h: Hosted, to: string, last: string | null, overtaken: () => boolean) => Promise<"read" | "overtaken">;
   readonly say: (line: string) => void;
   readonly now?: () => number;
 };
@@ -70,17 +76,14 @@ function* releases(repo: string, ref: string, game: string): Generator<string> {
   }
 }
 
-/** The build hosted before `commit`, whatever has been hosted since; for one never hosted, the one hosted now. Null: none was. */
-export function hostedBefore(repo: string, ref: string, game: string, commit: string): string | null {
-  let now: string | null = null;
-  let met = false;
-  for (const c of releases(repo, ref, game)) {
-    if (met) return c;
-    now ??= c;
-    met = c === commit;
-  }
-  return met ? null : now;
+/** The builds hosted before `commit`, the last one first, whatever has been hosted since; for one never hosted, all there were. */
+export function hostedEarlier(repo: string, ref: string, game: string, commit: string): string[] {
+  const all = [...releases(repo, ref, game)];
+  return all.slice(all.indexOf(commit) + 1);
 }
+
+/** The build hosted just before `commit`; for one never hosted, the one hosted now. Null: none was. */
+export const hostedBefore = (repo: string, ref: string, game: string, commit: string): string | null => hostedEarlier(repo, ref, game, commit)[0] ?? null;
 
 /** The commit in full, fetched by its name if it is not here: a build may stand on its game's own branch, which nobody fetched. Null: it cannot be had. */
 export function brought(repo: string, remote: string, commit: string): string | null {
@@ -103,10 +106,36 @@ const SIM = "yard/packages/sim/src";
 /** The parts of a build's own test player that weigh a move, beside what the game says of its own board (`value.ts`). */
 const WEIGHS = ["policy", "eval", "bot", "bots", "turn-search", "encounter-search", "lookahead", "fight-pay", "card-price", "run-policy", "deck-policy"];
 
-/** Whether the test player of the one build may judge a move otherwise than that of the other: the player is part of each build. */
-export function judgedOtherwise(repo: string, game: string, a: string, b: string): boolean {
+/** What may make the test player of the one build judge a move otherwise than that of the other, the player being part of each build: what the game says its board is worth, the player's own code. */
+export function judgedOtherwise(repo: string, game: string, a: string, b: string): Judged[] {
   const its = differing(repo, a, b, [`yard/games/${game}`, SIM]) ?? [];
-  return its.some((f) => (f.startsWith(`${SIM}/`) ? WEIGHS.includes(f.slice(SIM.length + 1).replace(/\.ts$/, "")) : f.endsWith("/value.ts")));
+  const value = its.some((f) => !f.startsWith(`${SIM}/`) && f.endsWith("/value.ts"));
+  const player = its.some((f) => f.startsWith(`${SIM}/`) && WEIGHS.includes(f.slice(SIM.length + 1).replace(/\.ts$/, "")));
+  return [...(value ? ["value" as const] : []), ...(player ? ["player" as const] : [])];
+}
+
+/** Of a game's own folder, what is seen, heard, told or tested, and its release: nothing a run comes to. */
+const SHOWN = /^(client|art|audio|bible|sound|skin|look|style|wiki|examples|readers|docs|test)\/|^(release|tsconfig)\.json$|^[^/]*\.mjs$/;
+/** The same of any folder. */
+const TOLD = /\/test\/|\.test\.tsx?$|\.(md|png|webp|svg|css|jsonl)$/;
+const CORE = "yard/packages/core/src";
+const TOLD_IN: readonly (readonly [string, RegExp])[] = [
+  [CORE, /^(text\/|view\.ts$)/],
+  // What only the kit, the readings and the pages are made of: no build's own player plays by them.
+  [SIM, /^(kit|habits|first-meeting|reading|how-sure|run-facts|run-page|cli|task)[^/]*\.ts$/],
+];
+
+/** Whether two builds of a game have the same rules and the same test player: nothing but what is seen, heard, told or tested differs. False where that cannot be told. */
+export function sameRules(repo: string, game: string, a: string, b: string): boolean {
+  const own = `yard/games/${game}`;
+  // A game may keep its cards and foes in a package, and not in its own folder: its manifest says where.
+  const manifest = json<{ pack?: { module?: string } }>(gitTry(repo, ["show", `${b}:${own}/game.json`]).out);
+  const content = manifest?.pack?.module === undefined ? own : dirname(manifest.pack.module);
+  const its = differing(repo, a, b, [own, content, "yard/packages/mechanics/src", CORE, SIM]);
+  if (its === null) return false;
+  const under = (dir: string, f: string): string | null => (f.startsWith(`${dir}/`) ? f.slice(dir.length + 1) : null);
+  const shown = (f: string): boolean => SHOWN.test(under(own, f) ?? "") || TOLD.test(f) || /^wiki\//.test(under(content, f) ?? "") || TOLD_IN.some(([dir, told]) => told.test(under(dir, f) ?? ""));
+  return its.every(shown);
 }
 
 /** Every hosted build, the one that moved last first. */
@@ -122,21 +151,33 @@ export function hosted(w: Pick<Watch, "repo" | "remote" | "main">): Hosted[] {
     .sort((a, b) => b.moved - a.moved);
 }
 
-/** The commit a game's page on `ref` was read on, or null for a game with none. */
-function readAt(w: Watch, ref: string, game: string): string | null {
-  const r = gitTry(w.repo, ["show", `${ref}:${READINGS}/${game}.json`]);
-  return r.code === 0 ? (json<{ commit?: string }>(r.out)?.commit ?? null) : null;
+const shown = (w: Watch, at: string, file: string): string | null => {
+  const r = gitTry(w.repo, ["show", `${at}:${READINGS}/${file}`]);
+  return r.code === 0 ? r.out : null;
+};
+
+const stands = (commit: string): string => `- ${standsFor(commit)}`;
+
+/** The build a game's page on the trunk was read on, and whether it tells of this one: read on it, or said to stand for it. */
+function pageFor(w: Watch, h: Hosted): { readonly commit: string | null; readonly tells: boolean } {
+  const commit = json<{ commit?: string }>(shown(w, trunk(w), `${h.game}.json`) ?? "")?.commit ?? null;
+  return { commit, tells: commit === h.commit || (commit !== null && (shown(w, trunk(w), `${h.game}.md`) ?? "").includes(stands(h.commit))) };
 }
 
-/** The facts of the build hosted before this one, as a file for the reader; null where it was never read. */
+/** The facts of the game's last page that is of another build than this, as a file for the reader with the page's words beside it; null where there is none. */
 export function lastFacts(w: Watch, h: Hosted): string | null {
-  const path = `${READINGS}/${h.game}.json`;
-  for (const at of git(w.repo, ["log", "-20", "--format=%H", trunk(w), "--", path]).split("\n").filter((l) => l !== "")) {
-    const text = gitTry(w.repo, ["show", `${at}:${path}`]).out;
-    if (h.before === null || json<{ commit?: string }>(text)?.commit !== h.before) continue;
+  // Of both files: a line may have been put on the page after its facts were written.
+  for (const at of git(w.repo, ["log", "-20", "--format=%H", trunk(w), "--", `${READINGS}/${h.game}.json`, `${READINGS}/${h.game}.md`]).split("\n").filter((l) => l !== "")) {
+    const text = shown(w, at, `${h.game}.json`);
+    const commit = json<{ commit?: string }>(text ?? "")?.commit;
+    if (text === null || commit === undefined || commit === h.commit) continue;
     const file = join(w.state, "last", `${h.game}.json`);
-    mkdirSync(join(w.state, "last"), { recursive: true });
+    const words = file.replace(/\.json$/, ".md");
+    mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
+    rmSync(words, { force: true });
+    const its = shown(w, at, `${h.game}.md`);
+    if (its !== null) writeFileSync(words, its);
     return file;
   }
   return null;
@@ -162,7 +203,14 @@ function note(w: Watch, commit: string, failed: boolean): void {
 export function due(w: Watch): Hosted | null {
   const f = failures(w);
   const waiting = (h: Hosted): boolean => f[h.commit] !== undefined && nowOf(w) < f[h.commit]!.at + waits(f[h.commit]!.times);
-  return hosted(w).find((h) => readAt(w, trunk(w), h.game) !== h.commit && !waiting(h)) ?? null;
+  return hosted(w).find((h) => !pageFor(w, h).tells && !waiting(h)) ?? null;
+}
+
+/** Whether a newer build of the game is hosted by now, with other rules: then the one being read is one nobody plays. */
+export function overtaken(w: Watch, h: Hosted): boolean {
+  if (!fetched(w)) return false;
+  const now = hosted(w).find((x) => x.game === h.game)?.commit;
+  return now !== undefined && now !== h.commit && brought(w.repo, w.remote, now) !== null && !sameRules(w.repo, h.game, h.commit, now);
 }
 
 // ---- the worktree ------------------------------------------------------------------------------------------------------
@@ -208,39 +256,63 @@ export async function pushed(w: Watch): Promise<boolean> {
 }
 
 /** Commits a game's page and facts, and nothing else. */
-function commit(w: Watch, h: Hosted, from: string): void {
+function commit(w: Watch, h: Hosted, message: string): void {
   const files = [`${READINGS}/${h.game}.md`, `${READINGS}/${h.game}.json`];
-  mkdirSync(join(w.worktree, READINGS), { recursive: true });
-  for (const f of files) {
-    const to = join(w.worktree, f);
-    copyFileSync(join(from, f.slice(READINGS.length + 1)), `${to}.part`);
-    renameSync(`${to}.part`, to);
-  }
-  const title = readFileSync(join(from, `${h.game}.md`), "utf8").split("\n")[0]!.replace(/^# /, "");
   git(w.worktree, ["add", "--", ...files]);
   if (gitTry(w.worktree, ["diff", "--cached", "--quiet", "--", ...files]).code === 0) return;
-  git(w.worktree, ["commit", "--quiet", "-m", `reading: ${title}`, "--", ...files]);
+  git(w.worktree, ["commit", "--quiet", "-m", `reading: ${message}`, "--", ...files]);
+}
+
+/** Puts a reading's page and facts into the worktree, each whole or not at all, and commits them. */
+function placed(w: Watch, h: Hosted, from: string): void {
+  mkdirSync(join(w.worktree, READINGS), { recursive: true });
+  for (const f of [`${h.game}.md`, `${h.game}.json`]) {
+    const to = join(w.worktree, READINGS, f);
+    copyFileSync(join(from, f), `${to}.part`);
+    renameSync(`${to}.part`, to);
+  }
+  commit(w, h, readFileSync(join(from, `${h.game}.md`), "utf8").split("\n")[0]!.replace(/^# /, ""));
+}
+
+/** Where the game's page was read on a build of the same rules, says on it that it stands for this one too. False: it was not. */
+function standing(w: Watch, h: Hosted): boolean {
+  const { commit: on } = pageFor(w, h);
+  if (on === null || [on, h.commit].some((c) => brought(w.repo, w.remote, c) === null) || !sameRules(w.repo, h.game, on, h.commit)) return false;
+  ready(w);
+  git(w.worktree, ["merge", "--quiet", "--no-edit", "-X", "ours", trunk(w)]);
+  const page = join(w.worktree, READINGS, `${h.game}.md`);
+  const text = readFileSync(page, "utf8").trimEnd();
+  // It is there already where an earlier look could not push it.
+  if (!text.includes(stands(h.commit))) writeFileSync(page, `${text}\n${stands(h.commit)}\n`);
+  commit(w, h, `${h.game}'s page stands for the build ${h.commit.slice(0, 9)}`);
+  return true;
 }
 
 // ---- one look ----------------------------------------------------------------------------------------------------------
 
-/** Reads one build and puts its page on the trunk. False: it failed, which is in the log, and it will be tried again. */
-export async function readOne(w: Watch, h: Hosted): Promise<boolean> {
-  const to = join(w.state, "pages", h.commit.slice(0, 12));
-  mkdirSync(to, { recursive: true });
-  w.say(`${h.game}: reading ${h.commit.slice(0, 9)}`);
+/** Puts a page that tells of this build on the trunk; `anew`: read, even where the page there is of the same rules. False: it failed, which is in the log, and it will be tried again. */
+export async function readOne(w: Watch, h: Hosted, anew = false): Promise<boolean> {
+  const [name, to] = [h.commit.slice(0, 9), join(w.state, "pages", h.commit.slice(0, 12))];
   try {
-    await w.read(h, to, lastFacts(w, h));
-    ready(w);
-    commit(w, h, to);
+    const same = !anew && standing(w, h);
+    if (!same) {
+      mkdirSync(to, { recursive: true });
+      w.say(`${h.game}: reading ${name}`);
+      if ((await w.read(h, to, lastFacts(w, h), () => overtaken(w, h))) === "overtaken") {
+        w.say(`${h.game}: ${name} is left, a newer build with other rules is hosted`);
+        return true;
+      }
+      ready(w);
+      placed(w, h, to);
+    }
     if (!(await pushed(w))) throw new Error("the page is made, and could not be pushed");
+    w.say(same ? `${h.game}: ${name} has the rules of the build its page was read on, which stands` : `${h.game}: ${name} is read and on ${w.trunk}`);
   } catch (e) {
     note(w, h.commit, true);
-    w.say(`${h.game}: FAILED on ${h.commit.slice(0, 9)}: ${e instanceof Error ? e.message : String(e)}`);
+    w.say(`${h.game}: FAILED on ${name}: ${e instanceof Error ? e.message : String(e)}`);
     return false;
   }
   note(w, h.commit, false);
-  w.say(`${h.game}: ${h.commit.slice(0, 9)} is read and on ${w.trunk}`);
   return true;
 }
 
