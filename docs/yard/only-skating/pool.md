@@ -150,7 +150,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | Card | Kind | | Cost, print, points | Says | Fixed | Its one job | New word |
 |---|---|---|---|---|---|---|---|
 | **Hurricane** | grind | uncommon | 2, two grinds and a spin, +5, Block 8 | Ride: put a spin on the bar for each grind on it. | three grinds | Sitting on the rail winds up the spin. |  |
-| **Axle Stall** | grind | common | 1, a grind, +3, Block 5 | Gain 6 Block for each ride on this line. | and a grind for each | Block that keeps up with closing in. | `ridden` |
+| **Axle Stall** | grind | common | 1, a grind, +3, Block 5 | Ride: gain 6 Block for each ride on this line. | and put a grind on the bar for each | Block that keeps up with closing in. | `ridden` |
 | **Caveman** | grind | uncommon | 1, a grind, +4, Block 4 | Spend all your Block to add 1 to the multiplier for every 6. | costs 0 | The wall becomes the multiplier. This is the grinds' own. | the price in Block |
 | **Timber** | grind | uncommon | 1, a grind, +3, Block 6 | Spend all your Block. Every foe loses that much health. | 1.5 times that much | Drops the wall on everyone and keeps the line. | the price in Block |
 | **It's All a Ledge** | grind | uncommon | Style, 1 | When you gain Block, put a grind on the bar. | costs 0 | Makes a trick of every Brace. |  |
@@ -178,7 +178,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Dominoes** | flip | uncommon | 1, a flip, +5 | Land: every foe loses 6 health for each foe standing. | as you play it, not as you land | Clears a crowd that one landing cannot reach. | `foes` |
 | **Hold My Drink** | Hands | uncommon | 1, a hand trick, +3 | Land: gain 1 energy next turn for each card left in your hand. | Ride or land | A quiet turn now, a huge one next. | `inHand` |
 | **Say Yes** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight. | each yes brings another Bailiff (it does not Snap) | More now, and a hit that doubles every turn he stands. |  |
-| **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 1 energy. | and draw 1 card | Health buys every turn a little more. |  |
+| **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 2 energy. | and draw 1 card | Health buys every turn a little more. |  |
 | **Too Easy** | none | rare | Style, 1 | At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar. | two of each | A turn blocked whole is a full bar. |  |
 | **Full Send** | spin | uncommon | 0, a spin, +4 | Spend all your energy to put a spin on the bar and add 4 to the line for each one. | Pocket | What spare energy is for. | the price in energy |
 
@@ -222,7 +222,7 @@ The last three tables went in as one landing.
 | **Manual** | none | common | 0, joins no line | Draw 1 card for each kind on the bar. | scry 2 for each kind first | A mixed bar into cards. |  |
 | **Say Your Prayers** | Hands | uncommon | 3, a spin, a grind, a hand trick and a flip, +10, Block 4 | Costs 1 less for each blessing awake. | two of each kind | The gods pay for it. |  |
 | **When in Rome** | none | common | 1, plain, +5 | Put one of each kind this spot favours on the bar. | two of each | Does what the place does. |  |
-| **Not Yet** | none | common | 0, joins no line | Put a card from your hand on top of your draw pile to gain 1 energy. | up to two cards, 1 energy for each | A card for later is energy now. |  |
+| **Not Yet** | none | common | 0, joins no line | Put a card from your hand on top of your draw pile to gain 2 energy. | up to two cards, 2 energy for each | A card for later is energy now. |  |
 
 ## The parts
 

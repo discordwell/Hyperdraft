@@ -273,7 +273,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
 
   // The rail: Block is what a grind makes, and here is what it buys, and what sitting on it winds up.
   hurricane: { name: "Hurricane", rarity: "uncommon", kind: "grind", cost: same(2), points: same(5), symbols: sym({ grind: 2, spin: 1 }, { grind: 3, spin: 1 }), block: same(8), fx: same([when("ride", { ...put("spin"), per: "grinds" })]) },
-  axle_stall: { name: "Axle Stall", rarity: "common", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(5), fx: [[when("play", does("block", 6, "ridden"))], [when("play", does("block", 6, "ridden"), { ...put("grind"), per: "ridden" })]] },
+  axle_stall: { name: "Axle Stall", rarity: "common", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(5), fx: [[when("ride", does("block", 6, "ridden"))], [when("ride", does("block", 6, "ridden"), { ...put("grind"), per: "ridden" })]] },
   caveman: { name: "Caveman", rarity: "uncommon", kind: "grind", cost: less(1), points: same(4), symbols: sym({ grind: 1 }), block: same(4), fx: same([spill({ ...does("mult", 1, "spent"), every: 6 })]) },
   timber: { name: "Timber", rarity: "uncommon", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(6), fx: [[spill(does("drain", 1, "spent"))], [spill(does("drain", 1.5, "spent"))]] },
   everything_is_a_ledge: { name: "It's All a Ledge", rarity: "uncommon", kind: "grind", style: true, cost: less(1), fx: same([when("blockGained", put("grind"))]) },
@@ -300,7 +300,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   hold_my_drink: { name: "Hold My Drink", rarity: "uncommon", kind: "hands", cost: same(1), points: same(3), symbols: sym({ hands: 1 }), fx: [[when("land", does("energy", 1, "inHand"))], [when("end", does("energy", 1, "inHand"))]] },
   full_send: { name: "Full Send", rarity: "uncommon", kind: "spin", cost: same(0), points: same(4), symbols: sym({ spin: 1 }), pocket: [false, true], fx: same([sendIt({ ...put("spin"), per: "spent" }, does("points", 4, "spent"))]) },
   seeing_stars: { name: "Seeing Stars", rarity: "rare", kind: "spin", style: true, cost: same(1), fx: [[when("hurt", put("spin"))], [when("hurt", put("spin", 2))]] },
-  sleep_when_youre_dead: { name: "Sleep When You're Dead", rarity: "uncommon", kind: null, style: true, cost: same(1), fx: [[when("turn", does("lose", 3), does("energy"))], [when("turn", does("lose", 3), does("energy"), does("draw"))]] },
+  sleep_when_youre_dead: { name: "Sleep When You're Dead", rarity: "uncommon", kind: null, style: true, cost: same(1), fx: [[when("turn", does("lose", 3), does("energy", 2))], [when("turn", does("lose", 3), does("energy", 2), does("draw"))]] },
   // The more of them there are.
   dominoes: { name: "Dominoes", rarity: "uncommon", kind: "flip", cost: same(1), points: same(5), symbols: sym({ flip: 1 }), fx: [[when("land", does("drain", 6, "foes"))], [when("play", does("drain", 6, "foes"))]] },
   say_yes: { name: "Say Yes", rarity: "uncommon", kind: null, snap: [true, false], calls: true, cost: same(0), fx: same([when("play", does("energy", 2), does("draw", 2))]) },
@@ -340,7 +340,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // Pay Them Back reads debts let go this run (draft-2's +5); fixed, it draws a card.
   pay_them_back: { name: "Pay Them Back", rarity: "uncommon", kind: null, cost: same(1), points: same(5), symbols: sym({}), reader: reads("debtsLetGo", "points", 6), draw: adds(1) },
   // Long Way Round reads the rides on this line (draft-2's +4); fixed, it stays in her hand until the ride has paid.
-  long_way_round: { name: "Long Way Round", rarity: "uncommon", kind: null, cost: same(1), points: same(4), symbols: sym({}), block: same(5), fx: same([when("play", does("mult", 1, "ridden"))]), pocket: [false, true] },
+  long_way_round: { name: "Long Way Round", rarity: "uncommon", kind: null, cost: same(1), points: same(4), symbols: sym({}), block: same(5), fx: same([when("play", does("mult", 2, "ridden"))]), pocket: [false, true] },
   // Lean On It adds half the Block of the grind tricks in the line (LN141, LN607); fixed, it costs nothing. 2026-12-20, the
   // T4 r4 fixer: it read the Block she held, which the starter and the plain Bail Out give (promise 18, LN297).
   lean_on_it: { name: "Lean On It", rarity: "uncommon", kind: null, cost: less(1), points: same(4), symbols: sym({}), reader: reads("grindBlock", "points", 1), block: same(3) },

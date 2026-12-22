@@ -184,8 +184,8 @@ describe("the pool's words", () => {
           "+5 to the line. Three grinds and a spin. Gain 8 Block. Ride: put a spin on the bar for each grind on it.",
         ],
         [
-          "+3 to the line. A grind. Gain 5 Block. Gain 6 Block for each ride on this line.",
-          "+3 to the line. A grind. Gain 5 Block. Gain 6 Block and put a grind on the bar for each ride on this line.",
+          "+3 to the line. A grind. Gain 5 Block. Ride: gain 6 Block for each ride on this line.",
+          "+3 to the line. A grind. Gain 5 Block. Ride: gain 6 Block and put a grind on the bar for each ride on this line.",
         ],
         [
           "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
@@ -276,8 +276,8 @@ describe("the pool's words", () => {
           "Style. When you lose health, put two spins on the bar.",
         ],
         [
-          "Style. At the start of your turn, lose 3 health and gain 1 energy.",
-          "Style. At the start of your turn, lose 3 health, gain 1 energy and draw 1 card.",
+          "Style. At the start of your turn, lose 3 health and gain 2 energy.",
+          "Style. At the start of your turn, lose 3 health, gain 2 energy and draw 1 card.",
         ],
         [
           "+5 to the line. A flip. Land: every foe loses 6 health for each foe standing.",
@@ -384,12 +384,12 @@ describe("the pool's words", () => {
           "+5 to the line. Put two of each kind this spot favours on the bar.",
         ],
         [
-          "Put a card from your hand on top of your draw pile to gain 1 energy.",
-          "Put up to two cards from your hand on top of your draw pile to gain 1 energy for each.",
+          "Put a card from your hand on top of your draw pile to gain 2 energy.",
+          "Put up to two cards from your hand on top of your draw pile to gain 2 energy for each.",
         ],
         [
-          "+4 to the line. Gain 5 Block. Add 1 to the multiplier for each ride on this line.",
-          "Pocket. +4 to the line. Gain 5 Block. Add 1 to the multiplier for each ride on this line.",
+          "+4 to the line. Gain 5 Block. Add 2 to the multiplier for each ride on this line.",
+          "Pocket. +4 to the line. Gain 5 Block. Add 2 to the multiplier for each ride on this line.",
         ],
       ]
     `);
@@ -463,12 +463,12 @@ describe("what outlasts a landing", () => {
     const s = played(["let_it_ride"]);
     expect([line(ride(s)).mult, line(ride(ride(s))).mult]).toEqual([1, 3]);
   });
-  it("Long Way Round: 1 to the multiplier for each ride behind it, and nothing on a line just begun", () => {
+  it("Long Way Round: 2 to the multiplier for each ride behind it, and nothing on a line just begun", () => {
     const mult = (rides: number): number => {
       const s = edit(game, at(["long_way_round"]), (es) => void ((es.enc.mech!["line"] as unknown as LineState).ridden = rides));
       return line(cast(s, "long_way_round").state).mult;
     };
-    expect([mult(0), mult(3)]).toEqual([0, 3]);
+    expect([mult(0), mult(3)]).toEqual([0, 6]);
   });
   it("Hung Up: it stays in the line with its points and its grind; fixed, the trick before it too", () => {
     const s = land(played(["kickflip", "hung_up"]));
@@ -681,10 +681,13 @@ describe("landing 4: the long ride, the grinds and the hands", () => {
     // Three grinds and a spin: three more spins, then a spin and a grind decay.
     expect(line(ride(played(["five_o", "hurricane"]))).bar).toMatchObject({ spin: 3, grind: 2 });
   });
-  it("Axle Stall: 5 Block, the rail's 3, and 6 for each ride on the line; fixed, a grind for each too", () => {
-    const s = at(["axle_stall"]);
-    const rode = (n: number, fixed: readonly CardKey[] = []): GameState => cast(edit(game, at(["axle_stall"], "dummy", fixed), (es) => void ((es.enc.mech!["line"] as unknown as LineState).ridden = n)), "axle_stall").state;
-    expect([block(cast(s, "axle_stall").state), block(rode(2)), line(rode(2, ["axle_stall"])).bar.grind]).toEqual([8, 20, 3]);
+  it("Axle Stall: 6 Block as she rides for each ride on the line, this one with them; fixed, a grind for each too", () => {
+    const fired = (fixed: readonly CardKey[] = []): readonly number[] => {
+      const once = ride(played(["axle_stall"], "dummy", fixed));
+      return mechEvents(endTurn(game, once, "ride").events).filter((e) => e.ev === LINE_EV.fired).map((e) => e.n);
+    };
+    expect(fired()).toEqual([12]);
+    expect(fired(["axle_stall"])).toEqual([12 + 2]);
   });
   it("a ride counts whether it hurt or not, and a landing starts the count again", () => {
     const s = ride(withBlock(played(["ollie"]), 99));
@@ -837,11 +840,11 @@ describe("landing 5: what the bar loses, and what she does without", () => {
     expect(line(played(["seeing_stars", "break_a_leg"])).bar.spin).toBe(1);
     expect(line(played(["seeing_stars", "break_a_leg"], "dummy", ["seeing_stars"])).bar.spin).toBe(2);
   });
-  it("Sleep When You're Dead: 3 health for an energy every turn; fixed, a card too", () => {
+  it("Sleep When You're Dead: 3 health for 2 energy every turn; fixed, a card too", () => {
     const s = ride(played(["sleep_when_youre_dead"]));
     const plain = ride(at([]));
     const f = ride(played(["sleep_when_youre_dead"], "dummy", ["sleep_when_youre_dead"]));
-    expect([hp(plain) - hp(s), energy(s) - energy(plain), hand(f) - hand(s)]).toEqual([3, 1, 1]);
+    expect([hp(plain) - hp(s), energy(s) - energy(plain), hand(f) - hand(s)]).toEqual([3, 2, 1]);
   });
   it("Dominoes: 6 a foe off every foe that the landing leaves; fixed, as it is played", () => {
     const s = land(played(["dominoes"], "seer_pair"));
@@ -987,14 +990,14 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     const up = (fixed: readonly CardKey[] = []): number => line(played(["when_in_rome"], "dummy", fixed)).bar[kinds[0]!];
     expect([up(), up(["when_in_rome"])]).toEqual([1, 2]);
   });
-  it("Not Yet: a card goes back on top for an energy; fixed, two may; with no other card it waits", () => {
+  it("Not Yet: a card goes back on top for 2 energy; fixed, two may; with no other card it waits", () => {
     const s = at(["not_yet", "ollie"]);
     const asked = cast(s, "not_yet").state;
     const uid = inHand(game, asked, "ollie")[0]!;
     const done = pick(asked, uid);
-    expect([energy(done) - energy(s), read(game, done).enc.pending, [...read(game, done).enc.piles.window, ...read(game, done).enc.piles.unseen][0]]).toEqual([1, null, uid]);
+    expect([energy(done) - energy(s), read(game, done).enc.pending, [...read(game, done).enc.piles.window, ...read(game, done).enc.piles.unseen][0]]).toEqual([2, null, uid]);
     const f = cast(at(["not_yet", "ollie", "ollie"], "dummy", ["not_yet"]), "not_yet").state;
-    expect(energy(pick(pick(f, inHand(game, f, "ollie")[0]!), null)) - energy(f)).toBe(1);
+    expect(energy(pick(pick(f, inHand(game, f, "ollie")[0]!), null)) - energy(f)).toBe(2);
     expect(canPlay(at(["not_yet"]), "not_yet")).toBe(false);
   });
 });
