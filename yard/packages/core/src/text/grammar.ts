@@ -264,6 +264,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "enemies":
       return `if ${n} ${more} enemies are on the board`;
     case "enemiesNamed":
+      // A person with a name of his own is there or he is not: "if Mr. Osgood is standing".
+      if (goesByName(enemyDef(tc.game.content, c.enemy)) && n === (atLeast ? 1 : 0)) return `if ${enemyCount(tc, c.enemy, 1)} is ${atLeast ? "" : "not "}standing`;
       return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;

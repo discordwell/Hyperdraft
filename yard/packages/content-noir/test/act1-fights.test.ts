@@ -52,25 +52,29 @@ describe("Two Undertakers", () => {
     return { says: said.says, gold: after.run.gold - s.run.gold, card: observe(noir, after).screen.view === "reward" };
   };
 
-  it("they hit each other first and you second", () => {
+  it("each turn one swings at the other and the other at you, and the last one standing has only you", () => {
     const two = end(noir, at(CASE, DUCKS), []);
-    expect(see(two).incoming.total).toBe(0);
+    expect(see(two).incoming.total).toBe(10);
     const three = end(noir, two, []);
-    expect([three.run.hp, enc(three).enemies.map((e) => e.hp)]).toEqual([70, [20, 28]]);
-    expect(end(noir, three, []).run.hp).toBe(70 - 14);
+    expect([three.run.hp, enc(three).enemies.map((e) => e.hp)]).toEqual([60, [28, 28]]);
+    const four = end(noir, three, []);
+    expect([four.run.hp, enc(four).enemies.map((e) => e.hp)]).toEqual([50, [20, 28]]);
+    const alone = edit(four, (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); });
+    expect(see(alone).incoming.total).toBe(10);
+    expect(end(noir, end(noir, alone, []), []).run.hp).toBe(50 - 20);
   });
 
-  it("whoever is standing as it closes pays: Plumb a card, Osgood 30 to 40 gold, both less of each", () => {
+  it("whoever is standing as it closes pays: Plumb gold and a card, Osgood 30 to 40 gold, both the gold alone", () => {
     const plumb = closedWith(["mr_plumb"]);
-    expect(plumb).toEqual({ says: "Only Plumb standing", gold: 0, card: true });
+    expect([plumb.says, plumb.card, plumb.gold >= 12 && plumb.gold <= 20]).toEqual(["Only Plumb standing", true, true]);
     const osgood = closedWith(["mr_osgood"]);
     expect([osgood.says, osgood.card]).toEqual(["Only Osgood standing", false]);
     expect(osgood.gold).toBeGreaterThanOrEqual(30);
     expect(osgood.gold).toBeLessThanOrEqual(40);
     const both = closedWith(["mr_plumb", "mr_osgood"]);
-    expect([both.says, both.card]).toEqual(["Both", true]);
+    expect([both.says, both.card]).toEqual(["Both", false]);
     expect(both.gold).toBeGreaterThanOrEqual(12);
-    expect(both.gold).toBeLessThanOrEqual(18);
+    expect(both.gold).toBeLessThanOrEqual(20);
   });
 
   it("they are a quarter bigger from day 7", () => {

@@ -1,8 +1,9 @@
 // Two Undertakers (fights.md 16): two undertakers, one body, and each is paid by the head. Whoever is standing as it
-// closes is who pays you, so every blow you land is a vote.
+// closes is who pays you, so every blow you land is a vote. Each turn one of them swings at the other and the other one
+// swings at you; the last one standing has only you.
 
 import type { Condition, EnemyId } from "@yard/core";
-import { caseId, enemyId, leadId } from "@yard/core";
+import { caseId, enemyId, goldText, leadId } from "@yard/core";
 import { action, attack, cycle, damage, says, step, symbols, together } from "../../dsl.ts";
 import type { Fight } from "./fight.ts";
 import { GROWS, slot } from "./fight.ts";
@@ -11,28 +12,30 @@ const PLUMB = enemyId("mr_plumb");
 const OSGOOD = enemyId("mr_osgood");
 const CASE = caseId("two_undertakers");
 
-/** What they do to each other, and what they do to a man who touches the customer. */
+/** What one does to the other, and what he does to a man who touches the customer. */
 const QUARREL = 8;
-const HANDS_OFF = 7;
+const HANDS_OFF = 10;
+const OSGOOD_PAYS = { min: 30, max: 40 } as const;
 
 const stands = (enemy: EnemyId): Condition => ({ cond: "compare", of: { count: "enemiesNamed", enemy }, atLeast: 1 });
 const down = (enemy: EnemyId): Condition => ({ cond: "compare", of: { count: "enemiesNamed", enemy }, atMost: 0 });
-const at = (enemy: EnemyId) => ({ target: { sel: "named", enemy } }) as const;
+/** A blow at the other undertaker, which falls on you once there is no other undertaker. */
+const quarrel = (other: EnemyId) => [{ op: "if", cond: stands(other), then: [damage(QUARREL, { target: { sel: "named", enemy: other } })], else: [attack(HANDS_OFF)] }] as const;
 
 export const undertakers: Fight = {
   enemies: [
     {
       id: PLUMB, name: "Mr. Plumb", named: true, acts: [1], role: "minion", hp: 28, triggers: [],
-      pattern: cycle([], [action("cane_across_the_hat", "Cane Across the Hat", [damage(QUARREL, at(OSGOOD))], "club"), action("plumbs_hands_off", "Hands Off the Customer", [attack(HANDS_OFF)], "club")]),
+      pattern: cycle([], [action("cane_across_the_hat", "Cane Across the Hat", quarrel(OSGOOD), "club"), action("plumbs_hands_off", "Hands Off the Customer", [attack(HANDS_OFF)], "club")]),
     },
     {
       id: OSGOOD, name: "Mr. Osgood", named: true, acts: [1], role: "minion", hp: 36, triggers: [],
-      pattern: cycle([], [action("receipt_book", "The Receipt Book", [damage(QUARREL, at(PLUMB))], "fist"), action("osgoods_hands_off", "County Property", [attack(HANDS_OFF)], "fist")]),
+      pattern: cycle([], [action("osgoods_hands_off", "County Property", [attack(HANDS_OFF)], "fist"), action("receipt_book", "The Receipt Book", quarrel(PLUMB), "fist")]),
     },
   ],
   case: {
     id: CASE, name: "Two Undertakers", act: 1, tier: "normal", street: false,
-    mech: says("Whoever is still standing takes the body, and pays you for it.", "Who is left pays you"),
+    mech: says(`The one left standing pays you. Plumb, left: a card. Osgood, right: ${goldText(OSGOOD_PAYS)} gold.`, "Who is left pays you"),
     grows: GROWS,
     place: { plate: "bg/case/a_clean_pair_of_hands", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: PLUMB }, says: "I had his father." },
@@ -42,15 +45,15 @@ export const undertakers: Fight = {
     scene: { name: "The Back Door of the Morgue", pattern: null },
     beats: [
       together(
-        step("who_he_was", "Who he was", [symbols(3, "lens", "book")], { at: 0.2, pose: "lens" }),
-        step("sign_for_him", "Sign for him", [symbols(3, "lips", "key")], { at: 0.3, pose: "lips" }),
+        step("who_he_was", "Who he was", [symbols(4, "lens", "book")], { at: 0.2, pose: "lens" }),
+        step("sign_for_him", "Sign for him", [symbols(4, "lips", "key")], { at: 0.3, pose: "lips" }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
-      { when: [stands(PLUMB), down(OSGOOD)], says: "Only Plumb standing", gold: 0, card: true },
-      { when: [stands(OSGOOD), down(PLUMB)], says: "Only Osgood standing", gold: { min: 30, max: 40 }, card: false },
-      { when: [stands(PLUMB), stands(OSGOOD)], says: "Both", gold: { min: 12, max: 18 }, card: true },
+      { when: [stands(PLUMB), down(OSGOOD)], says: "Only Plumb standing", gold: { min: 12, max: 20 }, card: true },
+      { when: [stands(OSGOOD), down(PLUMB)], says: "Only Osgood standing", gold: OSGOOD_PAYS, card: false },
+      { when: [stands(PLUMB), stands(OSGOOD)], says: "Both", gold: { min: 12, max: 20 }, card: false },
       { when: [], says: "Neither", gold: 10, card: false },
     ],
   },

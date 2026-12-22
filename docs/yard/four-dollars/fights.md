@@ -158,11 +158,12 @@ The carnival's winter quarters · plate `case/the_ragmans_cart_act1`
 
 - **Says:** "The hug: 6, and twice your Block."
 - **Who:** Victor, 110. T1 he stands up, and you both think it over. Then in turn: a paw, 14; a hug, 6 and twice your Block, after which he has 2 Exposed. From T6 the paw lands twice, 9 each. Colonel Bixby, his trainer, is asleep on a bale.
-- **Asks:** beat Victor (he sits down; nobody hurts the bear), and *What's under his straw*, lens or key 4. Optional *The honey cake*, lips or key 3: he skips his next hug, and there is a third relic to choose from. He was sleeping on it.
+- **Asks:** beat Victor (he sits down; nobody hurts the bear), and *What's under his straw*, lens or key 4. Optional *The honey cake*, lips or key 3: he stops what he was about to do this turn, paw or hug, and (when pay that counts is in) there is a third relic to choose from. He was sleeping on it.
 - **Pays:** an elite's prize.
 - **Breaks:** all the Block you can get, every turn.
 - **Best:** Block the paw, drop your guard for the hug, hit him while he is open. **Wrong:** 30 Block into a hug. It comes for 66, and 36 gets through.
 - **Cost** 14 · Works today, less the third relic
+- **Built** 2026-12-22. 14.2 played carefully, 24.9 with the owner's habits, 22.2 blind, on the decks of days 4 to 11; nobody careful or with his habits died of it. Every one of them beat him with fists or by his straw in five or six turns.
 
 ### Ordinary cases
 
@@ -276,13 +277,14 @@ The back door of the morgue · plate `case/a_clean_pair_of_hands`
 
 *Two undertakers, one body, and each is paid by the head.*
 
-- **Says:** "Whoever is still standing takes the body."
-- **Who:** Mr. Plumb, 28, buries the Flats on credit. Mr. Osgood, 36, has the county contract. T1 they argue. T2 each hits the other for 8. T3 both turn on you, 7 each: you are touching the customer. Then it repeats.
-- **Asks:** together *Who he was*, lens or book 3, and *Sign for him*, lips or key 3.
-- **Pays** by who is standing when it closes. Plumb alone: a card, and he owes you one. Osgood alone: 30 to 40 gold, and the body is ashes by noon. Both: 12 to 18 gold and a card. Neither: 10 gold.
-- **Rewards:** Shaken and Exposed, aimed. Each is a vote.
+- **Says:** "The one left standing pays you. Plumb, left: a card. Osgood, right: 30 to 40 gold."
+- **Who:** Mr. Plumb, 28, buries the Flats on credit. Mr. Osgood, 36, has the county contract. Each turn from T2 one of them hits the other for 8 and the other one hits you for 10: you are touching the customer. Then they change about. The last one standing has only you.
+- **Asks:** together *Who he was*, lens or book 4, and *Sign for him*, lips or key 4.
+- **Pays** by who is standing when it closes. Plumb alone: 12 to 20 gold and a card, and (when favors are in) he owes you one in place of the gold. Osgood alone: 30 to 40 gold, and the body is ashes by noon. Both: 12 to 20 gold. Neither: 10 gold.
+- **Rewards:** Shaken and Exposed, aimed. Each is a vote: Exposed on Osgood and Plumb's cane does the work.
 - **Best:** pick your man on turn 1 and let the other one do half the work. **Wrong:** hit them both.
 - **Cost** 5 · its own pay · Works today, less the favor
+- **Built** 2026-12-22. As first written both argued on T1 and quarrelled on T2, and it closed before either touched you: it cost nothing. Now it costs 2.0 played carefully, 3.3 with the owner's habits and 4.4 blind; a fifth of the time by fists.
 
 #### 17. Visiting Hours
 St. Brendan's, Ward C, two in the morning · plate `case/wine_cellar`, whitewashed, beds and screens
