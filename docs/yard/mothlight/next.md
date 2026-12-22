@@ -34,7 +34,7 @@ An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked exampl
 | The beacon | The boss. |
 
 - The dark choices trade unlike things and touch the game's own pieces: the lantern's streak for gold, health for upgrades, Soot in the deck for a relic, a card burned for good for a stronger one. Nine or more, each in two short lines and two or three answers. Each answer says exactly what it does.
-- Passing on a card pays a little health and gold (`Economy.passPays`).
+- Passing on a card pays nothing. A card that is only fair has to cost something to add, or passing is not a choice.
 - The chart is dark. A stop you have passed is a lamp left burning behind you. When the boss falls its beacon lights and sweeps the chart. In a fight the lighthouse behind you is dark until its boss is beaten; beacons already lit are seen far off in the next acts.
 - The ending: the three beacons answer each other, the ferry comes in, her light meets yours. Then the run on one page: the way you came, the deck, the longest the lantern stayed lit. **Again** starts the next run at once on the same setting. A lost run gets the same page, with who put the light out, and the same button.
 
@@ -43,6 +43,8 @@ An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked exampl
 About 85 in reward, in six plans that share pieces: the wick (energy held back), the harbour wall (Block as a weapon), the ash (cards burned), the brine (Bleeding and marks), the tide (what comes next turn), the wings (many plays). Today half of them are a number and a keyword. Each plan needs: commons that start it, a card that changes how it is played at common, uncommon and rare, a payoff, and two bridges to other plans.
 
 The wick and the lantern want many cards and relics that touch them: some that read whether the lantern is lit, some that spend it, some that make another number count as one, some that protect the streak at a price.
+
+**A middling card has to cost something.** It does when it takes the place of a better one in the hand. A deck that draws itself whole every turn pays nothing for it, so drawing and energy are bought with something: a card burned, a turn's wait, the streak, health. A thin deck and a thick one are both ways to win, and each feels its size.
 
 Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start".
 
