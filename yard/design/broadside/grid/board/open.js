@@ -26,10 +26,10 @@ export function openField(S, [along, abeam]) {
   return { group, at: openAt(S), wide, deep, open: true, eye: eye.value, slip: slip.value }
 }
 
-/** An empty ship adrift: one of the pieces with every light out, lying over. `make` is ../pieces' own. */
+/** An empty ship adrift: one of the pieces with every light out, lying over, and pale as bone, so that nobody takes it for a foe. `make` is ../pieces' own. */
 export function hulk(make, seed = 1) {
   const p = make(seed % 2 ? 'carrier' : 'layer', { side: 'them', mark: false }), g = new T.Group()
-  for (const m of p.meshes) { for (let i = 0; i < m.count; i++) m.state.setXYZW(i, 1, 0.9, 0, 1); m.state.needsUpdate = true }
-  g.add(...p.sway.children); g.rotation.set(0.7 + (seed % 5) * 0.25, seed * 2.1, 0.3); p.sway.add(g)
+  for (const m of p.meshes) { for (let i = 0; i < m.count; i++) m.state.setXYZW(i, 1, 0.3, 0, 0.83); m.state.needsUpdate = true }
+  g.add(...p.sway.children); g.rotation.set(0.7 + (seed % 5) * 0.25, seed * 2.1, 0.3); g.scale.setScalar(1.35); p.sway.add(g)
   p.meshes = []; p.jets = []; p.lamps = []; p.kind = 'hulk'; return p
 }

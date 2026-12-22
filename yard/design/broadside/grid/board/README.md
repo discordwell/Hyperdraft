@@ -54,3 +54,6 @@ and `about` (a line for each deck, shown in the menu under the chosen one; a fig
 **Before the first fight** (`refresher.js`): `refresher(table, lessons, leave)` leads through positions on the table itself, one move each, a wrong one played out and run back; `pictures(table, title, list, leave)`
 is a page of moving pictures made of positions and keys. Both play the toy's real states with its real rules. Put them into `options.refresher` and `options.where` and they are in the menu too. The shapes stand
 on top of the file; `../fullside/lessons.mjs` and `page.js` show it whole.
+
+A row beside the wheel has two lines at most and says how many more there are: what she runs over then, what hits her in one sum, a foe before two of her sides, and after that the rest. All of it stands there
+while the pointer is on the row. A side named in a row and its three cells on her deck light up together. `words.calm` stands beside `first` on turn one when nobody is about to fire.
