@@ -363,8 +363,8 @@ describe("optionalPays: every optional step pays gold, a heal, a card grant or a
     ] as Effect[]) expect(optionalsWithNoPay(as(pay))).toEqual([]);
   });
 
-  it("a hot tip is an optional step's pay only: in every case, and it catches one on a case's close", () => {
-    expect(tipsOutsideOptionals(content)).toEqual([]);
+  it("a hot tip is an optional step's pay, or the old man's for the coffee left him: and it catches one on a case's close", () => {
+    expect(tipsOutsideOptionals(content)).toEqual(["coffee_on_the_picket_line_act2: close"]);
     const rosa = cases.find((c) => c.optional?.key === "rosas_tip")!;
     expect(tipsOutsideOptionals({ ...content, cases: { [rosa.id]: { ...rosa, onClose: [...rosa.onClose, { op: "tip" }] } } } as Content)).toEqual([`${rosa.id}: close`]);
   });
