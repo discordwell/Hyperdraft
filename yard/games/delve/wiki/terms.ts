@@ -194,6 +194,7 @@ const OP_SAYS: OpSays = {
   robWalls: (o) => ({ reads: [T.wall, ...whoReads(o.who)] }),
   unbatter: () => ({ reads: [T.wall, T.batter] }),
   hitBack: () => ({ reads: [T.wall] }),
+  strikeOff: () => ({ reads: [T.wall, T.front] }),
   rebuild: () => ({ reads: [T.wall, T.cairn] }),
   stagger: () => ({ reads: [T.wall] }),
   spread: () => NONE,
