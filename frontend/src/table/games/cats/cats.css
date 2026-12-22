@@ -175,6 +175,7 @@
 .cats-ribbon { position: absolute; left: 6px; right: 6px; padding: 6px 12px 8px; border-radius: 10px; background: #fdf6e4; color: #3a2d45; font: 500 14.5px/1.16 var(--t-font); text-align: center; text-wrap: balance; box-shadow: 0 4px 14px rgb(15 10 50 / .5); pointer-events: none; animation: t-in .12s; }
 .cats-ribbon b { margin-right: .3em; font: italic 700 15.5px/1.1 var(--t-display); }
 .cats-ribbon i { opacity: .74; }
+.cats-ribbon .cats-patch { margin-right: .3em; }
 
 /* ---- how each breed wins */
 .cats-thing[data-bout=sleek] .cats-act { animation: cats-sleek 1.05s both; }
