@@ -162,6 +162,10 @@ export function endDay(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   run.day += 1;
+  // On a map a day is its row's, so a stop whose every way on leads past the next row passes that row's day too (a module may
+  // jump a row: its stop's `to`).
+  const ahead = run.map === undefined ? [] : (stopAt(run.map)?.to ?? []).map((id) => run.map!.stops.find((s) => s.id === id)!.row);
+  if (ahead.length > 0) run.day = Math.max(run.day, Math.min(...ahead) + 1);
   // A run on a map: the act ends once its last fight's rewards are done.
   const actOver = run.map !== undefined && onMap(game) ? stopAt(run.map)?.kind === LAST_STOP : run.day > game.content.economy.daysPerAct;
   if (actOver) {
