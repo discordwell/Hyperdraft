@@ -199,13 +199,19 @@ class Match:
 
     def moves_after(self, move_ids: list[str], seat: str) -> list[Action]:
         """What ``seat`` could do after a line of its moves, in the first deal ``ahead`` looks at."""
-        world = self._deal_again(seat, 0)
+        here, world = [], None
         for move_id in move_ids:
-            if self._make(world, seat, move_id)[0]:
-                return []
+            here, world = self.next_moves(move_id, seat, world)
+        return here
+
+    def next_moves(self, move_id: str, seat: str, world: Any = None) -> tuple[list[Action], Any]:
+        """What ``seat`` could do after one more move of a line, and the deal to hand back in for the move after it."""
+        world = world or self._deal_again(seat, 0)
+        if self._make(world, seat, move_id)[0]:
+            return [], world
         with counted(world[1].copy()):
             d = self.rules.hand.decision(world[0])
-            return self.rules.hand.legal(world[0], d) if d is not None and d.seat == seat else []
+            return self.rules.hand.legal(world[0], d) if d is not None and d.seat == seat else [], world
 
     def _deal_again(self, seat: str, world: int) -> tuple[Any, Counter]:
         """A copy with everything ``seat`` cannot see dealt anew, and the ids it will go on counting with."""
