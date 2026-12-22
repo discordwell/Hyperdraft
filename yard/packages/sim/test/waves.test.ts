@@ -17,6 +17,13 @@ function setup(c: string, deck: EncounterSetup["deck"] = JABS, hp = 70): Encount
   return { caseId: caseId(c), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp };
 }
 
+/** Attacks while it can, then spends as many cards as it may. */
+const attackThenSpend: Policy = (r, legal, state, game) => {
+  const size = (l: LegalAction) => (l.action.t === "endTurn" ? parseSpendPayload(l.action.payload)!.spend.length : 0);
+  const next = attackOnly(r, legal, state, game);
+  return next.action.t === "play" ? next : legal.filter((l) => l.action.t === "endTurn").reduce((a, b) => (size(b) > size(a) ? b : a));
+};
+
 /** Attacks only: each play is an Attack on the enemy with the least HP (the leftmost on a tie); with none left to play, ends the turn spending nothing. */
 const attackOnly: Policy = (_r, legal, state) => {
   const enc = state.screen.screen === "encounter" ? state.screen.enc : null;
@@ -84,10 +91,15 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
     const there = [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => noir.content.enemies[s.enemy]);
     return /"op":"(getOut|cuff)"/.test(JSON.stringify([c, there]));
   };
-  const fightThrough = (game: Game, id: CaseId, hp: number) => playEncounter(game, encounterState(game, setup(id, JABS, hp), 1), rand(1), { cap: 2000, deep: false, policy: attackOnly });
+  const fightThrough = (game: Game, id: CaseId, hp: number, policy = attackOnly) => playEncounter(game, encounterState(game, setup(id, JABS, hp), 1), rand(1), { cap: 2000, deep: false, policy });
+  /**
+   * Whether somebody there is not the hero's to hit (content EnemyDef `untouchable`) and so never falls: attacks alone
+   * may then leave the case open for good, and what is held is that the same deck ends it once it spends too.
+   */
+  const outOfReach = (c: CaseDef): boolean => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => noir.content.enemies[s.enemy]?.untouchable === true);
 
-  it.each(ordinary.map((c) => [c.name, c] as const))("attacks alone, given the time, end %s", (_name, c) => {
-    const r = fightThrough(hardy, c.id, HEALTH);
+  it.each(ordinary.map((c) => [c.name, outOfReach(c) ? "attacks and what they spend" : "attacks alone", c] as const))("%s: %s, given the time, end it", (_name, _by, c) => {
+    const r = fightThrough(hardy, c.id, HEALTH, outOfReach(c) ? attackThenSpend : attackOnly);
     expect(r.outcome).toBe("victory");
     expect(endsUnpaid(c) ? ["passed", "unpaid"] : ["passed"]).toContain(r.final.run.lastEncounter?.way);
   });
