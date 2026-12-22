@@ -12,7 +12,7 @@ Magpie kills one of yours each turn for a card: a Cockroach twice, a Lemming, a 
 
 Default: borrow to the brim, attack, then the Trader dies, they pay its Debt and 2 more. On Zombie Company with 6 Debt that is 8 Capital.
 
-Crash with Hyena and Lemmings on the floor clears theirs and bites for each of yours.
+A Vulture that has grown past 3 Health stands through a Crash, and everybody who falls around it makes it bigger.
 
 Chapter Eleven wipes a Debt and draws; on a Night Owl it draws twice.
 

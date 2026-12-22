@@ -152,7 +152,7 @@ def test_a_shared_function_keeps_its_code_and_module_and_copies_what_it_holds():
 
 
 def test_a_fork_with_no_function_names_none_of_the_pickler_s_helpers():
-    blob = _dumps({"cards": [Holder(), Holder()], "log": [(1, "x")]})
+    blob, _ = _dumps({"cards": [Holder(), Holder()], "log": [(1, "x")]})
     assert b"_shared_function" not in blob and b"_fill_cells" not in blob and b"src.ai.core.fork" not in blob
 
 
@@ -161,7 +161,7 @@ def test_a_blob_dumped_in_another_process_fails_to_load_and_says_why(tmp_path):
     path = tmp_path / "fork.pickle"
     dump = (f"import pickle, sys; sys.path.insert(0, {str(REPO)!r}); "
             "from tests.ai.core.test_fork_sharing import Holder, closures; from src.ai.core.fork import _dumps; "
-            f"open({str(path)!r}, 'wb').write(_dumps(closures(Holder())))")
+            f"open({str(path)!r}, 'wb').write(_dumps(closures(Holder()))[0])")
     run = subprocess.run([sys.executable, "-c", dump], cwd=REPO, capture_output=True, text=True,
                          env={**os.environ, "PYTHONPATH": str(REPO)})
     assert run.returncode == 0, run.stderr
@@ -172,7 +172,7 @@ def test_a_blob_dumped_in_another_process_fails_to_load_and_says_why(tmp_path):
 
 def test_a_blob_dumped_before_the_process_token_changed_fails_to_load(monkeypatch):
     """A child forked after the dump gets a token of its own (``os.register_at_fork``)."""
-    blob = _dumps(closures(Holder()))
+    blob, _ = _dumps(closures(Holder()))
     assert pickle.loads(blob)["recur"]() == 0
     monkeypatch.setattr(F, "_TOKEN", os.urandom(8))
 

@@ -5492,7 +5492,7 @@ def return_the_favor_resolve(targets: list, state: GameState) -> list[Event]:
         return []
     stack_item_id: Optional[str] = None
     for sitem in stack.get_items():
-        if sitem.card_id == target_card_id and getattr(sitem, "can_be_copied", True):
+        if getattr(sitem, 'card_id', None) == target_card_id and getattr(sitem, "can_be_copied", True):
             stack_item_id = sitem.id
             break
     if stack_item_id is None:

@@ -57,7 +57,7 @@ def _measure(game, seat: str) -> dict[str, float]:
     return {
         "fork_ms": _median_ms(lambda: fork(game)),
         "redeal_ms": _median_ms(lambda: port.redeal(next(forks), seat, next(rngs))),
-        "blob_kb": len(_dumps(game)) / 1024,
+        "blob_kb": len(_dumps(game)[0]) / 1024,
     }
 
 
