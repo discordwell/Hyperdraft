@@ -247,13 +247,13 @@ class NeedChoice(Exception):
 
 
 _PLAIN = ("seed", "rolls", "count", "turn", "active", "step", "passed", "ask", "over", "cause", "died", "attacked",
-          "fs", "quiet", "mull", "placed", "steal", "delayed", "free")
+          "fs", "quiet", "wary", "mull", "sorted", "steal", "delayed", "free")
 _LISTS = ("life", "exile", "bf", "stack", "pending", "att", "lands", "gained", "left", "drawn", "peeks", "wins")
 _PAIRS = ("lib", "hand", "grave")
 
 
 class Game:
-    __slots__ = _PLAIN + _LISTS + _PAIRS + ("obj", "blk", "pool", "known", "vw", "log")
+    __slots__ = _PLAIN + _LISTS + _PAIRS + ("obj", "blk", "pool", "known", "vw", "log", "witness")
 
     def __init__(self, seed: int = 0):
         self.seed, self.rolls, self.count = seed, 0, 0
@@ -262,8 +262,9 @@ class Game:
         self.over: Optional[int] = None   # the winner's seat; -1 for nobody
         self.cause = ""
         self.died, self.attacked, self.fs, self.quiet = 0, False, (), None
+        self.wary = 0                     # a bit a seat: ask it whenever it could answer, not only where it matters
         self.mull = (0, 0)                # (whose hand is being looked at, how many it has sent back)
-        self.placed: tuple = ()           # a person's attackers or blocks, laid out and not yet confirmed
+        self.sorted: tuple = ()           # an attacker's id for each of its blockers whose place in line is settled
         self.steal: tuple = ()            # (creature, new controller, until: "end" or the id of what holds it)
         self.delayed: tuple = ()          # (when, whose, do, data, card, label)
         self.free: tuple = ()             # (exiled card, who may play it free, the turn it lasts)
@@ -278,10 +279,12 @@ class Game:
         self.known = (frozenset(), frozenset())  # hidden cards this seat has been shown
         self.vw: Optional[dict[str, Seen]] = None
         self.log: Optional[list] = []
+        self.witness: Optional[Callable] = None     # told of each thing as it happens: (kind, source, facts); never copied
 
     def become(self, other: "Game") -> None:
         for slot in self.__slots__:
-            setattr(self, slot, getattr(other, slot))
+            if slot != "witness":
+                setattr(self, slot, getattr(other, slot))
 
 
 def clone(g: Game) -> Game:
@@ -299,6 +302,7 @@ def clone(g: Game) -> Game:
     new.blk = {a: b[:] for a, b in g.blk.items()} if g.blk else {}
     new.pool, new.known, new.vw = g.pool, g.known, g.vw
     new.log = None if g.log is None else g.log[:]
+    new.witness = None
     return new
 
 
@@ -306,6 +310,12 @@ def note(g: Game, *what: Any) -> None:
     """Something happened that a player would want to see happen."""
     if g.log is not None:
         g.log.append(what)
+
+
+def tell(g: Game, kind: str, source: Optional[str] = None, **facts: Any) -> None:
+    """A moment somebody at the table should see by itself, the position as it stands now."""
+    if g.witness is not None:
+        g.witness(kind, source, facts)
 
 
 def rng(g: Game) -> random.Random:
@@ -574,6 +584,8 @@ def put_card(g: Game, oid: str, zone: str, *, bottom: bool = False, shown: bool 
         both = g.known
         g.known = (both[0] | {oid}, both[1] | {oid}) if shown else tuple(
             k | {oid} if s == old.owner and zone == "hand" else k - {oid} for s, k in enumerate(both))
+    elif old.zone == "lib":     # seen by both; an effect that asks is dealt again with it where it was
+        g.known = (g.known[0] | {oid}, g.known[1] | {oid})
     g.vw = None
     return new
 
@@ -1094,7 +1106,7 @@ class Ctx:
         g, seat = self.g, self.ctl
         g.peeks[seat] += 1
         first: dict[str, str] = {}
-        for oid in g.lib[seat]:
+        for oid in sorted(g.lib[seat]):     # not in the library's order: that is nobody's to know
             if g.obj[oid].card.name in BASIC:
                 first.setdefault(g.obj[oid].card.name, oid)
         found = self.pick([first[n] for n in sorted(first)], prompt)
@@ -1583,6 +1595,7 @@ def _place_trigger(g: Game) -> None:
     it = it.replace(id=new_id(g, "s"))
     g.stack.append(it)
     note(g, "trigger", it.src, it.label)
+    tell(g, "trigger", it.src, by=it.ctl, item=it.id)
     _aimed(g, it)
 
 
@@ -1615,6 +1628,8 @@ STOPS = {"stack": "both", "attack": "foe", "blocks": "both", "end": "foe"}
 
 
 def worth_asking(g: Game, seat: int, name: str) -> bool:
+    if g.wary >> seat & 1:
+        return bool(priority_moves(g, seat))
     if STOPS[name] == "foe" and seat == g.active:
         return False
     for i in g.hand[seat]:
@@ -1645,6 +1660,8 @@ def advance(g: Game) -> None:
             g.passed = 0
             item = g.stack.pop()
             _run(g, ("resolve", item), ())
+            if g.ask is None:
+                tell(g, "resolve", item.src, by=item.ctl)
             continue
         STEP[g.step](g)
     raise RuntimeError("the game does not come to rest")
@@ -1662,6 +1679,7 @@ def _untap(g: Game) -> None:
     g.drawn = [0, 0]
     g.vw = None
     note(g, "turn", g.turn, g.active)
+    tell(g, "turn")
     for i in g.bf:
         o = g.obj[i]
         if o.ctl != g.active:
@@ -1733,7 +1751,6 @@ def _attack(g: Game, group: tuple[str, ...]) -> None:
     refused = check_attack(g, group)
     if refused:
         raise ValueError(refused)
-    g.placed = ()
     if not group:
         _to(g, "end of combat")
         return
@@ -1745,6 +1762,7 @@ def _attack(g: Game, group: tuple[str, ...]) -> None:
             g.obj[i].tapped = True
     g.vw = None
     note(g, "attack", tuple(group))
+    tell(g, "attack", sent=tuple(group))
     for i in group:
         emit(g, "attacks", {"id": i, "all": tuple(group)}, [g.obj[i]])
     _to(g, "attacked")
@@ -1816,13 +1834,13 @@ def _block(g: Game, pairs: tuple[tuple[str, str], ...]) -> None:
     refused = check_blocks(g, pairs)
     if refused:
         raise ValueError(refused)
-    g.placed = ()
     for b, a in pairs:
         g.blk[a].append(b)
     for a in {a for _, a in pairs}:
         g.obj[a].marks |= {"blocked"}
     if pairs:
         note(g, "block", tuple(pairs))
+        tell(g, "block", blocks=tuple(pairs))
         for b, a in pairs:
             emit(g, "blocks", {"id": b, "attacker": a}, [g.obj[b]])
     g.fs = ()
@@ -1845,13 +1863,12 @@ def _damage_step(g: Game) -> None:
         striking = {i for i in fighting if i in vw and (i not in g.fs or "double strike" in vw[i].kw)}
         now = "last"
     for a in g.att:
-        if a in striking and len(g.blk.get(a, ())) > 1 and a not in g.placed:
-            blockers = g.blk[a]
-            need = sum(_lethal(g, a, b) for b in blockers)
-            if vw[a].p < need:
-                g.ask = Ask(g.active, "choice", tuple(blockers), "Who is hit first?", a, window="order")
-                return
-    g.placed = ()
+        waiting = unsorted(g, a) if a in striking and len(g.blk.get(a, ())) > 1 else ()
+        if waiting:
+            g.ask = Ask(g.active, "choice", waiting, "Who is hit next?" if a in g.sorted else "Who is hit first?", a,
+                        window="order")
+            return
+    g.sorted = ()
     blows = []
     for a in g.att:
         if a in striking:
@@ -1862,6 +1879,8 @@ def _damage_step(g: Game) -> None:
     who = {i: (g.obj[i], vw[i].kw) for i, _, _ in blows}
     for i, ref, n in blows:
         hurt(g, *who[i], ref, n, combat=True)
+    if blows:
+        tell(g, "damage", first=now == "first", strikes=tuple(b for b in blows if b[2] > 0))
     if any(is_player(ref) and n > 0 for _, ref, n in blows):
         emit(g, "combat hits", {"ids": tuple(i for i, ref, n in blows if is_player(ref) and n > 0), "seat": 1 - g.active})
     if now == "first":
@@ -1897,17 +1916,26 @@ def _assign(g: Game, a: str) -> list[tuple[str, str, int]]:
     return out
 
 
+def unsorted(g: Game, a: str) -> tuple[str, ...]:
+    """The blockers of ``a`` whose order still decides who dies."""
+    line, done = g.blk[a], g.sorted.count(a)
+    left = seen(g, a).p - sum(_lethal(g, a, b) for b in line[:done])
+    rest = {b: _lethal(g, a, b) for b in line[done:]}
+    return tuple(rest) if len(rest) > 1 and sum(rest.values()) > left and min(rest.values()) <= left else ()
+
+
 def _order_answer(g: Game, ask: Ask, option: str) -> None:
-    rest = [b for b in g.blk[ask.source] if b != option]
-    g.blk[ask.source] = [option] + rest
-    g.placed += (ask.source,)
+    line, done = g.blk[ask.source], g.sorted.count(ask.source)
+    line.remove(option)
+    line.insert(done, option)
+    g.sorted += (ask.source,)
 
 
 def _end_combat(g: Game) -> None:
     for i in g.bf:
         if "blocked" in g.obj[i].marks:
             g.obj[i].marks -= {"blocked"}
-    g.att, g.blk, g.fs, g.placed = [], {}, (), ()
+    g.att, g.blk, g.fs, g.sorted = [], {}, (), ()
     g.vw = None
     _due(g, "end of combat")
     _to(g, "main2")

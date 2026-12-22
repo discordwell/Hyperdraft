@@ -18,6 +18,7 @@ HAND: dict[str, float] = W["hand"]      # a card in hand
 WORDS: dict[str, tuple[float, float]] = {k: tuple(v) for k, v in W["words"].items()}  # word: (flat, for each power)
 POWER, TOUGH, LAND = W["power"], W["tough"], W["land"]
 CARD = W["card"]                        # an unseen card in a hand
+HELD = W.get("held_lands", (0.9, 0.3))  # a land in hand: the first two, the rest
 LIFE_SPAN, LIFE_SCALE, DEAD = W["life_span"], W["life_scale"], 400.0
 _LIFE = [-DEAD] + [LIFE_SCALE * (1 - math.exp(-n / LIFE_SPAN)) for n in range(1, 121)]
 
@@ -38,8 +39,29 @@ def size_value(p: int, t: int, kw: frozenset) -> float:
     return max(out, 0.2)
 
 
+def beyond(card: D.Card) -> float:
+    """What a permanent is worth on the table beyond its size and words."""
+    known = TABLE.get(card.name)
+    if known is None:
+        known = 0.0 if card.creature or card.land or D.is_spellcard(card) else 0.6 + 0.8 * card.mv
+    return known
+
+
+def in_hand(card: D.Card) -> float:
+    """What a card is worth in hand: less than it is on the table, or it would stay there."""
+    known = HAND.get(card.name)
+    if known is None:
+        known = 1.0 + 0.45 * card.mv
+        if card.creature:
+            known = min(known, 0.7 * (beyond(card) + size_value(card.p, card.t, card.kw)) + 0.2)
+        elif not D.is_spellcard(card):
+            known = 0.7 * beyond(card)
+        HAND[card.name] = known
+    return known
+
+
 def permanent_value(g: D.Game, o: D.Obj, v: D.Seen | None) -> float:
-    out = TABLE.get(o.card.name, 0.0)
+    out = beyond(o.card)
     if v is not None:
         out += size_value(v.p, v.t, v.kw)
         if o.marks and "stays tapped" in o.marks:
@@ -78,9 +100,9 @@ def hand_value(g: D.Game, seat: int, known: frozenset) -> float:
             card = g.obj[i].card
             if card.land:
                 lands += 1
-                out += 0.9 if lands <= 2 else 0.3
+                out += HELD[lands > 2]
             else:
-                out += HAND.get(card.name, CARD)
+                out += in_hand(card)
         else:
             out += CARD
     return out

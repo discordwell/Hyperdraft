@@ -11,7 +11,7 @@ import time
 from typing import Any, Callable, Optional
 
 from src.ai.draft import combat
-from src.ai.draft.value import CARD, HAND, value
+from src.ai.draft.value import in_hand, value
 from src.engine import draft_core as D
 
 LEVELS = {
@@ -28,12 +28,14 @@ class Mind:
                  clock: Callable[[], float] = time.monotonic):
         self.seat, self.level, self.clock = seat, level, clock
         self.known = frozenset(g.hand[seat])
+        self.turn = g.turn
         self.root = D.clone(g)
         self.root.log = None
         self.root.quiet = seat
         D.redeal(self.root, seat, dice)
         self.stop_at = clock() + level["seconds"]
         self.nodes = 0
+        self.lines: list[tuple[float, list[tuple]]] = []
 
     # ---------------------------------------------------------------- playing a copy on
     def after(self, g: D.Game, move: tuple) -> D.Game:
@@ -48,20 +50,20 @@ class Mind:
     def roll(self, h: D.Game, until_main: bool) -> D.Game:
         """Play ``h`` on in place: my attack, their blocks, nobody answers. Stops at my next real decision
         (``until_main``), or else at the first main phase of the next turn."""
-        turn = h.turn
+        turn = self.turn
         for _ in range(80):
             a = h.ask
             if a is None:
                 return h
+            if h.turn != turn and a.kind in ("main", "attack"):
+                return h
             if a.kind == "main":
-                if h.turn != turn or (until_main and a.seat == self.seat):
+                if until_main and a.seat == self.seat:
                     return h
                 D.apply(h, PASS)
             elif a.kind == "respond":
                 D.apply(h, PASS)
             elif a.kind == "attack":
-                if h.turn != turn:
-                    return h
                 D.apply(h, ("attack", self.attack(h, a.seat)))
             elif a.kind == "block":
                 D.apply(h, ("block", self.block(h)))
@@ -91,8 +93,9 @@ class Mind:
     @staticmethod
     def order(h: D.Game, a: D.Ask) -> str:
         """Hit first what is worth most for the damage it takes, if it can be killed at all."""
-        left = D.seen(h, a.source).p
         deadly = "deathtouch" in D.seen(h, a.source).kw
+        done = [b for b in h.blk[a.source] if b not in a.options]
+        left = D.seen(h, a.source).p - sum(1 if deadly else u.t for u in combat.units(h, done))
 
         def gain(u: combat.Unit) -> tuple:
             need = 1 if deadly else max(1, u.t)
@@ -124,7 +127,7 @@ class Mind:
             if card.land:
                 return 3.0 if lands + held <= 4 else 1.2 if lands + held <= 6 and held <= 1 else 0.2
             late = max(0, card.mv - lands - held - 1)
-            return HAND.get(card.name, CARD) - 0.6 * late
+            return in_hand(card) - 0.6 * late
         cards = [i for i in a.options if i is not None]
         return min(cards, key=worth)
 
@@ -146,7 +149,7 @@ class Mind:
 
     # ---------------------------------------------------------------- my turn
     def plan(self) -> list[tuple]:
-        """The moves of the best line found from here, first to last."""
+        """The moves of the best line found from here, first to last. ``lines`` keeps every line tried, by its points."""
         level = self.level
         start = self.root
         best_line: list[tuple] = [PASS]
@@ -166,6 +169,7 @@ class Mind:
                     seen_before.add(mark)
                     score = self.outcome(h) - 0.02 * len(line)
                     way = line + [move]
+                    self.lines.append((score, way))
                     if best is None or score > best + 1e-6 or (move == PASS and score > best - 0.05 and not line):
                         best, best_line = score, way
                     if h.over is None and h.ask is not None and h.ask.seat == self.seat and h.turn == start.turn:
@@ -312,3 +316,21 @@ class Player:
             if fewer not in tries and D.check_blocks(g, fewer) is None:
                 tries.append(fewer)
         return mind.best_of([("block", t) for t in tries], care=0.1)
+
+
+def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], float], seconds: float,
+               most: int = 3) -> list[list[tuple]]:
+    """The best few lines for a seat's open question that begin differently, best first."""
+    a = g.ask
+    if a is None or a.seat != seat:
+        return []
+    player = Player(seat, "hard", dice, clock)
+    if a.kind != "main":
+        return [[player.move(g)]]
+    mind = Mind(g, seat, LEVELS["hard"] | {"seconds": seconds}, dice, clock)
+    first = mind.plan()
+    out = [first]
+    for _, line in sorted(mind.lines, key=lambda e: -e[0]):
+        if len(out) < most and all(line[0] != other[0] for other in out):
+            out.append(line)
+    return out

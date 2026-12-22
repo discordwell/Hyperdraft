@@ -1,0 +1,66 @@
+"""Ten ready decks, one for each pair of colours: what its plan looks like when the packs were kind. Played by whoever
+wants a match without a draft, and measured (``src/ai/draft/registry.py``). Lands are worked out from the costs."""
+from __future__ import annotations
+
+from src.cards.cube import BASICS
+from src.engine.draft_core import CARDS
+
+SPELLS = {
+    "WU": """Thraben Inspector; Faerie Seer; Ephemerate; Essence Flux; Kor Skyfisher; Charming Prince; Augur of Bolas;
+        Journey to Nowhere; Soulherder; Man-o'-War; Pestermite; Flickerwisp; Banisher Priest; Blade Splicer; Inspiring Overseer;
+        Claustrophobia; Restoration Angel; Brago, King Eternal; Sower of Temptation; Cloudblazer; Mulldrifter;
+        Cloudgoat Ranger; Keiga, the Tide Star""",
+    "WB": """Soul Warden; Healer's Hawk; Ajani's Pridemate; Ayli, Eternal Pilgrim; Blood Artist; Vicious Offering; Doom Blade;
+        Indulging Patrician; Marauding Blight-Priest; Angel of Vitality; Vampire Nighthawk; Inspiring Overseer; Gorging Vulture;
+        Mortify; Loxodon Warhammer; Charming Prince; Vraska's Contempt; Restoration Angel; Gray Merchant of Asphodel;
+        Archangel of Thune; Selfless Spirit; Condemn; Midnight Reaper""",
+    "WR": """Figure of Destiny; Boros Elite; Goblin Bushwhacker; Burst Lightning; Raise the Alarm; Adanto Vanguard;
+        Kari Zev, Skyship Raider; Young Pyromancer; Lightning Helix; Selfless Spirit; Legion Warboss; Hordeling Outburst;
+        Blade Splicer; Glorious Anthem; Banisher Priest; Kor Skyfisher; Heroic Reinforcements; Beetleback Chief; Hero of Bladehold;
+        Cloudgoat Ranger; Siege-Gang Commander; Bonesplitter; Goblin Bombardment""",
+    "WG": """Experiment One; Hardened Scales; Llanowar Elves; Travel Preparations; Ajani's Pridemate; Selesnya Charm;
+        Scavenging Ooze; Raise the Alarm; Good-Fortune Unicorn; Rishkar, Peema Renegade; Abzan Falconer; Armadillo Cloak;
+        Blade Splicer; Call of the Herd; Unbreakable Formation; Armorcraft Judge; Briarpack Alpha; Verdurous Gearhulk;
+        Cloudgoat Ranger; Hangarback Walker; Journey to Nowhere; Strangleroot Geist; Overrun""",
+    "UB": """Changeling Outcast; Faerie Seer; Pteramander; Fatal Push; Baleful Strix; Looter il-Kor; Thrummingbird; Doom Blade;
+        Prosperous Thief; Phyrexian Rager; Man-o'-War; Pestermite; Vampire Nighthawk; Claustrophobia; Ninja of the Deep Hours;
+        Ingenious Infiltrator; Ravenous Chupacabra; Phantasmal Dragon; Okiba-Gang Shinobi; Throat Slitter; Fallen Shinobi;
+        Mulldrifter; Curiosity""",
+    "UR": """Monastery Swiftspear; Pteramander; Burst Lightning; Flame Slash; Opt; Electrostatic Infantry; Young Pyromancer;
+        Balmor, Battlemage Captain; Augur of Bolas; Arc Trail; Into the Roil; Chart a Course; Electrolyze; Hordeling Outburst;
+        Guttersnipe; Pestermite; Crackling Drake; Murmuring Mystic; Archaeomancer; Flametongue Kavu; Tolarian Terror; Mulldrifter;
+        Glorybringer""",
+    "UG": """Cloudfin Raptor; Experiment One; Rapid Hybridization; Llanowar Elves; Shambleshark; Scavenging Ooze;
+        Elvish Visionary; Travel Preparations; Steel Leaf Champion; Rishkar, Peema Renegade; Man-o'-War; Call of the Herd;
+        Eternal Witness; Fathom Mage; Zegana, Utopian Speaker; Armorcraft Judge; Phantasmal Dragon; Sower of Temptation;
+        Briarpack Alpha; Thragtusk; Mulldrifter; Verdurous Gearhulk; Claustrophobia""",
+    "BR": """Mogg Fanatic; Shambling Ghast; Carrion Feeder; Village Rites; Blood Artist; Reassembling Skeleton; Young Pyromancer;
+        Goblin Bombardment; Terminate; Claim the Firstborn; Mayhem Devil; Judith, the Scourge Diva; Midnight Reaper;
+        Hordeling Outburst; Legion Warboss; Vampire Nighthawk; Ravenous Chupacabra; Beetleback Chief; Flametongue Kavu;
+        Siege-Gang Commander; Zealous Conscripts; Perilous Myr; Disciple of Bolas""",
+    "BG": """Shambling Ghast; Unearth; Satyr Wayfinder; Sakura-Tribe Elder; Grisly Salvage; Scavenging Ooze; Doom Blade;
+        Splinterfright; Eternal Witness; Gorging Vulture; Vampire Nighthawk; Penumbra Spider; Gravedigger; Rhizome Lurcher;
+        Ravenous Chupacabra; Briarpack Alpha; Kessig Cagebreakers; Thragtusk; Gurmag Angler; Izoni, Thousand-Eyed; Reassembling Skeleton;
+        Tragic Slip; Vicious Offering""",
+    "RG": """Llanowar Elves; Rancor; Flame Slash; Experiment One; Bloodrage Brawler; Ram Through; Sakura-Tribe Elder; Arc Trail;
+        Steel Leaf Champion; Garruk's Uprising; Rhythm of the Wild; Keldon Raider; Leafkin Avenger; Bloodbraid Elf;
+        Flametongue Kavu; Briarpack Alpha; Call of the Herd; Charging Monstrosaur; Thragtusk; Verdurous Gearhulk; Glorybringer;
+        Strangleroot Geist; Temur Battle Rage""",
+}
+
+
+def _lands(spells: list[str], pair: str) -> list[str]:
+    from src.ai.draft.drafter import lands_for
+    return [BASICS[c] for c, n in lands_for(spells, pair).items() for _ in range(n)]
+
+
+DECKS: dict[str, tuple[str, ...]] = {}
+for _pair, _text in SPELLS.items():
+    _names = [n.strip() for n in " ".join(_text.split()).split(";")]
+    assert len(_names) == len(set(_names)) == 23 and all(set(CARDS[n].colors) <= set(_pair) for n in _names), (_pair, len(_names))
+    DECKS[_pair] = tuple(_names)
+
+
+def listed(pair: str) -> list[str]:
+    """The forty cards."""
+    return [*DECKS[pair], *_lands(list(DECKS[pair]), pair)]
