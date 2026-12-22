@@ -20,9 +20,9 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       // A side that is told to fire has room again: what is laid there now lies over what will be gone.
       for (let k = 0; k < Math.max(here.length, s.on.length); k++) {
         const c = here[k % here.length], more = k >= here.length, q = s.on[k], gone = q && k >= s.on.length - (lost[s.side] ?? 0), tone = q ? cards[q.id]?.tone ?? GOLD : null, at = sc.poly(c, 0.84), ring = (w, color, a, of = at) => { for (let j = 0; j < of.length; j++) p.line([of[j], of[(j + 1) % of.length]], w, color, a, { y: y + 0.4 }) }
-        if (!q) { p.poly(at, '#0b111c', 0.42, y); ring(1.5, WHITE, can ? 0.9 : 0.42) }
+        if (!q) { if (can) p.poly(at, '#0b111c', 0.42, y); ring(1.5, WHITE, can ? 0.9 : 0.3) }
         else if (q.fresh) { if (!more) p.poly(at, '#0b111c', 0.55, y); p.poly(sc.poly(c, 0.5), tone, 0.95, y + 0.2); ring(2.2, YOU, 0.9, more ? sc.poly(c, 0.5) : at) }
-        else { p.poly(at, s.fires ? WHITE : full ? GOLD : YOU, s.fires ? 0.95 : 0.86, y); p.poly(sc.poly(c, 0.6), tone, s.fires ? 0.5 : 0.8, y + 0.2) }
+        else { const lit = s.fires ? WHITE : full ? GOLD : YOU; p.poly(at, lit, s.fires ? 0.5 : 0.2, y); ring(3, lit, 1); p.poly(sc.poly(c, 0.52), tone, 0.9, y + 0.2) }
         if (gone) { const of = more ? sc.poly(c, 0.5) : at; p.poly(of, '#5a0713', 0.62, y + 0.5); for (const [a, b] of [[0, 3], [2, 5]]) p.line([of[a], of[b]], 4, HARM, 1, { y: y + 0.8 }) }
         if (!more && (can || aim || hot === s.side)) ring(aim ? 5 : hot === s.side ? 3.4 : 2.2, aim || hot === s.side ? WHITE : YOU, 1)
       }
