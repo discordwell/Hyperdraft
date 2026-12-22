@@ -19,4 +19,13 @@ describe("a tooltip's place", () => {
     expect(covers).toBe(false);
     expect(at).not.toEqual({ x: 430, y: 532 });
   });
+
+  // Regression (last-train, 2026-12-21): the words of the fight's second button, at the page's right edge under a foe's
+  // plate, stood over the plate, whose number after the turn is what the button changes, or over the button below it.
+  it("stands beside its anchor where above covers a part kept clear, before it covers what stands below", () => {
+    const plate = { x: 700, y: 480, w: 300, h: 60 };
+    const anchor = { x: 860, y: 560, w: 150, h: 50 };
+    const at = placeTip(anchor, { w: 260, h: 120 }, ROOM, [plate]);
+    expect(at).toEqual({ x: anchor.x - 8 - 260, y: anchor.y });
+  });
 });

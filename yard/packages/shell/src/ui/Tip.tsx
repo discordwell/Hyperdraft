@@ -996,7 +996,7 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * Where a tooltip `tip` big stands for its anchor in a box `room` big: above it, centred, when there is room, else below;
  * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
  * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
- * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change). Where
+ * none, and beside it (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change). Where
  * it fits neither above nor below, it stands beside the anchor where a side has room.
  */
 export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } {
@@ -1016,11 +1016,12 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   const xs = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x + anchor.w - tip.w, anchor.x, anchor.x - tip.w - GAP, anchor.x + anchor.w + GAP];
   const first = { x: inX(xs[0]!), y: inY(ys[0]!) };
   if (clear.length === 0) return first;
-  for (const y of ys) for (const x of xs) {
-    const at = { x: inX(x), y: inY(y) };
-    if (!clear.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c))) return at;
-  }
-  return first;
+  const free = (at: { readonly x: number; readonly y: number }): boolean => !clear.some((c) => meets({ ...at, w: tip.w, h: tip.h }, c));
+  // Beside the anchor, where a side has the room, before the other of above and below, which would stand over what is
+  // next to it: HIGHBALL's words stood over a foe's plate, whose number after the turn it was changing, or over END TURN.
+  const beside = [anchor.x - GAP - tip.w, anchor.x + anchor.w + GAP].filter((x) => x >= GAP && x + tip.w <= room.w - GAP).flatMap((x) => [anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h].map((y) => ({ x, y: inY(y) })));
+  const at = (y: number) => xs.map((x) => ({ x: inX(x), y: inY(y) }));
+  return [...at(ys[0]!), ...beside, ...at(ys[1]!)].find(free) ?? first;
 }
 
 /**
