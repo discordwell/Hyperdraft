@@ -46,6 +46,8 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
     else if (t.ev === FALL_EV.huntEats && what === "food" && t.who !== undefined && "e" in t.who && t.who.e === (foe.uid as number)) then += t.n;
   }
   if (out?.ring != null) then = out.ring.places;
+  // It may take more than it needs: the count is full at its number.
+  then = Math.min(then, own.count.of);
   return { ...own, then: then === n ? null : then, wears: worn(own, n), will: worn(own, then) };
 }
 
