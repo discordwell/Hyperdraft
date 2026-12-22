@@ -6,39 +6,39 @@ A line a run: `seed`, `result`, `act`, `fights`; a fight: `act`, `day`, `case`, 
 
 | player | runs | won | lost in act 1, 2, 3 |
 |---|---|---|---|
-| the strongest, free choice (`strongest.jsonl`) | 20 | 1 | 0, 5, 14 |
+| the strongest, free choice (`strongest.jsonl`) | 24 | 1 | 2, 6, 15 |
 | a person's habits (`habits.jsonl`) | 29 | 0 | 6, 14, 9 |
 | Creeped Out forced (`dread.jsonl`) | 13 | 1 | 3, 4, 5 |
 | the Crowd forced (`crowd.jsonl`) | 9 | 1 | 0, 4, 4 |
 | the Show forced (`show.jsonl`) | 8 | 0 | 1, 4, 3 |
 | the Volume forced (`volume.jsonl`) | 8 | 0 | 0, 5, 3 |
-| Bars forced (`build.jsonl`) | 7 | 0 | 0, 3, 4 |
+| Bars forced (`build.jsonl`) | 10 | 0 | 2, 4, 4 |
 | the Giveaway forced (`giveaway.jsonl`) | 9 | 0 | 2, 5, 2 |
 
 ## The rooms asked for
 
 | room | met | ended | health in | cost | to hits | to held doors | turns |
 |---|---|---|---|---|---|---|---|
-| The Control Room | 63 | 9 | 35 | 11.2 | 7.7 | 3.2 | 2.2 |
+| The Control Room | 64 | 9 | 36 | 11.2 | 7.7 | 3.1 | 2.2 |
 | The Front Gate | 14 | 11 | 51 | 46.3 | 43.2 | 3.6 | 7.5 |
-| The Loading Dock | 16 | 0 | 65 | 22.8 | 22.4 | 5.5 | 2.3 |
+| The Loading Dock | 17 | 0 | 65 | 23.8 | 19.9 | 9.3 | 2.2 |
 | Loose Dogs | 31 | 0 | 66 | 20.3 | 3.3 | 16.1 | 1.2 |
 | The Machine Room | 14 | 6 | 48 | 27.1 | 21.0 | 6.0 | 6.2 |
 | Hard to Destroy | 11 | 5 | 29 | 21.3 | 21.0 | 1.0 | 5.9 |
-| The White Room | 53 | 1 | 44 | 14.9 | 6.1 | 10.1 | 3.0 |
-| One to One | 50 | 10 | 39 | 19.3 | 17.8 | 3.0 | 5.6 |
+| The White Room | 55 | 1 | 45 | 15.4 | 5.5 | 10.9 | 3.0 |
+| One to One | 51 | 11 | 39 | 19.5 | 17.7 | 3.9 | 5.6 |
 
-To hits and to held doors are known of 1004 of the 1797 fights, so the two need not add up to the cost. Over all of them:
+To hits and to held doors are known of 1091 of the 1868 fights, so the two need not add up to the cost. Over all of them:
 
 | kind of room | fights | to hits | to held doors | of that, to end the fight on turn 1 |
 |---|---|---|---|---|
-| ordinary | 765 | 2650 | 4184 | 2129 |
-| hard | 151 | 1660 | 812 | 110 |
-| last | 88 | 1754 | 428 | 0 |
+| ordinary | 834 | 2770 | 4628 | 2365 |
+| hard | 162 | 1746 | 962 | 178 |
+| last | 95 | 1884 | 504 | 0 |
 
 ## The Control Room
 
-63 met it; came with 35 of 70 health, left with 24, in 2.2 turns; ended 9; 26 cards, 4.7 of them better, 7.5 trophies, 68 money; 7.7 health to hits and 3.2 to held doors a fight (28 of them).
+64 met it; came with 36 of 70 health, left with 24, in 2.2 turns; ended 9; 26 cards, 4.7 of them better, 7.4 trophies, 68 money; 7.7 health to hits and 3.1 to held doors a fight (29 of them).
 
 | player | seed | health in, left | to hits, to held doors | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -89,6 +89,7 @@ To hits and to held doors are known of 1004 of the 1797 fights, so the two need 
 | Bars forced | 2000059 | 60, 51 | -, - | 2 | 99 | clipboard, padlock, hard_hat, folding_chairs, must_go, clown_car, biscuit, laugh_track, reading_glasses | buffering, cage_match, cardboard_box, dont_flinch, 2 duck, 2 found_you, gift_card, got_you, hello, house, jump_scare, prize, 3 put_up_bars, surprise, 3 surprise+ |
 | the Giveaway forced | 2000038 | 70, 61 | -, - | 2 | 22 | snack_bag, velvet_rope, blackout, toolbox, commentary, sticky_note, creepy_doll, hard_hat, collector_shelf | bargain_bin, bars_house, buffering, clear_shelves, domino, 2 duck+, final_round, 2 give_away, hello+, jumble_sale, jump_scare, last_one, lean_on_it+, musical_chairs+, over_shoulder, prize, 3 put_up_bars, 4 surprise+ |
 | the Giveaway forced | 2000059 | 36, 27 | -, - | 2 | 112 | clipboard, padlock, hard_hat, must_go, clown_car, biscuit, laugh_track, reading_glasses | buffering, cardboard_box, dont_flinch, double_up, 2 duck, 2 found_you, giveaway, got_you, hello, jumble_sale, jump_scare, prize, 3 put_up_bars, surprise, 3 surprise+ |
+| the strongest, free choice | 2000143 | 57, 49 | 8, 0 | 3 | 83 | gift_bag, clicker, feedback_loop, bedtime | buffering, dinner_gong, dont_flinch, 2 duck, found_you, gift_card, hello, help_me_out, house, lose_count, overnight, 2 peekaboo, 3 put_up_bars, selfie, slam, surprise, 3 surprise+, tally_marks, unboxing |
 | the strongest, free choice | 2000129 | 30, 23 | 7, 0 | 2 | 6 | snack_bag, ring_light, feedback_loop, bedtime, toolbox, chalk, tally_wall, echo_chamber | buffering, 3 cardboard_box, clear_shelves, contagious+, dinner_gong, 2 duck, encore, hello, help_me_out, 3 prize, 3 put_up_bars, reaction_shot, slam, steel_bars+, 4 surprise+, triple_dog, wait_for_it, warehouse |
 | a person's habits | 2000101 | 15, 8 | 7, 0 | 2 | 157 | clipboard, studio_audience, night_vision, seekers_lamp, hard_hat, snack_bag, indoor | bet_cant, boo, buffering, cage_match, domino, dont_flinch, double_feature, 2 duck, 2 flicker+, found_you, gift_card, hello, plus_one, prize+, 3 put_up_bars, scaffolding+, steel_bars+, superfan, 4 surprise+, take_cover |
 | a person's habits | 2000129 | 18, 11 | 7, 0 | 3 | 123 | snack_bag, ring_light, feedback_loop, toolbox, echo_chamber | buffering, 2 cardboard_box, clear_shelves, contagious+, 2 duck+, flicker+, 2 found_you+, gift_card+, hello+, 2 prize+, 3 put_up_bars, steel_bars+, 4 surprise+, trick_or_treat |
@@ -129,12 +130,13 @@ To hits and to held doors are known of 1004 of the 1797 fights, so the two need 
 
 ## The Loading Dock
 
-16 met it; came with 65 of 70 health, left with 42, in 2.3 turns; ended 0; 27 cards, 3.4 of them better, 7.8 trophies, 95 money; 22.4 health to hits and 5.5 to held doors a fight (8 of them).
+17 met it; came with 65 of 70 health, left with 41, in 2.2 turns; ended 0; 27 cards, 3.4 of them better, 7.6 trophies, 97 money; 19.9 health to hits and 9.3 to held doors a fight (9 of them).
 
 | player | seed | health in, left | to hits, to held doors | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
 | the Show forced | 2000017 | 65, 12 | -, - | 4 | 86 | gift_bag, prize_wheel, chalk, earplugs, clown_car, reading_glasses, velvet_rope, seekers_lamp | 2 bet_cant, buffering, double_dare, double_take, 2 duck, hello, hype_man, jump_scare, last_to_leave, lean_on_it, look_behind, megaphone, peekaboo, 3 put_up_bars, 3 shout_out, steel_bars, superfan, 4 surprise, take_cover, wait_for_it |
 | the Crowd forced | 2000017 | 68, 23 | 41, 4 | 3 | 108 | gift_bag, prize_wheel, chalk, earplugs, clown_car, reading_glasses, indoor, velvet_rope, seekers_lamp | 2 bet_cant, buffering, double_dare, double_take, 2 duck, free_samples, head_count, hello, jump_scare, last_to_leave, look_behind, packed_house, peekaboo, peer_pressure, plus_one, 3 put_up_bars, steel_bars, 4 surprise, 2 take_cover |
+| the strongest, free choice | 2000143 | 64, 24 | 0, 40 | 1 | 120 | gift_bag, clicker, feedback_loop, bedtime, commentary | buffering, dinner_gong, domino, dont_flinch, double_feature, 2 duck, found_you, gift_card, hello, help_me_out, house, lose_count, overnight, 2 peekaboo, 3 put_up_bars, selfie, slam, surprise, 3 surprise+, tally_marks, unboxing |
 | the strongest, free choice | 2000122 | 66, 27 | 39, 0 | 3 | 51 | clicker, snack_bag, reading_glasses, commentary, collector_shelf, whistle, confetti, clown_car | buffering, 2 check_locks+, dinner_gong, double_feature, 2 duck, found_you, giveaway, hello, last_one, last_to_leave, measure, peekaboo, 2 pile_in, plus_one, 3 put_up_bars, scaffolding+, 2 selfie, 2 steel_bars, 4 surprise+ |
 | the Volume forced | 2000003 | 65, 32 | -, - | 2 | 133 | snack_bag, night_vision, clipboard, glow_stick, feedback_loop, clown_car | buffering, cardboard_box, 2 duck, encore, gift_card, got_you, hello, 2 house, 2 jump_scare, last_to_leave, louder, make_noise, mic_drop, 3 put_up_bars, short_circuit, 4 surprise, winner_takes |
 | the strongest, free choice | 2000192 | 67, 36 | 17, 14 | 2 | 69 | gift_bag, studio_audience, ring_light, seekers_lamp, echo_chamber, catch_release, velvet_rope, turnstile, bullhorn | bargain_bin, 2 bet_cant, buffering, cardboard_box, check_locks, clear_shelves, 2 duck, found_you, 2 gift_card, hello, help_me_out, house+, hype_man, last_to_leave+, look_behind, 3 put_up_bars, shout_out, steel_bars, 4 surprise+, take_cover |
@@ -229,7 +231,7 @@ To hits and to held doors are known of 1004 of the 1797 fights, so the two need 
 
 ## The White Room
 
-53 met it; came with 44 of 70 health, left with 29, in 3.0 turns; ended 1; 22 cards, 3.0 of them better, 4.7 trophies, 83 money; 6.1 health to hits and 10.1 to held doors a fight (31 of them).
+55 met it; came with 45 of 70 health, left with 29, in 3.0 turns; ended 1; 22 cards, 3.0 of them better, 4.7 trophies, 82 money; 5.5 health to hits and 10.9 to held doors a fight (34 of them).
 
 | player | seed | health in, left | to hits, to held doors | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -241,6 +243,8 @@ To hits and to held doors are known of 1004 of the 1797 fights, so the two need 
 | the strongest, free choice | 2000094 | 46, 13 | 19, 14 | 4 | 63 | snack_bag, glow_stick, boombox, seekers_lamp | bet_cant, bet_cant+, buffering, cage_match, cardboard_box, check_locks+, contagious, cool_down, crowd_wild, 2 duck, hello, help_me_out, lose_count, 3 put_up_bars, speaker_stack, 4 surprise+, warehouse |
 | a person's habits | 2000094 | 47, 14 | 19, 14 | 4 | 53 | snack_bag, glow_stick, boombox, seekers_lamp | bet_cant, bet_cant+, buffering, cardboard_box, check_locks+, contagious, cool_down, crowd_wild, 2 duck, hello, help_me_out, lose_count, 3 put_up_bars, speaker_stack, 4 surprise+, warehouse |
 | the Show forced | 2000003 | 60, 27 | -, - | 3 | 42 | snack_bag, night_vision, clipboard, padlock, feedback_loop | buffering, cardboard_box, 2 duck, going_live, hello, house, 3 put_up_bars, read_rules, 4 surprise, thumbnail, trick_or_treat, wait_for_it |
+| the strongest, free choice | 2000178 | 61, 31 | 0, 30 | 2 | 41 | clipboard, reading_glasses, clicker, bedtime, second_camera | bargain_bin, buffering, bump, contagious, 2 duck, final_round, ghost_story, hello, make_noise, prize, 3 put_up_bars, reaction_shot, short_circuit, stage_dive, 4 surprise+, take_cover, there_there |
+| Bars forced | 2000024 | 59, 29 | 0, 30 | 3 | 85 | clicker, studio_audience, seekers_lamp | behind, buffering, cage_match, cardboard_box, double_take, double_take+, 2 duck, hello, hold_still, lean_on_it+, 3 put_up_bars, 4 surprise+ |
 | the strongest, free choice | 2000024 | 36, 7 | 3, 26 | 2 | 84 | clicker, studio_audience, seekers_lamp | bargain_bin, buffering, 3 cool_down, double_feature, 2 double_take+, 2 duck, gift_card, give_away, hello, 3 put_up_bars, stage_dive, 4 surprise+, thumbnail |
 | Creeped Out forced | 2000059 | 60, 32 | -, - | 2 | 50 | clipboard, padlock, hard_hat, folding_chairs, must_go, clown_car | buffering, cardboard_box, 2 duck, 2 found_you, gift_card, got_you, hello, house, jump_scare, knitted, mixed_company, prize, 3 put_up_bars, surprise, 3 surprise+ |
 | the Crowd forced | 2000059 | 53, 25 | 0, 28 | 2 | 63 | clipboard, padlock, hard_hat, folding_chairs, must_go, clown_car | buffering, bump, cardboard_box, 2 duck, found_you, gift_card, hello, jump_scare, 2 plus_one, prize, 3 put_up_bars, surprise, 3 surprise+ |
@@ -279,7 +283,7 @@ To hits and to held doors are known of 1004 of the 1797 fights, so the two need 
 | the strongest, free choice | 2000010 | 45, 45 | -, - | 2 | 60 | clipboard, bedtime, boombox, biscuit, second_camera | boo, buffering, cardboard_box, check_locks, 2 duck, flicker, gift_card, hello, house, jump_scare, lose_count, over_shoulder, 2 peekaboo, 3 put_up_bars, surprise, 3 surprise+, 2 unboxing |
 | the strongest, free choice | 2000059 | 60, 60 | -, - | 2 | 52 | clipboard, padlock, hard_hat, folding_chairs, must_go, clown_car | buffering, cage_match, cardboard_box, 2 duck, 2 found_you, gift_card, 2 giveaway, hello, jump_scare, knitted, mixed_company, prize, 3 put_up_bars, surprise, 3 surprise+ |
 | the strongest, free choice | 2000101 | 37, 37 | -, - | 2 | 114 | clipboard, echo_chamber, must_go, seekers_lamp | boo, buffering, bump, deluxe_cage, domino, dont_flinch, double_feature, 2 duck, got_you, hello, look_behind, peekaboo, 3 put_up_bars, steel_bars, superfan, 4 surprise |
-| a person's habits | 2000010 | 43, 43 | -, - | 2 | 115 | clipboard, bedtime, biscuit, second_camera | boo, buffering, cardboard_box, check_locks, 2 duck, flicker+, gift_card, hello, house, jump_scare, over_shoulder, peekaboo+, 3 put_up_bars, 4 surprise+, 2 unboxing |
+| a person's habits | 2000010 | 43, 43 | 0, 0 | 2 | 115 | clipboard, bedtime, biscuit, second_camera | boo, buffering, cardboard_box, check_locks, 2 duck, flicker+, gift_card, hello, house, jump_scare, over_shoulder, peekaboo+, 3 put_up_bars, 4 surprise+, 2 unboxing |
 | a person's habits | 2000059 | 67, 67 | -, - | 2 | 61 | clipboard, padlock, hard_hat, folding_chairs, snack_bag, must_go, clown_car | buffering, cage_match, cardboard_box, 2 duck, 2 found_you, gift_card, 2 giveaway, head_count, hello, jump_scare, knitted, mixed_company, prize, 3 put_up_bars, surprise, 3 surprise+ |
 | a person's habits | 2000192 | 43, 43 | 0, 0 | 3 | 124 | gift_bag, studio_audience, ring_light, night_light, seekers_lamp | 2 bet_cant, buffering, cardboard_box, 2 duck, found_you, 2 gift_card, hello, help_me_out, house, last_to_leave, look_behind, 3 put_up_bars, steel_bars, surprise, 3 surprise+ |
 | Creeped Out forced | 2000010 | 38, 38 | 0, 0 | 2 | 54 | clipboard, bedtime, boombox, second_camera | air_horn, boo, buffering, cardboard_box, 2 duck, flicker, got_you, hello, house, jump_scare, knitted, last_to_leave, lights_low, monster_vents, nightmare_fuel, over_shoulder, 2 peekaboo, 3 put_up_bars, surprise, 3 surprise+ |
@@ -289,12 +293,13 @@ To hits and to held doors are known of 1004 of the 1797 fights, so the two need 
 
 ## One to One
 
-50 met it; came with 39 of 70 health, left with 19, in 5.6 turns; ended 10; 22 cards, 3.9 of them better, 4.7 trophies, 90 money; 17.8 health to hits and 3.0 to held doors a fight (25 of them).
+51 met it; came with 39 of 70 health, left with 19, in 5.6 turns; ended 11; 22 cards, 3.9 of them better, 4.7 trophies, 90 money; 17.7 health to hits and 3.9 to held doors a fight (27 of them).
 
 | player | seed | health in, left | to hits, to held doors | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
 | the Volume forced | 2000045 | 36, **ended** | -, - | 8 | 71 | boombox, poker_chip, echo_chamber, tally_wall, clown_car | air_horn, buffering, dinner_gong, dont_flinch, 2 duck, hello, hold_still, lean_on_it, live_stream, louder, over_shoulder, prize, 3 put_up_bars, stage_dive, steel_bars, 4 surprise, triple_dog |
 | Creeped Out forced | 2000087 | 31, **ended** | 27, 4 | 3 | 90 | toolbox, bedtime, creepy_doll, seekers_lamp | across_hall, bet_i_can, boo, buffering, contagious, 2 duck, hello, jump_scare, lights_low, look_behind, lose_count, night_terrors, nightmare_fuel, over_shoulder, 3 put_up_bars, surprise, 3 surprise+, take_cover, triple_dog |
+| Bars forced | 2000024 | 29, **ended** | 29, 0 | 7 | 92 | clicker, studio_audience, seekers_lamp | behind, buffering, cage_match, cardboard_box, double_take, double_take+, 2 duck, hello, hold_still, lean_on_it, lean_on_it+, 3 put_up_bars, 4 surprise+ |
 | Creeped Out forced | 2000024 | 25, **ended** | 25, 0 | 4 | 85 | clicker, studio_audience, seekers_lamp | buffering, double_feature, 2 double_take, 2 duck, hello, hold_still, 2 lean_on_it, look_behind, 3 put_up_bars, surprise, 3 surprise+, under_covers |
 | the Giveaway forced | 2000010 | 16, **ended** | -, - | 5 | 71 | clipboard, bedtime, boombox, biscuit, second_camera | buffering, bury_tape, cardboard_box, 2 duck, found_you, gift_card, give_away, hello, jump_scare, lose_count, 2 peekaboo, 3 put_up_bars, slam, steel_bars, 4 surprise |
 | Bars forced | 2000010 | 14, **ended** | 14, 0 | 4 | 77 | clipboard, bedtime, boombox, biscuit, second_camera | behind, buffering, cardboard_box, check_locks, deluxe_cage, 2 duck, found_you, hello, jump_scare, last_to_leave, lose_count, over_shoulder, peekaboo, 3 put_up_bars, slam, 4 surprise |
@@ -309,7 +314,7 @@ To hits and to held doors are known of 1004 of the 1797 fights, so the two need 
 | a person's habits | 2000234 | 39, 3 | 36, 0 | 5 | 10 | clipboard, boombox, bedtime, padlock, found_footage, toolbox, glow_stick | 2 bet_cant, buffering, deluxe_cage, 2 duck, hello, house, hundred_days, jumble_sale, lights_low, lights_out, make_noise, mic_drop, over_shoulder, over_shoulder+, overnight, peekaboo, pile_in+, prize, 3 put_up_bars, read_rules, 4 surprise+, under_bed |
 | the strongest, free choice | 2000087 | 51, 16 | 19, 16 | 6 | 83 | toolbox, bedtime, creepy_doll, seekers_lamp | across_hall, buffering, check_locks, dinner_gong, 2 duck, hello, house, look_behind, lose_count, over_shoulder, pile_in, premiere, prize, 3 put_up_bars, reaction_shot, surprise, 3 surprise+, take_cover, unboxing |
 | the strongest, free choice | 2000129 | 51, 18 | 21, 12 | 8 | 97 | snack_bag, ring_light, feedback_loop | buffering, 2 cardboard_box, clear_shelves, contagious+, 2 duck, encore, hello, 2 prize, 3 put_up_bars, steel_bars+, 4 surprise+, triple_dog, wait_for_it, warehouse |
-| a person's habits | 2000010 | 43, 11 | -, - | 4 | 122 | clipboard, bedtime, biscuit, second_camera | boo, buffering, cardboard_box, check_locks, 2 duck, flicker+, gift_card, hello, house, jump_scare, over_shoulder, peekaboo+, 3 put_up_bars, 4 surprise+, 2 unboxing |
+| a person's habits | 2000010 | 43, 11 | 4, 28 | 4 | 122 | clipboard, bedtime, biscuit, second_camera | boo, buffering, cardboard_box, check_locks, 2 duck, flicker+, gift_card, hello, house, jump_scare, over_shoulder, peekaboo+, 3 put_up_bars, 4 surprise+, 2 unboxing |
 | a person's habits | 2000122 | 35, 4 | 21, 10 | 6 | 113 | clicker, must_go, snack_bag, reading_glasses, commentary | bring_friend, buffering, 2 check_locks, double_feature, 2 duck, found_you, giveaway, hello, help_me_out, look_behind, lose_count, pile_in, 3 put_up_bars, scaffolding, steel_bars, 4 surprise+ |
 | the Crowd forced | 2000024 | 43, 13 | 30, 0 | 7 | 91 | clicker, studio_audience, seekers_lamp | buffering, cardboard_box, conga_line, double_take, double_take+, 2 duck, head_count, hello, lean_on_it+, night_shift, plus_one, 3 put_up_bars, squeeze_in, 4 surprise+ |
 | the strongest, free choice | 2000003 | 35, 7 | -, - | 5 | 60 | snack_bag, night_vision, clipboard, padlock, feedback_loop | bargain_bin, bring_friend, buffering, cardboard_box, check_locks, clear_shelves, double_feature, 2 duck, hello, jump_scare, make_noise, pile_in, 3 put_up_bars, read_rules, 4 surprise, thumbnail, trick_or_treat |
@@ -348,60 +353,61 @@ To hits and to held doors are known of 1004 of the 1797 fights, so the two need 
 
 | act | room | tier | met | came with | cost | to hits | to held doors | turns | ended |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | The Grey Man | boss | 96 | 55 | 23.0 | 18.3 | 5.5 | 4.6 | 5 |
-| 1 | Keep Looking | elite | 56 | 63 | 14.3 | 1.6 | 10.8 | 2.2 | 0 |
-| 1 | Don't Look | elite | 30 | 53 | 13.5 | 8.5 | 5.3 | 3.4 | 0 |
-| 1 | Bear Hugs | elite | 44 | 52 | 7.3 | 2.8 | 5.4 | 2.7 | 0 |
-| 1 | The Barricade | normal | 4 | 69 | 18.8 | 3.8 | 15.0 | 3.8 | 0 |
-| 1 | The Coat Rack | normal | 23 | 67 | 14.3 | 1.9 | 12.4 | 1.0 | 0 |
-| 1 | Hall Moths | normal | 14 | 63 | 13.0 | 0.0 | 17.1 | 1.0 | 0 |
+| 1 | The Grey Man | boss | 101 | 55 | 23.3 | 18.6 | 5.2 | 4.7 | 7 |
+| 1 | Keep Looking | elite | 58 | 63 | 14.9 | 1.5 | 12.1 | 2.2 | 0 |
+| 1 | Don't Look | elite | 31 | 53 | 13.6 | 8.8 | 5.1 | 3.5 | 0 |
+| 1 | Bear Hugs | elite | 47 | 53 | 8.2 | 2.8 | 6.4 | 2.7 | 0 |
+| 1 | The Barricade | normal | 5 | 69 | 21.2 | 6.0 | 15.2 | 4.0 | 0 |
+| 1 | The Coat Rack | normal | 23 | 67 | 14.3 | 1.8 | 13.0 | 1.0 | 0 |
+| 1 | Hall Moths | normal | 16 | 64 | 13.4 | 0.0 | 16.9 | 1.0 | 0 |
 | 1 | The Gym | normal | 1 | 35 | 12.0 | - | - | 2.0 | 0 |
-| 1 | The Laundry | normal | 7 | 69 | 11.9 | 0.0 | 12.0 | 2.4 | 0 |
-| 1 | The Padded Cell | normal | 32 | 63 | 10.8 | 0.3 | 10.3 | 1.0 | 0 |
-| 1 | Side by Side | normal | 17 | 56 | 10.2 | 1.7 | 9.4 | 1.6 | 1 |
-| 1 | Two Chairs | normal | 13 | 55 | 9.5 | 1.4 | 8.2 | 2.2 | 0 |
-| 1 | Cell Nine | normal | 102 | 49 | 8.2 | 3.7 | 4.6 | 2.9 | 6 |
-| 1 | The Night Shift's Lockers | normal | 103 | 54 | 6.7 | 0.0 | 6.5 | 1.5 | 0 |
-| 1 | The Drains | normal | 31 | 70 | 6.6 | 1.4 | 5.0 | 3.0 | 0 |
+| 1 | The Laundry | normal | 8 | 68 | 11.4 | 0.0 | 10.0 | 2.5 | 0 |
+| 1 | The Padded Cell | normal | 33 | 63 | 11.1 | 0.3 | 10.7 | 1.0 | 0 |
+| 1 | Side by Side | normal | 18 | 54 | 9.8 | 1.5 | 8.4 | 1.6 | 1 |
+| 1 | Two Chairs | normal | 15 | 56 | 9.7 | 1.2 | 8.7 | 2.1 | 0 |
+| 1 | Cell Nine | normal | 108 | 48 | 8.0 | 3.6 | 4.4 | 3.0 | 7 |
+| 1 | The Night Shift's Lockers | normal | 110 | 54 | 6.9 | 0.0 | 6.7 | 1.5 | 0 |
+| 1 | The Drains | normal | 35 | 70 | 6.1 | 1.2 | 4.5 | 2.9 | 0 |
 | 1 | The Room With No Door | normal | 6 | 57 | 6.0 | 0.0 | 4.5 | 1.3 | 0 |
 | 1 | Ten Thousand Years | normal | 1 | 14 | 6.0 | 0.0 | 6.0 | 3.0 | 0 |
-| 1 | Two Guards | normal | 14 | 63 | 5.6 | 2.3 | 4.7 | 2.1 | 0 |
 | 1 | One Wish | normal | 7 | 40 | 5.4 | 2.3 | 3.5 | 1.3 | 0 |
-| 1 | The Moth Catcher | normal | 19 | 70 | 3.3 | 1.8 | 1.6 | 2.6 | 0 |
-| 1 | The Prize Cupboard | normal | 57 | 67 | 2.6 | 1.0 | 2.4 | 2.1 | 0 |
+| 1 | Two Guards | normal | 15 | 63 | 5.3 | 2.1 | 4.3 | 2.1 | 0 |
+| 1 | The Mirror | normal | 5 | 42 | 4.0 | 0.0 | 5.0 | 1.0 | 0 |
+| 1 | The Moth Catcher | normal | 21 | 70 | 3.1 | 1.6 | 1.5 | 2.6 | 0 |
+| 1 | The Prize Cupboard | normal | 60 | 67 | 2.8 | 0.9 | 2.8 | 2.0 | 0 |
 | 1 | The Showers | normal | 4 | 64 | 2.5 | 0.0 | 2.0 | 3.0 | 0 |
-| 1 | The Tenant | normal | 88 | 65 | 2.1 | 0.0 | 1.7 | 1.1 | 0 |
-| 1 | The Drain | normal | 22 | 66 | 1.9 | 0.0 | 1.7 | 1.5 | 0 |
-| 1 | Loose Wheels | normal | 53 | 70 | 1.8 | 0.0 | 1.4 | 1.6 | 0 |
-| 1 | The Mirror | normal | 4 | 49 | 1.0 | 0.0 | 1.3 | 1.0 | 0 |
-| 1 | A Thousand Crates | normal | 10 | 58 | 0.6 | 0.0 | 0.9 | 1.0 | 0 |
-| 2 | O-5 | boss | 54 | 46 | 21.8 | 19.1 | 3.8 | 6.1 | 7 |
-| 2 | Through the Walls | elite | 32 | 42 | 21.5 | 23.5 | 3.5 | 6.9 | 7 |
-| 2 | One to One | elite | 50 | 39 | 19.3 | 17.8 | 3.0 | 5.6 | 10 |
+| 1 | The Drain | normal | 25 | 65 | 2.3 | 0.8 | 1.4 | 1.5 | 1 |
+| 1 | The Tenant | normal | 93 | 65 | 2.1 | 0.0 | 1.7 | 1.1 | 0 |
+| 1 | Loose Wheels | normal | 54 | 70 | 1.8 | 0.0 | 1.3 | 1.6 | 0 |
+| 1 | A Thousand Crates | normal | 10 | 58 | 0.6 | 0.0 | 0.8 | 1.0 | 0 |
+| 2 | O-5 | boss | 55 | 47 | 22.5 | 18.4 | 5.9 | 6.1 | 7 |
+| 2 | Through the Walls | elite | 33 | 41 | 21.6 | 22.6 | 3.1 | 6.9 | 8 |
+| 2 | One to One | elite | 51 | 39 | 19.5 | 17.7 | 3.9 | 5.6 | 11 |
 | 2 | The Plague Doctor | elite | 22 | 36 | 13.8 | 13.7 | 1.0 | 6.3 | 2 |
-| 2 | Lab Rats | normal | 58 | 66 | 16.6 | 9.5 | 8.4 | 2.5 | 0 |
-| 2 | The White Room | normal | 53 | 44 | 14.9 | 6.1 | 10.1 | 3.0 | 1 |
+| 2 | The Last One from Lab Four | normal | 1 | 56 | 20.0 | 2.0 | 18.0 | 2.0 | 0 |
+| 2 | Lab Rats | normal | 59 | 66 | 16.8 | 9.1 | 8.7 | 2.5 | 0 |
+| 2 | The White Room | normal | 55 | 45 | 15.4 | 5.5 | 10.9 | 3.0 | 1 |
 | 2 | Her Desk | normal | 20 | 43 | 14.2 | 4.4 | 6.3 | 1.5 | 2 |
 | 2 | The Typing Pool | normal | 21 | 57 | 13.1 | 3.1 | 13.8 | 1.4 | 0 |
 | 2 | The Quiet Room | normal | 19 | 28 | 11.8 | 6.9 | 5.0 | 2.9 | 2 |
-| 2 | Nets | normal | 33 | 66 | 11.3 | 10.4 | 1.6 | 4.2 | 0 |
-| 2 | The Control Room | normal | 63 | 35 | 11.2 | 7.7 | 3.2 | 2.2 | 9 |
-| 2 | Held | normal | 78 | 34 | 8.3 | 4.4 | 2.8 | 2.3 | 4 |
+| 2 | The Control Room | normal | 64 | 36 | 11.2 | 7.7 | 3.1 | 2.2 | 9 |
+| 2 | Nets | normal | 35 | 66 | 10.9 | 9.7 | 1.7 | 4.1 | 0 |
+| 2 | Held | normal | 80 | 34 | 8.3 | 4.5 | 2.7 | 2.3 | 4 |
 | 2 | Burned Open | normal | 12 | 50 | 7.8 | 4.5 | 0.3 | 3.8 | 0 |
-| 2 | The Filing Room | normal | 81 | 52 | 7.2 | 2.2 | 6.5 | 1.5 | 0 |
+| 2 | The Filing Room | normal | 84 | 52 | 7.2 | 2.1 | 6.7 | 1.5 | 0 |
 | 2 | Overtime | normal | 18 | 35 | 5.7 | 2.3 | 5.6 | 2.9 | 0 |
-| 2 | The Meeting | normal | 24 | 37 | 5.2 | 1.2 | 6.1 | 2.1 | 0 |
-| 2 | Lab Four | normal | 12 | 36 | 4.9 | 1.4 | 4.5 | 2.2 | 0 |
-| 2 | No Such Department | normal | 9 | 22 | 4.2 | 2.3 | 4.0 | 1.0 | 0 |
+| 2 | The Meeting | normal | 24 | 37 | 5.2 | 1.2 | 5.7 | 2.1 | 0 |
+| 2 | Lab Four | normal | 13 | 35 | 4.5 | 1.2 | 4.0 | 2.2 | 0 |
+| 2 | No Such Department | normal | 10 | 23 | 3.8 | 1.8 | 3.0 | 1.0 | 0 |
 | 3 | The Front Gate | boss | 14 | 51 | 46.3 | 43.2 | 3.6 | 7.5 | 11 |
 | 3 | The Machine Room | elite | 14 | 48 | 27.1 | 21.0 | 6.0 | 6.2 | 6 |
 | 3 | The Mask | elite | 13 | 47 | 21.9 | 31.3 | 0.7 | 6.8 | 2 |
 | 3 | Hard to Destroy | elite | 11 | 29 | 21.3 | 21.0 | 1.0 | 5.9 | 5 |
-| 3 | The Loading Dock | normal | 16 | 65 | 22.8 | 22.4 | 5.5 | 2.3 | 0 |
+| 3 | The Loading Dock | normal | 17 | 65 | 23.8 | 19.9 | 9.3 | 2.2 | 0 |
 | 3 | Loose Dogs | normal | 31 | 66 | 20.3 | 3.3 | 16.1 | 1.2 | 0 |
 | 3 | The Flagpole | normal | 1 | 24 | 18.0 | 18.0 | 0.0 | 3.0 | 0 |
 | 3 | The Queue | normal | 18 | 39 | 15.5 | 12.2 | 6.7 | 3.8 | 4 |
-| 3 | Over the Fence | normal | 15 | 42 | 11.7 | 14.0 | 2.3 | 2.9 | 1 |
+| 3 | Over the Fence | normal | 16 | 41 | 12.4 | 15.4 | 2.0 | 2.9 | 2 |
 | 3 | First One Out | normal | 31 | 37 | 11.4 | 6.7 | 3.8 | 3.4 | 1 |
 | 3 | The Floodlights | normal | 9 | 34 | 10.9 | 9.0 | 2.7 | 4.1 | 1 |
 | 3 | The Radio Room | normal | 79 | 41 | 9.9 | 6.5 | 5.0 | 2.0 | 6 |
