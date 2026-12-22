@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.ai.draft.bot import Player  # noqa: E402
+from src.ai.draft.bot import LEVELS, Player  # noqa: E402
 from src.ai.draft.drafter import Drafter, best_deck, whole  # noqa: E402
 from src.ai.draft.value import WORDS  # noqa: E402
 from src.cards.cube import CUBE, colour_of  # noqa: E402
@@ -39,9 +39,15 @@ def position(g: D.Game) -> list:
     return [g.active, sides]
 
 
+def level_of(text: str) -> dict:
+    """``hard``, or ``hard:replies=0,worlds=1``: a level with some of its numbers changed."""
+    name, _, rest = text.partition(":")
+    return LEVELS[name] | {k: float(v) if "." in v else int(v) for k, v in (p.split("=") for p in rest.split(",") if p)}
+
+
 def match(lists, seed: int, levels, positions: bool = False) -> dict:
     g = D.new_game(lists, seed)
-    players = [Player(s, levels[s], random.Random(seed * 2 + s)) for s in (0, 1)]
+    players = [Player(s, level_of(levels[s]), random.Random(seed * 2 + s)) for s in (0, 1)]
     held, cast, spent, worst, moves, places, turn = (set(), set()), ([], []), [0.0, 0.0], 0.0, 0, [], 0
     while g.over is None and g.turn < 100:
         s = g.ask.seat

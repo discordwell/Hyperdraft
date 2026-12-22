@@ -129,6 +129,8 @@ class Card:
         self.name = name
         for slot in self.__slots__[1:]:
             setattr(self, slot, given.get(slot, DEFAULTS.get(slot)))
+        if isinstance(self.stops, str):
+            self.stops = frozenset(self.stops.split())
         CARDS[name] = self
 
     def __reduce__(self):

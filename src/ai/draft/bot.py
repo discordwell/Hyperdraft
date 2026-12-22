@@ -11,31 +11,37 @@ import time
 from typing import Any, Callable, Optional
 
 from src.ai.draft import combat
-from src.ai.draft.value import in_hand, value
+from src.ai.draft.value import DEAD, in_hand, value
 from src.engine import draft_core as D
 
+#: ``replies``: how many of the best lines are looked at again with the other side's next turn played out, in ``worlds``
+#: deals of its hand.
 LEVELS = {
-    "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5},
-    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8},
+    "hard": {"beam": 6, "depth": 7, "nodes": 900, "seconds": 2.5, "replies": 5, "worlds": 2},
+    "regular": {"beam": 1, "depth": 4, "nodes": 60, "seconds": 0.8, "replies": 0, "worlds": 0},
 }
-ME, PASS = "me", D.PASS
+REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}
+PASS = D.PASS
+#: What only ever answers something: never used at leisure in one's own main phase.
+WAITS = {"Gods Willing", "Blossoming Defense", "Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One"}
 
 
 class Mind:
     """One decision's worth of thinking for ``seat`` over copies of ``g``."""
 
     def __init__(self, g: D.Game, seat: int, level: dict[str, Any], dice: random.Random,
-                 clock: Callable[[], float] = time.monotonic):
-        self.seat, self.level, self.clock = seat, level, clock
+                 clock: Callable[[], float] = time.monotonic, *, dealt: bool = False):
+        self.seat, self.level, self.clock, self.dice = seat, level, clock, dice
         self.known = frozenset(g.hand[seat])
         self.turn = g.turn
         self.root = D.clone(g)
         self.root.log = None
         self.root.quiet = seat
-        D.redeal(self.root, seat, dice)
+        if not dealt:
+            D.redeal(self.root, seat, dice)
         self.stop_at = clock() + level["seconds"]
         self.nodes = 0
-        self.lines: list[tuple[float, list[tuple]]] = []
+        self.lines: list[tuple[float, list[tuple], D.Game]] = []
 
     # ---------------------------------------------------------------- playing a copy on
     def after(self, g: D.Game, move: tuple) -> D.Game:
@@ -147,6 +153,16 @@ class Mind:
     def outcome(self, h: D.Game) -> float:
         return self.leaf(self.roll(D.clone(h), False))
 
+    def answered(self, end: D.Game, seed: int) -> float:
+        """The same after the other side's whole next turn, played out in a deal of what it may hold."""
+        if end.over is not None or end.active == self.seat:
+            return self.leaf(end)
+        h = D.clone(end)
+        D.redeal(h, self.seat, random.Random(seed))
+        foe = Mind(h, 1 - self.seat, REPLY, self.dice, self.clock, dealt=True)
+        foe.plan()
+        return self.leaf(max(foe.lines, key=lambda e: e[0])[2])
+
     # ---------------------------------------------------------------- my turn
     def plan(self) -> list[tuple]:
         """The moves of the best line found from here, first to last. ``lines`` keeps every line tried, by its points."""
@@ -167,9 +183,10 @@ class Mind:
                     if mark in seen_before:
                         continue
                     seen_before.add(mark)
-                    score = self.outcome(h) - 0.02 * len(line)
+                    end = self.roll(D.clone(h), False)
+                    score = self.leaf(end) - 0.02 * len(line)
                     way = line + [move]
-                    self.lines.append((score, way))
+                    self.lines.append((score, way, end))
                     if best is None or score > best + 1e-6 or (move == PASS and score > best - 0.05 and not line):
                         best, best_line = score, way
                     if h.over is None and h.ask is not None and h.ask.seat == self.seat and h.turn == start.turn:
@@ -178,13 +195,64 @@ class Mind:
                 break
             grown.sort(key=lambda e: -e[0])
             frontier = grown[:level["beam"]]
-        return best_line
+        return self.weighed(best_line, best) if level["replies"] and best is not None and abs(best) < DEAD else best_line
+
+    def weighed(self, line: list[tuple], score: float) -> list[tuple]:
+        """The best of the best few lines once the other side has had its next turn."""
+        few: dict[tuple, tuple[float, list[tuple], D.Game]] = {}
+        for entry in sorted(self.lines, key=lambda e: -e[0]):
+            if len(few) >= self.level["replies"] or entry[0] < score - 6:
+                break
+            few.setdefault(signature(entry[2]), entry)
+        if len(few) < 2:
+            return line
+        seeds = [self.dice.getrandbits(32) for _ in range(self.level["worlds"])]
+        best, best_v = line, None
+        for first, way, end in few.values():
+            v = 0.3 * first + sum(self.answered(end, seed) for seed in seeds) / len(seeds)
+            if best_v is None or v > best_v + 1e-6:
+                best, best_v = way, v
+            if self.clock() > self.stop_at + 0.5:
+                break
+        return best
 
     def worth_trying(self, g: D.Game) -> list[tuple]:
         a = g.ask
         if a.kind not in ("main", "respond"):
             return [("pick", o) for o in a.options]
-        return [PASS] + sensible(g, a.seat, D.priority_moves(g, a.seat))
+        return [PASS] + [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
+
+    # ---------------------------------------------------------------- the other side's spell is on the stack
+    def answer(self, moves: list[tuple]) -> tuple:
+        """An answer now, if it beats letting the thing happen and answering afterwards just as well."""
+        g = self.root
+        let = self.after(g, PASS)
+        best, best_v = PASS, self.outcome(let)
+        for move in moves:
+            now = self.outcome(self.after(g, move)) - 0.35
+            if now <= best_v + 1e-6 and best == PASS:
+                continue
+            later = self.later(let, move)
+            if now > max(best_v, later) + 1e-6:
+                best, best_v = move, now
+            if self.clock() > self.stop_at:
+                break
+        return best
+
+    def later(self, let: D.Game, move: tuple) -> float:
+        """The same answer once the thing has happened, if it can still be given."""
+        a = let.ask
+        if a is None or let.turn != self.turn or let.stack or a.kind not in ("main", "respond", "attack", "block"):
+            return float("-inf")
+        h = D.clone(let)
+        h.ask = D.Ask(self.seat, "respond", window="stack")
+        if move not in D.priority_moves(h, self.seat):
+            return float("-inf")
+        try:
+            D.apply(h, move)
+        except ValueError:
+            return float("-inf")
+        return self.outcome(h) - 0.35
 
     # ---------------------------------------------------------------- one answer among several
     def best_of(self, moves: list[tuple], care: float = 0.0) -> tuple:
@@ -197,6 +265,13 @@ class Mind:
             if self.clock() > self.stop_at:
                 break
         return best
+
+
+def waits(g: D.Game, move: tuple) -> bool:
+    name = g.obj[move[1]].card.name
+    if move[0] == "act":
+        return name in WAITS
+    return move[0] == "cast" and (name in WAITS or (name == "Valorous Stance" and move[6] == 0)) and not g.obj[move[1]].card.creature
 
 
 def signature(h: D.Game) -> tuple:
@@ -246,6 +321,12 @@ def sensible(g: D.Game, seat: int, moves: list[tuple]) -> list[tuple]:
     return out
 
 
+def land_first(line: list[tuple]) -> list[tuple]:
+    """The same turn with its land played before anything else."""
+    lands = [m for m in line if m[0] == "land"]
+    return lands + [m for m in line if m[0] != "land"]
+
+
 # ---------------------------------------------------------------- the seat
 def keep(g: D.Game, seat: int, taken: int) -> bool:
     hand = [g.obj[i].card for i in g.hand[seat]]
@@ -262,8 +343,10 @@ def keep(g: D.Game, seat: int, taken: int) -> bool:
 class Player:
     """Plays one seat of a core game. ``move(g)`` answers the open question."""
 
-    def __init__(self, seat: int, level: str, dice: random.Random, clock: Callable[[], float] = time.monotonic):
-        self.seat, self.level, self.dice, self.clock = seat, level, dice, clock
+    def __init__(self, seat: int, level: str | dict[str, Any], dice: random.Random,
+                 clock: Callable[[], float] = time.monotonic):
+        self.seat, self.dice, self.clock = seat, dice, clock
+        self.level = LEVELS[level] if isinstance(level, str) else level
         self.line: list[tuple] = []     # what is left of the plan
         self.mark: tuple = ()
 
@@ -273,7 +356,7 @@ class Player:
             return ("keep",) if keep(g, self.seat, g.mull[1]) else ("mulligan",)
         if len(a.options) == 1:
             return ("pick", a.options[0])
-        mind = Mind(g, self.seat, LEVELS[self.level], self.dice, self.clock)
+        mind = Mind(g, self.seat, self.level, self.dice, self.clock)
         if a.kind == "attack":
             return self.attack(g, mind)
         if a.kind == "block":
@@ -283,8 +366,10 @@ class Player:
         if a.window in ("cleanup", "bottom") or a.prompt == "Discard":
             return ("pick", mind.worst(g, a))
         if a.kind == "respond":
-            moves = [PASS] + sensible(g, self.seat, D.priority_moves(g, self.seat))
-            return mind.best_of(moves, care=0.35) if len(moves) > 1 else PASS
+            moves = sensible(g, self.seat, D.priority_moves(g, self.seat))
+            if not moves:
+                return PASS
+            return mind.answer(moves) if a.window == "stack" else mind.best_of([PASS] + moves, care=0.35)
         if g.active == self.seat and g.step in ("main1", "main2"):
             return self.main(g, mind)
         return mind.best_of([("pick", o) for o in a.options])
@@ -295,8 +380,16 @@ class Player:
             legal = D.moves(g)
             if self.line[0] in legal:
                 return self.line.pop(0)
-        self.line, self.mark = mind.plan(), mark
+        self.line, self.mark = land_first(mind.plan()), mark
+        if not any(m[0] == "land" for m in self.line) and (land := self.spare_land(g)):
+            return land
         return self.line.pop(0)
+
+    def spare_land(self, g: D.Game) -> Optional[tuple]:
+        """A land in hand that could lie on the table goes there: the colour there is least of."""
+        lands = [m for m in D.moves(g) if m[0] == "land"]
+        have = [c for i in g.bf if g.obj[i].ctl == self.seat for c in g.obj[i].card.taps]
+        return min(lands, key=lambda m: min((have.count(c) for c in g.obj[m[1]].card.taps), default=9), default=None)
 
     def attack(self, g: D.Game, mind: Mind) -> tuple:
         able = D.can_attack(g, self.seat)
@@ -330,7 +423,7 @@ def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], fl
     mind = Mind(g, seat, LEVELS["hard"] | {"seconds": seconds}, dice, clock)
     first = mind.plan()
     out = [first]
-    for _, line in sorted(mind.lines, key=lambda e: -e[0]):
+    for _, line, _ in sorted(mind.lines, key=lambda e: -e[0]):
         if len(out) < most and all(line[0] != other[0] for other in out):
             out.append(line)
     return out
