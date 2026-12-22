@@ -4,6 +4,7 @@ import { Controls, MoveButton, Painting, Stat, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Blow } from './Blow';
 import { Back, Face, focusOf, personOf, whoIs } from './Face';
+import { Suspects } from './Suspects';
 import { Glow } from './glow';
 import { Light } from './House';
 import { bakedHall, hallLights, POWER } from './lamps';
@@ -153,10 +154,12 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
             {!last && (run.office ? <span className="scp-ahead-cell"><Back side="guards" /></span>
               : <span className="scp-ahead-cell" data-look={known(behind) ? cell!.card! : undefined}>{known(behind) ? <Painting art={behind.art} width={110} /> : <Cloth power={POWER[Math.min(5, heat)] + 0.1} folds={5} seed={2} small={60} />}</span>)}
             {!run.office && <span className="scp-red scp-ahead-heat" data-say={SAYS.heat()}><Sign is="heat" /><Stat of={`${cell?.place && `cells.${placeNumber(run.place) - 1}`}.heat`} floats={false} label="Heat behind it" /></span>}
+            {!run.office && !!behind?.nights && <span className="scp-nights" data-say={SAYS.nights(behind.nights)}>{Array.from({ length: Math.min(behind.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </span>
           {burns > 0 && !(known(behind) && behind.kind === 'monster') && (
             <span className="scp-risk" data-say={SAYS.risk(burns)}><small>{run.office ? 'If it is no monster' : known(behind) ? 'A lie' : 'If it is a lie'}</small><Life cards={life} burning={Math.min(burns, life)} /><b>−{burns}{burns > life && <em>{mine ? 'you win' : 'you lose'}</em>}</b></span>
           )}
+          {last && !run.office && (mine || !known(behind)) && <Suspects unseen={board.unseen} heat={heat} mine={mine} />}
         </div>
         <div className="scp-ways">
           {ways.length ? ways.map((m) => <Way key={m.id} move={m} door={door} />) : table.thinking && <span className="scp-wait">{mine ? 'They are deciding' : 'The guards are deciding'}</span>}

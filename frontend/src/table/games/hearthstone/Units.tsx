@@ -1,13 +1,15 @@
 /** What stands in the windows: minions, and the two heroes with their arms. */
+import { useEffect, useRef } from 'react';
 import { Pile, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
 import { Back, Held } from './Face';
+import { Fall } from './Fall';
 import { Gem } from './Gem';
 import { at } from './Hearth';
 import type { Layout } from './layout';
 import { Pane, Picture, useScale } from './Pane';
 import { JEWELS, Mark, lasting } from './signs';
-import { known, type Hearthstone, type Side } from './types';
+import { dealt, known, type Hearthstone, type Side } from './types';
 
 type Who = 'you' | 'foe';
 const edgeOf = (who: Who) => (who === 'you' ? 'warm' : 'cool');
@@ -80,15 +82,25 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
   const can = (id: string) => table.moves.some((m) => m.source === id && m.why_not === null), now = board.active === who;
   const arms = preview?.board[who] as Side | undefined, coming = arms && typeof arms.weapon === 'string' && arms.weapon !== side.weapon ? arms.weapon : null;
   const comes = coming ? card(coming) : undefined;
+  // A window that is about to go: by the stones on their way to it, by the move being weighed, or because he has fallen.
+  const { beat, beats } = table, thrown = beat?.kind === 'stone' ? beat : null;
+  const broken = side.life <= 0 && !thrown, stood = useRef(false);
+  useEffect(() => { stood.current = !broken; }, [broken]);
+  const ends = thrown?.into === side.hero && table.coming?.board[who].life === 0;
+  const cracked = broken ? 1 : ends ? (0.8 * (beats.filter((b) => b.kind === 'stone').length - 1)) / Number(thrown.of) : arms?.life === 0 ? 0.82 : 0;
+  const hits = preview ? dealt(board, preview.board as Hearthstone, who) - Math.max(0, side.armor - Number(arms?.armor)) : 0;
+  const threw = useRef(false); // the stones have all landed when he falls
+  useEffect(() => { threw.current = !!thrown; }, [thrown]);
   if (!hero || !power) return null;
   return (
     <>
-      <Thing id={side.hero} className="hs-hero" data-who={who} data-lit={now ? '' : undefined} data-frozen={hero.frozen ? '' : undefined} style={{ ...at(box), '--rise': box.rise / box.h } as React.CSSProperties}>
+      <Thing id={side.hero} className="hs-hero" data-who={who} data-lit={now ? '' : undefined} data-frozen={hero.frozen ? '' : undefined} data-falls={broken ? '' : undefined} style={{ ...at(box), '--rise': box.rise / box.h } as React.CSSProperties}>
         <Pane art={hero.art} shape="hero" edge={edgeOf(who)} size={[box.w, box.h]} />
-        {hero.frozen && <Over what="frost" seed={3} size={[box.w, box.h]} />}
+        {hero.frozen && !broken && <Over what="frost" seed={3} size={[box.w, box.h]} />}
+        {(broken || cracked > 0) && <Fall who={who} l={layout} art={hero.art} cracked={cracked} broken={broken} stood={stood} landed={threw.current} />}
         <Gem kind="attack" of={`${side.hero}.attack`} className="hs-attack" quiet label="Attack" floats={false} />
-        <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" />
-        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} />
+        <Gem kind="armor" of={`${who}.armor`} className="hs-armor" quiet label="Armor" floats={false} />
+        <Gem kind="health" of={`${who}.life`} className="hs-health" label="Life" most={hero.max_health} floats={false} by={arms?.life === 0 && hits > side.life ? -hits : undefined} />
         <Threat who={who} side={side} />
       </Thing>
       <div className="hs-arms" data-who={who} style={at(layout.arms[who])}>

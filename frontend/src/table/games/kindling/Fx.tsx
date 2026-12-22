@@ -2,7 +2,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Painting, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import { PACES, readPace } from '../../memory';
 import type { Beat, Who } from '../../types';
 import { BLOWS, PLAIN, type Motion, type Thrown } from './blows';
 import { shadow, smoke, turned } from './figures';
@@ -49,7 +48,7 @@ function moves(motion: Motion, dx: number, dy: number, h: number, d: number): Ke
 }
 
 /** From the start of an attack to where it lands, in ms: as long as the beat that tells of it, so that the wound is seen as the blow arrives. */
-const landing = (beats: number) => Math.min(560, Math.max(240, PACES[readPace()] * (beats > 6 ? 0.22 : 0.42)));
+const landing = (beatMs: number) => Math.min(560, Math.max(240, beatMs));
 const LARGE = 1.45; // what is thrown, against the size it is written with
 
 /** One thing thrown: `n` paper shapes, each with its way, its turn and its moment. */
@@ -130,13 +129,12 @@ export function Fx() {
   const [items, setItems] = useState<Item[]>([]);
   const count = useRef(0);
   const stood = useRef(new Map<string, Point>()); // where everything was last seen: what is eaten or falls is gone by the time it is told
-  const { beat, coming, beats } = table;
+  const { beat, coming, beats, beatMs } = table;
 
   useLayoutEffect(() => {
     const layer = own.current;
     if (!layer || !beat) return;
     const base = layer.getBoundingClientRect();
-    const told = coming?.beats.length ?? beats.length;
     const unit = (parseFloat(getComputedStyle(layer).getPropertyValue('--u')) || 1) * (base.width < base.height ? 0.46 : 1); // on a phone all is smaller
     const rect = (key: string): Point | null => {
       const r = el(key)?.getBoundingClientRect();
@@ -149,7 +147,7 @@ export function Fx() {
       setItems((was) => [...was, { key, ms, draw }]);
       setTimeout(() => setItems((was) => was.filter((i) => i.key !== key)), ms);
     };
-    show(beat, { rect, thing, was, add, unit, lands: landing(told), board, landed: landed.current && { id: landed.current.id, x: landed.current.rect.left - base.left + landed.current.rect.width / 2, y: landed.current.rect.top - base.top + landed.current.rect.height / 2 }, body: (id) => el(`thing:${id}`)?.querySelector<HTMLElement>('.kin-body') ?? null, all: (selector) => [...(layer.closest('.kin')?.querySelectorAll<HTMLElement>(selector) ?? [])] });
+    show(beat, { rect, thing, was, add, unit, lands: landing(beatMs), board, landed: landed.current && { id: landed.current.id, x: landed.current.rect.left - base.left + landed.current.rect.width / 2, y: landed.current.rect.top - base.top + landed.current.rect.height / 2 }, body: (id) => el(`thing:${id}`)?.querySelector<HTMLElement>('.kin-body') ?? null, all: (selector) => [...(layer.closest('.kin')?.querySelectorAll<HTMLElement>(selector) ?? [])] });
     // Each beat once; what the board is by then is read there and then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat, coming, beats.length]);

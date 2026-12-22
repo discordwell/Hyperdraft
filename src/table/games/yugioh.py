@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import random
 import time
-from typing import Any, Optional
+from collections import Counter
+from math import comb
+from typing import Any, Optional, Sequence
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
-from src.ai.yugioh import judge, registry, sense
-from src.ai.yugioh.bot import best_lines
-from src.ai.yugioh.port import HAND, PORT, SEATS, heard
+from src.ai.yugioh import guide, judge, registry, sense
+from src.ai.yugioh.port import HAND, PORT, SEATS, heard, move_id
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import CARDS, SET, Card, Duel, Mon
@@ -19,6 +20,19 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
 
+LINES = 8  # looked at for one glance
+
+
+def _move_of(id_: str) -> tuple[str, str, tuple[str, ...]]:
+    verb, card, picks = id_.split(":")
+    return verb, card, tuple(p for p in picks.split("+") if p)
+
+
+def _likeliest(may: dict[str, float]) -> str:
+    total = sum(may.values()) or 1.0
+    return ", ".join(f"{name} {max(1, round(100 * v / total))}%" for name, v in sorted(may.items(), key=lambda x: (-x[1], x[0]))[:5])
+
+
 def picture(card: Card) -> str:
     """Its painting, as a path under ``/api/pic/``."""
     return f"ygo/{card.art}.jpg"
@@ -26,12 +40,18 @@ def picture(card: Card) -> str:
 
 class Yugioh(TableGame):
     id, name, port, hand = "yugioh", "Yu-Gi-Oh!", PORT, HAND
+    lets = frozenset({"pass"})
+    enough = 3000
+    passing = {"Duel.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(CARDS[d.face])) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "warrior", "goat"
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         dealt = deal_from(registry, setup)
@@ -60,22 +80,101 @@ class Yugioh(TableGame):
         d = game.duel
         return [d.name[c] for c in d.deck[SEATS.index(seat)]]
 
+    # ---- help for a visiting AI
+
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        """Whole turns, each up to the first card that it turns up, as if the other side let everything happen."""
         rng, until = random.Random(seed), time.monotonic() + seconds
-        world = fork_for_seat(game, seat, PORT, rng)
-        return best_lines(world, SEATS.index(seat), rng, HAND, lambda: time.monotonic() >= until)
+        found = guide.turns(game.duel, SEATS.index(seat), rng, LINES, lambda: time.monotonic() >= until)
+        return self._spelled(game, seat, found, seed)
+
+    def _spelled(self, game: Any, seat: str, lines: Sequence[guide.Line], seed: int) -> list[tuple[Action, ...]]:
+        """The lines as the moves of a person, in a deal of what is hidden."""
+        me, out = SEATS.index(seat), []
+        for line in lines:
+            world, said = fork_for_seat(game, seat, PORT, random.Random(seed)), []
+            for move in line:
+                action = next((a for a in HAND.legal(world, HAND.decision(world)) if a.id == move_id(move)), None) if world.duel.over is None else None
+                if action is None or not HAND.apply(world, action).ok:
+                    break
+                said.append(action)
+                guide.waved(world.duel, me, random.Random(seed))
+            if said:
+                out.append(tuple(said))
+        return out
+
+    def try_line(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> float:
+        """On the core, some turns on and then by the judge; where the other side lets a move happen the line goes on."""
+        return guide.fares(game.duel, SEATS.index(seat), tuple([_move_of(a.id) for a in line]), seed)
 
     def play_out(self, game: Any, seat: str, seed: int) -> float:
-        """``game``, a dealt copy, played on to the end at once by both sides: how it went for ``seat``."""
+        """``game``, a dealt copy, played on some turns at once by both sides: how good ``seat``'s chance is then."""
         d = game.duel
         d.plain = True
-        sense.play_out(d, random.Random(seed), d.turn + 60)
+        sense.play_out(d, random.Random(seed), d.turn + 3)
         return judge.chance(d, SEATS.index(seat))
+
+    def sure(self, game: Any, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
+        found = guide.sure(game.duel, SEATS.index(seat))
+        return next(iter(self._spelled(game, seat, [found], seed)), ()) if found else ()
+
+    def guessed(self, game: Any, action: Action) -> str:
+        return "" if action.kind == "pass" else action.label
+
+    def goes_on(self, before: dict[str, Any], after: dict[str, Any]) -> bool:
+        """Not where a face-down card has been turned up, or one was drawn."""
+        was, now = before["cards"], after["cards"]
+        return not (set(after["you"]["hand"]) - set(was) or any(c.get("hidden") and not now.get(id_, c).get("hidden") for id_, c in was.items()))
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return _changed(before, after)
+
+    def listed(self, moves: Sequence[Action]) -> str:
+        """An attacker's targets on one line."""
+        said: dict[Any, list[str]] = {}
+        for m in moves:
+            if m.disabled_reason:
+                continue
+            up = " (turns something up)" if m.chance else ""
+            name, attacks, target = m.label.partition(" attacks ")
+            if m.kind == "attack" and attacks:
+                said.setdefault((m.kind, m.source), [f"{name} attacks: "]).append(f"{telling.short(m.id)} {target}{up}")
+            else:
+                said[m.id] = [f"{telling.short(m.id)}  {m.label}{up}"]
+        return "\n".join(line[0] + "; ".join(line[1:]) for line in said.values())
 
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
         d, them = game.duel, SEATS.index(foe)
-        cards = [name for name in dict.fromkeys(d.lists[them]) for _ in range(Y.unseen(d, them, name))]
-        return {"cards": sorted(cards), "held": sum(c not in d.known for c in d.hand[them])}
+        held = [c for c in d.hand[them] if c not in d.known]
+        down = [x.id for x in (*d.mons(them), *d.backs(them)) if x.id not in d.known and (x.pos == SET if isinstance(x, Mon) else not x.up)]
+        cards = held + [c for c in d.deck[them] if c not in d.known] + [c for c in down if d.owner[c] == them]
+        return {"cards": sorted(d.name[c] for c in cards), "held": len(held)}
+
+    def hidden(self, game: Any, seat: str, foe: str) -> str:
+        """What each face-down card of theirs may be, by what it has let pass and what our own bots lay down, and what their hand is drawn
+        from. Made from what both sides may know: it reads the same in every deal of the hidden cards."""
+        d, me, them, said = game.duel, SEATS.index(seat), SEATS.index(foe), []
+        for b in d.backs(them):
+            if not b.up and b.id not in d.known:
+                may = {n: sense.guess(d, CARDS[n], b) * Y.unseen(d, them, n) for n in Y.could_hide(d, them) if Y.may_be(CARDS[n], b)}
+                p = sense.odds(d, me, b)
+                said.append(f"[{telling.short(b.id)}] answers an attack {100 * p['attack']:.0f}%, a summon {100 * p['summon']:.0f}%, neither "
+                            f"{100 * p['neither']:.0f}%; likeliest {_likeliest(may)}")
+        for m in d.mons(them):
+            if m.pos == SET and m.id not in d.known and m.owner == them:
+                may = {n: sense.guess(d, CARDS[n], m) * Y.unseen(d, them, n) for n in dict.fromkeys(d.lists[them])
+                       if CARDS[n].kind == Y.MONSTER and Y.unseen(d, them, n) > 0 and Y.tributes(CARDS[n]) == 0}
+                said.append(f"[{telling.short(m.id)}] face-down monster, likeliest {_likeliest(may)}")
+        unseen = self.unseen(game, seat, foe)
+        cards, held = Counter(unseen["cards"]), unseen["held"]
+        total = sum(cards.values())
+        if not held:
+            return "\n".join([*said, "They hold no card you cannot name."])
+        odds = {n: round(100 * (1 - comb(total - n, min(held, total)) / comb(total, min(held, total)))) for n in sorted(set(cards.values()))}
+        said.append(f"They hold {held} cards you have not seen, out of these {total} ("
+                    + ", ".join(f"{'a card' if n == 1 else f'one of {n} copies'} is in hand {p}%" for n, p in odds.items()) + "): "
+                    + ", ".join(f"{name}{f' x{n}' if n > 1 else ''}" for name, n in sorted(cards.items())))
+        return "\n".join(said)
 
     def tell(self, board: dict[str, Any]) -> str:
         return _told(board)
@@ -149,7 +248,8 @@ class Yugioh(TableGame):
                      "by": "you" if l[1] == me else "foe", "targets": [p for p in l[3] if p in d.name], "undone": not l[4]}
                     for l in d.chain],
                 "guess": {"at": Y.guessable(d, foe), "cost": Y.GUESS_COST, "done": you["guessed"]},
-                "asks": self._asks(d, me, face), "clashes": self._clashes(d, me), "unseen": self._unseen(d, foe),
+                "asks": self._asks(d, me, face), "clashes": self._clashes(d, me), "ends_battle": self._ends_battle(d, me),
+                "unseen": self._unseen(d, foe),
                 "cards": cards}
 
     @staticmethod
@@ -173,6 +273,14 @@ class Yugioh(TableGame):
                 if not d.mons(1 - me) and "no_direct" not in m.card.tags:
                     out[m.id]["face"] = self._clash(d, me, m, None, None)
         return out
+
+    @staticmethod
+    def _ends_battle(d: Duel, me: int) -> list[str]:
+        """The moves that close the battle while another monster could still attack."""
+        if d.phase != "battle" or d.active != me or d.over is not None or d.ask is None or d.ask.kind != "main":
+            return []
+        left = {m.id for m in d.up(me) if m.pos == Y.ATK and Y.why_no_attack(d, m) is None}
+        return [move_id(m) for m in Y.moves(d, every=True) if left - {m[1]} and Y.ends_battle(d, m)]
 
     def _moment(self, d: Duel, me: int) -> Optional[dict[str, Any]]:
         """What just happened and may be answered now."""
@@ -261,12 +369,15 @@ def _card_told(cards: dict[str, Any], cid: Any) -> str:
         said += [say(c["why_not"])] if c.get("why_not") else ["can attack"] if c.get("ready") is True else []
         said += ["has used what it does this turn"] if c.get("used") is True else []
         said += ["frozen: it can neither attack nor turn through its side's next turn"] if c.get("frozen") is True else []
-        said += [f"held by {say(c['held_by'])}"] if c.get("held_by") else []
+        said += [f"held by {' and '.join(f'[{telling.short(h)}]' if isinstance(h, str) else '?' for h in _known(c['held_by'], list))}"] if c.get("held_by") else []
     elif c.get("down"):
         said.append("face-down" + ("" if c.get("live") else ", works from the next turn on"))
         if passed := _known(c.get("let_pass"), list):
-            said.append("let pass: " + ", ".join(
-                f"{PASSED.get(p[0], p[0])}{f' of {say(p[1])}' if p[1] else ''}" if isinstance(p, list) else "?" for p in passed))
+            kinds: dict[str, list[int]] = {}
+            for p in passed:
+                kinds.setdefault(p[0] if isinstance(p, list) else "?", []).append(p[1] if isinstance(p, list) else 0)
+            said.append("let pass: " + ", ".join(PASSED.get(kind, kind) + (f" of {', '.join(map(str, sorted(set(sizes))))}" if any(sizes) else "")
+                                                 for kind, sizes in kinds.items()))
     if c.get("used_up") is True:
         said.append("used up")
     if out := _known(c.get("ruled_out"), list):
@@ -296,6 +407,39 @@ def _side_told(title: str, side: dict[str, Any], cards: dict[str, Any], when: st
     return out
 
 
+def _lying(b: dict[str, Any]) -> dict[str, str]:
+    """Where each card in sight lies."""
+    zones = {"hand": "hand", "monsters": "field", "backs": "field", "grave": "graveyard", "banished": "banished", "extra": "extra deck"}
+    where = {c: f"{whose} {word}" for side, whose in (("you", "your"), ("foe", "their")) for zone, word in zones.items()
+             for c in _known(b[side].get(zone), list) if isinstance(c, str)}
+    return where | {b[side]["field"]: f"{whose} field" for side, whose in (("you", "your"), ("foe", "their")) if isinstance(b[side].get("field"), str)}
+
+
+def _changed(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+    """What is different between two boards of one side: life and hands, the cards that went somewhere, the monsters that are not what
+    they were. Not what the move itself says: that a card has left the hand of whoever reads this."""
+    say, said = telling.value, []
+    for side, who in (("you", "you"), ("foe", "they")):
+        was, now = before[side], after[side]
+        found = [f"{word} {say(was[key])} -> {say(now[key])}" for key, word in (("life", "life"), ("hand_size", "cards in hand"), ("can_lose", "can lose in battle"))
+                 if was[key] != now[key]]
+        said += [f"{who}: {', '.join(found)}"] if found else []
+    old, new, went = _lying(before), _lying(after), {}
+    unsure = any(isinstance(after[side].get(zone), dict) for side in ("you", "foe") for zone in ("hand", "monsters", "backs", "grave"))
+    for c in {**old, **new}:
+        a, b = _known(before["cards"].get(c), dict), _known(after["cards"].get(c), dict)
+        here, there = old.get(c, "new"), new.get(c, "" if unsure else "gone")
+        name = say((b or a).get("name", "?"))
+        if here != there:
+            if here != "your hand" and there:  # what the deals do not agree on is not told card by card
+                went.setdefault((name, here, there), []).append(telling.short(c))
+        elif b and a:
+            found = [f"{word}{say(a.get(key))} -> {say(b.get(key))}" for key, word in (("name", ""), ("atk", "ATK "), ("def", "DEF "), ("stands", ""), ("count", "count "), ("held_by", "held by "))
+                     if a.get(key) != b.get(key) and not (key in ("atk", "def") and a.get("hidden")) and (a.get(key) or b.get(key))]
+            said += [f"[{telling.short(c)}] {name}: {', '.join(found)}"] if found else []
+    return said + [f"{' '.join(f'[{c}]' for c in cards)} {name}: {there if here == 'new' else f'{here} -> {there}'}" for (name, here, there), cards in went.items()]
+
+
 def _clash_told(clash: dict[str, Any]) -> str:
     say, said = telling.value, []
     if clash.get("against") is None and "to_target" not in clash:
@@ -323,14 +467,18 @@ def _told(b: dict[str, Any]) -> str:
         if moment.get("played"):
             out.append(f" being played: {_card_told(cards, moment['played'])}")
     for a, targets in _known(b.get("clashes"), dict).items():
+        alike: dict[str, list[str]] = {}
         for t, clash in _known(targets, dict).items():
             if _known(clash, dict):
-                out.append(f"Attack [{telling.short(a)}] -> {'directly' if t == 'face' else f'[{telling.short(t)}]'}: {_clash_told(clash)}")
-    left = [f"{say(c['name'])}{f' x{say(c["left"])}' if c['left'] != 1 else ''}" for c in _known(b.get("unseen"), list) if _known(c, dict)]
+                alike.setdefault(_clash_told(clash), []).append("directly" if t == "face" else f"[{telling.short(t)}]")
+        out += [f"Attack [{telling.short(a)}] -> {' or '.join(at)}: {what}" for what, at in alike.items()]
+    ends = dict.fromkeys(tuple(m.split(":")[:2]) for m in _known(b.get("ends_battle"), list) if isinstance(m, str))
+    if ends:
+        out.append("No more attacks this turn after any of these: " + ", ".join(
+            f"{verb} {say(_known(cards.get(c), dict).get('name', '?'))}" for verb, c in ends))
     if b["active"] == "you" and (at := _known(_known(b.get("guess"), dict).get("at"), list)) and b["guess"].get("done") is not True:
         out.append(f"You may guess at {', '.join('[' + telling.short(c) + ']' for c in at if isinstance(c, str))}: wrong costs "
                    f"{say(b['guess']['cost'])}")
-    out.append("Cards of theirs not seen yet: " + (", ".join(left) or "none"))
     return "\n".join(out)
 
 

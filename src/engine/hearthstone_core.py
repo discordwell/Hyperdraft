@@ -27,7 +27,7 @@ HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
 LATE_FIRE = 1  # more mana for the seat that does not start, on its first turn
-OPENING = (3, 6)  # cards dealt to the seat that starts, and to the other
+OPENING = (4, 6)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
 TAUNT, RUSH, CHARGE, SHIELD, LIFESTEAL, POISON, STEALTH, WINDFURY = (1 << i for i in range(8))
@@ -170,7 +170,7 @@ class Minion:
 
 SIDE_FIELDS = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
                "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
-               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "extra_burns", "hurt", "melted")
+               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "extra_burns", "hurt", "melted", "melts")
 
 
 class Side:
@@ -200,6 +200,7 @@ class Side:
         self.spells = 0  # spells cast this turn
         self.taken = 0  # cards taken back this match
         self.melted = 0  # stones melted this match
+        self.melts = 0  # and this turn
         self.dim = 0  # stones that give nothing next turn
         self.dimmed = 0  # stones that give nothing this turn
         self.deaths = 0  # its minions that died this turn
@@ -218,6 +219,7 @@ class Side:
         s.played, s.burned, s.spells, s.dim, s.dimmed, s.list, s.taken, s.lost, s.deaths, s.extra_burns, s.hurt, s.melted = (
             self.played, self.burned, self.spells, self.dim, self.dimmed, self.list, self.taken, self.lost, self.deaths,
             self.extra_burns, self.hurt, self.melted)
+        s.melts = self.melts
         return s
 
 
@@ -391,14 +393,8 @@ class Game:
         return n if n > 0 else 0
 
     def power_cost(self, seat: int) -> int:
-        n = CARDS[self.sides[seat].cls].cost
-        for stone in self.sides[seat].hearth:
-            if not stone.down and (glow := CARDS[stone.card.key].glow) and "power_price" in glow:
-                n -= glow["power_price"]
-        for m in self.sides[seat].board:
-            on = CARDS[m.key].on
-            if on and "power_price" in on:
-                n -= on["power_price"]
+        d = CARDS[self.sides[seat].cls]
+        n = d.cost if d.price is None else d.cost - d.price(self, seat, None)
         return n if n > 0 else 0
 
     # ── events ───────────────────────────────────────────────────────────────
@@ -597,38 +593,38 @@ class Game:
         self.fire("burned", seat, card=card)
         return True
 
-    def ember(self, seat: int, card: Card, target: int = 0) -> None:
-        """What the card does when burned, as often as ``seat``'s Embers happen."""
+    def ember(self, seat: int, card: Card, target: int = 0, more: int = 0) -> None:
+        """What the card does when burned, as often as ``seat``'s Embers happen and ``more`` times besides."""
         d = CARDS[card.key]
         if d.ember is None:
             return
         foe = self.sides[1 - seat]
-        for _ in range(self.embers(seat)):
-            whole = {m.id: m.hp for m in foe.board} if self._lit(seat, "chill") else None
+        for _ in range(self.embers(seat) + more):
+            whole = {m.id: m.hp for m in foe.board} if self.lit(seat, "chill") else None
             d.ember(self, seat, card, target)
             for m in foe.board if whole else ():
                 if m.hp < whole.get(m.id, 0):
                     self.freeze(m.id)
             self.settle()
 
-    def _lit(self, seat: int, what: str) -> bool:
+    def lit(self, seat: int, what: str) -> bool:
         """Whether a stone of ``seat``'s has this Glow."""
         return any(not x.down and (glow := CARDS[x.card.key].glow) and what in glow for x in self.sides[seat].hearth)
 
-    def ember_somewhere(self, seat: int, card: Card) -> None:
+    def ember_somewhere(self, seat: int, card: Card, more: int = 0) -> None:
         """The card's Ember, with a question where it goes when it needs a target."""
         d = CARDS[card.key]
         if d.ember is None:
             return
         at = self.targets(d.ember_target, seat) if d.ember_target else []
         if at:
-            self.question(seat, card.key, f"{d.name}: choose a target", at=at)
+            self.question(seat, card.key, f"{d.name}: choose a target", at=at, note=more)
             if self.later:
                 self.later = self.later[:-1] + (self.later[-1]._replace(ember=card),)
             else:
                 self.ask = self.ask._replace(ember=card)
         else:
-            self.ember(seat, card)
+            self.ember(seat, card, 0, more)
 
     def embers(self, seat: int) -> int:
         """How often an Ember of ``seat``'s happens."""
@@ -639,8 +635,9 @@ class Game:
                 n += on["embers"]
         return n
 
-    def burn_from_hand(self, seat: int, id: int) -> Optional[Card]:
-        """A card's own burning: a card of the hand goes into the hearth, and its Ember asks where it goes."""
+    def burn_from_hand(self, seat: int, id: int, more: int = 0) -> Optional[Card]:
+        """A card's own burning: a card of the hand goes into the hearth, and its Ember, which happens ``more`` times than
+        usual, asks where it goes."""
         s = self.sides[seat]
         card = next((c for c in s.hand if c.id == id), None)
         if card is not None:
@@ -648,7 +645,7 @@ class Game:
             down = CARDS[card.key].is_trap
             self.burn(seat, card, down=down, ember=False)
             if not down:
-                self.ember_somewhere(seat, card)
+                self.ember_somewhere(seat, card, more)
         return card
 
     def burn_top(self, seat: int) -> Optional[Card]:
@@ -661,12 +658,12 @@ class Game:
         self.burn(seat, card, ember=not CARDS[card.key].ember_target)
         return card
 
-    def ripen(self, seat: int, n: Optional[int] = None) -> None:
-        """The cards in ``seat``'s hearth cost ``n`` less, or as much less as a turn there makes them."""
+    def ripen(self, seat: int, n: Optional[int] = None, only: int = 0) -> None:
+        """The cards in ``seat``'s hearth, or ``only`` this one, cost ``n`` less, or as much less as a turn there makes them."""
         hearth = self.sides[seat].hearth
         for i, stone in enumerate(hearth):
             card, d = stone.card, CARDS[stone.card.key]
-            if card.less < d.cost:
+            if card.less < d.cost and only in (0, card.id):
                 hearth[i] = Stone(card._replace(less=min(card.less + (d.mellow if n is None else n), d.cost)), stone.down)
 
     def melt(self, seat: int, id: int) -> Optional[Card]:
@@ -677,6 +674,7 @@ class Game:
                 s.hearth.remove(stone)
                 s.mana = min(s.mana, FIRE + len(s.hearth))
                 s.melted += 1
+                s.melts += 1
                 s.grave.append(stone.card)
                 self.note("melt", card=id, seat=seat)
                 self.fire("melted", seat, card=stone.card)
@@ -770,6 +768,7 @@ class Game:
     def dim_next(self, seat: int, n: int) -> None:
         """``n`` stones will give no mana next turn."""
         s = self.sides[seat]
+        n -= sum(not x.down and "calm" in (CARDS[x.card.key].glow or ()) for x in s.hearth)
         if n <= 0 or any(self._has(m, "bright") for m in s.board):
             return
         s.dim += n
@@ -831,7 +830,7 @@ class Game:
         self.active, self.turn = seat, self.turn + 1
         s.dimmed, s.dim = min(s.dim, len(s.hearth)), 0
         s.power_used, s.tended = False, ""
-        s.swings = s.played = s.burned = s.spells = s.extra_burns = 0
+        s.swings = s.played = s.burned = s.spells = s.extra_burns = s.melts = 0
         for side in self.sides:
             side.deaths = side.hurt = 0
         for m in s.board:
@@ -877,7 +876,8 @@ class Game:
         return self.ask.seat if self.ask is not None else self.active
 
     def targets(self, spec: str, me: int, test: Optional[Callable] = None, spell: bool = False) -> list[int]:
-        """The ids ``spec`` allows: ``own``, ``foe`` or ``any``, then ``minion``, ``character``, ``hero`` or ``stone``."""
+        """The ids ``spec`` allows: ``own``, ``foe`` or ``any``, then ``minion``, ``character``, ``hero`` or ``stone``.
+        ``test`` is asked of each minion or stone, and of a hero's ``Side``."""
         whose, what = spec.split(":")
         out: list[int] = []
         for seat in (1 - me, me):
@@ -890,7 +890,7 @@ class Game:
             if what != "hero":
                 out += [m.id for m in side.board if m.hp > 0 and not (seat != me and m.kw & STEALTH)
                         and (test is None or test(self, me, m))]
-            if what != "minion" and (test is None or what == "hero"):
+            if what != "minion" and (test is None or test(self, me, side)):
                 out.append(side.hero_id)
         return out
 
@@ -1256,7 +1256,7 @@ class Game:
             raise Illegal("Choose one of these")
         self.ask, self.later = (self.later[0], self.later[1:]) if self.later else (None, ())
         if ask.ember is not None:
-            self.ember(ask.seat, ask.ember, move.src)
+            self.ember(ask.seat, ask.ember, move.src, ask.note)
         else:
             CARDS[ask.source].chosen(self, ask.seat, ask, move.src)
 

@@ -1,6 +1,7 @@
 /** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { late } from '../anew';
 import { DRAFT, playOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
 import { table as server } from './api';
@@ -12,7 +13,7 @@ import { LEVEL_WORDS, type Deck, type GameOnTable, type Level, type Who } from '
 import { Painting } from './kit/face';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
-const OldDoor = lazy(() => import('../shelf/OldDoor'));
+const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
 
 export default function DoorPage() {
   const { game: id = '' } = useParams();

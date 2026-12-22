@@ -271,22 +271,51 @@ function asking(prompt: string, text = ''): string {
   return prompt.length < 5 || !said || said.length > 130 ? prompt : said[0].toUpperCase() + said.slice(1);
 }
 
+const TO: Readonly<Record<string, string>> = { top: 'Leave it on top', bottom: 'Put it on the bottom', grave: 'Into the graveyard' };
+
+/** The top cards of the library, looked at: each with where it comes to lie, and the answers that begin with it under it. */
+function LookedAt({ moves }: { moves: Move[] }) {
+  const { board, preview, card } = usePlay<MagicBoard>();
+  const seen = [...new Set(moves.flatMap((m) => m.targets))];
+  if (seen.length < 2) {
+    return (
+      <div className="mx-asked mx-ends">
+        {seen.map((id) => <span key={id} data-look={id}><Face id={id} card={card(id)} size="unit" /></span>)}
+        <div className="mx-answers">{moves.map((m) => <MoveButton key={m.id} move={m}>{TO[m.placement!]}</MoveButton>)}</div>
+      </div>
+    );
+  }
+  const top = ((preview?.board as MagicBoard | undefined) ?? board).you.top ?? [];
+  const alike = !moves.some((m) => m.targets[0] === seen[1]); // two Islands: which of them does not matter
+  const button = (m: Move) => <MoveButton key={m.id} move={m}>{!m.targets.length ? 'Both to the bottom' : alike ? (m.targets.length > 1 ? 'Keep both' : 'Keep one') : m.targets.length > 1 ? 'Draw it first' : 'Keep only this'}</MoveButton>;
+  return (
+    <div className="mx-asked mx-ends">
+      <div className="mx-seen">
+        {seen.map((id) => {
+          const at = top.indexOf(id);
+          return (
+            <div key={id}>
+              <b className="mx-comes-to" data-at={at}>{['Next draw', 'The one after'][at] ?? 'Bottom'}</b>
+              <span data-look={id}><Face id={id} card={card(id)} size="unit" /></span>
+              {!alike && moves.filter((m) => m.targets[0] === id).map(button)}
+            </div>
+          );
+        })}
+      </div>
+      <div className="mx-answers">{moves.filter((m) => alike || !m.targets.length).map(button)}</div>
+    </div>
+  );
+}
+
 /** A question the game asks, with the answers that are on no card. */
 export function Asked() {
   const { board, table, card } = usePlay<MagicBoard>();
   const { ask } = board;
   if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind)) return null;
-  const words = table.moves.filter((m) => ['choose', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
+  const words = table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
   const source = ask.source ? card(ask.source) : undefined;
-  const ends = table.moves.filter((m) => m.placement === 'top' || m.placement === 'bottom');
-  if (ends.length) {
-    return (
-      <div className="mx-asked mx-ends">
-        {source && <span data-look={ask.source!}><Face id={ask.source!} card={source} size="unit" /></span>}
-        <div className="mx-answers">{ends.map((m) => <MoveButton key={m.id} move={m}>{m.placement === 'top' ? 'Leave it on top' : 'Put it on the bottom'}</MoveButton>)}</div>
-      </div>
-    );
-  }
+  const ends = table.moves.filter((m) => m.placement !== null && m.placement in TO);
+  if (ends.length) return <LookedAt moves={ends} />;
   return (
     <div className="mx-asked" data-kind={ask.kind}>
       {source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}

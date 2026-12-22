@@ -181,6 +181,8 @@ button.fi-pin { cursor: pointer; }
 .fi-pump > .fi-handle.fi-stroke { animation: fi-stroke .3s ease-out; }
 .fi-till[data-pouring] small { display: none; }
 .fi-till[data-pouring=pump] .fi-pump small, .fi-till[data-pouring=cash] .fi-cash small { display: block; top: auto; bottom: calc(100% + 48 * var(--u)); padding: 2px calc(14 * var(--u)) 4px; border-radius: 99px; font-size: calc(26 * var(--u)); }
+/* The coin stands at the window's edge: its words begin where it does, over the pump's handle. */
+.fi-till[data-pouring=cash] .fi-cash small { left: 0; bottom: calc(100% + 86 * var(--u)); transform: none; }
 .fi-till[data-pouring=pump] .fi-cash { animation: fi-land-coin .3s; }
 .t-table:has(.fi-till:is([data-pouring], [data-poured])) .t-held { opacity: 0; } /* what is seen is the balloon itself, on the hose */
 .fi-way { --slip: calc(38 * var(--u, 1px)); display: grid; } .t-choice-one:has(.fi-way) { min-width: 0; padding: 6px 9px; }
@@ -368,7 +370,7 @@ button.fi-pin { cursor: pointer; }
   .fi-till { width: calc(200 * var(--u)); }
   .fi .fi-cash { left: calc(9 * var(--u)); bottom: calc(18 * var(--u)); width: calc(42 * var(--u)); font-size: calc(25 * var(--u)); box-shadow: inset 0 0 0 2px #d99414, inset 0 0 0 4px #ffe48a, 0 3px 6px rgb(8 20 20 / .5); }
   .fi .fi-pump { left: calc(62 * var(--u)); bottom: calc(18 * var(--u)); width: calc(38 * var(--u)); height: calc(42 * var(--u)); }
-  .fi-cash small, .fi-pump small { font-size: calc(11.5 * var(--u)); padding: 0 4px; } .fi-till[data-pouring] :is(.fi-pump, .fi-cash) small { bottom: calc(100% + 34 * var(--u)); font-size: calc(20 * var(--u)); }
+  .fi-cash small, .fi-pump small { font-size: calc(11.5 * var(--u)); padding: 0 4px; } .fi-till:not([data-pouring]) .fi-cash small[data-now] { font-size: calc(9.4 * var(--u)); padding: 0 2px; } /* beside Borrow */ .fi-till[data-pouring] :is(.fi-pump, .fi-cash) small { bottom: calc(100% + 34 * var(--u)); font-size: calc(20 * var(--u)); }
   .fi:has(.fi-till[data-pouring]) .fi-hand { opacity: .12; } /* the count stands where the hand is */
   .fi-way { --slip: 30px; }
   .fi-till .fi-pile { left: calc(118 * var(--u)); bottom: calc(10 * var(--u)); } .fi-till .fi-pile + .fi-pile { left: calc(156 * var(--u)); bottom: calc(10 * var(--u)); }

@@ -12,6 +12,10 @@
 .dp-depth { position: absolute; left: 0; pointer-events: none; }
 .dp-depth[data-can] { pointer-events: auto; }
 .dp .dp-depth::after { display: none; }
+/* The water of a depth takes a boat wherever it is let go. Over a boat only my own half does (the box of the depth itself):
+   what lies in the other half is fired at, or says why it cannot be. */
+.dp-open { position: absolute; inset: 0 auto 0 0; }
+.dp-near { position: absolute; }
 .dp-depth-name { position: absolute; translate: 0 -50%; font: 400 22px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; text-shadow: 0 1px 6px #06202a; }
 .t-play[data-holding] .dp-depth[data-can] .dp-depth-name { opacity: .75; }
 .t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; }
@@ -57,6 +61,7 @@
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
 .dp-boat[data-spot] { cursor: crosshair; }
 .t-play[data-holding] .dp-boat:not([data-spot], [data-held=tap], [data-held=click]) { pointer-events: none; }
+.t-play[data-holding] .dp[data-held=boat] .dp-boat[data-side=foe] { pointer-events: auto; } /* what it cannot fire at says why */
 .dp-tags { position: absolute; left: 50%; bottom: 0; translate: -50% 38%; display: flex; align-items: center; justify-content: center; gap: 6px; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: opacity .2s, transform .18s; white-space: nowrap; }
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
 .dp-boat[data-side=foe] .dp-tags { left: 46%; flex-direction: row-reverse; }
@@ -78,7 +83,8 @@
 .dp-paid { --s: calc(var(--s0) * .62); opacity: .66; }
 .dp-ghost { opacity: 1 !important; }
 .dp-rider { will-change: transform; position: absolute; left: 0; top: 0; z-index: 22; pointer-events: none; }
-.dp-shot { position: absolute; width: 150px; height: 96px; margin: -48px 0 0 -90px; pointer-events: auto; }
+.dp-shot { position: absolute; width: 150px; height: 96px; margin: -48px 0 0 -90px; pointer-events: none; }
+.t-play[data-holding] .dp-shot { pointer-events: auto; } /* until a boat is held, the boats under it are what is touched */
 .dp .dp-shot::after { border-radius: 50%; }
 .dp-blow { position: absolute; left: 0; top: 0; translate: -50% -50%; display: flex; align-items: center; gap: 7px; --s: calc(var(--card) * .4); }
 .dp-blow { pointer-events: none; }
@@ -169,7 +175,16 @@
 .t-table[data-game=depths] .t-float { font: 400 52px/1 var(--dp-face); -webkit-text-stroke: 9px #7d2413; }
 .t-table[data-game=depths] .t-float[data-way=good] { -webkit-text-stroke-color: #1f5f55; }
 .t-table[data-game=depths] .t-note { background: #e9e1ca; color: #14242b; border-radius: 2px; font-weight: 500; font-size: 16px; }
-.t-table[data-game=depths] .t-choice { background: #e9e1ca; }
+/* Two portholes, and the board's own button to put the boat back. */
+.t-table[data-game=depths] .t-choice { padding: 0; background: none; box-shadow: none; }
+.t-table[data-game=depths] .t-choice-close { display: none; }
+.t-table[data-game=depths] .t-choice-row { gap: 18px; overflow: visible; }
+.t-table[data-game=depths] .t-choice-one { width: 136px; height: 136px; padding: 0; border-radius: 50%; color: #fff4d2; background: radial-gradient(circle at 42% 34%, #1d5563, #0c2f3d 58%, #061a24); box-shadow: inset 0 0 0 5px #b59a58, inset 0 0 0 7px #2a2210, inset 0 0 26px 8px rgb(2 10 15 / .7), 0 12px 26px rgb(1 5 9 / .7); }
+.t-table[data-game=depths] .t-choice-one:is(:hover, :focus-visible, [data-aimed]) { background: radial-gradient(circle at 42% 34%, #2f7f86, #124456 58%, #08222e); }
+.t-table[data-game=depths] .t-choice-one .t-again-word { position: absolute; bottom: -10px; margin: 0; padding: 4px 9px; border-radius: 3px; font: 400 17px/1 var(--dp-face); text-transform: uppercase; }
+.dp-way { --s: 40px; position: relative; display: grid; justify-items: center; gap: 9px; font: 400 25px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; }
+.dp-way .dp-eye { height: 30px; }
+.dp-way .dp-plate { position: absolute; top: -34px; right: -26px; }
 .t-table[data-game=depths] .t-inspect-face { padding: 14px 10px; }
 .t-table[data-game=depths] .t-inspect-name { font: 400 28px/1 var(--dp-face); text-transform: uppercase; }
 
@@ -235,6 +250,11 @@
   .dp-controls .t-end { width: 78px; height: 78px; }
   .dp-controls .t-undo { width: 50px; height: 50px; font-size: 13px; }
   .dp-controls .t-undo span { font-size: 16px; }
+  .t-table[data-game=depths] .t-choice { bottom: 200px; }
+  .t-table[data-game=depths] .t-choice-one { width: 92px; height: 92px; }
+  .dp-way { --s: 30px; gap: 6px; font-size: 16.5px; }
+  .dp-way .dp-eye { height: 24px; }
+  .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
   .t-table[data-game=depths] .t-announce-card { bottom: 210px; width: 170px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }

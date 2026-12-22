@@ -19,6 +19,7 @@ The rules
    uses it to guard on the enemy's. A shot does the boat's power, 1 less for each depth between it and what it hits.
 6. **Guarding.** When a shot is fired by a boat the other side can see, one loaded boat of theirs that lies at a depth
    the torpedo crosses, the target too, may take it and fire back (aircraft cannot). A boat fired *dark* must be looked at first.
+   Nobody is asked where no answer would change what comes of the shot.
 7. A launched boat can guard at once. It fires and moves from its side's next turn on.
 8. Each turn brings 1 card, ``TORPEDOES`` and ``SONAR``; what is not spent is kept, up to ``CAP`` of each.
 9. **The light sinks one depth every ``LIGHT_EVERY`` rounds.** What lies in the light is seen by everybody.
@@ -123,7 +124,9 @@ class Boat:
     __slots__ = ("id", "card", "side", "depth", "damage", "found", "known", "loaded", "fresh", "moved", "extra",
                  "since", "contact")
 
-    def __init__(self, id: str, card: Card, side: int, depth: int, contact: int, since: int):
+    def __init__(self, id: str = "", card: Optional[Card] = None, side: int = 0, depth: int = 0, contact: int = 0, since: int = 0):
+        if card is None:  # a copy about to be filled
+            return
         self.id, self.card, self.side, self.depth, self.contact = id, card, side, depth, contact
         self.damage = 0
         self.found = False   # the enemy has found it (it may also be seen because it lies in the light)
@@ -135,7 +138,7 @@ class Boat:
         self.since = since   # the turn it was launched
 
     def copy(self) -> "Boat":
-        new = Boat.__new__(Boat)
+        new = Boat()
         new.id, new.card, new.side, new.depth, new.contact = self.id, self.card, self.side, self.depth, self.contact
         new.damage, new.found, new.known, new.loaded = self.damage, self.found, self.known, self.loaded
         new.fresh, new.moved, new.extra, new.since = self.fresh, self.moved, self.extra, self.since
@@ -158,7 +161,9 @@ class Side:
 
     __slots__ = ("torpedoes", "sonar", "hand", "library", "wreck", "standing", "shots", "unanswerable", "contacts")
 
-    def __init__(self) -> None:
+    def __init__(self, new: bool = True) -> None:
+        if not new:  # a copy about to be filled
+            return
         self.torpedoes = self.sonar = self.shots = self.contacts = 0
         self.unanswerable = False  # this turn, nobody can guard against its shots
         self.hand: list[Held] = []
@@ -167,7 +172,7 @@ class Side:
         self.standing: list[Held] = []
 
     def copy(self) -> "Side":
-        new = Side.__new__(Side)
+        new = Side(False)
         new.torpedoes, new.sonar, new.shots, new.contacts = self.torpedoes, self.sonar, self.shots, self.contacts
         new.unanswerable = self.unanswerable
         new.hand, new.library = self.hand[:], self.library[:]
@@ -178,10 +183,25 @@ class Side:
 class Sea:
     __slots__ = ("sides", "boats", "turn", "active", "shot", "winner", "cause", "light", "shift", "cold",
                  "flares", "tokens", "auras", "lit", "events")
+    sides: list[Side]
+    boats: dict[str, Boat]
+    turn: int
+    active: int
+    shot: Optional[Shot]
+    winner: Optional[int]
+    cause: str
+    light: int
+    shift: int
+    cold: tuple[tuple[int, int], ...]      # (depth, side) of each cold layer
+    flares: tuple[tuple[int, int], ...]    # (depth, whose) of each flare
+    tokens: int
+    auras: tuple[tuple[int, str, Callable[["Sea", "Boat", "Boat"], int]], ...]
+    lit: tuple[tuple[bool, ...], ...]      # for each side, the depths at which its boats are seen
+    events: Optional[list[dict[str, Any]]]
 
     def copy(self) -> "Sea":
         """The same position, to be played on by itself. It records no events."""
-        new = Sea.__new__(Sea)
+        new = Sea()
         new.sides = [self.sides[0].copy(), self.sides[1].copy()]
         new.boats = {i: b.copy() for i, b in self.boats.items()}
         new.turn, new.active, new.shot, new.winner, new.cause = self.turn, self.active, self.shot, self.winner, self.cause
@@ -213,8 +233,9 @@ class Sea:
         price = max(1, boat.depth - self.light) + 2 * sum(1 for cold in self.cold if cold == (boat.depth, boat.side))
         return price + sum(1 for b in self.boats.values() if "jammer" in b.card.keys and b.side == boat.side and b is not boat)
 
-    def dive_price(self, boat: Boat) -> int:
-        return 1
+    def dive_price(self, side: int) -> int:
+        """The Sonar it costs this side to dive a boat."""
+        return 0 if self.standing(side, "free dives") else 1
 
     def power(self, boat: Boat) -> int:
         card, side = boat.card, self.sides[boat.side]
@@ -227,6 +248,8 @@ class Sea:
                 power += boat.depth
             if "ambush" in keys and not self.seen(boat):
                 power += AMBUSH
+            if "aircraft" in keys:
+                power -= sum(1 for b in self.boats.values() if "jammer" in b.card.keys and b.side != boat.side)
         if side.shots and boat.side == self.active:
             power += side.shots * (("pack" in keys) + self.standing(boat.side, "all pack"))
         for owner, source, aura in self.auras:
@@ -248,7 +271,7 @@ class Sea:
         return sum(1 for b in self.boats.values() if b.side == side and b.depth == depth) < ROOM
 
     def guards(self) -> list[Boat]:
-        """The boats that lie in the way of the shot under way and hold a torpedo, whether they can see it or not."""
+        """The boats that could step in front of the shot under way, whether they can see it or not."""
         return self.in_the_way(self.boats[self.shot.shooter], self.boats[self.shot.target])
 
     def unanswered(self, shooter: Boat) -> bool:
@@ -257,12 +280,26 @@ class Sea:
         return side.unanswerable or ("drone" in shooter.card.keys and self.standing(shooter.side, "air cover") > 0)
 
     def in_the_way(self, shooter: Boat, target: Boat) -> list[Boat]:
-        """The boats that could guard ``target`` against ``shooter``."""
+        """The boats that could guard ``target`` against ``shooter`` and change something by it."""
         if self.unanswered(shooter):
             return []
-        low, high = sorted((shooter.depth, target.depth))
-        return [b for b in self.boats.values() if b.side != shooter.side and b.loaded and b.card.kind == BOAT
-                and "aircraft" not in b.card.keys and (low <= b.depth <= high or "tether" in b.card.keys)]
+        return [b for b in self.boats.values() if b.side != shooter.side and self.can_guard(b, shooter, target)]
+
+    def can_guard(self, boat: Boat, shooter: Boat, target: Boat) -> bool:
+        """Whether this boat may take the shot, and that is another end of it than nobody stepping in."""
+        if not boat.loaded or boat.card.kind != BOAT or "aircraft" in boat.card.keys:
+            return False
+        if boat is target:  # it is hit all the same: only what it fires back can matter
+            return self._hits_back(boat, shooter)
+        depth = boat.depth
+        return shooter.depth <= depth <= target.depth or target.depth <= depth <= shooter.depth or "tether" in boat.card.keys
+
+    def _hits_back(self, target: Boat, shooter: Boat) -> bool:
+        """Whether the torpedo of a boat that is fired at would change anything: not when it does no damage, nor to a
+        shooter that sinks anyway, nor once its side has lost the match by this hit."""
+        if "spent" in shooter.card.keys or self.reach(target, shooter.depth) == 0:
+            return False
+        return not target.is_flag or self.reach(shooter, target.depth, self.shot.power if self.shot is not None else None) < target.left
 
     def choices(self, aim: str, side: int) -> list[tuple]:
         """The targets a card with this ``aim`` may be given, each a tuple of ids (or one depth)."""
@@ -282,8 +319,8 @@ class Sea:
             return [(a.id, b.id) for a in mine if not a.is_flag for b in theirs if self.seen(b)]
         if aim == "depth":
             return [(d,) for d in DEPTHS]
-        if aim == "enemy depth":
-            return [(d,) for d in DEPTHS if any(b.depth == d for b in theirs)]
+        if aim == "enemy depth below":  # the Surface
+            return [(d,) for d in DEPTHS[1:] if any(b.depth == d for b in theirs)]
         raise ValueError(aim)
 
     # ------------------------------------------------------------------ what happens
@@ -502,7 +539,7 @@ class Sea:
             self.happen("hit flagship", shooter)
         if hit.id not in self.boats:
             if over > 0 and shooter.has("ram"):
-                self.hurt(self.flagship(hit.side), over, shooter.card.name, shot=True)
+                self.hurt(self.flagship(hit.side), over, shooter.card.name)
             if shooter.id in self.boats:
                 self.happen("kill", shooter)
         if shooter.has("spent") and shooter.id in self.boats:
@@ -552,6 +589,7 @@ def moves(sea: Sea) -> list[Move]:
     side = sea.sides[me]
     listed: list[Move] = []
     aims = [b for b in sea.boats.values() if b.side != me and sea.seen(b)]
+    dive = sea.dive_price(me)
     for boat in sea.boats.values():
         if boat.side != me or boat.card.kind != BOAT:
             continue
@@ -564,7 +602,7 @@ def moves(sea: Sea) -> list[Move]:
                     if dark:
                         listed.append(Move("fire", boat.id, (target.id,), dark=True))
         if not boat.fresh and not boat.moved:
-            if boat.depth < boat.card.floor and side.sonar >= sea.dive_price(boat) and sea.has_room(me, boat.depth + 1):
+            if boat.depth < boat.card.floor and side.sonar >= dive and sea.has_room(me, boat.depth + 1):
                 listed.append(Move("dive", boat.id, depth=boat.depth + 1))
             if boat.depth > boat.card.top and sea.has_room(me, boat.depth - 1):
                 listed.append(Move("rise", boat.id, depth=boat.depth - 1))
@@ -611,7 +649,7 @@ def do(sea: Sea, move: Move) -> None:
         boat = sea.boats[move.source]
         boat.moved = True
         if kind == "dive":
-            side.sonar -= sea.dive_price(boat)
+            side.sonar -= sea.dive_price(boat.side)
         sea.shift_to(boat, move.depth)
     elif kind == "look":
         boat = sea.boats[move.targets[0]]

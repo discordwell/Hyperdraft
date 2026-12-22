@@ -1,7 +1,7 @@
 """FORGE-Δ: one tall robot. Many mounts, many guns, and what a hit does not need goes on into the workshop."""
 from __future__ import annotations
 
-from src.cards.clankers.CLAN.data.kit import in_yard, maker, my_parts, my_robots, weld_from_yard
+from src.cards.clankers.CLAN.data.kit import in_yard, maker, my_parts, my_robots, sealed
 from src.engine import clankers_core as C
 
 _ = maker("forge")
@@ -41,7 +41,8 @@ def _swing_options(s, q):
     rid = q.ctx[0]
     if not C.has(s, rid):
         return []
-    return [(o.id, f"Big Swing: {C.named(s, rid)} hits their {C.named(s, o.id)}") for o in s.seats[1 - q.seat].floor] + [
+    return [(o.id, f"Big Swing: {C.named(s, rid)} hits their {C.named(s, o.id)}") for o in s.seats[1 - q.seat].floor
+            if not sealed(o)] + [
         (C.SEATS[1 - q.seat], f"Big Swing: {C.named(s, rid)} hits their workshop")]
 
 
@@ -98,6 +99,7 @@ def _over_do(s, q, pick):
     old, new = C.find(s, pick)[1], C.find(s, q.ctx[0])[1]
     for p in list(old.parts):
         _move_over(s, q.seat, old, p, new.id)
+    new.quick = True
 
 
 C.ASKS["take over"] = C.Asking("Whose parts does it take over?", _over_options, _over_do)
@@ -107,22 +109,31 @@ def _more_next_turn(s, i, r, p, by):
     s.seats[i].bonus += 2
 
 
+def _recoil(s, i, r, p):
+    """What else is outermost comes off; the gun itself stays."""
+    other = next((x for x in reversed(r.parts) if x is not p), None)
+    if other is not None:
+        r.parts.remove(other)
+        s.off.append((other, i, r, None))
+        C.note(s, "off", robot=r.id, part=other.id)
+
+
 CARDS = (
     C.Card("FORGE-Δ", C.CORE, "forge", text="From the third part on a robot, each part costs 1 less.",
            on={"prices": _third_part}),
     # chassis
-    chassis("Carbon-Steel Drudge", 2, 1, 6, 4, "A part that comes off it goes back to your hand, not into the yard.",
+    chassis("Carbon-Steel Drudge", 2, 1, 6, 4, "A part that comes off it goes back to your hand, whoever took it off.",
             on={"keeps_parts": True}),
-    chassis("Salvager-7", 2, 1, 4, 2, "When you build it, weld a part from the yard for nothing.",
-            on={"build": lambda s, i, r, p: weld_from_yard(s, i, "Salvager-7")}),
+    chassis("Salvager-7", 2, 1, 4, 2, "Parts from the yard cost you nothing.",
+            on={"prices": lambda s, i, holder, c, r, yard: -C.YARD_PRICE if yard else 0}),
     chassis("Smelter Frame", 3, 1, 6, 3, "When you weld a part on it, its chassis gets +1/+1 for good.",
             on={"welded_here": _grow}),
     chassis("Ironclad Foreman", 4, 2, 8, 2, "The first part you weld each turn costs 2 less.",
             on={"prices": _first_weld}),
-    chassis("Foundryman", 4, 2, 8, 3, "+1 power for each weapon on it.",
-            on={"power": lambda s, i, r, p: sum(1 for x in r.parts if x.card.kind == C.WEAPON)}),
-    chassis("Heavy Assembly", 5, 3, 11, 5, "When you build it, it may take over every part of one robot of yours.",
-            on={"build": lambda s, i, r, p: C.ask(s, i, "take over", "Heavy Assembly", r.id)}),
+    chassis("Foundryman", 4, 2, 8, 3, "What comes off your robots in their turn is melted: it does not fall into the yard, and "
+            "is 1 more compute next turn.", on={"melts": True}),
+    chassis("Heavy Assembly", 5, 3, 11, 5, "When you build it, it may take over every part of one robot of yours, and "
+            "then attack at once.", on={"build": lambda s, i, r, p: C.ask(s, i, "take over", "Heavy Assembly", r.id)}),
     chassis("Tungsten Walker", 7, 5, 12, 4, "Costs 1 less for each part in the yard.",
             on={"price": lambda s, i: -len(s.yard)}),
     chassis("Apex Hulk", 6, 5, 9, 3, "It may attack the turn you build it.", quick=True),
@@ -135,13 +146,14 @@ CARDS = (
         C.Act("Move it to another robot of yours", _move_over, targets=_other_mounts),)),
     weapon("Anvil Drone", 3, 4, 2, "Each time its robot attacks, +2 power for good.",
            on={"attacks": lambda s, i, r, p: setattr(p, "plus", p.plus + 2)}),
-    weapon("Forge-Cannon", 4, 9, 3, size=2),
+    weapon("Forge-Cannon", 4, 11, 3, "Each time its robot attacks, the outermost other part on it comes off.", size=2,
+           on={"attacks": _recoil}),
     weapon("Apex Coilgun", 5, 6, 3, "What its robot gets through to the workshop is doubled.", size=2,
            on={"doubles": 2}),
     # armour and gadgets
     armour("Sacrificial Plating", 1, 0, 3, "When it comes off, you have 2 more compute next turn.",
            on={"comes_off": _more_next_turn}),
-    armour("Tungsten Carapace", 4, 1, 10, "Every hit on its robot is 1 smaller.", hard=1),
+    armour("Tungsten Carapace", 3, 1, 8, "Their programs do nothing to its robot.", on={"sealed": True}),
     gadget("Lugnut Cradle", 1, 0, 3, "Its robot has two more mounts.", on={"mounts": 2}),
     gadget("Reactor Shell", 3, 2, 3, "", acts=(C.Act("Ready it, and you may attack again", _again, cost=3),)),
     # programs and machines
@@ -156,9 +168,9 @@ CARDS = (
 DECKS = (
     C.DeckList("forge", "Forge", "FORGE-Δ", "One tall robot with every gun you own on it.", "Heavy Assembly", (
         *["Carbon-Steel Drudge"] * 2, *["Salvager-7"] * 3, *["Smelter Frame"] * 3, *["Ironclad Foreman"] * 2,
-        *["Foundryman"] * 2, *["Heavy Assembly"] * 2, "Tungsten Walker", "Tungsten Walker", "Apex Hulk",
-        "Apex Hulk", "Buzzsaw Arm", *["BUZZSAW MK-III"] * 2, *["Modular Railgun"] * 3, *["Anvil Drone"] * 2,
-        *["Forge-Cannon"] * 2, *["Apex Coilgun"] * 2, *["Sacrificial Plating"] * 2, "Tungsten Carapace",
-        "Tungsten Carapace", "Lugnut Cradle", "Reactor Shell", "Forge Stoke", "Hammer-On", "Big Swing",
+        *["Foundryman"] * 2, *["Heavy Assembly"] * 2, "Tungsten Walker", "Apex Hulk", "Buzzsaw Arm",
+        *["BUZZSAW MK-III"] * 2, *["Modular Railgun"] * 3, *["Anvil Drone"] * 2, *["Forge-Cannon"] * 2,
+        *["Apex Coilgun"] * 2, *["Sacrificial Plating"] * 2, *["Tungsten Carapace"] * 2, *["Lugnut Cradle"] * 2,
+        "Reactor Shell", "Forge Stoke", "Hammer-On", *["Big Swing"] * 2,
         "Compounding Buttress")),
 )
