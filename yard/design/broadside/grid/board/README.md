@@ -14,8 +14,8 @@ Everything in `../players/README.md`, and of that:
 
 | | |
 |---|---|
-| `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. A key without a card is a standing order and gets a button, which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
-| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck |
+| `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers or a list of them, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. A key without a card is a standing order and gets a button (`hot`: its letter on the keyboard), which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
+| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `big` on a body: so many times its size, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck |
 | events | the kernel's, and `{ t: 'shot', id, cells, at }` from a foe that fires: its whole line, and where it landed, or null. Say it when it hits nobody too. `{ t: 'draw' }` when a card is drawn within the turn: what was seen cannot be undone |
 | orders | `give(s, { what: 'wheel', by, text }, ...)`. `text` is what stands under Next turn. `what` finds the words her people answer with in `../orders/orders.json` |
 | also | `DECKS`, `start(seed, lineup, difficulty, deck)`. `make('square' or 'hex')` puts the choice of a board in the menu |
@@ -57,3 +57,6 @@ moved like cards, `clock: { left, of }`, a small ship with `rides: true` that go
 She is made in one place, `makeHer()` in `scene.js`.
 A row beside the wheel has two lines at most and says how many more there are: what she runs over then, what hits her in one sum, a foe before two of her sides, and after that the rest. All of it stands there
 while the pointer is on the row. A side named in a row and its three cells on her deck light up together. `words.calm` stands beside `first` on turn one when nobody is about to fire.
+
+A board with an edge that she never leaves the middle of: `export const TURNS = { pitch: 0.74 }` in the rules. The picture turns with her, her bow is always to the right, and the rows run up and down; pitch says how
+steeply it looks down (0.9 without it). While she swings nothing is previewed (`table.swings`): what is drawn then would stand where she will lie and not where she is.

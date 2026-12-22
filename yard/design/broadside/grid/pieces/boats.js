@@ -5,8 +5,8 @@ import { Light } from './light.js'
 import { sound } from './sound.js'
 import { BOATS, body, chips, clamp, COLD, FLOE, ice, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, smooth, sunAt, WAKE, WARM } from './hulls.js'
 
-/** what the rules of the two toys call them -> which ship that is */
-export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tugs: 'tug', hulk: 'hulk' }
+/** what the rules of the toys call them -> which ship that is */
+export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
 export const has = (kind) => kind in BOATS
 /** the seconds a shot is on its way to her, and how long the next one waits when another shoots after it */
 export const FLY = 0.55, NEXT = 0.34
@@ -16,10 +16,10 @@ const all = new Set(); let light, sea, bits, sun, size = 1, clock = 0, shots = [
 
 /** On a phone a cell is less than half as wide, so there they are drawn larger than they are */
 export function begin(space, { phone = false } = {}) { sun = space.sun; size = SIZE * (phone ? 1.4 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); sea = ice(); bits = chips(400); space.scene.add(sea, bits, light) }
-export function make(kind, { side = 'them', seed = all.size } = {}) {
+export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), it = BOATS[kind]; p.sway = new T.Group(); p.add(p.sway); p.hull = body(kind); p.sway.add(p.hull)
   if (kind === 'torpedoboat') { p.slug = body('slug'); p.slug.position.y = 1.6; p.sway.add(p.slug) }
-  Object.assign(p, { kind, it, side, boat: true, square: S, seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: it.dead ? 1 : 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'; p.scale.setScalar(size)
+  Object.assign(p, { kind, it, side, boat: true, square, k: size * (square > S * 2 ? 1.2 : 1) /* what fills four cells is a little larger */, seed: rnd(seed + 1, kind.length) * 50, queue: Promise.resolve(), run: 0, going: 0, warm: 0, dark: it.dead ? 1 : 0, bare: true }); p.rotation.order = 'YXZ'; p.sway.rotation.order = 'YXZ'; p.scale.setScalar(p.k)
   p.at0 = { x: 0, y: 0, z: 0, turn: 0, hurt: 0, lean: 0, sunk: false }; all.add(p); if (it.dead) p.hull.dress({ uSnow: 1, uDark: 1 }); return put(p)
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); return put(p) }
@@ -42,7 +42,7 @@ const DO = {
   /** at: where it ends; on: every place of hers it lands on */
   fire(p, { at: end, on = [end] } = {}) {
     const a = { ...p.at0 }, k = GUN[p.kind] ?? GUN.toll, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, near = p.kind === 'freighter' && d < S * 2.4; sound(near ? 'tap' : 'snap', p, near ? FLY : 0)
-    if (near) { const go = d - p.it.long * size * 0.5 - 12; return { len: 1.3, end: {}, f: (t) => { const q = t < FLY ? (t / FLY) ** 2 : 1 - 0.55 * quick((t - FLY) / 0.75); put(p, { x: a.x + dx / d * go * q, z: a.z + dz / d * go * q, turn: Math.atan2(dz, dx), run: t < FLY ? 1 : 0, roll: t > FLY ? 0.25 * Math.exp((FLY - t) * 5) * Math.sin(t * 30) : 0 }) } } }
+    if (near) { const go = d - p.it.long * p.k * 0.5 - 12; return { len: 1.3, end: {}, f: (t) => { const q = t < FLY ? (t / FLY) ** 2 : 1 - 0.55 * quick((t - FLY) / 0.75); put(p, { x: a.x + dx / d * go * q, z: a.z + dz / d * go * q, turn: Math.atan2(dz, dx), run: t < FLY ? 1 : 0, roll: t > FLY ? 0.25 * Math.exp((FLY - t) * 5) * Math.sin(t * 30) : 0 }) } } }
     on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ t0: clock + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)), b: V(q[0] + (rnd(i, j) - 0.5) * 12, 16, q[1] + (rnd(i, j + 5) - 0.5) * 12), k, light: p.it.light, last: j === k.n - 1 }) })
     return { len: 0.7, end: {}, f: (t) => put(p, { x: a.x - dx / d * 3 * bump(t / 0.5), z: a.z - dz / d * 3 * bump(t / 0.5), roll: 0.12 * bump(t / 0.6), flash: 1 - t }) }
   },
@@ -70,13 +70,14 @@ const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) sea.put
 /** its lamps and its drives, and what it does to the ice */
 function lie(p, dt) {
   const { it } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); p.hull.dress({ uDark: p.dark, uGone: p.gone }); if (p.slug) p.slug.dress({ uDark: p.dark }); if (!p.visible) return
-  const a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a), { x, z } = p.position, on = 1 - p.dark, k = size, back = (d) => [x + c * d * k, z + n * d * k]
+  const a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a), { x, z } = p.position, on = 1 - p.dark, { k } = p, back = (d) => [x + c * d * k, z + n * d * k]
   if (it.dead) return mark(x, z, it.long * 0.80 * k, it.wide * 1.7 * k, a, FLOE, 0, p.seed, '#8fa9cc', 0.62)
-  mark(x, z, (it.long * 0.8 + 17) * k, (it.wide * 0.5 + 19) * k, a, POOL, 0, 0, l.ice, on)
+  mark(x, z, (it.long * 0.8 + 17) * k, (it.wide * 0.5 + 19) * k, a, POOL, 0, 0, l.ice, (l === WARM ? 0.6 : 0.9) * on)
   if (it.breaks) { const L = it.wake[0] * (0.75 + 0.5 * p.run), [u, w] = back(-it.long * 0.32 - L / 2); mark(u, w, L / 2 * k, it.wake[1] * k, a, LEAD, 0, p.seed, l.lamp, 0.95); const [e, f] = back(it.long * 0.30); mark(e, f, 13 * k, 15 * k, a, PLOUGH, 0.5 + p.run, p.seed, l.lamp, 0.85 + 0.3 * p.run) }
   else if (it.wake) { const L = it.wake[0] * (0.75 + 0.65 * p.run), [u, w] = back(-it.long * 0.36 - L / 2); mark(u, w, L / 2 * k, it.wake[1] * k, a, WAKE, 0.6 + 1.4 * p.run, p.seed, l.lamp, 1.15 + 0.35 * p.run) }
   for (const [i, [X, Z, r]] of it.jets.entries()) { const m = at(p, X, 0.4, Z), fl = 0.9 + 0.1 * Math.sin(clock * 41 + i * 2 + p.seed), L = r * (4.5 + 9 * p.run) * fl; light.streak(at(p, X - L, 0.4, Z), m, r * 1.15 * k, l.drive, on, 0.1); light.glow(m, r * (3.2 + 1.6 * p.run) * k, l.drive, 0.95 * on, { core: 0.6 }) }
   for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, on * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
+  if (it.chain) for (const d of [-1, 1]) for (let i = 0; i < 9; i++) { const u = it.long * 0.5 + (i + 0.2) * it.chain / 9, f = 1 - i / 9; light.streak(at(p, d * u, -0.5, 0), at(p, d * (u + it.chain / 15), -0.5, 0), 1.1 * k, l.drive, 0.75 * f * on, 1) }
   if (it.water) for (const s of [-1, 1]) jet(p, s, on)
   if (p.kind === 'tug' && her && !p.act) line(p)
 }
