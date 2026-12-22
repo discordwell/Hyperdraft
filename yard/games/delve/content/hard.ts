@@ -21,8 +21,8 @@ export type MoveGain = {
   readonly reach?: true;
   /** Each of its hits, times this, in place of its foe's own `hits`. */
   readonly hits?: number;
-  /** Its one hit lands as two: this much past walls, then this much at them. */
-  readonly splits?: { readonly past: number; readonly at: number };
+  /** Each of its hits that passes walls already, times this, in place of `hits`. */
+  readonly past?: number;
 };
 
 export type Growth = {
@@ -71,8 +71,8 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   // ---- act three. Its dark hides every foe's next move until a light stands, so no blow takes more than about half of
   // Wren's 70 health past her walls (2026-12-22, a rule asked for; test/hard.test.ts holds it). As first grown, the King's
   // Great Blow took 67 past them on his second turn, the Lamp-thief's Snatch 42 on its first and the Lamp-eater's Grasp
-  // 38: a loss nobody could explain. The Great Blow now lands as two, 29 past walls and 40 at them on that turn, and what
-  // these foes gave up they have in the hits that walls and Guard answer.
+  // 38: a loss nobody could explain. Half of the Great Blow now meets the walls (act3/foes.ts): 29 past them and 40 at them
+  // on that turn. What these foes gave up they have in the hits that walls and Guard answer.
   household: { hits: 1.5, health: 1.12, moves: { "Close Ranks": { rise: 2 } } },
   hornblower: { hits: 1.5, health: 1.12 },
   tender: { hits: 1.5, health: 1.12 },
@@ -82,14 +82,14 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   tender2: { hits: 1.5, health: 1.12, rise: 2 },
   thief: { hits: 1.8, health: 1.2, moves: { Snatch: { hits: 1 } } },
   bearer: { hits: 1.5, health: 1.12 },
-  stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { splits: { past: 23, at: 34 } } } },
+  stowe: { hits: 1.4, rise: 2, moves: { "Call the Rows": { hits: 1.28 }, "The Great Blow": { hits: 1.55, past: 1.05 } } },
 };
 
 function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
-  return ops.flatMap((op): Op | Op[] => {
+  return ops.map((op): Op => {
     if (op.op === "attack" && typeof op.amount === "number") {
-      if (gain.splits !== undefined) return [{ op: "attack", amount: gain.splits.past, times: 1, flags: ["reach"] }, { op: "attack", amount: gain.splits.at, times: 1 }];
-      const hit = { ...op, amount: Math.round(op.amount * (gain.hits ?? g.hits)) };
+      const times = (op.flags?.includes("reach") === true ? gain.past : undefined) ?? gain.hits ?? g.hits;
+      const hit = { ...op, amount: Math.round(op.amount * times) };
       return gain.reach === true ? { ...hit, flags: [...(op.flags ?? []), "reach"] } : hit;
     }
     if (op.op === "applyStatus" && op.status === RISE && op.target.sel === "self" && typeof op.stacks === "number") return { ...op, stacks: op.stacks + (g.rise ?? 0) };

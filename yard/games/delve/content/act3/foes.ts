@@ -11,7 +11,9 @@
 // nothing and his first hit was his fourth move. Now every one of his turns hits or calls, and Rise each cycle ramps him:
 // - he starts at once: the opener strikes twice, unless the shield-bearer's shield takes it ("his first blow lands on
 //   it", story 7.4), calls a Hall Miner and puts Rise on him;
-// - the Great Blow passes walls, so a wall laid on the first turn never holds him for good;
+// - half of the Great Blow passes walls, so a wall laid on the first turn never holds him for good. It was one hit of 48
+//   past them, 52 of Wren's 70 health on his second turn, in a dark that can hide it: a loss nobody could explain
+//   (2026-12-22, a rule asked for: no hidden blow takes more than about half her health past walls; test/hard.test.ts);
 // - each kit piece takes off one part of a turn, never a whole turn: the shield his first blow, the horn how many come
 //   his call (that turn still strikes, and only the rank he opened with stands by him), the bucket his mend, the sack
 //   the dark (the fight's `litWhen`);
@@ -156,7 +158,7 @@ const FOES = {
     name: "The King", hp: KING.hp, role: "boss", mends: KING.mends,
     opener: move("Call the Rows", "fist", unless("warmth", hit(19, 2)), kingsCall(), rise(4)),
     moves: [
-      move("The Great Blow", "reach", reach(48)),
+      move("The Great Blow", "reach", reach(22), hit(22)),
       // A first read (the boss reading on the pack with act three laid over it, 24 Hard runs): as a guard, a raise and a
       // blow at the walls, his third turn was taken whole by walls laid long before (15 of 51 turns only raised, 4 did
       // nothing), so he strikes past them from the dark, and his double blow breaks walls.
