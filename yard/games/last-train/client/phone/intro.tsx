@@ -25,7 +25,8 @@ const LINES = `${PICTURE} + div`;
 export function introRule(l: PhoneIntroLayout): string {
   return [
     `${ON_PHONE} { padding-top: ${l.room.y + PHONE_INTRO.pad}px !important; }`,
-    `${PICTURE} { width: ${l.picture.w}px !important; height: ${l.picture.h}px !important; }`,
+    // As tall as its painting is for that width (the shell gives each its own shape), so none of it is cut.
+    `${PICTURE} { width: ${l.picture.w}px !important; height: auto !important; max-height: ${l.picture.h}px; }`,
     `${LINES} { justify-content: flex-start !important; --fs-md: ${l.px}px; --fs-sm: ${l.namePx}px; }`,
     `${LINES} > :first-child { margin-top: auto; }`,
     `${LINES} > :last-child { margin-bottom: auto; }`,

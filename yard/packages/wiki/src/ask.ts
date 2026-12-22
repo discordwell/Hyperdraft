@@ -9,7 +9,7 @@
 // say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { mechFoeBody, modulesOf, relicText, rulesOf } from "@yard/core";
+import { mechFoeBody, modulesOf, pluralOf, relicText, relicWord, rulesOf, wordsOf } from "@yard/core";
 import { BY_DAY, foeHealth, foeOrder, foeRules } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
@@ -181,8 +181,11 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     const act = firstMet(d);
     return { ...pageFrom(foeDraft(d), all, (id) => has(id) || (metIn.get(id) ?? Infinity) <= act), act };
   });
-  const body = { v: 1 as const, game: input.id, title, pages, ...(later.length === 0 ? {} : { later }) };
-  return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages, ...(later.length === 0 ? {} : { later }) };
+  // The game's own word for a relic: the site's ask called every game's a trophy (the reading of Harrow's answers, 2026-12-22).
+  const one = relicWord(wordsOf(game));
+  const relic = [one, pluralOf(one)] as const;
+  const body = { v: 1 as const, game: input.id, title, relic, pages, ...(later.length === 0 ? {} : { later }) };
+  return { v: 1, game: input.id, title, relic, build: askBuild(JSON.stringify(body)), pages, ...(later.length === 0 ? {} : { later }) };
 }
 
 /**
