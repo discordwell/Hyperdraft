@@ -3,7 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyUid, GameState } from "../../../packages/core/src/index.ts";
-import { changeStacks, defeatEnemies } from "../../../packages/core/src/index.ts";
+import { changeStacks, defeatEnemies, observe } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { act3FightId } from "../content/act3/fights.ts";
 import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
 import { dataFn } from "../mechanics/course/data.ts";
@@ -119,5 +121,13 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
     const one = press({ ...f, s: old });
     const two = press({ ...f, s: one.next, payload: "" });
     expect([...eaten(one), ...eaten(two)]).toEqual([f.uids[0]]);
+  });
+
+  it("Lamp-eaters, saved when the second came after the first, goes on: with the first felled the room is cleared", () => {
+    const s = encounterState(game, { caseId: act3FightId(17), difficulty: "hard", soured: false, deck: [{ card: kindId("pick"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+    expect(read(s, game).enc.enemies.map((e) => e.enemy)).toEqual(["delve_hungry", "delve_hungry"]);
+    const old = edit(s, (es) => void (es.enc.enemies.splice(1), (es.enc.enemies[0]!.hp = 1), es.enc.waves.push({ came: 0, due: null })), game);
+    expect(observe(game, old).screen.view).toBe("encounter");
+    expect(press({ ...fight([]), s: old, payload: `${read(old, game).enc.piles.hand[0]!.uid}@0` }).next.screen.screen).toBe("reward");
   });
 });
