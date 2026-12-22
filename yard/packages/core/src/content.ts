@@ -590,9 +590,18 @@ export type LeadDef = {
 export type BossDef = {
   readonly variants: readonly { readonly when: readonly Condition[]; readonly case: CaseId }[];
   readonly fallback: CaseId;
+  /**
+   * More bosses the act may end on where no variant holds: the run's seed picks one of these or the fallback, the same
+   * one whenever it is asked, so a page can say it from the act's start. In the last act a player's profile takes them
+   * by turns instead (new-run.ts). Absent: the fallback.
+   */
+  readonly others?: readonly CaseId[];
   /** Rule 192: the names of the pieces a thin kit is topped up with as the boss case starts, one for each kind but the book (pictures: `piece/<kind>`). Absent: no top-up. */
   readonly topUp?: Readonly<Record<Exclude<PieceKind, "book">, string>>;
 };
+
+/** Every case an act may end on: each variant's, the fallback and the others. */
+export const bossCases = (boss: BossDef): readonly CaseId[] => [...boss.variants.map((v) => v.case), boss.fallback, ...(boss.others ?? [])];
 
 export type ActDef = {
   readonly act: ActNo;

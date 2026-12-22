@@ -6,6 +6,8 @@ import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../.
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
+import { readFrom } from "./outcome.tsx";
+import { played } from "./played.ts";
 import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
 import type { TurnEnd } from "./turn-end.ts";
@@ -58,14 +60,14 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
   return false;
 }
 
+// A foe's next move and who comes when one falls are fixed and shown, so neither tells anything new: a play that turns a
+// foe's move can be taken back.
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
   switch (e.e) {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
     case "shuffled":
-    case "intent":
-    case "arrived":
     case "turnStarted":
     case "encounterEnded":
     case "runEnded":
@@ -77,7 +79,6 @@ function reveals(e: GameEvent): boolean {
 
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
-const played = (state: GameState) => gameForRun(game, state.run);
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
@@ -87,7 +88,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), lantern: lanternOf(state.run), road: roadView(played(state), state), turnEnd: turnEndOf(state) }),
+  observe: (state) => readFrom({ ...observe(played(state), state), lantern: lanternOf(state.run), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state),
   legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {
     const g = played(state);

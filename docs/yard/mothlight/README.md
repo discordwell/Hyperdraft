@@ -14,7 +14,10 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | --- | --- |
 | Cards, one file a plan | `yard/games/mothlight/content/cards/` (`kit.ts` holds the words they are written in) |
 | Relics and starting lanterns | `content/relics.ts` |
-| Foes, their moves and their fights | `content/coasts.ts` |
+| Foes: health, moves, and the one rule each has about what you play | `content/foes.ts` |
+| What those rules do, their words, and the marks on a foe's plate | `mechanics/foes.ts` |
+| Who meets you together, and where | `content/coasts.ts` |
+| What a card held over a foe would do | `client/outcome.tsx` |
 | Pay, prices, rest | `content/economy.ts` |
 | The wick and the lantern | `mechanics/wick.ts` |
 | The 3D sea, Pip and the foes | `client/skin/`, tied to the shell's replay clock in `client/crossing.tsx` |
