@@ -1945,7 +1945,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // on every thing, and never the 6 it did to the one tapped.
   const aimedAt = (uid: number): PlayPreview["things"][string] | null => {
     if (preview !== null) return preview.things[String(uid)] ?? null;
-    const own = "phone" in l ? aimKeys.find((k) => k.target === uid) : undefined;
+    const own = "phone" in l && card !== null ? playsOf(m.legal, card).find((k) => k.target === uid) : undefined;
     if (own !== undefined) return nowTurn?.previews[own.key]?.things[String(uid)] ?? null;
     return card === null ? null : unpointed(playsOf(m.legal, card), uid, (k) => nowTurn?.previews[k] ?? null);
   };
