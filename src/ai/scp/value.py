@@ -110,13 +110,16 @@ def more(s: Site) -> list[float]:
     return out + [float(b in bosses) for b in _BOSSES]
 
 
-def taught(file: str) -> tuple[float, list[float], list[tuple[list[float], float, float]]]:
+Net = tuple[float, list[float], list[tuple[list[float], float, float]]]
+
+
+def taught(file: str) -> Net:
     """A net from its file: its base, what each number says by itself, and the cells."""
     net = json.loads(Path(__file__).with_name(file).read_text())
     return net["base"], net.get("straight") or [], list(zip(net["in"], net["bias"], net["out"]))
 
 
-NET = taught("net.json")
+NET: Net = taught("net.json")
 
 
 def _dot(row: list[float], f: list[float], z: float) -> float:
@@ -125,7 +128,7 @@ def _dot(row: list[float], f: list[float], z: float) -> float:
     return z
 
 
-def guards_chance(s: Site, net: tuple[float, list[float], list[tuple[list[float], float, float]]] = NET) -> float:
+def guards_chance(s: Site, net: Net = NET) -> float:
     if s.over is not None:
         return 1.0 if s.over[0] == GUARDS else 0.0
     f = facts(s) + more(s)

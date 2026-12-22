@@ -100,10 +100,10 @@ def reader(s: Site, known: Optional[dict[int, float]]) -> dict:
 
 
 def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[Callable[[], float]] = None,
-          known: Optional[dict[int, float]] = None, net: tuple = value.NET) -> tuple[tuple, list[tuple[float, tuple]]]:
+          known: Optional[dict[int, float]] = None, net: tuple = value.NET, thief: Optional[dict] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
     """The best move for ``seat`` and what each was worth to it. Without a ``clock`` it takes all its tries. Thieves who have
     read the laid cards better than ``quick.belief`` does say in ``known`` how likely a monster is in each cell; ``net``
-    judges the positions the tries end in."""
+    judges the positions the tries end in; ``thief`` plays the thieves in them."""
     left = choices(s)
     if len(left) == 1:
         return left[0], [(0.5, left[0])]
@@ -113,7 +113,7 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
     each = max(1, budget.tries // rounds)
     until = s.turn + 1 + budget.ahead[seat]
     care = budget.care if seat == GUARDS and s.to_move()[1] == "main" else 0.0
-    thief = reader(s, known)
+    thief = thief or reader(s, known)
     order = left[:]
     start, done = clock() if clock else 0.0, 0
     while True:

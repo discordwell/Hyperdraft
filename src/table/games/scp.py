@@ -27,6 +27,10 @@ FIRST_TRIES, NEXT_TRIES = 3000, 1200  # play-outs that find the first move of a 
 #: (37 deals from both sides), four times Hard's tries at its own two turns won half.
 AHEAD = 4
 JUDGE = judge.taught("guest.json")
+#: The thieves in the lines of a guest who guards. The quick player's own thieves leave most of the last thefts of a match
+#: undone, so guards were told 90 of 100 and robbed; these believe in more monsters and are right more often. Guards led by
+#: them won 59 of 100 where the others won 50 (480 deals each).
+SLY = {**quick.THIEF, "bias": quick.THIEF["bias"] + .6, "peek": .3}
 
 
 def art(card: C.Card) -> str:
@@ -70,6 +74,11 @@ def read_by(game: Any, me: int) -> Optional[dict[int, float]]:
     return read_now(game) if me == THIEVES else None
 
 
+def thieves_in(s: Any, me: int, known: Optional[dict[int, float]]) -> dict[str, Any]:
+    """Who plays the thieves when the lines of a guest are played out."""
+    return SLY if me == GUARDS else reader(s, known)
+
+
 class SCP(TableGame):
     id, name, port, hand = "scp", "SCP", PORT, HAND
     passing = {"Site.log": None, "Game.read": None}
@@ -108,14 +117,14 @@ class SCP(TableGame):
         if turn is None or turn[0] != me:
             return []
         known = read_by(game, me)
-        thief = reader(s, known)
+        thief = thieves_in(s, me, known)
 
         def ranked(world: Any, tries: int, until: float) -> list[tuple]:
             """The moves of ``world`` worth a look, best first."""
             moves = choices(world)
             if len(moves) > 1:
                 budget = Budget(tries, (AHEAD, AHEAD), max(.05, until - time.monotonic()))
-                best, worth = think(world, me, rng, budget, time.monotonic, known, JUDGE)
+                best, worth = think(world, me, rng, budget, time.monotonic, known, JUDGE, thief)
                 moves = [best] + [move for _value, move in worth if move != best]
             return moves
 
@@ -142,7 +151,7 @@ class SCP(TableGame):
         On the rules themselves: the port finds words for every move, which takes longer than playing on."""
         s, me, r = game.site.clone(), SEATS.index(seat), random.Random(seed)
         known = read_by(game, me)
-        thief = reader(s, known)
+        thief = thieves_in(s, me, known)
         redeal(s, me, r, known)
         until = s.turn + 1 + AHEAD
         for action in line:

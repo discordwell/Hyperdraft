@@ -43,7 +43,16 @@ def pool(s: Site) -> tuple[float, float, list[int]]:
 
 
 def belief(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]]) -> float:
-    """The chance, to the thieves, that a monster lies in ``place``. One hot enough to be locked up would have been, if
+    """The chance, to the thieves, that a monster lies in ``place``. In a world somebody dealt, ``p["peek"]`` moves it that
+    far to the truth: so thieves are played who read a site better than this rule of thumb does."""
+    chance = _guess(s, place, p, pooled)
+    if "peek" in p:
+        chance += p["peek"] * ((1.0 if s.cards[s.cells[place].card].kind == MONSTER else 0.0) - chance)
+    return chance
+
+
+def _guess(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]]) -> float:
+    """One hot enough to be locked up would have been, if
     it lay there before the guards' last turn. A closed alarm stops nobody and makes a lie burn more, so it is mostly a
     liar who has paid for it; and guards who lose by one more theft seldom leave a monster to be stolen."""
     share = pooled[0]
