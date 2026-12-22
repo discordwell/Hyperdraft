@@ -88,6 +88,10 @@ describe("a card at rest in a phone's hand", () => {
 
   it("leaves out what waits for a turn, a card or an if", () => {
     expect(marksOf("Deal 6 damage. If this kills, gain 1 energy. Next turn, draw 2 cards.")).toEqual([{ glyph: "hit", n: "6" }]);
+    // Found on a phone, 2026-12-22: the small card promised an energy a dark lantern does not give, and tomorrow's three cards.
+    expect(marksOf("Draw 2 cards. While your lantern is lit, put out a light and gain 1 energy.").map((m) => m.glyph)).toEqual(["draw"]);
+    expect(marksOf("Gain 6 Block. End your turn with 1 energy: next turn, gain 1 energy and draw 3 cards.").map((m) => m.glyph)).toEqual(["guard"]);
+    expect(marksOf("Gain 11 Block. When this burns, draw 2 cards.").map((m) => m.glyph)).toEqual(["guard"]);
     expect(marksOf("Gain 8 Block. Apply 2 Shaken. Draw 1 card.").map((m) => m.glyph)).toEqual(["guard", "shaken", "draw"]);
   });
 

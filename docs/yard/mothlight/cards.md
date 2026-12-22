@@ -158,7 +158,7 @@ You give up part of this turn for a larger next one. What you have set stands in
 | **Long Swell** `swell` | 1 | common | Stays. Deal 12 damage, 8 more for each turn it stayed. | Stays. Deal 11 damage, doubled for each turn it stayed. | Grows while you hold it |  | 7 |
 | **Undertow** `under` | 1 | common | Deal 15 damage, 9 more for each thing set for next turn. | Deal 15 damage, 9 more for each thing set for next turn. Next turn, deal it again. | Payoff: counts what is coming |  | 8 |
 | **Low Water** `low` | 1 | common | Deal 13 damage, 1 more for each card in your draw pile. Costs nothing while that pile is empty. | Deal 13 damage, 1 more for each card in your draw pile. While it is empty, costs nothing and hits twice. | Reads the size of the deck | the Ash, the Wings | 6, 11 |
-| **Open the Sluice** `sluice` | 0 | uncommon | Spend all but 1 energy. For each, deal 12 damage to every foe. | Spend all but 1 energy. For each, deal 12 damage to every foe. Next turn, do it again. | Payoff: a turn of saved energy | the Wick | 3, 8+ |
+| **Open the Sluice** `sluice` | 0 | uncommon | Spend all your energy. Deal 12 damage to every foe for each energy spent. | Spend all your energy. Deal 12 damage to every foe for each energy spent. Next turn, deal it again. | Payoff: a turn of saved energy | the Wick | 3, 8+ |
 | **Moonrise** `tonight` | 1 | uncommon | Gain 6 Block. Next turn, gain 7 Flame. Burns. | Gain 6 Block. Each of your next 2 turns, gain 7 Flame. Burns. | Flame for a turn's wait | the Wick | 8+ |
 | **Comet Tail** `comet` | 1 | uncommon | Gain 9 Block. Next turn, deal 10 damage to every foe, once for each card you play this turn. Burns. | Stays. Gain 9 Block. Next turn, deal 10 damage to every foe, once for each card you play this turn. Burns. | This turn's plays strike next turn, once a fight | the Wings | 8 |
 | **Groundswell** `groundswell` | 3 | uncommon | Stays. Costs 1 less for each turn it stayed. Deal 36 damage to every foe. | Stays. Costs 1 less for each turn it stayed. Deal 14 damage to every foe 3 times. | Free if you can wait |  | 6, 7 |
@@ -282,6 +282,8 @@ Used by Cover the Lamp, Strike a Match, Burn Both Ends, White Flame, Lightkeeper
 | You hold Lamplighter's Fee, have a light and have 10 gold | As many as you have now, and you pay the 10 gold |
 | None of these | None |
 
+A win at the beacon of Act 1 or 2 takes the lights that this table would have kept, and gives 2 max health for each. Every act begins dark.
+
 ### 2. The wick catches
 
 Used by Candle Stub, Pilot Light, Spark Shower, Smoulder, Everburning Lamp, Wick Trimmer, Double Wick and Black Candle, and by the upgraded Lantern Spark.
@@ -298,12 +300,13 @@ Used by Candle Stub, Pilot Light, Spark Shower, Smoulder, Everburning Lamp, Wick
 
 ### 3. Spend all but 1
 
-Used by Pour the Oil, Cupped Hands and Open the Sluice.
+Used by Pour the Oil and Cupped Hands. Open the Sluice spends the last energy too.
 
 - Your energy becomes 1, and "for each" counts what you spent. The wick catches once.
 - You cannot play the card with 1 energy or less.
 - The card costs 0, so it is also a card that costs nothing.
 - When the card happens twice, you spend once and both times count what you spent.
+- Open the Sluice needs 1 energy, leaves 0, and is one blow, so Flame counts once.
 
 ### 4. Cards made in a fight
 
@@ -437,4 +440,14 @@ Used by Burn Both Ends, White Flame, Breakers, Updraft and Black Candle.
 
 The test player drafts by `mechanics/measured.ts`: what each card and relic saves in the fights of Act 2, in a deck with no plan and in a deck of its own kind. `players/worth.ts` writes that table. Run it again after a change to a card, a relic or a foe.
 
-On 22 December the test player won 12 of 60 runs on Hard. An ordinary fight took 1.4 health in Act 1, 3.9 in Act 2 and 4.3 in Act 3, and 17 in 100 ended on turn 1.
+On 22 December, before beacons took the lights and with the old Open the Sluice, the test player won 49 of 60 runs on Hard, and about three in ten ordinary fights ended on turn 1. That is too easy. Three trials on the same day say why:
+
+| Trial | Runs won on Hard | Ordinary fights over on turn 1, Acts 2 and 3 |
+|---|---|---|
+| Foes of Acts 2 and 3 with about half more health | 16 of 19 | 16 and 17 in 100 |
+| The same, with Letters Home, Burn the Boats and Daybreak weaker | 21 of 30 | 11 and 15 in 100 |
+| Those three weaker, most lone foes with twice the health, hard fights with 30 to 40 in 100 more | 17 of 25 | 11 and 11 in 100 |
+
+So more health makes a fight last, and does not make it cost more. Foes that stand alone cost 1 to 2 health however long they stand; pairs cost 7 to 9.
+
+The test player passes no card, and ends a run with about 39. The same fights without the third of its chosen cards that is worth least cost a little more, not less. A middling card neither costs nor gives much here.
