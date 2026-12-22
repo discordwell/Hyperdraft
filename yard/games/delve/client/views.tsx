@@ -48,6 +48,7 @@ import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
+import { DIG_ON_KEY, DigOnButton } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HARDER, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
@@ -57,6 +58,7 @@ import { RUN } from "./skin.tsx";
 import type { DelveObs, GlyphName, Model, Msg, Next, OrePay, RunCounts, Shape } from "./shape.tsx";
 import { CONTROL, COUNTS, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Trader } from "./stall.tsx";
+import { WaitsAhead } from "./waits.tsx";
 import { Stats, runCounts } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
@@ -139,8 +141,9 @@ export function forgeOffers(o: DelveObs | null, legal: readonly Legal<Shape>[]):
   const now = new Map(legal.map((l) => [l.key as string, l.key]));
   return (s.hub ?? []).flatMap((h): ForgeOffer[] => {
     const key = now.get(h.key);
-    // A night at the bunk (`instead`) is the bunk's page's to draw (bunk.tsx), never a tile of the forge.
-    if (key === undefined || h.instead === true) return [];
+    // A night at the bunk (`instead`) is the bunk's page's to draw (bunk.tsx), and dig on its own control's (digon.tsx):
+    // neither is a tile of the forge.
+    if (key === undefined || h.instead === true || h.key === DIG_ON_KEY) return [];
     // The course's payload is `raise:<uid>` and its price "<n> <metal> ore" (course/forge.ts forgeMenu).
     const uid = /raise:(\d+)$/.exec(h.key)?.[1];
     const card = uid === undefined ? null : (o.inner.run.deck.find((c) => c.uid === Number(uid)) ?? null);
@@ -476,6 +479,8 @@ export function raisedCard(m: Model, o: DelveObs): CardView | null {
 
 /** The height of the reward's line that the fight was won. */
 const WON_H = 32;
+/** Dig on's height in that row, which is as tall while the face stands open (digon.tsx). */
+const DIG_ON_H = 56;
 /** The height of the reward's line that names the fight it opens. */
 const NEXT_H = 24;
 /** The height of a row of relics offered (the shell's `ThingOffer`: its picture, name and words). */
@@ -669,7 +674,8 @@ export function rewardParts(m: Model) {
   const skip = inner.find((x) => x.a.t === "skipCard")?.key ?? null;
   const leave = inner.find((x) => x.a.t === "leaveRelic")?.key ?? null;
   const forge = forgeOffers(o, legal);
-  return { cards, relics, skip, leave, forge, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, leave, ...forge.map((f) => f.key)]) };
+  const dig = legal.find((l) => l.key === DIG_ON_KEY)?.key ?? null;
+  return { cards, relics, skip, leave, forge, dig, tiles: forgeTiles(o, legal), rest: leftOver(legal, [...cards.map((c) => c.key), ...relics.map((r) => r.key), skip, leave, ...forge.map((f) => f.key), dig]) };
 }
 
 /** Each legal action no part of the page draws, as a button with the engine's name for it. */
@@ -752,7 +758,7 @@ function Run(props: Props) {
     <Page {...props} region="run" body={{ padding: 0 }}>
       <RunSection act={act} room={room} clear={f.clear} />
       <RunHead act={act} x={box.x + box.w / 2} />
-      {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
+      {layer.map !== undefined && <ActMap map={layer.map} open={stops} w={box.w} h={box.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} ledge={RUN.shut[1]} style={{ position: "absolute", left: box.x, top: box.y }} />}
       <div style={{ position: "absolute", right: PAD, top: 0, bottom: 0, display: "flex", alignItems: "center" }}>
         <div style={ON_SLAB}>
           <Forge tiles={tiles} raised={raisedCard(props.model, o)} at={props.model.raised?.at} o={o} cols={f.cols} maxH={f.maxH} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />
@@ -808,7 +814,7 @@ export function rewardHeading(kind: RewardKind, o: Observation): string | null {
 
 function Reward(props: Props) {
   const o = pageObs(props.model);
-  const { cards, relics, skip, leave, forge, tiles, rest } = rewardParts(props.model);
+  const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(props.model);
   // Every control has a tooltip (T7 r2 fixer, 2026-12-09, looker-rules 8: Skip had none).
   const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
   // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
@@ -831,13 +837,14 @@ function Reward(props: Props) {
   });
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
-  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - cardsH - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const wonH = o.face === undefined ? WON_H : DIG_ON_H;
+  const left = h - BAR - 2 * PAD - wonH - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - cardsH - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   const heading = rewardHeading(kind, o.inner);
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate" }}>
       <RewardRoom />
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
-      <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
+      <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: wonH }}>
         {heading !== null && (
           <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: `${WON_H}px` }}>
             {heading}
@@ -850,6 +857,8 @@ function Reward(props: Props) {
           <Gain key={x.metal} glyph="ore" n={x.n} size={26} font="var(--fs-xl)" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />
         ))}
         {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
+        {/* 2026-12-22 (dig on): the face still open, with who waits for it; past a boss's fight, only who waits. */}
+        {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
       </span>
       {next !== null && <NextFight next={next} />}
       {o.kit !== undefined && <KitTaken flag={o.kit} />}

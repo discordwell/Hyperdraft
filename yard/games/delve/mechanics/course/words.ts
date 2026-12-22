@@ -12,10 +12,10 @@ import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
-import { FED_WORDS, countWords, isLight } from "./ops/counts.ts";
+import { FED_WORDS, ORE_BEFORE, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { UNBATTERED } from "./ops/walls.ts";
-import { driveTimes, foldSteps, goesBeside, temperTiers } from "./standing.ts";
+import { driveTimes, foldSteps, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
 import { amountAt, digAt, idleAt, sizeAt } from "./tiers.ts";
@@ -117,7 +117,9 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // A3 r1 S15b: `per` may be a Size at the card's tier, and every count but a spike's own is said by ops/counts.ts.
       const per = typeof op.per === "number" ? op.per : n(op.per);
       // A3 r2 (the true-text C3): one hit of the count times its size, said as one hit, since a rider reads each hit.
-      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}hit ${whoObject(op.who)} once, for ${per} for each ${countWords(op.count)}`;
+      // One that climbs says its first three counts, as the Fold and Drive Home do.
+      const each = op.climbs === true ? `${perCount(op, 1, per)} with one ${countWords(op.count)}, ${perCount(op, 2, per)} with two, ${perCount(op, 3, per)} with three, and more after` : `${per} for each ${countWords(op.count)}`;
+      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}hit ${whoObject(op.who)} once, for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
       // A spike that grows (Light the Room, Struck Lode): its hit at each fire, as a person counts them (T7-spike-words:
       // "It hits harder every time it fires", not "its number", which no card shows as a thing).
       // A3 r1 (LN159: Struck Lode's words were 58, over the 40 a card holds): its first hit and what each fire adds.
@@ -139,10 +141,13 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "muffle":
       // 2026-12-22 (LN563): what is shaken loose is no dig, and a face that calls it ore dug left that to be guessed.
       return `${op.at === "next" ? "a dig in the next block makes" : "digs to the right make"} no noise this Work. Ore shaken loose still does`;
-    case "topple":
+    case "topple": {
       // A3 r1 (synthesis 7; the true-text judge's T4): the walls the Fold counts, so not the Fold, which the words name.
-      if (t.toppleWalls === 1) return `throw down the nearest wall to the left but Raise the Fold, and hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for its health and ${n(op.more)} more. It goes to the discard pile`;
-      return `throw down every wall to the left but Raise the Fold, and hit ${op.who === "front" ? "the front foe" : whoFor(op.who).trim()} for their health and ${n(op.more)} more. They go to the discard pile`;
+      // Whom they hit is the hit's to say before it (Topple's own).
+      if (t.toppleWalls === 1) return "the nearest wall to its left but Raise the Fold goes to the discard pile: it hits for its health";
+      const last = toppleHits(op, t, 1, say.own);
+      return `walls to its left but Raise the Fold go to the discard pile: each hits for their total health${last === 1 ? "" : `, the last ${timesWord(last)}`}`;
+    }
     case "stone": {
       // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key. A3 r1
       // (the true-text judge's T15): on any other foes (Cave-In) the words are not False Dawn's, and a hit of 0 is not said.
@@ -563,8 +568,6 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A thing that stood is laid over and goes to the discard pile.";
     case "widened":
       return n === 1 ? "The course gains a block." : `The course gains ${n} blocks.`;
-    case "rimed":
-      return n === 1 ? "A block of the course freezes." : `${n} blocks of the course freeze.`;
     case "shied":
       return "A night thing shies from the light and loses its next move.";
     // T4 round 4 (LN87: the owner saw Light the Room not go away): a thing that leaves its block is said to go.
@@ -575,6 +578,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
     case "fired":
     case "acted":
       return null;
+    case "dugOn":
+      return `You dig on for ${n} ore.`;
     // LN117: the close says it with the metal (index.ts `run.close`); this is the event with no words of its own.
     case "harder":
       return `The harder fight pays ${n} ore.`;
@@ -668,6 +673,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
+    if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
   if (card === undefined) return null;
@@ -873,9 +879,9 @@ export type CourseView = {
   /**
    * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
    * for (0 for none). Never its intent: the chassis shows or hides that. `says` (2026-12-22): the question it asks, in
-   * one sentence; absent for a foe that asks none. `counts`: its move, or the number of it, is read from her row.
+   * one sentence; absent for a foe that asks none. `snapsPast`: its snap goes past any wall. `counts`: its move, or the number of it, is read from her row.
    */
-  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
+  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly snapsPast?: true; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
 };
@@ -936,7 +942,8 @@ function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean)
 function snapLines(foes: CourseView["foes"]): string[] {
   const out: string[] = [];
   for (const f of foes) {
-    if (f.snaps <= 0 || out.some((l) => l.includes(`${f.name} snaps`))) continue;
+    // One that snaps past any wall says so in its own sentence.
+    if (f.snaps <= 0 || f.snapsPast === true || out.some((l) => l.includes(`${f.name} snaps`))) continue;
     const each = foes.filter((g) => g.name === f.name).length > 1 ? "Each " : "";
     out.push(`${each}${f.name} snaps back ${f.snaps} when a card you lay hits it and no wall stands, unless that hit fells it or stops it still.`);
   }

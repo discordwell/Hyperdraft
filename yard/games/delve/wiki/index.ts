@@ -34,7 +34,7 @@ import { examples } from "../examples/index.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
-import { ruleOf } from "../mechanics/course/foes/index.ts";
+import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
 import { MOUNTAIN } from "../bible/story.ts";
@@ -74,6 +74,7 @@ const STARTER = game.content.starterDeck.length;
 const FIRST = game.content.firstChoice;
 const ECO = game.content.economy;
 const OFFER = ECO.offerSize;
+const WALLS_COME = courseTuning(game).wallOffers;
 const RUBBLE = game.content.cards[game.content.hardJunk as keyof typeof game.content.cards]?.name;
 /** A plain fight's noise, and a harder one's, as the act's count adds it (rule noise.act-count). */
 const CELL = NOISE.cell / NOISE.unit;
@@ -164,7 +165,7 @@ function foeParts(enemyId: string): OwnPart[] {
   if (game.content.enemies[id] === undefined) return [];
   const lines: string[] = [...ruleOf(id)];
   const snaps = snapsOf(game, id);
-  if (snaps > 0) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the course, it hits Wren back at once for ${snaps}.`);
+  if (snaps > 0 && !snapsPast(id)) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the course, it hits Wren back at once for ${snaps}.`);
   if (isNight(game, id)) {
     lines.push(`It is a night thing. On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`);
   }
@@ -232,7 +233,7 @@ function runParts(): OwnPart[] {
       lines: [
         `After a fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and the forge spends the ore you dug.`,
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
-        `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.`,
+        `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.${WALLS_COME === 1 ? "" : ` ${WALLS_COME === 2 ? "A wall comes twice" : `A wall comes ${said(WALLS_COME)} times`} as often as another card as rare as it is.`}`,
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
         `A card offered by a reward or an event, or sold by the Trader, comes ${acts.map(tierSaid).join("; ")}.`,
         `Between the acts you heal ${pct(ECO.bossHealMissing.regular)} of the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
@@ -310,14 +311,19 @@ export const wikiData: PackWikiData = {
         rules: rules("course.face", "course.forge"),
       },
       {
+        title: "Dig on, if you dare",
+        text: `After a fight won, but not the act's boss's, the face stands open. Dig on takes ${COURSE.digOnOre[0]} more ore from it on the meadow, ${COURSE.digOnOre[1]} in the caves and ${COURSE.digOnOre[2]} in the Old Country, and what the noise wakes goes on ahead to wait with the act's boss. You can do it ${COURSE.digOnMost} times after a fight. Where one waits already, that one grows instead: each dig gives it ${(COURSE.digOnLevels * NOISE.hpPerLevel) / 100}% of the health it began with, and makes each of its hits ${COURSE.digOnLevels * NOISE.hitPerLevel} harder.`,
+        rules: rules("course.dig-on"),
+      },
+      {
         title: "The dark",
         text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit, and their hits pass Guard. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
         rules: rules("light.fell", "light.salt", "light.hall"),
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level. When the room is cleared, what the noise woke and has not come in never comes.`,
-        rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won"),
+        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level. When the room is cleared, what the noise woke and has not come in goes on ahead and waits with the act's boss.`,
+        rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {
         title: "The act remembers",

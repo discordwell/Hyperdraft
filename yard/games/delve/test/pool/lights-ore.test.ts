@@ -118,12 +118,15 @@ describe("Look for Flaws: every foe gains M Cracks for each light lit", () => {
   });
 });
 
-describe("Burst the Vein: after this Work, every foe once, for M for each ore dug this Work and each before it beyond the seam's own", () => {
+describe("Burst the Vein: after this Work, every foe once, for 0.4 M more with each ore dug this Work and each before it beyond the seam's own", () => {
+  /** What each ore adds to the one before: 2 at stone, and as M grows. */
+  const B = (tier: number): number => sizeAt(COURSE_TUNING, { m: 0.4, plus: 0 }, tier);
+  const rise = (n: number): number => (n * (n + 1)) / 2;
   it("counts what the Pick on the face digs after it, wherever it lies", () => {
     for (const t of TIERS) {
       const f = fight([["burst", t], "pick"], { seam: RICH }).work("0@0 1@3");
       expect(f.course.dug).toBeGreaterThan(0);
-      expect([f.hurt(0), f.hurt(1)]).toEqual([M(t) * f.course.dug, M(t) * f.course.dug]);
+      expect([f.hurt(0), f.hurt(1)]).toEqual([B(t) * rise(f.course.dug), B(t) * rise(f.course.dug)]);
       expect(f.events(0)).toContain("acted");
     }
   });
@@ -135,14 +138,14 @@ describe("Burst the Vein: after this Work, every foe once, for M for each ore du
     // Shake Loose's ore is beyond the seam's own from the first.
     const f = fight(["burst", "shake"]).work("0@0 1@1");
     const loose = f.hurt(1) - M(1);
-    expect(loose).toBe(2 * M(1));
+    expect(loose).toBe(rise(2) * B(1));
     // The next Work, with nothing dug in it, counts them as beyond the seam's own.
     const before = f.hurt(1);
-    expect(f.work("0@0").hurt(1) - before).toBe(2 * M(1));
+    expect(f.work("0@0").hurt(1) - before).toBe(rise(2) * B(1));
   });
   it("counts Mother Lode's second count of an ore as one more", () => {
     const f = fight(["burst", "pick", "motherlode"], { seam: RICH }).work("2@0 0@1 1@3");
-    expect(f.hurt()).toBe(M(1) * 2 * f.course.dug);
+    expect(f.hurt()).toBe(B(1) * rise(2 * f.course.dug));
   });
 });
 
