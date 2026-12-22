@@ -6,7 +6,7 @@ A line a run: `seed`, `result`, `act`, `fights`; a fight: `act`, `day`, `case`, 
 
 | player | runs | won | lost in act 1, 2, 3 |
 |---|---|---|---|
-| Edges forced (`edge.jsonl`) | 43 | 3 | 2, 14, 24 |
+| Edges forced (`edge.jsonl`) | 44 | 3 | 2, 14, 25 |
 | Cracks forced (`quarry.jsonl`) | 44 | 8 | 4, 17, 15 |
 | Cairns forced (`cairn.jsonl`) | 44 | 5 | 17, 13, 9 |
 | Walls forced (`mason.jsonl`) | 44 | 6 | 11, 19, 8 |
@@ -20,16 +20,16 @@ A line a run: `seed`, `result`, `act`, `fights`; a fight: `act`, `day`, `case`, 
 | room | met | ended | health in | cost | to hits | to what Block does not stop | turns |
 |---|---|---|---|---|---|---|---|
 | The King | 157 | 64 | 63 | 34.1 | 34.6 | 0.0 | 4.1 |
-| The Great Tor | 343 | 62 | 69 | 22.7 | 22.8 | 0.0 | 6.2 |
-| The Mason | 228 | 42 | 65 | 27.1 | 27.3 | 0.0 | 4.5 |
+| The Great Tor | 344 | 62 | 69 | 22.6 | 22.7 | 0.0 | 6.2 |
+| The Mason | 229 | 42 | 65 | 27.2 | 27.3 | 0.0 | 4.5 |
 
-To hits and to what Block does not stop are known of 3285 of the 3285 fights, so the two need not add up to the cost. Over all of them:
+To hits and to what Block does not stop are known of 3297 of the 3297 fights, so the two need not add up to the cost. Over all of them:
 
 | kind of room | fights | to hits | to what Block does not stop | of that, to end the fight on turn 1 |
 |---|---|---|---|---|
-| ordinary | 1759 | 15957 | 0 | 0 |
-| hard | 798 | 11389 | 0 | 0 |
-| last | 728 | 19471 | 0 | 0 |
+| ordinary | 1765 | 16041 | 0 | 0 |
+| hard | 802 | 11484 | 0 | 0 |
+| last | 730 | 19505 | 0 | 0 |
 
 ## The King
 
@@ -197,7 +197,7 @@ To hits and to what Block does not stop are known of 3285 of the 3285 fights, so
 
 ## The Great Tor
 
-343 met it; came with 69 of 70 health, left with 46, in 6.2 turns; ended 62; 15 cards, 6.6 of them better, 1.2 trophies, 77 money; 22.8 health to hits and 0.0 to what Block does not stop a fight (343 of them).
+344 met it; came with 69 of 70 health, left with 46, in 6.2 turns; ended 62; 15 cards, 6.6 of them better, 1.2 trophies, 77 money; 22.7 health to hits and 0.0 to what Block does not stop a fight (344 of them).
 
 | player | seed | health in, left | to hits, to what Block does not stop | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -453,6 +453,7 @@ To hits and to what Block does not stop are known of 3285 of the 3285 fights, so
 | Edges forced | 2000213 | 65, 65 | 0, 0 | 8 | 83 | file | auger, barrow, 3 brace+, burst, chisel+, drawedge+, lamp+, mattock+, 2 pick+, rubble, wall+ |
 | Edges forced | 2000227 | 70, 70 | 0, 0 | 15 | 96 | colours, ropebell | auger, brace, 2 brace+, chisel+, crust, kit, lamp, mallet, mattock+, 3 pick+, rubble, wall+, wind |
 | Edges forced | 2000241 | 70, 70 | 0, 0 | 4 | 82 | glowglass | auger, 3 brace+, burst, chisel+, drawedge, lamp, mark, mattock+, 2 pick+, rubble, spalling+, wall+ |
+| Edges forced | 2000262 | 70, 70 | 0, 0 | 7 | 80 | mallet | 3 brace, cairn, chisel+, edgeonedge, grain, mattock+, peg, 3 pick+, prop, rubble, wall+ |
 | Edges forced | 2000290 | 70, 70 | 0, 0 | 4 | 89 | file | 3 brace, chisel+, 2 crust, drawedge, getbehind, hatchet, lamp, mattock+, 2 pick+, rubble, temper, wall+ |
 | Edges forced | 2000297 | 70, 70 | 0, 0 | 4 | 1 |  | 3 brace, chisel, hatchet, lamp, mattock+, peg, 3 pick, rubble, sledge, temper, wall, walling |
 | Cracks forced | 2000031 | 70, 70 | 0, 0 | 5 | 91 | colours | adze, 2 brace, brace+, chisel+, drill, mattock+, peg, 3 pick+, rubble, spit, wall+ |
@@ -547,7 +548,7 @@ To hits and to what Block does not stop are known of 3285 of the 3285 fights, so
 
 ## The Mason
 
-228 met it; came with 65 of 70 health, left with 38, in 4.5 turns; ended 42; 20 cards, 11.1 of them better, 3.3 trophies, 79 money; 27.3 health to hits and 0.0 to what Block does not stop a fight (228 of them).
+229 met it; came with 65 of 70 health, left with 38, in 4.5 turns; ended 42; 20 cards, 11.1 of them better, 3.3 trophies, 79 money; 27.3 health to hits and 0.0 to what Block does not stop a fight (229 of them).
 
 | player | seed | health in, left | to hits, to what Block does not stop | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -638,6 +639,7 @@ To hits and to what Block does not stop are known of 3285 of the 3285 fights, so
 | a person's habits | 2000038 | 65, 29 | 36, 0 | 4 | 27 | hardhat, heavypack | adze, 3 brace, cairn++, chisel++, dazzle++, edgeonedge, hammer++, lightroom, mattock++, 4 rubble, shake, spalling+, spit++, wall++ |
 | a person's habits | 2000136 | 70, 34 | 36, 0 | 3 | 87 | crackedbell, heavyhammer, gloves | adze, anvil, 2 brace+, brace++, chisel++, 2 edgeonedge, freezethaw+, grain++, hatchet, mallet+, mattock++, 3 pick++, raisecourse, rubble, 2 temper, turf++, wall++ |
 | Edges forced | 2000052 | 35, 1 | 34, 0 | 7 | 0 | heavypack | aside, auger, 3 brace+, burst+, cairnhammer++, chisel++, mallet++, mark, mattock++, 3 pick++, 3 rubble, wall+, wind++ |
+| Edges forced | 2000262 | 63, 29 | 34, 0 | 7 | 203 | mallet, bargain, stamp, oresack | auger++, brace, brace+, brace++, cairn, chisel++, edgeonedge, grain, kit+, longshift, mattock++, peg, 2 pick++, prop, rubble, wall++ |
 | Light forced | 2000038 | 70, 36 | 34, 0 | 5 | 12 | hardhat, heavypack | barrow+, 3 brace+, chisel++, dazzle+, lamp, lightroom, mattock++, pail, prospector++, 4 rubble, shim+, spit+, wall+ |
 | Walls forced | 2000164 | 70, 38 | 32, 0 | 8 | 88 | dovetail, hardhat, sunstone, crock | brace, 2 brace+, chisel++, findgrain, fold+, hurdle, mattock++, 3 pick++, rampart, rubble, spit+, throughstone, throughstone+, turf++, wall+ |
 | Walls forced | 2000094 | 70, 39 | 31, 0 | 10 | 190 | saddle, heavypack, dovetail | behindwall++, 2 brace, brace++, cavein, chisel++, fold++, 2 pick++, prop, rebuild+, 4 rubble, 2 shim, wall++ |
@@ -784,39 +786,39 @@ To hits and to what Block does not stop are known of 3285 of the 3285 fights, so
 
 | act | room | tier | met | came with | cost | to hits | to what Block does not stop | turns | ended |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | The Great Tor | boss | 343 | 69 | 22.7 | 22.8 | 0.0 | 6.2 | 62 |
+| 1 | The Great Tor | boss | 344 | 69 | 22.6 | 22.7 | 0.0 | 6.2 | 62 |
 | 1 | The Stone Ring | elite | 173 | 69 | 11.2 | 11.2 | 0.0 | 4.8 | 5 |
-| 1 | The Ice Cave | elite | 194 | 69 | 9.3 | 9.6 | 0.0 | 3.4 | 2 |
+| 1 | The Ice Cave | elite | 195 | 69 | 9.4 | 9.7 | 0.0 | 3.4 | 2 |
 | 1 | Bluesilver | normal | 8 | 70 | 12.8 | 12.8 | 0.0 | 3.6 | 0 |
 | 1 | Caught Out | normal | 16 | 70 | 10.1 | 10.1 | 0.0 | 4.5 | 0 |
 | 1 | The Burrow | normal | 8 | 70 | 8.1 | 8.1 | 0.0 | 2.8 | 0 |
 | 1 | More Rocks | normal | 16 | 70 | 5.9 | 5.9 | 0.0 | 4.0 | 0 |
 | 1 | Straight Down | normal | 18 | 69 | 4.1 | 4.1 | 0.0 | 2.9 | 0 |
 | 1 | The Lone Rock | normal | 16 | 70 | 3.2 | 3.2 | 0.0 | 2.4 | 0 |
-| 1 | Wolves at the Door | normal | 111 | 70 | 3.1 | 3.1 | 0.0 | 4.1 | 0 |
 | 1 | Walking Rocks | normal | 104 | 70 | 3.1 | 3.1 | 0.0 | 4.9 | 0 |
+| 1 | Wolves at the Door | normal | 112 | 70 | 3.0 | 3.0 | 0.0 | 4.1 | 0 |
 | 1 | Under the Floor | normal | 136 | 70 | 2.8 | 2.8 | 0.0 | 4.1 | 0 |
-| 1 | An Old Tunnel | normal | 347 | 66 | 1.8 | 1.8 | 0.0 | 4.4 | 1 |
-| 2 | The Mason | boss | 228 | 65 | 27.1 | 27.3 | 0.0 | 4.5 | 42 |
-| 2 | The Foreman | elite | 115 | 63 | 26.0 | 26.2 | 0.0 | 4.5 | 21 |
-| 2 | The Thing in the Lake | elite | 139 | 62 | 15.1 | 15.2 | 0.0 | 4.6 | 11 |
+| 1 | An Old Tunnel | normal | 348 | 66 | 1.8 | 1.8 | 0.0 | 4.4 | 1 |
+| 2 | The Mason | boss | 229 | 65 | 27.2 | 27.3 | 0.0 | 4.5 | 42 |
+| 2 | The Foreman | elite | 116 | 63 | 26.1 | 26.3 | 0.0 | 4.6 | 21 |
+| 2 | The Thing in the Lake | elite | 140 | 62 | 15.0 | 15.1 | 0.0 | 4.6 | 11 |
 | 2 | The Horn-blower | normal | 6 | 66 | 33.2 | 33.2 | 0.0 | 3.8 | 1 |
 | 2 | The Still Lake | normal | 8 | 70 | 22.8 | 24.8 | 0.0 | 2.5 | 0 |
 | 2 | The Scaffold | normal | 11 | 66 | 18.9 | 18.9 | 0.0 | 2.2 | 0 |
 | 2 | Watch on the Shelf | normal | 67 | 69 | 16.2 | 16.7 | 0.0 | 6.7 | 2 |
 | 2 | Out of the Lake | normal | 110 | 69 | 15.5 | 15.5 | 0.0 | 4.3 | 4 |
-| 2 | Marl's Lamp | normal | 252 | 62 | 11.7 | 11.9 | 0.0 | 5.1 | 10 |
-| 2 | Crawlers | normal | 104 | 69 | 9.0 | 9.0 | 0.0 | 6.7 | 4 |
+| 2 | Marl's Lamp | normal | 253 | 62 | 11.7 | 11.9 | 0.0 | 5.1 | 10 |
+| 2 | Crawlers | normal | 105 | 69 | 9.0 | 9.0 | 0.0 | 6.7 | 4 |
 | 2 | Glow Moss | normal | 6 | 65 | 7.8 | 7.8 | 0.0 | 6.2 | 0 |
 | 2 | The Shell-Beast | normal | 11 | 63 | 5.1 | 5.1 | 0.0 | 2.7 | 0 |
 | 2 | Shell and Eel | normal | 13 | 70 | 1.8 | 1.8 | 0.0 | 3.5 | 0 |
 | 3 | The King | boss | 157 | 63 | 34.1 | 34.6 | 0.0 | 4.1 | 64 |
-| 3 | The Lamp-thief | elite | 92 | 57 | 16.7 | 16.7 | 0.0 | 3.0 | 5 |
+| 3 | The Lamp-thief | elite | 93 | 57 | 16.8 | 16.8 | 0.0 | 3.1 | 5 |
 | 3 | The Shield-bearer | elite | 85 | 55 | 10.6 | 10.9 | 0.0 | 2.9 | 4 |
 | 3 | The Miners | normal | 60 | 68 | 22.5 | 22.5 | 0.0 | 3.2 | 4 |
 | 3 | A Mender at the Wall | normal | 66 | 69 | 21.8 | 21.8 | 0.0 | 3.3 | 5 |
 | 3 | A Dry Fountain | normal | 16 | 66 | 19.1 | 19.1 | 0.0 | 4.1 | 1 |
 | 3 | The Horn Hall | normal | 15 | 58 | 15.9 | 15.9 | 0.0 | 2.0 | 0 |
-| 3 | The Keystone | normal | 170 | 57 | 13.3 | 13.3 | 0.0 | 3.1 | 8 |
-| 3 | Lamp-eaters | normal | 60 | 68 | 10.8 | 10.9 | 0.0 | 3.0 | 2 |
+| 3 | The Keystone | normal | 171 | 57 | 13.6 | 13.6 | 0.0 | 3.1 | 9 |
+| 3 | Lamp-eaters | normal | 61 | 68 | 10.6 | 10.7 | 0.0 | 2.9 | 2 |
 | 3 | Stone Hounds | normal | 4 | 59 | 0.0 | 0.0 | 0.0 | 1.8 | 0 |
