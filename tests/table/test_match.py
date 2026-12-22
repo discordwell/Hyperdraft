@@ -4,6 +4,7 @@ from __future__ import annotations
 import random
 import re
 import sys
+import time
 import types
 from dataclasses import replace
 
@@ -13,6 +14,7 @@ from src.ai.core.fork import fork
 from src.ai.core.port import Action
 from src.table.game import GAME_IDS, Setup, table_game
 from src.table.match import Match, agreed
+from src.table.patience import Patience
 
 GAMES = [g for g in GAME_IDS if table_game(g) is not None]
 
@@ -251,7 +253,20 @@ def test_the_opponent_is_on_the_clock(game):
     or three, because it was handed to a wrapper that had no use for it."""
     match = Match("0" * 16, Setup(game, setup(game, 3).decks, setup(game, 3).you, "hard", 3))
     for bot in match.bots.values():
-        assert (getattr(bot, "clock", None) or getattr(getattr(bot, "planner", None), "clock", None)) is not None
+        assert bot.clock is match.patience
+
+
+def test_the_moves_of_a_long_turn_do_not_each_take_their_whole_time():
+    """A Hard opponent's turn of many small moves lasted up to 15 seconds (2026-12-22)."""
+    clock = Patience("hard")
+    clock.seconds = 0.1
+    began = time.monotonic()
+    clock.begin()
+    for _ in range(20):
+        stop = clock() + 0.06
+        while clock() < stop:
+            time.sleep(0.001)
+    assert time.monotonic() - began < 0.6
 
 
 @pytest.mark.parametrize("game", GAMES)

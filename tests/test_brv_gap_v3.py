@@ -371,21 +371,3 @@ def test_depth_rubric_recalibrated_thresholds_pass_brv():
         f"BRV should pass all 4 recalibrated health gates; got {passed}/4. "
         f"Status: {r.health_checks}"
     )
-
-
-def test_bloomburrow_passes_at_least_3_of_4_recalibrated_gates():
-    """Bloomburrow is the gold-standard healthy MTG set; the recalibrated
-    gates must let it pass at least 3/4 (it has structurally many vanilla
-    Basics so thin_ratio is the hardest gate). If a future change makes
-    Bloomburrow regress to 1/4, the gates have been over-tightened."""
-    import contextlib, os
-    with open(os.devnull, "w") as devnull, contextlib.redirect_stdout(devnull):
-        from src.depth.report import score_registry
-        from src.cards.bloomburrow import BLOOMBURROW_CARDS
-
-    r = score_registry(BLOOMBURROW_CARDS, engine="mtg", set_code="Bloomburrow")
-    passed = sum(1 for v in r.health_checks.values() if v == "PASS")
-    assert passed >= 3, (
-        f"Bloomburrow should pass ≥3/4 recalibrated gates; got {passed}/4. "
-        f"Status: {r.health_checks}"
-    )

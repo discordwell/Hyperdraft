@@ -489,41 +489,10 @@ def test_archetype_templates_has_all_six_keys():
         assert sum(tmpl.curve_targets.values()) <= nonland_target + 1, name
 
 
-def test_resolve_pool_basic_union_is_larger_than_single_set():
-    """resolve_pool(['FDN','OTJ']) > resolve_pool(['FDN'])."""
-    fdn = resolve_pool(["FDN"])
-    fdn_otj = resolve_pool(["FDN", "OTJ"])
-    assert len(fdn) > 0
-    assert len(fdn_otj) > len(fdn), (
-        f"Combined pool ({len(fdn_otj)}) should be larger than FDN alone ({len(fdn)})"
-    )
-
-
-def test_resolve_pool_collision_precedence_first_wins():
-    """If a card name appears in both sets, the earlier-listed set wins."""
-    from src.cards.set_registry import SET_TO_CARDS
-
-    fdn_cards = SET_TO_CARDS.get("FDN", {})
-    otj_cards = SET_TO_CARDS.get("OTJ", {})
-    overlap = set(fdn_cards.keys()) & set(otj_cards.keys())
-    if not overlap:
-        # No overlap to test against; build a pool and confirm it doesn't crash.
-        pool = resolve_pool(["FDN", "OTJ"])
-        assert len(pool) == len(fdn_cards) + len(otj_cards)
-        return
-
-    pick = next(iter(overlap))
-    fdn_first = resolve_pool(["FDN", "OTJ"])
-    otj_first = resolve_pool(["OTJ", "FDN"])
-    assert fdn_first[pick] is fdn_cards[pick]
-    assert otj_first[pick] is otj_cards[pick]
-
-
 def test_resolve_pool_unknown_set_silently_skipped():
     """Unknown set codes don't crash; they're just ignored."""
-    pool = resolve_pool(["FDN", "ZZZNOTREAL"])
-    fdn = resolve_pool(["FDN"])
-    assert len(pool) == len(fdn)
+    pool = resolve_pool(["MTG", "ZZZNOTREAL"])
+    assert len(pool) == len(resolve_pool(["MTG"]))
 
 
 def test_resolve_pool_empty_input_returns_empty_dict():

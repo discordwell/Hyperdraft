@@ -1,4 +1,5 @@
-"""One match: whose move is it, what may they do, do it. No sockets, no promises, no clocks.
+"""One match: whose move is it, what may they do, do it. No sockets, no promises, and no clock but the one a bot
+thinks by (``patience.py``).
 
 A match is its ``Setup`` and the ids of the moves taken, in order; everything else is worked out from them. What the
 people at the table read is ``steps``: one per move, each with the board as the reader sees it after it. The list
@@ -27,6 +28,7 @@ from src.ai.core.uncollected import uncollected
 from src.engine import faults
 from src.table.game import Setup, TableGame, table_game
 from src.table.ids import Counter, counted
+from src.table.patience import Patience, on_the_clock
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +102,8 @@ class Match:
                 dealt = rules.deal(setup)
             self.seats = dealt.seats
             self.guest: Optional[str] = None if setup.guest is None else self.seats[setup.guest]
-            self.bots = {seat: bot for seat, bot in dealt.bots.items() if seat != self.guest}
+            self.patience = Patience(setup.level)
+            self.bots = {seat: on_the_clock(bot, self.patience) for seat, bot in dealt.bots.items() if seat != self.guest}
             page = next((s for s in (setup.you, setup.guest) if s is not None), 0)
             self.you: str = self.seats[page]  # whose side the page shows; nobody's moves are made there in a watched match
             # The match as the move being made has it so far. Only under ``_hand_on``; everybody else reads ``now``.
@@ -362,6 +365,8 @@ class Match:
         if not result.ok:
             self._stand(was)
             return result.reason
+        if seat not in self.bots:
+            self.patience.begin()
         theirs = seat in self.bots and not self.rules.quiet(move)
         self.turned_up = shown
         self._moved = self._moved or seat not in self.bots

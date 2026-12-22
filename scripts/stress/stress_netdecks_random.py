@@ -21,7 +21,8 @@ sys.path.insert(0, ".")
 
 from src.ai import AIEngine, BoardEvaluator
 from src.cards import ALL_CARDS
-from src.decks import NETDECKS, load_deck
+from src.decks import load_deck
+from src.decks.served import ALL_DECKS
 from src.engine import (
     ActionType,
     AttackDeclaration,
@@ -151,8 +152,8 @@ async def _run_one_game(deck1_id: str, deck2_id: str, seed: int, max_turns: int)
     game.set_attack_handler(_attacks)
     game.set_block_handler(_blocks)
 
-    deck1 = load_deck(ALL_CARDS, NETDECKS[deck1_id])
-    deck2 = load_deck(ALL_CARDS, NETDECKS[deck2_id])
+    deck1 = load_deck(ALL_CARDS, ALL_DECKS[deck1_id])
+    deck2 = load_deck(ALL_CARDS, ALL_DECKS[deck2_id])
 
     for card_def in deck1:
         game.add_card_to_library(p1.id, card_def)
@@ -182,7 +183,7 @@ def main(argv: list[str]) -> int:
     seed = args.seed if args.seed is not None else random.randrange(1_000_000_000)
     rng = random.Random(seed)
 
-    deck_ids = list(NETDECKS.keys())
+    deck_ids = list(ALL_DECKS)
     if len(deck_ids) < 2:
         print("Not enough netdecks available.", file=sys.stderr)
         return 2

@@ -230,7 +230,13 @@ def rush(world: Any, seat: str) -> None:
     """From here on, and in every copy of this copy, play stops only at ``seat``'s own choices, at attacks and blocks, and
     whenever nothing waits on the stack: what waits there resolves with nobody asked, and the other seat's choices are
     made for it."""
-    _cursor(world).update(people={}, rush=seat)
+    cur = _cursor(world)
+    asked = [p["divide"] for p in cur["people"].values() if p["divide"]]
+    cur.update(people={}, rush=seat)
+    for divide in asked:        # nobody is left to say the rest of the order the damage goes in
+        world.combat_manager.combat_state.damage_order[divide["attacker"]] = divide["order"]
+        _decided(world)
+        _advance(world)
 
 
 def let_it_happen(world: Any) -> None:
