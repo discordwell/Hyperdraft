@@ -42,6 +42,7 @@ import { Water, useHeld, useMath } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { faceInHand, faceOf, printedFaceOf } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
+import { KeptTricks } from "./kept.tsx";
 import { armsOut, colourAt, dropOn, giveInk, keyOver, markedOf, namesOf, ridesOf, solePlay, taken, takes, waysOf } from "./play.ts";
 import { Ink, inkPainter } from "./ink.tsx";
 import { StoneToken, StonesChoice } from "./stones.tsx";
@@ -613,6 +614,8 @@ export function Fight(props: Props) {
   const goes = t !== null && aiming?.view != null && cardOfHand(aiming.uid)?.playable === true ? { t, view: aiming.view, was: aiming.was } : null;
   /** What the play she holds comes to at once. */
   const after = t === null || aiming?.key == null ? null : (ahead(t, { t: "key", key: aiming.key })?.now ?? null);
+  /** The card picked up that no play takes now. */
+  const dead = t !== null && goes === null && aim !== null && cardOfHand(aim)?.playable === false ? cardOfHand(aim) : null;
   const onWater = goes !== null && dropOn(goes.t, goes.view, goes.was, DROP.stage).do === "act";
   /** Whole or young: its two places, while it is up. */
   const ways = goes !== null && goes.view.young !== null ? waysOf(goes.t, goes.view) : [];
@@ -639,7 +642,9 @@ export function Fight(props: Props) {
         send({ kind: "act", key: g.key });
         return "taken";
       }
-      if (from !== null) live.say(fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards`, "page", { x: from.x, y: from.y - 40 });
+      // An ink that is no play of the newest state's was made already, while its step still plays here.
+      const why = fall.ink.done || g.do === "act" ? "She has inked this turn" : colour === null && view.clouds.length === 0 && armsOut(fall, m.local.arms.length) > 0 ? "Give it to one of the three colours" : `This ink takes ${fall.ink.takes === 1 ? "1 card" : `${fall.ink.takes} cards`}`;
+      if (from !== null) live.say(why, "page", { x: from.x, y: from.y - 40 });
     }
     const d = t === null || view === null || drop === null || colour !== undefined ? null : dropOn(t, view, was, drop);
     if (d?.do === "act") {
@@ -775,11 +780,13 @@ export function Fight(props: Props) {
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* Where letting the held card go on the open water is a play, the water's edge is lit to say so. */}
       {onWater && colourAt(aiming?.over ?? null) === undefined && <div data-region="water-asks" aria-hidden="true" style={{ ...at(l.stage), zIndex: 1, pointerEvents: "none", boxShadow: "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" }} />}
+      {/* One no play takes now, picked up for its ink: a press on the water says why, and puts it back. */}
+      {dead !== null && <WaterButton name={aimName} line={`${sentence(dead.why)}. Press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
       {goes !== null && aim !== null && <WaterButton name={aimName} line={onWater ? `Press the water to play ${aimName}, or press the card again to put it back.` : `Press what ${aimName} is for, or press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
       {/* Over the open water's own button, and under whoever swims there. */}
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={t === null || spending || aiming?.view == null ? null : { view: aiming.view, over: aiming.over }} onPress={aiming?.dragged === true ? null : press} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
       {/* While a look waits, its panel stands over the water: what lies under it takes no press (inert) until she picks. */}
-      <div inert={looking || (goes !== null && aim !== null && !inWater)} style={{ display: "contents" }}>
+      <div inert={looking || dead !== null || (goes !== null && aim !== null && !inWater)} style={{ display: "contents" }}>
         <Water
           m={m}
           send={send}
@@ -792,6 +799,7 @@ export function Fight(props: Props) {
           aim={goes === null || aim === null ? null : { name: aimName, keys: new Map(goes.view.aims.foes.flatMap((uid) => { const d = dropOn(goes.t, goes.view, goes.was, DROP.foe(uid)); return d.do === "act" ? [[uid, d.key] as const] : []; })) }}
           names={goes === null || goes.view.aims.followers.length + ridesOf(goes.view).length === 0 ? null : { fish: new Set([...goes.view.aims.followers, ...goes.view.aboard]), full: ridesOf(goes.view).length > 0 ? new Set(goes.view.full) : null, marked: new Set((goes.was?.things ?? []).flatMap((x) => (x.t === "f" ? [x.id] : []))), name: aimName, press: aim === null ? null : (id) => press(DROP.follower(id)) }}
         />
+        <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         {!phone && floorMarks(cornerSize, corner)}
       </div>
       {goes !== null && ways.length > 0 && <Ways ways={ways} card={cardOfHand(aiming!.uid)!.card} view={goes.view} stage={l.stage} phone={phone} over={aiming!.over} onPick={aiming!.dragged ? null : (w) => press(DROP.way(w))} />}

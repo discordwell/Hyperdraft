@@ -513,6 +513,9 @@ export function Water(props: Props) {
         </span>
       )}
 
+      {/* The way her strikes take, which the stage paints: what keeps clear of it reads it here (guide.tsx). */}
+      {b.fish.some((f) => f.strike !== null) && <div data-strikes-way="" aria-hidden="true" style={{ ...at(scaled({ x: u.zone.r, y: u.zone.t + 60, w: u.hunter.x - u.zone.r, h: u.zone.b - u.zone.t - 80 }, k)), pointerEvents: "none" }} />}
+
       {/* The working: MATH on, or the one fish in the hand. */}
       {!b.playing && b.fish.map((f) => (math || heldId === f.id) && <FishMath key={f.id} f={f} nth={math && ordered.length > 1 ? ordered.indexOf(f.id) + 1 : 0} at={pin} k={k} size={small} />)}
       <MarenLife m={m} board={b} u={u} />
