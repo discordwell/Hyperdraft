@@ -32,7 +32,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'A court of stone.', at: '2026-12-22T07:00:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'A rival that knows when to hit.', at: '2026-12-22T08:50:00Z' } },
+    news: { said: 'Fairer decks, sharper cards.', at: '2026-12-22T09:36:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Searches and attacks read clear.', at: '2026-12-22T08:33:00Z' } },
