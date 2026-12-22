@@ -176,9 +176,9 @@ export function bleed(es: EncSim, unit: UnitRef): void {
 }
 
 /** How many different statuses have at least one stack (Every Angle). */
-export function differentStatuses(s: StatusStacks): number {
+export function differentStatuses(s: StatusStacks, among?: readonly StatusId[]): number {
   let n = 0;
-  for (const id in s) if ((s[id] ?? 0) > 0) n++;
+  for (const id of among ?? Object.keys(s)) if ((s[id as StatusId] ?? 0) > 0) n++;
   return n;
 }
 

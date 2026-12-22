@@ -55,7 +55,7 @@ export const scholarCards: readonly CardDef[] = [
   {
     id: cardId("index_cards"), name: "Index Cards", rarity: "common", archetype: "scholar", type: "skill", symbols: ["boot", "lips", "book"],
     base: { ...face(1, [block(6)]), spent: [block({ base: 0, per: 2, of: { count: "filledSteps" } })] },
-    upgraded: shows(["boot", "key", "lips", "book"], { ...face(1, [block(6)]), spent: [block({ base: 0, per: 2, of: filled })] }),
+    upgraded: shows(["boot", "key", "lips", "book"], { ...face(1, [block(8)]), spent: [block({ base: 0, per: 2, of: filled })] }),
   },
   {
     id: cardId("make_the_connection"), name: "Make the Connection", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lips"],

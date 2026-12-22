@@ -16,6 +16,7 @@ import { foeGrows } from "../foes.ts";
 import { setsForth } from "../block.ts";
 import { costNow } from "../mana.ts";
 import type { Body, CardRef, Ctx, Fn, Name, Verb } from "../lines.ts";
+import { floorNow } from "../own.ts";
 import { castTrick } from "../play.ts";
 import { DID, LAST, SANK } from "../ledger.ts";
 import { doLine, doOwn, oneThing, tell } from "../queue.ts";
@@ -86,7 +87,7 @@ export const NAMES: Readonly<Record<string, Name>> = {
   heat: count((c) => sourcesOf(c.s, "heat")),
   yours: count((c) => c.s.followers.length),
   allgrown: count((c) => c.s.followers.reduce((n, f) => n + growthOf(c.s, f), 0)),
-  room: count((c) => fallTuning(c.es.game).floor - c.s.followers.length),
+  room: count((c) => floorNow(c.es, c.s) - c.s.followers.length),
   held: count((c) => Math.max(1, c.s.kept.length)),
   unspent: count((c) => c.s.mana.glow + c.s.mana.drift + c.s.mana.heat + c.s.mana.any + c.s.sources.filter((x) => !x.rested && x.colours.length === 2).length),
   turn: count((c) => c.es.enc.turn),

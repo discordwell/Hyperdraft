@@ -54,6 +54,7 @@ export const glyphs: GlyphSet = {
   "foe-fears": { svg: line("M2 10c3 4 6 6 10 6s7-2 10-6M6 14l-2 3M12 16v4M18 14l2 3"), title: "Fears light" },
   "foe-tolls": { svg: line("M6 17V11a6 6 0 0 1 12 0v6l2 2H4ZM10 22h4M12 5V2"), title: "Tolls" },
   "foe-twin": { svg: line("M8.5 6.5a5.5 5.5 0 1 0 .01 0ZM15.5 6.5a5.5 5.5 0 1 0 .01 0Z"), title: "Twin" },
+  "foe-arms": { svg: line("M2 20c3-2 5-2 8 0s6 2 12-.5M6.5 18C5 9 9 3 13 3c4 0 5 3 2.5 5.5M13 9.5h5.5v6H13Z") + fill("M15.7 10.9a1.6 1.6 0 1 0 .01 0Z"), title: "Arms up" },
   "foe-splits": { svg: line("M10 4L5 8v8l5 4V15l-2-3 2-3ZM14 4l5 4v8l-5 4V15l2-3-2-3Z"), title: "Splits" },
   "foe-rights": { svg: line("M5 14a7 7 0 0 0 14 0ZM12 14V8M20 9a8.5 8.5 0 0 0-14-3.500M6 2v4h4") + fill("M12 3.500a2 2 0 1 0 .01 0Z"), title: "Rights itself" },
   "foe-falls": { svg: line("M12 2C9 6 8 8 8 9.5a4 4 0 0 0 8 0C16 8 15 6 12 2ZM5 15c-1.5 2-2 3-2 4a2 2 0 0 0 4 0c0-1-.5-2-2-4ZM19 15c-1.5 2-2 3-2 4a2 2 0 0 0 4 0c0-1-.5-2-2-4Z"), title: "Falls apart" },

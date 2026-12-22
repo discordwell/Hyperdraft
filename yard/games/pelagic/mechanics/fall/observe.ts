@@ -8,14 +8,16 @@
 import type { CardUid, EncSim, EnemyState, EnemyUid, GameState, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { andList, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf } from "../types.ts";
+import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, OwnWord, StingAhead, StrikeRef, Thing, ToldOf } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
 import { kinBlocks, shownStrikes } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
-import { fallIntentHidden } from "./foes.ts";
+import { fallIntentHidden, risesAt } from "./foes.ts";
+import type { OwnCount } from "./own.ts";
+import { floorNow, ownShown } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { costFree, costNow, manaNow, nextFree } from "./mana.ts";
@@ -154,10 +156,12 @@ export type HunterView = {
   readonly stages: readonly { readonly stage: 1 | 2 | 3; readonly from: number }[];
   /** How much stronger each frenzied turn is than the one before. */
   readonly frenzyGrows: number;
-  /** The body it rises in when it falls: its health, and what each kin it eats adds. Null once it has risen, and for a hunter with one. */
-  readonly second: { readonly health: number; readonly each: number } | null;
+  /** The body it rises in when it falls: its health, what each kin it eats adds, and what that comes to `now`. Null once it has risen, and for a hunter with one. */
+  readonly second: { readonly health: number; readonly each: number; readonly now: number } | null;
   /** Its numbers do not show now. */
   readonly dark: boolean;
+  /** The rule that is true in this hunt alone: its sentence for the plate, whole, and what it counts ("5 of 7"). Null for a hunter with none. */
+  readonly own: { readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null } | null;
 };
 
 /** A strike the hunt shows this turn. `n`: as it would land with nothing in its way, or null where it does not show. */
@@ -212,8 +216,9 @@ export type KeptView = { readonly card: number; readonly kind: string; readonly 
 /** The fall's view, as `observe` returns it (plain JSON). */
 export type FallView = {
   readonly followers: readonly FollowerView[];
-  /** Places on her floor. */
+  /** Places on her floor now, and all it has where no ring closes any (`hunter.own` says whose). */
   readonly floor: number;
+  readonly places: number;
   readonly hand: readonly HandView[];
   /** Her laid sources. `rested`: it has nothing to give now. One of two colours gives its mana as a cost takes it, and is unrested till then. */
   readonly sources: readonly { readonly card: number; readonly name: string; readonly colours: readonly Colour[]; readonly rested: boolean }[];
@@ -426,8 +431,9 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
     stage: turn >= st.frenzies ? 3 : turn >= st.hunts ? 2 : 1,
     stages: [{ stage: 1 as const, from: 1 }, { stage: 2 as const, from: st.hunts }, { stage: 3 as const, from: st.frenzies }].filter((x) => Number.isFinite(x.from)),
     frenzyGrows: st.grow,
-    second: s.risen || foe?.second === undefined ? null : foe.second,
+    second: s.risen || foe?.second === undefined ? null : { ...foe.second, now: risesAt(es, uid, foe.second) },
     dark: fallIntentHidden(es, s, uid),
+    own: ownShown(es, s),
   };
 }
 
@@ -523,7 +529,8 @@ export function fallView(es: EncSim, s: FallState): FallView {
   const end = proposed === null ? null : endAhead(es, proposed);
   return {
     followers,
-    floor: t.floor,
+    floor: floorNow(es, s),
+    places: t.floor,
     hand: es.enc.piles.hand.flatMap((h) => handView(es, s, h.uid) ?? []),
     sources: s.sources.map((x) => ({ card: x.card, name: named(x.card), colours: [...x.colours], rested: x.rested })),
     lays: s.lays,
@@ -628,7 +635,8 @@ function hunterLines(v: FallView): string[] {
   if (h === null) return [];
   const stages = h.stages.map((x) => `${STAGE_WORD[x.stage]} from turn ${x.from}${x.stage === h.stage ? " (now)" : ""}`).join(", ");
   const marks = [h.stung > 0 ? `It is Stung ${h.stung}.` : "", h.dazzled > 0 ? `It is Dazzled: its next ${h.dazzled === 1 ? "strike is" : `${h.dazzled} strikes are`} halved.` : "", h.growth > 0 ? `It has grown ${h.growth}.` : ""].filter((x) => x !== "");
-  const out = [`${h.name} ${stages}${h.frenzyGrows > 0 ? `: every strike Through, ${h.frenzyGrows} stronger each turn` : ""}.${marks.map((x) => ` ${x}`).join("")}`];
+  const own = h.own === null ? [] : [`In this hunt: ${h.own.says}${h.own.count === null ? "" : ` Now ${h.own.count.n} of ${h.own.count.of} ${h.own.count.what}.`}`];
+  const out = [`${h.name} ${stages}${h.frenzyGrows > 0 ? `: every strike Through, ${h.frenzyGrows} stronger each turn` : ""}.${marks.map((x) => ` ${x}`).join("")}`, ...own];
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each kin still standing.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
   if (v.arrivals.length > 0) out.push(`Still to come: ${v.arrivals.map((x) => `${andList(x.kin)} on turn ${x.turn}`).join(", ")}.`);

@@ -100,7 +100,7 @@ export type RungView = {
   readonly now?: "got" | "held";
 };
 
-/** A one-hand room in the cage's view: its rungs, and who is asleep, by uid. */
+/** A one-hand room in the cage's view: its rungs, and who makes no move, by uid. The page wakes one with Fright on it (client/one-hand.tsx `sleeps`), and it makes none either. */
 export type OneHandView = { readonly rungs: readonly RungView[]; readonly asleep: readonly number[] };
 
 /** Nothing in a room that is a fight. `inside`: who is in the cage as the door will judge it. */

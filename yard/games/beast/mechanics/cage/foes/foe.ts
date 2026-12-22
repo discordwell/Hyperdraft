@@ -52,7 +52,7 @@ export type BarsAsked = { readonly spare: number } | { readonly wall: number };
 export type Fall = "shut" | "burst" | "out" | "close" | "gone";
 
 /** The cage's own points (ops/family.ts `Points`) a thing may act at: those that change the fight, and those that fold a number. */
-export const RUN_POINTS = ["turnStart", "beforeLoud", "afterNoise", "played", "aim", "again", "frightened", "echoed", "ran", "out", "door", "held", "calmed", "dared", "prized", "hyped"] as const;
+export const RUN_POINTS = ["turnStart", "turnEnd", "beforeLoud", "afterNoise", "played", "aim", "again", "frightened", "echoed", "ran", "out", "door", "held", "calmed", "dared", "prized", "hyped"] as const;
 export const FOLD_POINTS = ["loud", "hush", "hears", "noisePanic", "room", "heads", "barsLeft", "holdPrice", "cut", "hypeRead", "barsPut", "hypeGiven"] as const;
 type RunPoint = (typeof RUN_POINTS)[number];
 type FoldPoint = (typeof FOLD_POINTS)[number];
@@ -75,6 +75,8 @@ export type Foe = {
   readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
   readonly more?: readonly string[];
+  /** What raises its Counted, where its rule does (`x.port.count`): said on the chip and on the hit. */
+  readonly raises?: string;
 
   // ---- as it stands on the board ----
   /** It is on the board: as the fight opens, as it comes in, or as the turn starts in a fight saved before it had a rule. */

@@ -18,6 +18,8 @@
 import type { Intro, IntroLine, IntroScreen } from "../../../packages/shell/src/game.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { introPage } from "./scenes.tsx";
+import type { ActBegun } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
 /** A line of the bible's as a screen shows it: the scene it is from, its speaker's id in the cast, and its words. */
@@ -40,6 +42,29 @@ export const SAID: readonly (readonly Said[])[] = [
   ],
 ];
 
+/**
+ * What is said as an act begins, over the one picture it begins on (the owner, 2026-12-07: a scene "to cap off the
+ * previous act and to provide motivation for the new act"; 2026-12-20: short, "I kinda skip through it"). The picture
+ * says the rest: Broadbill left stuck above them, the whale and the pack going on down; the whale come to rest, and the
+ * pack in a ring round her. Whose the yellow light is, nobody may say before she is met.
+ */
+export const BEGUN: Readonly<Record<ActBegun, readonly Said[]>> = {
+  2: [
+    { scene: "a2-open", by: "scout", text: "What's the big yellow one, right at the bottom?" },
+    { scene: "a2-open", by: "player", text: "I don't know. It isn't moving." },
+  ],
+  3: [
+    { scene: "a3-open", by: "mate", text: "Carmine got there first." },
+    { scene: "a3-open", by: "player", text: "Then we'll have to move him." },
+  ],
+};
+
+/** What is said on the page of a won run: Maren home in the whale's jaw, her eggs hung from the bone, Bosun on guard. */
+export const HOME: readonly Said[] = [
+  { scene: "a3-end", by: "mate", text: "I'll keep the crabs off them." },
+  { scene: "a3-end", by: "player", text: "I know you will." },
+];
+
 /** A speaker's name as the story's cast gives it. */
 function nameOf(by: string): string {
   const name = story.cast.find((c) => c.id === by)?.name;
@@ -47,7 +72,8 @@ function nameOf(by: string): string {
   return name;
 }
 
-const line = (s: Said): IntroLine => ({ by: nameOf(s.by), text: s.text });
+/** A line as a page shows it, under its speaker's name. */
+export const line = (s: Said) => ({ by: nameOf(s.by), text: s.text }) satisfies IntroLine;
 const screens = SAID.map((lines, i): IntroScreen => ({ picture: ART.intro(i + 1), lines: lines.map(line) }));
 const [first, ...rest] = screens;
 if (first === undefined) throw new Error("client/intro.ts: the intro has no screen");
@@ -56,4 +82,4 @@ const pack = game.content.intro;
 if (pack === undefined) throw new Error("the pack has no intro (content `intro`): its story stage writes one from its story's opening");
 
 /** Who the player is and what she is doing, as the pack says them: the intro question's right answers, never shown. */
-export const INTRO: Intro = { screens: [first, ...rest], who: pack.who, doing: pack.doing };
+export const INTRO: Intro = { screens: [first, ...rest], who: pack.who, doing: pack.doing, draw: introPage };

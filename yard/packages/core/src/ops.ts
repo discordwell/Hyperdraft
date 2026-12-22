@@ -85,8 +85,8 @@ export type Count =
    * Paper Trail, the Legwork hit that grows with the digging done this fight).
    */
   | { readonly count: "scriedThisEncounter" }
-  /** Every Angle: how many of the four statuses (rule 78) the unit has. */
-  | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
+  /** Every Angle: how many of the four statuses (rule 78) the unit has, or of those named in `among` (Mothlight's marks, 2026-12-22: the Flame of a foe is none). */
+  | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player">; readonly among?: readonly StatusId[] }
   | { readonly count: "filledSteps" }
   /** Steps still to be filled, one passed over not among them. */
   | { readonly count: "stepsLeft" }
@@ -326,9 +326,10 @@ export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: st
  * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`
  * names each arrival (rule 146 as Act 1 needs it: the Nightbird's Mack shown
  * as Leon Hatch, the Ragman's Debtors wearing faces the run met). `before`: an enemy's call, which stands right in front
- * of the one that called it and not at the row's end (delve, 2026-12-22).
+ * of the one that called it and not at the row's end (delve, 2026-12-22). `inPlace`: an enemy's own, who is gone as the
+ * other stands where he was (a man under a towel sits up).
  */
-export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef; readonly before?: true };
+export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef; readonly before?: true; readonly inPlace?: true };
 /** Rule 58: a fleeing enemy is defeated. */
 export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "named" | "allEnemies"> };
 /**

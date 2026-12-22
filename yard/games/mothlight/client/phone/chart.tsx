@@ -10,7 +10,7 @@ import { hashId } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { art } from "../art.tsx";
 import type { ChartProps, Spots } from "../road/chart.tsx";
-import { SAIL_MS, SWEEP_MS, beaconOf, course, onFrom, sentence, usePaintedAhead, useSail, useSweep, wordsOf } from "../road/chart.tsx";
+import { SAIL_MS, SWEEP_MS, beaconOf, course, lightSaid, onFrom, sentence, usePaintedAhead, useSail, useSweep, wordsOf } from "../road/chart.tsx";
 import { Mark, Painted } from "../road/place.tsx";
 import type { Point } from "../road/skin/chart.ts";
 import { chartArt } from "../road/skin/chart.ts";
@@ -215,13 +215,13 @@ function Marks({ map }: { readonly map: MapView }) {
 }
 
 /** What waits in the fights ahead, and what the lantern shows. */
-function Light({ road, lantern, map, ahead }: ChartProps & { readonly ahead: ReadonlySet<string> }) {
+function Light({ road, lantern, map, ahead, act }: ChartProps & { readonly ahead: ReadonlySet<string> }) {
   const dark = map.stops.some((s) => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind));
-  const all = road.row >= map.stops.at(-1)!.row - 1;
+  const said = lightSaid({ lit: lantern.lit, act, road, dark, all: road.row >= map.stops.at(-1)!.row - 1 });
   return (
     <div className="ph-light">
       {road.omens.map((o) => <span key={o}>{sentence(o)}</span>)}
-      {dark && <span data-region="light" data-lit={lantern.lit > 0 ? "" : undefined}>{lantern.lit > 0 ? (all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${road.reach} rows.`) : "Your lantern is out. Win with 1 energy left and it shows what waits in the dark water."}</span>}
+      {said !== null && <span data-region="light" data-lit={lantern.lit > 0 ? "" : undefined}>{said}</span>}
     </div>
   );
 }

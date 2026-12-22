@@ -13,6 +13,7 @@ import { fedCount, lightsLit } from "../mechanics/course/ops/counts.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { takeLight } from "../mechanics/course/ops/lights.ts";
 import { courseIn, edit, read } from "./helpers/course-fixture.ts";
+import { bareTurn } from "./helpers/first-turn.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-fight.ts";
 
@@ -123,16 +124,18 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
     expect([...eaten(one), ...eaten(two)]).toEqual([f.uids[0]]);
   });
 
-  it("in Lamp-eaters, where two stand together, each strikes half as hard, on its head as it lands, and the one left standing goes on so", () => {
+  // 2026-12-22 (the first turn): both at once were 28 on turn one with nothing laid.
+  it("in Lamp-eaters, where two stand together, the second sits turn one out; from then each strikes half as hard, on its head as it lands, and the one left standing goes on so", () => {
     const heads = (difficulty: "regular" | "hard", deck: "lamp" | "brace") => {
-      const s = encounterState(game, { caseId: act3FightId(17), difficulty, soured: false, deck: [{ card: kindId(deck), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+      const opens = encounterState(game, { caseId: act3FightId(17), difficulty, soured: false, deck: [{ card: kindId(deck), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+      const s = bareTurn(opens);
       const f = { ...fight([]), s, payload: deck === "lamp" ? `${read(s, game).enc.piles.hand[0]!.uid}@0` : "", foes: read(s, game).enc.enemies.map((e) => e.uid as number) };
       const t = asShown(f);
-      return { said: f.foes.map((uid) => headOf(f, uid)!.text), lost: t.lost, f, t };
+      return { first: opens.run.hp - s.run.hp, said: f.foes.map((uid) => headOf(f, uid)!.text), lost: t.lost, f, t };
     };
-    expect(heads("regular", "brace")).toMatchObject({ said: ["Reach 11 (reaches past your walls)", "Reach 11 (reaches past your walls)"], lost: 22 });
+    expect(heads("regular", "brace")).toMatchObject({ first: 11, said: ["Grasp 6x2 (reaches past your walls)", "Reach 11 (reaches past your walls)"], lost: 23 });
     const hard = heads("hard", "brace");
-    expect(hard).toMatchObject({ said: ["Reach 14 (reaches past your walls)", "Reach 14 (reaches past your walls)"], lost: 28 });
+    expect(hard).toMatchObject({ first: 14, said: ["Grasp 7x2 (reaches past your walls)", "Reach 14 (reaches past your walls)"], lost: 28 });
     expect(heads("hard", "lamp")).toMatchObject({ said: ["Feed: 7 damage (reaches past your walls) and eats your newest light", "Reach 14 (reaches past your walls)"], lost: 21 });
     const alone = { ...hard.f, s: edit(hard.f.s, (es) => void defeatEnemies(es, [hard.f.foes[0]! as EnemyUid], "killed"), game) };
     expect(asShown(alone).lost).toBe(14);

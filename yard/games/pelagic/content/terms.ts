@@ -111,7 +111,7 @@ function lineRoles(line: string): RoleOf[] {
 }
 
 const HIT: Readonly<Record<string, string>> = { through: TERM.through, beckon: TERM.beckon, gape: TERM.gape };
-const FOE_WORD: Readonly<Record<string, string>> = { eat: TERM.eatIntent, grow: TERM.grow, wait: TERM.waitIntent, rake: TERM.rake };
+const FOE_WORD: Readonly<Record<string, string>> = { eat: TERM.eatIntent, grow: TERM.grow, wait: TERM.waitIntent, rake: TERM.rake, tail: TERM.tail };
 function foeRoles(op: Op): RoleOf[] {
   if (op.op === "attack") {
     const flags: readonly string[] = op.flags ?? [];
@@ -218,7 +218,7 @@ export function termsOf(g: Game): GameTerms {
     ], "leave grow"),
     // The hunt's words stand first, so that "Grows 1" and "Grown" with their capitals are the hunt's.
     row(TERM.grown, "Grown", "status", ["Grown"], MARK_SAID.grown, ["Grown on a kin is +1/+1 for each food it ate."], "hunt-eats grows"),
-    row(TERM.grow, "Grow N", "symbol", ["Grows? [0-9]+", "Grows?"], "Every later strike of the hunter's is N bigger, until the fight ends.", ["Every hunter Grows 1 on turn 1."], "grows stages"),
+    row(TERM.grow, "Grow N", "symbol", ["Grows? [0-9]+", "Grows?"], "Every later strike of the hunter's is N bigger, until the fight ends.", ["Most hunters Grow 1 on turn 1."], "grows stages"),
     row(TERM.grows, "Grows N", "term", ["grows? [0-9]+", "grows?", "grown", "growth"], "+N power and +N toughness until it leaves your floor.", [
       "A follower grows 1 for each food it eats.",
     ], "grow fed"),
@@ -302,14 +302,15 @@ export function termsOf(g: Game): GameTerms {
     ], "dazzled"),
     // ---- the hunt
     row(TERM.stages, "Circles, hunts, frenzies", "term", ["circles", "frenz(?:y|ies|ied)"], "The hunter circles on turn 1, hunts from turn 2, and frenzies from the turn on its plate.", [
-      "Before its frenzy the hunter's light strikes and heavy ones take turns.",
-      "In its frenzy the hunter strikes light and heavy every turn, and each turn stronger.",
+      "Before its frenzy most hunters strike light one turn and heavy the next.",
+      "In its frenzy each of the hunter's strikes is stronger every turn.",
       ...(frenzyIsThrough(g) ? ["In its frenzy every strike of the hunter's has Through, so no guard stops one whole."] : []),
     ], `stages${frenzyIsThrough(g) ? " frenzy-through" : ""}`),
     row(TERM.call, "Call", "symbol", ["Calls?"], "The hunter brings more kin. They come as your turn starts.", [`A Call brings none while ${places} kin stand.`], "call arrive floor"),
     row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tapped must stand in this strike's way.", ["A Beckon strike pulls your smallest untapped follower, whatever you had put it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
     row(TERM.gape, "Gape", "symbol", ["Gape"], "What this strike sinks leaves no food.", [], "gape"),
     row(TERM.rake, "Rakes N", "symbol", ["Rakes?(?: [0-9]+)?"], "It hits every follower of yours for N.", ["When a foe Rakes, it hits every follower, whether it guards or not. It is no strike, so no guard stops it."], "rake"),
+    row(TERM.tail, "Tail N", "symbol", ["Tail(?: [0-9]+)?"], "It hits each follower of yours that struck this turn for N.", ["A Tail hits a follower that struck, in your turn or as it ended, wherever it stands. It is no strike, so no guard stops it."], "tail"),
     row(TERM.threads, "Threads", "symbol", ["Threads"], "What it hits, or what hits it, is Stung 2: it takes 2 as its next turn starts, then 1.", ["A kin with Threads marks your striker it blocks, and your guard it strikes."], "threads stung"),
     row(TERM.dark, "Dark", "symbol", ["Dark", "dark"], "Its numbers show only while the floor glows.", ["A dark hunter shows that it will strike, and not how hard."], "dark"),
     row(TERM.glowing, "Glows", "term", ["glows", "glowing"], "The floor glows while a follower with Glow among its colours stands on it.", ["While the floor glows, a dark hunter's numbers show."], "dark"),

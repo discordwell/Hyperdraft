@@ -8,6 +8,7 @@
 // - A Treasure is one of three keepsakes, or none. A Rest is a rest or a practice, one or the other.
 
 import type { MapRules, StopKindDef } from "../../../packages/core/src/index.ts";
+import { fightId } from "./fights.ts";
 import { STOP } from "./keys.ts";
 
 /** Each kind of stop: what it does, its word on the page's key, and how often it is drawn where it may stand. */
@@ -43,6 +44,8 @@ export const MAP: MapRules = {
   // A fight is dealt as she enters its stop (`dealt`): one this act's road has not met while there is one, then the one
   // met longest ago, never the one just fought. Dealt as the page was made, two roads in five met one hunt three times.
   apart: true,
+  // The Tiger Shark is a hunt over food, and wants a floor that can spare some: from the fourth stop on.
+  caseRows: { [fightId("a1-tiger")]: 3 },
   // A stop with one way on waits for a press, so the slope is seen after each stop: a Rest that led straight into the
   // next fight showed nothing of the rest.
   waits: ["rooms"],

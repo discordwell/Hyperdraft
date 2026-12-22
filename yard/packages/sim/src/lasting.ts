@@ -14,11 +14,14 @@
 
 import type { CardInstance, EncSim, Game, RunState, Sym } from "@yard/core";
 import * as core from "@yard/core";
-import { SYMBOLS, mechValue, modulesOf } from "@yard/core";
+import { SYMBOLS } from "@yard/core";
 import type { DeckChange } from "./deck-change.ts";
 import { deckChange } from "./deck-change.ts";
 import { runPolicyFor } from "./own-table.ts";
 import { cardFeatures, dot } from "./policy.ts";
+
+// What the oldest builds' core has not: there no module says what a fight or a deck is worth.
+const { mechValue, mechWonValue, modulesOf } = core as Partial<Pick<typeof core, "mechValue" | "mechWonValue" | "modulesOf">>;
 
 const NO_SHARES = Object.fromEntries(SYMBOLS.map((s) => [s, 0])) as Record<Sym, number>;
 const worths = new WeakMap<Game, (c: CardInstance) => number>();
@@ -55,7 +58,7 @@ function actsToCome(es: EncSim): number {
 const FIGHTS = 2;
 
 /** What a deck is worth, in health a fight, as the game's modules say it; undefined where none does. A build from before core had the name says none. */
-const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
+const deckWorthOf = (game: Game) => modulesOf?.(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
 
 const isNone = ({ gone, came }: DeckChange): boolean => gone.length === 0 && came.length === 0;
 
@@ -92,9 +95,8 @@ function counted(es: EncSim, { gone, came }: DeckChange): boolean {
   return Math.abs(wonWorth(es) - wonWorth({ ...es, run, state: { ...es.state, run } })) > 1e-9;
 }
 
-/** Core's `mechWonValue`, which an older hosted build's core lacks: its modules say one worth for both. */
-const mechWonValue = (core as { readonly mechWonValue?: typeof core.mechWonValue }).mechWonValue;
-const wonWorth = (es: EncSim): number => mechWonValue?.(es) ?? mechValue(es);
+/** What the modules make of a won fight; a core from before `mechWonValue` has one worth for both. */
+const wonWorth = (es: EncSim): number => mechWonValue?.(es) ?? mechValue?.(es) ?? 0;
 
 const worthOf = (es: EncSim, change: DeckChange): number => actsToCome(es) * (wholeDeck(es, change) ?? byTheCard(es, change));
 

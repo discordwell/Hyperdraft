@@ -942,6 +942,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u).t, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         {v !== null && <Stages v={v} eats={h.eats} size={letter(u, 16, 11.5)} />}
+        {v?.own != null && <OwnRule own={v.own} size={letter(u, 14.5, 11)} width={u.phone ? 200 : 300} />}
         {!u.phone && intents}
       </div>
       {v?.second != null && <SecondBody second={v.second} size={letter(u, 14.5, 11)} top={u.phone ? 4 : u.hunterBar.y * u.k + size * 0.95 + letter(u, 16, 11.5) * 1.6 + 4} />}
@@ -989,9 +990,24 @@ function Stages(props: { readonly v: HunterView; readonly eats: EatView | null; 
   );
 }
 
-/** On a phone at the top of the water, off the kin that crowd up to its life. That it rises again when it falls, before it does: at what health, and what each kin still standing adds. */
-const SecondBody = (props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number; readonly top: number }) => (
-  <span data-region="second-body" className="display" style={{ ...ROW, position: "absolute", right: 8, top: props.top, zIndex: 3, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
-    {`Rises again at ${props.second.health}, +${props.second.each} for each kin standing`}
-  </span>
-);
+/** The rule that is true in this hunt alone, whole, and what it counts by its side. */
+function OwnRule(props: { readonly own: NonNullable<HunterView["own"]>; readonly size: number; readonly width: number }) {
+  const { says, count } = props.own;
+  return (
+    <span data-region="own-rule" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: props.width, padding: ".3em .6em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+      <span>{says}</span>
+      {count !== null && <span style={{ fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>{`${count.n} of ${count.of}`}</span>}
+    </span>
+  );
+}
+
+/** That the hunter rises again when it falls, before it does, and at what health as the water stands. On a phone at the top of the water, off the kin that crowd up to its life. */
+function SecondBody(props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number; readonly top: number }) {
+  const { health, each, now } = props.second;
+  const tip = useTip({ title: `Rises again at ${now}`, line: `When its health is gone it eats its kin and rises again, at ${health} and ${each} more for each kin still standing.` });
+  return (
+    <span {...tip} data-region="second-body" className="display" style={{ ...ROW, position: "absolute", right: 8, top: props.top, zIndex: 3, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+      {`Rises again at ${now}`}
+    </span>
+  );
+}

@@ -26,6 +26,7 @@ import { cardOf } from "../mechanics/fall/data.ts";
 import type { FallState } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
+import { stingTaken } from "./board/board.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
@@ -45,7 +46,7 @@ const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", becko
  * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
  * Wait is a follower's wait (LN2088).
  */
-const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false } };
+const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, tail: { glyph: "tail", counted: true } };
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):
@@ -77,7 +78,7 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
 }
 
 /** What of a hunter's move the water writes beside its strike's lane. */
-const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "call", "wait", "hidden"]);
+const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "tail", "call", "wait", "hidden"]);
 
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
@@ -155,24 +156,25 @@ export const facts: FactsTable<Shape> = {
   reach: [ZONE.hand],
   // Maren, each follower and each foe as the observation holds them: the statuses written beside a figure. New and Tapped
   // are bodies on the water (a bubble, a creature lying over) and a kin's Grown is in its power and toughness; a strike is
-  // its lane, and a kin's move is where it stands, so the one intent written is what a hunter does beside its strike.
+  // its lane, and a kin's move is where it stands, so the one intent written is what a hunter does beside its strike. A
+  // foe's Sting is written as what it will take, which this turn's strikes may have raised by then.
   figures: (o) => {
     const sc = o.screen;
     if (sc.view !== "encounter") return [];
     const kin = new Set((mechOf(o)?.fall.kin ?? []).map((k) => k.uid));
+    const told = o.plan?.outcome?.told ?? [];
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => {
         // A hunter's strike is its lane in the water, and a kin's move is where it stands: only the rest of a hunter's move is a chip.
         const seen = kin.has(x.uid as number) || x.intentHidden === true || x.intent === null || x.intent.hesitate ? [] : x.intent.parts;
         const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph));
-        return { figure: FIG.foe(x.uid as number), statuses: held(kin.has(x.uid as number) ? { ...x.statuses, grown: 0 } : x.statuses), intent: chips.length === 0 ? null : { unread: false, chips } };
+        const stung = stingTaken(told, x.uid as number);
+        return { figure: FIG.foe(x.uid as number), statuses: held({ ...x.statuses, ...(kin.has(x.uid as number) ? { grown: 0 } : {}), ...(stung === null ? {} : { stung }) }), intent: chips.length === 0 ? null : { unread: false, chips } };
       }),
     ];
   },
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
-  // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it.
-  scenes: (o) => (o.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })),
   // On a fight at rest Maren acts, on the foes standing, by the names the screen gives them; her gang are fighters.
   staging: (o) => (o.screen.view !== "encounter" ? null : { actor: HERO_NAME, on: [...new Set(o.screen.enemies.map((e) => e.name))], by: [] }),
 };
@@ -249,12 +251,13 @@ const kindsWith = (what: (f: NonNullable<ReturnType<typeof cardOf>>["faces"][num
 /** The followers with an Act, and the guests. */
 const ACTING = kindsWith((f) => f.rule.some((l) => l.startsWith("act")));
 const GUESTS = kindsWith((f) => f.keywords.some((k) => k.kw === "guest"));
+const RISING = kindsWith((f) => f.keywords.some((k) => k.kw === "rise"));
 
 /** A fight's state with `kind` in place of the first of hers, and nothing in the way of its Act. */
 function withFirst(s: GameState, kind: string): GameState {
   const out = structuredClone(s);
   const f = out.screen.screen === "encounter" ? (out.screen.enc.mech as unknown as Record<string, FallState>)[FALL]?.followers[0] : undefined;
-  if (f !== undefined) Object.assign(f, { key: kind, tier: 0, tapped: false, isNew: false });
+  if (f !== undefined) Object.assign(f, { key: kind, tier: 0, tapped: false, isNew: false, young: null });
   return out;
 }
 
@@ -512,14 +515,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const legal = engine.legal(o);
     const sc = o.screen;
     const at = own(s, maxHp);
-    // A scene the run plays as it comes to a row of its map, over the page the step left: a frame of each of its
-    // pictures (`scene:<n>`, the pictures gone on from), the first time it plays.
-    const scenes = o.run.map?.scenes ?? [];
-    if (scenes.length > 0) {
-      const id = scenes.map((x) => x.id).join("+");
-      const pictures = scenes.reduce((n, x) => n + x.panels.length, 0);
-      for (let k = 0; k < pictures; k++) push(`scene-${id}${k === 0 ? "" : `-${k + 1}`}`, at, [`scene:${k}`]);
-    }
+    // The picture an act begins on, over the act's first page.
+    if (sc.view === "board" && o.run.act > 1 && o.run.map?.at === null) push(`scene-${o.run.act}`, at, [`scene:${o.run.act}`]);
     if (sc.view === "encounter") {
       const t = onTurn(o);
       if (sc.pending?.choice === "scryPlace") push("fight-scry", at);
@@ -629,7 +626,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const limit = mechOf(engine.observe(fight))?.fall.handLimit ?? 0;
     const over = enter(withHand(fight.inner, limit + 2));
     push("fight-spend", go(over, engine.observe(over).turn?.end.key));
-    // An Act done, where the walk had no follower with one; and two guests on one of hers.
+    // An Act done and a fish told to rise, where the walk had none to do it; and two guests on one of hers.
     const pack = out.find((f) => f.id === "fight-followers")?.save as PgState | undefined;
     if (pack !== undefined) {
       for (const kind of has("fight-act") ? [] : ACTING) {
@@ -637,6 +634,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         push("fight-act", go(at, engine.legal(engine.observe(at)).find((l) => l.key.startsWith(`mech:${FALL}:act:`))?.key));
         if (has("fight-act")) break;
       }
+      const awake = enter(withFirst(pack.inner, RISING[0]!));
+      push("fight-rise", go(awake, Object.values(engine.observe(awake).turn?.choices ?? {}).flat().find((w) => w.order.kind === "r")?.key));
       push("fight-guests", withGuests(pack, GUESTS.slice(0, 2)));
     }
   }
@@ -685,14 +684,15 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `hand:<uid>` picks up that card, its places lit; `pick:<id>` that follower, waiting for its place; `scene:<n>` goes on from n pictures of the scenes the run plays;
+  // `hand:<uid>` picks up that card, its places lit; `pick:<id>` that follower, waiting for its place; `scene:<act>` puts the picture that act begins on over the page;
   // `removal:open` opens the shop's clean-out list, as its click does.
   place: (tags, send) => {
     const card = tagValue(tags, "hand");
     if (card !== undefined) send({ kind: "local", msg: { t: "hand", card: Number(card) } });
     const pick = tagValue(tags, "pick");
     if (pick !== undefined) send({ kind: "local", msg: { t: "pick", follower: Number(pick) } });
-    for (let k = Number(tagValue(tags, "scene") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
+    const act = tagValue(tags, "scene");
+    if (act === "2" || act === "3") send({ kind: "local", msg: { t: "scene", act: act === "2" ? 2 : 3 } });
     if (tagValue(tags, "removal") === "open") send({ kind: "local", msg: { t: "removal", open: true } });
   },
 };

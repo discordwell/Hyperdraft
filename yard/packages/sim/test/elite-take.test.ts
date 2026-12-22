@@ -93,10 +93,10 @@ describe("the elite's take", () => {
     expect(got.map((c) => c.choice)).toEqual(["eliteRelic", "card"]);
     expect(powers.has(got[1]!.cards[0]!)).toBe(true);
     expect(got[1]!.rarities.slice(1)).toEqual(["rare", "rare"]);
-  }, 60_000);
+  });
 
   it("names the take by who opens the case: Big Sal's", () => {
     const got = choices(noir, closed(noir, "big_sals_back_office"));
     expect(got[1]!.take).toBe("Big Sal's take");
-  }, 60_000);
+  });
 });

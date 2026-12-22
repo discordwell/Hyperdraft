@@ -139,13 +139,12 @@ describe("Pelagic's scripted frames", () => {
     expect(boards.map((f) => f.id)).toContain("run-harder");
   });
 
-  it("places a card picked up, the shop's clean-out open and the scenes gone on from as the page's own messages", () => {
+  it("places a card picked up, the shop's clean-out open and the picture an act begins on as the page's own messages", () => {
     const sent: unknown[] = [];
     frames.place(["hand:12", "removal:open", "scene:2"], (m) => sent.push(m));
     expect(sent).toEqual([
       { kind: "local", msg: { t: "hand", held: { card: 12, way: { way: "whole" }, foe: null, things: [] } } },
-      { kind: "local", msg: { t: "scene" } },
-      { kind: "local", msg: { t: "scene" } },
+      { kind: "local", msg: { t: "scene", act: 2 } },
       { kind: "local", msg: { t: "removal", open: true } },
     ]);
   });
