@@ -14,7 +14,7 @@ const fightOf = (s: GameState) => {
 };
 
 /** Where `move` can lead, one for each kind of card it can draw. A pile drawn empty is shuffled as this state has it. */
-export function after(game: Game, s: GameState, move: Action, p: T2Params): Came[] {
+function after(game: Game, s: GameState, move: Action, p: T2Params): Came[] {
   const made = (from: GameState, chance: number): Came => {
     const es = simIn(game, cloneState(from));
     applyInPlace(es, move);

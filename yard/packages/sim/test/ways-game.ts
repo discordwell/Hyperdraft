@@ -32,6 +32,8 @@ export type SmithyOptions = {
   readonly orders?: boolean;
   /** Every card but a Jab draws one as well, and costs 1 at the least, so a turn has as many draws as energy. */
   readonly draws?: boolean;
+  /** Every Swing is played hot, whatever way is named: for a game that lists no ways. */
+  readonly hot?: boolean;
   /** The helpers a fight starts with. */
   readonly helpers?: number;
   readonly over?: Partial<Mechanic<Smithy, Counted>>;
@@ -150,7 +152,7 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy, Counted> {
     cardOp: {
       apply: (es, s, ev, n, at) => {
         told(s, `${ev} ${at.card}`);
-        const how = at.how ?? "";
+        const how = o.hot === true ? "hot" : (at.how ?? "");
         if (o.counts === true) {
           const r = es.run.mech![ID] as Counted;
           es.run.mech = { ...es.run.mech, [ID]: { ...r, [at.card]: (r[at.card] ?? 0) + 1 } };

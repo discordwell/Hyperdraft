@@ -196,11 +196,14 @@ describe("a turn with draws, searched in 5,000 steps", { timeout: 300_000 }, () 
     expect(searchPlay(game, s, P)).toBe(185);
   });
 
-  it.each([600, 5000])("weighs each card that draws, played at once, in %i steps", (maxSteps) => {
+  // Five first draws. With few steps each card that draws is weighed at once; with more, the whole turn is searched on each
+  // sample and the three that did best there are weighed, which may leave out one that is worth as much.
+  it("weighs each card that draws, played at once, or the few that did best on samples of the whole turn", () => {
     const s = smithyTurn(game, [LOOK, PEEK, GUARD, JAB], { at: TWO, rest: [GUARD, SWING, GUARD, JAB], edit: foes(1, 30, 40) });
-    const { plans } = searchTurn(game, s, { ...P, maxSteps }, { steps: 0, cap: maxSteps });
-    const first = plans.filter((p) => p.chance && p.plays.length === 1).map((p) => actionKey(p.plays[0]!));
-    expect(first).toEqual(expect.arrayContaining(["play:1", "play:2:e1"]));
+    const weighed = (maxSteps: number) => searchTurn(game, s, { ...P, maxSteps }, { steps: 0, cap: maxSteps }).plans.filter((p) => p.chance).map((p) => p.plays.map(actionKey).join());
+    expect(weighed(600)).toEqual(expect.arrayContaining(["play:1", "play:2:e1"]));
+    expect(weighed(5000)).toHaveLength(3);
+    expect(searchPlay(game, s, P)).toBeGreaterThan(bestPlay(game, s, P) - 0.5);
   });
 
   // Regression (2026-12-22): one sample in three lives, and its mean less its error is the sure loss itself; of the two,
@@ -255,6 +258,17 @@ describe("a turn with draws, searched in 5,000 steps", { timeout: 300_000 }, () 
     }
     expect(missed).toEqual([]);
     expect(short / 12).toBeLessThan(6);
+  });
+
+  // Regression (2026-12-22): where nearly every card draws one there were a dozen first draws and no steps for any, and the
+  // kill two draws on was seen after none of them. Over 440 such hands the turn came to 3.4 more (95% interval 1.6 to 5.2).
+  it.each([
+    { hand: [SWING, CALL, CALL, SWING, GUARD], at: TWO, rest: [CALL, CALL, GUARD, CALL, JAB, CALL, GUARD, CALL], seed: 8, hp: 10, heat: 1, health: [20, 30] },
+    { hand: [CALL, CALL, SWING, JAB, GUARD], at: TWO, rest: [GUARD, CALL, GUARD, GUARD, CALL, SWING, CALL, CALL], seed: 61, hp: 17, heat: 0, health: [17, 39] },
+  ])("finds the kill two draws on where nearly every card draws ($hand)", ({ hand, at, rest, seed, hp, heat, health }) => {
+    const all = smithyGame({ draws: true });
+    const s = smithyTurn(all, hand, { at, rest, seed, hp, edit: foes(heat, ...health) });
+    expect(searchPlay(all, s, P)).toBeGreaterThan(bestPlay(all, s, P) - 20);
   });
 
   it("says that it was cut where a line that ends in a draw had no steps left to be weighed whole", () => {
