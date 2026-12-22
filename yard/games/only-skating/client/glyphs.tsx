@@ -21,6 +21,7 @@ import type { GlyphName, Kind, PartyId, SpotShape } from "./shape.tsx";
 import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { godMark, icons } from "./skin/ui.ts";
+import { SIGN_RED } from "./skin/palette.ts";
 
 type G = { readonly svg: string; readonly title: string };
 
@@ -49,7 +50,7 @@ const dues = `<g transform="translate(12 12) scale(0.76)"><path fill-rule="eveno
 const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[shape]), title });
 
 /** A kind of trick with the forbidding ring struck across it: Old No's sign. */
-const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: `<g transform="translate(12 12) scale(.62) translate(-12 -12)">${kind(k)}</g>` + `<g color="${PALETTE.rose}">${ring(12, 12, 10, 2.8) + pen("M5 5l14 14", 2.8)}</g>`, title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
+const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: `<g transform="translate(12 12) scale(.62) translate(-12 -12)">${kind(k)}</g>` + `<g color="${SIGN_RED}">${ring(12, 12, 10, 2.8) + pen("M5 5l14 14", 2.8)}</g>`, title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
 
 /** A strike's three short marks at a glyph's top right corner: what a hit wears beside its party's picture. */
 const STRIKE = pen("M17 6.5l3-3M19 9.5l4-1M15 4.5l.5-3.5", 1.8);

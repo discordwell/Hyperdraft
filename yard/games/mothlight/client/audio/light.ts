@@ -1,10 +1,11 @@
 // The light: the note each play lays on the last, the wick, the lantern and the beacons.
 //
-// One small figure runs through all of it, A to D. The wick catching asks it, ending the turn on one answers it with the
-// chord, a lantern kept lit says the whole of it, and a beacon says it as loud as the night allows.
+// One small figure runs through all of it, A to D. The wick catching asks it, ending the turn on one answers it, and both
+// leave its chord open, neither glad nor sad: the keepers' music is in D minor, and a major third over it is sour. The
+// third is F sharp, and it is kept for what is won: a lantern kept lit, a beacon, and home.
 
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
-import { bell, bubble, embers, flame, fx, glass, hz, into, room, slosh, thud, warmth } from "./kit.ts";
+import { bell, bubble, embers, flame, fx, glass, hz, into, lampglass, room, slosh, thud, warmth } from "./kit.ts";
 import type { Synth } from "./kit.ts";
 
 /** Iron on iron: the lamp's door, the beacon's switch. */
@@ -17,13 +18,21 @@ function latch(s: Synth, at: number, f: number, peak = 1): void {
   s.burst({ at, dur: 0.02, type: "bandpass", freq: 1800, q: 0.8, attack: 0.0008, peak: 0.4 * peak });
 }
 
-/** The notes a turn climbs: one for each play, five steps to the octave, so any two of them sound well together. */
-const CLIMB = ["D4", "F4", "G4", "A4", "C5", "D5", "F5", "G5", "A5", "C6", "D6"] as const;
+/**
+ * The notes a long turn climbs, one for each play: four steps to the octave, any two of which sound well together, and
+ * none the third of the chord, so they sit over the sea and over a keeper alike.
+ */
+const CLIMB = ["G4", "A4", "C5", "D5", "G5", "A5", "C6", "D6", "G6"] as const;
+/** The play that strikes the first: a turn of three cards is every turn, and a tune heard every turn is a chore. */
+const FROM = 4;
 /** After the top it turns between the highest four, never twice the same way. */
-const TURN = [8, 10, 9, 7, 10, 8, 9, 10, 7, 9] as const;
+const TURN = [6, 8, 7, 5, 8, 6, 7, 8, 5, 7] as const;
 
-/** The note of the turn's `n`th play (from 1), as steps up the climb. */
-const stepOf = (n: number): number => (n <= CLIMB.length ? n - 1 : TURN[(n - CLIMB.length - 1) % TURN.length]!);
+/** The note of play `n` (from 1) of the fight's turn `turn`, as steps up the climb: a turn begins on another than the last did. */
+function stepOf(n: number, turn: number): number {
+  const step = n - FROM + (turn % 3);
+  return step < CLIMB.length ? step : TURN[(step - CLIMB.length) % TURN.length]!;
+}
 
 export type Struck = { readonly sound: "note.low" | "note.mid" | "note.high"; readonly rate: number };
 
@@ -33,22 +42,18 @@ export function struck(f: number): Struck {
   return { sound: from[0], rate: f / from[1] };
 }
 
-/** A play's notes: its own, a second under it from the sixth play on and a third from the eleventh. */
-export function climb(n: number): readonly (Struck & { readonly gain: number; readonly after: number })[] {
-  const step = stepOf(n);
+/** A play's notes: none for the turn's first three, then its own, and a second one under it from the eighth play on. */
+export function climb(n: number, turn: number): readonly (Struck & { readonly gain: number; readonly after: number })[] {
+  if (n < FROM) return [];
+  const step = stepOf(n, turn);
   const at = (k: number, gain: number, after: number) => ({ ...struck(hz(CLIMB[Math.max(0, k)]!)), gain, after });
-  const own = at(step, Math.min(0, -7 + n), 0);
-  const out = [own];
-  if (n >= 6) out.push(at(step - 3, -9, 18));
-  if (n >= 11) out.push(at(step - 5, -9, 40));
-  return out;
+  return [at(step, Math.min(0, n - 9), 0), ...(n >= 8 ? [at(step - 3, -9, 22)] : [])];
 }
 
 const note = (f: number, dur: number) =>
   fx("effects", Math.round(dur * 1000) + 250, -6, 2, (s) =>
     room(s, 0.9, 2600, -9, (d) => {
-      glass(d, 0, f, dur);
-      d.burst({ at: 0, dur: 0.03, type: "lowpass", freq: 500, attack: 0.002, peak: 0.16 });
+      lampglass(d, 0, f, dur);
     }),
   );
 
@@ -77,15 +82,15 @@ export const LIGHT = {
     s.burst({ at: 0.03, dur: 0.34, type: "bandpass", freq: 1500, to: 3000, q: 0.9, attack: 0.05, peak: 0.28 });
   }),
 
-  // The turn ended on one: the flame stands up, and the chord answers the two notes.
+  // The turn ended on one: the flame stands up, and the open chord answers the two notes.
   "wick.spark": fx("effects", 2000, -2, 2, (s) =>
     room(s, 1.7, 2800, -8, (d) => {
       flame(d, 0, 0.75, 92, 0.85);
       embers(d, 0.06, 0.5, 12, 0.22);
-      const chord = ["D4", "A4", "D5", "F#5"] as const;
+      const chord = ["D4", "A4", "D5", "A5"] as const;
       chord.forEach((n, i) => glass(d, 0.07 + i * 0.055, hz(n), 1.3 - i * 0.12, 0.42 - i * 0.03));
       warmth(d, 0.04, hz("D3"), 0.16, 1.5, 0.5, 6.5);
-      warmth(d, 0.06, hz("F#4"), 0.22, 1.4, 0.2, 7.2);
+      warmth(d, 0.06, hz("A3"), 0.22, 1.4, 0.2, 7.2);
     }),
   ),
 

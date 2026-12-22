@@ -148,5 +148,7 @@ cards a turn and is done in three.
 - Still thin: Crash Test saves nothing the test player can find, though by hand it is what lets a hands deck ride with no
   Block. Hang On, Stalefish and Dig In are worth about nothing in any deck.
 
-The test player's drafter prices a card from the same rows (`mechanics/line/value.ts`, `PAYS`). When cards are added, run
-`worths.ts` again and refit it.
+The test player's drafter prices a card from the same rows (`mechanics/line/value.ts`, `PAYS`). On Hard, over the same 58
+seeds, she now beats Act 2 in 41 runs where the old prices beat it in 11. A price does not know the deck it joins, so she
+never drafts what only its own deck wants: Sparks, Rot, Wax, Gravel Rash, Crash Test, Hangtime, Quick Feet, Red Mist. When
+cards are added, run `worths.ts` again and refit it.
