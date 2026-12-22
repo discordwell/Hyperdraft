@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
-import { Arrow, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay } from '../../kit';
+import { Arrow, Choice, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay } from '../../kit';
 import { fatesOf } from '../../kit/compare';
 import { Asked, Buried, Uses, drawn, has, type Card, type Combat, type MagicBoard } from '../../magic';
 import { Blow } from './Blow';
@@ -194,7 +194,7 @@ function Life({ who, l, name, after, children }: { who: Who; l: Layout; name: st
       <Standard mine={who === 'you'} short={l.phone} />
       <span className="ty-num" ref={bind(`stat:${who}.life`)}>
         {changes && <s>{life}</s>}
-        <b data-way={changes ? (after > life ? 'up' : 'down') : undefined}>{changes && after <= 0 ? <Skull /> : changes ? after : life}</b>
+        <b data-way={changes ? (after > life ? 'up' : 'down') : undefined}>{changes && after <= 0 ? <Skull /> : changes || life > 0 ? (changes ? after : life) : <Skull />}</b>
       </span>
       {children}
     </Thing>
@@ -215,13 +215,13 @@ function Piles({ who, l }: { who: Who; l: Layout }) {
 
 /** Their hand: backs along the upper edge, and those you have seen turned round. */
 function Backs({ l }: { l: Layout }) {
-  const { board, card, bind } = usePlay<MagicBoard>();
+  const { board, table, card, bind } = usePlay<MagicBoard>(), offered = offers(board, table).map(cardOf);
   const { hand, hand_size: n } = board.foe, { x, w } = l.backs, step = Math.min(w * (l.phone ? 0.34 : 0.74), (l.phone ? 40 : 330) / Math.max(1, n));
   return (
     <div className="ty-backs" ref={bind('zone:foe.hand')} style={{ left: u(x), '--w': u(w) } as CSSProperties} aria-label={`${n} cards in their hand`} title={`${n} cards in their hand`}>
       {Array.from({ length: n }, (_, i) => {
         const t = i - (n - 1) / 2, id = hand[i - (n - hand.length)], style = { transform: `translate(${u(t * step - w / 2)}, ${u(-(l.phone ? 6 : 14) - Math.abs(t) ** 1.7)}) rotate(${-t * (l.phone ? 5 : 3.5)}deg)` };
-        return id === undefined ? <span key={i} className="ty-foeback" style={style}><Back /></span> : <Thing key={id} id={id} className="ty-foeback" style={style}><Face id={id} card={card(id)} size="tiny" /></Thing>;
+        return id === undefined ? <span key={i} className="ty-foeback" style={style}><Back /></span> : offered.includes(id) ? <span key={i} className="ty-foeback" style={style}><Face id={id} card={card(id)} size="tiny" /></span> : <Thing key={id} id={id} className="ty-foeback" style={style}><Face id={id} card={card(id)} size="tiny" /></Thing>;
       })}
       <span className="ty-count" style={{ left: u((n / 2) * step + (l.phone ? 2 : 12)) }}>{n}</span>
     </div>
@@ -321,6 +321,28 @@ function Buttons() {
   );
 }
 
+const cardOf = (m: Move) => m.source ?? m.targets[0] ?? '';
+
+/** Of an open question, the answers that are cards lying where you cannot touch them: in a library, a graveyard, their hand. */
+function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move[] {
+  if (!table.yours || !board.ask || !['choice', 'target'].includes(board.ask.kind)) return [];
+  const near = new Set([...board.you.hand, ...SIDES.flatMap((who) => [board[who].id, ...board[who].lands, ...board[who].creatures, ...board[who].others]), ...board.stack.map((i) => i.id)]);
+  return table.moves.filter((m) => ['choose', 'pick', 'drop'].includes(m.kind) && m.source === null ? m.targets.length === 1 && !near.has(m.targets[0]) && !!board.cards[m.targets[0]] : ['pick', 'drop'].includes(m.kind) && !near.has(m.source!));
+}
+
+/** A question. Cards you cannot touch where they lie are laid out before you. */
+function Ask() {
+  const { board, table, card } = usePlay<MagicBoard>(), laid = offers(board, table);
+  if (!laid.length) return <Asked />;
+  const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m));
+  return (
+    <div className="ty-offer" style={{ '--n': Math.min(laid.length, 7) } as CSSProperties}>
+      <Choice moves={laid} title={board.ask!.prompt}>{(m) => <span data-look={cardOf(m)} data-picked={m.kind === 'drop' ? '' : undefined}><Face id={cardOf(m)} card={card(cardOf(m))} size="hand" /></span>}</Choice>
+      {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m}>{m.targets.length ? m.label : /^None|nothing$/i.test(m.label) ? 'None' : m.label}</MoveButton>)}</div>}
+    </div>
+  );
+}
+
 /** What each of theirs could do alone about the attacker in the hand. */
 function Could({ fight, attacker, blocker }: { fight: Combat | null; attacker: string | null; blocker: string }) {
   const could = attacker && fight?.could.find((c) => c.attacker === attacker && c.blocker === blocker);
@@ -386,7 +408,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <Buried />
         <div className="ty-turn"><Cord /></div>
         <Buttons />
-        <Asked />
+        <Ask />
         <Uses />
       </div>
     </Grain.Provider>

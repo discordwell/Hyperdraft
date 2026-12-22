@@ -57,10 +57,13 @@ MANUAL = (
     ), "test_the_deck_as_the_wiki_tells_it"),
     ("matches", "Three matches", (
         "You play {FIRST}, {SECOND} and {THIRD} once each, and they play each other. Whoever stands nearest to you is next.",
-        "Win, and you take a card out of the deck you beat. It is a copy: they keep theirs. The others do the same when they win.",
+        "Win, and you take a card out of the deck you beat. It starts your next match in your hand: an eighth card, and the other side sees it. The others do the same when they win.",
         "After three matches the draft is over, and what stays is your record.",
     ), (
-        ("What if I lose one?", "You play on. Whoever beat you takes a copy of one of your cards, and you keep yours."),
+        ("Does it stay?", "It starts every match from then on, until you win another. Then the older one is yours to put into your deck."),
+        ("What if I send that hand back?", "You keep the eighth card."),
+        ("Do they lose the card I take?", "No, you take a copy. Whoever beats you does the same, and you keep yours."),
+        ("What if I lose one?", "You play on."),
         ("And after the last match?", "No card. There is no match left to play it in."),
         ("Do I have to take a card?", "No."),
         ("Can I stop in the middle?", "At any point. The draft waits for you on its door."),
@@ -86,7 +89,7 @@ MANUAL = (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
         "on their turn too.",
         "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
-        "You are asked when you hold something that can answer. With the hand beside the big button you are asked every time.",
+        "You are asked when you hold something that can answer. With “Ask me” beside the big button you are asked every time.",
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
