@@ -319,14 +319,16 @@ function seenBefore(piles: EncSim["enc"]["piles"], draws: number): (card: number
 /**
  * The draft after a step of the pack's, on `inner`: null where no draft lives (off a fight, the hunt's turn). With no
  * draft before (a fight opens), every follower waits. Else each order of `prev` on a follower that still stands and that
- * the module still takes stays, and a follower left with none waits. Nothing is given up: the spend step names that.
+ * the module still takes stays, and a follower left with none waits; one that strikes or eats and can guard no more, or whose
+ * strike to guard is gone, does the one alone. Nothing is given up: the spend step names that.
  */
 export function redraft(prev: FallPayload | null, inner: GameState): FallPayload | null {
   if (!drafting(inner)) return null;
   if (prev === null) return NO_DRAFT;
   const es = quiet(inner);
   const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
-  return { ...NO_DRAFT, orders: byFollower(prev.orders.filter((o) => takes([o]))) };
+  const left = (o: Order): readonly Order[] => (takes([o]) ? [o] : o.guards !== undefined && o.kind !== "g" ? left({ follower: o.follower, kind: o.kind }) : []);
+  return { ...NO_DRAFT, orders: byFollower(prev.orders.flatMap(left)) };
 }
 
 // ---- what END TURN does ----------------------------------------------------------------------------------------------
