@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Place, Thing, usePlay } from '../../kit';
 import { blowOf } from './Blow';
 import { hollow, laid, flat, type Block } from './layout';
+import { fallen } from './Ruin';
 import { Sign } from './signs';
 import { Breaks, Chip, Passed, Stone, Strength, Top, Waits, boxStyle, toneOf, useCourt, useSolid, useStopped } from './Slab';
 import type { Card, DuelBoard, Side } from './types';
@@ -242,10 +243,10 @@ function Stops() {
 
 /** Cards that hold a monster: a cord on the floor between the two. */
 function Cords({ block }: { block: (id: string) => Block | null }) {
-  const court = useCourt(), { board } = usePlay<DuelBoard>();
+  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), gone = fallen(board, table.over);
   const cords = (['foe', 'you'] as const).flatMap((side) => board[side].backs.flatMap((id, slot) => {
     const on = id === null ? null : board.cards[id]?.holds, to = on ? block(on) : null;
-    if (!id || !to) return [];
+    if (!id || !to || side === gone || sideOf(board, on!) === gone) return [];
     const from = court.back(side, slot, board[side].backs, true), a = court.project(from.x, 0, from.z), b = court.project(to.x, 0, to.z);
     return [{ id, tone: board.cards[id].kind, d: `M${a.join(' ')}L${b.join(' ')}` }];
   }));
