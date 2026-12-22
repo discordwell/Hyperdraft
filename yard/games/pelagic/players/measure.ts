@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   await Promise.all(
     Array.from({ length: Math.min(flags.number("procs", 4), jobs.length) }, () => new Promise<void>((done, fail) => {
       const child = fork(fileURLToPath(import.meta.url), [...process.argv.slice(2), "--child"]);
-      const give = (): void => void child.send(jobs[next++] ?? null);
+      const give = (): void => void child.send(jobs[next++] ?? "done");
       child.on("message", (row: Row) => {
         rows.push(row);
         give();
@@ -76,8 +76,8 @@ export function table(rows: readonly Row[]): readonly string[] {
 
 if (process.send !== undefined && flags.has("child")) {
   const bot = searcher(game, flags);
-  process.on("message", (job: Job | null) => {
-    if (job === null) process.exit(0);
+  process.on("message", (job: Job | "done") => {
+    if (job === "done") process.exit(0);
     process.send!({ deck: job.deck, ...playFight(game, bot, { ...job, deck: DECKS[job.deck]! }) } satisfies Row);
   });
 } else await main();
