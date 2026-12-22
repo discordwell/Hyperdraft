@@ -49,7 +49,7 @@ import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
-import { playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
+import { playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, closingMark, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -1266,7 +1266,7 @@ export function Fight(props: Props) {
   const marksAll = foes.map((e) => {
     const uid = e.uid as unknown as number;
     const next = afters.get(uid) ?? null;
-    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }) };
+    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }).concat(closingMark(noise, uid)) };
   });
   const named = namedFirst(marksAll);
   /** A foe's plate as the page shows it now, and its Guard. */

@@ -972,9 +972,11 @@ export const terms: GameTerms = {
       short: "Each point adds 1 to every hit its holder makes, for the rest of the fight.",
       page: [
         "While only foes the noise woke stand, each of them gains Rise at the start of each turn, one more each turn: 1, then 2, then 3.",
+        "When 6 Works in a row bring no foe nearer to falling, the dark draws in. Every foe then gains Rise at the start of each turn: 1, then 2, then 4, twice as much each turn, until a foe is hurt below the least health it has had, or falls.",
+        "A foe the noise woke does not count for that while one of the fight's own stands.",
         ...madeLines("Rise", T.rise),
       ],
-      rules: ["noise.one-a-work"],
+      rules: ["noise.one-a-work", "noise.draws-in"],
     }),
     row({
       id: T.ravenous,

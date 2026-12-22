@@ -1057,6 +1057,8 @@ export type NoiseTuning = {
    * decided); "comes", it all comes in at once as the room would be cleared, through the contract's `cleared`.
    */
   readonly wonFight: "cancels" | "comes";
+  /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
+  readonly drawsInAfter: number;
 };
 
 /**

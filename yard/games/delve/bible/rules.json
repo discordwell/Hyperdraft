@@ -320,6 +320,15 @@
       ]
     },
     {
+      "id": "noise.draws-in",
+      "by": "noise",
+      "text": "There is no safe place to wait. When 6 Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer when its health is lower than it has been yet, or it falls. A foe the noise woke counts only once none of the fight's own stands.",
+      "kind": "exact",
+      "examples": [
+        "draws-in"
+      ]
+    },
+    {
       "id": "noise.level",
       "by": "noise",
       "text": "An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it 30% more health and 2 more on each hit.",
