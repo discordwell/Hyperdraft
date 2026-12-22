@@ -17,7 +17,6 @@ import { oneThing } from "./queue.ts";
 import { stonesIn } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { NEXT_GROW, RUN_GROW } from "./verbs/index.ts";
-import type { RunGrowth } from "./verbs/join.ts";
 import { join } from "./verbs/join.ts";
 
 export function initFall(es: EncSim, _run: FallRun | null): FallState {
@@ -68,8 +67,9 @@ export function comeIn(es: EncSim, s: FallState): boolean {
   return true;
 }
 
+type Growth = Pick<FallRun, "grown" | "next">;
 /** A fight is won: what those on her floor and her keepsakes do then. Gives what her cards have grown, as the run keeps it. */
-export function wonGrowth(es: EncSim, s: FallState, r: RunGrowth): RunGrowth {
+export function wonGrowth(es: EncSim, s: FallState, r: Growth): Growth {
   for (const f of allMine(s)) for (const line of wordsNow(es, f).on.won ?? []) {
     const c = new Ctx(es, s, { by: "follower", key: f.key, id: f.id });
     c.me = f;

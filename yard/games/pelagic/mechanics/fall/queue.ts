@@ -16,7 +16,7 @@ import type { CardId, EncSim, EnemyState, EnemyUid } from "../../../../packages/
 import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallEv, FallState, Follower, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
-import { keepsakeWords, wordsOf } from "./data.ts";
+import { keepsakeWords, owns, wordsOf } from "./data.ts";
 import { allMine, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
 import { DID, countFight, countTurn } from "./ledger.ts";
 import type { Bearer, Body, CardLine, CardRef } from "./lines.ts";
@@ -303,7 +303,7 @@ function begin(es: EncSim, s: FallState, w: Waiting): void {
   if (once !== key) used[once] = 1;
   let times = 1;
   if (line.whom === "me" && me !== null && isFollower(me) && (line.when === "joins" || line.when === "sinks")) {
-    if (line.when === "joins") used[`${DID}${line.id}@${me.id}`] = 1;
+    if (line.when === "joins" && owns(es.run, "follow_the_light")) used[`${DID}${line.id}@${me.id}`] = 1;
     const first = FIRST[line.when];
     if (used[first] === undefined) {
       used[first] = 1;
