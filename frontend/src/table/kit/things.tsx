@@ -58,10 +58,12 @@ export interface PlaceProps extends Html {
   name: string;
   children?: ReactNode;
   label?: string;
+  /** It must be hit: a card let go elsewhere on the board does not go here, even when it can go nowhere else. */
+  exact?: boolean;
 }
 
 /** Somewhere a thing can be put, or a place that can itself be picked. */
-export function Place({ name, children, label, className = '', ...rest }: PlaceProps) {
+export function Place({ name, children, label, exact, className = '', ...rest }: PlaceProps) {
   const play = usePlay();
   const spot = `place:${name}`;
   const open = play.open(spot);
@@ -71,6 +73,7 @@ export function Place({ name, children, label, className = '', ...rest }: PlaceP
       ref={play.bind(spot)}
       className={`t-place ${className}`}
       data-place={name}
+      data-exact={exact ? '' : undefined}
       data-can={open ? 'spot' : undefined}
       data-aimed={open && play.aim === spot ? '' : undefined}
       data-struck={play.table.coming?.placement === name ? '' : undefined}

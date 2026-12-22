@@ -15,6 +15,7 @@ Damage pipeline:
 
 from typing import Optional, TYPE_CHECKING
 
+from . import faults
 from .pokemon_choices import PokemonChoice, open_choice
 from .pokemon_stack import leave_play_for_discard
 from .types import (
@@ -166,8 +167,7 @@ class PokemonCombatManager:
         # Execute attack effect function if present
         effect_fn = attack.get('effect_fn')
         if effect_fn:
-            effect_events = effect_fn(attacker, self.state)
-            for ev in (effect_events or []):
+            for ev in faults.effect(self.state, attacker_id, "attack", effect_fn, attacker, self.state):
                 if self.pipeline:
                     self.pipeline.emit(ev)
                 events.append(ev)

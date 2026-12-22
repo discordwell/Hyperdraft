@@ -57,6 +57,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Optional, Sequence
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -178,10 +179,7 @@ def spree_mode_targets(spell: GameObject, state: GameState, mode: SpreeMode) -> 
     if mode.targets_required <= 0:
         return []
     if mode.legal_targets_filter is not None:
-        try:
-            return list(mode.legal_targets_filter(spell, state) or [])
-        except Exception:
-            return []
+        return faults.effect(state, spell.id, "spell", mode.legal_targets_filter, spell, state)
     return _enumerate_legal_targets(spell, state, mode.target_kind)
 
 
@@ -484,25 +482,12 @@ def _resolve_spree_mode_chain(
 
         if mode.targets_required <= 0:
             # Non-targeted mode — fire effect_fn with empty target list inline.
-            try:
-                produced = mode.effect_fn(spell, state, []) or []
-            except TypeError:
-                # Legacy effect_fns with (obj, state) signature — backward-compat.
-                try:
-                    produced = mode.effect_fn(spell, state) or []  # type: ignore[arg-type]
-                except Exception:
-                    produced = []
-            except Exception:
-                produced = []
-            events.extend(produced)
+            events.extend(_run_effect(mode, spell, state, []))
             continue
 
         # Targeted mode: enumerate legal targets.
         if mode.legal_targets_filter is not None:
-            try:
-                legal = list(mode.legal_targets_filter(spell, state) or [])
-            except Exception:
-                legal = []
+            legal = faults.effect(state, spell.id, "spell", mode.legal_targets_filter, spell, state)
         else:
             legal = _enumerate_legal_targets(spell, state, mode.target_kind)
 
@@ -534,15 +519,7 @@ def _resolve_spree_mode_chain(
 
             # Fire the targeted mode's effect with the chosen targets.
             this_mode = mode_list[_idx]
-            try:
-                produced = this_mode.effect_fn(spell_obj, state2, target_ids) or []
-            except TypeError:
-                try:
-                    produced = this_mode.effect_fn(spell_obj, state2) or []  # type: ignore[arg-type]
-                except Exception:
-                    produced = []
-            except Exception:
-                produced = []
+            produced = _run_effect(this_mode, spell_obj, state2, target_ids)
 
             # Continue chain with the remaining modes.
             cont_events = _resolve_spree_mode_chain(spell_obj, state2, mode_list, list(_queue))
@@ -636,11 +613,8 @@ def make_spree_resolve(modes: Sequence[SpreeMode]):
 
 
 def _run_effect(mode: SpreeMode, spell: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Run ``mode``'s effect with ``targets``; a card-side error gives no events."""
-    try:
-        return list(mode.effect_fn(spell, state, list(targets)) or [])
-    except Exception:
-        return []
+    """Run ``mode``'s effect with ``targets``."""
+    return faults.effect(state, spell.id, "spell", mode.effect_fn, spell, state, list(targets))
 
 
 # =============================================================================

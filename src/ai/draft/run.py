@@ -188,7 +188,7 @@ class Drafting:
 
     def _between(self, a: int, b: int) -> bool:
         """Whether ``a`` beats ``b``: they play it out."""
-        from src.ai.draft.bot import Player
+        from src.ai.draft.player import Player
         dice = random.Random(f"others {self.run.seed} {a} {b}")
         flip = dice.random() < 0.5
         lists = (self.list_of(b), self.list_of(a)) if flip else (self.list_of(a), self.list_of(b))

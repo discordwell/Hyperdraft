@@ -127,29 +127,29 @@ for label, cards in ALL_CARDS_BY_FILE:
 #
 # Cards listed here are excluded from per-card assertions either because
 # the rules text needs human selection (multi-modal / discover), or because
-# we already cover the card in tests/test_hearthstone.py with a hand-written
+# we already cover the card in tests/test_hearthstone_classic.py with a hand-written
 # PendingChoice harness that asserts the heuristic_pick.
 
 SKIPPED_CARDS: dict[str, str] = {
-    # Phase-4/5 PendingChoice cards — hand-tested in test_hearthstone.py with
+    # Phase-4/5 PendingChoice cards — hand-tested in test_hearthstone_classic.py with
     # AI-vs-human harness asserts. Re-running here would duplicate coverage.
-    "Shadowflame": "PendingChoice — covered by test_hearthstone.py::test_shadowflame_*",
-    "Sap": "PendingChoice — covered by test_hearthstone.py::test_sap_*",
-    "Assassinate": "PendingChoice — covered by test_hearthstone.py::test_assassinate_*",
-    "Execute": "PendingChoice — covered by test_hearthstone.py::test_execute_*",
-    "Shadow Word: Pain": "PendingChoice — covered by test_hearthstone.py",
-    "Shadow Word: Death": "PendingChoice — covered by test_hearthstone.py",
-    "Shadow Madness": "PendingChoice — covered by test_hearthstone.py",
-    "Cabal Shadow Priest": "PendingChoice battlecry — covered by test_hearthstone.py",
-    "Betrayal": "PendingChoice — covered by test_hearthstone.py",
-    "Eviscerate": "PendingChoice — covered by test_hearthstone.py",
-    "Hand of Protection": "PendingChoice — covered by test_hearthstone.py",
-    "Blessing of Wisdom": "PendingChoice — covered by test_hearthstone.py",
-    "Corruption": "PendingChoice — covered by test_hearthstone.py",
-    "Windfury": "PendingChoice — covered by test_hearthstone.py",
-    "Hex": "PendingChoice — covered by test_hearthstone.py",
-    "Ancestral Spirit": "PendingChoice — covered by test_hearthstone.py",
-    "Ancestral Healing": "PendingChoice — covered by test_hearthstone.py",
+    "Shadowflame": "PendingChoice — covered by test_hearthstone_classic.py::test_shadowflame_*",
+    "Sap": "PendingChoice — covered by test_hearthstone_classic.py::test_sap_*",
+    "Assassinate": "PendingChoice — covered by test_hearthstone_classic.py::test_assassinate_*",
+    "Execute": "PendingChoice — covered by test_hearthstone_classic.py::test_execute_*",
+    "Shadow Word: Pain": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Shadow Word: Death": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Shadow Madness": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Cabal Shadow Priest": "PendingChoice battlecry — covered by test_hearthstone_classic.py",
+    "Betrayal": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Eviscerate": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Hand of Protection": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Blessing of Wisdom": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Corruption": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Windfury": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Hex": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Ancestral Spirit": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Ancestral Healing": "PendingChoice — covered by test_hearthstone_classic.py",
     # Discover / random-from-set cards — engine doesn't currently model the
     # 3-card pick screen; verifying them needs a UI test.
     "Tracking": "Discover-style: shows top 3 of deck and lets player pick one",
