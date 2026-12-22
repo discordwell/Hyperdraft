@@ -37,3 +37,39 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
   on.addEventListener("pointercancel", done, { capture: true });
   on.addEventListener("keydown", done, { capture: true });
 }
+
+/** How soon after a press, and how near to it, another is its second: the time and the room of a double click or of two quick taps. */
+const AGAIN_MS = 350;
+const AGAIN_PX = 24;
+
+/** A press as its second is told from it: where on the window, and when by the page's clock. */
+export type PressAt = { readonly x: number; readonly y: number; readonly at: number };
+
+/** Whether a press at `next` is the second of a double click, or of two quick taps, whose first was at `first`. */
+export const isAgain = (first: PressAt, next: PressAt): boolean => next.at - first.at < AGAIN_MS && Math.hypot(next.x - first.x, next.y - first.y) <= AGAIN_PX;
+
+const pressAt = (e: Event): PressAt => ({ x: (e as Partial<MouseEvent>).clientX ?? 0, y: (e as Partial<MouseEvent>).clientY ?? 0, at: e.timeStamp });
+
+/** The last click on the page, whatever it landed on: what opens over the page asks which press opened it. */
+let last: PressAt | null = null;
+if (typeof window !== "undefined") window.addEventListener?.("click", (e) => void (last = pressAt(e)), { capture: true });
+export const lastPress = (): PressAt | null => last;
+
+/**
+ * A press put another page under the pointer: its second, where it was made, presses nothing there. Told by the presses'
+ * own times, never by a timer, so a page that stalls between the two still tells them; the next click ends it, whichever
+ * it is. Regression (Delve!'s trader on a phone, 2026-12-22): a second quick tap where her removal was opened landed on a
+ * card of the deck it had opened, and took it out.
+ */
+export function swallowAgain(first: PressAt, on: EventTarget = window): void {
+  on.addEventListener(
+    "click",
+    (e) => {
+      // A key's click has no place, and is no second press of a finger or a mouse.
+      if ((e as Partial<MouseEvent>).detail === 0 || !isAgain(first, pressAt(e))) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    { capture: true, once: true },
+  );
+}

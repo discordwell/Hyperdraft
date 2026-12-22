@@ -54,7 +54,7 @@ function slice(o: Slice) {
 
 /**
  * Fork fell-turn's records for these fights and decks of its population (all when absent), on the first `seeds` dev
- * seeds, at Regular or Hard (the owner plays the meadow on Hard first: T5 r3 looker-rules R3).
+ * seeds, at Regular or Hard (T5 r3 looker-rules R3).
  */
 export function fellRecords(o: Slice): FightRecord[] {
   const { game, pop, units } = slice(o);

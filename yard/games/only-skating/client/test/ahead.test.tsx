@@ -19,17 +19,19 @@ import { partyGlyph } from "../shape.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
-/** Plays a new run by the greedy player (a `prefer`red act first) to the first state `want` holds, her health kept full. */
+/** Plays new runs by the greedy player (a `prefer`red act first), from the seed `n` on, to the first state `want` holds, her health kept full. */
 function playTo(n: number, want: (s: GameState, o: Observation) => boolean, prefer: (l: Legal) => boolean = () => false): GameState {
-  const r = rand(n);
-  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
-  for (let i = 0; i < 3000; i++) {
-    if (want(s, observe(game, s))) return s;
-    const legal = legalActions(game, s);
-    const pick = legal.find(prefer) ?? greedyPolicy(r, legal, s, game);
-    const out = step(game, s, pick.action, { events: false });
-    if (!out.ok) break;
-    s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
+  for (let from = n; from < n + 12; from++) {
+    const r = rand(from);
+    let s = newRun(game, { seed: seed(from), difficulty: "regular" });
+    for (let i = 0; i < 3000 && s.screen.screen !== "over"; i++) {
+      if (want(s, observe(game, s))) return s;
+      const legal = legalActions(game, s);
+      const pick = legal.find(prefer) ?? greedyPolicy(r, legal, s, game);
+      const out = step(game, s, pick.action, { events: false });
+      if (!out.ok) break;
+      s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
+    }
   }
   throw new Error("the run never came to the state asked for");
 }

@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "engines": {
-    "node": ">=25"
+    "node": ">=24"
   },
   "scripts": {
     "game": "node loops/game.ts",

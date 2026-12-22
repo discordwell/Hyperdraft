@@ -213,7 +213,8 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
   // A tile opens its panel when tapped; its words open on a hold (DESIGN 1.1 rule 2).
   const tip = useTip(extra === undefined ? said : { ...said, extra }, { reduced: props.reduced, acts: true });
   const optional = props.optional === true;
-  const tone = t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
+  const lost = t.life?.lost === true;
+  const tone = lost ? "lost" : t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
   // A step drawn under a tap's height (a crowded band fits its width) is pressed as a tap on a phone (.enc-tile is positioned).
   const pad = useTapPad(true);
   return (
@@ -242,7 +243,9 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       }}
       style={t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})` } : undefined}
     >
-      {t.state === "done" ? (
+      {lost ? (
+        <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />
+      ) : t.state === "done" ? (
         <Sym name="tick" size={32 * u} />
       ) : (
         <>
@@ -256,6 +259,13 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
             ))}
           </div>
           {t.tab.length > 0 && <Tab parts={t.tab} act={m.act} u={u} />}
+          {t.state === "open" && typeof t.life?.left === "number" && (
+            // The next to go, and what can still be dealt him before that.
+            <span className="enc-tab enc-tab-life" data-life-left={t.life.left}>
+              <Sym name="ko" size={18 * u} />
+              <span className="num">{t.life.left}</span>
+            </span>
+          )}
         </>
       )}
       {/* Rule 193: the step wears the kit's piece it is worked with, in its corner, filled or not (K4). */}

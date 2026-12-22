@@ -124,17 +124,35 @@ export const ACTING = "button, a[href], [data-control], [role=button], [data-act
  * (a disabled control does nothing on a tap, so a tap reads why: touch rule 4).
  */
 export function actsOf(el: Element, acts?: boolean): boolean {
+  // A thing picked up is waiting for a place: a click anywhere in that place is the place's, on whatever stands there.
+  if (el.closest?.(`[${TAKES_CLICKS}]`) != null && !refuses(el)) return true;
+  if (el.closest?.(`[${TAP_WHOLE}]`) != null) return true;
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (!el.matches(ACTING)) return false;
   return !refuses(el);
 }
 
+/**
+ * On a control a finger presses whole: a tap anywhere on it is the control's, on a mark or a word with an explanation of
+ * its own too, which opens on a hold. Regression (the Beast's shop, webkit by finger, 2026-12-22): a tap on a card of the
+ * deck opened for a card to take out read the card, and picked nothing.
+ */
+export const TAP_WHOLE = "data-tap-whole";
+
 /** Whether an anchor is a control that does nothing now (disabled): its words say why. */
 const refuses = (el: Element): boolean => (el as Partial<HTMLButtonElement>).disabled === true || el.getAttribute?.("aria-disabled") === "true";
 
 /** The attribute an anchor carries where it says whether it acts (`useTip`'s `acts`); none where it leaves it to its kind. */
 const TIP_ACTS = "data-tip-acts";
+
+/**
+ * On a part of the page that takes every click in it for itself while it stands there: a room, while a card that goes
+ * anywhere in it is picked up. What explains itself in there opens no page by a click or a tap; it still says its words on
+ * a hover or a hold. Regression (the Beast's fresh player, 2026-12-22): a card for every thing, picked up and then
+ * clicked on a thing, opened the thing's page and was not played.
+ */
+export const TAKES_CLICKS = "data-takes-clicks";
 
 /** Where the tooltips listen: the window and the document (the page's, or a test's). */
 export type TipsOn = { readonly win: EventTarget | null; readonly doc: EventTarget | null };

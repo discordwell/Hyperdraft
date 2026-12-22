@@ -2,9 +2,9 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { caseDef, drive, fireHook, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
+import { caseDef, drive, fireHook, lifeLeaves, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
 import type { HookEvent } from "@yard/core";
-import { stepComplete } from "./progress.ts";
+import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
 
 /**
@@ -39,10 +39,14 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   if (s === undefined || s.filled) return;
   const beat = openBeatIndex(es.enc.progress.beats);
   const lay = lying(es).length > 0;
+  const life = s.def.life;
+  const lost = life !== undefined && !stepDone(es, s);
   s.filled = true;
+  if (lost) s.lost = true;
   es.log.open("caseStep", s.def.name);
   // Rules 175 and 184: its line is said and those it takes out of the picture leave, the moment it fills.
-  es.log.emit({ e: "stepFilled", step: key, optional: false, ...stepFilledStaging(es, key, beat) });
+  es.log.emit({ e: "stepFilled", step: key, optional: false, ...(lost ? { lost } : {}), ...stepFilledStaging(es, key, beat, lost) });
+  if (life !== undefined) lifeLeaves(es, life, !lost);
   // Rule 140: only an enemy that stood as the step filled reacts; one its on-fill brought in did not see it (the Ball's
   // Guest from Below, called by Serve the subpoena, would otherwise walk out of the mirror and straight back in).
   const stood = new Set(es.enc.enemies.map((e) => e.uid));
@@ -52,8 +56,8 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.enc.progress.meter = null;
     es.log.emit({ e: "meter", delta: -page.filled, after: null, page: true });
   }
-  resolveAtOnce(es, s.def.onFill, { src: "step", step: key });
-  if (es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
+  resolveAtOnce(es, lost ? [{ op: "summon", enemy: life.rises, count: 1, upTo: null }] : s.def.onFill, { src: "step", step: key });
+  if (!lost && es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
     lyingLeave(es, "anyStepFilled");
     // V26: the player's reactions come after the enemies' (rule 140).
