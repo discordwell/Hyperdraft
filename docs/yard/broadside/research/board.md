@@ -1,0 +1,11 @@
+# The board (working notes, being written)
+
+- SteamBirds edge: arrow end off screen = plane lost. Dragonfang "if the end of you little line is off the edge of the screen you are screwed. You can't steer, so you just die." jayisgames.com/review/steambirds.php
+- SteamBirds arcs unseen: xiefeilaga "maybe it could have a ring around it showing the range of its guns"; Rik "What are their arcs of fire? Their ranges?"; Adam F "some way to plot your move a few turns ahead"; chrisD undo. same URL
+- Cobalt Core: ships began 2D grids, "we simplified them to 1D rows of parts very quickly"; "some enemies dodge your first attack each turn and then you have to hunt them down"; "The game screen's gotta be pretty stationary and legible at all times" gamedeveloper.com
+- ITB slides: readable UI forced "Three attack types / Orthogonal attacks / Static enemy design"; "Killing enemies isn't as fun as manipulating them." "Single Screen UI". https://media.gdcvault.com/gdc2019/presentations/Into%20the%20Breach%20Postmortem%20Final.pdf
+- Atlantic Fleet: hardcoredroid; tagn blog; Ace Patrol: arrows on legal moves w/ tilt, misselect risk; Pacific Skies double-tap confirm
+- CIRCLING: Ace Patrol Steam (Aussiedroid) "both of you flying around in circles for multiple moves until the AI decides to fly out"; "It makes the first few turns of your engagement most important, but then very predictable after that" steamcommunity.com/app/244070/reviews ; Star Hammer (danny_maland) "You'll end up just going around in circles or "S" curves", "maneuvering for the optimal shot is a giant pain, and a waste of time"; XcuteX "enemies can sit still, while player ships cannot" steamcommunity.com/app/337680/reviews
+- Phantom Brigade: citizen_ychoux "There is zero suspense." vs MrFusion "Into the Breach is build on you knowing what the enemy does, and it's pretty damn good" steamcommunity.com/app/553540/discussions/0/3015689818919694470/
+- Atlantic Fleet hardcoredroid: "you just take your best guess at speed/heading and pray to Poseidon that you haven't oriented yourself poorly"; "any notion that maneuvering your ships matters at all evaporates"
+- Ace Patrol Nurdbot "this gets really fiddly when your Pilot has a million manuvers"
