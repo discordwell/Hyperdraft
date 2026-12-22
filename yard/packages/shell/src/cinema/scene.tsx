@@ -52,15 +52,12 @@ function glow() {
   return new THREE.CanvasTexture(image);
 }
 
-/** How a glow is laid: light added. Over a picture (`over`) it leaves the alpha alone, so the picture under it is lit, not covered. */
-function glowing(style: Cinema): THREE.MaterialParameters {
-  if (style.over !== true) return { blending: THREE.AdditiveBlending };
-  return { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
-}
+/** Light added over a picture the canvas stands on: the alpha is left alone, so what is under it is lit, not covered. */
+export const LIT_OVER = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
 
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
-  const lit = glowing(style);
+  const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
   const model = style.makeCast(key);
   const group = new THREE.Group();
   const map = glow();
@@ -220,7 +217,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     renderer.clearDepth();
     renderer.render(actors,camera);
   }
-  return {size,place,draw,camera, destroy() {
+  return {size,place,draw,camera,
+    /** Where the figures stand, for one a game builds, moves and takes away itself. */
+    actors, destroy() {
     release(actors);
     release(sky);
     renderer.dispose();

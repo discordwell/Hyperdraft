@@ -186,6 +186,11 @@ export function posesOf(id: string, role: string): readonly string[] {
   return [...(role === "boss" ? BOSS_POSES : ENEMY_POSES), ...morePoses(id)];
 }
 
+/** The file of a figure's painting in `pose`, without its ending. */
+export function paintingFile(id: string, role: string, pose: string): string {
+  return role === "person" ? `person.${id}` : `char.${artIdOf(id)}.${pose}`;
+}
+
 const INK = pixiColor(skin.color.ink);
 const SHADOW = pixiColor(skin.stage.shadow);
 const shades = new Map<string, ColorMatrixFilter>();
@@ -201,7 +206,7 @@ function shadeFilter(id: string): ColorMatrixFilter {
 }
 
 /** A waiting figure's rim, in the design box's pixels: thin, as ui-v2 D12 draws it. */
-const RIM_PX = 1.6;
+export const RIM_PX = 1.6;
 
 /**
  * The body's mesh (notes/motion-design.md 4.3): a 4 by 16 grid over the painting, 64 vertices, under Pixi's 100 that
@@ -278,6 +283,31 @@ const FALL_STRETCH = 1.5;
  */
 const RETURN_SHEAR = (8 * Math.PI) / 180;
 const RETURN_STRETCH = 0.25;
+
+/**
+ * How a figure's painting stands this frame, for the 3D stage (standing.ts): the place, scale, lean and breath `draw`
+ * gives its sprite, so a figure stands and moves the same in both.
+ */
+export type Stance = {
+  readonly id: string;
+  /** The painting's file without its ending (`char.goon.idle`, `person.bridget`), which its relief is named by. */
+  readonly file: string;
+  readonly art: PoseArt;
+  /** The feet's middle in the painting, in its pixels. */
+  readonly ax: number;
+  readonly ay: number;
+  /** The feet on the canvas, and the floor under them. */
+  readonly x: number;
+  readonly y: number;
+  readonly ground: number;
+  /** The canvas's pixels per pixel of the painting, across and up. */
+  readonly sx: number;
+  readonly sy: number;
+  /** The lean about the feet and the turn in the picture's plane, radians, positive to the screen's right. */
+  readonly lean: number;
+  readonly turn: number;
+  readonly body: Body | null;
+};
 
 /** The top middle of a painting's head (the alpha's top), from its feet, at `k` of its pixels: `x` toward the screen's right, `up` above the feet. */
 function headOf(a: PoseArt, k: number): { readonly x: number; readonly up: number } {
@@ -634,6 +664,36 @@ export class ActorView {
       this.root.addChild(this.drainMask);
       this.body.mask = this.drainMask;
     }
+  }
+
+  /** Whether its paintings are still on their way: the 3D stage shows no one in their place. */
+  awaiting(): boolean {
+    return this.idle === null;
+  }
+
+  /** How its painting stands this frame, or null until it loads. */
+  stance(r: Rig, s: Sample): Stance | null {
+    const pose = this.arts.has(s.pose) ? s.pose : "idle";
+    const art = this.arts.get(pose) ?? this.idle;
+    const k = this.scaleOf(r);
+    if (art === null || k === 0) return null;
+    const ks = k * art.poseScale;
+    const back = this.returning(s, art, k);
+    return {
+      id: this.id,
+      file: paintingFile(this.id, r.role, pose),
+      art,
+      ax: art.placed?.anchor ?? art.feetX,
+      ay: art.placed?.baseline ?? art.bottom,
+      x: s.x + back.dx,
+      y: s.y,
+      ground: s.ground,
+      sx: ks * s.sx,
+      sy: ks * s.sy * back.sy,
+      lean: s.skew + back.lean,
+      turn: s.rotation,
+      body: s.drain > 0 ? null : s.body,
+    };
   }
 
   /** Where the figure stands this frame, for the marks drawn over it. */
