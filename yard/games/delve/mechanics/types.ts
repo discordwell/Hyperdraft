@@ -95,8 +95,9 @@ export type Steps = readonly [number, number, number, number, number];
 export type Whole = number | Steps;
 
 /**
- * A number from the tier a card fires at: `m` times the magnitude M, `d` times the dig D (2026-12-22: the ladder of small
- * numbers, 2 at stone; Dig In, Drill the Line; absent: none), plus `plus` (Mattock 2M+2 is { m: 2, plus: 2 }).
+ * A number from the tier a card fires at: `m` times the magnitude M (a part of it to the nearest whole: Burst the Vein's
+ * 0.4 is 2 at stone and grows as M does), `d` times the dig D (2026-12-22: the ladder of small numbers, 2 at stone; Dig In,
+ * Drill the Line; absent: none), plus `plus` (Mattock 2M+2 is { m: 2, plus: 2 }).
  */
 export type Size = { readonly m: number; readonly plus: number; readonly d?: number };
 
@@ -154,9 +155,10 @@ export type TodayOp =
   /**
    * Hit foes once for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). A3 r1 S15b: `per` is a
    * number or a Size read at the card's tier (Burst the Vein and Lamp in the Eyes M a count), and any `Count`. `after`: it
-   * hits, and counts, after this Work (Burst the Vein: the digger on the face fires last).
+   * hits, and counts, after this Work (Burst the Vein: the digger on the face fires last). `climbs`: each of the count
+   * adds `per` more than the one before it, still in one hit (Burst the Vein; standing.ts `perCount`).
    */
-  | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number | Size; readonly after?: true }
+  | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number | Size; readonly after?: true; readonly climbs?: true }
   /** Wren gains Guard. */
   | { readonly op: "guard"; readonly size: Size }
   /** Cards there gain `n` tiers this Work (Chisel: next; Read the Grain: right). */
@@ -167,8 +169,11 @@ export type TodayOp =
   | { readonly op: "widen"; readonly n: number }
   /** Digs there make no noise this Work (Muffle). Ore shaken loose is no dig, and is still heard (2026-12-22, LN563). */
   | { readonly op: "muffle"; readonly at: Where }
-  /** Throw down every wall to this card's left: hit `who` for their health and `more`; they go to the discard pile and free their blocks (Topple: the one card that reads left). */
-  | { readonly op: "topple"; readonly who: Who; readonly more: Size }
+  /**
+   * Throw down every wall to this card's left (Topple: the one card that reads left): each hits `who` for the health of
+   * all of them, the last `again` times more (standing.ts `toppleHits`); they go to the discard pile and free their blocks.
+   */
+  | { readonly op: "topple"; readonly who: Who; readonly again: Whole }
   /** Each foe it names loses its next move and takes a size (False Dawn: every night thing, 10). */
   | { readonly op: "stone"; readonly who: Who; readonly size: Size }
   /**
@@ -1098,6 +1103,11 @@ export type CourseTuning = {
   readonly harderOre: readonly number[];
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
+  /**
+   * How many times likelier a card reward brings a wall than another card of its rarity (2026-12-22): five of the fourteen
+   * Walls cards a reward holds are walls, so a deck that wanted walls was offered what helps them two times in three.
+   */
+  readonly wallOffers: number;
   // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----
   /**
    * A drystone wall built to a standing Fold's right strikes as it stands: for a whole mend with the Fold's step

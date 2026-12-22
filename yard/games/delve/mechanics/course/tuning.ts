@@ -51,6 +51,7 @@ export const COURSE_TUNING: CourseTuning = {
   // first number, each place's own forge price as it stands above; A2 tunes it.
   harderOre: [3, 4, 6],
   dead: [],
+  wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
   // T5 r8 closed fork mason-blow on its arm strike-base (bible/forks.json; the run's results/T5/r8/p1/fixer.md, on

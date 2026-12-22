@@ -86,7 +86,9 @@
       "kind": "stacks",
       "examples": [
         "drive-home",
-        "count-rises"
+        "count-rises",
+        "topple-walls",
+        "burst-ore"
       ],
       "twice": "count-rises"
     },

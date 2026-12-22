@@ -17,7 +17,7 @@ import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { isLight, isLit, isOtherWall, lightsLit, lightsOf } from "./ops/counts.ts";
+import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
@@ -855,6 +855,11 @@ export const course: Mechanic = {
   value: (es, s, runWorth) => courseValue(es, st(s), runWorth ?? 1),
   // A3 r2 fixer (the referee's F3; LN291): what a won leaf now would hold of it, the ore the run carries out (value.ts).
   wonValue: (es, s, runWorth) => courseWonValue(es, st(s), runWorth ?? 1),
+  // A wall comes likelier than another card of its rarity (types.ts `wallOffers`), the same in every run whatever the deck.
+  offerWeight: (game, _run, card) => {
+    const data = cardData(game, card);
+    return data !== null && isWall(data) ? courseTuning(game).wallOffers : 1;
+  },
   // What stands on the course and beside it waits in the exhausted pile while it stands, and is not spent (LN40; harness
   // HH): the screen counts it apart from the cards used up. So does what a foe holds (2026-12-22, course/foes/holds.ts).
   standing: (_es, s) => [...new Set([...st(s).built.map((b) => b.uid), ...heldCards(st(s))])] as CardUid[],
