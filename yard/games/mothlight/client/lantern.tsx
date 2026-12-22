@@ -96,7 +96,7 @@ type Said = { readonly title: string; readonly line: string };
 /** What the reward's page says the fight did to it, and what that brings in the next one. */
 function after({ lit, last, gave = 0 }: Lantern, act: number): Said | null {
   if (last === null) return null;
-  if (last === "given") return { title: "The beacon took your lights", line: `+${gave} max health` };
+  if (last === "given") return { title: "The beacon took your lights", line: `+${gave} max health. One stays lit` };
   if (last === "lit" || (last === "kept" && lit > 0)) return { title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `+${flameOf(lit)} Flame next fight` };
   return { title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: act > 1 ? "The next foes start with Flame" : "Win with exactly 1 energy left to light it" };
 }

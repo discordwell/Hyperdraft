@@ -9,10 +9,10 @@ const dark = exactly(own("lights"), 0);
 export const spending = { needs: () => ({ is: atLeast(energy, 2), why: "It needs 2 energy or more to spend." }) };
 
 export const glowCards: CardDef[] = [
-  card("pilot", "Lantern Spark", "common", 1, (up) => [hit(12), up ? grit(just(own("caught"), 4)) : when(sparked, grit(4))],
+  card("pilot", "Lantern Spark", "common", 1, (up) => [hit(14), up ? grit(just(own("caught"), 4)) : when(sparked, grit(4))],
     ["Deal $0. With 1 energy left, gain $1.0.",
     "Deal $0. Gain $1."]),
-  card("trim", "Trim the Wick", "common", 1, (up) => [block(8), when(up ? exactly(own("near"), 1) : sparked, draw(2))],
+  card("trim", "Trim the Wick", "common", 1, (up) => [block(10), when(up ? exactly(own("near"), 1) : sparked, draw(2))],
     ["Gain $0. With 1 energy left, draw $1.0.",
     "Gain $0. With 1 or 2 energy left, draw $1.0."]),
   card("stump", "Candle Stub", "common", 0, () => [when(left(0), oil(1)), does("catch", 2)],
@@ -21,7 +21,7 @@ export const glowCards: CardDef[] = [
     "Gain $0. Put a Shadow on top of your draw pile.", { burns: true, stays: (up) => up === 1 }),
   habit("pilotlight", "Pilot Light", "common", 1, () => [block(7)], (up) => [on("catch", [sweep(up ? scale(heat, 12) : 12)])],
     "Gain $0. Whenever the wick catches, deal $t0.0."),
-  card("cover", "Cover the Lamp", "common", 1, (up) => [block(10), does("cover", 1 + up)],
+  card("cover", "Cover the Lamp", "common", 1, (up) => [block(11), does("cover", 1 + up)],
     ["Gain $0. However you win this fight, your lantern stays lit.",
     "Gain $0. However you win this fight, your lantern gains a light."], { burns: true, light: true }),
   card("match", "Strike a Match", "common", 0, (up) => [either(dark, up ? [grit(6), oil(1)] : [grit(6)], [grit(2)])],
@@ -45,7 +45,7 @@ export const glowCards: CardDef[] = [
   habit("everlamp", "Everburning Lamp", "rare", 2, () => [grit(5)], (up) => [on("catch", [does("burnTop"), oil(just(own(up ? "burntCost" : "burnt")))])],
     ["Gain $0. Whenever the wick catches, burn the top card of your draw pile and gain 1 energy.",
     "Gain $0. Whenever the wick catches, burn the top card of your draw pile and gain its cost in energy, at least 1."]),
-  card("furnace", "White Flame", "rare", 0, (up) => [grit(4), grit(just(heat)), does("putOut", 99), ...(up ? [draw(just(own("out")))] : [])],
+  card("furnace", "White Flame", "rare", 1, (up) => [grit(4), grit(just(heat)), does("putOut", 99), ...(up ? [draw(just(own("out")))] : [])],
     ["Gain $0. Then double your Flame. Put out every light in your lantern.",
     "Gain $0. Then double your Flame. Put out every light in your lantern and draw a card for each."], { burns: true }),
 ];
