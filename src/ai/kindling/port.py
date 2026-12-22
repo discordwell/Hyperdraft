@@ -90,7 +90,7 @@ def _copy(alike: list[str], id: str) -> str:
 
 
 def _lights(xs: tuple[str, ...]) -> str:
-    return " and ".join(xs)
+    return " and ".join(f"{n} {x}" if (n := xs.count(x)) > 1 else x for x in dict.fromkeys(xs))
 
 
 def _toll(st: State, b: Being, n: int) -> str:
@@ -133,7 +133,7 @@ def words(st: State, m: Move) -> str:
         return f"{called(st, side.front, me)}: {a.name}, {blow} to {called(st, foe.front, 1 - me)}" + (f", and at {said[0]}" if said else "")
     if kind == "power":
         _, b = st.find(m.source)
-        return f"{src}: {_verb(C.traits(st, b).once[m.n].does[0].op)} {' to '.join(said)}"
+        return f"{src}: {_done(C.traits(st, b).once[m.n].does[0].op, ' to '.join(said))}"
     line = f"Play {src}" + (f" on {' for '.join(said)}" if said else "")
     if m.form:
         line += f": it becomes {BOOK.cards[m.form].name}"
@@ -151,9 +151,9 @@ def heard(st: State, a: Action) -> str:
     return a.label
 
 
-def _verb(op: str) -> str:
-    return {"tuck": "put under the deck", "give": "pass the newest light from", "swallow": "swallow", "swap": "bring forward",
-            "eat ghost": "eat", "heal": "heal"}.get(op, op)
+def _done(op: str, to: str) -> str:
+    return {"tuck": f"put {to} under the deck", "give": f"pass the newest light from {to}", "swap": f"bring {to} forward",
+            "eat ghost": f"eat {to}"}.get(op, f"{op} {to}").strip()
 
 
 # ---------------------------------------------------------------- moves as actions
