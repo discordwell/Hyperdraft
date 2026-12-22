@@ -22,7 +22,8 @@ import { fallEndTurn, strikeName } from "./payload.ts";
 import { cloudsOf, fallActs, fallPlays, inkTakes } from "./play.ts";
 import type { Count } from "./scales.ts";
 import { countsRead } from "./scales.ts";
-import { STAGE_WORD, creatureName } from "./say.ts";
+import { deedDone, fightDeeds } from "./run.ts";
+import { STAGE_WORD, creatureName, deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { whoGoes } from "./verbs/join.ts";
 import { actWord, costWords, countSaid } from "./words.ts";
@@ -247,6 +248,8 @@ export type FallView = {
   readonly proposed: string | null;
   /** Kit pieces waiting for a place on a full floor, by name. */
   readonly kitWaiting: readonly string[];
+  /** The fight's deeds: each pays that much catch more if it stands so as she wins, and whether it does now. */
+  readonly deeds: readonly { readonly says: string; readonly pays: number; readonly now: boolean }[];
   /** While she looks at the top of her deck: where the cards she does not take go. */
   readonly look: { readonly letGo: "bottom" | "spent" } | null;
 };
@@ -525,6 +528,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     stings: end?.stings ?? [],
     proposed,
     kitWaiting: s.kitWaiting.map((k) => creatureName(game, k)),
+    deeds: fightDeeds(es).map((d) => ({ says: deedSaid(game, d), pays: t.deedPays, now: deedDone(s, d) })),
     look: es.enc.pending?.choice.choice !== "scryPlace" || s.looks[0] === undefined ? null : { letGo: s.looks[0].spend ? "spent" : "bottom" },
   };
 }
@@ -627,6 +631,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     ...(v.stings.length === 0 ? [] : [`As your next turn starts, ${andList(v.stings.map((x) => `${mine.get(x.follower) ?? "one of yours"} ${x.follower} takes ${x.n} from its Sting${x.sinks ? " and sinks" : ""}`))}.`]),
   ];
   if (ends.length > 0) lines.push(`If you end the turn on the orders shown: ${ends.join(" ")}`);
+  if (v.deeds.length > 0) lines.push(`${v.deeds[0]!.pays} catch more ${v.deeds.length === 1 ? "" : "each "}if, as you win, ${v.deeds.map((d) => `${d.says} (${d.now ? "true now" : "not now"})`).join("; ")}.`);
   if (v.misses > 0) lines.push(v.misses === 1 ? "The next strike at Maren misses." : `The next ${v.misses} strikes at Maren miss.`);
   if (v.stones.wait) lines.push(`First choose the colour of ${v.stones.n === 1 ? "your mana stone" : `your ${v.stones.n} mana stones`}: "stones: ${COLOURS.slice(0, v.stones.n).map((c) => COLOUR_WORD[c]).join(", ")}".`);
   const given = [...v.sources.map((x) => `${colourWords(x.colours)}${!x.rested ? "" : x.colours.length === 2 ? " (spent)" : " (gives none this turn)"}`), ...(v.stones.colours ?? []).map((c) => `${COLOUR_WORD[c]} stone`)];

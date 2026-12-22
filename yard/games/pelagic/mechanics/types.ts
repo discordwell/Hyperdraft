@@ -389,6 +389,7 @@ export const FALL_EV = {
   arrives: "arrives", // kin that the case said would come; n: 1; about.foe
   second: "second", // Carmine's second body rises; n: its health
   flee: "flee", // the kin flee as the hunter falls; n: how many
+  deed: "deed", // a deed of the fight was done, as it is won; n: its place among the fight's deeds, from 0
 } as const;
 export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 /** `about.own` of each: whom it is about, the other side of it, what set it off, and a gone creature as it last stood. */

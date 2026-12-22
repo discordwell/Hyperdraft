@@ -10,12 +10,13 @@ import type { CardUid, EncSim, EnemyUid, Game, PlayWay, TypedAt } from "../../..
 import { andList, cardId, cardOnScreen, enemyByUid, enemyDef, relicId } from "../../../../packages/core/src/index.ts";
 import type { Refused } from "../how.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
-import type { Cause, Colour, FallState, How, Thing, Told, Way, Who } from "../types.ts";
+import type { Cause, Colour, FallState, FightDeed, How, Thing, Told, Way, Who } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { idOf } from "./data.ts";
 import { byId, isKin, kinPower, powerOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
-import { kitName } from "./run.ts";
+import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
+import { fallTuning } from "./tuning.ts";
 
 // ---- names ------------------------------------------------------------------------------------------------------------
 
@@ -344,6 +345,22 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `he eats his own and rises again, at ${n}`;
     case FALL_EV.flee:
       return n === 1 ? "a kin flees" : `${n} kin flee`;
+    case FALL_EV.deed: {
+      const deed = fightDeeds(es)[n];
+      return deed === undefined ? "" : `${deedSaid(es.game, deed)}: ${fallTuning(es.game).deedPays} catch more`;
+    }
+  }
+}
+
+/** A deed as it stands when it is done. */
+export function deedSaid(game: Game, deed: FightDeed): string {
+  switch (deed) {
+    case "together":
+      return `${andList(TOGETHER.map((key) => creatureName(game, key)))} ${TOGETHER.length === 1 ? "stands" : "stand"} on your floor`;
+    case "untouched":
+      return "you have lost no health";
+    case "crowd":
+      return `${CROWD_AT_WIN} or more followers stand on your floor`;
   }
 }
 

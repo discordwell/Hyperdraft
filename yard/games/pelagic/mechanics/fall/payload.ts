@@ -11,11 +11,12 @@ import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
-import { canStillGuard, darkStrikes, kinBlocks, shownStrikes } from "./block.ts";
+import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, throughLoss } from "./block.ts";
 import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
 import { eatsUpTo } from "./round.ts";
+import { fallTuning } from "./tuning.ts";
 
 const NONE = "";
 const TOKENS: Readonly<Record<string, string>> = { fry: "Fry", pup: "Pup", ghost: "Ghost", kin: "Kin" };
@@ -161,7 +162,7 @@ function orderPlans(fl: Floor): readonly Plan[] {
   return [safe, strikeAll, eatFirst, gorge, ...(risers.length === 0 ? [] : [rise]), hold];
 }
 
-/** Guards over the shown strikes, the biggest follower to the biggest strike, round and round; one that already strikes or eats and can still guard keeps its order. */
+/** Everyone on guard over the shown strikes, the biggest follower to the biggest strike, round and round; one that already strikes or eats and can still guard keeps its order. */
 function spread(fl: Floor, fs: readonly Follower[], into: Map<number, Order>, strikes: readonly ShownStrike[] = fl.strikes): void {
   if (strikes.length === 0) return;
   [...fs]
@@ -169,7 +170,25 @@ function spread(fl: Floor, fs: readonly Follower[], into: Map<number, Order>, st
     .forEach((f, i) => into.set(f.id, order(f, into.get(f.id)?.kind ?? "g", strikes[i % strikes.length]!.ref)));
 }
 
-/** A plan's guards: none; all against the hunter's biggest strike; spread over the strikes; and everyone spread, nobody striking. */
+/**
+ * Guards where they are wanted, the biggest follower to the biggest strike: one before each, and more only before a strike
+ * that goes Through the ones before it. A strike without it stops at its first guard, so a second would only stand to be
+ * the one that sinks. A young one, which would sink of anything, goes only before a strike that nothing else guards.
+ */
+function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Order>): void {
+  const { es, s } = fl;
+  const t = fallTuning(es.game);
+  const at = fl.strikes.map((x) => ({ ref: x.ref, left: x.hidden === true ? Number.POSITIVE_INFINITY : x.amount, goes: x.hidden === true || x.flags.includes("through"), guards: 0 }));
+  for (const f of [...fs].sort((a, b) => sizeOf(es, s, b) - sizeOf(es, s, a) || a.joined - b.joined)) {
+    const strike = at.find((x) => x.guards === 0) ?? (f.young === null ? at.find((x) => x.goes && x.left > 0) : undefined);
+    if (strike === undefined) continue;
+    into.set(f.id, order(f, into.get(f.id)?.kind ?? "g", strike.ref));
+    strike.left -= leftOf(es, s, f) + throughLoss(t, strike.guards);
+    strike.guards += 1;
+  }
+}
+
+/** A plan's guards: none; all against the hunter's biggest strike; as they are wanted; and everyone spread, nobody striking. */
 function guardPlans(fl: Floor, plan: Plan): readonly Plan[] {
   const free = [...fl.ready, ...fl.rest].filter((f) => {
     const o = plan.get(f.id);
@@ -178,7 +197,7 @@ function guardPlans(fl: Floor, plan: Plan): readonly Plan[] {
   const wall = new Map(plan);
   spread(fl, free, wall, fl.strikes.filter((x) => typeof x.ref === "string").slice(0, 1));
   const over = new Map(plan);
-  spread(fl, free, over);
+  guardAsWanted(fl, free, over);
   const all = new Map<number, Order>();
   spread(fl, [...fl.ready, ...fl.rest], all);
   return [plan, wall, over, all];
@@ -206,15 +225,15 @@ function withSpend(es: EncSim, s: FallState, text: string): string {
   return extra <= 0 ? text : payloadText({ ...p, spend: es.enc.piles.hand.slice(-extra).map((h) => h.uid as number) });
 }
 
-/** The proposed orders first; then every other plan with its guards spread, everyone on guard, and none. */
+/** The proposed orders first; then every other plan with its guards as wanted, everyone on guard, and none. */
 function menuOf(es: EncSim): readonly string[] {
   const s = fallOf(es);
   if (s === null) return [NONE];
   if (stonesWait(s)) return [];
   const fl = readFloor(es, s);
   const plans = orderPlans(fl);
-  const spreadOut = plans.map((o) => guardPlans(fl, o)[2]!);
-  return legal(es, [...spreadOut, guardPlans(fl, plans[plans.length - 1]!)[3]!].map(asText).concat(NONE).map((t) => withSpend(es, s, t)));
+  const guarded = plans.map((o) => guardPlans(fl, o)[2]!);
+  return legal(es, [...guarded, guardPlans(fl, plans[plans.length - 1]!)[3]!].map(asText).concat(NONE).map((t) => withSpend(es, s, t)));
 }
 
 /** One more order, to any follower the payload leaves waiting; or a strike to guard beside the order of one that can. */
