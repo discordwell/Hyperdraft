@@ -2,7 +2,7 @@ import { group, egg, rod, box, loft, cord, ring, weather, crack, type Pt } from 
 import { dinner, bunker, fire, road, journey, pumpRoom } from './craters.ts';
 import { lastPage } from './workshop.ts';
 import { threshold, names, exhibits, pool, session, lastPark } from './gallery.ts';
-import { down, free, air, kiss } from './endings.ts';
+import { down, rolling, free, air, kiss } from './endings.ts';
 import { pilot, disembark } from './flight.ts';
 import { chain } from './monuments.ts';
 import * as T from 'three';
@@ -75,7 +75,7 @@ export const runScenes:Record<string,(s:Stage)=>void>={
   'a1-mid':lift, 'a1-late':gate, 'a1-close':through,
   'a2-open':dinner, 'a2-home':bunker, 'a2-mid':fire, 'a2-late':road, 'a2-close':journey,
   'a3-open':threshold, 'a3-home':names, 'a3-mid':exhibits, 'a3-late':pool, 'a3-close':session,
-  'a4-rest':pumpRoom, 'a4-open':lastPark, 'a4-down':down, 'a4-free':free, 'a4-free-2':air, 'a4-free-3':kiss, 'a4-free-4':pilot, 'a4-free-5':disembark, 'a4-page':lastPage,
+  'a4-rest':pumpRoom, 'a4-open':lastPark, 'a4-down':down, 'a4-down-2':rolling, 'a4-free':free, 'a4-free-2':air, 'a4-free-3':kiss, 'a4-free-4':pilot, 'a4-free-5':disembark, 'a4-page':lastPage,
 };
 
 function lift(s:Stage) {

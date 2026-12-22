@@ -10,7 +10,7 @@
 // say, the things they name, and a term's makers, readers and rules.
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
-import { mechFoeBody, modulesOf, relicText, rulesOf } from "@yard/core";
+import { mechFoeBody, modulesOf, pluralOf, relicText, relicWord, rulesOf, wordsOf } from "@yard/core";
 import { BY_DAY, foeHealth, foeOrder, foeRules } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
@@ -144,6 +144,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const questions = input.terms.questions ?? {};
   for (const page of Object.keys(asks)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
   for (const page of Object.keys(questions)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: questions are given for the page ${page}, which its wiki does not hold`);
+  for (const page of input.terms.unsaid ?? []) if (!metIn.has(page)) throw new Error(`${input.id}: the page ${page} is to go unsaid until its act, and the file holds no such page back`);
   const terms = compileTerms(input.terms, title, [...(input.terms.names ?? []), ...moveNames(game)]);
   // A thing named as the game is (the third game's card Everybody Back In) is found by its name all the same.
   const foeNamed = (d: EnemyDef) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: nameMatchers(d.name, title) });
@@ -191,14 +192,18 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const isShape = (page: string): boolean => shapes.has(page.slice("e:".length));
   const later = held.filter((d) => !shapes.has(d.id)).map((d): LaterPage => {
     const act = firstMet(d);
-    return { ...pageFrom(foeDraft(before(d)), all, (id) => by(act)(id) && !isShape(id)), act };
+    const page = pageFrom(foeDraft(before(d)), all, (id) => by(act)(id) && !isShape(id));
+    return { ...page, act, ...(input.terms.unsaid?.includes(page.id) === true ? { unsaid: true } : {}) };
   });
   // Each foe one comes back as, and the whole page of the one that does, once every foe it names has stood.
   const told = [...foes, ...held].filter((d) => shapes.has(d.id) || back[d.id]?.some((id) => shapes.has(id)) === true);
   const met = told.map((d): MetPage => ({ ...pageFrom(foeDraft(d), all, by(firstMet(d))), met: [...new Set(shapes.has(d.id) ? [d.id] : back[d.id]!)].map((id) => pageOf({ kind: "foe", id })) }));
   const more = { ...(later.length === 0 ? {} : { later }), ...(met.length === 0 ? {} : { met }) };
-  const body = { v: 1 as const, game: input.id, title, pages, ...more };
-  return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages, ...more };
+  // The game's own word for a relic: the site's ask called every game's a trophy (the reading of Harrow's answers, 2026-12-22).
+  const one = relicWord(wordsOf(game));
+  const relic = [one, pluralOf(one)] as const;
+  const body = { v: 1 as const, game: input.id, title, relic, pages, ...more };
+  return { v: 1, game: input.id, title, relic, build: askBuild(JSON.stringify(body)), pages, ...more };
 }
 
 /**

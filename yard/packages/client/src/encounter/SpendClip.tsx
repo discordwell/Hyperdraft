@@ -196,7 +196,7 @@ function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; re
       style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...({ "--cut": "var(--band)" } as object) })}
     >
       <span style={{ position: "absolute", left: 3, right: 3, top: 3, bottom: band, overflow: "hidden", borderRadius: 2 }}>
-        <Art assetKey={`card/${face.card}`} act={m.act} />
+        <Art assetKey={`card/${face.card}`} act={m.act} within={{ w: r.w - 6, h: r.h - band }} />
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "var(--band)", color: "var(--on-band)" }}>
         {face.symbols.map((s, k) => (
@@ -332,9 +332,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} hidden={dragging?.uid === uid} reduced={reduced} />;
         return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
       })}
-      {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads. */}
+      {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads,
+          from its right end so the widest case leaves them clear. */}
       {layout.phone === true && (
-        <div data-region="clip-rule" className="enc-rule" style={{ left: layout.band.x + layout.band.w + 4, top: layout.runBar.y + layout.runBar.h - 6 }}>
+        <div data-region="clip-rule" className="enc-rule" style={{ right: layout.backdrop.w - right(layout.runBar) + 4, maxWidth: right(layout.runBar) - right(layout.band) - 8, top: layout.runBar.y + layout.runBar.h }}>
           {rule}
         </div>
       )}

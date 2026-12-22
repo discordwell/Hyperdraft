@@ -52,7 +52,7 @@ export function parseAskFile(raw: unknown): AskFile | null {
   const o = raw as Partial<AskFile> | null;
   if (typeof o !== "object" || o === null || !Array.isArray(o.pages)) return null;
   const read = (p: AskPage): AskPage => withQuestions(withAsks(p));
-  const later = (Array.isArray(o.later) ? o.later : []).filter(isLater).map((p): LaterPage => ({ ...read(p), act: p.act }));
+  const later = (Array.isArray(o.later) ? o.later : []).filter(isLater).map((p): LaterPage => ({ ...read(p), act: p.act, ...(p.unsaid === true ? { unsaid: true } : {}) }));
   const met = (Array.isArray(o.met) ? o.met : []).filter(isMet).map((p): MetPage => ({ ...read(p), met: p.met }));
   return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage).map(read), ...(later.length === 0 ? {} : { later }), ...(met.length === 0 ? {} : { met }) };
 }

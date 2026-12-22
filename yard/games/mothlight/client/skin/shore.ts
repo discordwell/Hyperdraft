@@ -250,26 +250,59 @@ function stood(ctx: Ctx, n: Night, path: Path2D, color: string, moonFrom: -1 | 1
   ctx.restore();
 }
 
-/** A lighthouse, its lamp dark, its foot at 0,0 and its lamp `tall` over it. */
-function tower(ctx: Ctx, n: Night, x: number, y: number, tall: number, moonFrom: -1 | 1) {
+/** The harbour's red by moonlight, from the moon's side round to the dark: the bands and the cap its fights show too (skin/shores.ts). */
+const RED = ["#ae5f68", "#6c2c3a", "#261028"] as const;
+
+/** Four iron legs, crossed: what the last coast's beacon stands on. */
+function legs(ctx: Ctx, n: Night, moonFrom: -1 | 1) {
+  const at = (y: number) => 13 + ((y + 178) / 184) * 20;
+  const rungs = [6, -52, -100, -142, -178];
+  let far = "", near = "";
+  for (const m of [-1, 1]) near += `M${m * at(6)} 6L${m * at(-178)} -178`;
+  for (const [i, y] of rungs.slice(1).entries()) {
+    const under = rungs[i]!;
+    near += `M${-at(y)} ${y}H${at(y)}`;
+    far += `M${-at(under)} ${under}L${at(y)} ${y}M${at(under)} ${under}L${-at(y)} ${y}`;
+  }
+  ctx.strokeStyle = n.near;
+  ctx.lineWidth = 2.6;
+  ctx.stroke(new Path2D(far));
+  ctx.lineWidth = 6;
+  ctx.stroke(new Path2D(near));
+  // The stair up the middle.
+  ctx.lineWidth = 7;
+  ctx.stroke(new Path2D("M0 6V-178"));
+  ctx.strokeStyle = alpha(n.rim, 0.45);
+  ctx.lineWidth = 1.5;
+  ctx.stroke(new Path2D(`M${moonFrom * (at(6) + 2.4)} 6L${moonFrom * (at(-178) + 2.4)} -178M${moonFrom * 3} 6V-178`));
+}
+
+/** A lighthouse, its lamp dark, its foot at 0,0 and its lamp `tall` over it: stone in dark bands or in red ones, or an iron frame. */
+function tower(ctx: Ctx, n: Night, x: number, y: number, tall: number, moonFrom: -1 | 1, of: "stone" | "red" | "iron" = "stone") {
   const k = tall / 200;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);
-  const body = new Path2D("M-25 6L-15 -172H15L25 6Z");
-  const g = ctx.createLinearGradient(-22, 0, 22, 0);
-  const [a, b] = moonFrom < 0 ? [0, 1] : [1, 0];
-  g.addColorStop(a, n.rim);
-  g.addColorStop(0.2 + 0.6 * a, n.far);
-  g.addColorStop(0.55, n.mid);
-  g.addColorStop(b, n.near);
-  ctx.fillStyle = g;
-  ctx.fill(body);
-  ctx.save();
-  ctx.clip(body);
-  ctx.fillStyle = alpha(n.deep, 0.62);
-  for (const top of [-138, -76, -14]) ctx.fillRect(-40, top, 80, 32);
-  ctx.restore();
+  const across = (lit: string, own: string, shade: string, dark: string) => {
+    const g = ctx.createLinearGradient(-22, 0, 22, 0);
+    const [a, b] = moonFrom < 0 ? [0, 1] : [1, 0];
+    g.addColorStop(a, lit);
+    g.addColorStop(0.2 + 0.6 * a, own);
+    g.addColorStop(0.55, shade);
+    g.addColorStop(b, dark);
+    return g;
+  };
+  if (of === "iron") legs(ctx, n, moonFrom);
+  else {
+    const body = new Path2D("M-25 6L-15 -172H15L25 6Z");
+    ctx.fillStyle = of === "red" ? across(n.rim, n.haze, n.far, n.near) : across(n.rim, n.far, n.mid, n.near);
+    ctx.fill(body);
+    ctx.save();
+    ctx.clip(body);
+    ctx.fillStyle = of === "red" ? across(RED[0], RED[1], RED[1], RED[2]) : alpha(n.deep, 0.62);
+    for (const top of [-138, -76, -14]) ctx.fillRect(-40, top, 80, 32);
+    ctx.restore();
+  }
   const iron = n.deep;
   ctx.fillStyle = iron;
   ctx.fillRect(-22, -178, 44, 8);
@@ -280,12 +313,13 @@ function tower(ctx: Ctx, n: Night, x: number, y: number, tall: number, moonFrom:
   ctx.fillRect(-13, -216, 26, 38);
   ctx.fillStyle = iron;
   for (const p of [-14, -5, 4, 12]) ctx.fillRect(p, -216, 2, 38);
+  if (of !== "stone") ctx.fillStyle = across(RED[0], RED[1], RED[1], RED[2]);
   ctx.fill(new Path2D("M-18 -215Q-12 -232 0 -236Q12 -232 18 -215ZM-1.2 -248H1.2V-234H-1.2Z"));
   ctx.strokeStyle = alpha(n.rim, 0.6);
   ctx.lineWidth = 1.6;
   ctx.stroke(new Path2D(moonFrom < 0 ? "M-17 -216Q-11 -231 0 -235M-22 -178H-4" : "M17 -216Q11 -231 0 -235M22 -178H4"));
   ctx.fillStyle = alpha(n.deep, 0.85);
-  for (const [px, py] of [[-3, -152], [4, -104], [-4, -52]] as const) ctx.fillRect(px - 3, py, 6, 11);
+  if (of !== "iron") for (const [px, py] of [[-3, -152], [4, -104], [-4, -52]] as const) ctx.fillRect(px - 3, py, 6, 11);
   ctx.restore();
 }
 
@@ -334,7 +368,7 @@ const harbour: Place = (ctx, n, s, w, random) => {
   // The breakwater, out to the beacon.
   const end = s.beacon.x;
   const wall = new Path2D(`M${w} ${horizon + 7 * u}V${horizon - 15 * u}L${end - 74 * u} ${horizon - 13 * u}L${end - 92 * u} ${horizon + 7 * u}Z`);
-  tower(ctx, n, end, horizon - 12 * u, 194 * u, -1);
+  tower(ctx, n, end, horizon - 12 * u, 194 * u, -1, "red");
   stood(ctx, n, wall, n.near, -1, u, 0.5);
   rocks(ctx, n, end - 30 * u, horizon + 6 * u, 78 * u, 22 * u, 26, random, -1);
   // Boats, masts bare.
@@ -483,7 +517,7 @@ const sound: Place = (ctx, n, s, w, random, cloud) => {
   stack(w * 0.345, 44 * u, 24 * u, alpha(n.far, 0.9), 0.24);
   stack(w * 0.72, 92 * u, 40 * u, n.mid, 0.3);
   stack(w * 0.76, 52 * u, 30 * u, n.mid, 0.3);
-  tower(ctx, n, s.beacon.x, horizon - 92 * u, 170 * u, -1);
+  tower(ctx, n, s.beacon.x, horizon - 92 * u, 170 * u, -1, "iron");
   stack(s.beacon.x, 100 * u, 150 * u, n.near, 0.5, 0.5);
   rocks(ctx, n, s.beacon.x, horizon + 6 * u, 96 * u, 34 * u, 24, random, -1);
 };

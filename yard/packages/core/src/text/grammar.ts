@@ -167,8 +167,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "differentStatusesOn":
       return `different status on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
-      const name = gameStatusName(tc.game, c.status);
-      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
+      const name = `${c.every === undefined ? "" : `${c.every} `}${gameStatusName(tc.game, c.status)}`;
+      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "self" ? `${name} it has` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
     }
     case "filledSteps":
       return "filled step";
@@ -182,6 +182,10 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return "man you've beaten here";
     case "litWindows":
       return "lit window";
+    case "topCost":
+      return "energy your next card costs";
+    case "tagged":
+      return "tag";
     case "aboutToAttack":
       return "enemy about to attack";
     case "comingIn":
@@ -194,6 +198,8 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
       return c.only === "drink" ? "Drink card you played this turn" : "card you played this turn";
     case "pairedInHand":
       return "Paired card in your hand";
+    case "held":
+      return "card you're still holding";
     case "exhausted":
       return `card Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
@@ -223,7 +229,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of different statuses on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
       const name = gameStatusName(tc.game, c.status);
-      return c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" ? `its ${name}` : `the target's ${name}`;
+      const whose = c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" || c.target.sel === "self" ? `its ${name}` : `the target's ${name}`;
+      return c.every === undefined ? whose : `1 for each ${c.every} of ${whose}`;
     }
     case "filledSteps":
       return "the number of filled steps";
@@ -237,6 +244,10 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return "the number of men you've beaten here";
     case "litWindows":
       return "the number of lit windows";
+    case "topCost":
+      return "what your next card costs";
+    case "tagged":
+      return "the number of relics he has tagged";
     case "aboutToAttack":
       return "the number of enemies about to attack";
     case "comingIn":
@@ -249,6 +260,8 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return c.only === "drink" ? "the number of Drink cards you played this turn" : "the number of cards you played this turn";
     case "pairedInHand":
       return "the number of Paired cards in your hand";
+    case "held":
+      return "the number of cards you're still holding";
     case "exhausted":
       return `the number of cards Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
@@ -295,7 +308,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "statusStacks": {
       const name = gameStatusName(tc.game, c.status);
       if (c.target.sel === "player") return `if you have ${n} ${more} ${name}`;
-      return `if ${c.target.sel === "subject" ? "it" : "the target"} has ${n} ${more} ${name}`;
+      return `if ${c.target.sel === "subject" || c.target.sel === "self" ? "it" : "the target"} has ${n} ${more} ${name}`;
     }
     case "enemies":
       return `if ${n} ${more} enemies are on the board`;
@@ -303,6 +316,10 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if you've beaten ${n} ${more} men here`;
     case "litWindows":
       return `if ${n} ${more} windows are lit`;
+    case "topCost":
+      return `if your next card costs ${n} ${more}`;
+    case "tagged":
+      return `if ${n} ${more} of your relics are tagged`;
     case "aboutToAttack":
       return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":
@@ -311,6 +328,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;
+    case "held":
+      return `if you're still holding ${n} ${more} cards`;
     case "exhausted":
       return `if ${n} ${more} cards are Exhausted this ${encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
