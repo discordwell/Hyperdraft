@@ -97,6 +97,9 @@ const TRICK = "A trick: it puts its symbols on the bar and its points in your li
 /** What a plain card is, on its face's kind tag: a card that prints no symbol. */
 const PLAIN = "A plain card: it puts no symbol on the bar. Its points add after spin.";
 
+/** What a card that stays in play is, on its face's kind tag. */
+const STAYS = "A Style: it stays in play until the fight ends.";
+
 /** The registry at the pack's tuning, and its Block, whose word and popout the plate's shield says. */
 const registry = registryOf(game);
 const blockTerm = registry.terms.find((t) => t.id === "block") ?? { name: "Block", short: "A hit takes Block before it takes health." };
@@ -114,9 +117,9 @@ export const words: GameWords = {
   keywords: keywordsOf(game),
   terms: registry,
   block: { word: blockTerm.name, line: blockTerm.short },
-  // A face's kind tag, by the kind its face shows (table.tsx `faceOf`: `trick` for a card that prints a symbol, `plain`
-  // for one that prints none, else the card's type).
-  kinds: { trick: TRICK, plain: PLAIN, attack: TRICK, skill: PLAIN, junk: "It takes a place in your hand, and nothing plays it." },
+  // A face's kind tag, by the kind its face shows (table.tsx `faceOf`: `trick` for a card that prints a symbol, `style` for
+  // one that stays in play, `plain` for one that prints none, else the card's type).
+  kinds: { trick: TRICK, plain: PLAIN, style: STAYS, attack: TRICK, skill: PLAIN, junk: "It takes a place in your hand, and nothing plays it." },
   credits: CREDITS,
   hard: hardLine(game.content),
 };

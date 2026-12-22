@@ -14,12 +14,13 @@
 // she is hit at 1 (`payload.ts` reads `landedOn`).
 
 import type { CardUid, EffectSource, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { computeHit, dealHit, defOf, enemyByUid, hitFactors, loseHp, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { BlessingId, Landing, LandingItem, LineState, LineTuning, TallyStep } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, holds, lineTimes, mixAdds, spinTimes, spotPays, timesParts } from "./bar.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
+import { loseHealth } from "./effects.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The line's own source in the narration: "loses 25 to the line". */
@@ -265,7 +266,7 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
   const l = landingOf(es, s, foe);
   // Blood In's health is its price, paid as she lands and before the hits: a landing that ends the fight pays it too
   // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).
-  if (blessingWorks(es, "bloodIn")) loseHp(es, { unit: "player" }, blessingSize(es, "bloodIn", "hp", 1), LINE_SOURCE);
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   let left = l.deals;
   for (const uid of carryOrder(es, foe as EnemyUid)) {
     if (left <= 0 || es.enc.outcome !== null) break;

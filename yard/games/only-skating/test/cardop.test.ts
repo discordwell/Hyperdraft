@@ -69,7 +69,7 @@ function promise18(game: Game): void {
   playAll(game, st, ["smith", "hang_on", "kickflip"]);
   for (const k of readers(game)) {
     const uid = handUid(game, st, k);
-    const now = readerNow(read(game, st), lineState(game, st), uid as CardUid);
+    const now = readerNow(read(game, st), lineState(game, st), uid as CardUid)?.n ?? null;
     const d = cardLineOf(game, defOf(game, read(game, st).run, uid as CardUid))!;
     const blockBefore = read(game, st).enc.player.block;
     playIn(game, st, uid);
@@ -215,7 +215,7 @@ describe("a card played into the line", () => {
     playIn(fixture, st, handUid(fixture, st, "three_sixty"));
     const es = read(fixture, st);
     const s = lineState(fixture, st);
-    expect(readerNow(es, s, handUid(fixture, st, "carve") as CardUid)).toBe(6);
+    expect(readerNow(es, s, handUid(fixture, st, "carve") as CardUid)?.n).toBe(6);
     expect(readerNow(es, s, handUid(fixture, st, "kickflip") as CardUid)).toBeNull();
     expect(barOf(symbolsAt(cardLineOf(fixture, fixture.content.cards["carve" as never]!)!, 0))).toEqual(barOf({ spin: 1 }));
   });

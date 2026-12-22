@@ -291,7 +291,7 @@ describe("the debt's price", () => {
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
-    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
+    expect(debtChip({ arm, places: [], owed: [{ id: 1, god: "spin", blessing: null, bailiff: null, asks: "" }], letGo: 0, seen: [], line: null })!.tip).toContain(means);
   });
 });
 

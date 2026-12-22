@@ -32,6 +32,7 @@
 import type { Action, CardFaceView, EndTurnPlan, GameEvent, GameState, HubView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, SpotShape } from "../mechanics/types.ts";
 import { BLESSINGS_OF, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { PartyId } from "../bible/story.ts";
@@ -174,9 +175,10 @@ export type SeamPicture = { readonly picture: string | null; readonly lines: rea
  * the pictures of the seam between two acts the step just played (slice.tsx `seamOf`), until the player has gone on
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
  * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
- * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it.
+ * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
+ * something last in the step replayed (the line's `fired`), for its plaque or its chip to light.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -205,6 +207,8 @@ export type Model = {
   /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
   readonly told?: string | null;
   readonly ending?: EndingKey | null;
+  /** The card that did something last in the step replayed (`Local.fired`). */
+  readonly fired?: Fired | null;
   readonly shell: ShellState;
 };
 
@@ -368,6 +372,7 @@ export const ZONE = {
   remove: "remove",
   fix: "study",
   line: "line",
+  inPlay: "in-play",
 } as const;
 
 /** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land). */

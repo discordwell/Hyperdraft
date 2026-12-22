@@ -202,8 +202,8 @@ const CHIP_LEAST = 24;
 /** The least width a chip draws its number in, beside a smaller glyph under 40. */
 const CHIP_NUMBER = 34;
 
-/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, and the kind its card is filed under. */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null };
+/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, and what it does from the line (`says`). */
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; readonly kind: Kind | null; readonly says?: string };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -267,7 +267,7 @@ function Times(props: { readonly times: number }) {
 function CardChip(props: { readonly card: LineChip; readonly w: number }) {
   const t = props.card;
   const what = t.plain ? "A plain card: its points add after spin." : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}: spin multiplies its points.`;
-  const tip = useTip({ title: t.name, line: `${what} It adds ${t.points} to the line.` });
+  const tip = useTip({ title: t.name, line: `${what} It adds ${t.points} to the line.${t.says === undefined ? "" : ` ${t.says}`}` });
   return (
     <span {...tip} role="img" aria-label={`${t.name}: adds ${t.points} to the line`} className="display" style={{ ...CHIP, gap: 2, width: props.w, minWidth: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--chip-frame)" }}>
       <Glyph name={t.plain ? "plain" : kindGlyph(t.kind)} size={props.w >= 40 ? 18 : 14} />

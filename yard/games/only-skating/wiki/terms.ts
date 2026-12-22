@@ -31,11 +31,12 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
-import { cardLineOf } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf } from "../mechanics/line/data.ts";
+import { COUNTS, touches } from "../mechanics/line/effects.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { GOD_TRICK_NAME, KIND_WORD, numberWord } from "../mechanics/line/words.ts";
+import { GOD_TRICK_NAME, KIND_WORD, STYLE, numberWord } from "../mechanics/line/words.ts";
 import { armOf } from "../mechanics/state.ts";
-import type { BarRead, Kind, ReaderCount } from "../mechanics/types.ts";
+import type { BarRead, Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 
 /** The game's id. */
@@ -117,19 +118,6 @@ export function featShapes() {
 
 // ---- makers and readers ----------------------------------------------------------------------------------------------------
 
-/** The terms a line reader's count reads (types.ts `ReaderCount`). */
-const COUNT_READS: Readonly<Record<ReaderCount, readonly string[]>> = {
-  otherSpins: ["spin"],
-  otherGrinds: ["grind"],
-  otherFlips: ["flip"],
-  handsWithGrip: ["hands", "grip"],
-  kinds: ["bar"],
-  paidRides: ["ride"],
-  grindBlock: ["grind", "block"],
-  blessings: ["blessing", "awake"],
-  debtsLetGo: ["debt"],
-};
-
 const makes = (term: string): RoleOf => ({ term, role: "makes", on: "you", way: "adds" });
 const reads = (term: string): RoleOf => ({ term, role: "reads" });
 
@@ -145,9 +133,12 @@ function cardRoles(def: CardDef, tier: number, g: Game): RoleOf[] {
     if (op.op === "scry") out.push(makes("scry"));
     if (op.op === "mech" && op.id === "debt" && op.ev === "call") out.push(makes("bailiff"));
   }
+  const at = tier > 0 ? 1 : 0;
+  if (def.type === "habit") out.push(makes("style"));
+  const does = touches(cardFxOf(def)?.fx[at] ?? []);
+  out.push(...does.makes.map(makes), ...does.reads.map(reads));
   const line = cardLineOf(g, def);
   if (line === null) return out;
-  const at = tier > 0 ? 1 : 0;
   const symbols = line.symbols[at];
   const kinds = KINDS.filter((k) => (symbols[k] ?? 0) > 0);
   if (kinds.length > 0) out.push(makes("trick"), makes("bar"));
@@ -155,7 +146,7 @@ function cardRoles(def: CardDef, tier: number, g: Game): RoleOf[] {
   if (kinds.includes("hands")) out.push(makes("grip"));
   if (line.points[at] > 0 || line.reader?.pays === "points") out.push(makes("line"));
   if (line.reader !== undefined) {
-    for (const t of COUNT_READS[line.reader.count]) out.push(reads(t));
+    for (const t of COUNTS[line.reader.count].terms) out.push(reads(t));
     if (line.reader.pays === "block") out.push(makes("block"));
   }
   for (const act of line.acts ?? []) {
@@ -347,7 +338,8 @@ export function termsFor(g: Game): GameTerms {
     },
     { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, Hands and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
     { id: "line", name: "Line", kind: "term", forms: ["line"], short: "Every card you play adds its points to your line. It hits nothing until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
-    { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn: the whole line hits the foe you pick, multiplied by spin. Then the line and the bar are empty.", rules: only("line.landing", "line.end", "line.spin"), glyph: "land" },
+    { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn: the whole line hits the foe you pick, multiplied by spin. Then the line and the bar are empty.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
+    { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },
     {
       id: "ride",
       name: "Ride on",

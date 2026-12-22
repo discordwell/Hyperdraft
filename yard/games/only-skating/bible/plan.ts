@@ -12,7 +12,8 @@
 
 import type { Plan } from "../../../harness/checks/types.ts";
 import { CARD_KEYS, FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
-import { SCALE_COUNTS, type ReaderCount } from "../mechanics/types.ts";
+import { POOL } from "../mechanics/line/cards.ts";
+import { SCALES_SAID } from "../mechanics/line/scales.ts";
 import { story } from "./story.ts";
 
 /**
@@ -79,24 +80,6 @@ export const PROMISES = [
   "Every kind decays, flips too; each flip held saves one kind and stays; the closing-in hit passes Block; Grip lasts until she lands; played tricks stay out of the deck until she lands.",
 ] as const;
 
-/**
- * What each count the line's `scales` names is called on a card (11.6; `mechanic.scales-said`): the words a reader's text
- * says it grows with, at every tier, and that no other card's text says. The keys are `scales`'s own words
- * (types.ts `SCALE_COUNTS`); unit `line-words` words every reader to these.
- */
-const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[ReaderCount], string | RegExp>> = {
-  [SCALE_COUNTS.otherSpins]: "for each other spin on the bar",
-  [SCALE_COUNTS.otherGrinds]: "for each other grind on the bar",
-  [SCALE_COUNTS.otherFlips]: "for each other flip on the bar",
-  [SCALE_COUNTS.handsWithGrip]: "for each other Hands on the bar you hold a Grip for",
-  [SCALE_COUNTS.kinds]: "for each kind on the bar",
-  [SCALE_COUNTS.paidRides]: "for each ride you already paid for on this line",
-  [SCALE_COUNTS.grindBlock]: /\bthe Block of your grind tricks\b/i,
-  // The session arm counts blessings awake (11.6).
-  [SCALE_COUNTS.blessings]: /\bfor each blessing (?:you hold|awake)\b/i,
-  [SCALE_COUNTS.debtsLetGo]: "for each debt let go this run",
-};
-
 export const plan: Plan = {
   source: "yard/games/only-skating/bible/plan.ts",
   counts: {
@@ -107,8 +90,8 @@ export const plan: Plan = {
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 6,
     routes: 6,
-    // 11.7: Carve, Dig In, Darkslide, Hold Tight, Late Grab, Showboat, Long Way Round, Lean On It, Owe It, Pay Them Back.
-    scalers: 10,
+    // Every card that counts something, read off the pool.
+    scalers: Object.values(POOL).filter((c) => c.reader !== undefined || (c.fx ?? []).flat().some((x) => x.do.some((d) => d.per !== undefined))).length,
     growth: 5,
     promises: PROMISES.length,
     // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.

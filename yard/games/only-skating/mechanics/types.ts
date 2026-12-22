@@ -94,22 +94,6 @@ export type ReaderCount = "otherSpins" | "otherGrinds" | "otherFlips" | "handsWi
 export const READER_COUNTS: readonly ReaderCount[] = ["otherSpins", "otherGrinds", "otherFlips", "handsWithGrip", "kinds", "paidRides", "grindBlock", "blessings", "debtsLetGo"];
 
 /**
- * What each count is called by the line's `scales` (11.6; `mechanic.scales-said` reads a card's words against
- * `plan.scalesSaid` under these names). A card whose words say a count states it and no other (B5.24-scales-said).
- */
-export const SCALE_COUNTS: Readonly<Record<ReaderCount, string>> = {
-  otherSpins: "other spins on the bar",
-  otherGrinds: "other grinds on the bar",
-  otherFlips: "other flips on the bar",
-  handsWithGrip: "other Hands on the bar held with Grip",
-  kinds: "kinds on the bar",
-  paidRides: "rides paid for on this line",
-  grindBlock: "Block of the grind tricks in the line",
-  blessings: "blessings held",
-  debtsLetGo: "debts let go this run",
-};
-
-/**
  * A reader on a card: its count, what it pays (points to the line, which are trick points, or Block as it is played) and
  * how much for each at each tier. `per` 0.5 with count `grindBlock` is "half the Block of your grind tricks" (Lean On It).
  */
@@ -125,6 +109,35 @@ export type Reader = { readonly count: ReaderCount; readonly pays: "points" | "b
  */
 export type CardAct = "windUp" | "scabOver" | "deathGrip";
 export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"];
+// ---- what a card does besides its points and its print ----------------------------------------------------------------------
+
+/**
+ * When a card's clause happens. A trick's clause listens while the trick is in the line, a Style's from the moment it is
+ * in play until the fight ends. `line/effects.ts` `MOMENTS` holds each one's words and how often a fight brings it.
+ * - `play`: as the card is played, its own print already on the bar;
+ * - `ride`: she rides on, before the closing-in hit and their turn;
+ * - `land`: she has landed, the line is empty and the fight goes on;
+ * - `hurt`: she lost health; - `hit`: a foe's hit reached her, through her Block or not;
+ * - `turn`: her turn starts, decay taken; - `gripSpent`: a Grip was spent, once for each;
+ * - `third`: the turn's third, sixth, ninth trick was played.
+ */
+export type Moment = "play" | "ride" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third";
+
+/** What a clause may count (`line/effects.ts` `COUNTS`): a reader's counts, and these, which count the card's own print too. */
+export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent";
+
+/** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
+export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand";
+
+/** One thing done: `n` of it, for each `per` counted where it names a count; `kind`, the symbol `put` puts. */
+export type Do = { readonly act: ActKey; readonly n: number; readonly per?: CountKey; readonly kind?: Kind };
+
+/** One clause of a card: when it happens, the Grip it spends first (it does nothing where she holds too few; `all` is what she has), and what it does. */
+export type Clause = { readonly on: Moment; readonly spend?: number | "all"; readonly do: readonly Do[] };
+
+/** What a card does by tier, for a trick and a Style alike: the rule, the words, the preview, the wiki and the price all read it. */
+export type CardFx = { readonly key: string; readonly kind: Kind | null; readonly fx: ByTier<readonly Clause[]> };
+
 /** The debt's card operation `{ op: "mech", id: "debt", ev: "call", n }` (the codex arm's Call cards; synthesis 3). */
 export type DebtCardAct = "call";
 
@@ -142,6 +155,7 @@ export type CardLine = {
   readonly symbols: ByTier<Symbols>;
   readonly reader?: Reader;
   readonly acts?: readonly CardAct[];
+  readonly fx?: ByTier<readonly Clause[]>;
 };
 
 // ---- foes and fights (2.12) ----------------------------------------------------------------------------------------------
@@ -201,11 +215,11 @@ export type CaseLine = { readonly spot: SpotShape; readonly kinds: readonly Kind
 // ---- the line's fight state (2.1 to 2.6; 9.1) ----------------------------------------------------------------------------
 
 /**
- * One card in the line: its uid, key and tier, its points as played, whether it is plain, and what it put on the bar as
+ * One card in the line: its uid, key and tier, its points (as played, and what a clause has added to it since), whether it is plain, and what it put on the bar as
  * played (`put`: its print with a Wind Up, Bell-Metal Bearings, Again and the Ultimate bonus; bar.ts `printOf`), which
  * polish takes back off (T4 r4 verifier, finding 5).
  */
-export type LineCard = { readonly uid: number; readonly key: string; readonly tier: number; readonly points: number; readonly plain: boolean; readonly put: Bar };
+export type LineCard = { readonly uid: number; readonly key: string; readonly tier: number; points: number; readonly plain: boolean; readonly put: Bar };
 
 /**
  * The line in a fight, `enc.mech.line`. Public: the debt reads `bar` (for the counter's words it never writes), `landedOn`
@@ -267,6 +281,8 @@ export type LineState = {
   doubled: boolean;
   /** Landings this fight (Hunger, the codex arm's: her first landing in a fight). */
   landings: number;
+  /** What a clause outside her turn owes her next one: cards to draw, energy, and cards that come back to her hand, by uid. */
+  next: { draw: number; energy: number; back: number[] };
 };
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
@@ -353,6 +369,8 @@ export const LINE_EV = {
   receiver: "receiver",
   /** She skated with Velvet: the secret ending. */
   skated: "skated",
+  /** A card's clause happened; n: how much; about.card: whose. A Style in play flashes on it. */
+  fired: "fired",
 } as const;
 export type LineEv = (typeof LINE_EV)[keyof typeof LINE_EV];
 
