@@ -122,7 +122,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   take_cover: (t) => {
     const { s, uid } = one("eyes", "take_cover", t);
-    expect(block(play(s, uid).state) - block(s)).toBe(num("take_cover", t, "block"));
+    expect(block(play(s, uid).state) - block(s)).toBe(num("take_cover", t, "block") + [0, 3][t]!);
   },
   read_rules: (t) => {
     const { s, uid } = one("eyes_alone", "read_rules", t, undefined, { filler: 10 });

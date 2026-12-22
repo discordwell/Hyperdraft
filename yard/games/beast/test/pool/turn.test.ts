@@ -30,6 +30,12 @@ function fight(hand: readonly Entry[], room = "eyes"): GameState {
 const cast = (s: GameState, k: KindKey, at: number | null = null): GameState => play(s, inHand(s, k)[0]!, at === null ? null : thingAt(s, at)).state;
 const blockOf = (s: GameState): number => read(s).enc.player.block;
 const choosing = (s: GameState) => read(s).enc.pending?.choice ?? null;
+/** What the first card of a kind in his hand says there. */
+const faceOf = (s: GameState, k: KindKey): string => {
+  const { screen } = observe(fixture, s);
+  if (screen.view !== "encounter") throw new Error("no fight");
+  return screen.hand.find((h) => (h.uid as unknown as CardUid) === inHand(s, k)[0])!.text;
+};
 /** The things make no move this turn. */
 const quiet = (s: GameState): GameState => edit(s, (es) => es.enc.enemies.forEach((e) => hesitate(es, e.uid)));
 
@@ -104,16 +110,25 @@ describe("Steel Bars: 6 bars, and 6 more as the next turn starts (and the one af
   });
 });
 
-describe("Take Cover: 7 Block, and what is left stays (and grows by half)", () => {
+describe("Take Cover: 7 Block, better half of all he has again, and what is left stays", () => {
   it.each(TIERS)("tier %i: after the things have moved, once", (tier) => {
     const s = cast(fight([["take_cover", tier]]), "take_cover");
-    expect(blockOf(s)).toBe(7);
+    expect(blockOf(s)).toBe([7, 7 + 3][tier]);
     const kept = endTurn(quiet(s), "press").state;
-    expect(blockOf(kept)).toBe([7, 10][tier]);
+    expect(blockOf(kept)).toBe([7, 7 + 3][tier]);
     expect(blockOf(endTurn(quiet(kept), "press").state)).toBe(0);
-    // Two of them keep it once.
+    // Two of them keep it once; the second better one grows the first's too: 10, then 17 and 8 more.
     const two = cast(cast(fight([["take_cover", tier], ["take_cover", tier]]), "take_cover"), "take_cover");
-    expect(blockOf(endTurn(quiet(two), "press").state)).toBe([14, 21][tier]);
+    expect(blockOf(endTurn(quiet(two), "press").state)).toBe([14, 25][tier]);
+  });
+
+  it("the better one grows the Block of every card before it, and its number in the hand says all it gives", () => {
+    const s = cast(fight(["duck", ["take_cover", 1]]), "duck");
+    const before = blockOf(s);
+    expect(before).toBeGreaterThan(0);
+    const got = 7 + Math.floor((before + 7) / 2);
+    expect(faceOf(s, "take_cover")).toContain(`Gain 7 Block, then gain half your Block again (${got} now). Block you have left stays for your next turn.`);
+    expect(blockOf(cast(s, "take_cover")) - before).toBe(got);
   });
 
   it("what a hit takes is gone first, and Block of another card stays with it", () => {

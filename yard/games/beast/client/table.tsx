@@ -980,6 +980,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByDrawn: { glyph: "bars", per: "draw" },
   barsNext: { glyph: "bars" },
   barsAfter: { glyph: "bars" },
+  growBlock: { glyph: "block", per: "block", as: "share" },
   blockByPlays: { glyph: "block", per: "played" },
   barsByPlays: { glyph: "bars", per: "played" },
   trade: { glyph: "discard", bare: true },

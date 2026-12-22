@@ -7,8 +7,8 @@
 //   (Check the Locks' better face).
 // - `barsNext n`, `barsAfter n`: n bars more as his next turn starts, and as the one after it does (Steel Bars). What
 //   lifts a card's bars (Deluxe Cage) lifts them as the card is played.
-// - `keepBlock n`: the Block he has left stays as his next turn starts (core `keepsBlock`), n percent more of it. Two
-//   copies keep it once, at the larger share (Take Cover).
+// - `growBlock n`: n percent of the Block he has, once more. `keepBlock`: the Block he has left stays as his next turn
+//   starts (core `keepsBlock`), once however many cards say so (Take Cover).
 // - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It).
 // - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
 //   (Read Me the Rules). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
@@ -36,7 +36,7 @@ export type TurnState = {
   quiet: number;
   /** What a card has frightened this turn, by uid: `plays` as the first one did. */
   scared: Record<string, number>;
-  /** The Block he has left stays for his next turn, this many percent more of it; null where it does not. */
+  /** 0 where the Block he has left stays for his next turn, null where it does not. */
   keep: number | null;
   /** Bars still to come: as his next turn starts, and as the one after it does. */
   coming: [number, number];
@@ -63,6 +63,9 @@ export const blockKept = (es: EncSim, s: CageState): number => (peek(s).keep ===
 // ---- the words' acts ---------------------------------------------------------------------------------------------------
 
 const PERCENT = 100;
+
+/** What Take Cover's better face adds to this much Block. */
+const grown = (block: number, n: number): number => Math.floor((block * n) / PERCENT);
 
 /** Creeped Out from Cold Spot with this many quiet cards before it. */
 const creepAt = (quiet: number, every: number): number => 1 + (every > 0 ? Math.floor(quiet / every) : 0);
@@ -92,8 +95,10 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return later(0);
     case "barsAfter":
       return later(1);
+    case "growBlock":
+      return port.block(grown(port.blockNow(), n));
     case "keepBlock":
-      t.keep = Math.max(t.keep ?? 0, n);
+      t.keep = 0;
       return;
     case "blockByPlays":
       port.block(n * (t.plays + 1));
@@ -138,6 +143,8 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
     case "scareByDrawn":
     case "barsByDrawn":
       return n * s.drawn;
+    case "growBlock":
+      return grown(port.blockNow(), n);
     case "blockByPlays":
     case "barsByPlays":
       return n * (t.plays + 1);
@@ -195,14 +202,10 @@ export function pickChosen(es: EncSim, ev: string): CardUid | null {
 // ---- the points ----------------------------------------------------------------------------------------------------------
 
 const at: Points = {
-  // This family is the first (ops/index.ts), so the Block kept grows before another family's Block of this turn lands.
   turnStart: ({ s, port, kit, turn }) => {
     const t = turnOf(s);
     const block = t.keep === null ? 0 : port.blockNow();
-    if (block > 0) {
-      port.emit("turn:kept", block);
-      port.block(Math.floor((block * t.keep!) / PERCENT));
-    }
+    if (block > 0) port.emit("turn:kept", block);
     if (t.coming[0] > 0) {
       port.emit("turn:again", t.coming[0]);
       kit.addBars(t.coming[0]);
@@ -252,8 +255,10 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `put up ${q(barsNoun)} ${NEXT}`;
     case "barsAfter":
       return `put up ${q(barsNoun)} as the turn after your next one starts`;
+    case "growBlock":
+      return `gain ${k === 50 ? "half" : `${k}% of`} your ${said.block} again`;
     case "keepBlock":
-      return `${said.block} you have left stays for your next turn${k === 0 ? "" : ` and grows by ${k === 50 ? "half" : `${k}%`}`}`;
+      return `${said.block} you have left stays for your next turn`;
     case "blockByPlays":
       return `gain ${num} ${said.block} ${PLAYED}`;
     case "barsByPlays":
@@ -294,6 +299,8 @@ function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said)
       return `${last.text}, then draw ${k === 1 ? "one" : q(() => "")} more than that`;
     case "hype hypeByLeft":
       return `${last.text}, and ${q(() => "")} more as your turn ends for each card left in your hand`;
+    case "block growBlock":
+      return `${last.text}, then ${text(ev, k, q, "it", said)}`;
     case "block keepBlock":
       return `${last.text}, and ${text(ev, k, q, "it", said)}`;
     default:
@@ -329,11 +336,11 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
 
 /**
  * The probe's fight (value.ts `A_FIGHT`), as these words meet it: turns before the one a card is played on, over a fight
- * of three; the share of times Jump Scare can go first; cards drawn after the deal; Block left once the things have
- * moved; cards played by the last of a hand; cards traded, and left over, in a hand of five; quiet cards before it. The
+ * of three; the share of times Jump Scare can go first; cards drawn after the deal; Block he has with Take
+ * Cover's own in it, and what is left of it once the things have moved; cards played by the last of a hand; cards traded, and left over, in a hand of five; quiet cards before it. The
  * share of fights with a next turn, and with one after that.
  */
-const MET = { before: 1, first: 0.6, drawn: 1, left: 3, plays: 4, traded: 2, liked: 3, over: 1, quiet: 2, next: 0.7, after: 0.4 } as const;
+const MET = { before: 1, first: 0.6, drawn: 1, stands: 10, left: 3, plays: 4, traded: 2, liked: 3, over: 1, quiet: 2, next: 0.7, after: 0.4 } as const;
 /** A card drawn, and a point of Hype, as value.ts prices them: the starter's Surprise!, and what a deck's best reader makes of it in the share of decks and hands that hold one. */
 const CARD = 5 * 0.6;
 const HYPE = 0.45;
@@ -359,8 +366,10 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return bars(n) * MET.next;
     case "barsAfter":
       return bars(n) * MET.after;
+    case "growBlock":
+      return BLOCK * grown(MET.stands, n);
     case "keepBlock":
-      return BLOCK * MET.left * (1 + n / PERCENT) * MET.next;
+      return BLOCK * MET.left * MET.next;
     case "blockByPlays":
       return BLOCK * n * MET.plays;
     case "barsByPlays":
@@ -383,7 +392,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
 function value(es: EncSim, s: CageState): number {
   const t = peek(s);
   if (es.enc.enemies.every((e) => s.inCage.includes(e.uid))) return 0;
-  const kept = t.keep === null ? 0 : es.enc.player.block * (1 + t.keep / PERCENT);
+  const kept = blockKept(es, s);
   return BLOCK * kept + BOXED * t.box.reduce((v, uid) => v + worthOf(es, uid), 0);
 }
 
@@ -391,6 +400,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   scareByTurns: "turns before this one",
   scareByDrawn: "cards drawn this turn",
   barsByDrawn: "cards drawn this turn",
+  growBlock: "your Block",
   blockByPlays: "cards played this turn",
   barsByPlays: "cards played this turn",
   hypeByLeft: "cards left in your hand",
