@@ -68,6 +68,7 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
         seated = client.portal.call(table._at, page["match"])
         begins_with_its_prize(seated.match, page)
         seated.match.concede(next(s for s in seated.match.seats if (s != seated.match.you) == won))
+        client.portal.call(seated.save)
         page = client.get(run).json()
         if n == 0:      # a card of the deck that lost, once
             assert page["phase"] == "spoils" and client.post(f"{run}/play").status_code == 409
@@ -143,7 +144,9 @@ def test_a_draft_match_that_broke_is_not_a_loss(client):
     while page["phase"] == "pick":
         page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
     match = client.post(f"{run}/play").json()["match"]
-    client.portal.call(table._at, match).match.break_off()
+    seated = client.portal.call(table._at, match)
+    seated.match.break_off()
+    client.portal.call(seated.save)
     page = client.get(run).json()
     assert page["phase"] == "build" and page["record"] == [0, 0]
     assert client.post(f"{run}/play").json()["match"] != match
