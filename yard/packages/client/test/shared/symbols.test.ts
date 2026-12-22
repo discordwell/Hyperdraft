@@ -11,8 +11,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { symbolGlyphs } from "../../src/shared/theme/glyphs.ts";
 import type { SymbolName } from "../../src/shared/theme/symbols.ts";
-import { CARD_SYMBOL, HOW_SYMBOL, SHARED_MARKS, SLOTS, STATUS_SYMBOL, SYMBOLS, SYMBOL_NAMES, partSymbol, slots, words } from "../../src/shared/theme/symbols.ts";
+import { CARD_SYMBOL, HOW_SYMBOL, SHARED_MARKS, SLOTS, STATUS_SYMBOL, SYMBOLS, SYMBOL_NAMES, SYMBOL_PAGE, partSymbol, slots, words } from "../../src/shared/theme/symbols.ts";
 import { Sym } from "../../src/shared/ui/Sym.tsx";
+import { hasPage } from "../../src/shared/wiki/pages.ts";
 
 const filled = (name: SymbolName) => words(name, Object.fromEntries(slots(name).map((k) => [k, k === "names" ? "1 Ragpicker" : 2])));
 
@@ -54,7 +55,13 @@ describe("the symbol table", () => {
 
   it("refuses to show a template with a name it was not given", () => {
     expect(() => words("hook")).toThrow(/\{n\}/);
-    expect(words("hook", { n: 5 })).toEqual({ title: "Hook 5", line: "" });
+    expect(words("hook", { n: 5 })).toEqual({ title: "Hook 5", line: "", page: "t:attack" });
+  });
+
+  it("has a page of the game's wiki for every symbol but the undo's and the log's", () => {
+    const none = SYMBOL_NAMES.filter((n) => SYMBOL_PAGE[n] === null);
+    expect(none).toEqual(["undo", "log"]);
+    expect(SYMBOL_NAMES.filter((n) => SYMBOL_PAGE[n] !== null && !hasPage(SYMBOL_PAGE[n]))).toEqual([]);
   });
 
   it("draws every weapon, status and card symbol the observation names", () => {

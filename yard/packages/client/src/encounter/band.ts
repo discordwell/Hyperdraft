@@ -193,7 +193,7 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, ghost: numbe
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
   // state machine's notes.
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
-  return { title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
+  return { page: "t:step", title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
 
 function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>): string {
@@ -257,7 +257,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             startedBy: [],
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
-            tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
@@ -278,7 +278,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const who = face === null ? null : defeatWho(enc, face, null);
           const stops = who === null ? "" : ` Beat ${who} and it stops.`;
           const end = m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
-          return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { title: `${m.name} · ${filled} of ${m.size}`, line: `If it fills: ${result}${stops}${next > 0 ? ` It fills ${next} more if you end your turn now.` : ""}` } };
+          return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { page: "t:rival", title: `${m.name} · ${filled} of ${m.size}`, line: `If it fills: ${result}${stops}${next > 0 ? ` It fills ${next} more if you end your turn now.` : ""}` } };
         })();
 
   const f = enc.fightThrough;
@@ -287,11 +287,11 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const sets = clearedFlags(enc.ifCleared);
   // The words build's cold look (2026-12-09): "Beat this one and the case closes. In the casebook: The Ragman was warned."
   // read as a penalty for winning, so the line says the flag comes of closing it this way, by fighting.
-  const fist = f === null ? null : { standing: f.standing, sets, tip: { title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
+  const fist = f === null ? null : { standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   const name = inp.title ?? enc.case.name;
-  return { name, beats, optional, meter, fist, tip: { title: name, line: sentence(summary) } };
+  return { name, beats, optional, meter, fist, tip: { page: "t:case", title: name, line: sentence(summary) } };
 }
 
 /**

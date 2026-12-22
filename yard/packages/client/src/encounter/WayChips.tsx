@@ -45,7 +45,7 @@ import { arrivalW, placeWays, roomSpec, standSpec } from "./ways.ts";
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
-  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
 }
 
 /** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */
@@ -86,7 +86,7 @@ type Row = {
   readonly key: string;
   readonly spec: WaySpec;
   readonly chips: readonly Chip[];
-  readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onClick" | "onContextMenu">;
+  readonly row: { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onClick">;
   readonly cursor?: string;
   /** Rule 54: the row of one just in, drawn as the turn after's (ChipRow). */
   readonly justIn?: boolean;
@@ -103,7 +103,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const scene = useSceneChips(m, intent);
   const room = enc.scene.at === null ? [] : scene.chips;
   if (enc.scene.at !== null && room.length > 0)
-    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press, onContextMenu: (ev) => (ev.preventDefault(), scene.press()) }, cursor: "pointer" });
+    rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined, onClick: scene.press }, cursor: "pointer" });
 
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. With a spend staged it is hidden where END TURN's plan closes the case or brings

@@ -29,7 +29,7 @@ function overflows(el: HTMLElement, strip: boolean): boolean {
 export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string }) {
   const [more, setMore] = useState(false);
   const [strip, setStrip] = useState(false);
-  const tip = useTip({ title: "More below", line: "Scroll, or press here." });
+  const tip = useTip({ page: null, title: "More below", line: "Scroll, or press here." });
   // On a phone the button is the strip's height, a tap.
   const phone = useForm() === "phone";
   // Read on every render (the list's content may have changed), and on each scroll and resize.

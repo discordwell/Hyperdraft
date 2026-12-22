@@ -12,12 +12,13 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { SymbolName } from "../theme/symbols.ts";
+import { SYMBOL_PAGE } from "../theme/symbols.ts";
 import type { Observation } from "@yard/core";
 import { variantsOf } from "@yard/core";
 import { BUILD_COMMIT } from "../../run/variant.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
-import { Art } from "./Art.tsx";
 import { KitSlots } from "./Piece.tsx";
+import { RelicEmblem } from "./RelicTile.tsx";
 import { Sym } from "./Sym.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -27,7 +28,7 @@ export const DAYS_PER_ACT = 12;
 
 /** A glyph and its number on the bar, its words a tooltip; a button when it opens a drawer. */
 function BarPart(props: { readonly sym: SymbolName; readonly n?: number | string | undefined; readonly tip: TipWords; readonly onClick?: () => void; readonly label: string; readonly data?: Record<string, string | number> }) {
-  const tip = useTip(props.tip);
+  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip });
   const phone = useForm() === "phone";
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const body = (
@@ -51,6 +52,16 @@ function BarPart(props: { readonly sym: SymbolName; readonly n?: number | string
   );
 }
 
+/** A button on the bar drawn as one mark, its name its words. */
+function BarButton(props: { readonly tip: TipWords; readonly "data-control"?: string; readonly style: CSSProperties; readonly onClick: () => void; readonly children: string }) {
+  const tip = useTip(props.tip);
+  return (
+    <button type="button" {...tip} data-control={props["data-control"]} aria-label={props.tip.title} style={props.style} onClick={props.onClick}>
+      {props.children}
+    </button>
+  );
+}
+
 /**
  * The variant the run plays, when it is not the game's default (BUILD.md V1; owner 2026-12-06, BRIEF 5.11: "let me play
  * both the loose and the extra loose ones"): its title beside HARD; on the fight screen a mark, its title the tooltip's,
@@ -61,7 +72,7 @@ function VariantMark(props: { readonly fight: boolean }) {
   const snap = useSnap();
   const v = (snap.shown ?? snap.obs)?.run.tuning ?? null;
   const about = v === null ? undefined : variantsOf(store.pageGame).find((x) => x.name === v.name)?.about;
-  const tip = useTip({ title: v?.title ?? "", line: `${about ?? ""}` });
+  const tip = useTip({ page: null, title: v?.title ?? "", line: `${about ?? ""}` });
   const phone = useForm() === "phone";
   if (v === null || v.isDefault) return null;
   return (
@@ -73,7 +84,7 @@ function VariantMark(props: { readonly fight: boolean }) {
 
 /** The act's days as boxes, today lit; their words a tooltip. */
 function Days(props: { readonly day: number }) {
-  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `Day ${DAYS_PER_ACT} is the act's last case.` });
+  const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `Day ${DAYS_PER_ACT} is the act's last case.` });
   const phone = useForm() === "phone";
   return (
     <span {...tip} className="row" style={{ gap: 2, alignItems: "center", flex: "none", flexWrap: "nowrap", ...(phone ? { minHeight: PHONE.tap } : {}) }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
@@ -161,7 +172,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
           the difficulty the player chose. */}
       {props.compact !== true && <VariantMark fight={props.fight === true} />}
       {props.compact !== true && <Days day={run.day} />}
-      {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}
+      {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ page: "t:hp", title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}
       {props.compact !== true && <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />}
       {/* The phone's fight bar has no empty shelf: it opens onto nothing until a relic is kept. */}
       {(props.compact !== true || run.relics.length > 0) && (
@@ -169,9 +180,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
           {/* The phone's fight bar has room for the first relic and the count: the drawer shows them all (verify r1:
               seven relics ran the bar's Menu past the window and its Relics under the case band). */}
           {(props.compact === true ? run.relics.slice(0, 1) : run.relics).map((r) => (
-            <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>
-              <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
-            </span>
+            <RelicEmblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} size={24} focusable={false} />
           ))}
           {props.compact === true && run.relics.length > 1 && <span data-relic-count={run.relics.length}>{run.relics.length}</span>}
         </button>
@@ -179,17 +188,17 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       {/* The last act's kit (rule 189; Her Mark 4c, K4): four slots from its day 1, each piece's name under the pointer. */}
       {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} />}
       <span style={{ flex: 1 }} />
-      <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
+      <BarPart sym="deck" n={deck} label={`Deck ${deck}`} tip={{ page: "t:deck", title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck" }} />
       {/* In a fight the Casebook holds only what has been learned, so with nothing learned yet it is not there to open
           onto a sentence saying so (the words build's screen look, 2026-12-09: "CASEBOOK 0 / Nothing yet. ..."). */}
       {(props.fight !== true || run.flags.length > 0) && <BarPart sym="casebook" n={run.flags.length > 0 ? run.flags.length : undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
       <BarPart sym="log" label="Log" tip={{ title: "Log", line: "" }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
-      <button type="button" data-control="rules" style={bar} onClick={() => openWiki()} aria-label="Rules">
+      <BarButton tip={{ title: "Rules", line: "What every word in the game means.", page: null }} data-control="rules" style={bar} onClick={() => openWiki()}>
         ?
-      </button>
-      <button type="button" style={bar} onClick={() => store.openDrawer("settings")} aria-label="Menu">
+      </BarButton>
+      <BarButton tip={{ title: "Menu", line: "", page: null }} style={bar} onClick={() => store.openDrawer("settings")}>
         ≡
-      </button>
+      </BarButton>
       {snap.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
     </div>
   );

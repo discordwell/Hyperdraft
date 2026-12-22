@@ -15,6 +15,7 @@ import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { cardWords } from "../shared/ui/card/words.ts";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -39,7 +40,7 @@ export function upgradedThisVisit(journal: readonly JournalEntry[], deck: readon
 
 /** DONE: the one way out, with what it leaves unused in its tooltip. */
 function Done(props: { readonly actionKey: string | null; readonly left: number }) {
-  const tip = useTip({ title: "Done studying", line: props.left > 0 ? `You still have ${props.left} ${props.left === 1 ? "upgrade" : "upgrades"}. The day ends anyway.` : "The day ends." });
+  const tip = useTip({ page: "t:study", title: "Done studying", line: props.left > 0 ? `You still have ${props.left} ${props.left === 1 ? "upgrade" : "upgrades"}. The day ends anyway.` : "The day ends." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="done">
       DONE
@@ -49,10 +50,10 @@ function Done(props: { readonly actionKey: string | null; readonly left: number 
 
 /** A card Study can upgrade: its upgraded face with the changes marked, pressed to upgrade it. */
 function Upgrade(props: { readonly now: CardView; readonly up: CardView; readonly actionKey: string | null; readonly act: number; readonly textFloor: number | undefined }) {
-  const tip = useTip({ title: `Upgrade ${props.now.name}`, line: "" });
+  const tip = useTip({ ...cardWords(props.now), title: `Upgrade ${props.now.name}` });
   return (
-    <ActionButton actionKey={props.actionKey} className="study-card" tip={tip}>
-      <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} textFloor={props.textFloor} />
+    <ActionButton actionKey={props.actionKey} className="study-card" tip={tip} pick>
+      <ScaledCard face={props.up} was={props.now} act={props.act} tips={false} tip={false} textFloor={props.textFloor} />
     </ActionButton>
   );
 }
@@ -106,7 +107,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
         <header className="row study-head">
           {/* No heading (the words table, 2026-12-09): the lamp-lit desk says where you are. */}
           {/* Those left and those done this visit: the base economy's count is not the visit's when a relic moves it (screen look 5, defect 2). */}
-          <CountPips on={s.left} of={s.left + done.length} tip={{ title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
+          <CountPips on={s.left} of={s.left + done.length} tip={{ page: "t:study", title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to upgrade it." }} data={{ left: s.left }} />
           <DayMark off="study" taken={!look} />
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}
@@ -126,7 +127,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
                 <div key={uid} className="study-slot" data-card-uid={uid} data-done="true">
                   <ScaledCard face={now} act={act} tips={false} textFloor={floor} />
                   <span className="plus-stamp">
-                    <Fact sym="tick" tone="ink" size={30} tip={{ title: "Upgraded", line: "" }} />
+                    <Fact sym="tick" tone="ink" size={30} tip={{ page: "t:upgrade", title: "Upgraded", line: "" }} />
                   </span>
                 </div>
               );

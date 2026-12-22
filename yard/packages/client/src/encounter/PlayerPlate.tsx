@@ -41,7 +41,7 @@ export function drunkChip(drinking: EncounterView["drinking"], drunk: number): {
   // Ruling 26 (2026-12-04: "Cards drawn during a turn come clean, and the screen says so"): the debuff's own words from
   // the observation, which end with it.
   const math = drinking.refuses ? words("refused").line : `${drinking.tip === null ? "" : `${drinking.tip} `}At ${drinking.cap} you can't play a Drink card.`;
-  return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
+  return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { page: "t:drunk", title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
 }
 
 function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduced: boolean }) {
@@ -90,16 +90,17 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
           ghost
           u={u}
           reduced={props.reduced}
-          tip={{ title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "Cards you haven't seen yet can change this." : drink.next === null ? `At ${drinking.free} or under it does nothing.` : `${drink.next.text}.` }}
+          tip={{ page: "t:drunk", title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "Cards you haven't seen yet can change this." : drink.next === null ? `At ${drinking.free} or under it does nothing.` : `${drink.next.text}.` }}
           attrs={{ "data-drink-preview": drink.drunk, "data-preview": "true" }}
         />
       )}
       {/* V11: what the next turn starts with, one effect a line in the observation's words. */}
-      {enc.nextTurn.length > 0 && <RowChip sym="next" n={enc.nextTurn.length > 1 ? enc.nextTurn.length : null} kind="help" u={u} reduced={props.reduced} tip={{ title: "Next turn", line: `${enc.nextTurn.join(". ")}.` }} attrs={{ "data-next-turn": enc.nextTurn.length }} />}
+      {enc.nextTurn.length > 0 && <RowChip sym="next" n={enc.nextTurn.length > 1 ? enc.nextTurn.length : null} kind="help" u={u} reduced={props.reduced} tip={{ page: "t:turn", title: "Next turn", line: `${enc.nextTurn.join(". ")}.` }} attrs={{ "data-next-turn": enc.nextTurn.length }} />}
     </>
   );
+  const { tabIndex: _, ...tip } = useTip({ title: `HP ${hp} of ${max}`, line: "At 0 the run is over.", page: "t:hp" }, { reduced: props.reduced });
   return (
-    <div data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, layout.playerPlate, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
+    <div {...tip} data-region="player-plate" className={bare ? undefined : "plate"} style={plateAt(layout, layout.playerPlate, { padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
         {pv.block > 0 && <BlockShield n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
         <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />

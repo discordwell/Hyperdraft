@@ -327,7 +327,7 @@ export function Walk(props: { readonly frame: Frame }) {
       )}
       <div className="building" data-walk-to="office" style={{ left: to.x, top: to.y }}>
         <span className="sign">
-          <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ title: "The office", line: "" }} />
+          <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ page: null, title: "The office", line: "" }} />
         </span>
       </div>
       <RunBar style={{ height: 36 }} />

@@ -25,7 +25,7 @@ export const KIT_SLOTS = KIT_CAP + 1;
  * strikes it through: a piece put out of the kit, or a find the kit did not take.
  */
 export function PieceMark(props: { readonly piece: PieceLook; readonly size: number; readonly act: number; readonly data?: Record<string, string>; readonly crossed?: boolean; readonly focusable?: boolean; readonly style?: CSSProperties }) {
-  const tip = useTip({ title: props.piece.name, line: "" }, { focusable: props.focusable ?? true });
+  const tip = useTip({ title: props.piece.name, line: "", page: "t:piece" }, { focusable: props.focusable ?? true });
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   // A piece is drawn as small as 19 px; on a phone it is tapped for its name as a tap's size (.piece-mark is positioned).
   const pad = useTapPad(true);

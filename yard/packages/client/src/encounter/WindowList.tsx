@@ -16,7 +16,7 @@ import { words } from "../shared/theme/symbols.ts";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { usePeek, withPeek } from "../shared/ui/Peek.tsx";
+import { cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
 import type { EncounterModel } from "./model.ts";
@@ -34,15 +34,13 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
   const phone = m.layout.phone === true;
   const spends = phone && canSpend;
   const line = `${i === 0 ? "On top: you draw it next." : `Drawn after the ${i} before it.`}${f === null ? "" : ` ${f.text}`}${staged ? " It is in a spend slot." : spends ? " Tap it to spend it from here." : canSpend ? " Press its spend glyph to spend it from here." : ""}`;
-  const tip = useTip({ title: name, line }, { reduced: props.reduced, ...(spends ? { acts: true } : {}) });
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
+  const tip = useTip(f === null ? { title: name, line, page: "t:window" } : { ...cardWords(f), line }, { reduced: props.reduced, ...(spends ? { acts: true } : {}) });
   const pad = useTapPad(true);
-  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version"; a long-press
-  // too (peek look, defect 4: a chip peeked by right-click only).
-  const peek = usePeek(f);
   const u = m.layout.u;
   return (
     <span
-      {...withPeek(tip, peek)}
+      {...tip}
       data-card-uid={uid}
       data-window-index={i}
       data-staged={staged ? "true" : undefined}
@@ -68,7 +66,7 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
 /** "+N": the window's cards past those shown; a press opens the whole window. */
 function More(props: { readonly n: number; readonly u: number; readonly reduced: boolean; readonly phone: boolean }) {
   const store = useStore();
-  const tip = useTip({ title: `${props.n} more seen`, line: "Press to see them all." }, { reduced: props.reduced });
+  const tip = useTip({ page: "t:window", title: `${props.n} more seen`, line: "Press to see them all." }, { reduced: props.reduced });
   const u = props.u;
   // On a phone a tap's size (DESIGN 1.1 sizes; verify r1: 22 by 22).
   const least = props.phone ? PHONE.tap : 0;

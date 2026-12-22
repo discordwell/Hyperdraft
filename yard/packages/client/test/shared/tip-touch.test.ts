@@ -2,13 +2,14 @@
 // the shell's ui/Tip.tsx): a tap opens the words of an anchor that only explains, a hold opens a control's and its tap
 // stays its own, the innermost anchor under the finger takes the press, a press that moves is neither, what a finger
 // opens is pinned and the next tap elsewhere closes it and presses nothing, and a popout a finger opened has a close
-// mark and its way on, 44 px or more.
+// mark and its way to the wiki, 44 px or more.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Press, TipWords, TouchAt } from "../../src/shared/ui/Tip.tsx";
-import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, Tips, actsOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import { TipLayer } from "../../src/shared/ui/TipLayer.tsx";
 
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
 
@@ -135,7 +136,7 @@ describe("a finger's pinned tooltip and the next tap", () => {
     const chip = anchor(tips, "Exposed", false);
     tips.touchDown(chip.press, at());
     tips.touchUp(at());
-    expect(tap(doc, (sel) => (sel === "#yard-tip" ? {} : null)).defaultPrevented).toBe(false);
+    expect(tap(doc, (sel) => (sel === "[data-explain]" ? {} : null)).defaultPrevented).toBe(false);
     expect(open(tips)).toBe("Exposed");
     const other = { matches: () => false, getAttribute: () => null } as unknown as Element;
     const e = tap(doc, (sel) => (sel === "[data-tip]" ? other : null));
@@ -168,21 +169,22 @@ describe("which anchors act", () => {
 });
 
 describe("the popout a finger opened", () => {
-  it("draws a close mark and the way on, 44 px or more, and is touchable", () => {
+  it("draws a close mark and its way to the wiki, 44 px or more, and is touchable", () => {
     const el = { isConnected: true } as HTMLElement;
-    pageTips.show(pageTips.id(), { title: "Exposed", line: "Takes more.", more: { label: "MORE", go: () => {} } }, el, true);
-    const html = renderToStaticMarkup(createElement(TipLayer));
+    const layer = () => renderToStaticMarkup(createElement(TipLayer, { height: 900 }));
+    pageTips.show(pageTips.id(), { title: "Exposed", line: "Takes more." }, el, true);
+    const html = layer();
     pageTips.clear();
     expect(html).toContain('data-pinned="true"');
     expect(html).toMatch(/<button[^>]*data-tip-close=""[^>]*min-width:44px;min-height:44px/);
-    expect(html).toMatch(/<button[^>]*data-tip-more=""[^>]*min-height:44px/);
+    expect(html).toMatch(/<button[^>]*data-tip-wiki="t:exposed"[^>]*min-height:44px/);
     expect(html).toContain("pointer-events:auto");
-    // A mouse's words are drawn as they always were: no close mark, no way on, untouchable.
-    pageTips.show(pageTips.id(), { title: "Exposed", line: "Takes more.", more: { label: "MORE", go: () => {} } }, el, false);
-    const mouse = renderToStaticMarkup(createElement(TipLayer));
+    // A mouse's words only shown: no close mark, no way on, untouchable.
+    pageTips.show(pageTips.id(), { title: "Exposed", line: "Takes more." }, el, false);
+    const mouse = layer();
     pageTips.clear();
     expect(mouse).not.toContain("data-tip-close");
-    expect(mouse).not.toContain("data-tip-more");
+    expect(mouse).not.toContain("data-tip-wiki");
     expect(mouse).toContain("pointer-events:none");
   });
 });

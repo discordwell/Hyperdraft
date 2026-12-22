@@ -230,10 +230,6 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       aria-label={t.label}
       {...tip}
       onClick={props.onInspect}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        props.onInspect();
-      }}
       onKeyDown={(e) => {
         if (e.key !== "Enter") return;
         e.stopPropagation();

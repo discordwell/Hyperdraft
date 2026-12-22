@@ -18,8 +18,8 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { usePeek } from "../shared/ui/Peek.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
@@ -52,7 +52,7 @@ export function controlsAt(pressY: number | null, cardH: number): "top" | "foot"
 /** A staged card's place in the hand: an empty dashed outline; pressing it returns the card, its tooltip says so. */
 function StagedPlace(props: { readonly uid: CardUid; readonly name: string; readonly rect: Rect; readonly index: number }) {
   const store = useStore();
-  const tip = useTip({ title: props.name, line: "It is in a spend slot. Press it to take it back into your hand." });
+  const tip = useTip({ page: "t:spend", title: props.name, line: "It is in a spend slot. Press it to take it back into your hand." });
   return (
     <button type="button" {...tip} className="enc-ghost" data-ghost-uid={props.uid} onClick={() => store.unstage(props.uid)} aria-label={`${props.name} is in a spend slot. Return it to the hand.`} style={at(props.rect, { zIndex: 1, background: "none", minHeight: 0, borderRadius: "var(--radius-card)" })}>
       <span className="enc-slot-no keycap" aria-hidden="true">
@@ -69,7 +69,7 @@ function StagedPlace(props: { readonly uid: CardUid; readonly name: string; read
  * press, so the word is the option's own, counted with the choice's prompt.
  */
 function ChooseButton(props: { readonly actionKey: string | null; readonly choice: "topdeck" | "exhaustFromHand"; readonly name: string; readonly index: number; readonly size: number }) {
-  const tip = useTip(props.choice === "topdeck" ? { title: `Put ${props.name} on top`, line: "On top of your draw pile, so you draw it again." } : { title: `Exhaust ${props.name}`, line: "Gone until the case ends." });
+  const tip = useTip(props.choice === "topdeck" ? { page: "t:window", title: `Put ${props.name} on top`, line: "On top of your draw pile, so you draw it again." } : { page: "t:exhaust", title: `Exhaust ${props.name}`, line: "Gone until the case ends." });
   return (
     <ActionButton tip={tip} actionKey={props.actionKey} style={{ width: "100%", height: "100%", minHeight: 0, minWidth: 0, padding: "0 4px", borderWidth: "var(--stroke)", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, fontSize: props.size < 24 ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap" }}>
       <Sym name={props.choice === "topdeck" ? "deck" : "exhaust"} size={props.size} />
@@ -90,9 +90,8 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   const uid = slot.uid;
   const raw = m.faceOf(uid);
   const face = raw !== null && "playable" in raw ? raw : null;
-  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version". The hand's
-  // press also selects and drags, so the peek's press handlers ride the card's own (peek look, defects 2, 3 and 6).
-  const peek = usePeek(raw);
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
+  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
   // Where on the card, in its own pixels from its top, the last press that could select it landed; null for a key.
   const pressY = useRef<number | null>(null);
   // The P a play's control names is a key: by touch a tap plays it, and it names no key.
@@ -187,16 +186,15 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         </div>
       )}
       <div
+        {...tip}
         className="enc-lift"
         role="button"
-        tabIndex={0}
         aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses (rule 167)." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent (rule 168)." : ""}`}
         data-misses={misses ? "true" : undefined}
         data-select={uid}
         style={{ position: "relative", width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
-        {...peek}
         onPointerDown={(e) => {
-          peek.onPointerDown?.(e);
+          tip.onPointerDown(e);
           const box = e.currentTarget.getBoundingClientRect();
           pressY.current = ((e.clientY - box.top) * r.h) / Math.max(1e-9, box.height);
           if (choosing) return;
@@ -216,7 +214,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           }
         }}
       >
-        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} peek={false} typeWord={false} />
+        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} tip={false} typeWord={false} />
         {/* During a scry a number picks the panel's card at that place, not the hand's (keys.ts). */}
         {pending?.choice !== "scryPlace" && (
           <span className="enc-slot-no keycap" aria-hidden="true">

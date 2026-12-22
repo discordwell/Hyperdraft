@@ -27,7 +27,7 @@ import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
-import { Calendar } from "../Calendar.tsx";
+import { Calendar, OFF_DUTY_PAGE } from "../Calendar.tsx";
 import { LeadCard, useCardWords } from "../LeadCard.tsx";
 import { Fact } from "../parts.tsx";
 import { SetWords } from "../SetWords.tsx";
@@ -176,13 +176,13 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
   const store = useStore();
   const d = useDayOff(props.off);
   const open = d.key !== null;
-  const tip = useTip(open ? { title: d.title, line: d.line } : { title: `${d.title}: closed today`, line: d.whyNot });
+  const tip = useTip(open ? { title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] } : { title: `${d.title}: closed today`, line: d.whyNot, page: OFF_DUTY_PAGE[props.off] });
   const r = pos(thingRect(props.pic, props.thing));
   const idle = props.off === "rest" && d.n === "+0";
   return open ? (
     <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-ask-off={props.off} data-idle={idle ? "true" : undefined} aria-label={d.title} style={r} onClick={() => store.askDayOff(props.off)}>
       <span className="hot-label">
-        {props.label} <Fact sym={d.sym} n={d.n} tone="paper" size={16} focusable={false} tip={{ title: d.title, line: d.line }} />
+        {props.label} <Fact sym={d.sym} n={d.n} tone="paper" size={16} focusable={false} tip={{ title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] }} />
       </span>
     </button>
   ) : props.off === "study" ? (
@@ -247,7 +247,7 @@ function Scenes(props: { readonly left: number; readonly bottom: number }) {
   if (seen.length === 0) return null;
   return (
     <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
-      <Fact sym="eye" tone="paper" size={20} tip={{ title: "Scenes", line: "Watch the scenes between the acts again." }} />
+      <Fact sym="eye" tone="paper" size={20} tip={{ page: null, title: "Scenes", line: "Watch the scenes between the acts again." }} />
       {seen.map((c) => (
         <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
           <Art assetKey={c.panels[0]!.panel.replace(".", "/")} act={c.act} fit="cover" />
@@ -286,7 +286,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   return (
     <div data-region="case-file" data-way-on={way?.to} role="dialog" aria-label="Today's leads" className="hub" style={{ background: "color-mix(in srgb, var(--ink) 92%, transparent)", zIndex: 4 }}>
       <div className="kicker" style={phone ? { position: "absolute", left: 144, bottom: 20, height: 44, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 } : { position: "absolute", left: 24, top: 52, fontSize: "var(--fs-md)", display: "flex", alignItems: "center", gap: 14 }}>
-        <Fact sym="folder" tone="paper" size={22} tip={{ title: "Today's leads", line: way === null ? "Follow one, or go out to the map." : "" }} />
+        <Fact sym="folder" tone="paper" size={22} tip={{ page: "t:lead", title: "Today's leads", line: way === null ? "Follow one, or go out to the map." : "" }} />
       </div>
       <div data-region="leads" style={{ position: "absolute", left: 0, top, width: W, height: h }}>
         {props.board.leads.map((lead, i) => (
@@ -371,7 +371,7 @@ export function officeToday(act: ActNo, day: number, office: readonly Passage[],
 function ArrivalHot(props: { readonly rect: Rect; readonly lead: string; readonly title: string; readonly act: number }) {
   const store = useStore();
   const words = useCardWords(props.lead as LeadId, props.act);
-  const tip = useTip({ title: props.title, line: words.says.join(" ") });
+  const tip = useTip({ title: props.title, line: words.says.join(" "), story: true, page: "t:lead" });
   return <button type="button" {...tip} className="hot" data-arrival={props.lead} aria-label={props.title} style={pos(props.rect)} onClick={() => store.goHub({ at: "map", lead: props.lead })} />;
 }
 

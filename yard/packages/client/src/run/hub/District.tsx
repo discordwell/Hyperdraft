@@ -83,7 +83,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
   const l = props.pin.lead;
   const hook = leadHooks[l.lead] ?? l.title;
   const store = useStore();
-  const tip = useTip({ title: l.title, line: hook });
+  const tip = useTip({ title: l.title, line: hook, story: true, page: l.redPencil ? "t:elite" : "t:lead" });
   const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
   const doorH = props.w * DOOR_ASPECT;

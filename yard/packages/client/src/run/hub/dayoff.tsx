@@ -17,7 +17,7 @@ import { Study } from "../Study.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { CountPips, Fact } from "../parts.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
-import { OFF_DUTY_SYM } from "../Calendar.tsx";
+import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "../Calendar.tsx";
 import type { DayOffKind } from "./places.ts";
 import { dayOffPlace } from "./places.ts";
 
@@ -112,12 +112,12 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly className
   const store = useStore();
   const d = useDayOff(props.off);
   const open = d.key !== null;
-  const tip = useTip(open ? { title: d.title, line: d.line } : { title: `${d.title}: closed today`, line: d.whyNot });
+  const tip = useTip(open ? { title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] } : { title: `${d.title}: closed today`, line: d.whyNot, page: OFF_DUTY_PAGE[props.off] });
   if (open)
     return (
       <span className="dayoff-sign" data-dayoff={props.off}>
         <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} onClick={() => store.askDayOff(props.off)}>
-          <Fact sym={d.sym} n={d.n} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+          <Fact sym={d.sym} n={d.n} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] }} />
           {d.title}
         </button>
       </span>
@@ -127,7 +127,7 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly className
       // Closed today, still looked in: Study's upgrades and the Fence's wares, nothing pressable (peek look, defect 11).
       <span className="dayoff-sign" data-dayoff={props.off} data-closed="true">
         <button type="button" {...tip} className={props.className ?? "sign"} data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} onClick={() => store.askDayOff(props.off)}>
-          <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+          <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] }} />
           {d.title}
           <span className="closed-mark" data-padlock="true" aria-hidden="true">
             <Sym name="closed" size={16} />
@@ -139,7 +139,7 @@ export function DayOffSign(props: { readonly off: DayOffKind; readonly className
     // A disabled button takes no pointer and no focus, so a closed sign's words ride the span around it.
     <span {...tip} className="dayoff-sign" data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`}>
       <ActionButton actionKey={null} className={props.className ?? "sign"} reason={d.whyNot}>
-        <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line }} />
+        <Fact sym={d.sym} n={null} tone="paper" size={18} focusable={false} tip={{ title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] }} />
         {d.title}
         <span className="closed-mark" data-padlock="true" aria-hidden="true">
           <Sym name="closed" size={16} />
@@ -170,7 +170,7 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
         sym={props.taken ? "tick" : OFF_DUTY_SYM[props.off]}
         tone="paper"
         size={22}
-        tip={props.taken ? { title: "Day off taken", line: "It took today and one of your days off." } : { title: "Just looking", line: `Looking is free until you ${props.off === "study" ? "upgrade a card" : props.off === "fence" ? "buy or remove something" : "rest"}.` }}
+        tip={props.taken ? { page: OFF_DUTY_PAGE[props.off], title: "Day off taken", line: "It took today and one of your days off." } : { page: OFF_DUTY_PAGE[props.off], title: "Just looking", line: `Looking is free until you ${props.off === "study" ? "upgrade a card" : props.off === "fence" ? "buy or remove something" : "rest"}.` }}
       />
       {props.taken && "DAY TAKEN"}
     </span>
@@ -180,7 +180,7 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
 /** BACK out of a look: the day off untaken. */
 export function LookBack() {
   const store = useStore();
-  const tip = useTip({ title: "Back", line: "Leave without taking the day off." });
+  const tip = useTip({ page: "t:off-duty", title: "Back", line: "Leave without taking the day off." });
   return (
     <button type="button" {...tip} className="btn-big" data-control="look-back" data-move-on="back" onClick={() => store.askDayOff(null)}>
       BACK
@@ -251,7 +251,7 @@ export function DaysOffPips(props: { readonly board: BoardView }) {
       on={left}
       of={left}
       usable={usable}
-      tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `Only ${usable} of them fit in the days left.` : ""}` }}
+      tip={{ page: "t:off-duty", title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `Only ${usable} of them fit in the days left.` : ""}` }}
       data={{ "off-duty-left": left, "off-duty-usable": usable }}
     />
   );

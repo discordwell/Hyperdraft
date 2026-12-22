@@ -20,11 +20,13 @@ import type { CardView, CaseId, Content } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { AccountLine, CaseLine } from "./account.ts";
 import { OFF_DUTY_LABEL, runAccount } from "./account.ts";
-import { OFF_DUTY_SYM } from "./Calendar.tsx";
+import { OFF_DUTY_PAGE, OFF_DUTY_SYM } from "./Calendar.tsx";
 import { CasePicture } from "./LeadCard.tsx";
 import { Fact, RunScreen } from "./parts.tsx";
 
@@ -54,11 +56,11 @@ export function caseCost(l: CaseLine): number | null {
 }
 
 /** A day of the run in words, for its tooltip: how each case ended, never on which turn (the owner: "I don't want a timer"). */
-function dayWords(l: AccountLine): { readonly title: string; readonly line: string } {
+function dayWords(l: AccountLine): { readonly title: string; readonly line: string; readonly page: string } {
   if (l.kind === "case") {
     const hp = l.hpIn === null || l.hpClose === null ? "" : l.hpIn === l.hpClose ? ` No HP lost${l.healed > 0 ? `, then healed ${l.healed}` : ""}.` : ` HP ${l.hpIn} to ${l.hpClose}${l.healed > 0 ? `, then healed ${l.healed}` : ""}.`;
     const how = l.result === "lost" ? "You died here." : `Closed the case.`;
-    return { title: `Day ${l.day}: ${l.name}`, line: `${how}${hp}` };
+    return { page: "t:case", title: `Day ${l.day}: ${l.name}`, line: `${how}${hp}` };
   }
   const parts: string[] = [];
   if (l.upgraded > 0) parts.push(`${l.upgraded} ${l.upgraded === 1 ? "card" : "cards"} upgraded`);
@@ -66,7 +68,7 @@ function dayWords(l: AccountLine): { readonly title: string; readonly line: stri
   if (l.removed > 0) parts.push(`${l.removed} removed`);
   const name = OFF_DUTY_LABEL[l.kind];
   const hp = l.hpIn !== null && l.hpOut !== null && l.hpOut !== l.hpIn ? `HP ${l.hpIn} to ${l.hpOut}.` : "";
-  return { title: `Day ${l.day}: ${name}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") };
+  return { page: OFF_DUTY_PAGE[l.kind], title: `Day ${l.day}: ${name}`, line: [parts.join(", "), hp].filter((x) => x !== "").join(". ") };
 }
 
 /**
@@ -121,13 +123,18 @@ function grouped(deck: readonly CardView[]): { readonly card: CardView; readonly
   return [...out.values()].sort((a, b) => (a.card.type < b.card.type ? -1 : a.card.type > b.card.type ? 1 : a.card.name < b.card.name ? -1 : 1));
 }
 
-/** A relic as its emblem, its name and text the tooltip. */
-function Emblem(props: { readonly relic: string; readonly name: string; readonly text: string; readonly act: number }) {
-  const tip = useTip({ title: props.name, line: props.text });
+/** A card of the deck in its list, as many as it holds: its name and symbols, its words and upgrade in its explanation. */
+function DeckPill(props: { readonly card: CardView; readonly n: number }) {
+  const { card, n } = props;
+  const tip = useTip(cardWords(card));
   return (
-    <span {...tip} className="over-relic" data-relic-id={props.relic} role="img" aria-label={`${props.name}: ${props.text}`}>
-      <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
-    </span>
+    <li {...tip} data-card={card.card}>
+      <span>
+        {cardName(card)}
+        {n > 1 ? ` ×${n}` : ""}
+      </span>
+      <Symbols symbols={card.symbols} size={14} />
+    </li>
   );
 }
 
@@ -183,24 +190,17 @@ export function Over() {
             ))}
           </div>
           <div className="over-deck" data-region="over-deck">
-            <Fact sym="deck" n={run.deck.length} tone="paper" size={22} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "" }} />
+            <Fact sym="deck" n={run.deck.length} tone="paper" size={22} tip={{ page: "t:deck", title: `Your deck, ${run.deck.length} cards`, line: "" }} />
             <ul className="deck-list">
               {grouped(run.deck).map((g) => (
-                <li key={`${g.card.card}${g.card.upgraded}`} data-card={g.card.card}>
-                  <span>
-                    {g.card.name}
-                    {g.card.upgraded ? "+" : ""}
-                    {g.n > 1 ? ` ×${g.n}` : ""}
-                  </span>
-                  <Symbols symbols={g.card.symbols} size={14} />
-                </li>
+                <DeckPill key={`${g.card.card}${g.card.upgraded}`} card={g.card} n={g.n} />
               ))}
             </ul>
           </div>
           <div className="over-relics" data-region="over-relics">
             <Fact sym="relic" n={run.relics.length} tone="paper" size={22} tip={{ title: `${run.relics.length} ${run.relics.length === 1 ? "relic" : "relics"}`, line: "Point at one for what it does." }} />
             {run.relics.map((r) => (
-              <Emblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} />
+              <RelicEmblem className="over-relic" key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} />
             ))}
           </div>
         </section>

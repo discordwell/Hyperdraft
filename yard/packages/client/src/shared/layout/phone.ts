@@ -31,7 +31,7 @@ export function pressRoom(drawn: { readonly w: number; readonly h: number }, lea
 }
 
 /**
- * The frame the page is drawn in, for the parts that are not handed it as a prop (a card face, the peek, a drawer, the
+ * The frame the page is drawn in, for the parts that are not handed it as a prop (a card face, an explanation, a drawer, the
  * run bar). Outside an app (a test that renders a part alone) there is none, and the parts draw as on desk.
  */
 export const FrameContext = createContext<Frame | null>(null);

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { dragOf, startPress } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { tips } from "../../src/shared/ui/Tip.tsx";
-import { peeks } from "../../src/shared/ui/Peek.tsx";
+import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { enc, frameAt, s1, uidOf } from "./helpers.ts";
 
 type Doc = EventTarget & { visibilityState: string; querySelector: () => null };
@@ -100,25 +100,18 @@ describe("a drag by touch", () => {
   });
 
   // Regression (unit hermark-phone, verify r2): on a busy phone the hold's timer ran before the finger's first move came
-  // in, so the card's peek opened, the card was then carried and played, and the peek stayed over the hand.
-  it("closes the peek its own press opened once the card is lifted, and leaves one opened before it", () => {
+  // in, so the card's words opened, the card was then carried and played, and they stayed over the hand.
+  it("closes the held explanation once the card is lifted", () => {
     const { store } = s1();
     const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
     const m = model()!;
     const uid = uidOf(store, "Duck");
-    const face = m.faceOf(uid)!;
     const card = m.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
     startPress(store, model, uid, "hand", pointer("pointerdown", { x: card.x + 10, y: card.y + 10 }) as PointerEvent, card);
-    // The hold's timer, late: the peek opens while the finger is still on the card.
-    peeks.show(face, "touch");
+    // The hold's timer, late: the words open while the finger is still on the card.
+    tips.show(tips.id(), cardWords(m.faceOf(uid)!), { isConnected: true } as HTMLElement, true);
     win.dispatchEvent(pointer("pointermove", { x: card.x + 10, y: card.y - 80 }));
-    expect(peeks.get()).toBeNull();
+    expect(tips.get()).toBeNull();
     win.dispatchEvent(pointer("pointercancel", { x: card.x + 10, y: card.y - 80 }));
-    // A peek open before the press (pinned by an earlier hold) is the player's to close.
-    peeks.show(face, "touch");
-    startPress(store, model, uid, "hand", pointer("pointerdown", { x: card.x + 10, y: card.y + 10 }, 8) as PointerEvent, card);
-    win.dispatchEvent(pointer("pointermove", { x: card.x + 10, y: card.y - 80 }, 8));
-    expect(peeks.get()).not.toBeNull();
-    peeks.hide();
   });
 });

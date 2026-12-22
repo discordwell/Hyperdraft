@@ -121,7 +121,7 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
 
 /** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
 export function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
-  const tip = useTip(props.tip);
+  const tip = useTip({ ...props.tip, page: "t:lead" });
   // On a phone the row of dots is pressed as a tap's size (DESIGN 1.1; verify r1: 9 px tall).
   const pad = useTapPad(true);
   return (
@@ -180,13 +180,13 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
             {i > 0 && <span className="pay-or" aria-hidden="true" />}
             <Fact sym="coin" n={p.gold} tip={{ title: `${p.gold} gold`, line: "" }} data={{ "pay-gold": p.gold }} />
             {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
-            {p.relic && <Fact sym="relic" tip={l.redPencil ? { title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
+            {p.relic && <Fact sym="relic" tip={l.redPencil ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
             {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
                 gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
                 the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
             {p.takes.map((take, k) => (
               <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
-                <Fact sym="gift" tip={{ title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
+                <Fact sym="gift" tip={{ page: "t:elite", title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
                 <RarityCorner rarity="rare" w={24} radius={2} fit={12} quiet={phone} />
               </span>
             ))}
@@ -200,8 +200,8 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
         </span>
       )}
       <span style={{ flex: 1 }} />
-      {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
-      {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
+      {l.sameCase.length > 0 && <Fact sym="link" tip={{ page: "t:lead", title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
+      {l.pushedOutNext && <Fact sym="flee" tip={{ page: "t:goes-cold", title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
       {l.soured && <Fact sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
       {/* The hot tip's elite (story v2 BUILD K6; story v3 10.3's words): open today only. */}
       {l.tip === true && <Fact sym="tip" tone="spot" tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />}
@@ -216,7 +216,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
 
 /** The pin on a lead that came in this morning (the day line's old "New leads: ..."), its words a tooltip. */
 function NewPin() {
-  const tip = useTip({ title: "New today", line: "" }, { focusable: false });
+  const tip = useTip({ title: "New today", line: "", page: "t:lead" }, { focusable: false });
   // Positioned by its class already, so only the pad is added on a phone (a 16 px pin pressed as a tap's size).
   const pad = useTapPad(true);
   return (
@@ -230,7 +230,7 @@ function NewPin() {
 function RouteButton(props: { readonly name: string; readonly other: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
   // The other route's name, which following this one closes (BUILD-WORDS W1: the table's line names it).
   const other = props.other;
-  const tip = useTip({ title: props.name, line: props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.` });
+  const tip = useTip({ page: "t:split-lead", title: props.name, line: props.hint === null ? `If you follow this one, ${other} is gone.` : `Its case asks most for ${props.hint}. If you follow this one, ${other} is gone.` });
   return (
     <ActionButton actionKey={props.actionKey} onPressed={props.onPressed} tip={tip} moveOn="follow">
       {props.hint !== null && <Glyph glyph={{ set: "symbol", name: props.hint }} size={20} />}
@@ -258,7 +258,7 @@ function Marks(props: { readonly content: Content; readonly obs: Observation; re
   return (
     <span className="lead-marks" data-region="lead-marks">
       {shown.map((f) => (
-        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "paper"} size={18} tip={{ title: "", line: props.obs.run.flagMeanings[f] ?? f }} data={{ mark: f }} />
+        <Fact key={f} sym={calendar.has(f) ? "arrive" : "casebook"} tone={calendar.has(f) ? "hot" : "paper"} size={18} tip={{ page: "t:flag", title: "", line: props.obs.run.flagMeanings[f] ?? f, story: true }} data={{ mark: f }} />
       ))}
     </span>
   );

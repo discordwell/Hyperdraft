@@ -44,6 +44,8 @@ export function ActionButton(props: {
   readonly onFocus?: (() => void) | undefined;
   /** A tooltip's handlers (shared/ui/Tip.tsx), for a control drawn as a glyph whose words are its tooltip. */
   readonly tip?: TipProps | undefined;
+  /** The control is a card offered or to choose, whose right click and hold are its explanation's (the owner, 2026-12-19: "right clicking on a card selection should show upgrades"). */
+  readonly pick?: boolean | undefined;
   /** A control that moves the game on (END TURN, SKIP, LEAVE, DONE ...): the frame checks hold it whole on screen (MOVE_ON). */
   readonly moveOn?: string | undefined;
 }) {
@@ -64,6 +66,7 @@ export function ActionButton(props: {
       data-action-name={name}
       data-danger={props.danger === true ? "true" : undefined}
       data-move-on={props.moveOn}
+      data-pick={props.pick === true ? "" : undefined}
       data-suggested={props.suggested === true || (legal && snap.suggested === key) ? "true" : undefined}
       aria-label={name}
       disabled={!legal}

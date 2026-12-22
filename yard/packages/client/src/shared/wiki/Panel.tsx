@@ -173,7 +173,7 @@ function CardButton(props: { readonly id: string }) {
   if (face === null) return null;
   return (
     <button type="button" data-wiki-link={props.id} aria-label={face.name} onClick={() => wiki.open(props.id)} style={{ padding: 0, minHeight: 0, minWidth: 0, background: "none", border: "none", textTransform: "none", letterSpacing: 0, fontFamily: "var(--font-body)" }}>
-      <Card face={face} act={act} w={SMALL.w} h={SMALL.h} peek={false} />
+      <Card face={face} act={act} w={SMALL.w} h={SMALL.h} tip={false} />
     </button>
   );
 }
@@ -216,8 +216,8 @@ function CardPicture(props: { readonly id: string }) {
   const up = face.upgrade === null ? null : { ...face, upgraded: true, cost: face.upgrade.to.cost, text: face.upgrade.to.text, upgrade: null };
   return (
     <div data-wiki-faces="" className="row" style={{ gap: 10, margin: "4px 0 10px" }}>
-      <Card face={face} act={act} w={152} h={212} peek={false} />
-      {up !== null && <Card face={up} was={face} act={act} w={152} h={212} peek={false} />}
+      <Card face={face} act={act} w={152} h={212} tip={false} />
+      {up !== null && <Card face={up} was={face} act={act} w={152} h={212} tip={false} />}
     </div>
   );
 }

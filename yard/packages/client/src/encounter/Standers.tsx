@@ -62,7 +62,7 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
   // attack patterns"; it said "Not in the fight yet." and no more). It stays out of the fight: no ring, no aim.
   const pattern = waiting ? (store.currentSession()?.pattern({ of: "waiting", enemy: e.id as EnemyId, cast: e.cast }) ?? null) : null;
   const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  const tip = useTip(waiting ? { ...words, line: `${words.line} Press for its wiki page.`, extra: patternTip(pattern, null, Math.min(1, m.layout.u) * 0.8, ctx) } : words, { reduced: props.reduced, acts: waiting });
+  const tip = useTip(waiting ? { ...words, page: `e:${e.id}`, line: `${words.line} Press for its wiki page.`, extra: patternTip(pattern, null, Math.min(1, m.layout.u) * 0.8, ctx) } : { ...words, page: "t:bystander" }, { reduced: props.reduced, acts: waiting });
   const named = useNamedOnce(!waiting && isProperName(e.name) ? e.id : null);
   // A thin figure is tapped as a tap's width on a phone (its box is placed absolutely, so the pad needs no style).
   const pad = useTapPad(true);
@@ -78,14 +78,6 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
         data-stander-key={e.key}
         data-due={waiting ? String(e.due) : undefined}
         onClick={waiting ? () => store.inspect({ kind: "waiting", key: e.key }) : undefined}
-        onContextMenu={
-          waiting
-            ? (ev) => {
-                ev.preventDefault();
-                store.inspect({ kind: "waiting", key: e.key });
-              }
-            : undefined
-        }
         style={at(props.box, { cursor: waiting ? "help" : "default", zIndex: 1 })}
       >
         {pad.node}

@@ -11,7 +11,7 @@ import { CLIENT_FORMS, frameOf } from "../layout/screens.ts";
 import { FrameContext } from "../layout/phone.ts";
 import { BoxContext } from "../../../../shell/src/app/box.ts";
 import { useViewport } from "./viewport.ts";
-import { kindOfPointer } from "./input.ts";
+import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
 import { useGlide } from "../ui/glide.ts";
@@ -19,8 +19,7 @@ import { arrangerOf } from "../../encounter/scry.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TipLayer } from "../ui/Tip.tsx";
-import { PeekLayer } from "../ui/Peek.tsx";
+import { TipLayer } from "../ui/TipLayer.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
 import { encounterKey } from "../../encounter/keys.ts";
 import { Hub } from "../../run/hub/Hub.tsx";
@@ -270,6 +269,8 @@ export function App() {
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
         if (!store.interceptsInput()) return;
+        // A right click reads what is under it (Tip.tsx) and skips nothing.
+        if (e.pointerType === "mouse" && e.button === 2) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         // Nor are the game's wiki and the control that opens it.
         if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-control=rules]") !== null) return;
@@ -306,7 +307,11 @@ export function App() {
         e.preventDefault();
         e.stopPropagation();
       }}
-      onContextMenu={(e) => e.preventDefault()}
+      // A finger's long press reads (Tip.tsx); the browser's own menu stays shut over it. A mouse's right click where nothing
+      // is is the browser's.
+      onContextMenu={(e) => {
+        if (inputKind() === "touch") e.preventDefault();
+      }}
     >
       <div inert={wikiOpen} style={{ display: "contents" }}>
       <Screen frame={f} />
@@ -327,9 +332,7 @@ export function App() {
       </div>
       <WikiLayer />
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
-      <TipLayer />
-      {/* Any card's upgraded face, by right-click, long-press or U (the owner, 2026-12-06). */}
-      <PeekLayer height={f.size.h} />
+      <TipLayer height={f.size.h} />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
     {ask !== null && <AskLayer ask={ask} over />}

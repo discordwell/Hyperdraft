@@ -50,6 +50,8 @@ export class WikiStore {
 }
 
 export const wiki = new WikiStore();
+// A click inside a held explanation opens its page here.
+tips.setWiki((page) => wiki.open(page));
 
 /** Opens the game's wiki at a page, or at its words. */
 export const openWiki = (page: string | null = null): void => wiki.open(page);

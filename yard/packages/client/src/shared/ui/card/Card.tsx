@@ -7,7 +7,7 @@
 // the middle of the painted strip, and the type on a tag at the window's foot.
 // In both, Junk tears its bottom edge, crosses out its cost and has no spend
 // band. The text is the observation's, untouched; each word the wiki defines
-// prints in small caps and, pointed at, shows the rule that defines it.
+// prints in small caps and opens its explanation (../Words.tsx).
 //
 // owner 2026-12-02, BRIEF §5: a card is played for its effect or spent for its
 // symbols; a few premium cards do both.
@@ -22,16 +22,16 @@ import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, Symbols } from "../Glyph.tsx";
 import type { SymbolName } from "../../theme/symbols.ts";
-import { words } from "../../theme/symbols.ts";
+import { SYMBOL_PAGE, words } from "../../theme/symbols.ts";
 import { Sym, chipColours } from "../Sym.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
 import { useTapPad } from "../TapPad.tsx";
-import type { Keyword } from "./keywords.ts";
-import { keywordsIn } from "./keywords.ts";
 import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
-import { usePeek } from "../Peek.tsx";
+import type { TermWay } from "../Words.tsx";
+import { Words } from "../Words.tsx";
+import { cardWords } from "./words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 
 installCardCss();
@@ -72,29 +72,26 @@ export type CardProps = {
    * face itself, the old words and cost struck beside the new.
    */
   readonly was?: CardFaceView | undefined;
-  /**
-   * False leaves the right-click and the long-press to the card's holder (the hand's card, whose press also drags) or
-   * to nothing (the peek's own face); the card still answers U (shared/ui/Peek.tsx).
-   */
-  readonly peek?: boolean | undefined;
+  /** False leaves the card's explanation to its holder (the hand's card, whose press also drags) or to nothing (a face inside one). */
+  readonly tip?: boolean | undefined;
 };
 
 /** The upgraded text with the old words struck and the new marked (Study, screen R4). */
-function DiffText(props: { readonly was: string; readonly text: string; readonly onTip?: ((k: Keyword | null) => void) | undefined }) {
+function DiffText(props: { readonly was: string; readonly text: string; readonly way: TermWay }) {
   return (
     <>
       {wordDiff(props.was, props.text).map((p, i) => (
         <span key={i}>
           {i > 0 ? " " : ""}
           {p.kind === "same" ? (
-            <RulesText text={p.text} onTip={props.onTip} />
+            <Words text={p.text} way={props.way} />
           ) : p.kind === "old" ? (
             <s className="up-old" data-up="old">
-              <RulesText text={p.text} />
+              <Words text={p.text} way="mark" />
             </s>
           ) : (
             <mark className="up-new" data-up="new">
-              <RulesText text={p.text} onTip={props.onTip} />
+              <Words text={p.text} way={props.way} />
             </mark>
           )}
         </span>
@@ -119,7 +116,7 @@ export type CardMarks = {
 
 /** A stamp on a card's picture (ui-v2 D18): a round mark with its glyph, its words in a tooltip. */
 function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt" | "help"; readonly tip: TipWords; readonly size: number; readonly attrs: Readonly<Record<`data-${string}`, string>>; readonly children?: ReactNode }) {
-  const tip = useTip(props.tip);
+  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip });
   const s = props.size;
   return (
     <span
@@ -187,41 +184,6 @@ export function framePath(type: CardFaceView["type"], w: number, h: number, s: n
   }
   return `M${i} ${i}H${w - i}V${h - i}H${i}Z`;
 }
-
-function KeywordTip(props: { readonly k: Keyword }) {
-  return (
-    <span role="tooltip" className="enc-tip paper" data-keyword-tip={props.k.name}>
-      <span className="display" style={{ fontSize: "var(--fs-lg)", display: "block" }}>
-        {props.k.name}
-      </span>
-      <span style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>{props.k.short}</span>
-    </span>
-  );
-}
-
-/** Card text with every defined word in small caps; pointing at one sets `tip`. */
-export function RulesText(props: { readonly text: string; readonly onTip?: ((k: Keyword | null) => void) | undefined }) {
-  const out: ReactNode[] = [];
-  let at = 0;
-  for (const h of keywordsIn(props.text)) {
-    if (h.start > at) out.push(props.text.slice(at, h.start));
-    out.push(
-      <span
-        key={h.start}
-        className="kw"
-        data-keyword={h.keyword.name}
-        onPointerEnter={props.onTip === undefined ? undefined : () => props.onTip?.(h.keyword)}
-        onPointerLeave={props.onTip === undefined ? undefined : () => props.onTip?.(null)}
-      >
-        {props.text.slice(h.start, h.end)}
-      </span>,
-    );
-    at = h.end;
-  }
-  if (at < props.text.length) out.push(props.text.slice(at));
-  return <>{out}</>;
-}
-
 
 export function CardBack(props: { readonly w: number; readonly h: number }) {
   const bar = skin.parts.cardFrame === "bar";
@@ -292,10 +254,10 @@ function underPairedTab(text: HTMLElement): boolean {
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
-  const [tip, setTip] = useState<Keyword | null>(null);
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
-  // A face drawn as its upgrade (Study's) peeks as the card it is now.
-  const peek = usePeek(props.was ?? f, { pointer: props.peek !== false });
+  // A face drawn as its upgrade (Study's) explains the card it is now. Its holder, where it has one, is Tab's stop.
+  const { tabIndex: _, ...tip } = useTip(cardWords(props.was ?? f, { miss: props.marks?.miss != null, dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true }));
+  const way = props.tips === true ? "tip" : "mark";
   const { w, h } = props;
   const narrow = w < 136;
   // SPEC §5.6: text never clipped. Each face starts at the spec's sizes and steps down until it fits: the name to
@@ -357,7 +319,7 @@ export function Card(props: CardProps) {
   );
   return (
     <div
-      {...peek}
+      {...(props.tip === false ? {} : tip)}
       className="enc-card"
       data-card={f.card}
       data-card-type={f.type}
@@ -453,7 +415,7 @@ export function Card(props: CardProps) {
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
         <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art === ART_STEPS.length - 1 ? ART_LAST_LINE : now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
-          {props.was !== undefined && props.was.text !== f.text ? <DiffText was={props.was.text} text={f.text} onTip={props.tips === true ? setTip : undefined} /> : <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />}
+          {props.was !== undefined && props.was.text !== f.text ? <DiffText was={props.was.text} text={f.text} way={way} /> : <Words text={f.text} way={way} />}
         </div>
       </div>
       {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
@@ -480,7 +442,6 @@ export function Card(props: CardProps) {
             </span>
           </button>
         ))}
-      {tip !== null && <KeywordTip k={tip} />}
     </div>
   );
 }
@@ -492,7 +453,7 @@ export function Card(props: CardProps) {
 function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }) {
   const m = props.marks;
   const w = words("dead");
-  const tip = useTip(m.deadSpendsWild ? { title: w.title, line: "It has no symbols this turn, but with Open Tab, spending it gives 1 wild. You can still play it." } : w);
+  const tip = useTip(m.deadSpendsWild ? { ...w, line: "It has no symbols this turn, but with Open Tab, spending it gives 1 wild. You can still play it." } : w);
   const s = props.size;
   return (
     <span {...tip} data-dead-symbols={m.dead.join(" ")} role="img" aria-label={`${w.title}: ${m.dead.join(" ")}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
@@ -514,12 +475,12 @@ function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly textFloor?: number | undefined }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined }) {
   const { w, h } = skin.card.wide;
   return (
     <div style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} was={props.was} textFloor={props.textFloor} />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} />
       </div>
     </div>
   );

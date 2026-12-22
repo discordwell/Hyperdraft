@@ -50,7 +50,7 @@ export type EndGuard = "kills" | "ask";
 export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
 
 
-/** A card's reference is its peek (shared/ui/Peek.tsx), which every card face opens. */
+/** A card's reference is its held explanation (shared/ui/TipLayer.tsx), which every card face opens. */
 export type InspectTarget =
   | { readonly kind: "enemy"; readonly uid: number }
   /** A figure of a wave still to come (encounter/model.ts `Extra`), by its key. */

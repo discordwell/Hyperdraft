@@ -155,7 +155,7 @@ describe("a body's status row", () => {
     const row = statusChips(peacoat.statuses);
     expect(row.map((s) => s.status)).toEqual((["grit", "exposed", "shaken", "bleeding"] as const).filter((k) => peacoat.statuses[k] > 0));
     const grit = row.find((s) => s.status === "grit")!;
-    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `Whoever has it deals ${grit.n} more damage with each hit of an attack, until the case ends.` });
+    expect(grit.tip).toEqual({ title: `Grit ${grit.n}`, line: `Whoever has it deals ${grit.n} more damage with each hit of an attack, until the case ends.`, page: "t:grit" });
   });
 });
 
@@ -272,13 +272,13 @@ describe("the water's chips", () => {
       { family: "harm", sym: "water", times: null, n: "7", riders: [], byThen: null, faces: [] },
       { family: "board", sym: "water", times: null, n: "8", riders: [], byThen: null, faces: ["deep_shift"] },
     ]);
-    expect(chips[1]!.tip).toEqual({ title: "Rising · Deep Shift 8", line: "Each Deep Shift takes 8." });
+    expect(chips[1]!.tip).toEqual({ title: "Rising · Deep Shift 8", line: "Each Deep Shift takes 8.", page: "e:deep_shift" });
   });
 
   it("draws the drain as the red track's number going down", () => {
     const chips = intentChips({ ...rising([harm("deep_shift", "Deep Shift", 4), { part: "drain", n: 1 }]), name: "Draining" }, ctx);
     expect(chips.map(look).at(-1)).toEqual({ family: "case", sym: "advance", times: null, n: "−1", riders: [], byThen: null, faces: [] });
-    expect(chips.at(-1)!.tip).toEqual({ title: "Draining · −1", line: "The water rises: 2 of 3, 1 less if you end now." });
+    expect(chips.at(-1)!.tip).toEqual({ title: "Draining · −1", line: "The water rises: 2 of 3, 1 less if you end now.", page: "t:advance" });
   });
 });
 
@@ -290,6 +290,6 @@ describe("a Block given to someone by name", () => {
     const standBetween = { action: "stand_between" as never, name: "Stand Between", text: "Stand Between", hesitate: false, nothing: null, parts: [{ part: "block", amount: 12, to: "named", enemy: "mayor_hale", name: "Mayor Hale" }] as never };
     const chips = intentChips(standBetween, ctx);
     expect(chips.map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "12", riders: [], byThen: null, faces: ["mayor_hale"] }]);
-    expect(chips[0]!.tip).toEqual({ title: "Stand Between · Block 12", line: "Gives Mayor Hale 12 Block." });
+    expect(chips[0]!.tip).toEqual({ title: "Stand Between · Block 12", line: "Gives Mayor Hale 12 Block.", page: "t:block" });
   });
 });

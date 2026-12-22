@@ -101,7 +101,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
   const p = props.pin;
   const l = p.lead;
   const words = useCardWords(l.lead, props.act);
-  const tip = useTip({ title: l.title, line: words.says.join(" ") });
+  const tip = useTip({ title: l.title, line: words.says.join(" "), story: true, page: l.redPencil ? "t:elite" : "t:lead" });
   const face = words.corner !== null && catalogRow(words.corner) !== null ? words.corner : null;
   return (
     <button
@@ -149,7 +149,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
  */
 function News(props: { readonly news: DayNews }) {
   const n = props.news;
-  const tip = useTip({ title: n.title, line: `It ${n.line}` });
+  const tip = useTip({ title: n.title, line: `It ${n.line}`, page: n.why === "sour" ? "t:sours" : "t:goes-cold" });
   return (
     <span {...tip} data-news={n.why} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       {n.why === "sour" ? (
@@ -173,7 +173,7 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 
 /** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
 export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean }) {
-  const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
+  const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
   const pad = useTapPad(true);
   return (

@@ -249,6 +249,8 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["O", "take symbols first"],
   ["E", "end the turn"],
   ["Z", "undo"],
+  ["U", "read the card you are on, with its upgrade"],
+  ["Shift+F10", "hold the words of what you are on; Tab goes into them, Esc closes them"],
   ["N", "names: print each symbol's name under it, or stop (also in the menu)"],
   ["Space", "skip a replay; again to jump to its end"],
   ["Esc", "cancel, close a panel, or jump to a replay's end"],

@@ -20,7 +20,6 @@ import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 import { tips } from "../shared/ui/Tip.tsx";
-import { peeks } from "../shared/ui/Peek.tsx";
 import { plainWhy } from "./why.ts";
 
 export type Zone = "play" | "spend";
@@ -190,8 +189,6 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
   const start = designPoint(e.clientX, e.clientY);
   const grab = { x: start.x - cardRect.x, y: start.y - cardRect.y };
   let dragging = false;
-  /** When the press came: a peek a finger's hold opened after it is this press's own. */
-  const pressedAt = typeof performance === "undefined" ? 0 : performance.now();
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
   const follow = (p: { readonly x: number; readonly y: number }) => {
@@ -208,11 +205,8 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
       if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
       dragging = true;
       // A card lifted is no press to read: a finger's hold that opened its words is over, and one still to come never
-      // comes (Tip.tsx `lifted`). So is the peek this press's hold opened: on a busy phone the hold's timer can run
-      // before the first move comes in (unit hermark-phone, verify r2: the peek stayed over the hand after the play).
+      // comes (Tip.tsx `lifted`; on a busy phone the hold's timer can run before the first move comes in).
       tips.lifted(e.pointerId);
-      const open = peeks.get();
-      if (e.pointerType !== "mouse" && open !== null && open.how === "touch" && open.since >= pressedAt) peeks.hide();
     }
     follow(p);
   };

@@ -11,7 +11,7 @@
 import type { CardFaceView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { usePeek, withPeek } from "../shared/ui/Peek.tsx";
+import { cardWords } from "../shared/ui/card/words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame, raritySaid } from "../shared/ui/card/rarity.tsx";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
 import type { EncounterModel } from "./model.ts";
@@ -76,7 +76,7 @@ const RAIL_HEAD = 22;
 const PLAQUE_CORNER = 20;
 
 /**
- * One Habit in play: its name, its words a tooltip; a right click peeks at the card (shared/ui/Peek.tsx). It carries its
+ * One Habit in play: its name, its words a tooltip; a right click holds it with the card's upgrade (shared/ui/Tip.tsx). It carries its
  * rarity as a face does, its sides in the rarity's frame ink and the printed corner on its top right (the tidy look,
  * 2026-12-06: 13 of the 20 rares are Habits, and in play they showed as plain name plaques; the owner, BRIEF 5.14:
  * "Also card rarity should have a visual indication").
@@ -90,14 +90,12 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
   const phone = useForm() === "phone";
   const rarity = f === null ? "special" : f.rarity;
   const said = phone ? raritySaid(rarity) : "";
-  const tip = useTip({ title: name, line: `${f?.text ?? ""}${said === "" ? "" : ` ${said}`}` });
-  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version"; a long-press
-  // too (peek look, defect 4: a Habit's long-press opened only its tooltip).
-  const peek = usePeek(f);
+  // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
+  const tip = useTip(f === null ? { title: name, line: "" } : { ...cardWords(f), line: `${f.text}${said === "" ? "" : ` ${said}`}` });
   const frame = rarityFrame(rarity);
   return (
     <div
-      {...withPeek(tip, peek)}
+      {...tip}
       data-card-uid={props.uid}
       data-card={f?.card}
       data-habit-plaque="true"

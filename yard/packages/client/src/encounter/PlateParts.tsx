@@ -9,11 +9,12 @@ import type { Statuses, TraitView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ReactNode } from "react";
 import { skin } from "../shared/theme/skin.ts";
-import { STATUS_SYMBOL, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
 import { STATUS_CHIP_H, StatusChip, Sym, TraitChip } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { TERMS, termPage } from "../shared/wiki/terms.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { blockTip, statusKind } from "./chips.ts";
 
@@ -97,13 +98,13 @@ function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonl
 /** Rule 188: an enemy's trait in its status row (Her Mark 4b, K5), from turn 1: its glyph, its name and meaning the tooltip. */
 function TraitPart(props: { readonly trait: TraitView; readonly u: number; readonly reduced: boolean }) {
   const t = props.trait;
-  const tip = useTip({ title: t.name, line: t.says }, { reduced: props.reduced });
+  const tip = useTip({ title: t.name, line: t.says, page: termPage(TERMS.byId.has(t.id) ? t.id : "trait") }, { reduced: props.reduced });
   return <TraitChip id={t.id} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
 }
 
 /** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */
 export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]; readonly n: number | string | null; readonly kind: "hurt" | "help" | "board"; readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
-  const tip = useTip(props.tip, { reduced: props.reduced });
+  const tip = useTip({ page: SYMBOL_PAGE[props.sym], ...props.tip }, { reduced: props.reduced });
   return (
     <StatusChip sym={props.sym} n={props.n ?? ""} kind={props.kind} ghost={props.ghost === true} label={`${props.tip.title}. ${props.tip.line}`} scale={props.u} attrs={{ ...tip, ...props.attrs }}>
       {props.children}

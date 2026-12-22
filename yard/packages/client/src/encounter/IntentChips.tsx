@@ -85,10 +85,6 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
         "data-intent-of": uid,
         "data-nothing": intent?.nothing ?? undefined,
         "aria-label": said,
-        onContextMenu: (ev) => {
-          ev.preventDefault();
-          store.inspect({ kind: "enemy", uid });
-        },
         // While aiming, pressing a chip plays on its enemy and pointing at it moves the aim (SPEC §6.2); the plate is the
         // one button with the key. Otherwise a press opens its panel, as its plate's does.
         onPointerEnter: () => aimKey !== undefined && store.setAimAt(uid),
@@ -101,7 +97,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
 }
 
 /** What a row of chips carries besides its chips: its data attributes, accessible name and handlers. */
-type RowProps = { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onContextMenu" | "onPointerEnter" | "onClick">;
+type RowProps = { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onPointerEnter" | "onClick">;
 
 /** The case band's panel and its on-fill tabs, in page pixels: where a big head's chips may not stand over it. */
 function bandRects(): DOMRect[] {

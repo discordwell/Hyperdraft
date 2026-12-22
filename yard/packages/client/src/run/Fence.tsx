@@ -20,6 +20,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { CardFace } from "../shared/ui/CardFace.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import { cardLine, cardWords } from "../shared/ui/card/words.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { phoneFenceShelf, phoneTextFloor } from "../shared/layout/run-phone.ts";
@@ -80,7 +81,7 @@ function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords
   const tip = useTip(props.tip);
   const data = Object.fromEntries(Object.entries(props.data).map(([k, v]) => [`data-${k}`, v]));
   return props.actionKey !== null ? (
-    <ActionButton actionKey={props.actionKey} className={`ware ware-${props.kind}`} tip={tip}>
+    <ActionButton actionKey={props.actionKey} className={`ware ware-${props.kind}`} tip={tip} pick={props.kind === "card"}>
       {props.children}
     </ActionButton>
   ) : (
@@ -94,7 +95,7 @@ function Ware(props: { readonly actionKey: string | null; readonly tip: TipWords
 function Sold(props: { readonly name: string; readonly kind: "card" | "relic" }) {
   return (
     <span className={`sold sold-${props.kind}`} aria-label={`Sold: ${props.name}`}>
-      <Fact sym="tick" tone="paper" size={34} tip={{ title: "Sold", line: "" }} />
+      <Fact sym="tick" tone="paper" size={34} tip={{ title: "Sold", line: "", page: "t:fence" }} />
     </span>
   );
 }
@@ -102,8 +103,8 @@ function Sold(props: { readonly name: string; readonly kind: "card" | "relic" })
 /** The host behind the counter: their picture (their name its tooltip), their line, your gold and LEAVE (BACK in a look). */
 function Rosa(props: { readonly act: number; readonly gold: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
   const host = hostOf(props.act);
-  const bust = useTip({ title: host.name, line: "" });
-  const leave = useTip({ title: "Leave", line: "This ends the day." });
+  const bust = useTip({ title: host.name, line: "", page: "t:fence" });
+  const leave = useTip({ page: "t:fence", title: "Leave", line: "This ends the day." });
   return (
     <aside className="col fence-rosa" data-host={host.bust} style={{ gap: 10 }}>
       <div {...bust} className="rosa-bust" role="img" aria-label={host.name} style={{ width: "100%", aspectRatio: "1", border: "var(--stroke) solid var(--paper)" }}>
@@ -118,7 +119,7 @@ function Rosa(props: { readonly act: number; readonly gold: number; readonly lea
       )}
       <DayMark off="fence" taken={!props.look} />
       <div className="rosa-gold" data-gold={props.gold} style={{ marginTop: "auto" }}>
-        <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ title: `${props.gold} gold`, line: "" }} />
+        <Fact sym="coin" n={props.gold} tone="spot" size={34} tip={{ page: "t:gold", title: `${props.gold} gold`, line: "" }} />
       </div>
       {props.look ? (
         <LookBack />
@@ -180,10 +181,10 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                       kind="card"
                       short={short}
                       data={{ ware: c.card.card }}
-                      tip={short > 0 ? { title: `${c.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}.` }}
+                      tip={short > 0 ? { ...cardWords(c.card), line: `${c.price} gold. You need ${short} more.` } : { ...cardWords(c.card), title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}. ${cardLine(c.card)}` }}
                     >
                       <Find rarity={c.card.rarity}>
-                        <ScaledCard face={c.card} act={act} textFloor={floor} />
+                        <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
                       </Find>
                       <Price price={c.price} list={list} short={short} />
                     </Ware>
@@ -201,7 +202,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                   {r.sold ? (
                     <Sold name={r.name} kind="relic" />
                   ) : (
-                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={short > 0 ? { title: `${r.price} gold`, line: `You need ${short} more.` } : { title: `Buy ${r.name}`, line: `${r.price} gold. A relic works for the rest of the run.` }}>
+                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={short > 0 ? { page: `r:${r.relic}`, title: r.name, line: `${r.price} gold. You need ${short} more.` } : { page: `r:${r.relic}`, title: `Buy ${r.name}`, line: `${r.price} gold. A relic works for the rest of the run.` }}>
                       {/* The relic stands on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */}
                       <span className="relic-face relic-ware" data-relic-face="true">
                         <span className="emblem">
@@ -232,12 +233,12 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
 /** REMOVE A CARD (SPEC §7.4) as its symbol and price; it opens the dialog of the deck. */
 function RemoveTile(props: { readonly label: string; readonly price: number; readonly used: boolean; readonly can: boolean; readonly short: number; readonly onOpen: () => void }) {
   const words: TipWords = props.used
-    ? { title: "Removed", line: "One card a visit." }
+    ? { page: "t:removal", title: "Removed", line: "One card a visit." }
     : props.can
-      ? { title: "Remove a card", line: `Take one card out of your deck for good, for ${props.price} gold.` }
+      ? { page: "t:removal", title: "Remove a card", line: `Take one card out of your deck for good, for ${props.price} gold.` }
       : props.short > 0
-        ? { title: `${props.price} gold`, line: `You need ${props.short} more to remove a card.` }
-        : { title: "Remove a card", line: "No card in your deck can go." };
+        ? { page: "t:removal", title: `${props.price} gold`, line: `You need ${props.short} more to remove a card.` }
+        : { page: "t:removal", title: "Remove a card", line: "No card in your deck can go." };
   const tip = useTip(words);
   const body = (
     <>
@@ -270,7 +271,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   return (
     <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="dialog" style={{ left: "50%", top: "50%", width: 820, maxWidth: "calc(100% - 16px)", height: 720, maxHeight: "calc(100% - 16px)", transform: "translate(-50%, -50%)" }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <Fact sym="remove" tone="paper" size={30} tip={{ title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
+        <Fact sym="remove" tone="paper" size={30} tip={{ page: "t:removal", title: "Remove a card", line: "Pick a card to take out of your deck for good." }} />
         <Price price={props.price} short={0} />
       </div>
       <div className="remove-grid">
@@ -278,7 +279,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
           const can = keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
           return (
             <div key={c.uid} className="col" style={{ gap: 2, alignItems: "center" }}>
-              <button type="button" className="pick" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} disabled={!can} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : ": cannot be removed"}`} title={can ? undefined : "This card cannot be removed."} onClick={() => store.setRemoval({ pick: c.uid })}>
+              <button type="button" className="pick" data-pick="" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} disabled={!can} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : ": cannot be removed"}`} title={can ? undefined : "This card cannot be removed."} onClick={() => store.setRemoval({ pick: c.uid })}>
                 <CardFace face={c} act={act} />
               </button>
             </div>

@@ -64,9 +64,9 @@ export function rarityCornerRoom(r: Rarity, w: number, fit?: number): number {
 }
 
 /** What a mark's tooltip says: the legend, where a player points. */
-export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; readonly line: string } } = {
-  uncommon: { title: "Uncommon", line: "" },
-  rare: { title: "Rare", line: "A boss offers only rares." },
+export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; readonly line: string; readonly page: string } } = {
+  uncommon: { title: "Uncommon", line: "", page: "t:card-reward" },
+  rare: { title: "Rare", line: "A boss offers only rares.", page: "t:rare-pity" },
 };
 
 /** A rarity in a sentence, for words that say it where its corner takes no tap (a phone's IN PLAY plaque). */

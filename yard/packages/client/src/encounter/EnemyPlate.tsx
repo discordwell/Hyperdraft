@@ -113,8 +113,10 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const title = cast === null || known === null ? name : `${name} · ${known.name}`;
   const named = useNamedOnce(person !== null && cast !== null && isProperName(cast) ? person : null);
   const phone = layout.phone === true;
-  // On a phone the plate acts on a tap (its panel, or the raised card played on it), so its words open on a hold.
-  const tip = useTip(useEnemyTip(m, uid, title, `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}.`), { reduced: props.reduced, focusable: aim === undefined, ...(phone ? { acts: true } : {}) });
+  // The plate acts on a press (its panel, or a card played on it), so by a finger its words open on a hold.
+  const tip = useTip(useEnemyTip(m, uid, title, `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}.`), { reduced: props.reduced, acts: true });
+  // The mark that says a tap acts is the raised card's alone (below): without one a tap on a chip inside reads the chip.
+  const { "data-tip-acts": _, onFocus, ...said } = tip;
   // A plate drawn narrower than a finger (eight foes on a small phone) still takes one where it stands. Its pad is its
   // first part, so the chips over it stay over it; and none while aiming, when its button takes the tap (mend r1: the
   // pad lay over PLAY ON and the guided cellar's tap on the rat played nothing in WebKit).
@@ -127,12 +129,6 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
         style={{ display: "flex", alignItems: "center", gap: 6 * u }}
-        onPointerEnter={tip.onPointerEnter}
-        onPointerLeave={tip.onPointerLeave}
-        onPointerDown={tip.onPointerDown}
-        onPointerUp={tip.onPointerUp}
-        onPointerCancel={tip.onPointerCancel}
-        onClickCapture={tip.onClickCapture}
       >
         {no !== null && (
           <span className="enc-badge" data-aim-no={no} style={{ flex: "none", ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
@@ -174,12 +170,12 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       // raised, a tap on a plate's middle met its preview chip "Shaken 2", opened its words, and played nothing.
       data-tip-acts={raised !== null ? "true" : undefined}
       className={bare ? undefined : "plate"}
+      // Its words are read anywhere on it, by the mouse over it, a right click or a finger's hold; a part inside with words
+      // of its own (a status, its Block) says those.
+      {...said}
       // Not aiming, the plate is a stop on Tab's way (SPEC §6.12) whose tooltip says who it is; Enter or a click opens its panel.
       tabIndex={aim === undefined ? 0 : undefined}
-      data-tip={tip["data-tip"]}
-      aria-describedby={tip["aria-describedby"]}
-      onFocus={aim === undefined ? tip.onFocus : undefined}
-      onBlur={tip.onBlur}
+      onFocus={aim === undefined ? onFocus : undefined}
       role={aim === undefined ? "group" : undefined}
       aria-label={aim === undefined ? `${title}, HP ${e.hp} of ${max}${intent === null ? "" : `, intends ${intent}`}` : undefined}
       onKeyDown={(ev) => {
@@ -189,12 +185,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         }
       }}
       onClick={() => aim === undefined && press()}
-      // On a phone a hold anywhere on the plate reads its words, as a hold on its name row does.
-      {...(phone ? { onPointerDown: tip.onPointerDown, onPointerUp: tip.onPointerUp, onPointerCancel: tip.onPointerCancel, onClickCapture: tip.onClickCapture } : {})}
-      onPointerEnter={() => snap.aiming !== null && aim !== undefined && store.setAimAt(uid)}
-      onContextMenu={(ev) => {
-        ev.preventDefault();
-        inspect();
+      onPointerEnter={(ev) => {
+        if (snap.aiming !== null && aim !== undefined) store.setAimAt(uid);
+        tip.onPointerEnter(ev);
       }}
       style={plateAt(layout, r, {
         display: "flex",
@@ -221,7 +214,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
 
 /**
  * Each enemy's sprite as something to press (SPEC §6.2, §6.11): while aiming, pressing an enemy plays the card on
- * it and pointing at it moves the aim there; a right-click inspects it. The canvas stays aria-hidden; the plate is
+ * it and pointing at it moves the aim there; a right click holds its words. The canvas stays aria-hidden; the plate is
  * the button that carries the action's key, so these areas carry none. Regression (2026-12-03, VERIFY-client
  * defect 9): a click or right-click on a sprite did nothing.
  */
@@ -262,10 +255,7 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
         else tip.onPointerEnter(ev);
       }}
       onClick={() => (key !== undefined ? store.press(key) : store.inspect({ kind: "enemy", uid }))}
-      onContextMenu={(ev) => {
-        ev.preventDefault();
-        store.inspect({ kind: "enemy", uid });
-      }}
+      onContextMenu={tip.onContextMenu}
       style={at(props.r, { zIndex: 1, cursor: key !== undefined ? "crosshair" : "pointer" })}
     />
   );
@@ -291,5 +281,5 @@ function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string):
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
   const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  return { title, line: taught ? hp : `${hp} Press for its moves and its wiki page.`, extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
+  return { title, page: e === undefined ? null : `e:${e.enemy}`, line: taught ? hp : `${hp} Press for its moves and its wiki page.`, extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

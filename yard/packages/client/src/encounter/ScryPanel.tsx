@@ -9,7 +9,7 @@
 // just shuffle."; the pile counters show the shuffle. Drag a card to its place or into the discard tray; or tap a card
 // and then where it goes; or keys: a number picks that card, Left and Right move it, Backspace sends it to the tray
 // or back, Enter is DONE. Any card can go to the tray, an earlier one too, and comes back until DONE; nothing moves
-// until then. A right-click or a long-press still peeks a card's upgrade. The title, the line and DONE are the choice's prompt (`data-words`). The
+// until then. A right-click or a long-press still holds a card's words with its upgrade. The title, the line and DONE are the choice's prompt (`data-words`). The
 // card that scries stands first, apart from the row, so its words read while the cards are arranged (scry look,
 // defect 3, 2026-12-06); a scry that turned up nothing shows the window alone (rule 86, defect 5).
 
@@ -121,7 +121,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       if (document.visibilityState === "hidden") cancel(ev);
     };
     // A finger's press is held to what it pressed, the innermost part (as encounter/drag.ts holds a hand card's): held to
-    // the card's frame instead, its release never reached the face inside, whose long-press peek then opened on every
+    // the card's frame instead, its release never reached the face inside, whose long-press then opened on every
     // tap. Regression (unit hermark-phone, 2026-12-19; gfx/input/scry.spec.ts "by touch"): a tap picked the card and
     // opened its upgrade's peek, and the next tap only closed the peek.
     if (e.pointerType !== "mouse" && e.target instanceof Element) {
@@ -201,7 +201,7 @@ function gapMarker(g: ScryGeometry, gap: number, kept: number) {
 function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonly g: ScryGeometry; readonly glyph: number; readonly phone: boolean; readonly onReset: () => void }) {
   const { p, a, g, glyph } = props;
   const same = unchanged(a, p);
-  const reset = useTip({ title: "As shown", line: "Puts every card back in the order it was shown." });
+  const reset = useTip({ page: "t:scry", title: "As shown", line: "Puts every card back in the order it was shown." });
   // The head's presses fill its line: 36 on the desk, a tap on a phone (`scryGeometry`'s head).
   const press = g.head - 8;
   return (
@@ -210,8 +210,8 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
         <span className="display spot" data-choice-title="true" style={{ fontSize: "var(--fs-xl)", lineHeight: 1 }}>
           SCRY
         </span>
-        {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
-        {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
+        {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ page: "t:window", title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
+        {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ page: "t:scry", title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
         {/* A phone's head is a tap high and narrower than the line: it stands on two (2026-12-21, at 750 by 340: "Drag to order: 1 i…"). */}
         <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, overflow: "hidden", ...(props.phone ? {} : { whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
           {SCRY_LINE}
@@ -253,7 +253,7 @@ function Count(props: { readonly sym: "eye" | "deck"; readonly n: number; readon
  */
 function By(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly rule: number; readonly h: number; readonly badge: number; readonly c: CardView; readonly act: number; readonly floor: number | undefined }) {
   const { r } = props;
-  const tip = useTip({ title: "Scrying", line: "The rest of this card happens after you press DONE." }, { focusable: false });
+  const tip = useTip({ page: "t:scry", title: "Scrying", line: "The rest of this card happens after you press DONE." }, { focusable: false });
   const pad = useTapPad(true);
   return (
     <>
@@ -286,7 +286,7 @@ function Slot(props: {
   readonly onClick: (e: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const { r } = props;
-  const tip = useTip(props.isNew ? { title: `Drawn ${ordinal(props.n)}, new`, line: "This scry turned it up." } : { title: `Drawn ${ordinal(props.n)}, already on top`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
+  const tip = useTip(props.isNew ? { page: "t:scry", title: `Drawn ${ordinal(props.n)}, new`, line: "This scry turned it up." } : { page: "t:window", title: `Drawn ${ordinal(props.n)}, already on top`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
   // On a phone the number is pressed as a tap's size, reaching over the head's gap; the card over its foot keeps its own.
   const pad = useTapPad(true);
   return (
@@ -306,7 +306,7 @@ function Slot(props: {
 
 /** The discard tray: the discard pile's glyph and how many, holding the cards put there; a tap or a drop sends a card. */
 function Tray(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly n: number; readonly hot: boolean; readonly glyph: number; readonly onClick: () => void; readonly children: ReactNode }) {
-  const tip = useTip({ title: "Discard", line: "Cards here go to your discard pile when you press DONE. Until then they can come back." }, { focusable: false });
+  const tip = useTip({ page: "t:discard", title: "Discard", line: "Cards here go to your discard pile when you press DONE. Until then they can come back." }, { focusable: false });
   return (
     <div data-scry-tray={props.n} data-tip-acts="true" onClick={props.onClick} style={at(props.r, { border: `var(--stroke) ${props.hot ? "solid" : "dashed"} ${props.hot ? "var(--spot)" : "var(--paper)"}`, borderRadius: "var(--radius)", boxSizing: "border-box", cursor: "pointer" })}>
       <span {...tip} style={{ position: "absolute", left: 6, top: 4, display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1 }}>

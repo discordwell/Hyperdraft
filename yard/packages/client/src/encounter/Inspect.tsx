@@ -1,9 +1,7 @@
-// The encounter's reference panels (SPEC §6.11), opened by a click or a
-// right-click: an enemy, a figure waiting for its wave, the Scene, a step.
+// The encounter's reference panels (SPEC §6.11), opened by a click: an enemy, a figure waiting for its wave, the Scene, a step.
 // Nothing in them is needed for this turn. An enemy shows its statuses, its
-// intent's numbers and its pattern (Pattern.tsx). A card's is its
-// peek (shared/ui/Peek.tsx, the owner's 2026-12-06 ask): its upgraded face at
-// reading size with every word its text defines.
+// intent's numbers and its pattern (Pattern.tsx). A card's is its held
+// explanation (shared/ui/TipLayer.tsx).
 
 import type { EncounterView, EnemyId } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
