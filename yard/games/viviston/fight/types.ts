@@ -134,7 +134,7 @@ export type Foe = {
   most: number;
   /** What it will do the turn after this one, before the siege; null when nobody can see that. */
   next: readonly Act[] | null;
-  /** `thrown`: what is thrown at it hurts it so many times over. */
+  /** `thrown`: the next throw at it hurts it so many times over. */
   memo: Memo;
 };
 

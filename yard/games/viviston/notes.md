@@ -72,3 +72,10 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 ## The machine is shared (lead, 09:05)
 
 Load was 54 on 8 cores and no browser got its turn. Long batches: one at a time for each of us, started with `nice -n 15`, at most 2 processes. The run's builder alone measures the balance of the whole game.
+
+# Measure first (parts whose value is in doubt, the most doubtful at the head)
+
+- **Good Riddance** (`goodRiddance`, both ways): +3 for each hand that let go, and any hand can grab and let go for nothing.
+- **Green Thumb, Hothouse** (`greenThumb+metal`): doubles for as long as another hand holds it: 5, 10, 20, 40, 80.
+- **Hug, Smother** (`hug+own`): won no more than plain Hug (81% each, 48 fights of act 1, two copies).
+- **Hold Still, Frisk** (`holdStill+metal`; added by parts A): since 09:05 one hand that grabs and lets go stops any foe for two turns, whatever its pull.

@@ -1169,10 +1169,12 @@ export class Fight implements C {
     if (was && spentAt !== null) this.broken(hs, { id, kind: was.kind, of: was.of, n: 0, rib: was.rib, by: spentAt, wreck: null, pull: 0, most: 0 });
     done({ to: at, did, left, hit: way.map((w) => w.to) });
   }
-  /** What is thrown at some foes hurts them several times over. */
+  /** How many times over the next throw at a foe hurts it. That throw uses it up. */
   private wide(f: Foe): number {
     const x = f.memo["thrown"];
-    return typeof x === "number" && x > 1 ? x : 1;
+    if (typeof x !== "number" || x <= 1) return 1;
+    this.memo(f, "thrown", 0);
+    return x;
   }
   /** A hand that is a thing was thrown, or broke. */
   private fell(x: Thing): void {
@@ -2065,10 +2067,9 @@ export class Fight implements C {
     s.later = NONE;
   }
 
-  /** Step 8: the next turn. */
-  dawn(first: boolean): void {
+  /** The acts of hers that a foe had put off. */
+  late(): void {
     const { s } = this;
-    if (!first) s.turn++;
     for (const a of s.arms.slice()) {
       if (a.waits === null || !this.inPlay(a)) continue;
       const key = a.waits;
@@ -2079,6 +2080,12 @@ export class Fight implements C {
       a.acted = a.threw = false;
       if (a.on === null) a.limp = false;
     }
+  }
+  /** Step 8: the next turn. */
+  dawn(first: boolean): void {
+    const { s } = this;
+    if (!first) s.turn++;
+    this.late();
     let room = s.places.length + s.more;
     s.more = 0;
     if (first && s.begins.includes("tired")) room -= RULES.begins;

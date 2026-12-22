@@ -52,7 +52,7 @@ void main(){
  if(sore+open>0.){e=mix(e,e*vec3(.74,.46,.50),sore*.75);e=mix(e,e*vec3(.6,.3,.34)+vec3(.02,.002,.005),lip*.8);e+=KEYC*pow(max(0.,dot(normalize(n+vec3(push*60.,0.)),normalize(KEY+vec3(0,0,1)))),60.)*sore*.5;
   /* inside: dark, one wall of it catching the light, wet, and something shining far in */
   float wall=smoothstep(.15,1.,deepAt.x),fold=grain(vec2(deepAt.x*2.2,deepAt.y*16.)+3.);vec3 inn=vec3(.010,.002,.005)+vec3(.17,.028,.040)*wall*(.35+.65*fold)+KEYC*pow(fold,14.)*wall*.9;
-  inn+=vec3(.95,.62,.50)*exp(-deepAt.x*deepAt.x*7.)*exp(-deepAt.y*deepAt.y*4.)*(.10+.32*beat);e=mix(e,inn,open);al=max(al,open);}
+  inn+=vec3(.85,.40,.30)*exp(-pow(deepAt.x+.25,2.)*16.)*exp(-deepAt.y*deepAt.y*7.)*(.015+.09*beat);e=mix(e,inn,open);al=max(al,open);}
  e+=flash.a*exp(-dot(rest.xy-flash.xy,rest.xy-flash.xy)*flash.z)*vec3(1.,.72,.62)*(.25+c.rgb*3.);
  e=mix(e,vec3(dot(e,vec3(.33)))*vec3(1.05,1.06,1.1),pale);
  o=vec4(show(e)*al,al);

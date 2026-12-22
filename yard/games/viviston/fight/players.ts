@@ -6,7 +6,7 @@
 // best of them two turns on, on two different deals.
 
 import type { Known } from "./engine.ts";
-import { can, Fight, forecast, guess, heldBy, step } from "./engine.ts";
+import { can, copy, Fight, guess, heldBy, step } from "./engine.ts";
 import type { Arm, State } from "./types.ts";
 
 // ---------------------------------------------------------------------------
@@ -16,7 +16,9 @@ import type { Arm, State } from "./types.ts";
 export const WORTH = {
   won: 60, wreck: 9, crate: 4, light: 3, turn: 1,
   /** A wound still open: it bleeds that much again before a hand has closed it. */
-  wound: 1.5,
+  wound: 1.6,
+  /** The same for grip that is on one: so much less of it will bleed. */
+  tend: 1,
   /** A foe: that it is there, each point of its hull, and each point of its largest shot while nothing keeps it from firing. */
   foe: 5, hull: 0.75, shot: 0.6,
   /** Grip that is on a foe goes on squeezing. */
@@ -42,7 +44,7 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   const held = new Set(s.arms.flatMap(heldBy));
   const won = s.over === "won";
   let v = s.blood - w.light * s.dark - w.turn * s.turn;
-  for (const x of s.wounds) v -= won ? 0 : x.n * w.wound;
+  if (!won) s.wounds.forEach((x, r) => { if (x.n > 0) v -= x.n * w.wound - Math.min(x.n, f.gripOn(`w${r}`)) * w.tend; });
   for (const x of s.things) {
     if (typeof x.land === "number") v -= x.n * w.shell;
     const pays = x.memo["pays"];
@@ -86,7 +88,15 @@ export const roller = (seed: number): Roll => {
 /** A whole turn but for its end. `shows`: its last act draws a card or throws a die, so what comes after must be thought out then. */
 type Turn = { readonly keys: readonly string[]; readonly s: State; readonly v: number; readonly shows: boolean };
 
-const dusk = (k: Known, s: State): number => value(k, s.over === null ? forecast(k, s).state : s);
+/** The worth of the turn if it ended now, with those acts done that a foe has put off until the next one. */
+function dusk(k: Known, s: State): number {
+  if (s.over !== null) return value(k, s);
+  const f = new Fight(k, copy(s));
+  f.peek = true;
+  f.night();
+  if (f.s.over === null) f.late();
+  return value(k, f.s);
+}
 /** Taking an act back is worth no look, unless some hand has words for letting go. */
 const idle = (f: Fight, key: string): boolean =>
   key.startsWith("drop:") && f.hand(key.slice(5))?.acted === true && !f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
@@ -94,8 +104,8 @@ const idle = (f: Fight, key: string): boolean =>
 /** Hands that are alike in all that matters now. */
 const alike = (a: Arm): string => `${a.card} ${a.way} ${a.grip} ${a.on} ${a.also.length} ${a.acted} ${a.limp} ${a.learned.length} ${a.at < 0} ${JSON.stringify(a.memo)}`;
 /**
- * What is worth a look now: each act, one for hands that are alike; and, for what a hand could take, taking it and standing it before a
- * shot, or throwing it at once, as one move.
+ * What is worth a look now: each act, one for hands that are alike; and as one move, taking a thing and standing it before a shot or
+ * throwing it at once, and laying as many hands on a foe as it takes to catch it.
  */
 function moves(k: Known, s: State): readonly (readonly string[])[] {
   const f = new Fight(k, s);
@@ -129,17 +139,36 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     for (const rib of bare.slice(0, 2)) if (x.home !== rib) out.push([key, `put:${to}:${rib}`]);
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
   }
+  const free = s.arms.filter((a) => a.on === null && !a.acted && !a.limp);
+  if (free.length > 1) for (const x of s.foes) {
+    if (f.caught(x)) continue;
+    let need = f.pullOf(x) - f.gripOn(x.id);
+    const gang: string[] = [];
+    for (const { a, g } of free.map((a) => ({ a, g: f.power(a, x.id) })).sort((p, q) => q.g - p.g)) {
+      if (need <= 0) break;
+      if (!f.can(`grab:${a.id}:${x.id}`)) continue;
+      gang.push(`grab:${a.id}:${x.id}`);
+      need -= g;
+    }
+    if (need > 0 || gang.length < 2) continue;
+    out.push(gang);
+    if (bare[0] !== undefined) out.push([...gang, `put:${x.id}:${bare[0]}`]);
+  }
   return out;
 }
 
+const waits = (s: State): number => s.arms.reduce((n, a) => n + (a.waits === null ? 0 : 1), 0);
 /** From here on, move after move, whichever betters the end of the turn most. */
 function greedy(k: Known, from: Turn, most = 16): Turn {
   let at = from;
+  let best = from;
   // What each move brought when it was last tried. It is tried again only when it may still be the best.
   let had = new Map<string, number>();
   while (at.keys.length < most && !at.shows && at.s.over === null) {
     const list = moves(k, at.s).map((move) => ({ move, hope: had.get(move.join(" ")) ?? Number.POSITIVE_INFINITY })).sort((a, b) => b.hope - a.hope);
     let top: Turn | null = null;
+    // An act that a foe puts off does little by itself, and opens the way for the next.
+    let off: Turn | null = null;
     const next = new Map<string, number>();
     let tried = 0;
     for (const { move, hope } of list) {
@@ -150,19 +179,23 @@ function greedy(k: Known, from: Turn, most = 16): Turn {
       }
       if (hope !== Number.POSITIVE_INFINITY) tried++;
       let r = step(k, at.s, move[0] as string);
-      if (move[1] !== undefined) {
-        if (r.showed || !can(k, r.state, move[1])) continue;
-        r = step(k, r.state, move[1]);
-      }
+      let did = 1;
+      while (did < move.length && !r.showed && can(k, r.state, move[did] as string)) r = step(k, r.state, move[did++] as string);
+      if (did < move.length && !r.showed) continue;
       const v = dusk(k, r.state) + (r.showed ? 1.5 : 0);
       next.set(move.join(" "), v - at.v);
-      if (top === null || v > top.v) top = { keys: [...at.keys, ...move], s: r.state, v, shows: r.showed };
+      const t: Turn = { keys: [...at.keys, ...move.slice(0, did)], s: r.state, v, shows: r.showed };
+      if (top === null || v > top.v) top = t;
+      if (waits(t.s) > waits(at.s) && (off === null || v > off.v)) off = t;
     }
-    had = next;
-    if (top === null || top.v <= at.v + 0.01) break;
-    at = top;
+    if (top !== null && top.v > at.v + 0.01) at = top;
+    else if (off !== null) at = off;
+    else break;
+    // Once something waits, every other act may be worth more than it was.
+    had = waits(at.s) > 0 ? new Map() : next;
+    if (at.v > best.v) best = at;
   }
-  return at;
+  return best;
 }
 const begin = (k: Known, s: State): Turn => ({ keys: [], s, v: dusk(k, s), shows: false });
 

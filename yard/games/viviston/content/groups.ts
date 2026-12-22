@@ -38,4 +38,35 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   handsToYourself: hard(1, "handsToYourself"),
 
   usualChannels: boss(1, "usualChannels"),
+
+  // One hull can't be finished alone, and hands are in one place.
+  ringBothEnds: soft(2, "boom", "boom"),
+  // Two take turns and the one with no gun doubles whoever's turn it is.
+  ringLoudhailer: soft(2, "picket", "bosun", "picket"),
+  // The lid wants a hand that stays, and the other wants everything thrown.
+  ringBoilingOver: soft(2, "kettle", "greaser"),
+  // It takes the strong hand that would have shifted it out of the small one's way.
+  ringPressed: soft(2, "pressBoat", "tagalong"),
+  // A hand has to stay on the lid, and hands that stay are what the other cuts.
+  ringLidAndScissors: fight(2, "kettle", "cutter"),
+  // More of them every turn, and every one of them fires twice.
+  ringAllAtOnce: fight(2, "loft", "bosun"),
+  // Hands for the holes in her, or hands for the one that can't be thrown at.
+  ringDoorPolicy: fight(2, "tick", "bouncer"),
+  // Wounds must be held shut, and the hand that holds is cut.
+  ringOpenWounds: fight(2, "tick", "cutter", "picket"),
+  // A hand on each hull, and scissors.
+  ringThreeEnds: fight(2, "boom", "cutter", "boom"),
+  // One wants to be grabbed and takes the hand that would do it; the other can only be grabbed.
+  ringHandsOnly: fight(2, "pressBoat", "bouncer"),
+  // One gets worse if it's left and one gets worse if it's hurried.
+  ringNoHurry: fight(2, "kettle", "loft"),
+  // The one that isn't shooting, the one that drinks, and the one that has to be held.
+  ringEveryTwice: fight(2, "bouncer", "bosun", "tick"),
+
+  knowYourStation: hard(2, "turretA", "turretB", "turretC", "turretD", "knowYourStation"),
+  thankYouForWaiting: hard(2, "thankYouForWaiting"),
+  leastSaid: hard(2, "leastSaid"),
+
+  properDistance: boss(2, "properDistance", "cable"),
 };

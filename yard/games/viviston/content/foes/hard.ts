@@ -61,3 +61,46 @@ export const handsToYourself = foe({
     },
   },
 });
+
+/** A turret of the row: nothing hurts it while a smaller one stands. Can you do small things first? */
+const ROW = ["turretA", "turretB", "turretC", "turretD", "knowYourStation"];
+const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: number, frees?: string) => foe({
+  act, hull, pull, wreck, parts: CARRIES.knowYourStation, ...(frees ? { frees } : {}), n: { hit },
+  text: "Can't be hurt while a smaller one stands.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  on: { hurts: (c, f, _n, x) => (c.s.foes.some((g) => ROW.includes(g.kind) && ROW.indexOf(g.kind) < ROW.indexOf(f.kind)) ? 0 : x) },
+});
+export const turretA = turret(0, 8, 3, 3, 2);
+export const turretB = turret(0, 12, 5, 4, 3);
+export const turretC = turret(0, 16, 7, 5, 4);
+export const turretD = turret(0, 22, 9, 6, 5);
+export const knowYourStation = turret(2, 32, 12, 14, 8, "keepDry");
+
+/** What gets worse if you hurry? */
+export const thankYouForWaiting = foe({
+  act: 2, hull: 84, pull: 14, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 9, free: 3 },
+  text: "Fires once, and once more for everything we do in a turn after the first {free:word}.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  on: {
+    // Where the others would go is settled as the turn begins, so that nothing is thrown while she acts.
+    turn: (c, f) => { let ribs = ""; for (let i = 0; i < 12; i++) ribs += c.roll(5); c.memo(f, "ribs", ribs); },
+    look: (c, f, n) => {
+      const first = f.acts[0];
+      const ribs = String(f.memo["ribs"] ?? "");
+      if (first?.t !== "shot") return;
+      const more = Math.min(ribs.length, Math.max(0, c.s.did.filter((d) => d.verb !== "drop").length - n.free));
+      if (f.acts.length !== more + 1) c.setActs(f, [first, ...Array.from({ length: more }, (_, i): Act => ({ ...first, rib: Number(ribs[i]) }))]);
+    },
+  },
+});
+
+/** What have you got that's small? */
+export const leastSaid = foe({
+  act: 2, hull: 56, pull: 14, wreck: 14, parts: CARRIES.leastSaid, frees: "lunt", n: { most: 5, big: 16, small: 8 },
+  text: "Shrugs off anything over {most}: a throw, a blow, the grip of one hand.",
+  plan: (_f, turn, roll, n) => (turn % 2 === 1 ? [{ t: "shot", rib: roll(5), n: n.small }] : [{ t: "shot", rib: roll(5), n: n.big }]),
+  on: {
+    squeezed: (_c, _f, n, x) => (x > n.most ? 0 : x),
+    hurts: (_c, _f, n, x, by) => (by !== "hands" && x > n.most ? 0 : x),
+  },
+});

@@ -15,7 +15,7 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 import { book, run } from "../content/index.ts";
 import { grafted } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
-import type { Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
+import type { CardInDeck, Difficulty, Rank, RunState, StopKind, Tally } from "../rules/types.ts";
 import { stopOf } from "../rules/chart.ts";
 import { choose, HABITS, type Habits } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
@@ -24,7 +24,7 @@ import { firstAct, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
 
 /** One fight, as it went. */
-export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean };
+export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean; /** What she came with: each part as `id` or `id/way`, and who was aboard. */ readonly deck: readonly string[]; readonly people: readonly string[] };
 /** How an act went: the state it began with and the one it ended with. */
 export type ActLog = {
   readonly act: number;
@@ -62,6 +62,9 @@ function harder(s: RunState): number {
 
 const less = <T>(a: T, b: T): T => (typeof a === "number" ? ((a - (b as number)) as T) : typeof a === "object" && a !== null ? (Object.fromEntries(Object.entries(a).map(([k, v]) => [k, less(v, (b as Record<string, unknown>)[k])])) as T) : a);
 
+/** A part and how it has grown, in one word. */
+export const named = (c: Pick<CardInDeck, "id" | "way" | "both">): string => (c.both ? `${c.id}/both` : c.way === null ? c.id : `${c.id}/${c.way}`);
+
 /** `upTo`: she stops once she has left that many behind her. */
 export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string, upTo = 3): Played {
   let s = run.newRun({ seed, difficulty });
@@ -94,6 +97,7 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
       fights.push({
         act: s.act, rank, group, from: entered.blood, to: n.blood, turns: n.tally.turns - entered.tally.turns, foes: book.groups[group]?.foes.length ?? 0, held: ask?.ask === "wrecks" ? ask.wrecks.length : 0,
         thrown: n.tally.thrown - entered.tally.thrown, lights: entered.lights, won: run.ended(n) !== "lost",
+        deck: entered.deck.map(named), people: entered.people.map((h) => h.id),
       });
       entered = null;
     }

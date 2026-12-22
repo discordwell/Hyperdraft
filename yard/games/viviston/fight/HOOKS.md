@@ -134,7 +134,7 @@ holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding
 - `remove` is gone without a break, `smash` is a break. `letGo(a, "made", id)` opens a hand; `swap(a, from, to)` changes what it holds without opening it.
 - What a hand's words leave behind goes on the thing: `c.words(x, a)`, then the part's `aloft`, `lands`, `flung` are asked of that thing, by any hand. `loft(x, on, 1)`: down at the end of the next turn; what is left of it drifts.
 - Flags the engine reads, set with `c.memo`: on a hand `free` 1 (takes no place while it holds); on a thing `dry` 1 (standing alone, the wound behind it does not bleed), `each` 1 (every wreck in the bundle pays), `free` 1; on a thing a foe has (`seize`): `gift` 1 (it
-  keeps it until it breaks), `ticks` 1 (goes off as the foe next acts); on a foe `thrown` 2 (what is thrown at it hurts twice). `c.pays(x, 0)`: it does not pay.
+  keeps it until it breaks), `ticks` 1 (goes off as the foe next acts); on a foe `thrown` 2 (the next throw at it hurts twice, and uses that up). `c.pays(x, 0)`: it does not pay.
 - A hand that is a thing (`asThing`): `x.card`; it takes a place, goes among the spent when nobody holds it as the turn ends, and `ever.fell` counts how often it was thrown or broke.
 - A foe bleeds by her own rule: what is on `bleeds` is lost at each end of a turn on which **nobody holds it**.
 - `c.hurt` inside `hurtHeld` comes back to you: check `by` so that an echo ends. After 600 hooks in one act the engine stops calling them and the test fails.

@@ -1,7 +1,7 @@
 // What she tears off them: the taken commons and uncommons. The words and the exact rules: C1 and C2 of the pool.
 
 import { part } from "../../fight/types.ts";
-import type { Act, C, Card, Hand, SeenFoe } from "../../fight/types.ts";
+import type { Act, C, Card, Hand, Hit, SeenFoe } from "../../fight/types.ts";
 import type { Way } from "../../rules/types.ts";
 
 /** Whether a hand has these words, its own or learned. */
@@ -69,11 +69,17 @@ export const readingLamp = part({
   },
 });
 
+/** A shot of the very foe that stands there: it goes past it, and has hit nothing. */
+const passes = (h: Readonly<Hit>): boolean => h.by === h.id;
 export const dogLead = part({
   id: "dogLead", name: "Dog Lead", family: "taken", rarity: "common", looks: "cable", grip: 3, places: 1, n: { more: 2 },
-  text: "The foe it holds stands in front of a rib, caught or not.",
+  text: "The foe it holds stands in front of a rib, caught or not. Its own shots pass it.",
   job: "a shield that is still alive",
-  on: { stands: (c, _a, _n, id) => c.foe(id) !== undefined },
+  on: {
+    stands: (c, _a, _n, id) => c.foe(id) !== undefined,
+    // A lone ship under a Lamp does not sink itself (the lead, 2026-12-22).
+    stop: (_c, _a, _n, h) => { if (passes(h)) { h.loss = 0; h.through = h.n; } },
+  },
   own: {
     name: "Long Lead", text: "It stands in front of the ribs on both sides as well.",
     on: { covers: (c, _a, _n, id, rib) => { const at = c.foe(id)?.rib ?? null; return at !== null && Math.abs(at - rib) === 1; } },
@@ -98,14 +104,15 @@ export const coatHooks = part({
     night: (c, a) => { if (a.on !== null && a.memo["hung"] !== c.s.turn) c.grip(a, -a.grip); },
   },
   own: {
-    name: "Row of Pegs", text: "Slips off a foe: grabs the next one.",
+    name: "Row of Pegs", text: "Slips off a foe: grabs the next one, if there is another.",
     on: {
       letGo: (c, a, _n, l) => {
-        const f = c.foe(l.id);
+        // Alone, a foe would be caught for good (the lead, 2026-12-22).
+        const f = c.foe(l.id) && c.nextFoe(l.id);
         if (l.why !== "slip" || !f) return;
         c.memo(a, "hung", c.s.turn);
         c.grip(a, PEG + a.plus - a.grip);
-        c.give(a, (c.nextFoe(f.id) ?? f).id);
+        c.give(a, f.id);
       },
     },
   },
@@ -141,7 +148,7 @@ export const frontDoor = part({
   on: {
     stop: (c, a, n, h) => {
       // Of two Doors on one thing, the first pays.
-      if (h.loss === 0 && h.through === 0) return;
+      if (passes(h) || (h.loss === 0 && h.through === 0)) return;
       h.loss = h.through = 0;
       c.grip(a, -n.cost);
     },
@@ -150,7 +157,7 @@ export const frontDoor = part({
     name: "On the Latch", text: "A hit smaller than its grip costs nothing.",
     on: {
       stop: (c, a, n, h) => {
-        if (h.loss === 0 && h.through === 0) return;
+        if (passes(h) || (h.loss === 0 && h.through === 0)) return;
         h.loss = h.through = 0;
         if (h.n >= c.power(a)) c.grip(a, -n.cost);
       },
@@ -160,7 +167,7 @@ export const frontDoor = part({
     name: "Tradesmen's Entrance", text: "Another hand on the same thing pays instead.",
     on: {
       stop: (c, a, n, h) => {
-        if (h.loss === 0 && h.through === 0) return;
+        if (passes(h) || (h.loss === 0 && h.through === 0)) return;
         h.loss = h.through = 0;
         const pays = c.holders(h.id).filter((b) => b.id !== a.id).reduce<Hand | undefined>((p, q) => (p !== undefined && p.grip >= q.grip ? p : q), undefined);
         c.grip(pays ?? a, -n.cost);
@@ -489,7 +496,7 @@ export const hatStand = part({
 /** The hand these Boots have been under since last turn. */
 const booted = (c: C, a: Hand, id: string): Hand | undefined => (a.memo["walks"] === c.s.turn && a.memo["who"] === id ? c.hand(id) : undefined);
 export const goodBoots = part({
-  id: "goodBoots", name: "Good Boots", family: "taken", rarity: "uncommon", looks: "engine", grip: 3, places: 1, n: { x: 2, acts: 2 },
+  id: "goodBoots", name: "Good Boots", family: "taken", rarity: "uncommon", looks: "engine", grip: 3, places: 1, n: { x: 2, acts: 2, less: 1 },
   text: "The hand it holds squeezes {x:times} a turn, and tires by {x}.",
   job: "everything twice, and over sooner",
   on: {
@@ -498,9 +505,10 @@ export const goodBoots = part({
     tireOther: (c, a, n, t, b) => (c.held(a).includes(b.id) && !has(b, "coldHands") ? n.x : t),
   },
   own: {
-    name: "Double Time", text: "Instead: the hand it holds squeezes once for each grip it has, then slips.",
+    name: "Double Time", text: "Instead: the hand it holds squeezes again and again, each time with {less} grip less, then slips.",
     on: {
-      after: (c, a) => { for (const b of others(c, a)) if (c.held(a).includes(b.id)) for (let i = b.grip; i > 1 && b.on !== null; i--) c.squeeze(b); },
+      // The last of its grip goes as hands tire: a wreck is still held if the fight ends here.
+      after: (c, a, n) => { for (const b of others(c, a)) if (c.held(a).includes(b.id)) while (b.on !== null && b.grip > n.less) { c.grip(b, -n.less); c.squeeze(b); } },
       tireOther: (c, a, _n, t, b) => (c.held(a).includes(b.id) ? b.grip : t),
     },
   },
@@ -574,24 +582,27 @@ export const tinOpener = part({
   },
   own: { name: "Big Tin", text: "As much as its pull, if that is more.", on: { grab: (c, a, n, id) => { const f = c.foe(id); if (f) tears(c, a, id, Math.max(n.x, c.pullOf(f))); } } },
   metal: {
-    name: "Hole in the Side", text: "Whatever is thrown at that foe counts {thrown:times}.",
+    name: "Hole in the Side", text: "The next throw at that foe counts {thrown:times}.",
     on: { grab: (c, a, n, id) => { const f = c.foe(id); if (!f) return; c.memo(f, "thrown", n.thrown); tears(c, a, id, n.x); } },
   },
 });
 
-/** It boils this away by its grip, and nobody tires. */
+/** It boils this away by its grip: nobody tires, and her worst wound closes by as much. One under a Cork is left alone. */
 const boils = (c: C, a: Hand, id: string, g: number): number | undefined => {
   const x = c.thing(id);
   if (!x) return undefined;
   if (g > 0) {
+    const steam = Math.min(g, x.n);
+    const open = c.s.wounds.map((w, rib) => (c.holders(`w${rib}`).some((b) => has(b, "cork")) ? 0 : w.n));
     c.rest();
-    c.grow(x, -Math.min(g, x.n), a.id);
+    c.close(open.indexOf(Math.max(...open)), steam);
+    c.grow(x, -steam, a.id);
   }
   return 0;
 };
 export const teaUrn = part({
   id: "teaUrn", name: "Tea Urn", family: "taken", rarity: "uncommon", looks: "furnace", grip: 3, places: 1, n: {},
-  text: "While it squeezes a container, no hand tires.",
+  text: "While it squeezes a container, no hand tires, and her worst wound closes by as much.",
   job: "buys time with cargo",
   on: { work: (c, a, _n, id, g) => (c.thing(id)?.kind === "crate" ? boils(c, a, id, g) : undefined) },
   own: { name: "Anything Wet", text: "Any other thing will do.", on: { work: (c, a, _n, id, g) => boils(c, a, id, g) } },
@@ -637,7 +648,7 @@ export const dinnerGong = part({
   on: {
     // A shot at a rib tells both what it hit and what it hurt: it is one shot.
     stop: (c, a) => c.memo(a, "struck", 1),
-    hitOnHeld: (c, a) => { c.memo(a, "struck", 0); rings(c, a, (b) => onFoe(c, b)); },
+    hitOnHeld: (c, a, _n, h) => { c.memo(a, "struck", 0); if (!passes(h)) rings(c, a, (b) => onFoe(c, b)); },
     hurtHeld: (c, a, _n, _f, _x, by) => { if (a.memo["struck"] !== 1 && shotAt(c, by)) rings(c, a, (b) => onFoe(c, b)); },
   },
   own: {
@@ -646,6 +657,7 @@ export const dinnerGong = part({
       // What goes through opens its wound first: then the hands on wounds squeeze.
       hitOnHeld: (c, a, _n, h) => {
         c.memo(a, "struck", 0);
+        if (passes(h)) return;
         rings(c, a, (b) => onFoe(c, b) || (h.through <= 0 && onWound(c, b)));
         c.memo(a, "rung", h.through > 0 ? h.rib + 1 : 0);
       },
@@ -661,7 +673,7 @@ export const dinnerGong = part({
     on: {
       stop: (c, a, _n, h) => {
         c.memo(a, "struck", 1);
-        if (c.foe(h.by)) c.memo(a, `hush ${h.by}`, c.s.turn);
+        if (c.foe(h.by) && !passes(h)) c.memo(a, `hush ${h.by}`, c.s.turn);
       },
       foeActs: (c, a, _n, _act, f) => a.memo[`hush ${f.id}`] !== c.s.turn,
     },

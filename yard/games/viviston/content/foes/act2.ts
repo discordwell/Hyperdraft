@@ -1,0 +1,128 @@
+// The Ring: the blockade. Who they are is in story/ships.ts.
+
+import { type Act, type C, foe, type Hand, type SeenFoe } from "../../fight/types.ts";
+import { CARRIES } from "../parts/found.ts";
+
+/** Can you be in two places? */
+export const boom = foe({
+  act: 2, hull: 40, pull: 10, wreck: 8, parts: CARRIES.boom, n: { hit: 9 },
+  text: "Gets back what it loses, unless its other half loses some in the same turn.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  on: {
+    after: (c, f) => {
+      const other = c.s.foes.find((g) => g.kind === "boom" && g.id !== f.id);
+      if (other && f.lost > 0 && other.lost === 0) c.mendFoe(f, f.lost);
+    },
+  },
+});
+
+/** Do you go for the one that isn't shooting? */
+export const bosun = foe({
+  act: 2, hull: 34, pull: 8, wreck: 7, parts: CARRIES.bosun, n: {},
+  text: "Has no gun. While nobody has caught it, everybody else shoots twice.",
+  plan: (): readonly Act[] => [{ t: "none" }],
+  on: {
+    turn: (c, f) => {
+      for (const g of c.s.foes) {
+        const again = g.kind === "bosun" ? [] : g.acts.filter((a) => a.t === "shot" && a.if === undefined);
+        if (again.length > 0) c.setActs(g, [...g.acts, ...again.map((a) => ({ ...a, rib: c.roll(5), if: f.id }))]);
+      }
+    },
+  },
+});
+
+/** Which hand can you spare? */
+export const cutter = foe({
+  act: 2, hull: 30, pull: 9, wreck: 6, parts: CARRIES.cutter, n: { turns: 1 },
+  text: "Cuts the hand with most grip: it lets go, and is no use next turn.",
+  plan: (): readonly Act[] => [{ t: "snip" }],
+  does: { snip: { text: "Cuts this hand.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns); } } } },
+  on: {
+    look: (c, f) => {
+      if (f.acts[0]?.t !== "snip") return;
+      let best: Hand | undefined;
+      for (const a of c.s.arms) if (a.on !== null && a.stuck === null && a.grip > (best?.grip ?? 0)) best = a;
+      if (best?.id !== f.acts[0].id) c.setActs(f, [best ? { t: "snip", id: best.id } : { t: "snip" }]);
+    },
+  },
+});
+
+/** What gets worse if you leave it? */
+export const kettle = foe({
+  act: 2, hull: 46, pull: 11, wreck: 8, parts: CARRIES.kettle, n: { first: 5, times: 2 },
+  text: "Its shot is {times:times} as large after every turn that nobody has a hand on it.",
+  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }],
+  on: { night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
+});
+
+/** What gets worse if you hurry? */
+export const loft = foe({
+  act: 2, hull: 36, pull: 9, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3 },
+  text: "Lets out a pigeon each turn. Broken, it lets out {rest:word} at once.",
+  plan: (_f, _turn, _roll, n) => [{ t: "call", of: "pigeon", most: n.most, always: true }],
+  on: { broke: (c, _f, n) => { for (let i = 0; i < n.rest; i++) c.enter("pigeon"); } },
+});
+export const pigeon = foe({
+  act: 0, hull: 6, pull: 2, wreck: 3, parts: CARRIES.loft, n: { hit: 3 },
+  text: "One of a great many.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+});
+
+/** What can't be thrown at? */
+export const bouncer = foe({
+  act: 2, hull: 44, pull: 10, wreck: 9, parts: CARRIES.bouncer, n: { hit: 10 },
+  text: "Sends back whatever we throw at it.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) ? "back" : undefined) },
+});
+
+/** Will you spend hands on yourself to hurt it? */
+export const tick = foe({
+  act: 2, hull: 42, pull: 10, wreck: 8, parts: CARRIES.tick, n: { hit: 8 },
+  text: "Mends by as much as our open wounds bleed.",
+  plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
+  on: { after: (c, f) => { let red = 0; for (const r of c.openWounds()) red += c.s.wounds[r]?.n ?? 0; if (red > 0) c.mendFoe(f, Math.min(red, f.max - f.hull)); } },
+});
+
+/** The hand it took works again, and is ours. */
+function handBack(c: C, f: SeenFoe): void {
+  const card = f.memo["card"];
+  if (typeof card !== "string" || card === "") return;
+  const way = f.memo["way"];
+  c.memo(f, "card", "");
+  c.born(card, { grip: Number(f.memo["grip"]), way: way === "own" || way === "metal" ? way : null });
+}
+
+/** What do you do about your own hand? */
+export const pressBoat = foe({
+  act: 2, hull: 44, pull: 10, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 8 },
+  text: "Takes our strongest hand and fires with its grip as well. Caught, it gives it back.",
+  plan: (f, _turn, roll, n) => {
+    const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";
+    return [{ t: "shot", rib: roll(5), n: n.hit + (has ? Number(f.memo["grip"]) : 0) }, has ? { t: "none" } : { t: "press" }];
+  },
+  does: {
+    press: {
+      text: "Takes this hand.",
+      run: (c, f, _n, act) => {
+        const a = c.hand(act.id ?? null);
+        if (!a) return;
+        c.memo(f, "card", a.card);
+        c.memo(f, "way", a.way ?? "");
+        c.memo(f, "grip", a.grip);
+        c.away(a, "out");
+      },
+    },
+  },
+  on: {
+    look: (c, f) => {
+      if (c.caught(f)) handBack(c, f);
+      const i = f.acts.findIndex((a) => a.t === "press");
+      if (i < 0) return;
+      let best: Hand | undefined;
+      for (const a of c.s.arms) if (a.stuck === null && a.grip > (best?.grip ?? 0)) best = a;
+      if (best?.id !== f.acts[i]?.id) c.setActs(f, f.acts.map((a, j) => (j === i ? (best ? { t: "press", id: best.id } : { t: "press" }) : a)));
+    },
+    broke: (c, f) => handBack(c, f),
+  },
+});

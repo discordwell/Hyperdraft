@@ -5,12 +5,11 @@ import type { Part } from "../fight/types.ts";
 import { textOf } from "../fight/words.ts";
 import type { Card, Face, Way } from "../rules/types.ts";
 import * as WRITTEN from "./parts/index.ts";
-import { MISSING } from "./parts/missing.ts";
 
 const isPart = (x: unknown): x is Part => typeof x === "object" && x !== null && "grip" in x && "rarity" in x;
 
 /** The parts as the fight takes them, by id. */
-export const PARTS: Readonly<Record<string, Part>> = { ...MISSING, ...Object.fromEntries(Object.values(WRITTEN).filter(isPart).map((p) => [p.id, p])) };
+export const PARTS: Readonly<Record<string, Part>> = Object.fromEntries(Object.values(WRITTEN).filter(isPart).map((p) => [p.id, p]));
 
 /** A part as it is, or as one of its ways makes it, or both. */
 function faceOf(p: Part, way: Way | "both" | null): Face {

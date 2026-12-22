@@ -102,9 +102,9 @@ function relief(p, { flat, fine = 1, scale = 2 } = {}) {
   return { pic: { w: w * 2, h: h * 2, d: out }, top: top / w, palm: [px, py, peak / w] };
 }
 /** Where a hand's wrist leaves the picture: its middle, how far down, half its width. */
-function wristOf({ w, h, d }) {
+function wristOf({ w, h, d }, [, palmY, palmR]) {
   const row = (y) => { let a = -1, b = -1, best = [0, 0]; for (let x = 0; x <= w; x++) { const on = x < w && d[(y * w + x) * 4 + 3] > 128; if (on && a < 0) a = x; if (!on && a >= 0) { b = x; if (b - a > best[1] - best[0]) best = [a, b]; a = -1; } } return best; };
-  let y = h - 1; while (y > h / 2 && row(y)[1] - row(y)[0] < w * 0.05) y--; y = Math.max(0, y - Math.round(h * 0.05)); const [a, b] = row(y); return [(a + b) / 2 / w, y / h, (b - a) / 2 / w];
+  let y = h - 1; while (y > h / 2 && row(y)[1] - row(y)[0] < w * 0.05) y--; y = Math.min(Math.max(0, y - Math.round(h * 0.05)), Math.round((palmY + Math.min(0.17, palmR) * 1.9) * h)); const [a, b] = row(y); return [(a + b) / 2 / w, y / h, (b - a) / 2 / w];
 }
 const index = existsSync(join(art, 'index.json')) ? JSON.parse(readFileSync(join(art, 'index.json'), 'utf8')) : {};
 /** A picture that runs off both ends, seen as if it went on mirrored: so its shape does not close there. */
@@ -116,7 +116,7 @@ function reliefOn(p, opts) {
 }
 function finish(kind, name, p, opts = {}) {
   mkdirSync(join(art, kind), { recursive: true });
-  const r = opts.runs ? reliefOn(p, opts) : relief(p, opts), hand = kind === 'hand' && !name.startsWith('arm') ? { hand: [...wristOf(p), ...r.palm].map((x) => +x.toFixed(4)) } : {}; bleed(p); save(join(art, kind, `${name}.webp`), p, opts.q ?? 84); save(join(art, kind, `${name}.relief.webp`), r.pic, opts.rq ?? 80);
+  const r = opts.runs ? reliefOn(p, opts) : relief(p, opts), hand = kind === 'hand' && !name.startsWith('arm') ? { hand: [...wristOf(p, r.palm), ...r.palm].map((x) => +x.toFixed(4)) } : {}; bleed(p); save(join(art, kind, `${name}.webp`), p, opts.q ?? 84); save(join(art, kind, `${name}.relief.webp`), r.pic, opts.rq ?? 80);
   index[`${kind}/${name}`] = { w: p.w, h: p.h, top: +r.top.toFixed(4), ...hand, ...(opts.say ?? {}) };
   console.log(kind, name, p.w, p.h, [`${name}.webp`, `${name}.relief.webp`].map((f) => Math.round(statSync(join(art, kind, f)).size / 1024) + 'k').join(' '));
 }
@@ -185,6 +185,14 @@ for (const c of ['moss', 'brick', 'mustard', 'blue', 'white', 'plum']) {
   if (existsSync(file)) { const box = im([file, '-trim', '-format', '%wx%h%O', 'info:']).toString().trim(); finish('ship', name, load(file, 512, 384, box), { fine: 0.5, say: { painted: true } }); }
   else { const at = { moss: '87x63+361+346', brick: '70x64+462+346', mustard: '76x64+546+344', blue: '69x64+641+344', white: '88x64+728+342', plum: '70x64+635+418' }[c]; finish('ship', name, load(join(from, 'concept/ship-1-freighter.png'), 512, 384, at), { fine: 0.5, say: { stand: true } }); }
 }
+/** A picture's light put into other colours: her flesh, bone, or black steel. */
+const RAMP = { flesh: [[18, 8, 11], [82, 46, 50], [160, 112, 110], [214, 180, 166], [250, 238, 224]], dusk: [[10, 4, 8], [44, 21, 31], [92, 52, 64], [158, 122, 128], [242, 230, 230]], bone: [[20, 14, 12], [84, 68, 56], [154, 134, 112], [212, 198, 174], [250, 244, 230]], steel: [[2, 3, 4], [14, 17, 21], [38, 46, 54], [104, 122, 136], [214, 232, 242]] };
+function grade(p, name, much = 0.85, gamma = 1, lift = 1) {
+  const R = RAMP[name]; for (let i = 0; i < p.d.length; i += 4) { const l = clamp(Math.pow((0.3 * p.d[i] + 0.55 * p.d[i + 1] + 0.15 * p.d[i + 2]) / 255, gamma) * lift) * 3.999, j = Math.floor(l), f = l - j; for (let k = 0; k < 3; k++) p.d[i + k] = p.d[i + k] * (1 - much) + (R[j][k] * (1 - f) + R[j + 1][k] * f) * much; }
+  return p;
+}
+const rand = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = smooth(0, 1, x - i), g = smooth(0, 1, y - j); return (rand(i, j) * (1 - f) + rand(i + 1, j) * f) * (1 - g) + (rand(i, j + 1) * (1 - f) + rand(i + 1, j + 1) * f) * g; };
 // ---- arms: made straight and even, so that the ribbon they are drawn on gives them their outline. Hands: the wrist is at the bottom, in the middle.
 const HANDS = ['plain', 'claw', 'clamp', 'maw', 'hook', 'seam', 'tongue', 'coil', 'net', 'small', 'fist', 'eye', 'gun', 'shield', 'bell', 'jaw'];
 const even = (p, W, H) => {
@@ -199,18 +207,60 @@ for (const n of ['arm-pale', 'arm-dark', 'arm-metal']) {
   if (existsSync(file)) { finish('hand', n, even(load(file, 2048, 512), 1024, 256), { runs: true, say: { painted: true } }); continue; }
   if (!has('concept/ship-3-horror.png')) continue;
   // The great arm of the third painting, unrolled along its own middle.
-  const src = load(join(from, 'concept/ship-3-horror.png'), 1536, 1024), mid = [[566, 575], [592, 625], [640, 672], [700, 703], [765, 728], [826, 752]], half = [22, 27, 27, 25, 22, 19], W = 1024, H = 256, d = new Uint8ClampedArray(W * H * 4), pale = n === 'arm-pale' ? 1.7 : 1.1;
+  const src = load(join(from, 'concept/ship-3-horror.png'), 1536, 1024), mid = [[566, 575], [592, 625], [640, 672], [700, 703], [765, 728], [826, 752]], half = [22, 27, 27, 25, 22, 19], W = 1024, H = 256, d = new Uint8ClampedArray(W * H * 4), pale = 1.45;
   const at = (q, t) => { const i = Math.min(q.length - 2, Math.floor(t)), f = t - i, g = (k) => q[clamp(k, 0, q.length - 1)], c = (a, b, e, z) => 0.5 * (2 * b + (e - a) * f + (2 * a - 5 * b + 4 * e - z) * f * f + (3 * b - a - 3 * e + z) * f ** 3); return Array.isArray(q[0]) ? [0, 1].map((k) => c(g(i - 1)[k], g(i)[k], g(i + 1)[k], g(i + 2)[k])) : c(g(i - 1), g(i), g(i + 1), g(i + 2)); };
   for (let x = 0; x < W; x++) { const t = (x / W) * 4.99, c = at(mid, t), e = at(mid, Math.min(5, t + 0.05)), b = at(mid, Math.max(0, t - 0.05)), l = Math.hypot(e[0] - b[0], e[1] - b[1]), nx = -(e[1] - b[1]) / l, ny = (e[0] - b[0]) / l, r = at(half, t);
-    for (let y = 0; y < H; y++) { const v = ((y + 0.5) / H) * 2 - 1, X = clamp(c[0] + nx * v * r, 0, 1534), Y = clamp(c[1] + ny * v * r, 0, 1022), i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j; for (let k = 0; k < 3; k++) { const s = (a, b2) => src.d[(b2 * 1536 + a) * 4 + k]; d[(y * W + x) * 4 + k] = 255 * Math.pow(((s(i, j) * (1 - f) + s(i + 1, j) * f) * (1 - g) + (s(i, j + 1) * (1 - f) + s(i + 1, j + 1) * f) * g) / 255, 1 / pale) * (n === 'arm-metal' ? [0.72, 0.8, 0.9][k] : 1); } d[(y * W + x) * 4 + 3] = 255; } }
-  finish('hand', n, { w: W, h: H, d }, { runs: true, say: { stand: true } });
+    for (let y = 0; y < H; y++) { const v = ((y + 0.5) / H) * 2 - 1, X = clamp(c[0] + nx * v * r, 0, 1534), Y = clamp(c[1] + ny * v * r, 0, 1022), i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j; for (let k = 0; k < 3; k++) { const s = (a, b2) => src.d[(b2 * 1536 + a) * 4 + k]; d[(y * W + x) * 4 + k] = 255 * Math.pow(((s(i, j) * (1 - f) + s(i + 1, j) * f) * (1 - g) + (s(i, j + 1) * (1 - f) + s(i + 1, j + 1) * f) * g) / 255, 1 / pale); } d[(y * W + x) * 4 + 3] = 255; } }
+  const arm = grade({ w: W, h: H, d }, n === 'arm-dark' ? 'dusk' : 'flesh', 0.86, n === 'arm-dark' ? 0.9 : 0.85, 1.12);
+  if (n === 'arm-metal') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, v = (y / H) * 2 - 1, at = ((x + 14 * Math.sin(v * 1.5)) % 204) / 204, over = (noise(x / 26, y / 20) - 0.5) * 0.26 + (noise(x / 9, y / 9) - 0.5) * 0.09, ring = Math.min(at - 0.16, 0.70 - at) + over * 0.8, cable = Math.max(...[-0.45, 0.1, 0.55].map((c) => 0.055 - Math.abs(v - c - 0.05 * Math.sin(x * 0.02 + c * 9))));
+    const on = Math.max(smooth(-0.01, 0.03, ring), smooth(0, 0.012, cable) * smooth(-0.35, -0.05, over + 0.02)); if (on <= 0) continue;
+    const round = Math.sqrt(Math.max(0, 1 - v * v)), groove = Math.abs((at * 9) % 1 - 0.5) < 0.09 ? 0.45 : 1, light = 0.10 + 0.32 * round * smooth(0.6, -0.9, v) + 0.75 * Math.exp(-(((v + 0.42) / 0.09) ** 2)) + 0.35 * Math.exp(-((ring / 0.018) ** 2)), l = clamp(light * groove * (0.8 + 0.4 * noise(x / 40, y / 4))) * 3.99, j = Math.floor(l), f = l - j;
+    for (let k = 0; k < 3; k++) arm.d[i + k] = arm.d[i + k] * (1 - on) + (RAMP.steel[j][k] * (1 - f) + RAMP.steel[j + 1][k] * f) * on;
+  }
+  finish('hand', n, arm, { runs: true, say: { stand: true } });
+}
+/** A piece of a painting laid on another: its root (rx, ry in its own shares) at (x, y), so many pictures large, turned, and perhaps mirrored. */
+function lay(on, piece, x, y, size, turn, { rx = 0.5, ry = 0.95, flip = 1, under = false } = {}) {
+  const { w, h, d } = on, c = Math.cos(turn), n = Math.sin(turn);
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const dx = (X / w - x) / size, dy = (Y / h - y) / size, u = (dx * c + dy * n) * flip + rx, v = -dx * n + dy * c + ry; if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
+    const j = (Math.floor(v * piece.h) * piece.w + Math.floor(u * piece.w)) * 4, i = (Y * w + X) * 4, a = piece.d[j + 3] / 255, b = d[i + 3] / 255; if (a <= 0) continue;
+    const t = under ? (a * (1 - b)) / Math.max(1e-3, a * (1 - b) + b) : a; for (let k = 0; k < 3; k++) d[i + k] = b <= 0 ? piece.d[j + k] : d[i + k] * (1 - t) + piece.d[j + k] * t; d[i + 3] = 255 * (a + b - a * b);
+  }
+}
+const cut = (file, crop, dark, ring) => { const [w, h] = crop.split(/[x+]/).map(Number), S = Math.max(w, h), p = cutOut({ ...load(join(from, file), 512, 512, undefined) , ...(() => { const d = new Uint8ClampedArray(im([join(from, file), '-crop', crop, '+repage', '-background', '#04080c', '-gravity', 'center', '-extent', `${S}x${S}`, '-resize', '512x512!', '-depth', '8', 'rgba:-'])); return { d }; })() }, dark);
+  if (ring) for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { let inside = false; for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) { const [ax, ay] = ring[a], [bx, by] = ring[b], X = x / 512, Y = y / 512; if (ay > Y !== by > Y && X < ((bx - ax) * (Y - ay)) / (by - ay) + ax) inside = !inside; } if (!inside) p.d[(y * 512 + x) * 4 + 3] = 0; }
+  return p; };
+const copy = (p) => ({ w: p.w, h: p.h, d: p.d.slice() });
+let stands = null;
+/** Until a hand is painted: the third painting's own hands, and pieces of the paintings set on their palm. */
+function standHand(kind, how) {
+  if (!has('concept/ship-3-horror.png') || !has('concept/ship-2-changed.png')) return null;
+  stands ??= (() => {
+    const move = (p, by) => { const d = new Uint8ClampedArray(p.d.length); for (let y = 0; y < 512; y++) for (let x = Math.max(0, by); x < 512; x++) for (let k = 0; k < 4; k++) d[(y * 512 + x) * 4 + k] = p.d[(y * 512 + x - by) * 4 + k]; return { ...p, d }; };
+    const hand = (crop, by) => grade(move(cutOut(load(join(from, 'concept/ship-3-horror.png'), 512, 512, crop, -118), 12), by), 'flesh', 0.86, 0.66, 1.12);
+    const open = hand('200x200+805+695', 128), shut = hand('170x170+1046+702', 168), palm = copy(open); for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) palm.d[(y * 512 + x) * 4 + 3] *= smooth(0.385, 0.45, y / 512 + 0.02 * noise(x / 22, 4));
+    const two = 'concept/ship-2-changed.png', three = 'concept/ship-3-horror.png', horn = cut(two, '120x110+1008+212', 22, [[0, 0], [0.45, 0], [0.9, 0.35], [0.98, 0.98], [0.5, 0.98], [0.62, 0.6], [0.35, 0.28], [0, 0.18]]), beak = cut(three, '330x240+1196+262', 16, [[0.3, 0.13], [1, 0.13], [1, 0.9], [0.3, 0.9], [0.02, 0.62], [0.02, 0.36]]), tail = cut('concept/ship-1-freighter.png', '285x440+0+178', 16, [[0, 0], [0.6, 0], [0.78, 0.36], [0.82, 0.5], [0.7, 0.62], [0.5, 1], [0, 1]]), gun = cut(two, '180x90+1050+320', 10, [[0.02, 0.3], [0.9, 0.3], [0.9, 0.55], [0.5, 0.62], [0.3, 0.72], [0.02, 0.7]]);
+    return { open, shut, palm, horn, beak, tail, gun };
+  })();
+  const { open, shut, palm, horn, beak, tail, gun } = stands, s = how === 'shut' ? 1 : 0, p = copy(palm), bone = () => grade(copy(horn), 'bone', 0.7, 0.75, 1.15), black = (x) => grade(copy(x), 'steel', 0.95, 1.0, 1.15), K = [0.505, 0.44];
+  switch (kind) {
+    case 'plain': return copy(s ? shut : open);
+    case 'claw': for (const [x, t, z] of [[-0.075, -0.55, 0.46], [0.07, 0.62, 0.42], [0.0, 0.05, 0.52]]) lay(p, bone(), K[0] + x, K[1] + 0.05, z, t * (s ? 0.25 : 1) + 0.55 * (x > 0.03 ? -1 : 1), { rx: 0.82, ry: 0.92, flip: x > 0.03 ? -1 : 1, under: true }); return p;
+    case 'clamp': for (const side of [-1, 1]) lay(p, black(horn), K[0] + side * 0.075, K[1] + 0.07, 0.62, side * (s ? -0.42 : -0.95) * -1 + side * -0.2, { rx: 0.82, ry: 0.92, flip: -side, under: true }); return p;
+    case 'hook': lay(p, black(horn), K[0] - 0.01, K[1] + 0.09, 0.80, s ? 0.75 : 0.45, { rx: 0.82, ry: 0.92, under: true }); return p;
+    case 'jaw': lay(p, grade(copy(beak), 'bone', 0.35, 0.8, 1.2), K[0], K[1] + 0.13, s ? 0.66 : 0.72, -Math.PI / 2, { rx: 0.05, ry: 0.5 }); return p;
+    case 'net': lay(p, copy(tail), K[0], K[1] + 0.10, s ? 0.52 : 0.72, Math.PI / 2, { rx: 0.70, ry: 0.44, under: true }); return p;
+    case 'gun': lay(p, black(gun), K[0], K[1] + 0.13, 0.62, -Math.PI / 2, { rx: 0.12, ry: 0.5 }); return p;
+    case 'seam': { // the fingers drawn out into needles
+      const src = s ? shut : open, q = { ...copy(src), d: new Uint8ClampedArray(src.d.length) }; for (let y = 0; y < 512; y++) { const v = y / 512, from2 = v > 0.42 ? v : 0.42 - (0.42 - v) * 0.86 * (1 - 0.55 * (0.42 - v)), thin = v > 0.42 ? 1 : 1 + (0.42 - v) * 1.1; for (let x = 0; x < 512; x++) { const X = Math.round((x / 512 - 0.5) * thin * 512 + 256), Y = Math.round(from2 * 512); if (X < 0 || X > 511) continue; for (let k = 0; k < 4; k++) q.d[(y * 512 + x) * 4 + k] = src.d[(Y * 512 + X) * 4 + k]; const b = smooth(0.30, 0.12, v); for (let k = 0; k < 3; k++) q.d[(y * 512 + x) * 4 + k] = q.d[(y * 512 + x) * 4 + k] * (1 - b * 0.6) + [232, 222, 200][k] * b * 0.6; } } return q; }
+    default: return null;
+  }
 }
 for (const n of HANDS) for (const how of ['open', 'shut']) {
   const name = `${n}-${how}`, file = join(from, 'hand', `${name}.png`); if (!wanted(name)) continue;
-  if (existsSync(file)) finish('hand', name, load(file, 512, 512), { say: { painted: true } });
-  else if (n === 'plain' && has('concept/ship-3-horror.png')) {
-    const p = cutOut(load(join(from, 'concept/ship-3-horror.png'), 512, 512, how === 'open' ? '200x200+805+695' : '170x170+1046+702', -118), 12); for (let i = 0; i < p.d.length; i++) if (i % 4 !== 3) p.d[i] = 255 * Math.pow(p.d[i] / 255, 0.62);
-    finish('hand', name, p, { say: { stand: true } });
-  }
+  if (existsSync(file)) { finish('hand', name, load(file, 512, 512), { say: { painted: true } }); continue; }
+  const p = standHand(n, how); if (p !== null) finish('hand', name, p, { say: { stand: true, ...(n === 'plain' || n === 'seam' ? {} : { hand: [0.536, 0.8, 0.07, 0.5, 0.535, 0.112] }) } });
 }
 writeFileSync(join(art, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);

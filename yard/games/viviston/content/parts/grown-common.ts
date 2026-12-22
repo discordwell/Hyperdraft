@@ -150,7 +150,7 @@ export const everybodyPull = part({
   now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: pulled(c, a, n, a.on) }) },
   on: { power: (c, a, n, g, on) => g + pulled(c, a, n, on) },
   own: { name: "In Time", n: { same: 3 }, text: "Another hand on the same thing counts {same:times}." },
-  metal: { name: "Roll Call", n: { crates: 2 }, text: "+{each} grip for every {crates:word} containers on her back, too." },
+  metal: { name: "Roll Call", n: { crates: 3 }, text: "+{each} grip for every {crates:word} containers on her back, too." },
 });
 
 export const raw = part({
@@ -196,7 +196,7 @@ export const itchyPalm = part({
 /** Hands that have let go this turn. */
 const letGos = (c: C): number => c.s.now.let;
 export const whip = part({
-  id: "whip", name: "Whip", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { x: 4, more: 0, pull: 0 },
+  id: "whip", name: "Whip", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { x: 3, more: 0, pull: 0 },
   text: "Lets go: {x} to every foe.",
   job: "hurts all of them for an opened hand",
   on: {
@@ -206,7 +206,7 @@ export const whip = part({
       for (const f of [...c.s.foes]) if (c.hurt(f, x, a) > 0 && c.foe(f.id)) loosen(c, f.id, n.pull, 1);
     },
   },
-  own: { name: "Crack", n: { more: 4 }, text: "{more} more for each hand that let go before it this turn.", now: { text: "{sum} now.", n: (c, _, n) => ({ sum: n.x + n.more * letGos(c) }) } },
+  own: { name: "Crack", n: { more: 2 }, text: "{more} more for each hand that let go before it this turn.", now: { text: "{sum} now.", n: (c, _, n) => ({ sum: n.x + n.more * letGos(c) }) } },
   metal: { name: "Lash", n: { pull: 2 }, text: "Every foe it hurts loses {pull} pull." },
 });
 
@@ -287,18 +287,18 @@ export const hug = part({
 
 export const holdStill = part({
   id: "holdStill", name: "Hold Still", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { turns: 1, any: 0 },
-  text: "A caught foe it lets go of stays caught one more turn.",
+  text: "A caught foe it lets go of stays caught through the next turn.",
   job: "one hand keeps two foes quiet, turn about",
   on: {
     letGo: (c, a, n, l) => {
       const f = c.foe(l.id);
       if (!f || (!l.caught && n.any === 0)) return;
-      // One it slipped from has had this end of a turn already.
-      c.keep(f, Math.max(n.turns, Number(a.memo["held"] ?? 0)) + (l.why === "slip" ? 1 : 0));
+      // This end of a turn, and so many after it. A hand that slips as the turn ends does so before this one is counted.
+      c.keep(f, 1 + Math.max(n.turns, Number(a.memo["held"] ?? 0)));
     },
   },
   own: {
-    name: "Do As You're Told", text: "It stays caught as many turns as this hand held it.",
+    name: "Do As You're Told", text: "It stays caught as many more turns as this hand held it.",
     on: {
       grab: (c, a) => c.memo(a, "held", 0),
       after: (c, a) => { if (a.on !== null) c.memo(a, "held", a.turns + 1); },
@@ -353,8 +353,15 @@ export const mother = part({
   on: { lend: (c, a, n, g, b) => (c.held(a).includes(b.id) ? g * n.x : g) },
   own: { name: "Grandmother", text: "So has every hand which that hand holds.", on: { lend: (c, a, n, g, b) => (hangs(c, a, b) ? g * n.x : g) } },
   metal: {
-    name: "Weaned", text: "Lets go: that hand keeps it.",
-    on: { letGo: (c, _, n, l) => { const b = c.hand(l.id); if (b && b.on !== null) c.grip(b, b.grip * (n.x - 1)); } },
+    name: "Weaned", text: "Lets go: that hand keeps it, once a fight.",
+    on: {
+      letGo: (c, _, n, l) => {
+        const b = c.hand(l.id);
+        if (!b || b.on === null || b.ever["weaned"]) return;
+        c.ever(b, "weaned", 1);
+        c.grip(b, b.grip * (n.x - 1));
+      },
+    },
   },
 });
 

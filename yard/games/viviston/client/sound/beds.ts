@@ -113,7 +113,7 @@ export function title(ctx: BaseAudioContext, grown: number): void {
   const all: Pair = [b.led(crowd[0], breath), b.led(crowd[1], breath)];
   const few = b.pair(1, 0.5, 0.65);
   const at = (group: number): number => group * 24 * TU;
-  const plan: readonly Prog[] = [[[0, D5]], P1, I1, P2, I2, [[0, D], [12, G]], P3, HOME, [[0, D], [14, C]], I3, P1, [[0, G], [12, D]], [[0, D5]]];
+  const plan: readonly Prog[] = [[[0, D5]], P1, I1, P2, I3, [[0, D], [12, G]], P3, HOME, [[0, D], [14, C]], I2, P1, [[0, G], [12, D]], [[0, D5]]];
   plan.forEach((p, i) => pads(b, p, at(i), TU, 4, i === 0 || i === 12 ? 0.2 : 0.29, all, far, 2.4, 3));
   // Soon, since a title is not looked at for long: five of them, and then the rest breathe in.
   b.hum(HALF, 4.4, 0.72, few, { ...near({ singers: 5, low: 0.1, loose: 0.08, wide: 0.5 }), unit: TU });
@@ -200,7 +200,7 @@ export function theRing(ctx: BaseAudioContext, grown: number): void {
   const breath = b.breath(11, 0.6);
   const all: Pair = [b.led(crowd[0], breath), b.led(crowd[1], breath)];
   // What is under her moves, slowly, and never to where the held note wants it.
-  const under: readonly (readonly [secs: number, chord: Chord])[] = [[8, D5], [9, Dm], [8, Bb], [9, Eb], [8, DmF], [7, Gm], [9, Edim], [10, Am], [8, Bb], [8, C], [9, Gm], [9, Eb], [8, Dm], [8, A9], [9, DmF], [10, Bb], [8, Gm], [8, Edim], [9, A9], [9, Dm], [9, Am], [12, D5]];
+  const under: readonly (readonly [secs: number, chord: Chord])[] = [[8, D5], [9, Dm], [8, Bb], [9, Eb], [8, DmF], [7, Gm], [9, Edim], [10, Am], [8, Bb], [8, C], [9, Gm], [9, Am], [8, Dm], [8, A9], [9, DmF], [10, Bb], [8, Gm], [8, Edim], [9, A9], [9, Dm], [9, Am], [12, D5]];
   const total = under.reduce((a, [s]) => a + s, 0);
   let t = 0;
   for (const [secs, chord] of under) {
@@ -216,7 +216,7 @@ export function theRing(ctx: BaseAudioContext, grown: number): void {
   b.hum(up(HELD, -12), 70, 0.62, few, { ...near({ ...long, singers: 18, low: 0 }), unit: 2.05 });
   b.hum([[3, 62, 7], [10, 61, 1], [11, 57, 6]], 70, 0.42, few, { ...near({ ...long, singers: 9 }), unit: 2.05 });
   b.hum(HELD, 131, 0.7, few, { ...near({ ...long, vowel: "oo" }), unit: 2.1 });
-  b.hum([[3, 65, 8], [11, 60, 7]], 131, 0.42, few, { ...near({ ...long, singers: 10 }), unit: 2.1 });
+  b.hum([[3, 62, 8], [11, 61, 3.6]], 131, 0.42, few, { ...near({ ...long, singers: 10 }), unit: 2.1 });
   // A few of them give up on it and hum it at the proper speed, under their breath.
   b.hum(HALF, 56, 0.24, few, { ...near({ singers: 3, low: 0 }), unit: 0.42 });
   b.hum(HALF.slice(0, 4), 118, 0.22, few, { ...near({ singers: 2, low: 0 }), unit: 0.42 });
@@ -390,7 +390,7 @@ export function fight2(ctx: BaseAudioContext, grown: number): void {
   const b = haul(ctx, {
     name: "fight2", unit: F2U, grown, weight: 1.12, parts: [
       { ch: [D5, D5, D5, D5, Bb, Bb, D5, D5], gut: 0, feet: 1, clicks: 2 },
-      { ch: [Dm, Dm, Bb, Bb, Eb, Eb, Dm, Dm], gut: 1, feet: 1, clicks: 2, sing: [[up(HELD, -12), 0, 0.72, { low: 0, tired: 3 }]] },
+      { ch: [Dm, Dm, Bb, Bb, C, C, Dm, Dm], gut: 1, feet: 1, clicks: 2, sing: [[up(HELD, -12), 0, 0.72, { low: 0, tired: 3 }]] },
       { ch: [Gm, Gm, Dm, Dm, Edim, Edim, A4, A9], gut: 2, feet: 3, clicks: 1, heave: true, pad: 0.26 },
       { ch: t, gut: 1, feet: 2, clicks: 2, sing: [[HALF, 0, 0.7], [up(MAKESHIFT, -12), 4, 0.66, { low: 0 }]] },
       { ch: [Eb, Eb, Eb, Eb, Dm, Dm, Dm, Dm], gut: 0, feet: 1, clicks: 2, spinet: true, pad: 0.2 },
@@ -418,9 +418,9 @@ export function fight3(ctx: BaseAudioContext, grown: number): void {
       { ch: [Dm, Dm, C, C, Bb, Bb, A4, A4], gut: 0, feet: 1, clicks: 2, spinet: true, pad: 0.18 },
       { ch: t, gut: 2, feet: 3, clicks: 0, lamps: true, pad: 0.27, sing: [[HALF, 0, 0.78, { vowel: "oh" }], [ALTO, 0, 0.46, { singers: 11 }], [OTHER, 4, 0.5, { singers: 14 }]] },
       { ch: [Bb, Bb, C, C, Dm, Dm, C, C], gut: 2, feet: 3, clicks: 1, heave: true, pad: 0.27 },
-      { ch: [Gm, Gm, Dm, Dm, Eb, Eb, A4, A9], gut: 1, feet: 2, clicks: 2, sing: [[up(HIGHER, -12), 0, 0.72, { low: 0 }], [HALF, 4, 0.66]] },
+      { ch: [G, C, Am, Am, Bb, C, A4, A9], gut: 1, feet: 2, clicks: 2, sing: [[up(HIGHER, -12), 0, 0.72, { low: 0 }], [HALF, 4, 0.66]] },
       { ch: [D5, D5, D5, D5, Bb, Bb, C, C], gut: 0, feet: 1, clicks: 1, pad: 0.13, sing: [[[[0, 69, 11], [12, 67, 11], [24, 69, 12]], 1, 0.36, { vowel: "mm", singers: 9 }]] },
-      { ch: [Bb, C, Dm, G, Bb, C, D, D], gut: 2, feet: 2, clicks: 0, pad: 0.28, sing: [[up(HALF, 5), 0, 0.56, { low: 0.5 }], [HIGHER, 4, 0.66]] },
+      { ch: [Bb, C, Dm, G, G, C, D, D], gut: 2, feet: 2, clicks: 0, pad: 0.28, sing: [[up(HALF, 5), 0, 0.56, { low: 0.5 }], [HIGHER, 4, 0.66]] },
       { ch: [Gm, Gm, Bb, Bb, C, C, A4, A], gut: 2, feet: 3, clicks: 2, heave: true, pad: 0.28 },
       { ch: t, gut: 2, feet: 3, clicks: 0, lamps: true, pad: 0.29, sing: [[HALF, 0, 0.82, { vowel: "ah" }], [up(ALTO, -12), 0, 0.5, { low: 0 }], [OTHER, 4, 0.76, { vowel: "ah" }], [up(OTHER, -12), 4, 0.5, { low: 0 }]] },
       { ch: [G, G, D, D, Bb, C, D5, D5], gut: 1, feet: 1, clicks: 1 },
@@ -449,7 +449,7 @@ export function hard(ctx: BaseAudioContext, grown: number): void {
     [Dm, Dm, Eb, Eb, Bb, Bb, A4, A9],
     [Dm, C, Bb, A4, Gm, DmF, Eb, A9],
     [DmF, Gm, Bb, C, Dm, Bb, A4, A],
-    [Dm, G, Bb, C, Gm, Bb, A4, D5],
+    [Dm, G, C, Bb, Gm, Bb, A4, D5],
   ];
   rounds.forEach((ch, r) => {
     ch.forEach((c, i) => {
@@ -528,7 +528,7 @@ export function boss1(ctx: BaseAudioContext, grown: number): void {
     });
     if (r % 3 === 2) b.hit("table", 86, (r * 8 + 8) * bar - Q1, 0.14, clock);
   });
-  const sing = (song: Sung, round: number, loud: number, more: Partial<Hum> = {}, late = 0): void => b.hum(song, (round * 8 + late) * bar, loud, few, { ...near({ vowel: "oo", loose: 0.07, ...more }), unit: (bar * 2) / 6 });
+  const sing = (song: Sung, round: number, loud: number, more: Partial<Hum> = {}): void => b.hum(song, round * 8 * bar, loud, few, { ...near({ vowel: "oo", loose: 0.07, ...more }), unit: (bar * 2) / 6 });
   sing(HALF, 1, 0.5, { singers: 7 });
   sing(up(HALF, -12), 3, 0.76, { low: 0 });
   sing([[0, 62, 6], [6, 60, 6], [12, 58, 6], [18, 57, 6]], 4, 0.45, { singers: 10, vowel: "mm" });
@@ -538,7 +538,6 @@ export function boss1(ctx: BaseAudioContext, grown: number): void {
   sing(HALF, 9, 0.8, { vowel: "oh", singers: 26 });
   sing(up(ALTO, -12), 9, 0.46, { singers: 12, low: 0 });
   sing(up(HALF, -12), 10, 0.72, { low: 0, vowel: "oh" });
-  sing(HALF, 10, 0.5, { singers: 12 }, 2);
   b.water("deep", 0.1, 0.26, 6, b.pair(0.8, 1, 0));
   b.go();
 }
@@ -559,8 +558,8 @@ export function boss2(ctx: BaseAudioContext, grown: number): void {
   const clock = b.seat(0.6, 0.6, 0.15);
   const bar = 5 * Q2;
   const rounds: readonly (readonly Chord[])[] = [
-    [D5, D5, D5, D5, Eb, Eb], [Dm, Dm, Eb, Eb, Dm, Dm], [Bb, Bb, Gm, Gm, Edim, A9], [Dm, Dm, Eb, Eb, Bb, A4], [D5, D5, D5, D5, D5, D5],
-    [Gm, Gm, Eb, Eb, Edim, A9], [DmF, DmF, Bb, Bb, Eb, Eb], [Dm, Eb, Dm, Eb, Edim, A9], [Bb, C, Dm, Bb, Gm, A9], [Dm, Dm, Eb, Eb, D5, D5],
+    [D5, D5, D5, D5, Eb, Eb], [Dm, Dm, Bb, Bb, Dm, Dm], [Bb, Bb, Gm, Gm, Edim, A9], [Dm, Dm, C, C, Bb, A4], [D5, D5, D5, D5, D5, D5],
+    [Gm, Gm, Eb, Eb, Edim, A9], [DmF, DmF, Bb, Bb, Eb, Eb], [Dm, Eb, Dm, Bb, Edim, A9], [Bb, C, Dm, Bb, Gm, A9], [Dm, Dm, Eb, Eb, D5, D5],
   ];
   const how = [[0, 1, 1], [1, 1, 0], [2, 2, 1], [1, 1, 2], [0, 0, 2], [2, 2, 1], [1, 2, 0], [2, 2, 2], [2, 2, 0], [1, 1, 1]] as const;
   rounds.forEach((ch, r) => {
