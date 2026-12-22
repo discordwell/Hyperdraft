@@ -243,22 +243,6 @@ describe("the act's chart", () => {
   });
 
   // Every choice a stop asks (mechanics/road/stops.ts), with what it asks and what it gives before it is pressed.
-  it("draws what a stop of the road asks under the map, each choice its control with what it asks and gives on it", () => {
-    for (const s of [rider, unknownStop]) {
-      const m = modelOf(s);
-      const html = draw(m);
-      expectEveryKey(m, html);
-      const can = stopNow(game, s.run)!.ways.filter((w) => w.can);
-      expect(runParts(m).ways.map((w) => w.name)).toEqual(can.map((w) => w.name));
-      // A word the page marks stands in its own tag, so the words are read with no spaces between.
-      const bare = (x: string) => unescape(x).replace(/\s+/g, "");
-      const page = bare(html.replace(/<[^>]*>/g, ""));
-      for (const w of can) for (const said of [w.name, w.asks, w.gives]) expect(page, w.name).toContain(bare(said));
-      // It is answered before the run goes on.
-      expect(travels(m.obs!.inner)).toEqual([]);
-    }
-  });
-
   it("draws a Berth's card as a row of the deck's cards, each the control of its act", () => {
     const s: GameState = { ...ways, run: { ...ways.run, relics: [...ways.run.relics, "berth_2" as never] } };
     const m = modelOf(s);

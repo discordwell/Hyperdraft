@@ -10,7 +10,7 @@ import type { CSSProperties } from "react";
 import { createContext, useContext } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { aspectOf } from "./art.tsx";
+import { art as pictures, aspectOf } from "./art.tsx";
 import { CAR, COUPLING } from "./layout.tsx";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
@@ -43,8 +43,13 @@ export type Staging = { readonly picture: string; readonly stood: readonly Stood
 const PLACE = 1672 / 941;
 const CAB = 1672 / 836;
 
-/** A figure's picture and the part of it the figure fills, as shares of the file: its measured alpha box (sizes.tsx). */
-function drawnAs(art: string): { readonly key: string; readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly aspect: number } {
+/** Bright until he is painted: Buck's yokemate, and as the painted scenes have him Buck's own shape in pale grey. */
+const PALE = { art: "bright", as: "ox", filter: "saturate(0.12) brightness(2.4)" } as const;
+
+/** A figure's picture and the part of it the figure fills, as shares of the file: its measured alpha box (sizes.tsx). `filter`: what is laid over another's picture drawn in his place. */
+type DrawnAs = { readonly key: string; readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly aspect: number; readonly filter?: string };
+function drawnAs(art: string): DrawnAs {
+  if (art === PALE.art && pictures.picture(`char/${PALE.art}/idle`) === null) return { ...drawnAs(PALE.as), filter: PALE.filter };
   const id = art.startsWith("enemy/") ? art.slice("enemy/".length) : art;
   const s = SIZES[`char.${id}.idle`];
   const key = `char/${id}/idle`;
@@ -86,7 +91,7 @@ function Figure(props: { readonly f: Stood; readonly ratio: number }) {
   // The file laid so that the figure in it fills the figure's own box.
   const stood = (
     <span data-stood={f.art} style={box}>
-      <span style={{ position: "absolute", left: pct(-d.left / pw), top: pct(-d.top / ph), width: pct(1 / pw), height: pct(1 / ph) }}>
+      <span style={{ position: "absolute", left: pct(-d.left / pw), top: pct(-d.top / ph), width: pct(1 / pw), height: pct(1 / ph), filter: d.filter }}>
         <Art artKey={d.key} w={400} h={400} fit="fill" alt="" />
       </span>
     </span>
@@ -102,7 +107,7 @@ export function Standing(props: { readonly art: string; readonly h: number | str
   const ph = d.bottom - d.top;
   return (
     <span aria-hidden="true" data-stood={props.art} style={{ position: "relative", display: "block", height: props.h, aspectRatio: String(d.aspect), maxWidth: "100%", ...(props.turned === true ? { transform: "scaleX(-1)" } : {}), ...props.style }}>
-      <span style={{ position: "absolute", left: pct(-d.left / pw), top: pct(-d.top / ph), width: pct(1 / pw), height: pct(1 / ph) }}>
+      <span style={{ position: "absolute", left: pct(-d.left / pw), top: pct(-d.top / ph), width: pct(1 / pw), height: pct(1 / ph), filter: d.filter }}>
         <Art artKey={d.key} w={400} h={400} fit="fill" alt="" />
       </span>
     </span>

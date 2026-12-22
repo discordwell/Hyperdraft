@@ -90,8 +90,15 @@ function keepsItsWord(before: GameState, choice: string): GameState {
   let page: Page | undefined;
   for (const said of sentencesOf(way)) {
     const read = SENTENCES.find(([re]) => re.test(said));
+    // A fitting there for the taking is named, and hers.
+    const relic = Object.values(game.content.relics).find((r) => said.startsWith(`${r.name}: `));
+    if (relic !== undefined) {
+      expect(after.run.relics).toContain(relic.id);
+      want.fittings = 1;
+      continue;
+    }
     if (read === undefined) {
-      page = told(said, before, after) ?? page;
+      told(said, before, after);
       continue;
     }
     const { has: more, page: opens } = read[1](said.match(read[0])!, before);
@@ -105,14 +112,8 @@ function keepsItsWord(before: GameState, choice: string): GameState {
   return after;
 }
 
-/** A sentence that is a debt, a rider's help, or what a fight is for; or one fitting there for the taking, whose page it gives. */
-function told(said: string, before: GameState, after: GameState): Page | void {
-  const named = said.match(/^([^:]+): /);
-  const relic = named === null ? undefined : Object.values(game.content.relics).find((r) => r.name === named[1]);
-  if (relic !== undefined) {
-    expect(after.screen).toMatchObject({ screen: "reward", queue: [{ choice: "prizeRelic", options: [relic.id] }] });
-    return { fittings: 1 };
-  }
+/** A sentence that is a debt, a rider's help, or what a fight is for. */
+function told(said: string, before: GameState, after: GameState): void {
   const rider = RIDER_KEYS.find((k) => !(runTrain(before).riders ?? []).includes(k) && (runTrain(after).riders ?? []).includes(k));
   if (rider !== undefined) return void expect(said.length).toBeGreaterThan(0);
   // A bill, his own words; a fight won is its own test; the tab, the asked-for fight and a jumped row are too.

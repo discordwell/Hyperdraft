@@ -3,7 +3,7 @@
 // is what it does. A step's roll is the seed's, by its stop and its choice, so what is named before a choice is what comes.
 
 import type { Game, RelicId, RewardChoice, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { foundTier, healRun, isOffered, mechOfferCards, relicPool, rewardCards, rngKeys, rollBelow, setFlag, starterTier, workable } from "../../../../packages/core/src/index.ts";
+import { foundTier, giveRelic, healRun, isOffered, mechOfferCards, relicPool, rewardCards, rngKeys, rollBelow, setFlag, starterTier, workable } from "../../../../packages/core/src/index.ts";
 import { CAST_FIGHTS } from "../../content/events/cast.ts";
 import type { OfferRarity, Step, StepKind, StepOf } from "../../content/events/rows.ts";
 import { EZRA } from "../../content/flags.ts";
@@ -129,7 +129,13 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
       if (relic !== undefined) return `${relic.name}: ${relicWords(at.game, relic) ?? ""}`;
       return s.n === "any" ? `Choose any ${orList(s.of)} fitting.` : `Choose 1 of ${Math.min(s.n, fittingsOf(at, s).length)} ${orList(s.of)} fittings.`;
     },
-    does: (sim, r, s, at) => (openChoice(sim, { choice: "prizeRelic", options: fittingsOf(at, s) }), r),
+    // One she was told by name is hers as she takes the choice: a page that offers it again asks nothing.
+    does: (sim, r, s, at) => {
+      const from = fittingsOf(at, s);
+      if (s.n === 1) giveRelic(sim, from[0]!);
+      else openChoice(sim, { choice: "prizeRelic", options: from });
+      return r;
+    },
     worth: (at, s) => Math.max(0, ...fittingsOf(at, s).map((id) => FITTING[at.game.content.relics[id]!.rarity as OfferRarity] ?? 0)),
   },
   junk: { gives: () => "An Ear Tag goes into your deck.", does: (sim, r) => (gainCard(sim, EAR_TAG.id, 0), r), worth: () => JUNK },

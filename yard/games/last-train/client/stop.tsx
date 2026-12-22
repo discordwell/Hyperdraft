@@ -55,7 +55,7 @@ export const stopOf = (m: Model): StopNow | null => {
 
 /** Who says a line at a stop, by the content's speaker, and the figure he is drawn by. */
 const LOOKS: Readonly<Record<string, string>> = {
-  devil: "villain", ox: "ox", yokemate: "ox", stoker: "stoker", trader: "trader", organiser: "rail_gang",
+  devil: "villain", ox: "ox", yokemate: "bright", stoker: "stoker", trader: "trader", organiser: "rail_gang",
   filer: "clerk", penman: "clerk", grocer: "clerk", liar: "steer", pourer: "barman", reaper: "death", parson: "parson",
   runner: "mabel", elder: "old_milkers", hand: "night_shift", retired: "ezra", oiler: "nell", watcher: "lookout", holder: "lamplighter", player: "player",
 };
@@ -108,7 +108,7 @@ export function whoStands(stop: StopNow, act: number): { readonly art: string; r
   return figure === undefined ? null : { art: figure, tall: TALL[figure] ?? 0.8 };
 }
 /** How tall those who speak stand, of the ground they have: an imp is no taller than his counter's shelf, Death as tall as there is room for. */
-const TALL: Readonly<Record<string, number>> = { stoker: 0.72, clerk: 0.8, barman: 0.92, ox: 0.86, steer: 0.9, death: 1.1, villain: 1.12, parson: 1.02, trader: 0.8, rail_gang: 0.95 };
+const TALL: Readonly<Record<string, number>> = { stoker: 0.72, clerk: 0.8, barman: 0.92, ox: 0.86, bright: 0.86, steer: 0.9, death: 1.1, villain: 1.12, parson: 1.02, trader: 0.8, rail_gang: 0.95 };
 
 // ---- the place ---------------------------------------------------------------------------------------------------------
 
@@ -432,7 +432,7 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
           ) : (
             <>
               <div data-region="stop-said" style={{ gridColumn: `${first} / -1`, gridRow: 1, minHeight: 0, display: "flex", alignItems: "stretch", justifyContent: lies ? "flex-start" : "center", gap: 24, paddingLeft: lies ? "4%" : 0 }}>
-                <Speaking art={who?.art ?? null} tall={who?.tall ?? 0} lines={stopLines(stop)} over={lies && !phone} phone={phone} style={{ maxWidth: lies ? (phone ? "58%" : "50%") : "100%" }}>
+                <Speaking art={who?.art ?? null} tall={who?.tall ?? 0} lines={stopLines(stop)} over={lies && !phone} phone={phone} style={{ maxWidth: lies ? (phone ? "54%" : "50%") : "100%" }}>
                   {phone && bills.words !== null && <BillWords words={bills.words} px={12} style={{ padding: "4px 8px" }} />}
                 </Speaking>
                 {!phone && bills.cards.length > 0 && (
