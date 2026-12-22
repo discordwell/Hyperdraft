@@ -139,14 +139,14 @@ export type TrialDraftNumbers = {
 
 export const TRIAL_DRAFT: TrialDraftNumbers = {
   pilot: { beam: 1, maxNodes: 10, chanceSamples: 0, probes: false, habitSamples: 1, maxSteps: 300 },
-  least: 4,
+  least: 3,
   most: 24,
   behind: 1.5,
-  share: 6,
+  share: 2.5,
   ahead: 3,
   more: [2, 4, 6],
-  copies: 2,
-  weigh: { normal: 0, elite: 1, boss: 1.5 },
+  copies: 3,
+  weigh: { normal: 0, elite: 1, boss: 2 },
   alike: 0.5,
 };
 
@@ -192,8 +192,8 @@ function apart(a: readonly number[], b: readonly number[]): { readonly mean: num
   return { mean: m, se: Math.sqrt(sum / Math.max(1, d.length - 1) / d.length) };
 }
 
-/** The work of a fight's decision, in search steps: a look at the board costs about five. */
-const LOOK = 5;
+/** The work of a fight's decision beside its search, in search steps: what makes a trial fight and one of the run's own cost alike by the clock (2026-12-22: 19 to 42 on two games, a third's about 0). */
+const LOOK = 20;
 
 /** A pilot that counts the work it does. */
 class Counted implements Bot {
