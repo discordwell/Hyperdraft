@@ -9,6 +9,7 @@
 
 import type { MotionLevel, Weight } from "../game.ts";
 import type { Rig } from "./director.ts";
+import { TURNED } from "./light.ts";
 import { MOTION } from "./weight.ts";
 
 export type { MotionLevel };
@@ -40,9 +41,6 @@ function footfall(t: number, w: Rig["walk"]): number {
 }
 
 /** A waiting figure sways 0.75 px either way over 5 s and breathes at half depth. */
-/** How far a figure that has acted lies over the way it faces (StageFigure.turned), in radians, and how much of its light it keeps. */
-export const TURNED = { lean: 0.62, light: 0.6 } as const;
-
 export const IDLE = { swayPx: 1.5, swayPeriod: 5000, waitingShare: 0.5 } as const;
 
 const DEG = Math.PI / 180;
@@ -180,6 +178,8 @@ export type Sample = {
   readonly rim: number;
   /** How much of it shows, 0 to 1. */
   readonly alpha: number;
+  /** Px from its feet's middle to where its shadow lies: none, unless the scenery draws it in another pose (scenery.ts `Carry.pose`). */
+  readonly under?: number;
 };
 
 export type SampleOpts = {
@@ -295,7 +295,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
           : null;
   return {
     x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift + (o.carry?.dx ?? 0),
-    y: r.feetY - raised + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale + (o.carry?.dy ?? 0),
+    y: r.feetY - raised + r.dy.at(t) + r.lift.at(t) + r.leap.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale + (o.carry?.dy ?? 0),
     ground: r.feetY + r.dy.at(t) + (o.carry?.dy ?? 0),
     rotation: r.side * (r.spin.at(t) + TURNED.lean * r.turn.at(t)),
     skew: lean + (idle?.sway ?? 0),

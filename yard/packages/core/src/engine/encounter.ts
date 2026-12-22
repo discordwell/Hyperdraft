@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { PlayedTo } from "../mechanic.ts";
-import { initEncMech, mechAimable, mechPlayedTo, mechRefusal, runCardPlayed, runFightClose } from "../mechanic.ts";
+import { initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechRefusal, runCardPlayed, runFightClose, runFoeCame, runFoeGone } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
@@ -82,6 +82,7 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
 /** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
   const hp = arrival.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy), caseDef(es.game.content, es.enc.caseId));
+  const left = arrival.left ?? hp;
   es.enc.arrived.push(arrival.origin);
   const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
@@ -90,7 +91,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     enemy,
     cast: arrival.cast,
     ownStep: arrival.ownStep,
-    hp,
+    hp: left,
     maxHp: hp,
     block: 0,
     statuses: noStatuses(statusTableOf(es.game)),
@@ -100,7 +101,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     exposedFresh: false,
   };
   es.enc.enemies.push(state);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast, from: arrival.from });
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from });
   return state;
 }
 
@@ -399,6 +400,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (drink) es.enc.turnState.drinksPlayed += 1;
   if (def.type === "attack") es.enc.turnState.attacksPlayed = (es.enc.turnState.attacksPlayed ?? 0) + 1;
   // Pushed in reverse, so the miss's triggers run first, then the drink's.
+  if (ctx.paired) fireHook(es, { on: "pairedPlayed", card: uid });
   if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
@@ -422,7 +424,7 @@ function hasOp(effect: Effect, kind: OpKind): boolean {
 export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
   const { enc } = es;
   if (enc.outcome !== null) return;
-  if (es.run.hp <= 0) {
+  if (es.run.hp <= 0 && !mechKeepsUp(es)) {
     enc.outcome = "loss";
     return;
   }
@@ -469,6 +471,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   }
   es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
+  runFoeGone(es, uid);
 }
 
 /**
@@ -511,9 +514,10 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
 
 /**
  * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
- * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp).
+ * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp). `left`: what it has of that as it comes
+ * (delve's body that gets up, 2026-12-22); absent, all of it.
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment
@@ -545,6 +549,7 @@ export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid
   // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
   if (es.enc.phase === "player" && es.enc.turn > 0) {
     added.justIn = true;
+    runFoeCame(es, added.uid);
     // An arrival its own gift felled has no intent to show.
     if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + 1);
   }

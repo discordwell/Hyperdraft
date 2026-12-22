@@ -69,6 +69,7 @@ under the ones before it. What comes after `body` hangs behind him.
 | `more` | A list of further `{in, out, within}` pieces to add (a hand the first clicks missed) |
 | `within` | An outline: this piece counts only inside it. The cure for a sleeve that takes the coat with it |
 | `polys` | Outlines drawn by hand and added whole. The cure for a sleeve or leg that comes out short |
+| `under` | Outlines where the part goes on hidden behind what lies over it, for the rare one that the tool ends too soon (a coat's edge behind a hand, Ashworth in `idle`). `body` takes this key too |
 | `near` | How far from the limb's line of joints it may reach, in pixels. It trims `polys` too, so raise it for a wide leg |
 
 **Joints.** `A` and `B` are shoulder, elbow, wrist, fingertips. `legA` and `legB` are hip, knee, ankle. `coatA` and `coatB`
@@ -89,6 +90,14 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **Take a sleeve all the way to the shoulder's seam.** Half a sleeve bends in the middle of the cloth. Use `polys` (the Goon).
 - **Legs meet at the crotch.** Any trouser left on `body` stays behind as a wedge or a thread when he walks. Give one leg a
   `polys` across the gap; the other leg, named first, keeps its own (Big Sal, the Goon).
+- **A jacket hangs over the legs.** Put `body` before `legA` and `legB` in the file, draw each leg from the jacket's hem down
+  with `polys`, and set the hip joint well up under the jacket. The leg then runs on up behind it. The tool gives him a seat
+  behind the tops of his legs, so a stride opens nothing at the hips.
+- **Outlines by hand are quickest where cloth lies on cloth.** Look at the painting at three times its size with a grid over
+  it, and give the whole arm as one `polys`; what lies outside him is cut away for you. Keep the clicks for an open hand.
+- **A bag is cut without its handle.** Give the handle to the hand that holds it: the tool fills a bag out behind the fingers,
+  and with the handle on it fills the air as well (June).
+- **Raised fists need `clasp` too**, in `idle`: an arm folded on itself does not unfold well on the way home (Stanley).
 - **Clicks on a robe take the whole robe.** Click the hand, and hold the sleeve with `within` (the chorister).
 - **Put a thing he holds before the arm that holds it.** Behind it, the stick breaks off at the hand (Vail's baton).
 - **A thing in both hands needs `clasp` in every pose that holds it so**, or it leaves one of them in a blow and on the way
@@ -108,13 +117,13 @@ people, mend `tools/relief/bodies.py` and rebake everyone it touches; do not wor
 
 ## Who is done, and the order for the rest
 
-Done: `augie`, `big_sal`, `ragman`, `vail`, `chorister`, `goon`, and of those who stand by, `tuesday` and `dot_cage`.
+Done: `augie`, `big_sal`, `ragman`, `vail`, `chorister`, `goon`, `debtor_yard_man_1`, `debtor_yard_man_2`,
+`debtor_yard_man_3`, `debtor_june`, `debtor_leon`, `debtor_haller`, `debtor_stanley`, and of those who stand by, `tuesday` and `dot_cage`.
 
 Each list starts with whoever a player meets first or most often. Take a list from the top and land every few people. The
 last line of each is those who only stand by.
 
-1. **The first fights.** `debtor_yard_man_1`, `debtor_yard_man_2`, `debtor_yard_man_3`, `pickpocket`, `mugger`,
-   `jungle_buzzard`, `mack`, `yard_bull`, `runner`, `debtor_june`, `debtor_stanley`, `debtor_haller`, `debtor_leon`.
+1. **The first fights.** `pickpocket`, `mugger`, `jungle_buzzard`, `mack`, `yard_bull`, `runner`.
    Then `dot`, `landlady`, `desk_sergeant`, `june`, `drifter`, `brakeman`, `sorkin`, `lottie`, `bridget`, `dot_vault`, `dot_loft`.
 2. **The rest of Act 1, and the street of Act 2.** `ragpicker`, `nightbird`, `debtor`, `sewer_rat`, `professor`, `butler`,
    `peacoat`, `torpedo`, `precinct_dick`, `flatfoot`, `bouncer`, `bootlegger`.

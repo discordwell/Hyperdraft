@@ -509,7 +509,11 @@ def reaches(part, parts, m, z, over, j, tall):
         # A leg goes on up behind the coat it comes out of, whatever the depth says, as thick as it shows below the knee.
         _, _, far = reach_of(j[part], H, W)
         low = far[m & (yy > j[part][1][1])]
-        under = (under | (grown & cloth & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
+        arms = sum((q for p, q in parts.items() if p[:3] == "arm" or p[:4] == "hand"), np.zeros((H, W), bool)) > 0
+        beside = under & grow(m, 6)
+        under = (under | (grown & (cloth | arms) & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
+        # The two never part along their seam while he stands.
+        under |= beside
     if part[:3] == "arm" and m.any():
         # An arm runs in no thicker than it shows: the bend of an elbow is not webbed with skin.
         _, _, far = reach_of(chain_of(part, j), H, W)
@@ -517,6 +521,7 @@ def reaches(part, parts, m, z, over, j, tall):
     if part == "body":
         # The collar goes on round behind the neck, so a head that turns opens nothing.
         under |= reach & (np.hypot(yy - j["neck"][1], xx - j["neck"][0]) < 0.06 * tall)
+        under |= seat(parts, j, tall)
     if part[:4] == "prop":
         # It is whole behind the hand, the head or the shoulder it passes, and runs in under nothing else.
         under = (under & over) | (shut & solid & ~m & over) | joined(m, parts, part)
@@ -543,6 +548,26 @@ def joined(m, parts, part):
         cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(ends)[:, ::-1].astype(np.int32)), 1)
         out |= (hull > 0) & ~m
     return out & (sum(parts.values(), np.zeros(m.shape, int)) > 0)
+
+
+def seat(parts, j, tall):
+    """His seat, behind the tops of his legs down to where they part: a stride opens nothing at his hips."""
+    legs = [p for p in ("legA", "legB") if p in parts and p in j]
+    if len(legs) < 2:
+        return np.zeros_like(parts["body"])
+    H, W = parts["body"].shape
+    yy, xx = np.mgrid[:H, :W]
+    both = parts["legA"] | parts["legB"]
+    # Where they part: the first row under the hips with a gap between them; a tenth of him down where they never do.
+    top = min(j[p][0][1] for p in legs)
+    a, b = (int(j[p][0][0]) for p in legs)
+    solid = sum(parts.values(), np.zeros((H, W), int)) > 0
+    gaps = [y for y in range(int(top), int(min(top + 0.25 * tall, H - 1))) if not solid[y, min(a, b) : max(a, b)].all()]
+    fork = gaps[0] if gaps else min(top + 0.11 * tall, H - 1)
+    # Round below, so it never looks out beside a thigh.
+    mid, half = (a + b) / 2, abs(a - b) / 2 + 0.03 * tall
+    down = np.clip((yy - top) / max(1, fork - top), 0, 1)
+    return both & (yy < fork - 4) & (np.abs(xx - mid) < half * np.sqrt(1 - down))
 
 
 def inside(mask):
@@ -575,8 +600,8 @@ def stiff(front, m, full):
     return plane + 5 * np.tanh((front - plane) / 5)
 
 
-def solid_part(part, full, m, z, low, rgb, whole):
-    """One part's depth in front, behind and along its outline over its box, and its colours in front and behind."""
+def solid_part(part, full, m, z, low, rgb, whole, same):
+    """`same`: where what lies over the part is the same cloth, so it is painted there as that is. One part's depth in front, behind and along its outline over its box, and its colours in front and behind."""
     rnd, most, _ = SHAPE[part]
     core = shrink(m, 3)
     core = core if core.sum() > 40 else m
@@ -610,10 +635,14 @@ def solid_part(part, full, m, z, low, rgb, whole):
     if hidden.sum() > 150:
         H, W = m.shape
         half = lambda q: cv2.resize(q.astype(np.float32), (max(8, W // 2), max(8, H // 2)), interpolation=cv2.INTER_AREA)
-        made = paint_in(half(np.where(own[..., None], rgb, soft)), half(ink) > 0.99, half(grow(hidden, 2)) > 0.01, half(soft))
+        # Of the cloth about it: a shirt under an arm is not mended with trousers.
+        about = ink & (ndi.distance_transform_edt(~hidden) < 45)
+        about = about if about.sum() > 0.5 * hidden.sum() else ink
+        made = paint_in(half(np.where(own[..., None], rgb, soft)), half(about) > 0.99, half(grow(hidden, 2)) > 0.01, half(soft))
         made = cv2.resize(made, (W, H), interpolation=cv2.INTER_CUBIC)
         t = np.clip(ndi.distance_transform_edt(hidden) / 3, 0, 1)[..., None]
         paint = np.where(hidden[..., None], paint * (1 - t) + made * t, paint)
+        paint = np.where((hidden & same)[..., None], rgb, paint)
     outline = ink & (inside(whole) < 10)
     outline = outline if outline.sum() > 30 else ink
     behind = fill(np.where(outline[..., None], cv2.blur(rgb, (5, 5)), 0), outline, ground)
@@ -697,6 +726,8 @@ def build(name, spec, cutter, readings, out):
                 z = np.where(m, np.median(z[far < far.min() + 12]), z)
         # What stands on the floor beside him (a barrel, a cage's wire) ends where it shows.
         under = np.zeros((H, W), bool) if j.get(part) == "root" else reaches(part, parts, m, z, over, j, tall)
+        for line in spec["parts"].get(part, {}).get("under", []):
+            under |= drawn(line, H, W) & visible & ~m
         over = over | m
         # What runs in under others has no hairs; what shows keeps every one.
         full = m | (cv2.morphologyEx((m | under).astype(np.uint8), cv2.MORPH_OPEN, disc(9 if part == "body" else 3)) > 0)
@@ -709,7 +740,8 @@ def build(name, spec, cutter, readings, out):
         y0, y1, x0, x1 = max(0, ys.min() - 6), min(H, ys.max() + 7), max(0, xs.min() - 6), min(W, xs.max() + 7)
         c = (slice(y0, y1), slice(x0, x1))
         full, m = full[c], m[c]
-        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c])
+        same = seat(parts, j, tall) if part == "body" else np.zeros((H, W), bool)
+        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c])
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)

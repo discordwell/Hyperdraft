@@ -186,12 +186,12 @@ describe("the phone rule in the stage texts", () => {
 });
 
 // A play preview never holds a lane (harness unit HV, 2026-12-12): a play server started from a lane's folder worked
-// in it, so one stage could not start and another failed its end. `pnpm yard play` serves from outside every lane, and
+// in it, so one stage could not start and another failed its end. `pnpm yard stage-play` serves from outside every lane, and
 // a stage text names it and no other way to serve a copy or a build.
 describe("the command a stage text serves a build by", () => {
-  it("is `pnpm yard play`, never the play server run in the lane", () => {
+  it("is `pnpm yard stage-play`, never the play server run in the lane", () => {
     for (const f of readdirSync(TEXTS).filter((x) => x.endsWith(".md"))) expect(readFileSync(join(TEXTS, f), "utf8"), f).not.toMatch(/tools\/play-server\/serve\.ts|client:build/);
-    for (const f of ["T7.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard play --game <game>` serves it/);
-    for (const f of ["G4.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard play --game <game> --build`/);
+    for (const f of ["T7.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard stage-play --game <game>` serves it/);
+    for (const f of ["G4.md", "J1.md"]) expect(readFileSync(join(TEXTS, f), "utf8"), f).toMatch(/`pnpm yard stage-play --game <game> --build`/);
   });
 });

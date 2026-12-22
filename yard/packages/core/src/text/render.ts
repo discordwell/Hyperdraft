@@ -24,7 +24,7 @@ import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
-import { hitWordsText, shownAttack } from "../ops/attack.ts";
+import { attackNow, hitWordsText, shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
@@ -59,10 +59,18 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
-  if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(tc, "you"), face.held)}.`);
+  if (face.held !== undefined) parts.push(face.held.length === 0 ? "Gone when your turn ends." : `Still in your hand when your turn ends: ${clauses(withVoice(noAttack(tc), "you"), face.held)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
   if (face.keywords.includes("exhaust")) parts.push(`${wordsOf(tc.game).exhaust ?? "Exhaust"}.`);
   return parts.filter((p) => p !== "").join(" ");
+}
+
+/** What a held card does is no attack (engine/held.ts), so your Grit is not in its number. */
+function noAttack(tc: TextCtx): TextCtx {
+  const combat = tc.combat;
+  if (combat === null || combat.ctx.source.src !== "card") return tc;
+  const ctx = { ...combat.ctx, source: { ...combat.ctx.source, attack: false } };
+  return { ...tc, combat: { ...combat, ctx } };
 }
 
 function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
@@ -220,6 +228,7 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
         if (cond.of.count === "playedThisTurn" && !cond.of.only && cond.exactly === 0) return "if you played no cards this turn";
         return `if ${equalPhrase(tc, cond.of)} is exactly ${cond.exactly}`;
       }
+      if ("atMost" in cond && cond.atMost === 0 && cond.of.count === "playedThisTurn" && !cond.of.only) return "if this is the first card you play this turn";
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
@@ -394,6 +403,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `Whenever the Floor gives you a wild, ${cond}${body}.`;
     case "drinkPlayed":
       return `Whenever you play a Drink card, ${cond}${body}.`;
+    case "pairedPlayed":
+      return `Whenever you play a Paired card, ${cond}${body}.`;
     case "cardMissed":
       return `Whenever an Attack card misses, ${cond}${body}.`;
     case "scried":
@@ -481,7 +492,7 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
   const eco = tc.game.content.economy;
   const w = wordsOf(tc.game);
   const delta = mod.delta ?? 0;
-  const base: Record<Exclude<EconomyField, "leadLifespan">, number> = {
+  const base: Pick<Record<EconomyField, number>, "offerSize" | "studyUpgrades" | "offDutyPerAct" | "healAfterCase"> = {
     offerSize: eco.offerSize,
     studyUpgrades: eco.studyUpgrades,
     offDutyPerAct: eco.offDutyPerAct,
@@ -497,6 +508,14 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       const value = mod.set ?? base.studyUpgrades + delta;
       return `${w.dayOffName.study} upgrades ${plural(value, "card", "cards")}, not ${base.studyUpgrades}.`;
     }
+    case "wholeOffer":
+      return "You take every card of a reward, or none.";
+    case "fixCopies":
+      return "A card made better takes every copy of it along.";
+    case "passRemoves":
+      return "When you pass a card reward, take a card out of your deck.";
+    case "noRest":
+      return "You cannot rest.";
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":
@@ -518,8 +537,9 @@ export function relicText(tc: TextCtx, def: RelicDef): string {
 export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "scene"): string {
   const vtc = withVoice(tc, "it");
   const effect = action.effect;
-  const first = effect[0];
-  if (first === undefined) return action.name;
+  const said = effect[0];
+  if (said === undefined) return action.name;
+  const first = said.op === "attack" && tc.combat !== null ? attackNow(tc.combat.es, said, tc.combat.ctx) : said;
   const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
   const hits = first.op === "attack" ? shownAmount(vtc, first.times) : null;
   if (first.op === "attack" && fixed !== null && hits !== null) {

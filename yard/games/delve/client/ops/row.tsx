@@ -52,8 +52,8 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   thaw: () => `${g("frozen")}0`,
   halfGuard: () => `${AFTER}${g("guard")}½`,
   doubleGuard: () => `${g("guard")}×2`,
-  // A hit meets the walls, then Guard.
-  reachToWalls: () => `${g("wall")}${NEXT}${g("guard")}`,
+  // A hit meets the walls, then Guard, and the Guard left hits.
+  reachToWalls: () => `${g("wall")}${NEXT}${g("guard")}${NEXT}${g("hit")}`,
   oreOnFall: (op) => `${g("void")}+${op.n}${g("ore")}`,
   forgeFree: () => `${g("forge")}0${g("ore")}`,
   spendOre: (op, tier, t) => `-${op.n}${g("ore")}: ${op.then.map((x) => thenLine(x, tier, t)).join(" ")}`,

@@ -11,7 +11,7 @@ import { NEW_PROFILE, createLog, gameForRun, newRun, observe, seed, startEncount
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ActionKey, Legal, Log, LogEntry, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { CLASS } from "../../../../packages/shell/src/stage/director.ts";
+import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { sel } from "../../../../packages/shell/src/page.ts";
 import { NAME_PX } from "../../../../packages/shell/src/ui/card/Card.tsx";
@@ -271,7 +271,7 @@ describe("a drop on a block", () => {
 });
 
 describe("the gesture table", () => {
-  const obs = null as unknown as DelveObs;
+  const obs = { turn: turnOf() } as unknown as DelveObs;
   const legal: Legal<Shape>[] = [
     { key: KEY.lay(7, 0), action: { t: "lay", card: 7, at: 0 } },
     { key: KEY.lay(7, 2), action: { t: "lay", card: 7, at: 2 } },
@@ -284,7 +284,8 @@ describe("the gesture table", () => {
     const t = turnOf();
     for (const l of legal) {
       if (l.action.t !== "lay") continue;
-      expect(gestures(l, obs)).toEqual({ kind: "drag", from: handCard(l.action.card), to: sel.drop(DROP.block(l.action.at)) });
+      const width = obs.turn?.widths[l.action.card] ?? 1;
+      expect(gestures(l, obs)).toEqual({ kind: "drag", from: handCard(l.action.card), to: sel.drop(DROP.block(l.action.at + Math.floor((width - 1) / 2))) });
       // The drop the gesture makes resolves to the same lay (for a card the turn above holds).
       if (t.spots[l.action.card] !== undefined) expect(layFor(t, l.action.card, l.action.at)).toEqual({ key: l.key });
     }
@@ -443,23 +444,15 @@ describe("a card's face", () => {
     expect(faceLine(data("Chisel"), 1, 1, t).split(" ").some((g) => /\u00a0far$/.test(g))).toBe(true);
   });
 
-  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): the cards with no picture of their own wore four stand-ins, so
-  // Cairn, Read the Grain, Swing Through and Muffle wore one bar chart, and Mattock and Drive Home one pick.
-  it("gives each card of the starter a stand-in picture of its own where the art run has none", () => {
-    const starter = [...new Set(game.content.starterDeck)].filter((id) => look.cardArt(id) === null);
-    const pictures = starter.map((id) => windowGlyph(cardData(game, id)));
-    expect(new Set(pictures).size).toBe(starter.length);
+  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Read the Grain, Swing Through and Muffle wore one bar
+  // chart, and Mattock and Drive Home one pick. A card wears its sign until its picture is drawn.
+  it("gives each card of the starter a sign of its own", () => {
+    const starter = [...new Set(game.content.starterDeck)];
+    const signs = starter.map((id) => windowGlyph(cardData(game, id)));
+    expect(new Set(signs).size, signs.join(" ")).toBe(starter.length);
     const named = ["Cairn", "Read the Grain", "Swing Through", "Muffle"].map((n) => windowGlyph(data(n)));
     expect(new Set(named).size).toBe(4);
     expect(windowGlyph(data("Mattock"))).not.toBe(windowGlyph(data("Drive Home")));
-  });
-
-  // T7 r2 fixer, 2026-12-09 (looker-screen 9): a laid card wears its glyph, not its picture, so on the course Pick and
-  // Mattock wore one seam, and Chisel and Read the Grain one tier.
-  it("gives each card of the starter a glyph of its own on the course", () => {
-    const starter = [...new Set(game.content.starterDeck)];
-    const glyphs = starter.map((id) => windowGlyph(cardData(game, id)));
-    expect(new Set(glyphs).size, glyphs.join(" ")).toBe(starter.length);
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-rules 5): Cairn and Read the Grain wore one face, and only a hover said which stays.
@@ -1116,7 +1109,7 @@ describe("a drop and a key", () => {
     const acted: string[] = [];
     const said: [string, number][] = [];
     const drop = dropper(() => turnOf() as CourseTurn, (k) => acted.push(k), (why, at) => said.push([why, at]));
-    const held = (over: string | null) => ({ uid: 1, over, grab: { x: 10 }, w: 100 });
+    const held = (over: string | null) => ({ uid: 1, over, x: 10, grab: { x: 10 }, w: 100 });
     expect(drop(held("block:1"))).toBe("taken");
     expect(acted).toEqual([KEY.lay(1, 1)]);
     expect(drop(held("block:2"))).toBe("none");
