@@ -58,8 +58,8 @@ export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over || s.orders < 1) return keys
   if (!s.helm) keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Wheel to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Wheel to starboard', to: { wheel: 1 } })
-  if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Tugs to port', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Tugs to starboard', to: { wheel: 1 } })
-  for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', text: `${s.speed + by} ahead` })
+  if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Tugs to port', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Tugs to starboard', hot: 'E', to: { wheel: 1 } })
+  for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead` })
   if (canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
   const g = grid(s)
   for (const c of s.hand) {
@@ -82,7 +82,7 @@ const cellsIn = (set) => { const out = []; for (let i = 0; i < set.length; i++) 
 export function see(s) {
   const me = { shape: 'her', at: [s.x, s.y], face: s.face }, orders = [], g = grid(s), go = course(s)
   if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
-  if (s.speeds) orders.push({ text: `she goes ${s.speeds.to} ahead`, in: s.speeds.in })
+  if (s.speeds) orders.push({ text: `she goes ${s.speeds.to} ahead a turn`, in: s.speeds.in })
   if (s.fire) orders.push({ text: 'every loaded bay fires', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {

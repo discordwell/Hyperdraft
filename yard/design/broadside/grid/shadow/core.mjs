@@ -327,7 +327,11 @@ function aim(s, f) {
   f.aims = fires ? 1 : 0
 }
 const none = new Uint8Array(W * H)
-const lying = (s) => { const lies = new Uint8Array(W * H), cells = B.cells(her(s)); for (const n of B.nums(her(s))) lies[n] = 1; return { x: s.x, y: s.y, face: s.face, swept: none, lies, box: [cells.reduce((m, c) => Math.min(m, c[0]), 99), cells.reduce((m, c) => Math.min(m, c[1]), 99), cells.reduce((m, c) => Math.max(m, c[0]), 0), cells.reduce((m, c) => Math.max(m, c[1]), 0)] } }
+const laid = new Map(), lying = (s) => {
+  const k = (s.y * W + s.x) * 4 + s.face; if (laid.has(k)) return laid.get(k)
+  const lies = new Uint8Array(W * H), cells = B.cells(her(s)), of = (i, f) => cells.reduce((m, c) => f(m, c[i]), cells[0][i]); for (const n of B.nums(her(s))) lies[n] = 1
+  const at = { x: s.x, y: s.y, face: s.face, swept: none, lies, box: [of(0, Math.min), of(1, Math.min), of(0, Math.max), of(1, Math.max)] }; laid.set(k, at); return at
+}
 
 const SEEN = new Uint8Array(W * H), LINE = new Int16Array(W * H)
 /** Where foe f goes when she comes to lie at `to`: out of her shadow, and each kind to what it wants. Writes the place into f and into the grid. */
@@ -425,7 +429,7 @@ function follow(s) {
 }
 function come(s) { // who is due comes on; when something lies there, as near to it as there is room
   for (const q of s.late.slice()) if (q.t <= s.turn || !s.foes.length) {
-    const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide, all = []; for (let x = 0; x <= W - z; x++) for (let y = 0; y <= H - z; y++) if (free(g, x, y, z)) all.push([Math.abs(x - p.x) + Math.abs(y - p.y), x, y])
-    const [, x, y] = all.sort((a, b) => a[0] - b[0])[0]; s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f) })
+    const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide; let x = 0, y = 0, far = 999; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - p.x) + Math.abs(b - p.y); if (d < far && free(g, a, b, z)) { far = d; x = a; y = b } }
+    s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f) })
   }
 }
