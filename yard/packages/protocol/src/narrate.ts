@@ -353,6 +353,30 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
 }
 
 /**
+ * The hits, marks, arrivals and deaths a module tells itself, by their place in the step. A module that hands the whole of its event on
+ * (core `MechAbout.own`: who, by what, how much) says what it did to a foe, or what a foe did, right after the chassis did
+ * it: "Nip: the hunter takes 2." The chassis's own line for the same is then not said beside it.
+ */
+function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
+  const out = new Set<number>();
+  let since = 0;
+  for (const [i, e] of events.entries()) {
+    if (e.e !== "mech" || e.about?.own === undefined) continue;
+    const foe = e.about.foe;
+    if (foe !== undefined && e.told !== undefined && e.told !== "")
+      for (let j = since; j < i; j++) {
+        const x = events[j]!;
+        const onFoe = (x.e === "status" && x.unit.unit === "enemy" && x.unit.uid === foe) || (x.e === "hit" && x.target.unit === "enemy" && x.target.uid === foe) || ((x.e === "arrived" || x.e === "defeated") && x.enemy === foe);
+        // A hit on the hero that took health; one that was stopped whole has no event of the module's after it.
+        const byFoe = x.e === "hit" && x.target.unit === "player" && x.amount > x.absorbed + (x.taken ?? 0);
+        if (onFoe || byFoe) out.add(j);
+      }
+    since = i + 1;
+  }
+  return out;
+}
+
+/**
  * Health lost that is no hit: an over-time status's (rule 77), or one a module takes and names (core `loseHp`'s `by`),
  * told by what took it and never by a status that did not (ask beast T4-fright-say: a scare read "loses 5 to Bleeding",
  * and "loses 5 to ." where the game has no over-time status).
@@ -453,7 +477,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     else grouped = { at: lines.push("") - 1, head, cards: [card] };
     lines[grouped.at] = `${head} ${grouped.cards.join(", ")}.`;
   };
+  const told = toldByModule(flat.map((x) => x.e));
   for (const [at, { e, actor, within }] of flat.entries()) {
+    if (told.has(at)) {
+      if (e.e === "arrived") arrivedNow.add(e.enemy);
+      continue;
+    }
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
     if (marksDue && !within.includes("turnStart")) sayMarks();
     const by = actor === "" ? "" : `${actor}: `;
