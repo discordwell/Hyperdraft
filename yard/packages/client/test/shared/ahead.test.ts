@@ -122,7 +122,7 @@ describe("someone with no painting", () => {
   // Regression (the owner's line, 2026-12-22): three men of Act 3 had none yet, and every page fetched the drawings in
   // code before its first scene.
   it("has the drawings fetched for him, and nobody painted does", async () => {
-    await initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.filter((r) => r.contentId !== "mr_pope").map((r) => [r.file, `${r.file}.webp`])), standins: {} }), async () => null);
+    await initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.filter((r) => !r.file.startsWith("char.mr_pope.")).map((r) => [r.file, `${r.file}.webp`])), standins: {} }), async () => null);
     const asked: string[] = [];
     vi.stubGlobal("Image", class { onerror = () => {}; set src(url: string) { asked.push(url); queueMicrotask(() => this.onerror()); } });
     try {

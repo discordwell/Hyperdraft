@@ -113,6 +113,12 @@ export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   return p;
 }
 
+/**
+ * The folds of a resting body's cloth (relief.ts), asked for once everybody stands: until they have come his own round
+ * shape is lit without them. A blow's come with its body, which is fetched after everybody's rest as it is.
+ */
+export const loadFolds = (file: string): Promise<unknown> => ahead.settled().then(() => loadRelief(file));
+
 /** A body whose file the server does not have. */
 class Gone extends Error {}
 
@@ -131,7 +137,7 @@ async function tried<T>(go: () => Promise<T>): Promise<T> {
 
 async function fetchBody(file: string, feet: Feet): Promise<Body> {
   // Whether the server has him at all is the mesh's to say, so it is heard first whichever fails first.
-  const [bin, sheet] = await Promise.allSettled([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Gone(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`)), loadRelief(file)]);
+  const [bin, sheet] = await Promise.allSettled([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Gone(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`)), isRest(file) ? null : loadRelief(file)]);
   if (bin.status === "rejected") throw bin.reason;
   if (sheet.status === "rejected") throw sheet.reason;
   return bodyWith(await unpack(bin.value), sheet.value, feet);

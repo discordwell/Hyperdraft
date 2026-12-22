@@ -31,7 +31,7 @@ const office = (s: GameState) => {
 };
 const take = (s: GameState, a: LegalAction): GameState => {
   const r = step(noir, s, a.action);
-  if (!r.ok) throw new Error(r.error.code);
+  if (!r.ok) throw new Error(r.rejected.reason);
   return r.state;
 };
 /** `way` answered, and everything it gives picked, the first of each. */

@@ -12,7 +12,7 @@ import { shapeAt } from "../shared/assets/shapes.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { TITLE_AUGIE, titlePicture } from "../shared/layout/title-picture.ts";
 import type { Stance } from "./actors.ts";
-import { bodyOf, loadBody } from "./body.ts";
+import { bodyOf, loadBody, loadFolds } from "./body.ts";
 import { stageResolution } from "./resolution.ts";
 import { IDLES } from "./rig.ts";
 import type { Shown } from "./standing.ts";
@@ -119,6 +119,7 @@ export class Picture {
       this.street = street;
       if (body !== null) street.standsIn(body, TITLE_AUGIE.tall * 941);
       this.draw(this.last);
+      void loadFolds(restOf(AUGIE)).then(() => this.still && !this.gone && this.draw(this.last));
       this.canvas.style.transition = this.still ? "" : "opacity 500ms";
       this.canvas.style.opacity = "1";
     }).catch((e: unknown) => console.error("no street for the title:", e));
@@ -130,7 +131,7 @@ export class Picture {
     this.still = still;
     if (at === this.at) return;
     this.at = at;
-    if (at !== null) void ahead.settled().then(() => (this.gone ? null : loadBody(restOf(at), feetOf(at)))).then(() => this.still && this.draw(0));
+    if (at !== null) void ahead.settled().then(() => (this.gone ? null : Promise.all([loadBody(restOf(at), feetOf(at)), loadFolds(restOf(at))]))).then(() => this.still && this.draw(0));
   }
 
   look(x: number, y: number): void {

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, GameState, PatternDef, TextCtx } from "@yard/core";
-import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe, parseSpendPayload, spendAction } from "@yard/core";
+import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe, opsIn, parseSpendPayload, spendAction } from "@yard/core";
 import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -354,11 +354,13 @@ describe("section 6.4 enemies", () => {
     expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
   // Act3-staged.md section 2.1 (2026-12-06): 40 HP and Hymnal 9, from the committed sample's 34 and 6; 48 HP since Her
-  // Mark 5, Act 3 (2026-12-12), Act 3's regulars a fifth more health; Hymnal 11 since Her Mark 5's whole run (2026-12-12),
-  // Act 3's hits a quarter more; 14 since nobody swings on turn 1.
-  it("Chorister: 48 HP; Hold the Note (every enemy 1 Grit), then Hymnal 14 and Hold the Note in turn", () => {
+  // Mark 5, Act 3 (2026-12-12), Act 3's regulars a fifth more health. His Hymnal's number is the content's: the fights are
+  // levelled as they are measured.
+  it("Chorister: 48 HP; Hold the Note (every enemy 1 Grit), then Hymnal and Hold the Note in turn", () => {
+    const hymnal = opsIn(enemyDef(g.content, enemyId("chorister")).pattern.actions.find((a) => a.name === "Hymnal")!.effect).flatMap((op) => (op.op === "attack" ? [op.amount] : []))[0]!;
+    expect(typeof hymnal).toBe("number");
     const { log, s } = fight(["chorister", "sewer_rat"], 4);
-    expect(log.map((l) => l.intents[0])).toEqual(["Hold the Note: every enemy gains 1 Grit", "Hymnal 15", "Hold the Note: every enemy gains 1 Grit", "Hymnal 16"]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Hold the Note: every enemy gains 1 Grit", `Hymnal ${Number(hymnal) + 1}`, "Hold the Note: every enemy gains 1 Grit", `Hymnal ${Number(hymnal) + 2}`]);
     expect(enc(s).enemies.map((e) => e.statuses.grit)).toEqual([2, 2]);
     expect(enc(s).enemies[0]!.maxHp).toBe(48);
   });

@@ -36,14 +36,11 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   const card = dragging?.uid ?? snap.selected;
   const takes = card !== null && answerTakes(m, uid, card);
   const hot = dragging !== null && dragging.zone === "answer" && dragging.target === uid;
+  /** What a press sends now: the raised card that answers him, or his price. */
+  const sends = snap.selected !== null && answerTakes(m, uid, snap.selected) ? answerKey(uid, snap.selected) : afford ? answerKey(uid, null) : null;
   const press = () => {
-    if (a.symbol === null) {
-      if (snap.selected !== null && answerTakes(m, uid, snap.selected)) store.press(answerKey(uid, snap.selected));
-      else if (afford) store.press(answerKey(uid, null));
-      else store.setStatus(`${who} wants ${what}. You have not got it.`);
-      return;
-    }
-    if (snap.selected !== null && answerTakes(m, uid, snap.selected)) store.press(answerKey(uid, snap.selected));
+    if (sends !== null) store.press(sends);
+    else if (a.symbol === null) store.setStatus(`${who} wants ${what}. You have not got it.`);
     else store.setStatus(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no spend left this turn.");
   };
   return (
@@ -51,6 +48,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
       type="button"
       {...tip}
       data-answer-of={uid}
+      data-action-key={sends ?? undefined}
       data-answer-takes={takes ? "true" : undefined}
       aria-label={`${words.title}. ${words.line}`}
       onClick={(ev) => {
