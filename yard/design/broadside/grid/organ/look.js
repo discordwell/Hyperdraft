@@ -65,7 +65,7 @@ const lit = (o) => new T.ShaderMaterial({ lights: true, toneMapped: false, ...o,
 // ---------------------------------------------------------------- her
 export const M = { ivory: 0, gilt: 1, lacquer: 2, boxes: 3, street: 4, water: 5, lamp: 6, throat: 7, house: 8, slate: 9, green: 10, velvet: 11, light: 12 }
 export const bodyMat = (kind) => lit({
-  defines: kind ? { [kind]: 1 } : {}, side: kind === 'BLOCK' || kind === 'TREE' ? T.FrontSide : T.DoubleSide, shadowSide: T.DoubleSide, // nobody sees a house from inside
+  defines: Object.fromEntries(kind.split(' ').filter(Boolean).map((k) => [k, 1])), side: kind === 'BLOCK' || kind === 'TREE' ? T.FrontSide : T.DoubleSide, shadowSide: T.DoubleSide, // nobody sees a house from inside
   vertexShader: /* glsl */`attribute float mat, occ;
 #if defined(PIPE) || defined(GUN)
  attribute vec2 air; /* how full it is, 0 open, half loaded, 1 ready; the seconds since it fired */
@@ -77,7 +77,11 @@ export const bodyMat = (kind) => lit({
  varying vec2 vAir; varying vec3 vL, vN, vP; varying vec2 vUV, vAt; varying vec4 vI; varying float vOcc; flat varying float vMat; ${LIT_V}${COMMON}
     void main(){ vec3 p = position, n = normal; vec2 u = uv; vec4 l = vec4(p, 1.0); vI = vec4(0.0); vAt = p.xz; vAir = vec2(1.0, -1.0);
       #ifdef USE_INSTANCING
-        mat4 I = instanceMatrix; vec3 s2 = vec3(dot(I[0].xyz, I[0].xyz), dot(I[1].xyz, I[1].xyz), dot(I[2].xyz, I[2].xyz)); l = I*l; n = normalize(mat3(I)*(n/s2)); vAt = I[3].xz; vI = vec4(hash(I[3].xz*0.37), p.y*sqrt(s2.y), sqrt(s2.y), sqrt(s2.x));
+        mat4 I = instanceMatrix;
+        #ifdef FACING
+          vec4 here = modelMatrix*vec4(I[3].xyz, 1.0); vec3 to = transpose(mat3(modelMatrix)*mat3(I))*(cameraPosition - here.xyz); vec2 turned = vec2(to.x < 0.0 ? -1.0 : 1.0, to.z < 0.0 ? -1.0 : 1.0); p.xz *= turned; n.xz *= turned; l.xz = p.xz; /* its two walls stand on the sides the eye is on */
+        #endif
+        vec3 s2 = vec3(dot(I[0].xyz, I[0].xyz), dot(I[1].xyz, I[1].xyz), dot(I[2].xyz, I[2].xyz)); l = I*l; n = normalize(mat3(I)*(n/s2)); vAt = I[3].xz; vI = vec4(hash(I[3].xz*0.37), p.y*sqrt(s2.y), sqrt(s2.y), sqrt(s2.x));
         #ifdef BLOCK
           vI.x = of; vI.w = hash(I[3].zx*0.61); /* the tiles are the block's, how old they are is the house's */ u = normal.y > 0.7 ? p.xz : vec2(abs(normal.x) > 0.5 ? p.z*sqrt(s2.z) : p.x*sqrt(s2.x), p.y*sqrt(s2.y));
         #endif

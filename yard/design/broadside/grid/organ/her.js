@@ -22,7 +22,7 @@ let phone = false, floor, space, light, air, clock = 0, she = null
 export function begin(s, o = {}) {
   phone = !!o.phone; U.uFine.value = phone || without('windows') ? 0 : 1
   space = s; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
-  light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone }); s.scene.add(floor = ice(), curtains(), splinters(), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
+  s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone }); s.scene.add(floor = ice(), curtains(), splinters(), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the chord and the quiet after it. */
 export const pace = (n, some) => ({ first: some ? lerp(0.4, 0.8, clamp((n - 1) / 4)) : 0.8, span: Math.min(2.6, some ? 0.12 + 0.22 * n : 0.4 + 0.22 * n), rest: 0.5 + 0.16 * Math.min(n, 5), len: -1 })
@@ -37,7 +37,7 @@ function layout(p, load) {
   p.of = new Map(); for (const g of p.body.pipes) p.of.set(g, near(g)); for (const g of p.body.guns) { const q = near(g); p.of.set(g, q && (g.end || Math.abs(q.x - g.x0) <= 25.1) ? q : null) } // the pipes past the last gun are that gun's too; the trumpets are only where a row begins
   /* a notch between two parts, so that they can be counted: not between seven, for then they are one side and nobody counts */
   const notch = (g) => { const q = p.of.get(g); if (!q || q.n > 6) return 0; const c = g.end ? g.u * 75 : g.x, m = g.end ? q.z : q.x, d = Math.abs(c - m); return p.parts.some((o) => o !== q && o.end === q.end && o.s === q.s && Math.sign((g.end ? o.z : o.x) - m) === Math.sign(c - m)) && Math.abs(d - 25) < (g.end ? 2.6 : g.main ? g.R * 1.03 : g.R) ? 0.62 : 0 }
-  p.body.stand((g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
+  p.laid = (p.laid ?? 0) + 1; p.body.stand((g) => (g.end && !p.of.get(g) ? 1 : Math.max(notch(g), ...p.bolted.map((b) => (Math.abs(g.x - b.x) < 25 && Math.abs(g.z - b.z) < 25 ? 0.93 : 0)))))
 }
 function fill(p, load, quiet) {
   const shape = Object.entries(load).map(([k, l]) => `${k}${l.length}`).join() + p.bolted.map((b) => `${b.x},${b.z}`).join()
@@ -136,7 +136,12 @@ export function frame(camera, seconds) {
     // What is small casts no shadow of the sun: on the ice it would be larger and darker than the ship itself. A faint breath under it is enough.
     if (!q.kind || q === she || !q.at0) continue; if (!q.bare) { q.bare = true; q.traverse((c) => { c.castShadow = false }) } if (q.visible && !q.boat && !q.rides?.turn) light.disc(V(q.position.x + 5, 0, q.position.z + 7), S * 0.30, '#000008', 0.8)
   }
-  if (she) live(she, dt); light.end(seconds)
+  if (she) { live(she, dt); shadows(she) } light.end(seconds)
+}
+/** her shadows are painted again when she, the light or one of her guns has moved */
+function shadows(p) {
+  if (p.dawn) return // the first lamp says itself when: ../pieces/dawn.js
+  const { sun } = space, q = sun.position, t = sun.target.position; space.shades([q.x, q.y, q.z, t.x, t.z, p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.sway.position.z * 4, p.sway.children.length, p.sway.children.some((c) => c.act) ? clock * 1e3 : 0, p.laid, p.close === undefined ? 0 : 1, ...p.parts.map((g) => g.air * 50)], clock, 5)
 }
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 function live(p, dt) {

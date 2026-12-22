@@ -275,10 +275,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** Something enormous has come down on something: the clock drags for a moment. The picture never shakes: she does not notice. k: 1 for the biggest there is. */
   let drag = 0
   const jolt = (k = 1) => { if (!calm) drag = Math.max(drag, 0.55 * k) }
-  /** One picture. dt in seconds. */
-  function tick(dt) {
+  /** One step of dt seconds, and the picture of it. show: false for a step nobody sees, on a machine too slow to draw them all (pulse.js) */
+  function tick(dt, show = true) {
     if (!B) return false
-    if (guest) { clock += dt; guest.frame(dt, clock); return false }
+    if (guest) { clock += dt; if (show) guest.frame(dt, clock); return false }
     const real = dt; if (drag > 0) { drag -= dt; dt *= 0.3 }
     clock += dt
     for (const w of [...waits]) if (clock >= w.t) { waits.delete(w); w.go() }
@@ -286,7 +286,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const p of on.values()) if (p.act && p.act.t0 != null) p.act.t0 -= dt * ((p.rate ?? 1) - 1)
     const moved = follow(dt)
     sea.tick(clock, ship.SEA ?? 0.02); ship.frame(cam, clock); for (const p of on.values()) if (p.rides?.turn !== undefined && !p.act) aboard(p)
-    pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me'), sea.feel); space.render(cam); return moved
+    pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me'), sea.feel); if (show) space.render(cam); return moved
   }
 
   return {
@@ -297,6 +297,6 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
-    info: () => R.info.render, TAU, get still() { return !goes && eye.k === 1 }, // the picture has come to where it is going
+    info: () => R.info.render, TAU, get still() { return !guest && !goes && eye.k === 1 }, // the picture has come to where it is going
   }
 }

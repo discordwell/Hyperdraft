@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { acts } from './acts.js'
 import { bodies, future, sides } from './future.js'
+import { pulse } from './pulse.js'
 import { make } from '../sample/rules.mjs'
 
 const pick = (n) => { let a = n; return (list) => { a = (Math.imul(a, 1103515245) + 12345) >>> 0; return list[(a >>> 8) % list.length] } }
@@ -78,4 +79,16 @@ test('no mark on the board shares its class with something that is laid out else
     assert.ok(marks.size > 5, 'the marks were found')
     assert.deepEqual([...marks].filter((c) => alone.has(c)), [], `${toy}: named twice`)
   }
+})
+
+const beats = (p, every, n, goes = true, t = 0) => { const l = []; for (let i = 0; i < n; i++) l.push(p.steps(t += every, goes)); return { l, t, sum: l.flat().reduce((a, b) => a + b, 0) } }
+test('a card that keeps up draws every picture, and a picture that is late once does not make the clock jump', () => {
+  const p = pulse(), a = beats(p, 16, 600, false); assert.ok(a.l.every((s) => s.length === 1)); const b = p.steps(a.t + 4000, true); assert.deepEqual(b, [0.1]); assert.equal(p.steps(a.t + 4016, true).length, 1)
+})
+test('on a machine that needs a second for a picture a turn lasts as long as anywhere', () => { // at a tenth of a second for each picture a turn once took minutes there
+  const p = pulse(), a = beats(p, 1000, 8), b = beats(p, 1000, 10, true, a.t); assert.ok(Math.abs(b.sum - 10) < 1e-6); assert.ok(b.l.flat().every((s) => s <= 0.1 + 1e-9))
+})
+test('and when nothing goes on there, the picture stays, until somebody stirs', () => {
+  const p = pulse(), a = beats(p, 1000, 10); let t = a.t, drawn = 0; for (const end = t + 60000; t < end;) { const on = p.steps(t, false).length > 0; drawn += on; t += on ? 1000 : 16 } assert.ok(drawn > 5 && drawn < 18, `${drawn} pictures in a minute of quiet`)
+  while (p.steps(t, false).length) t += 1000; p.stir(); assert.ok(p.steps(t + 16, false).length > 0)
 })
