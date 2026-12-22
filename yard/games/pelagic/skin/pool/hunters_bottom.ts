@@ -6,10 +6,10 @@ import type { Motion, Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
 import type { Made } from './make.ts'
 
-const { sin, cos, PI, max, min, hypot, floor, sqrt, abs, sign } = Math
+const { sin, cos, PI, max, min, hypot, floor, sqrt, abs } = Math
 const { lerp, clamp, smoothstep: ease } = T.MathUtils
 /** A posture, and the count the hunt's rule goes by. Each hunter says what its own counts. */
-type Told = Motion & { n?: number }
+type Told = Motion & { readonly n?: number }
 
 /** A shade between two of the palette's colours. */
 const blend = (a: string, b: string, t: number) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString()
@@ -58,15 +58,15 @@ function washed(j: Joint, first: [string, string], second: [string, string], kno
     return () => {}
   }
   j.tube(first[0], knots, 0, undefined, 1)
-  const count = 8 * knots.length, rgb = [...first, ...second].map(c => new T.Color(c).convertLinearToSRGB())
+  const rgb = [...first, ...second].map(c => new T.Color(c).convertLinearToSRGB())
   let dyed = false
   return () => {
     const g = j.children.find((child): child is T.Mesh => child instanceof T.Mesh)?.geometry
     if (dyed || !g) return
     dyed = true
     const P = g.getAttribute('position'), N = g.getAttribute('normal'), D = g.getAttribute('pigment'), a = new T.Color(), b = new T.Color()
-    // It was the first thing drawn on its joint.
-    for (let i = 0; i < (j.detail ? 20 / 8 * count : count); i++) {
+    // It was the first thing drawn on its joint: a ring of points for each knot.
+    for (let i = 0; i < (j.detail ? 20 : 8) * knots.length; i++) {
       const under = ease(-N.getY(i), .16, .55), k = at(P.getX(i))
       a.copy(rgb[0]!).lerp(rgb[1]!, under).lerp(b.copy(rgb[2]!).lerp(rgb[3]!, under), k)
       D.setXYZ(i, a.r, a.g, a.b)
@@ -410,7 +410,7 @@ function carrierCrab({ body, moves }: Rig) {
       arm.rotation.z = lerp((s > 0 ? -.34 : .1) + .05 * rock + .5 * coil, s > 0 ? -.26 : -.02, go) + .9 * recoil - .7 * sink
       palm.rotation.z = lerp((s > 0 ? -.72 : -.5) - .05 * rock - .5 * coil, .02, go) - .5 * recoil
       thumb.rotation.z = -.16 - .06 * sin(t * 1.6 + s) * live - .5 * coil - .6 * go * (1 - ease(strike, .8, 1)) - .3 * recoil
-      arm.scale.x = 1 + .2 * go
+      arm.scale.x = 1 + .32 * go
     }
     for (const { lie, hip, foot, s, i } of legs) {
       const step = max(0, sin(t * .8 - i * PI / 3)) ** 8 * live, z = s * 22, side = foot > hip ? 1 : -1
@@ -434,7 +434,7 @@ function sponge({ body, moves }: Rig) {
   // It is made of knuckles, each with a mouth in it.
   const knuckles = [[-30, 17, 8, 22, 19], [2, 27, 4, 24, 19], [32, 14, 6, 20, 20], [-34, -13, 8, 19, 16], [36, -14, 10, 18, 15], [0, -20, 12, 26, 16]] as const
   for (const [x, y, z, r, h] of knuckles) lump.oval(coat, x, y, z, r, h, r * .9, 0, 0, shade)
-  const holes = [[-32, 19, 26, 6.8], [4, 31, 23, 6.8], [33, 17, 22, 6.8], [-13, 7, 30, 5.6], [15, 8, 30, 6.2], [-36, -10, 23, 5.4], [37, -12, 24, 6], [-9, -17, 34, 6.6], [16, -21, 32, 4.8], [-17, 35, 14, 4.4], [22, 34, 13, 4], [-22, -25, 24, 4], [50, 3, 10, 4]] as const
+  const holes = [[-32, 19, 26, 6.8], [4, 31, 23, 6.8], [33, 17, 22, 6.8], [-13, 7, 30, 5.6], [15, 8, 30, 6.2], [-36, -10, 23, 5.4], [37, -12, 24, 6], [-9, -17, 34, 6.6], [16, -21, 32, 4.8], [-16, 29, 21, 4.4], [21, 29, 21, 4], [-22, -22, 26, 4], [45, 1, 20, 4]] as const
   for (const [x, y, z, r] of holes) {
     lump.oval(rim, x, y, z, r * 1.02, r * .98, 4)
     lump.oval(hole, x - .1 * r, y - .06 * r, z + 2.6, r * .76, r * .7, 3, 0, 1)
@@ -530,14 +530,14 @@ function goosebeak({ body, moves }: Rig) {
   const spot = (i: number) => first - i * PITCH
   for (let i = 0; i < BREATHS; i++) {
     breaths.oval('#e8fbff', spot(i), 0, 1, 10.9, 10.9, 9, 0, 1)
-    breaths.oval('#a9d8e6', spot(i) + .8, -.8, 5, 6.9, 6.9, 6, 0, 1)
+    breaths.oval('#a9d8e6', spot(i) + .8, -.8, 9, 6.6, 6.6, 1.6, 0, 1)
     breaths.oval(p.foam, spot(i) - 3.4, 3.8, 11, 2.7, 2.3, 1, .5, 1)
   }
   moves.push(({ t, breath, strike, coil, recoil, sink, leave, n = BREATHS }: Told) => {
     dye()
     const live = 1 - sink, slow = sin(t * .7) * live
     // Head and shoulders go over like a door; the rest of it stays where it hangs.
-    const swing = -.44 * strike + .4 * coil + .5 * recoil + .4 * sink, tip = 1.24 * ease(leave, 0, .5)
+    const swing = -.66 * strike + .4 * coil + .5 * recoil + .4 * sink, tip = 1.24 * ease(leave, 0, .5)
     const neck: V = [58 + 20 * strike - 13 * coil - 11 * recoil, -32 - 13 * strike + 9 * coil + 6 * recoil, 0]
     lie.through(track(long, 30, neck, u => PI + swing * (1 - ease(u, 0, .5)) - .1 * strike * u + (.05 * sin(t * .9 - u * 2.4) * live + .12 * coil - .34 * recoil + .26 * strike) * ease(u, .4, 1) - .8 * sink * u))
     head.position.set(...neck)
