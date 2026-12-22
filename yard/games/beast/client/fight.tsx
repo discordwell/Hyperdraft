@@ -25,7 +25,7 @@ import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } fr
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
+import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { GLYPH_WINDOW } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -47,6 +47,7 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
 import { keyDoes } from "./hand-keys.ts";
+import { wornBy } from "./plate-signs.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
@@ -86,7 +87,7 @@ import { chapterAct } from "./seam.ts";
 import { asWho } from "./who.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, movesLine, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, hoverSays, betOf, cageOf, cagedOf, cellGroups, cameIn, caughtByEvery, chipNumber, comingOf, dialOf, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, keeperOf, lineOf, loudBesideTitle, loudFace, signAfter, withTaken, pageObs, pickOf, presentedHand, revealed, roomNow, sizeOf, stageDress, standing, thingNow, turnShown, slotOf, cardNumbers, cardGlyph } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -2053,8 +2054,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   }, [pointed]);
   const [overThing, setOverThing] = useState<number | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
-  // Whether the 3D stage draws (the shell's stage/Stage.tsx asks the same, once a stage): it draws no cell round a shut thing.
-  const [theatre] = useState(() => !unavailable());
+  // Whether the 3D stage draws: it draws no cell round a shut thing, and hangs the Doorman's keys on him.
+  const theatre = useOwnStage();
   // Where a cell just shut is on its way from the cage's place to its own.
   const [door, setDoor] = useState<Door>(null);
   const shutNow = justShut(m);
@@ -2295,12 +2296,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (e === undefined) return null;
         const x = lineOf(cage, t.uid);
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
-        // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern).
-        // Then what its kind is, its traits (LN746: the gate's things say what A Hundred Days does to them).
-        const moves = movesLine(e.enemy as string, played, e.intent?.action);
-        const traits = traitsLine(e.enemy as string, played);
+        // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern), and its traits, as far as
+        // ten lines hold (table.tsx `hoverSays`).
         const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
-        const line = [also, figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), moves, traits].filter((w) => w !== null && w !== "").join(" ");
+        const line = hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e }, played);
         return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} title={e.name} line={line} />;
       })}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} />
@@ -2364,7 +2363,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 <IntentRow figure={t.figure} intent={idleSign(room, uid, preview?.oneHand, aimedAt(uid)?.move) ?? withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.lost), shownTurn, uid, preview)} u={1} style={sign.style} />
               </div>
             )}
-            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
+            {thing !== null && <ThingLine thing={thing} onBody={wornBy(thing, { in3D: theatre })} turn={v?.turn ?? enc.turn} enemy={shown} box={rect} held={lifted !== null} preview={aimedAt(uid)} gives={doors?.on === uid ? doors.gives : 0} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={uid === (landsOn(preview)?.to ?? (drag === null ? overThing : dragOver))} />}
           </div>
         );

@@ -133,10 +133,11 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
 /**
  * The marks a thing's plate draws: all but the one its sign says with its number (it waits behind another). Five spiders
  * stand side by side in SCP-3125's room, and on a phone the chips under one covered the next (2026-12-22). With a card held,
- * whether it would be one of a pair in the cage or left over (A Cell for Two) is as the card leaves it.
+ * whether it would be one of a pair in the cage or left over (A Cell for Two) is as the card leaves it. `onBody`: those its
+ * figure wears as it is drawn now (the Doorman's keys on his belt), which need no second sign.
  */
-export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, "pair"> | null = null): readonly ThingMark[] {
-  const marks = x.marks.filter((m) => m.id !== "behind");
+export function plateMarks(x: Pick<CageThing, "marks">, after: Pick<ThingAfter, "pair"> | null = null, onBody: readonly ThingMark["id"][] = []): readonly ThingMark[] {
+  const marks = x.marks.filter((m) => m.id !== "behind" && !onBody.includes(m.id));
   return after === null ? marks : [...(after.pair === undefined ? [] : [after.pair]), ...marks.filter((m) => !isPairing(m))];
 }
 
@@ -847,6 +848,10 @@ export type ThingLineProps = {
   readonly pick: CardPick | null;
   /** The Fright the end of the turn gives it, on its nerve bar (`CageTurn.doors`). */
   readonly gives?: number;
+  /** The marks its figure wears itself (`plateMarks`). */
+  readonly onBody?: readonly ThingMark["id"][] | undefined;
+  /** The turn it stands in: which of its signs are up is settled once a turn (plate-signs.ts `plateUp`). */
+  readonly turn?: number;
   /** What the things' own rules will do to it (cage.tsx `signMarks`). */
   readonly signs?: readonly SignMark[];
   /**

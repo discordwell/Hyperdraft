@@ -21,8 +21,8 @@
 // warning, nowhere large.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo } from "react";
-import { thingPage } from "./wiki.tsx";
+import { useMemo, useRef } from "react";
+import { foePage, thingPage } from "./wiki.tsx";
 import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -60,6 +60,8 @@ import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_G
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 import { SEAT } from "./shares.ts";
 import { asWho, tipOf } from "./who.ts";
+import type { PlateSign, PlateUp } from "./plate-signs.ts";
+import { firstSentence, foldSigns, plateUp } from "./plate-signs.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -400,13 +402,20 @@ const IN_ITS_NUMBERS: readonly FoeSign["kind"][] = ["swells", "copies", "winds",
  * said elsewhere on the page. What a machine makes of a card is said at its booths while it is loose (signs.tsx `Machine`),
  * and here once it is in the cage, or would be with the card held: it works on the card all the same if the cage bursts.
  * Regression (played under One More Crisp, 2026-12-22): shut in and bursting out, it upgraded a card with nothing said.
+ * Each is known by its kind and whose rule it is, so it keeps its place on the plate as others come and go.
  */
 export function signMarks(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string, but: readonly FoeSign["kind"][] = []): readonly SignMark[] {
   const signs = pv === null ? (turn?.signs ?? []) : [...pv.does, ...pv.signs];
   const name = (u: number): string => turn?.cage.things.find((x) => x.uid === u)?.name ?? "It";
   const caged = pv?.things[uid]?.inCage ?? turn?.cage.things.find((x) => x.uid === uid)?.inCage ?? false;
   const here = (s: FoeSign): boolean => (isMade(s.kind) ? caged && s.foe === uid : "thing" in s.on && s.on.thing === uid);
-  return signs.flatMap((s, i) => (here(s) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: `sign-${i}`, glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
+  const seen = new Map<string, number>();
+  const keyOf = (s: FoeSign): string => {
+    const key = `sign-${s.kind}-${s.foe}`;
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+    return seen.get(key) === 1 ? key : `${key}-${seen.get(key)}`;
+  };
+  return signs.flatMap((s, i) => (here(s) && ![...IN_ITS_NUMBERS, ...but].includes(s.kind) ? [{ key: keyOf(s), glyph: SIGN_GLYPH[s.kind], n: s.n ?? null, tip: { title: pv !== null && i < pv.does.length ? "With this card" : "As your turn ends", line: signText(s, name, card) } }] : []));
 }
 
 /** The signs of a play that a card says on itself, since they are about it or about its next play (cage/foes/gold.ts). */
@@ -440,13 +449,13 @@ export const familyWords = (m: FamilyMark): TipWords => ({ title: `${m.name} ${m
  * them and no page read them, so a thing the Creepy Doll had Creeped Out 2 stood as a clean one all fight, and a card
  * that says 5 was shown to land 7 for no reason on the page.
  */
-export function familyShown(x: CageThing, pv: ThingAfter | null): readonly { readonly id: FamilyMark["id"]; readonly n: number | null; readonly ghost: number | null; readonly tip: TipWords }[] {
+export function familyShown(x: CageThing, pv: ThingAfter | null): readonly { readonly id: FamilyMark["id"]; readonly n: number | null; readonly ghost: number | null; /** It lands with his next card, whatever that is. */ readonly lands: boolean; readonly tip: TipWords }[] {
   const after = pv?.marks;
-  const on = x.family.map((m) => ({ id: m.id, n: m.n, ghost: ghostOf(m.n, after === undefined ? null : (after[m.id] ?? 0)), tip: familyWords(m) }));
+  const on = x.family.map((m) => ({ id: m.id, n: m.n, ghost: ghostOf(m.n, after === undefined ? null : (after[m.id] ?? 0)), lands: m.lands !== undefined, tip: familyWords(m) }));
   const news = Object.entries(after ?? {}).flatMap(([id, n]) => {
     const f = FAMILY_GLYPH[id as FamilyMark["id"]];
     if (f === undefined || n <= 0 || x.family.some((m) => m.id === id)) return [];
-    return [{ id: id as FamilyMark["id"], n: null, ghost: n, tip: { title: `${glyphs[f].title} ${n}`, line: "This card puts it on." } }];
+    return [{ id: id as FamilyMark["id"], n: null, ghost: n, lands: false, tip: { title: `${glyphs[f].title} ${n}`, line: "This card puts it on." } }];
   });
   return [...on, ...news];
 }
@@ -691,6 +700,67 @@ function NerveBar({ thing: x, preview, gives }: ThingPreview & { /** The Fright 
  */
 export const IN_CAGE_TIP = { title: "In your cage", line: "It's in your cage now. Its numbers stay here, where it stood." } as const;
 
+/** One sign of a thing's plate, as its chip draws it and the fold reads it (plate-signs.ts). */
+export type SignChip = PlateSign & {
+  readonly glyph: GlyphName;
+  readonly n: number | string | null;
+  readonly tip: TipWords;
+  readonly attrs: Readonly<Record<string, string>>;
+  readonly field?: string;
+  readonly tone?: "his" | "warn" | "exact";
+  /** What the held card makes of its number. */
+  readonly ghost?: number | null;
+  /** What it does, for its row in the list of the folded, where its tooltip's first sentence says how it came. */
+  readonly does?: string;
+};
+
+/** What Cornered does, in one sentence: its tooltip opens with that the thing got out, and its row in the list has room for one. */
+export const corneredDoes = (x: Pick<CageThing, "name" | "out">): string => tipOf(x.name, statusWords(CORNERED, x.out)).line;
+
+/** Which of a thing's signs its plate shows now (plate-signs.ts), kept through the turn while the plate is drawn. `turn`: the turn, of whom, and what of his his figure wears, so another's plate or another stage begins again. */
+export function usePlateSigns<T extends PlateSign>(turn: string, signs: readonly T[], held: boolean): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
+  const plate = useRef<PlateUp | null>(null);
+  plate.current = plateUp(plate.current, turn, signs, held);
+  return foldSigns(plate.current, signs);
+}
+
+/** A sign's name, without the number its own tooltip's title ends in. */
+const nameOf = (s: SignChip): string => s.tip.title.replace(/:? \d+$/, "");
+
+/** The signs a plate folds, a row each: its picture, its number and its first sentence. */
+export function FoldedRows(props: { readonly signs: readonly SignChip[] }) {
+  return (
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "auto auto 1fr", columnGap: 6, rowGap: 4, alignItems: "baseline", fontSize: 14, lineHeight: 1.3 }}>
+      {props.signs.map((s) => (
+        <li key={s.key} data-folded-row={s.key} style={{ display: "contents" }}>
+          <span style={{ alignSelf: "start" }}><Glyph name={s.glyph} size={18} /></span>
+          <b className="display">{s.n}</b>
+          <span><b>{nameOf(s)}</b>. {firstSentence(s.does ?? s.tip.line)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The signs a plate has no room for, behind one quiet mark that says how many. Pointed at, reached by the keys or tapped, it
+ * lists them, each by its picture, its number and a line, where a tooltip stands: clear of the hand and the cage's prices.
+ * What it holds folded is on it by the attributes a chip has, so the page's checks read it there.
+ */
+export function MoreSigns(props: { readonly figure: string; readonly name: string; readonly page: string | null; readonly signs: readonly SignChip[]; readonly size: number; readonly style?: CSSProperties; readonly pill?: CSSProperties }) {
+  const n = props.signs.length;
+  const title = `${n} more ${n === 1 ? "sign" : "signs"}`;
+  // Its words stand by the mark itself, not by the finger's room round it.
+  const mark = useRef<HTMLSpanElement | null>(null);
+  const tip = useTip({ title, line: "", extra: { key: props.signs.map((s) => `${s.key}:${s.n}`).join(" "), node: <FoldedRows signs={props.signs} /> } }, { page: props.page, anchor: () => mark.current });
+  return (
+    <span {...tip} data-more-signs={props.figure} role="img" aria-label={`${title} on ${props.name}: ${props.signs.map((s) => `${nameOf(s)}${s.n === null ? "" : ` ${s.n}`}`).join(", ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", flex: "none", minHeight: props.size + 6, padding: "0 2px", fontSize: props.size, lineHeight: 1, ...props.style }}>
+      <span ref={mark} style={props.pill}>+{n}</span>
+      <span className="sr-only">{props.signs.map((s) => <span key={s.key} {...s.attrs}>{s.n}</span>)}</span>
+    </span>
+  );
+}
+
 /**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): a pill with its Fright of its nerve and
  * the bar, then a row of chips: its push by its class mark, Cornered with the times it got out, its marks, its statuses
@@ -710,6 +780,21 @@ export function ThingLine(props: ThingLineProps) {
   const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 15;
   const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
   const statuses = Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>).filter(([id, n]) => n !== 0 && id !== CORNERED && STATUS_GLYPH[id] !== undefined);
+  // Its own signs, four at most and the rest behind one mark (plate-signs.ts). What the held card makes of it (its forecast,
+  // its pick) stands beside them.
+  const own: SignChip[] = [
+    ...(props.signs ?? []).map((m) => ({ key: m.key, now: true, tone: "warn" as const, glyph: m.glyph, n: m.n, attrs: { "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }, tip: m.tip })),
+    { key: "push", glyph: CLASS_GLYPH[x.cls], n: x.push, ghost: ghostOf(x.push, pv?.push), field: VALUE.thingPush(fig), attrs: CLEAR, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) } },
+    ...(x.inCage ? [{ key: "in-cage", tone: "his" as const, glyph: "cage" as const, n: null, attrs: { "data-line-in-cage": fig }, tip: tipOf(x.name, IN_CAGE_TIP) }] : []),
+    ...(x.out > 0 ? [{ key: `status-${CORNERED}`, glyph: "cornered" as const, n: x.out, field: VALUE.out(fig), attrs: { "data-status-of": fig, "data-status": CORNERED }, tip: tipOf(x.name, { title: "Cornered", line: corneredLine(x.out) }), does: corneredDoes(x) }] : []),
+    ...plateMarks(x, pv, props.onBody).map((m) => {
+      const ghost = m.id === "spooked" ? ghostOf(m.n ?? 1, pv?.marks?.[m.id]) : null;
+      return { key: `mark-${m.id}`, changed: ghost !== null, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}), glyph: MARK_GLYPH[m.id], n: markN(m), ghost, attrs: { "data-mark": m.id, "data-mark-of": fig }, tip: tipOf(x.name, { title: m.name, line: m.tip }) };
+    }),
+    ...familyShown(x, pv).map((m) => ({ key: `mark-${m.id}`, now: m.lands, changed: m.ghost !== null, glyph: FAMILY_GLYPH[m.id], n: m.n, ghost: m.ghost, attrs: { "data-mark": m.id, "data-mark-of": fig, ...(m.n === null ? { "data-preview": "" } : {}) }, tip: tipOf(x.name, m.tip) })),
+    ...statuses.map(([id, n]) => ({ key: `status-${id}`, glyph: STATUS_GLYPH[id]!, n: game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n, attrs: { "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }, tip: tipOf(x.name, statusWords(id, n, countedWhy(props.enemy?.enemy))) })),
+  ];
+  const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null);
   return (
     <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexDirection: "column", gap: compact ? 2 : 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       <span {...tip} {...CLEAR} data-pill={fig} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: compact ? 2 : 5, minHeight: 24, padding: compact ? "1px 3px 3px" : "0 2px 0 6px", borderRadius: 12, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)" }}>
@@ -729,24 +814,13 @@ export function ThingLine(props: ThingLineProps) {
           </span>
         )}
       </span>
-      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: compact ? 2 : 4, minHeight: 24 }}>
+      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: compact || folded.length > 0 ? 2 : 4, minHeight: 24 }}>
         {compact && shield}
         <BreakPreview thing={x} preview={pv} compact={compact} calming={props.calming === true} />
-        {x.inCage && <Count glyph="cage" tone="his" size={chipSize} n={null} attrs={{ "data-line-in-cage": fig }} tip={tipOf(x.name, IN_CAGE_TIP)} />}
-        <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={chipSize} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
-        {x.out > 0 && <Count glyph="cornered" chip size={chipSize} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={tipOf(x.name, { title: "Cornered", line: corneredLine(x.out) })} />}
-        {plateMarks(x, pv ?? null).map((m) => (
-          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip {...(m.id === "leftOver" ? { tone: "warn" as const } : {})} size={chipSize} n={markN(m)} ghost={m.id === "spooked" ? ghostOf(m.n ?? 1, pv?.marks?.[m.id]) : null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={tipOf(x.name, { title: m.name, line: m.tip })} />
+        {shown.map((c) => (
+          <Count key={c.key} glyph={c.glyph} {...(c.key === "push" ? { name: "Push" } : {})} chip size={chipSize} n={c.n} ghost={c.ghost ?? null} field={c.field} tone={c.tone ?? "plain"} attrs={c.attrs} tip={c.tip} />
         ))}
-        {familyShown(x, pv).map((m) => (
-          <Count key={m.id} glyph={FAMILY_GLYPH[m.id]} chip size={chipSize} n={m.n} ghost={m.ghost} attrs={{ "data-mark": m.id, "data-mark-of": fig, ...(m.n === null ? { "data-preview": "" } : {}) }} tip={tipOf(x.name, m.tip)} />
-        ))}
-        {statuses.map(([id, n]) => (
-          <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={chipSize} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={tipOf(x.name, statusWords(id, n, countedWhy(props.enemy?.enemy)))} />
-        ))}
-        {(props.signs ?? []).map((m) => (
-          <Count key={m.key} glyph={m.glyph} chip tone="warn" size={chipSize} n={m.n} attrs={{ "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }} tip={m.tip} />
-        ))}
+        {folded.length > 0 && <MoreSigns figure={fig} name={x.name} page={e === null ? null : foePage(e.enemy as string)} signs={folded} size={chipSize} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={chipSize} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={tipOf(x.name, pickWords(props.pick))} />}
       </span>
       {props.play}
