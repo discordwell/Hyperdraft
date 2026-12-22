@@ -103,6 +103,17 @@ describe("a run with a deal", () => {
     expect(again.deal()).toBeNull();
   });
 
+  it("counts in his wins in a row as any run on Hard does", () => {
+    // Regression (2026-12-22, the merge of the wins in a row): a deal's run was taken for a variant's, which counts neither way.
+    const { store, clock } = testStore({ game: dealt });
+    store.newRun("hard", { variant: "deal-loud-bell" });
+    for (let i = 0; i < 200 && store.getSnapshot().obs!.page !== "over"; i++) {
+      expect(store.press(store.getSnapshot().obs!.page === "reward" ? "skip" : "end")).toBeNull();
+      clock.advance(1_000);
+    }
+    expect(store.past.streaks.hard.runs).toBe(1);
+  });
+
   it("is that deal again after a loss, and names it wherever the run is told", () => {
     const { store } = testStore({ game: dealt });
     store.newRun("hard", { variant: "deal-loud-bell" });

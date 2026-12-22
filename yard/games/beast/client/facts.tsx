@@ -36,6 +36,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
+import { playsLeft } from "./fight.tsx";
 import { hypeDrawn, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
@@ -167,6 +168,8 @@ export const facts: FactsTable<Shape> = {
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
     const boxed = e.standing?.length ?? 0;
     Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - boxed, [VALUE.box]: boxed });
+    const toPlay = playsLeft(gameAt(o), e);
+    if (toPlay !== null) t[VALUE.playsLeft] = toPlay.left;
     if (o.turn !== null) {
       const out = outNow(o);
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
@@ -1304,6 +1307,11 @@ export function script(variant: string | null = null): { readonly frames: readon
     const opened = pastScenes(engine.newRun({ seed: RUN_SEED, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh));
     push("fight-deal", opened);
     push("fight-deal-deck", opened, ["drawer:deck"]);
+    // Two of a hand of a whole deck played, so its places and its count are read part full; and under the deal that loses
+    // a found card, the hand after one is gone, its starters marked.
+    push("fight-deal-played", play(play(enter(fight("moths"), { variant: first.tuning, seed: RUN_SEED, difficulty: "hard" }), "Put Up Bars"), "Put Up Bars"));
+    const loses = dealsOf(game).find((d) => d.id === "same-again-porridge");
+    if (loses !== undefined) push("fight-deal-better", play(enterHolding(fight("moths"), { variant: loses.tuning, difficulty: "hard", deck: [...STARTER, "bump"] }, ["Bump in the Night", "Duck"]), "Bump in the Night"));
     for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", first, []], [FRAME.endCard, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
       const f = out.find((x) => x.id === from);
       if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);

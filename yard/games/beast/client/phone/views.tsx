@@ -24,7 +24,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP } from "../fight.tsx";
+import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
 import { doorsNote } from "../behind.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
@@ -909,7 +909,7 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
     <div data-pile-drawer={props.pile} style={{ width: props.w }}>
       {groups.length > 0 ? <PhoneCardTabs cards={groups} o={o} w={props.w} zone={ZONE.deck} /> : empty}
       {out.length > 0 && <PileSection words={PILE_TIPS.played} cards={out} o={o} w={props.w} zone={ZONE.played} />}
-      {used.length > 0 && <PileSection words={PILE_TIPS.exhausted} cards={used} o={o} w={props.w} zone={ZONE.exhausted} />}
+      {used.length > 0 && <PileSection words={pileTip("exhausted", gameAt(o))} cards={used} o={o} w={props.w} zone={ZONE.exhausted} />}
     </div>
   );
 }

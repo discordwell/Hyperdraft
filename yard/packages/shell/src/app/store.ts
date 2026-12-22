@@ -205,10 +205,11 @@ export class Store<G extends GameShape> {
 
   /**
    * Whether a run counts: a player's own, of the game as it is. Not one played under test hooks, nor one of a variant
-   * the page's address names or named when it started (a game in tuning offers its own on the new-run page, and those count).
+   * the page's address names or named when it started (a game in tuning offers its own on the new-run page, and those
+   * count). A run under one of the game's deals is the game as it is, and counts.
    */
   private counts(variant: string | null): boolean {
-    return this.deps.uncounted !== true && this.pageVariant === null && (this.inTuning || variant === null || variant === this.defaultVariant());
+    return this.deps.uncounted !== true && this.pageVariant === null && (this.inTuning || variant === null || variant === this.defaultVariant() || this.dealNamed(variant) !== null);
   }
 
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */

@@ -29,7 +29,7 @@ import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, queueOf, trophiesOf } from "./data.ts";
-import { firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
+import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { boutsNow, doorBars } from "./ops/build.ts";
@@ -1069,6 +1069,8 @@ export type CageView = {
   readonly own: number;
   /** The panic the next card he draws gives the cage, where a loose thing counts them and it is not free; null else. */
   readonly nextDraw: number | null;
+  /** Under Same Again Porridge: the cards of his hand that playing now makes better, by uid (deals.ts). Absent: none. */
+  readonly better?: readonly number[];
   readonly door: DoorForecast;
   /**
    * Hype, shown in a fight whose deck holds a card that reads it (a reader, a converter, Megaphone or Go Viral); null
@@ -1379,6 +1381,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
   if (v.own > 0) lines.push(`  The cage's own panic: ${v.own}, on no thing in it.`);
+  if (v.better !== undefined) lines.push("  The next Surprise!, Put Up Bars, Duck or Hello, Everybody! you play is made better.");
   if (v.nextDraw !== null) lines.push(`  The next card you draw this turn gives the cage ${v.nextDraw} panic.`);
   if (v.hype !== null) lines.push(`  Hype: ${v.hype}.`);
   // What makes it, said beside it (T5 r9, looker-first-timer F3; LN172).

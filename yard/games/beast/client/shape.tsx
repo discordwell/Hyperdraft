@@ -426,6 +426,8 @@ export const VALUE = {
   draw: "draw",
   discard: "discard",
   played: "played",
+  /** The cards he can still play this turn, under a deal that sets how many (fight.tsx `playsLeft`). */
+  playsLeft: "plays-left",
   exhausted: "exhausted",
   /** Cards in the Cardboard Box until his next turn. */
   box: "box",

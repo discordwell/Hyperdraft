@@ -67,7 +67,8 @@ export function playedStill(es: EncSim): Pick<CageRun, "away"> {
 // ---------------------------------------------------------------------------
 // Same Again Porridge: any card that is not a starter is gone for good once played, and makes the next starter better.
 
-const eatsPorridge = (game: Game): boolean => playsDeal(game, "same-again-porridge");
+/** Whether a card he found goes for good once played, which makes a starter better. */
+export const eatsPorridge = (game: Game): boolean => playsDeal(game, "same-again-porridge");
 
 /** Whether playing this card takes it out of the deck for the rest of the run. */
 export const goneOncePlayed = (game: Game, card: Pick<CardDef, "id" | "type">): boolean => eatsPorridge(game) && card.type !== "junk" && !isStarter(card.id);
@@ -89,6 +90,12 @@ export function porridgePlay(es: EncSim, s: CageState, uid: CardUid): void {
     s.better = s.better! - 1;
     raiseTier(es, uid);
   }
+}
+
+/** The cards of his hand that playing now would make better, by uid. */
+export function betterNow(es: EncSim, s: CageState): readonly CardUid[] {
+  if (!eatsPorridge(es.game) || (s.better ?? 0) <= 0) return [];
+  return es.enc.piles.hand.map((h) => h.uid).filter((uid) => isStarter(es.run.deck[uid]!.card) && es.run.deck[uid]!.tier < topTier(es.game));
 }
 
 // ---------------------------------------------------------------------------
