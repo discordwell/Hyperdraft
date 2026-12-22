@@ -35,9 +35,9 @@ export const THINGS = {
   "card.drop": fx("ui", 120, -9, 3, (s) => paper(s, 0, 0.1, 1500, 800)),
   // Burned: the edge takes, and it is ash before it lands.
   "card.burn": fx("effects", 760, -9, 3, (s) => {
-    s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 500, to: 1700, q: 0.7, attack: 0.07, peak: 0.5 });
+    s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 500, to: 1700, q: 0.7, attack: 0.07, peak: 0.9 });
     embers(s, 0.02, 0.62, 30, 0.8);
-    s.tone({ type: "sine", freq: 150, to: 90, at: 0, dur: 0.2, attack: 0.02, peak: 0.35 });
+    s.tone({ type: "sine", freq: 150, to: 90, at: 0, dur: 0.2, attack: 0.02, peak: 0.16 });
   }),
   "card.shuffle": fx("ui", 520, -4, 2, (s) => {
     s.grains({ at: 0, span: 0.36, count: 22, dur: [0.01, 0.024], freq: [1100, 2400], q: 1.1, db: [-6, 0], accel: 0.8 });
@@ -45,8 +45,9 @@ export const THINGS = {
   }),
   // A card that only gets in the way.
   "card.shadow": fx("effects", 620, -10, 2, (s) => {
-    s.burst({ at: 0, dur: 0.45, type: "lowpass", freq: 700, to: 180, q: 0.8, attack: 0.05, peak: 0.8 });
-    warmth(s, 0, hz("Ab2"), 0.05, 0.5, 0.5);
+    s.burst({ at: 0, dur: 0.45, type: "bandpass", freq: 760, to: 300, q: 0.7, attack: 0.05, peak: 1.6 });
+    warmth(s, 0, hz("Ab2"), 0.05, 0.5, 0.25);
+    warmth(s, 0, hz("Ab3"), 0.05, 0.5, 0.35);
   }),
   "card.gain": fx("effects", 900, -8, 1, (s) => {
     paper(s, 0, 0.16, 1300, 2200, 0.5);
@@ -60,9 +61,9 @@ export const THINGS = {
     }),
   ),
   "card.gone": fx("effects", 1300, -7, 1, (s) => {
-    s.burst({ at: 0, dur: 0.95, type: "bandpass", freq: 380, to: 1500, q: 0.7, attack: 0.12, peak: 0.55 });
+    s.burst({ at: 0, dur: 0.95, type: "bandpass", freq: 380, to: 1500, q: 0.7, attack: 0.12, peak: 1.1 });
     embers(s, 0.03, 1.1, 46, 0.75);
-    warmth(s, 0.1, hz("D3"), 0.1, 1.0, 0.4);
+    warmth(s, 0.1, hz("D4"), 0.1, 1.0, 0.25);
   }),
 
   "gold.in": fx("effects", 520, -11, 3, (s) => {
@@ -106,17 +107,20 @@ export const THINGS = {
   // A fight: the water parts. A hard one, and a keeper, from further down.
   "fight.begins": fx("effects", 1700, -7, 1, (s) =>
     room(s, 1.4, 1300, -8, (d) => {
-      slosh(d, 0, 1.0, 420, 1100, 0.6, 7);
-      warmth(d, 0.05, hz("D3"), 0.35, 1.4, 0.55);
-      warmth(d, 0.05, hz("A2"), 0.35, 1.4, 0.4);
+      slosh(d, 0, 1.0, 420, 1100, 1.2, 7);
+      warmth(d, 0.05, hz("D3"), 0.35, 1.4, 0.4);
+      warmth(d, 0.05, hz("A3"), 0.35, 1.4, 0.35);
+      warmth(d, 0.2, hz("D4"), 0.35, 1.2, 0.25);
     }),
   ),
   "fight.hard": fx("effects", 2400, -4, 1, (s) =>
     room(s, 1.8, 1000, -7, (d) => {
       thud(d, 0, 56, 0.9, 0.8);
-      slosh(d, 0, 1.3, 360, 900, 0.5, 9);
-      warmth(d, 0.05, hz("D2"), 0.3, 2.1, 0.7);
-      warmth(d, 0.4, hz("Eb3"), 0.4, 1.6, 0.35);
+      slosh(d, 0, 1.3, 420, 1000, 1.3, 9);
+      warmth(d, 0.05, hz("D2"), 0.3, 2.1, 0.5);
+      warmth(d, 0.05, hz("D3"), 0.3, 2.0, 0.4);
+      warmth(d, 0.4, hz("Eb3"), 0.4, 1.6, 0.3);
+      warmth(d, 0.4, hz("A4"), 0.4, 1.5, 0.22);
     }),
   ),
   // The end of an act and the way on: a horn over open water.

@@ -112,8 +112,8 @@ export function warmth(s: Synth, at: number, f: number, attack: number, dur: num
 
 /** A flame taking: a breath drawn in, a soft thud of air, and the flutter that settles after it. */
 export function flame(s: Synth, at: number, dur: number, body: number, peak = 1): void {
-  s.burst({ at, dur: dur * 0.9, type: "bandpass", freq: 260, to: 900, q: 0.8, attack: dur * 0.18, peak: 0.55 * peak });
-  s.tone({ type: "sine", freq: body * 1.25, to: body * 0.7, at: at + dur * 0.06, dur: dur * 0.55, attack: 0.018, peak: 0.6 * peak });
+  s.burst({ at, dur: dur * 0.9, type: "bandpass", freq: 330, to: 1000, q: 0.7, attack: dur * 0.18, peak: 1.1 * peak });
+  s.tone({ type: "sine", freq: body * 1.25, to: body * 0.7, at: at + dur * 0.06, dur: dur * 0.55, attack: 0.018, peak: 0.4 * peak });
   const n = s.noise(at + dur * 0.12, dur * 0.88);
   const lp = s.filter("lowpass", 1500, 0.7, { to: 420, at: at + dur * 0.12, until: at + dur });
   const trem = s.ctx.createGain();

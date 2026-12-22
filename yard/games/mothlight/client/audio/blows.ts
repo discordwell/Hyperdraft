@@ -132,7 +132,10 @@ export const BLOWS = {
   }),
   // Little health left: the heart, under the blow that took it there.
   "hurt.low": fx("effects", 1700, -1, 1, (s) => {
-    for (const at of [0.35, 0.58, 1.18, 1.4]) thud(s, at, at < 0.5 || (at > 1 && at < 1.3) ? 62 : 54, 0.2, at < 1 ? 0.9 : 0.6);
+    for (const [at, f, peak] of [[0.35, 66, 0.9], [0.58, 57, 0.7], [1.18, 66, 0.6], [1.4, 57, 0.45]] as const) {
+      thud(s, at, f, 0.2, peak);
+      s.burst({ at, dur: 0.09, type: "bandpass", freq: 460, to: 330, q: 0.7, attack: 0.003, peak: 1.6 * peak });
+    }
   }),
 
   // Block: something drawn round you. A taller wall is a lower one.
@@ -172,9 +175,10 @@ export const BLOWS = {
   }),
   "mark.you": fx("effects", 800, -6, 2, (s) =>
     room(s, 0.8, 900, -7, (d) => {
-      d.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 900, to: 220, q: 1.1, attack: 0.1, peak: 0.6 });
-      warmth(d, 0, hz("Eb3"), 0.06, 0.6, 0.5);
-      warmth(d, 0, hz("D3"), 0.06, 0.6, 0.4);
+      d.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 1000, to: 380, q: 0.9, attack: 0.1, peak: 1.4 });
+      warmth(d, 0, hz("Eb4"), 0.06, 0.6, 0.4);
+      warmth(d, 0, hz("D4"), 0.06, 0.6, 0.4);
+      warmth(d, 0, hz("D3"), 0.06, 0.6, 0.25);
     }),
   ),
   // Bleeding taking its toll at a turn's start.
