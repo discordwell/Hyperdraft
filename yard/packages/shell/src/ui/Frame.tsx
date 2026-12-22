@@ -93,7 +93,7 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
               ))}
             </div>
           )}
-          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.n < props.of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), props.onGo())}>
+          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: props.n < props.of - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.onGo())}>
             CONTINUE
           </TipButton>
         </div>
@@ -165,21 +165,25 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
 
 /**
  * A scene in the window on a phone: the picture at its left, its full height, at the first share of the window's width
- * that leaves the words whole beside it (`PHONE_SCENE_SHARES`), and at its right the lines, in a column that scrolls,
+ * that leaves the words and the row under them whole beside it (`PHONE_SCENE_SHARES`), and at its right the lines, in a column that scrolls,
  * centred by auto margins so a finger scrolls to the first of lines too long for it, and what goes on from them
  * (`children`) under that column, never over a line.
  * Regression (shell-mend, 2026-12-20; a game's phone unit): the lines stood centred in a window that hides what
  * spills, so long lines ran off its top and bottom out of reach, and CONTINUE stood over the last line.
+ * Regression (2026-12-22, an introduction at 750 and 712 px wide): beside two short lines the picture kept its widest
+ * share, and SKIP, Rules, the dots and CONTINUE had no room in a row: CONTINUE ran out over its own button's side.
  */
 function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
   const r = props.at.rect;
   const [n, setN] = useState(0);
   const share = PHONE_SCENE_SHARES[n]!;
   const column = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = column.current;
     if (el === null || el.clientHeight === 0) return;
-    if (el.scrollHeight > el.clientHeight + 1 && n < PHONE_SCENE_SHARES.length - 1) setN(n + 1);
+    const wide = foot.current !== null && foot.current.scrollWidth > foot.current.clientWidth + 1;
+    if ((wide || el.scrollHeight > el.clientHeight + 1) && n < PHONE_SCENE_SHARES.length - 1) setN(n + 1);
   });
   return (
     <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
@@ -194,7 +198,7 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
           </div>
         </div>
         {props.children !== undefined && (
-          <div className="col" style={{ flex: "none", alignItems: "center" }}>
+          <div ref={foot} className="col" style={{ flex: "none", alignItems: "center" }}>
             {props.children}
           </div>
         )}

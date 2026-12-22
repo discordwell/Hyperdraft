@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { ActNo, GameState, MapStop } from "../../../packages/core/src/index.ts";
-import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
@@ -23,7 +23,7 @@ function act(state: GameState, key: string): GameState {
 function standing(n: number, on: ActNo, find: (stop: MapStop, state: GameState) => boolean, lit = 3): { state: GameState; stop: MapStop } | null {
   const good = Object.values(game.content.cards).filter(card => card.rarity === "rare").slice(0, 2).map(card => card.id);
   const deck = [...["beam", "beam", "beam", "fold", "fold", "fold", "soot"].map(key => cardKey(key)), ...good].map(card => ({ card, upgraded: false }));
-  const state = act(newRun(game, { seed: seed(n), difficulty: "hard", deck }), "takeRelic:moth_jar");
+  const state = act(newRun(game, { seed: seed(n), difficulty: "hard", deck, relics: [relicId("moth_jar")] }), "leaveRelic");
   const { run } = state;
   run.act = on;
   run.map = makeMap(game, run, on);

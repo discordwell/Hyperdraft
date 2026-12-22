@@ -1,5 +1,6 @@
 import type { CardDef, Op, OpKind, PlayableCardDef } from "../../../packages/core/src/index.ts";
 import { opsIn } from "../../../packages/core/src/index.ts";
+import type { Does } from "../mechanics/kinds.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { gold, ink, ivory, palettes, plum, rust, shine, soot } from "./skin-sprites.ts";
 
@@ -49,18 +50,21 @@ const colors = {
   amber: [ivory, gold, rust, plum],
 };
 
+// What the lantern's own rules look like, where a card has nothing else to show for them.
+const own: Readonly<Partial<Record<Does, readonly [keyof typeof marks, keyof typeof colors]>>> = {
+  catch: ["lantern", "amber"], spend: ["lantern", "amber"], cover: ["lantern", "ice"], putOut: ["lantern", "amber"],
+  burn: ["flame", "fire"], burnUpTo: ["flame", "fire"], burnHand: ["flame", "fire"], burnTop: ["flame", "fire"],
+  firefly: ["wing", "dusk"], brighter: ["wing", "dusk"], back: ["wing", "dusk"], twice: ["bell", "dusk"],
+  drop: ["shell", "ice"], raft: ["shell", "ice"], wave: ["waves", "ice"], spring: ["waves", "sea"], calm: ["hush", "sea"],
+  bleed: ["drop", "dusk"], bleedAll: ["drop", "dusk"], sting: ["drop", "dusk"], give: ["storm", "dusk"], giveAll: ["storm", "dusk"], spread: ["storm", "dusk"],
+};
+
 // A scaler takes the color of its resource, so related cards keep the same light.
 function colorOf(card: PlayableCardDef, ops: Op[]): keyof typeof colors {
   const scales = ops.flatMap(op => op.op === "damage" ? [op.amount, op.times] : op.op === "block" ? [op.amount] : op.op === "applyStatus" ? [op.stacks] : []);
   const count = scales.flatMap(n => typeof n === "number" ? [] : [n.of])[0];
   const condition = ops.find(op => op.op === "if")?.cond;
   const has = (name: OpKind) => ops.some(op => op.op === name);
-  if (has("exhaustFromHand")) {
-    if (card.type === "habit") return "fire";
-    if (has("gainGrit")) return "amber";
-    if (has("block")) return "ice";
-    return has("damage") ? "fire" : "sea";
-  }
   if (count?.count === "block" || (condition?.cond === "compare" && condition.of.count === "block")) return "ice";
   if (count?.count === "differentStatusesOn" || (count?.count === "statusStacks" && count.status === "bleeding")) return "dusk";
   if (count?.count === "playedThisTurn" || has("gainEnergy")) return "sea";
@@ -71,15 +75,16 @@ function colorOf(card: PlayableCardDef, ops: Op[]): keyof typeof colors {
   return "amber";
 }
 
-function motif(card: CardDef): [keyof typeof marks, keyof typeof colors] {
+function motif(card: CardDef): readonly [keyof typeof marks, keyof typeof colors] {
   if (card.type === "junk") return ["soot", "ice"];
   const ops = opsIn(card.base.effect);
   if (card.type === "habit") for (const trigger of card.base.passives.triggers) ops.push(...opsIn(trigger.effect));
+  const mine = ops.map(op => op.op === "mech" ? own[op.ev as Does] : undefined).find(look => look !== undefined);
+  if (mine !== undefined) return card.type === "habit" ? ["habit", mine[1]] : mine;
   const has = (name: OpKind) => ops.some(op => op.op === name);
   const hue = colorOf(card, ops);
   if (card.type === "habit") return ["habit", hue];
   if (has("changeIntent")) return ["hush", hue];
-  if (has("exhaustFromHand")) return ["flame", hue];
   if (has("topdeck")) return ["cards", hue];
   if (has("delay")) return [ops.filter(op => op.op === "damage").length > 1 ? "waves" : "hourglass", hue];
   if (card.base.keywords.includes("pocket")) return ["moon", hue];

@@ -10,6 +10,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { testDir } from "../../tmp/src/test.ts";
+import { ownLock } from "./own-lock.ts";
+
+ownLock();
 
 const yard = fileURLToPath(new URL("../../..", import.meta.url));
 
