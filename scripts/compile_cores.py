@@ -21,7 +21,7 @@ CORES = {
     "hearthstone": ["src/engine/hearthstone_core.py", "src/ai/hearthstone/bot.py", "src/ai/hearthstone/judge.py"],
     "yugioh": ["src/engine/yugioh_core.py", "src/ai/yugioh/sense.py", "src/ai/yugioh/judge.py", "src/ai/yugioh/win.py", "src/ai/yugioh/bot.py"],
     "draft": ["src/engine/draft_core.py", *(f"src/ai/draft/{part}.py" for part in ("value", "combat", "judge", "bot", "sure", "quick", "drafter"))],
-    "finance": ["src/engine/finance_core.py", *(f"src/ai/finance/{part}.py" for part in ("worth", "judge", "search", "mind"))],
+    "finance": ["src/engine/finance_core.py", *(f"src/ai/finance/{part}.py" for part in ("worth", "judge", "search", "win", "mind"))],
     "kindling": ["src/engine/kindling_core.py", *(f"src/ai/kindling/{part}.py" for part in ("judge", "quick", "win", "bot"))],
     "minecraft": ["src/engine/minecraft_core.py", "src/ai/minecraft/win.py", "src/ai/minecraft/bot.py"],
     "depths": ["src/engine/depths_core.py", "src/ai/depths/judge.py", "src/ai/depths/win.py", "src/ai/depths/think.py"],
