@@ -219,17 +219,19 @@ def _answers(match: Match, seat: str, foe: str, moves: tuple[Action, ...], deck:
     for n in range(REPLIES):
         if time.monotonic() > until and dealt:
             break
-        world = fork_for_seat(match.game, seat, port, random.Random(seed + n))
-        for move in moves:
-            d = port.decision(world)
-            here = next((a for a in port.legal(world, d) if a.id == move.id), None) if d and d.seat == seat else None
-            if here is None or not port.apply(world, here).ok:
-                break
-        d = port.decision(world)
-        if port.outcome(world) is not None or d is None or d.seat != foe:
-            continue
+        world, bot = fork_for_seat(match.game, seat, port, random.Random(seed + n)), match.rules.bot(foe, deck, "regular", seed + n)
         try:
-            made = play_on(match, world, foe, match.rules.bot(foe, deck, "regular", seed + n), until)
+            for move in moves:
+                if match.rules.lets:  # it may answer in the middle of the line
+                    play_on(match, world, foe, bot, until)
+                d = port.decision(world)
+                here = next((a for a in port.legal(world, d) if a.id == move.id), None) if d and d.seat == seat else None
+                if here is None or not port.apply(world, here).ok:
+                    break
+            d = port.decision(world)
+            if port.outcome(world) is not None or d is None or d.seat != foe:
+                continue
+            made = play_on(match, world, foe, bot, until)
         except Exception:  # a bot's fault in a guess is no news for the seat
             continue
         dealt += 1

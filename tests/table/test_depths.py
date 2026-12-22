@@ -583,3 +583,29 @@ def test_a_line_goes_on_after_they_let_a_shot_hit_and_stops_when_somebody_guards
     assert len(played) == 1 and stopped is None and chair.rest == ["dive:f0"]
     played, stopped = seated(guards=True).answered()
     assert not played and "look again" in stopped
+
+
+def test_a_line_is_weighed_to_its_end_though_somebody_may_guard_its_first_shot(monkeypatch):
+    """A turn of four shots was weighed as its first one: the port asks the other side in between."""
+    s = sea({"Hammerhead": MID, "Long Hunter": MID}, {"Bathyscaphe": MID})
+    for boat in s.boats.values():
+        boat.found = boat.known = True
+    game, ends = DepthsGame(s), []
+    monkeypatch.setattr("src.table.games.depths.carry_on", lambda sea, me, turns: ends.append(sea) or 0.5)
+    line = [next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == id_) for id_ in ("fire:Hammerhead:f1", "fire:Long Hunter:f1", "end")]
+    GAME.try_line(game, "p1", line, 1)
+    assert ends[0].active == 1 and not ends[0].boats["Hammerhead"].loaded and not ends[0].boats["Long Hunter"].loaded
+
+
+def test_a_dark_shape_stays_in_the_list_of_what_is_unseen_and_is_named_when_only_one_card_fits():
+    """The odds were read off one deal, which left its guess at the shape out of the list: "x3" became "x1"."""
+    s = sea()
+    s.boats["f1"].card = FLEETS["silent"].flagship
+    s.sides[1].library = [Held(f"b{n}", card) for n, card in enumerate(FLEETS["silent"].cards)]
+    s.sides[1].hand = [s.sides[1].library.pop() for _ in range(5)]
+    for id_, name in (("b90", "Phantom"), ("b91", "Stalker")):
+        s.put(1, CARDS[name], MID, id_)
+    told = GAME.hidden(DepthsGame(s), "p1", "p2")
+    assert "[b90] Contact 1 can only be Phantom" in told
+    assert all(name in told.splitlines()[1] for name in ("[b91] Contact 2 may be", "Stalker", "Snorkel Boat", "Diesel Whisper"))
+    assert "Jammer Boat" not in told.splitlines()[1]  # everybody always sees that it is one
