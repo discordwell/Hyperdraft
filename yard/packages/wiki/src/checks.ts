@@ -310,7 +310,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
     for (const line of lines) if (!text.includes(line)) details.push(`${e.name}: its page does not print its own line “${line}”`);
     if (lines.every((line) => e.pattern.actions.some((a) => line.startsWith(`${a.name}: `)))) details.push(`${e.name}: its page lists its moves and says nothing of when it makes them`);
   }
-  for (const [from, as] of Object.entries(model.comesBack?.as ?? {})) {
+  for (const [from, as] of Object.entries(model.comesBack ?? {})) {
     for (const id of new Set(as)) {
       const facts = model.enemies.find((x) => x.def.id === id);
       const who = model.enemies.find((x) => x.def.id === from)?.def.name ?? from;

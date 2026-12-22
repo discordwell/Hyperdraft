@@ -17,6 +17,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { cues } from "../beats.tsx";
+import { ROLLS_INTO } from "../foe-looks.ts";
 import { planOf } from "../plan.ts";
 import type { DelveEvent, DelveObs, DelveView, Laid, RowEvent, Shape } from "../shape.tsx";
 import { HERO, ROW_BLOCK, ZONE, foeFigure } from "../shape.tsx";
@@ -207,12 +208,13 @@ describe("delve's cue table", () => {
     const row: Laid[] = f.payload.split(",").map((x) => ({ uid: Number(x.split("@")[0]) as Laid["uid"], at: Number(x.split("@")[1]) }));
     const laid = layOut({ inner: playerView(f.s), row, fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
     const rock = foeFigure(f.foes[0]!);
-    const attacks = laid.filter((c) => beatsOf(c, "attack").some((b) => b.who === rock));
-    expect(attacks.flatMap((c) => beatsOf(c, "attack"))).toMatchObject([{ at: [HERO], hits: 1 }]);
+    // It rolls to the wall and strikes nobody else: its own move, and no attack on Wren.
+    const rolls = laid.find((c) => beatsOf(c, "own").some((b) => b.who === rock && b.move === ROLLS_INTO))!;
+    expect(laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.who === rock)).toEqual([]);
     const hit = laid.find((c) => beatsOf(c, "hit").some((b) => b.who === HERO))!;
-    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, amount: 8, blocked: true }]);
+    expect(beatsOf(hit, "hit")).toMatchObject([{ who: HERO, blocked: true }]);
     const gives = laid.find((c) => (eventOf(c) as { ev?: string } | null)?.ev === "walled")!;
-    expect([attacks[0]!.at < hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
+    expect([rolls.at + rolls.dur <= hit.at, hit.at <= gives.at, laid.indexOf(hit) < laid.indexOf(gives)]).toEqual([true, true, true]);
   });
 
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole
@@ -319,6 +321,18 @@ describe("delve's cue table", () => {
     // A pick's blow on the same foe is still walked in to.
     const pick = mech("fired");
     expect(beatsAt([endTurn(pick, hit)], pick, view, null).find((b) => b.beat === "attack")).toMatchObject({ swing: "raise" });
+  });
+
+  // 2026-12-22: a Watch throws his spear as he falls, and he is down on the stage by then.
+  it("strikes Wren with a foe's last act without raising the foe that fell", () => {
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView;
+    const own = { foe: 1, kind: "drops", on: { foe: 1 }, n: 5 };
+    const sign = { ...mech("sign"), about: { foe: 1, own } } as unknown as DelveEvent;
+    const hit: DelveEvent = { e: "hit", target: { unit: "player" }, amount: 5, attack: true, absorbed: 0 };
+    const fell = { e: "defeated", enemy: 1, how: "killed" } as unknown as DelveEvent;
+    expect(beatsAt([endTurn(mech("fired"), sign, hit)], sign, view, null).map((b) => b.beat), "one that stands strikes").toEqual(["attack"]);
+    expect(beatsAt([endTurn(mech("fired"), fell, sign, hit)], sign, view, null).map((b) => b.beat)).toEqual(["hold"]);
+    expect(beatsAt([endTurn(mech("fired"), fell, sign, hit)], hit, view, null)).toEqual([{ beat: "hit", who: HERO, amount: 5, blocked: false, by: null }]);
   });
 
   it("stamps the foe a Work turns to stone and the foe that shies, and shows Wren's pick on a dig", () => {

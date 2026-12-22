@@ -8,7 +8,7 @@ const ROLL = "Roll";
 export const pebble: Foe = {
   says: () => "It rolls down the marked block. What stands there stops it; with nothing there, it hits you past your walls.",
   more: [
-    "The first rock faces the last block, the next rock the block before it, and so on toward Wren. After each Roll its mark moves one block nearer to her, and from block 1 back to the last. Settle and a lost move leave it where it is.",
+    "The first rock faces the last block, the next the block before it, and so on. After each Roll its mark moves one block nearer to Wren, and from block 1 back to the last.",
     "A wall on that block takes the whole Roll, even if it falls. Anything else that stands there is thrown down to the discard pile, and the Roll is over. The Roll meets your Guard only when it comes for you.",
     "Only what still stands after your Work stops it: a card that was just laid and fired is gone by then, and a thing lying flat stops nothing.",
   ],

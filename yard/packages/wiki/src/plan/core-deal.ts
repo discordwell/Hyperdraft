@@ -25,11 +25,12 @@ import {
   stopAt,
   stopId,
   studyAction,
+  studyActions,
   travel,
 } from "@yard/core";
 import type { OwnPlan, PlanSource } from "./core.ts";
 import { layAct, layings } from "./core-acts.ts";
-import type { Tally } from "./core-acts.ts";
+import type { Laid } from "./core-acts.ts";
 import { followAny } from "./core-board.ts";
 import { BOSS, HIDDEN, eachKind, kindsBehind, stopGroups } from "./core-stops.ts";
 import type { Deal, Dealt } from "./held.ts";
@@ -160,9 +161,13 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
           lay({ sale: [...[...cardsForSale(screen.stock).map((c) => c.slot.offer), ...cardsBeside(screen.stock)].map((c) => `c:${c.card}`), ...screen.stock.relics.map((x) => `r:${x.relic}`)] });
           fenceAction(sim, { t: "leaveFence" });
           break;
-        case "study":
-          studyAction(sim, { t: "finishStudy" });
+        case "study": {
+          // While finishing goes back to the stop's choices (`StudyScreen.back`) he makes a card better first, or a stop
+          // where nobody can rest would be gone round for ever.
+          const better = screen.back === true ? studyActions(game, state).find((a) => a.t === "upgrade") : undefined;
+          studyAction(sim, better ?? { t: "finishStudy" });
           break;
+        }
         case "board": {
           if (!mapped) {
             followAny(sim, route[act]![run.day - 1]!, pick);
@@ -184,7 +189,17 @@ export function coreDeal(source: Pick<PlanSource, "game">, own: Pick<OwnPlan, "d
   };
 }
 
-/** Lays an act's road along the stops of a way: the kinds the game would put there, each fight one of its kind's pool, none twice until all have stood. */
+/** One of these, as often as it was counted; nothing where none was. */
+function counted<T>(all: readonly (readonly [T, number])[], pick: (below: number) => number): T | undefined {
+  let at = pick(all.reduce((n, [, stood]) => n + stood, 0));
+  return all.find(([, stood]) => (at -= stood) < 0)?.[0];
+}
+
+/**
+ * Lays an act's road along the stops of a way: the kinds the game would put there, each fight one of its kind's pool as
+ * often as the act's own maps have it at such a stop, none twice until all have stood. Regression (2026-12-22): each was
+ * as likely as the next, and Only Skating's maps put one of Act 2's three hard fights at seven of ten.
+ */
 function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below: number) => number) => MapState {
   const known = new Map<string, ReturnType<typeof kindsBehind>>();
   const kindsAt = (act: ActNo, stop: StopId): ReturnType<typeof kindsBehind> => {
@@ -199,14 +214,16 @@ function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below:
     known.set(key, kinds);
     return kinds;
   };
-  const maps = new Map<ActNo, readonly Tally[]>();
+  const maps = new Map<ActNo, Laid>();
+  /** The act's own maps, counted, as its plan is. */
+  const laid = (act: ActNo): Laid => {
+    const had = maps.get(act) ?? layAct(game, layings(game), act);
+    maps.set(act, had);
+    return had;
+  };
   /** What a stop the map hides turns out to be at this row: any that stood there on the act's own maps, as often as it did. */
   const turnsOut = (act: ActNo, row: number, pick: (below: number) => number): StopId => {
-    const rows = maps.get(act) ?? layAct(game, layings(game), act).behind ?? [];
-    maps.set(act, rows);
-    const here = Object.entries(rows[row] ?? {});
-    let at = pick(here.reduce((n, [, stood]) => n + stood, 0));
-    const [kind] = here.find(([, stood]) => (at -= stood) < 0) ?? [];
+    const kind = counted(Object.entries(laid(act).behind?.[row] ?? {}), pick);
     if (kind === undefined) throw new Error(`no hidden stop stands at row ${row + 1} of act ${act}`);
     return kind;
   };
@@ -218,13 +235,15 @@ function roadsOf(game: Game): (act: ActNo, way: readonly StopId[], pick: (below:
       const to = row + 1 < way.length ? [stopId(row + 1, 0)] : [];
       const at = { id: stopId(row, 0), row, col: 0, to };
       if (stop === BOSS) return { ...at, kind: LAST_STOP, case: null };
-      const kinds = kindsAt(act, stop === HIDDEN ? turnsOut(act, row, pick) : stop);
+      const is = stop === HIDDEN ? turnsOut(act, row, pick) : stop;
+      const kinds = kindsAt(act, is);
       const drawn = kinds.filter((k) => k.def.weight > 0);
       const kind = kinds.find((k) => k.kind === (through[row] as StopKind | undefined)) ?? drawn[pick(drawn.length)] ?? kinds[0]!;
       if (kind.cases.length === 0 || kind.def.dealt === "entered") return { ...at, kind: kind.kind, case: null };
       const fresh = kind.cases.filter((c) => !stood.has(c));
       const from = fresh.length > 0 ? fresh : kind.cases;
-      const kase = from[pick(from.length)]!;
+      const met = laid(act).met.get(is);
+      const kase = counted(from.map((c) => [c, met?.get(c) ?? 0] as const), pick) ?? from[pick(from.length)]!;
       stood.add(kase);
       return { ...at, kind: kind.kind, case: kase };
     });
