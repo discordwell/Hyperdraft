@@ -159,6 +159,11 @@ class TableGame:
         held = [foe_sees["cards"][c]["name"] for c in hand if c not in known]
         return {"cards": sorted(held + library), "held": len(held)}
 
+    def odds(self, game: Any, seat: str) -> str:
+        """What ``seat`` can make of the hidden cards on the table, told to an AI under the lines weighed for it. Nothing it may
+        not know. Empty: nothing to add."""
+        return ""
+
     def library(self, game: Any, seat: str) -> Optional[list[str]]:
         """The names of the cards left in ``seat``'s deck, or None if the game does not say."""
         state = getattr(game, "state", None)

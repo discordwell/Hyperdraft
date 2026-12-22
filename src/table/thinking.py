@@ -195,7 +195,7 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
     if not said:
         return ("Our search has nothing to say here.\n" + chair.hidden()).strip()
     return "\n".join(["Lines weighed for you, best first:" if fared[0].tries else
-                      "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, chair.hidden()]).strip()
+                      "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, *filter(None, (rules.odds(match.game, seat), chair.hidden()))]).strip()
 
 
 def play_on(match: Match, game: Any, seat: str, bot: Any, until: float) -> list[Action]:

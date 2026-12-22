@@ -8,12 +8,12 @@ import random
 import time
 from collections import Counter
 from dataclasses import replace
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action
 from src.ai.scp import quick, registry
 from src.ai.scp.bot import LEVELS, play_on, think
-from src.ai.scp.port import HAND, PORT, SEATS, card_id, redeal
+from src.ai.scp.port import HAND, PORT, SEATS, card_id, move_of, redeal
 from src.cards.scp.site import CREWS, DECKS, SITES
 from src.engine import scp_core as C
 from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES
@@ -105,11 +105,38 @@ class SCP(TableGame):
             out.append(tuple(line))
         return out
 
-    def play_out(self, game: Any, seat: str, seed: int) -> float:
-        """Three more turns by the quick player, then what the bots' net makes of it: that tells more than a poor ending."""
+    def try_line(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> float:
+        """The line, then up to three turns from now by the quick player and what the bots' net makes of it: that tells more
+        than a poor ending. On the rules themselves: the port finds words for every move, which takes longer than playing on."""
+        s, me, r = game.site.clone(), SEATS.index(seat), random.Random(seed)
+        redeal(s, me, r)
+        until = s.turn + 3
+        for action in line:
+            turn, move = s.to_move(), move_of(action.id)
+            if turn is None or turn[0] != me or move not in s.moves():
+                break
+            s.do(move)
+        chance = play_on(s, r, until)
+        return chance if me == GUARDS else 1 - chance
+
+    def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
+        """The other side's cards ``seat`` has not seen, those in the cells and before them too."""
+        s, me = game.site, SEATS.index(seat)
+        hidden = lambda zone: [s.cards[c].name for c in zone if c >= 0 and s.cards[c].side != me and s.hidden_from(me, c)]  # noqa: E731
+        held = hidden(s.hand[1 - me])
+        laid = hidden([c for cell in s.cells for c in (cell.card, *cell.doors)])
+        return {"cards": sorted(held + hidden(s.deck[1 - me]) + laid), "held": len(held)}
+
+    def odds(self, game: Any, seat: str) -> str:
+        """How likely each laid card is a monster to somebody who sees what the thieves see; the guards read how their lies look."""
         s = game.site
-        chance = play_on(s, random.Random(seed), s.turn + 3)
-        return chance if SEATS.index(seat) == GUARDS else 1 - chance
+        pooled = quick.pool(s)
+        said = [f"cell {p} {100 * quick.belief(s, p, quick.THIEF, pooled):.0f}%" for p in s.laid() if s.cells[p].card not in s.seen]
+        if SEATS.index(seat) == GUARDS:
+            return f"What the thieves can see says, of a monster: {', '.join(said)}." if said else ""
+        if s.hand[GUARDS] and not s.watch[THIEVES]:
+            said.append(f"a card from their hand in the office {100 * pooled[0]:.0f}%")
+        return f"Chance that it is a monster, by what you can see: {', '.join(said)}. The rest are lies." if said else ""
 
     # ---------------------------------------------------------------- what a seat sees
     def board(self, game: Any, seat: str) -> dict[str, Any]:
