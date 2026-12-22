@@ -431,6 +431,14 @@ const ONE: { readonly [K in One]: Patch } = {
   "hunt.tail": fx(560, -2, (s) => { s.rush(0, 0.24, 260, 3600, 1, 0.94, 1.2); s.burst({ at: 0.22, dur: 0.05, type: "highpass", freq: 2200, attack: 0.0006, peak: 1 }); s.boom(0.22, 96, 0.2, 0.8); s.grains({ at: 0.23, span: 0.16, count: 16, dur: [0.003, 0.01], freq: [900, 3600], q: 2, db: [-16, -5] }); }),
   // Full to the teeth: it rolls over, lets go of what will not stay down, and swims off up to the light.
   "hunt.away": fx(2500, -4, (s) => { s.voice(0, 0.62, 74, 50, 1.3, 10, 0.55); s.glup(0.3, 84, 0.34, 1.3); s.bubbles(0.35, 0.9, 20, 180, 900, 0.6); s.rush(0.85, 1.4, 180, 1500, 0.9, 0.35, 0.7); for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D3, st), 1.1 + i * 0.1, 1.1), s.swell(1.1 + i * 0.1, 0.35, 0.15, 0.55, 0.3)); }, 1, 0.6, 0.9),
+  // Three noses draw it in, one after another.
+  "hunt.smells": fx(760, -8, (s) => { for (let i = 0; i < 3; i++) s.rush(i * 0.13, 0.26, 420, 2300, 0.7, 0.86, 1); s.bubbles(0.1, 0.5, 9, 420, 1300, 0.4); s.glup(0.5, 120, 0.2, 0.9); }),
+  // Long thin arms draw back all together, and creak.
+  "hunt.arms": fx(740, -7, (s) => { s.voice(0, 0.5, 92, 150, 0.8, 16, 0.4); s.rush(0, 0.5, 300, 1500, 0.7, 0.8, 0.9); for (let i = 0; i < 5; i++) s.drop(0.08 + i * 0.075, note(D4, i * 2), 0.07, 0.4, 0.9); }),
+  // It goes in with a soft thud, the mud closes, and there was nobody there.
+  "hunt.mud": fx(820, -6, (s) => { s.boom(0, 74, 0.2, 0.8); s.rush(0, 0.6, 900, 130, 0.9, 0.12, 0.6); s.glup(0.16, 96, 0.3, 1.1); s.bubbles(0.24, 0.5, 7, 200, 620, 0.5); }),
+  // It lets go of its last breath, turns, and all that weight goes straight up to the light.
+  "hunt.air": fx(2600, -4, (s) => { s.glup(0, 110, 0.3, 1.1); s.bubbles(0.1, 1.4, 26, 220, 1400, 0.6); s.voice(0.2, 0.9, 62, 96, 0.9, 8, 0.45); s.rush(0.8, 1.4, 160, 2100, 1, 0.5, 0.7); s.call(1, 1.2, [[0, 98], [0.5, 165], [1, 294]], 0.6); }, 2, 0.6, 0.9),
   // ---- the run
   // Over the edge: the plunge, its weight, and her air going up.
   "fight.start": fx(1900, -3, (s) => { s.rush(0, 1.2, 2100, 170, 1, 0.12, 0.6); s.boom(0.02, 58, 0.8, 0.9); s.bubbles(0.2, 1.2, 24, 260, 1500, 0.5); s.tone({ type: "triangle", freq: D3, at: 0.1, dur: 1.2, peak: 0.35, attack: 0.2 }); }, 1, 0.6, 1),

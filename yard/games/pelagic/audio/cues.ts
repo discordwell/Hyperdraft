@@ -31,6 +31,8 @@ export const ONES = [
   "hunt.winds", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
+  // The Bottom's: they smell what lies there, its arms draw back, a strike goes into the mud, and it goes up to breathe
+  "hunt.smells", "hunt.arms", "hunt.mud", "hunt.air",
   // The run
   "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
   "ui.full",
@@ -131,11 +133,11 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   fewer: "hunt.fewer",
   away: "hunt.away",
   ring: "hunt.ring",
-  smells: "stage.hunts",
-  arms: "stage.hunts",
+  smells: "hunt.smells",
+  arms: "hunt.arms",
   // It stirs up mud and comes back with nothing.
-  unfound: "silent",
-  air: "flee",
+  unfound: "hunt.mud",
+  air: "hunt.air",
   wakes: "stage.hunts",
   swallowed: "hunt.eats",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),

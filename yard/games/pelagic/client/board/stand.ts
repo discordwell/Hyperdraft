@@ -17,21 +17,35 @@ export type Spot = { readonly x: number; readonly y: number; readonly side: 1 | 
 export type Spots = ReadonlyMap<number, Spot>;
 
 export const fishSize = (f: Pick<Fish, "art">): Size => sizeOf(f.art, "fish");
-export const kinSize = (k: Pick<Kin, "art">): Size => sizeOf(k.art, "kin");
+/** What is carried is as big as the one that carries it can hold: the Sponge of the Carrier Crab. */
+const GREAT = 1.42;
+export function kinSize(k: Pick<Kin, "art">): Size {
+  const size = sizeOf(k.art, "kin");
+  return carried(k) ? { w: size.w * GREAT, h: size.h * GREAT } : size;
+}
+/** Kin that stand on the hunter's back while they hold nobody, and are held out on its arm where they do (skin-bottom.ts). */
+export const carried = (k: Pick<Kin, "art">): boolean => animal(k.art) === "sponge";
+/** Kin that wave their arms, and have them a size bigger with every wave (skin/pool/hunters_bottom.ts). */
+export const waves = (k: Pick<Kin, "art">): boolean => animal(k.art) === "waver";
+/** Its two of its last legs, turned up over it like hooks: what they hold lies on its back. */
+export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : 68) });
 
 /** The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top. */
 export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> {
   const at = new Map<number, Pt>();
   const { y, W } = m;
+  for (const k of kin) if (carried(k)) at.set(k.uid, backOf(m));
   const strikes = kin.filter((k) => k.does === "strike" || k.does === "hidden");
   const eats = kin.filter((k) => k.does === "eat");
-  const rest = kin.filter((k) => !strikes.includes(k) && !eats.includes(k));
+  const rest = kin.filter((k) => !strikes.includes(k) && !eats.includes(k) && !carried(k));
   const slept = rest.filter((k) => k.tapped);
   const idle = rest.filter((k) => !k.tapped);
   const n = strikes.length;
   // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
-  const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
+  // Two that have grown tall stand as far apart as they are high, with the numbers of the upper one between them.
+  const tall = Math.max(0, ...strikes.filter(waves).map((k) => kinSize(k).h * grown(k.view.growth) + 34));
+  const pitch = n < 2 ? 0 : Math.min(Math.max(92, tall), 216 / (n - 1));
   strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : 176) : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
@@ -50,8 +64,10 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
     at.set(k.uid, { x: r.x - w / 2, y: y(r.y) });
     r.x -= w;
   };
-  slept.forEach((k) => put(k, Math.max(90, kinSize(k).h + 30, plate), 0));
-  idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, plate), low ? 1 : 0));
+  // One that grows says both what it is and what it will be.
+  const says = (k: Kin): number => plate * (k.then === null ? 1 : 2.05);
+  slept.forEach((k) => put(k, Math.max(90, kinSize(k).h + 30, says(k)), 0));
+  idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, says(k)), low ? 1 : 0));
   return at;
 }
 
@@ -285,6 +301,8 @@ export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) ==
 /** One that dives, on any turn: its blow comes straight up from under it. */
 export const dives = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "dives";
 export const isUnder = (h: Pick<Hunter, "art" | "rests"> | null): boolean => h?.rests === true && dives(h);
+/** One that lies under the mud: no strike finds it, and it comes out of there only to strike. */
+export const buried = (h: Pick<Hunter, "art"> | null): boolean => h !== null && animal(h.art) === "mud_lizardfish";
 /** Its kin that fall from up there, each down a line of its own, and go back up it. */
 export const falls = (k: { readonly art: string }): boolean => animal(k.art) === "gannet";
 
