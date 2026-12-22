@@ -1324,10 +1324,22 @@ export function WarePrice(props: { readonly price: number; readonly stock: Stock
   );
 }
 
-/** Over a card at her half price (ADDENDUM-12, 2026-12-19; LN538): the words, on a slip at its top. A picture, never a control. */
+/**
+ * How her half price's slip stands over a card, in px: its height, and how much of it lies on the card's frame. The rest
+ * rises over the card, into the room each page keeps there (the desk's `SLIP_ROOM`, a phone's phone/pages.ts `WARE_CAP`).
+ */
+export const HALF_SLIP = { h: 20, on: 4 } as const;
+/** The room the desk keeps over her first shelf for that slip, beside the page's own gap, in px. */
+const SLIP_ROOM = 8;
+
+/**
+ * Over a card at her half price (ADDENDUM-12, 2026-12-19; LN538): the words, on a slip over its top edge. A picture,
+ * never a control. Regression (a player at the hosted copy, 2026-12-22): the slip hung 10 px over the edge, whatever its
+ * height, so its foot lay on the card's name.
+ */
 function HalfMark() {
   return (
-    <span data-half-price="" className="display" style={{ position: "absolute", left: "50%", top: -10, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", borderRadius: 999, background: "var(--paper)", border: "var(--stroke) solid var(--hot)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
+    <span data-half-price="" className="display" style={{ position: "absolute", left: "50%", bottom: `calc(100% - ${HALF_SLIP.on}px)`, height: HALF_SLIP.h, boxSizing: "border-box", transform: "translateX(-50%)", display: "grid", placeItems: "center", whiteSpace: "nowrap", padding: "0 8px", borderRadius: 999, background: "var(--paper)", border: "var(--stroke) solid var(--hot)", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none" }}>
       Half price
     </span>
   );
@@ -1338,6 +1350,25 @@ export type Stock = "open" | "sold" | "short";
 
 /** How strongly a card she sells is inked, by what it is now. */
 export const STOCK_INK: Readonly<Record<Stock, number>> = { open: 1, sold: 0.4, short: 0.6 };
+
+/** An ink let through to what is under it, by `n` of 1. */
+const thin = (ink: string, n: number): string => (n === 1 ? ink : `color-mix(in srgb, ${ink} ${Math.round(n * 100)}%, transparent)`);
+
+/**
+ * How a ware that is no card (a keepsake, her removal's offer) is inked: its paper, its frame and its picture as a
+ * card's are, and its words whole until it is sold, so the name of a keepsake the gold does not reach reads. Its button
+ * takes no dimming of the shell's own (`button`: theme/css.ts dims a disabled button that holds no card). Regression (a
+ * player at the hosted copy, 2026-12-22): both dimmed it, to a quarter of its ink, and its name could not be read.
+ */
+export function wareInk(stock: Stock) {
+  const n = STOCK_INK[stock];
+  return {
+    button: { opacity: 1 },
+    paper: (line: "solid" | "dashed", ink: string) => ({ border: `var(--stroke) ${line} ${thin(ink, n)}`, background: thin("var(--paper)", n) }),
+    picture: { opacity: n },
+    words: { opacity: stock === "sold" ? n : 1 },
+  } as const;
+}
 
 /**
  * The tooltip's first line on a ware she sells, by what it is now: a card, or a keepsake (`thing`). `full`: a card at her
@@ -1376,15 +1407,16 @@ function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly k: Acti
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
   const pic = Math.round(props.size.w * 0.62);
+  const ink = wareInk(stock);
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
-      <ActionButton actionKey={props.k} tip={tip} style={bare}>
+      <ActionButton actionKey={props.k} tip={tip} style={{ ...bare, ...ink.button }}>
         <span style={{ position: "relative", display: "block", width: props.size.w, height: props.size.h }}>
-          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", border: "var(--stroke) solid var(--ink)", background: "var(--paper)", opacity: STOCK_INK[stock] }}>
-            <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 8, padding: 8, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
+            <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
               <Art artKey={keepsakeArt(r.relic)} w={pic} h={pic} fit="contain" />
             </span>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center" }}>
+            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
               {r.name}
             </span>
           </span>
@@ -1476,8 +1508,8 @@ const GROUP_GAP = 36;
 const WARE_PRICE = 30;
 /** The height her own shelf's caption keeps over it, in px. */
 const OWN_CAPTION = 24;
-/** The room the trader's line and her way out keep over and under her two rows, their gaps included, in px. */
-const TRADER_REST = 36 + 44 + 3 * 12;
+/** The room the trader's line and her way out keep over and under her two rows, their gaps and her slip's room included, in px. */
+const TRADER_REST = 36 + 44 + 3 * 12 + SLIP_ROOM;
 
 /** What the trader lays out: her first shelf's cards, her own shelf's, her keepsakes, and whether her removal's offer stands. */
 type Wares = { readonly first: number; readonly own: number; readonly keepsakes: number; readonly removal: boolean };
@@ -1558,16 +1590,17 @@ function RemovalOffer(props: { readonly stock: RemovalStock; readonly price: num
         <span style={{ height: WARE_PRICE - 4 }} />
       </span>
     );
-  const ink = props.stock === "open" ? 1 : props.stock === "used" ? STOCK_INK.sold : STOCK_INK.short;
+  const stock: Stock = props.stock === "open" ? "open" : props.stock === "used" ? "sold" : "short";
+  const ink = wareInk(stock);
   return (
     <span className="col" data-removal={props.stock} style={{ alignItems: "center", gap: 4 }}>
-      <UiButton control={CONTROL.remove} tip={tip} disabled={props.stock !== "open"} label="Take a card out" onClick={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} style={bare}>
+      <UiButton control={CONTROL.remove} tip={tip} disabled={props.stock !== "open"} label="Take a card out" onClick={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} style={{ ...bare, ...ink.button }}>
         <span style={{ position: "relative", display: "block", width: props.size.w, height: props.size.h }}>
-          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 10, padding: 8, borderRadius: "var(--radius-card)", border: "var(--stroke) dashed var(--hot)", background: "var(--paper)", opacity: ink }}>
-            <span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: glyph, height: glyph, borderRadius: "50%", border: "var(--stroke) solid var(--hot)" }}>
+          <span className="col" style={{ width: "100%", height: "100%", boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 10, padding: 8, borderRadius: "var(--radius-card)", ...ink.paper("dashed", "var(--hot)") }}>
+            <span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: glyph, height: glyph, borderRadius: "50%", border: "var(--stroke) solid var(--hot)", ...ink.picture }}>
               <Glyph name="out" size={Math.round(glyph * 0.6)} />
             </span>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center" }}>
+            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15, textAlign: "center", ...ink.words }}>
               Take a card out
             </span>
           </span>
@@ -1667,7 +1700,7 @@ function Trader(props: Props) {
         <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2, ...(line === null ? {} : { ...ON_TAG, padding: "0 12px" }) }}>
           {line}
         </h2>
-        <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: GROUP_GAP }}>
+        <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: GROUP_GAP, paddingTop: SLIP_ROOM }}>
           <HostBust who="trader" size={size.h} />
           {first.length > 0 && (
             <div className="row" data-zone="shop" style={{ gap: WARE_GAP }}>

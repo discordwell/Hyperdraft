@@ -36,7 +36,7 @@ import { HOSTS, choiceLine } from "../views.tsx";
 import type { Host } from "../views.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
 import type { EventChoiceView } from "../event.ts";
-import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, OPEN_REMOVAL, RUN_LINE, SHUT_REMOVAL, STOCK_INK, SoldMark, TradeCard, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, removalLine, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, traderLine, wonGoldWords } from "../views.tsx";
+import { Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, OPEN_REMOVAL, RUN_LINE, SHUT_REMOVAL, SoldMark, TradeCard, WarePrice, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, removalLine, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, stockLine, traderLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { RemovalStock, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -421,15 +421,16 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   const stock: Stock = r.sold ? "sold" : props.k === null ? "short" : "open";
   const tip = useTip({ title: r.name, line: `${stockLine(stock, r.price, props.gold, "keepsake")} ${r.text}`, ...whyMore(stock === "short", stockLine(stock, r.price, props.gold, "keepsake"), `Buy ${r.name}`) });
   const costs = props.k === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: r.price, on: [props.k as string] });
+  const ink = wareInk(stock);
   return (
     <>
-      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none" }}>
+      <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake-ware": r.relic, ...(stock === "open" ? {} : { "data-stock": stock }) }} style={{ ...at(props.r), padding: 0, textTransform: "none", letterSpacing: "normal", background: "transparent", border: "none", ...ink.button }}>
         <span style={{ position: "relative", display: "block", width: props.r.w, height: props.r.h }}>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%", height: "100%", boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", border: "var(--stroke) solid var(--ink)", background: "var(--paper)", opacity: STOCK_INK[stock] }}>
-            <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: "100%", height: "100%", boxSizing: "border-box", padding: 6, borderRadius: "var(--radius-card)", ...ink.paper("solid", "var(--ink)") }}>
+            <span aria-hidden="true" style={{ width: KEEPSAKE_PIC, height: KEEPSAKE_PIC, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", ...ink.picture }}>
               <Art artKey={keepsakeArt(r.relic)} w={KEEPSAKE_PIC} h={KEEPSAKE_PIC} fit="contain" />
             </span>
-            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%" }}>
+            <span style={{ fontSize: 12, lineHeight: 1.32, textAlign: "left", width: "100%", ...ink.words }}>
               <span className="display" style={{ fontWeight: 700 }}>{r.name}</span> <span data-words="rules">
                 <Words text={r.text} />
               </span>

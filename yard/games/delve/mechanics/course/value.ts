@@ -19,7 +19,7 @@
 //     a stone, the lights in a sack, the foes a Mender can still get up.
 
 import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
-import { starterTier } from "../../../../packages/core/src/index.ts";
+import { enemyMaxHp, starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
 import { PLACES, placeIndex } from "../types.ts";
 import type { OneMore } from "../noise/index.ts";
@@ -241,7 +241,9 @@ function meanHit(def: EnemyDef | undefined, difficulty: Difficulty): number {
 
 /**
  * The written waves still to come, priced as their foes in the room (round 6's wave term): each foe at its health and
- * its place in the room, at the leaf's prices. A foe a flag keeps out of its wave is not counted.
+ * its place in the room, at the leaf's prices. A foe a flag keeps out of its wave is not counted. Its health is the
+ * run's own (2026-12-22): at Regular's on Hard, where foes hold more, ending a wave cost the leaf what the next holds
+ * besides, and the player stood twelve turns with Picks in hand before a Crawler at 4 health.
  */
 function wavesToCome(es: EncSim): number {
   const def = es.game.content.cases[es.enc.caseId];
@@ -250,7 +252,8 @@ function wavesToCome(es: EncSim): number {
     if (w.came > 0) return;
     for (const slot of def?.waves[i]?.enemies ?? []) {
       if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
-      v += FOE_HP * (es.game.content.enemies[slot.enemy]?.hp ?? 0) + FOE_ALIVE;
+      const foe = es.game.content.enemies[slot.enemy];
+      v += FOE_HP * (foe === undefined ? 0 : enemyMaxHp(es.game, es.run, foe)) + FOE_ALIVE;
     }
   });
   return v;

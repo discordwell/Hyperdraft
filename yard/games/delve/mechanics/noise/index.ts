@@ -113,10 +113,12 @@ function marked(es: EncSim, n: NoiseFight, t: NoiseTuningAll, passed: number, cl
   // with the King's Folk. The marks still count, and the act's count still hears every noise.
   // As the room would be cleared under fork won-fight's "comes" (`clearedSay`), the mark wakes as that arm says.
   const quiet = !clearing && es.enc.outcome === null && !ownFoesLeft(es, n);
-  if (!spared && !quiet) n.owed = Math.max(n.owed ?? 0, arrivalLevel(es.game, es.run, levelOf(n)));
+  // One already owed only comes heavier, so it is no more than the fight has.
+  const enough = n.owed === null && full(es, n);
+  if (!spared && !quiet && !enough) n.owed = Math.max(n.owed ?? 0, arrivalLevel(es.game, es.run, levelOf(n)));
   // T5 r8 F8 (player-first-timer-b, player-model-c: a dig of six passed two marks, said only "The dark heard you.",
   // and the player looked for two arrivals): a Work past more than one mark says that one thing wakes, heavier.
-  emitMech(es, NOISE, "marked", levelOf(n), () => (quiet ? quietWords(passed) : spared ? sparedWords(passed) : markedWords(passed)));
+  emitMech(es, NOISE, "marked", levelOf(n), () => (quiet ? quietWords(passed) : spared ? sparedWords(passed) : enough ? enoughWords(passed, t.mostAtOnce) : markedWords(passed)));
   if (es.enc.outcome !== null) return;
   if (holds(es.run, "loudhammer")) addBlock(es, { unit: "player" }, t.loudGuard * passed);
   if (holds(es.run, "crackedbell")) {
@@ -152,10 +154,11 @@ export function calledOf(es: EncSim): { readonly n: number; readonly fresh: numb
  * fights.every-fight-ends). Priced only at the mark, a ring cost nothing until it passed one and then a whole arrival, so
  * with the noise one short of a mark the searching player laid no edge a Temper would ring for: at the Great Tor it laid
  * Find the Grain on its one free block for 60 Works, a bluesilver Pick in hand (the census's T2, dev seed 1003181). The
- * share is nothing where the next mark wakes nothing: the fight's own foes are down, or Felt Boots spare its first.
+ * share is nothing where the next mark wakes nothing: the fight's own foes are down, the noise has all it may at once,
+ * or Felt Boots spare its first.
  */
 export function towardNext(es: EncSim, n: NoiseFight): number {
-  if (!ownFoesLeft(es, n) || (n.marks === 0 && holds(es.run, "feltboots"))) return 0;
+  if (!ownFoesLeft(es, n) || full(es, n) || (n.marks === 0 && holds(es.run, "feltboots"))) return 0;
   const t = noiseTuning(es.game);
   const share = (n.heard % markUnits(t)) / markUnits(t);
   return share * arrivalCost(es.game, es.run, n.sends, arrivalLevel(es.game, es.run, levelOf(n) + 1));
@@ -170,6 +173,17 @@ export function towardNext(es: EncSim, n: NoiseFight): number {
 function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
   const came = new Set((n.came ?? []).map((c) => c.uid));
   return es.enc.enemies.some((e) => !came.has(e.uid));
+}
+
+/**
+ * Whether the noise has all it may at once (`mostAtOnce`): what it woke that stands, and what is told and not yet in.
+ * 2026-12-22 (the players' reading: a Mender's fight with seven or eight Stone Hounds in line): a mark woke one more
+ * however many stood, so a player behind a wall who felled none of them had five beside the Shield-bearer by turn 8 and
+ * nine by turn 11 (Hard, dev seed 1004266). The marks still count, so the next to wake comes heavier.
+ */
+function full(es: EncSim, n: NoiseFight): boolean {
+  const came = new Set((n.came ?? []).map((c) => c.uid));
+  return es.enc.enemies.filter((e) => came.has(e.uid)).length + n.told.length >= noiseTuning(es.game).mostAtOnce;
 }
 
 /**
@@ -376,6 +390,8 @@ export type NoiseView = {
   /** The boss that what is told here goes on to wait with, once the fight is won first; null where it then never comes. */
   readonly ahead: string | null;
   readonly next: ArrivalView;
+  /** Whether the noise has all it may at once: the next mark wakes nothing while it does. */
+  readonly full: boolean;
   /** Listening Stick (noise@told): what the mark after the next would wake; null without it. */
   readonly after: ArrivalView | null;
   /** The dark drawing in on a fight that stands still, from `DRAWS_SHOWN` turns before its first Rise; null else. */
@@ -450,6 +466,12 @@ export const markedWords = (passed: number): string =>
 
 /** A mark once the fight's own foes are down: heard, and nothing more comes to this fight (the A3 r1 fixer). */
 export const quietWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing more comes to this fight.`;
+
+/** What the noise has at once, as a rule and a mark say it: "Three things it woke are here or on their way". */
+const allItHas = (most: number): string => `${most === 3 ? "three" : most} things it woke are here or on their way`;
+
+/** A mark once the noise has all it may at once (`full`): heard, and nothing wakes for it. */
+export const enoughWords = (passed: number, most: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but ${allItHas(most)}, and nothing more wakes.`;
 
 /** The fight's first mark under Felt Boots: heard, and nothing wakes for it (noise@mark). */
 export const sparedWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing wakes this time.`;
@@ -562,7 +584,7 @@ const RULES: readonly MechRule[] = [
   },
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
   // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
-  { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3." },
+  { id: "noise.one-a-work", text: `One Work wakes one arrival, however many marks it passed. While ${allItHas(T.mostAtOnce)}, a mark wakes nothing. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.` },
   // 2026-12-22 (the players' reading: a fight that stood still for ever): `drawsIn`.
   {
     id: "noise.draws-in",
@@ -733,6 +755,7 @@ export const noise: Mechanic = {
       told: n.told.map((x) => ({ ...arrivalView(es.game, es.run, x.kind, x.level), ...whenComes(t, x, es.enc.turn), ...(x.waited === true ? { waited: true as const } : {}) })),
       ahead: leadsOn(es) ? bossName(es.game, es.run) : null,
       next: comes(level + 1),
+      full: full(es, n),
       after: holds(es.run, "listening") ? comes(level + 2) : null,
       draws: drawsView(es, n),
     };
@@ -742,9 +765,9 @@ export const noise: Mechanic = {
     const v = view as unknown as NoiseView;
     // A count and what reaching it does, in words the screen has shown (T5 r4 looker-screen S29: "o.." had no legend, and
     // "mark" and "noise level" were never explained). After a mark the count starts again.
-    const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. At ${v.of} the dark hears you, and ${weightText(v.next)} wakes.`];
+    const lines = [`Noise: ${noiseNumber(v.heard)} of ${v.of}. At ${v.of} the dark hears you, and ${v.full ? "nothing wakes while so many it woke are here or on their way" : `${weightText(v.next)} wakes`}.`];
     // Listening Stick: the one after it, which the next time after wakes.
-    if (v.after !== null && v.after !== undefined) lines.push(`The time after that, ${weightText(v.after)} wakes.`);
+    if (v.after !== null && v.after !== undefined && !v.full) lines.push(`The time after that, ${weightText(v.after)} wakes.`);
     // The act's noise carried into this fight, said where it shows (T5 r4 looker-first-timer F3: something stirred on a
     // boss fight's first turn before any dig, and no line said why).
     if (v.carried > 0) lines.push("The noise of your earlier fights in this act still carries here.");

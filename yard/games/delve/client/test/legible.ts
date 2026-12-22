@@ -210,6 +210,10 @@ function colour(v: string): Rgba | null {
     const n = m[1]!.split(/[\s,/]+/).filter((x) => x !== "").map(Number);
     return [n[0]!, n[1]!, n[2]!, n[3] ?? 1];
   }
+  // An ink let through to what is under it (views.tsx `thin`).
+  m = /^color-mix\(in srgb, (.+) (\d+)%, transparent\)$/.exec(s);
+  const of = m === null ? null : colour(m[1]!);
+  if (of !== null) return [of[0], of[1], of[2], (of[3] * Number(m![2])) / 100];
   return null;
 }
 

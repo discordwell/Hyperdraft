@@ -322,7 +322,7 @@
     {
       "id": "noise.one-a-work",
       "by": "noise",
-      "text": "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.",
+      "text": "One Work wakes one arrival, however many marks it passed. While three things it woke are here or on their way, a mark wakes nothing. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.",
       "kind": "exact",
       "examples": [
         "one-a-work"

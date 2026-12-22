@@ -50,6 +50,7 @@ export const NOISE_TUNING: NoiseTuningAll = {
   // still stands: that fight ends as the boss falls.
   waitTurn: 2,
   drawsInAfter: 6,
+  mostAtOnce: 3,
   // A3 r1: the noise keepsakes at the synthesis's draft numbers (section 9).
   loudGuard: 10,
   bellCracks: 5,

@@ -72,5 +72,7 @@ export const MAP: MapRules = {
   // ledger's B5.21-one-way-board and LN379: "One way on is fine. Look at the Slay the Spire maps"). The map is shown
   // before the boss, the boss its one stop. The cold open, the middle fight and the bunk are still gone to at once; the
   // bunk waits there on its own choice (2026-12-22), at full health too, so no bunk is passed unseen.
-  waits: ["last"],
+  // 2026-12-22: a raise at the forge on the map ends on the map ("The free raise on the map starts the next fight by
+  // itself. It should end on the map."), its one way on waiting for the press.
+  waits: ["last", "acted"],
 };

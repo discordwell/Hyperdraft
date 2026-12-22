@@ -949,12 +949,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push(FRAME.beside, fill(s));
   });
 
-  // Two Folds standing with two drystone walls (ask T5-fold-chip): the two Climbers, whose first turn lays no Fold flat
-  // (2026-12-22: the Shell-Beast's did, and the Horn-blower has a Watch before him now), on a deck of six, the walls and
-  // the Folds set on the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5),
-  // and a Pick on the face.
+  // Two Folds standing with two drystone walls (ask T5-fold-chip): the Lamp-eater, who reaches past every wall
+  // (2026-12-22: the Shell-Beast's first blow brought a wall down), on a deck of six, the walls and the Folds set on
+  // the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5), and a
+  // Pick on the face.
   moment("two Folds", () => {
-    let s = enter(named("delve_a2_ravine"), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
+    let s = enter(fight(17), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
     s = press(layRow(s, "Drystone Wall", "Drystone Wall", "Raise the Fold", "Raise the Fold"), KEY.work);
     const stands = (courseOf(s)?.blocks ?? []).flatMap((b) => (b.stands === null || b.stands.flat || !b.stands.wall ? [] : [b.stands]));
     if (stands.filter((x) => x.spike).length !== 2) throw new Missed("two Folds do not stand after the first Work");
