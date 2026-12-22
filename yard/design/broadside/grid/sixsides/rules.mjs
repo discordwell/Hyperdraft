@@ -42,7 +42,7 @@ export const KINDS = {
 }
 // foes: [kind, the turn it comes, and from which of her sides if that is fixed: 0 dead ahead, 3 dead astern]. hard: who comes on Hard instead.
 // On Hard a second heavy ship comes from the other end of her, for the wheel answers only what is aimed ahead of time, and small ones choose their side after she has swung. Counted 2026-12-22, voyages with cards of one plan:
-// three turns ahead 42 of 100 come home, with 9, 7 and 7 lights after the fights they won; one turn ahead 8 of 60, this turn only none of 100, and nobody won a fight without the wheel. Before: a first fight was won 26 times of 30 without it.
+// three turns ahead 42 of 100 come home, with 9, 7 and 7 lights after the fights they won; one turn ahead 5 of 60, this turn only none of 100, and nobody won a fight without the wheel. Before: a first fight was won 26 times of 30 without it.
 export const LINEUPS = [
   { id: 'first', name: 'The first fight', about: 'Two Toll Boats, a Chaser, and a Freighter after them.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]],
     // The two do not come together: whoever orders nothing to the wheel for two turns can still win it, and nobody can without it.
