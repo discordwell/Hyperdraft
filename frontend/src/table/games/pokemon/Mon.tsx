@@ -121,12 +121,12 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
   const play = usePlay<PokemonBoard>();
   const { rest, make, bind, aimed, el, note } = play;
   const own = useRef<HTMLDivElement | null>(null);
-  const [set, setSet] = useState(false); // aimed by a click: it stays so when the pointer leaves
+  const [set, setSet] = useState(0); // when it was aimed by a click: it stays so when the pointer leaves
   const [pulled, setPulled] = useState<{ x: number; y: number; over: boolean } | null>(null);
   const from = useRef<{ x: number; y: number; touch: boolean } | null>(null);
   const off = move.why_not !== null;
   useEffect(() => () => rest(null), [rest]);
-  useEffect(() => { if (aimed !== move) setSet(false); }, [aimed, move]);
+  useEffect(() => { if (aimed !== move) setSet(0); }, [aimed, move]);
   const at = (key: string, e: ReactPointerEvent, near: number) => {
     const r = el(key)?.getBoundingClientRect();
     return !!r && e.clientX > r.left - near && e.clientX < r.right + near && e.clientY > r.top - near && e.clientY < r.bottom + near;
@@ -175,10 +175,11 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
           if (over(e)) make(move);
           else rest(null);
         } else if (off) refuse();
-        else if (set) make(move);
-        else {
+        else if (set) {
+          if (performance.now() - set > 350) make(move); // a double click is one press
+        } else {
           rest(move);
-          setSet(true);
+          setSet(performance.now());
         }
       }}
       onPointerCancel={() => { from.current = null; setPulled(null); rest(null); }}
@@ -194,7 +195,7 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
     >
       <StrikeFace a={a} was={was} />
       {a.text && <p>{a.text}</p>}
-      {set && aimed === move && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
+      {set > 0 && aimed === move && target && createPortal(<Arrow from={by} to={target} />, own.current!.closest('.pk')!)}
     </div>
   );
 }

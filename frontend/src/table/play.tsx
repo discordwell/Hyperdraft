@@ -19,6 +19,7 @@ const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const SLACK = 7; // px a finger or mouse may wander in a tap
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
+const TWICE_MS = 350; // two clicks closer than this are one act
 const BESIDE = 'Choose what it goes for, or put it back';
 
 const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
@@ -42,6 +43,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [aim, setAim] = useState<Spot | null>(null);
   const [mark, setMark] = useState<Spot | null>(null); // the answer pointed out when nothing is held
   const [inHand, setInHand] = useState(true); // what is held comes from the hand
+  const markedAt = useRef(0);
   const taken = useRef<{ x: number; y: number } | null>(null); // where it was taken up, until it has been put somewhere
   const [rested, setRested] = useState<Move | null>(null);
   const [chosen, setWays] = useState<Move[] | null>(null);
@@ -293,10 +295,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (spot !== null) {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const second = s.hold && !touch ? true : (s.hold ? s.aim : s.mark) === spot;
-      if (second || (!s.hold && s.asked.spots.get(spot)!.every(marksOnly))) give(spot);
+      const marks = !s.hold && s.asked.spots.get(spot)!.every(marksOnly);
+      if (marks || (second && (s.hold || performance.now() - markedAt.current > TWICE_MS))) give(spot);
       else {
         setAim(spot);
-        if (!s.hold) setMark(spot);
+        if (s.hold) return;
+        setMark(spot);
+        markedAt.current = performance.now();
       }
       return;
     }

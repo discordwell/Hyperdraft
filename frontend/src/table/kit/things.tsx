@@ -159,12 +159,16 @@ export interface MoveButtonProps {
   autoFocus?: boolean;
 }
 
+const NEW_MS = 300; // the click that brought a button up, or the second half of a double click, is not meant for it
+
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
 export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
   const play = usePlay();
   const { rest, make, bind, aimed } = play;
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
+  const born = useRef(0);
+  useLayoutEffect(() => { born.current = performance.now(); }, [move.label]);
   useEffect(() => () => rest(null), [rest]);
   useEffect(() => {
     if (aimed !== move) setReady(false);
@@ -174,6 +178,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
     <button
       type="button"
       ref={bind(`move:${move.id}`)}
+      data-move={move.id}
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
@@ -189,6 +194,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
       onBlur={() => rest(null)}
       onClick={(e) => {
+        if (e.detail > 0 && performance.now() - born.current < NEW_MS) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
         else if (twice && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
           rest(move);
