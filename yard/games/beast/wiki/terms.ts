@@ -710,7 +710,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["hold the door", "holding the door", "held door"],
       short: `If the bars are short as your turn ends, you may hold the door: you lose ${doorPrice} health for each bar short, and the door shuts.`,
-      page: [`Holding the door costs ${doorPrice} health for each bar short, which Block does not stop.`, "The door then shuts as if the bars had held.", "It is not offered when it would end the run."],
+      page: [`Holding the door costs ${doorPrice} health for each bar short, which Block does not stop.`, "The door then shuts as if the bars had held.", "It is not offered when it would end the run or keep nobody in."],
       rules: ["cage.short"],
     }),
     row({
@@ -760,7 +760,7 @@ export const terms: GameTerms = {
       name: "Loud",
       kind: "keyword",
       forms: ["Loud"],
-      short: "When the card has done its act, everything not shut in takes its Loud number as Fright, its own target too.",
+      short: "When the card has done its act, everything loose and everything in the cage takes its Loud number as Fright, its own target too.",
       page: [
         "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too.",
         "Some things do not hear it, and it says when on them.",
@@ -884,7 +884,7 @@ export const terms: GameTerms = {
       name: "Creeped Out",
       kind: "term",
       forms: ["Creeped Out"],
-      short: "With your first card each turn, the thing takes as much Fright as its Creeped Out. It stays until it is shut in or a card turns it into Fright.",
+      short: "With your first card each turn, the thing takes as much Fright as its Creeped Out. It stays until it is shut in or a card turns it into Fright, and a burst halves it.",
       // W1 r1, looker-rules F16: a burst halves it, rounded down (mechanics/cage/ops/dread.ts), as the burst's rule halves.
       page: ["With your first card each turn, a Creeped Out thing takes as much Fright as its Creeped Out.", "It stays until the thing is shut in or a card turns it into Fright.", "A burst halves it, rounded down."],
       rules: ["cage.short"],

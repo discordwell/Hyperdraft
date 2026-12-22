@@ -7,7 +7,7 @@ import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyD
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
-import { workNoise } from "../../noise/index.ts";
+import { drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { dataFn, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
@@ -81,16 +81,16 @@ export const FOES: { readonly [key: string]: Foe } = {
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
-/** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
-export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+/** A kind of foe's question in one sentence (foe.ts `says`), with the number it holds this turn (`n`); null for one that asks none. */
+export const saysOf = (enemy: string, hard: boolean, n?: number): string | null => FOES[keyOf(enemy)]?.says(hard, n) ?? null;
 
 /** Whether a kind of foe's snap goes past any wall (foe.ts `snapsPast`). */
 export const snapsPast = (enemy: string): boolean => FOES[keyOf(enemy)]?.snapsPast === true;
 
-/** What a foe has of hers now, in a line; null with nothing. */
+/** What a foe has of hers now, or does while the dark has drawn in, in a line; null with nothing. */
 export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
   const me = c.foes?.[uid];
-  return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card)) ?? null);
+  return me === undefined ? null : (FOES[me.ask]?.has?.(me, (card) => cardName(es, card), drawnIn(es)) ?? null);
 }
 
 /** Whether a kind of foe's move is read from her row (foe.ts `blow`, `shows`, `turns`), so what is over its head changes with every card laid. */
@@ -189,11 +189,11 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     open: () => freeBlocks(c, es.enc.turn, workRules(es.game, c.place)).flatMap((free, b) => (free && !c.built.some((t) => t.at <= b && b < t.at + t.width) ? [b] : [])),
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
     sign,
-    strike: (amount, flags, mined) => {
+    strike: (amount, flags, unmet) => {
       if (amount <= 0 || (was === null && enemyByUid(es, foe as EnemyUid) === null)) return;
-      if (mined !== undefined) c.mined = mined;
+      if (unmet !== undefined) c.unmet = unmet;
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
-      delete c.mined;
+      delete c.unmet;
     },
     strikeWall: (uid) => {
       const stands = () => c.built.find((b) => b.uid === uid && !b.flat && b.health > 0);
@@ -220,15 +220,23 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       c.fallen = (c.fallen ?? 0) + 1;
       loseHp(es, { unit: "enemy", uid: e.uid }, e.hp, by.source);
     },
+    topple: (onto) => {
+      if (e === null || enemyByUid(es, onto as EnemyUid) === null) return;
+      sign("topples", { foe: onto }, e.maxHp);
+      dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, e.maxHp, false);
+    },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
     rise: e?.statuses[RISE] ?? 0,
+    drawn: drawnIn(es),
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveNamed(es, e, name).id);
     },
-    make: (name) => {
+    make: (name, unmet) => {
       if (e === null || e.intent === null || enemyByUid(es, e.uid) === null) return;
       const { effect } = actionDef(patternOf(es, e), name === undefined ? e.intent.action : moveNamed(es, e, name).id, es.run.difficulty);
+      if (unmet !== undefined) c.unmet = unmet;
       runEffect(es, effect, by, null);
+      delete c.unmet;
     },
     stone: (block) => {
       if (!bare(c, block) || shutBlocks(c).has(block)) return false;
