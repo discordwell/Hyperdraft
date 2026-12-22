@@ -25,7 +25,7 @@ const PLAIN = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge'
 export const VOYAGE = {
   fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: { regular: 4, hard: 2 },
   // One pool for each plan, so that every offer has a card of each; a card comes twice, both in the next first hand, and nothing leaves. (The lead, 2026-12-22: "Two of the card come, both in the next first hand, nothing leaves", "one card of each of the three plans in every offer".)
-  copies: 2, cards: [['breath', 'double', 'fighters'], ['bombers', 'barge', 'lamp'], ['grudge', 'trap']], // no Torpedo and no third Shutter: with any other card they won no more than nothing (README.md). Never a Charge, and no second Winch: it was used 0.4 times a fight and cost 6 voyages of 100
+  copies: 2, fresh: true, cards: [['breath', 'double', 'fighters'], ['bombers', 'barge', 'lamp'], ['grudge', 'trap']], // no Torpedo and no third Shutter: with any other card they won no more than nothing (README.md). Never a Charge, and no second Winch: it was used 0.4 times a fight and cost 6 voyages of 100
   parts: [{ id: 'battery' }, { id: 'passage' }, { id: 'deck' }, { id: 'magazine' }, { id: 'anchor', moves: true }, { id: 'fires', moves: true }],
 }
 export const DECKS = {

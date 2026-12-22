@@ -1,7 +1,7 @@
 // Whole voyages: three fights in a row with one deck, a card after each, a part before the last.
 //   node fullside/count/sail.mjs <players> <voyages>             how many come home, and with how many lights each fight is left
 //   MENDS=2,4,6 node fullside/count/sail.mjs THREE,PLAIN 96      the same voyages with other numbers of lights that come back between the fights
-// FOES=hard, or regular. PICK=fit (a card of the plan the deck has most cards of, or none), any (whatever lies there), wrong (a card of another plan than those taken before, and a part of neither), none. PART=any or none: everybody takes whatever part lies there, or none, so that only the card is compared; else the part goes with the plan. FROM: the first seed, 0.
+// FOES=hard, or regular. PICK=fit (the first by lot, then a card of the same plan), any (whatever lies there), wrong (a card of another plan than those taken before, and a part of neither), none. PART=any or none: everybody takes whatever part lies there, or none, so that only the card is compared; else the part goes with the plan. FROM: the first seed, 0.
 import { fileURLToPath } from 'node:url'
 import * as R from '../rules.mjs'
 import * as V from '../../board/voyage.js'
@@ -14,6 +14,7 @@ const PICK = {
   none: () => [null, null],
   any: ({ cards, parts }, v) => [cards[Math.floor(die(v.seed, v.leg) * 3)], parts?.[Math.floor(die(v.seed, v.leg + 9) * 3)]],
   fit: ({ cards, parts }, v) => {
+    if (v.deck.length === first) return PICK.any({ cards, parts }, v)
     const mine = v.deck.slice(first), score = (p) => mine.filter((c) => p.cards.includes(c)).length * 10 + p.cards.filter((c) => cards.includes(c)).length, plan = Object.values(PLANS).sort((a, b) => score(b) - score(a))[0]
     return [plan.cards.find((c) => cards.includes(c)) ?? null, parts?.find((p) => plan.parts.includes(p)) ?? parts?.[0]]
   },
