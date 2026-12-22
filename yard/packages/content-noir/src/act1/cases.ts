@@ -13,7 +13,7 @@
 import type { CaseDef, EnemyId, EnemySlot, Growth, Mark, Op, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "./people.ts";
-import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeAll, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS, WORD_OUT } from "./flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
@@ -188,7 +188,8 @@ export const bigSalOffice: CaseDef = {
     // the ledger is read while Sal still swings, or Sal put down first.
     {
       steps: [
-        step("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book" }),
+        // Read out, it sends his boys home, and he calls no more of them (elites.ts).
+        step("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book", onFill: [fleeAll(GOON), fleeAll(MUGGER)] }),
         // 0.38: clear of the five the office can hold by Augie's width (lint 20).
         step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.38, pose: "boot" }),
       ],
