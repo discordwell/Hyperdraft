@@ -342,17 +342,23 @@ class Mind:
 
 
 def answers(g: D.Game, a: D.Ask) -> list[Any]:
-    """What may be said to a question, for the first of equals to be taken: nothing at all, then what stands on the side
-    the ability is meant for, then the other side. What helps goes to the other side only where being aimed at hurts."""
+    """What may be said to a question, for the first of equals to be taken: one's own tapped land, which is a mana back;
+    nothing at all; what stands on the side the ability is meant for; the other side. What helps goes to the other side
+    only where being aimed at hurts."""
     it = next((it for it in g.pending if it.ctl == a.seat and len(it.tg) < len(it.specs)), None) if a.window == "trigger" else None
     if it is None:
         return sorted(a.options, key=lambda o: o is not None)
     good = it.specs[len(it.tg)].good
 
-    def place(o: Any) -> int:
-        return 0 if o is None else 1 if o not in g.obj or (g.obj[o].ctl == a.seat) == good else 2
+    def place(option: Any) -> int:
+        if option is None or option not in g.obj:
+            return 1 if option is None else 2
+        o = g.obj[option]
+        if o.ctl == a.seat and o.tapped and o.card.land:
+            return 0
+        return 2 if (o.ctl == a.seat) == good else 3
     order = sorted(a.options, key=place)
-    return [o for o in order if not good or place(o) < 2 or "targeted" in g.obj[o].card.on] or order
+    return [o for o in order if not good or place(o) < 3 or "targeted" in g.obj[o].card.on] or order
 
 
 def wanted(g: D.Game, seat: int, oid: str) -> float:
