@@ -609,11 +609,17 @@ def why_not_step(st: State, side: int) -> str:
     return ""
 
 
+def held(st: State, side: int) -> bool:
+    """Whether the one in front is held where it stands."""
+    front = st.sides[side].front
+    return front is not None and front.stuck and not aura(st, side, "all free step")
+
+
 def playable(st: State, side: int, card: Card) -> bool:
     """Whether a charm would do anything at all."""
     me, foe = st.sides[side], st.sides[1 - side]
     for d in card.does:
-        if d.op == "swap" and card.aim[0] == "bench" and (me.front is None or me.front.stuck):
+        if d.op == "swap" and card.aim[0] == "bench" and (me.front is None or held(st, side)):
             return False
         if d.op == "swap" and card.aim[0] == "foe bench" and foe.front is not None and own(st, foe.front, "rooted"):
             return False
@@ -757,6 +763,9 @@ def _come_forward(st: State, side: int, b: Being) -> None:
         s.estate = ()
     st.tell("front", side=side, id=b.id)
     _happen(st, side, b, "came")
+    across = st.sides[1 - side].front
+    if across is not None:
+        _happen(st, 1 - side, across, "foe came")
 
 
 def _change_places(st: State, side: int, id: str) -> None:
