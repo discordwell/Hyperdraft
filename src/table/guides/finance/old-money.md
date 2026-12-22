@@ -4,7 +4,7 @@ Owe nothing and outlast them. Your cards pay for having no Debt at the end of th
 
 ## What to keep
 
-Squirrel, Trust Fund, Landlord, Short Sale. The Goose is slow: one, never two. Monopoly on turn three is your best start.
+Squirrel, Trust Fund, Landlord, Short Sale. The Goose is slow: one, never two. Landlord on turn three is your best start.
 
 ## Lines
 
@@ -28,8 +28,8 @@ Nine cards fit in the hand. With two Geese, spend first and draw after.
 
 ## Against the other decks
 
-- Bull Run: even. All they do is attack, so everything early is a blocker; an Elephant or a Monopoly on the floor turned most of these matches.
+- Bull Run: even. All they do is attack, so everything early is a blocker. Where an Elephant was played you won three of four.
 - Bear Raid: a good match. Owe nothing, repay what they lend you at once, and Elephants finish it.
-- Vulture Fund: even. Hyena takes more from you than any attacker: Crash when three or more of theirs are small and she is among them.
-- Quick Money: even. They hit hardest at the start; live to the Elephant and it is yours.
-- The Deep End: your best match. You borrow nothing, so their Tripwire and Loan Shark wait in vain. Crash and Fat Cat do the rest.
+- Vulture Fund: even. Hyena costs you more than any other Trader. Crash is your best card: they won most matches in which it stayed in the hand.
+- Quick Money: even. They hit hardest at the start. Live to a Monopoly or an Elephant and it is yours.
+- The Deep End: a good match. You borrow little, so Tripwire and Loan Shark wait in vain. Crash clears their small fish.

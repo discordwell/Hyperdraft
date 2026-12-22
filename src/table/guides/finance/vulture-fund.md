@@ -26,8 +26,8 @@ Your board looks wide and blocks badly. Against big attackers trade early, befor
 
 ## Against the other decks
 
-- Bull Run: hard. They attack wider than you can block. Give them Lemmings to chew on and bring the big one back with Dead Cat Bounce.
-- Bear Raid: a good match. They kill what owes, and yours that owe pay when they die: Zombie Company and Default are at their best.
-- Old Money: even. Hyena alone takes a quarter of their Capital. Keep Short Sale for the Goose or the Squirrel.
-- Quick Money: hard. Pump and Dump is worth ten Capital to them, so block or kill the one that owes. Crash and Lemmings help most.
+- Bull Run: hard. They attack wider than you can block. Lemmings hold them up, and Dead Cat Bounce brings your best one back.
+- Bear Raid: a good match. They kill what owes, and yours that owe make them pay when they die: Zombie Company and Default are at their best.
+- Old Money: even. Hyena takes more from them than any other card. Play Short Sale early.
+- Quick Money: hard. Pump and Dump costs you ten Capital a match, so kill the one that owes before it comes. Crash and Lemmings help most.
 - The Deep End: even. Phoenix and Zombie Company do not mind their traps.
