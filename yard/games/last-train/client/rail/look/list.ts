@@ -27,6 +27,19 @@ const burns = (cars: readonly string[], n: number, ms: number): NonNullable<Shot
   Array.from({ length: n }, (_, i) => ({ beats: [{ beat: "scenery", cue: "burnUp", who: `car:${i + 1}`, ms }], then: { cars: but(cars, i + 1), alight: left(cars.length, i + 1) } }));
 
 export const SHOTS: readonly Shot[] = [
+  { name: "cows-5", spec: { act: 1, cars: FIVE, cows: { 1: 1, 2: 2, 3: 3, 4: 5, 5: 9 } } },
+  { name: "cows-near", spec: { act: 1, cars: FIVE, cows: { 1: 1, 2: 2, 3: 3, 4: 5, 5: 9 } }, clip: [440, 130, 1280, 330], sharp: 2 },
+  { name: "cows-8", spec: { act: 2, cars: EIGHT, cows: { 1: 1, 2: 3, 4: 7, 5: 2, 7: 4, 8: 6 } } },
+  { name: "cows-phone", phone: true, spec: { act: 1, cars: EIGHT, cows: { 1: 1, 2: 3, 4: 7, 5: 2, 7: 4, 8: 6 } } },
+  { name: "cows-cab", spec: { act: 3, cars: [null, null, null], cab: 7 }, clip: [0, 100, 900, 400] },
+  { name: "climb", spec: { act: 1, cars: FIVE, cows: { 4: 1 } }, clip: [480, 60, 1000, 440], steps: [{ beats: [{ beat: "scenery", cue: "cows", who: "car:3", ms: 160 }], then: { cows: { 3: 1, 4: 1 } } }, { beats: [{ beat: "scenery", cue: "cows", who: "car:4", ms: 160 }], then: { cows: { 3: 1, 4: 4 } } }], at: [33, 100, 200, 300, 400, 500, 600, 700, 900, 1200], cols: 2 },
+  { name: "jump", spec: { act: 2, cars: ["hot_box", "steam_hammer", null], alight: { 1: 1, 2: 1 }, cows: { 1: 3 } }, clip: [300, 30, 1000, 440], steps: [
+    { beats: [{ beat: "scenery", cue: "burnUp", who: "car:1", ms: 280 }], then: { cars: [null, "steam_hammer", null], alight: { 2: 1 }, cows: {} } },
+    { beats: [{ beat: "scenery", cue: "cows", who: "car:2", ms: 60 }], then: { cows: { 2: 3 } } },
+    { beats: [{ beat: "scenery", cue: "rest", ms: 700 }] },
+    { beats: [{ beat: "scenery", cue: "burnUp", who: "car:2", ms: 280 }], then: { cars: [null, null, null], alight: {}, cows: {} } },
+    { beats: [{ beat: "scenery", cue: "cab", ms: 60 }], then: { cab: 3 } },
+  ], at: [0, 100, 233, 400, 500, 600, 700, 900, 1100, 1300, 1400, 1500, 1600, 1700, 1900, 2300], cols: 2 },
   { name: "burn-1", spec: { act: 1, cars: THREE, alight: { 1: 2, 2: 1, 3: 2 } }, clip: [640, 60, 1080, 420], steps: [{ beats: [{ beat: "scenery", cue: "burnUp", who: "car:2", ms: 280 }], then: { cars: ["hot_box", null, "brace"], alight: { 1: 2, 3: 2 } } }], at: [0, 33, 67, 100, 167, 233, 333, 433, 567, 733, 933, 1200], cols: 2 },
   { name: "catch", spec: { act: 3, cars: FIVE }, clip: [480, 90, 1000, 400], steps: [{ beats: [{ beat: "scenery", cue: "light", who: "car:3", ms: 160 }], then: { alight: { 3: 2 } } }, { beats: [{ beat: "scenery", cue: "light", who: "car:4", ms: 160 }], then: { alight: { 3: 2, 4: 2 } } }], at: [0, 33, 67, 133, 200, 267, 367, 600], cols: 2 },
   { name: "phone-fire", phone: true, spec: { act: 1, cars: EIGHT, alight: { 1: 2, 2: 2, 3: 1, 4: 2, 5: 1, 6: 2 } } },

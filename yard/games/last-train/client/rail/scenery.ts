@@ -10,6 +10,7 @@ import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } 
 import { aspectOf } from "../art.tsx";
 import type { Running } from "../scene.tsx";
 import { FIG, flatcarOfFigure } from "../shape.tsx";
+import { Cows } from "./cows.ts";
 import { Fires } from "./fire.ts";
 import { makeGear } from "./gear.ts";
 import { makeLand } from "./land.ts";
@@ -64,14 +65,15 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const outlines = new Outlines(art);
   const light = new Light();
   const fires = new Fires(outlines, atlas);
+  const cows = new Cows(art, outlines);
   const back = new Container();
   const front = new Container();
   const under = new Under();
   const pass = new Pass();
-  back.addChild(land.back, light.root, under.root, smoke.back, fires.back, pass.back);
-  front.addChild(pass.front, fires.front, land.front, smoke.front);
-  /** Each figure's own layer, parted: its running gear, then what burns on it and rides it. */
-  const layers = new WeakMap<Container, { readonly gear: Container; readonly load: Container }>();
+  back.addChild(land.back, light.root, under.root, smoke.back, fires.back, cows.back, pass.back);
+  front.addChild(pass.front, fires.front, cows.front, land.front, smoke.front);
+  /** Each figure's own layer, parted: its running gear, then what burns on it, then who rides it. */
+  const layers = new WeakMap<Container, { readonly gear: Container; readonly load: Container; readonly herd: Container }>();
 
   let scene: StageScene | null = null;
   let running: Running = { page: "title", act: 1, rail: 351, engine: FULL_ENGINE, flatcars: 0, heat: 0, fight: 0 };
@@ -119,8 +121,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       scale.aim(running.engine / FULL_ENGINE, travel.clock, now, ms);
       if (first) heat = running.heat;
       const aboard = running.page === "fight" ? aboardIn(running.aboard) : NOBODY;
-      if (running.page !== "fight" || was.fight !== running.fight) fires.clear();
-      fires.place(aboard.loads, travel.clock, now || was.fight !== running.fight);
+      if (running.page !== "fight" || was.fight !== running.fight) {
+        fires.clear();
+        cows.clear();
+      }
+      const stands = now || was.page !== "fight" || was.fight !== running.fight;
+      fires.place(aboard.loads, travel.clock, stands);
+      cows.place(aboard, travel.clock, stands);
       if (running.page === "fight" && (was.page !== "fight" || first || was.fight !== running.fight) && !now) {
         const k = running.engine / FULL_ENGINE;
         opening = { at: travel.clock, zoom: Math.min(OPEN.nearest, Math.max(OPEN.least, 1 / k)), ms: OPEN.ms + OPEN.car * running.flatcars };
@@ -161,6 +168,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       travel.stop();
       pass.ran(travel.clock);
       fires.settle();
+      cows.settle();
     },
     frame(f: SceneryFrame) {
       if (scene === null) return;
@@ -205,6 +213,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       under.draw(going, (id) => place(id) !== null);
       pass.draw(going);
       night = fires.draw(going, light);
+      cows.draw(going, (card) => fires.hotOf(card));
       light.draw(going, night);
       smoke.draw(going);
     },
@@ -216,11 +225,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (going === null) return false;
       let on = layers.get(layer);
       if (on === undefined) {
-        on = { gear: layer.addChild(new Container()), load: layer.addChild(new Container()) };
+        on = { gear: layer.addChild(new Container()), load: layer.addChild(new Container()), herd: layer.addChild(new Container()) };
         layers.set(layer, on);
       }
       const whole = gear.dress(who, at, on.gear, going);
       fires.dress(who, at.art, at.pose, on.load, layer.pivot);
+      cows.dress(who, on.herd, layer.pivot);
       return whole;
     },
     camera: () => camera,
@@ -229,6 +239,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       gear.destroy();
       smoke.destroy();
       fires.destroy();
+      cows.destroy();
       light.destroy();
       atlas.destroy();
       under.destroy();

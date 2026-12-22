@@ -524,6 +524,12 @@ export class Fires {
     return this.fires.size;
   }
 
+  /** How far gone a card's fire is: 0 with none, a half while it has turns left, 1 on its last. */
+  hotOf(card: number): number {
+    const f = this.fires.get(card);
+    return f === undefined ? 0 : 0.5 + 0.5 * f.hot;
+  }
+
   /** What burns on `who`'s own drawing, in its figure's layer: `layer` is laid over the drawing, in its px, its foot at `foot`. */
   dress(who: FigureId, art: string, pose: string, layer: Container, foot: { readonly x: number; readonly y: number }): void {
     for (const f of this.fires.values()) {
