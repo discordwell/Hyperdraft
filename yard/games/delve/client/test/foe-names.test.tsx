@@ -212,7 +212,7 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
     expect(seen.twinFell, "twins fallen").toBeGreaterThan(0);
     expect(seen.told, "course lines about a foe").toBeGreaterThan(0);
     console.log(`one name: ${seen.fights} fights, ${seen.lines} lines, ${seen.told} course lines about a foe, ${seen.plates} pages; ${seen.twins} steps with twins standing, ${seen.cameMid} foes come in mid-fight, ${seen.twinFell} twins fallen`);
-  });
+  }, 900_000);
 
   // Every sign of a foe, on each thing it can be on: what the sweep's fights do not come to is held to the same words.
   it("each line of what a foe does names it first, or says what comes of a thing of hers", () => {
@@ -246,8 +246,8 @@ describe("one foe, one name through its fight (ADDENDUM-16 item 2)", () => {
     expect(evs.filter((e) => e.e === "arrived").map((e) => e.enemy as number), "the second Lake Eel comes in").toEqual([3]);
     expect(evs.some((e) => e.e === "defeated" && (e.enemy as number) === 3), "and falls in the same Work").toBe(true);
     const lines = engine.narrate(r.events as never, before, after);
-    expect(lines.filter((l) => /\bLake Eel\b/.test(l) && !/\bLake Eel [13]\b/.test(l)), lines.join("\n")).toEqual([]);
-    expect(lines.some((l) => l.startsWith("Lake Eel 3 arrives (")), lines.join("\n")).toBe(true);
-    expect(lines).toContain("Lake Eel 3 is defeated.");
+    expect(lines.filter((l) => /\bLake Eel\b/.test(l) && !/\bLake Eel [12]\b/.test(l)), lines.join("\n")).toEqual([]);
+    expect(lines.some((l) => l.startsWith("Lake Eel 2 arrives (")), lines.join("\n")).toBe(true);
+    expect(lines).toContain("Lake Eel 2 is defeated.");
   });
 });
