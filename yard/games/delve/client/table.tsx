@@ -35,7 +35,7 @@ import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { poolLine } from "./ops/index.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
-import { GUARD_LINE, HERO, foeFigure, toldFigure } from "./shape.tsx";
+import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
 import type { Struck } from "../mechanics/course/forecast.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 
@@ -1659,7 +1659,7 @@ export function fireWords(m: FireMark): { readonly title: string; readonly line:
  * The lay a card dropped on block `block` makes: the spot that starts there, else the nearest one to its left whose
  * span covers it (a wide card dropped on its second block); or the course's words for why the block refuses it.
  */
-export function layFor(turn: Pick<CourseTurn, "spots" | "widths">, uid: number, block: number): { readonly key: ActionKey } | { readonly why: string } | null {
+export function layFor(turn: Pick<CourseTurn, "spots" | "widths">, uid: number, block: number): Spot | null {
   const spots = turn.spots[uid];
   if (spots === undefined) return null;
   const width = turn.widths[uid] ?? 1;
@@ -1670,6 +1670,34 @@ export function layFor(turn: Pick<CourseTurn, "spots" | "widths">, uid: number, 
   const own: Spot | undefined = spots[block];
   if (own !== undefined && "why" in own) return own;
   return { why: `Block ${block + 1} cannot take it.` };
+}
+
+/**
+ * What putting a card on block `block` does (`layFor` for one from the hand): the key of its lay or its move, or why the
+ * block refuses it; null where a laid card already lies. A wide laid card past the course's end is put on its last blocks.
+ */
+export function putFor(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, uid: number, block: number): Spot | null {
+  const moves = turn.moves[uid];
+  return moves === undefined ? layFor(turn, uid, block) : (moves[Math.min(moves.length - 1, Math.max(0, block))] ?? null);
+}
+
+/** Where a held card is: the drop target under the pointer, and where on the card it is held. */
+export type Held = { readonly uid: number; readonly over: string | null; readonly grab: { readonly x: number }; readonly w: number };
+
+/**
+ * What letting a held card go here does: the key of its lay, move or lift; why the block refuses it; or null where it
+ * does nothing (a hand card off the course, a laid card where it already lies). The page's what-if and the drop both read
+ * it, so the drop is what was shown. A laid card held off the course goes back to the hand. A wide laid card goes by
+ * the half it is held by: held by its second block, it is that block the pointer places.
+ */
+export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, h: Held): { readonly key: ActionKey } | { readonly why: string; readonly at: number } | null {
+  const block = h.over?.startsWith("block:") === true ? Number(h.over.slice("block:".length)) : null;
+  const laid = turn.moves[h.uid] !== undefined;
+  if (block === null) return laid ? { key: KEY.lift(h.uid) } : null;
+  const width = turn.widths[h.uid] ?? 1;
+  const half = laid ? Math.min(width - 1, Math.max(0, Math.floor((h.grab.x * width) / Math.max(1, h.w)))) : 0;
+  const r = putFor(turn, h.uid, block - half);
+  return r === null || "key" in r ? r : { why: r.why, at: block };
 }
 
 /** Whether a hand card may be laid anywhere on this turn's course. */
