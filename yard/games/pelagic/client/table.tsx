@@ -18,8 +18,8 @@ import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
 import { restOf } from "./board/stand.ts";
 import { isBoss, isHunter, statusLine, termShort, weightOf } from "./foes.ts";
-import type { Depth, FightLayout, Model } from "./shape.tsx";
-import { ART, DEPTH_OF_ACT, mechOf, pageObs } from "./shape.tsx";
+import type { FightLayout, Model } from "./shape.tsx";
+import { ART, depthOf, mechOf, pageObs, placeOf } from "./shape.tsx";
 
 export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 
@@ -214,25 +214,14 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { reado
 
 // ---- the stage ----------------------------------------------------------------------------------------------------------
 
-/** The bible's turn on the Bottom: from its map row on, a fight there stands among the whale's ribs (skin/places.ts `bottomPlate`). */
-function pastTheTurn(o: Observation): boolean {
-  const map = o.run.map;
-  const at = map?.at ?? null;
-  const row = map?.stops.find((s) => s.id === at)?.row ?? 0;
-  const rows = map === undefined ? 0 : Math.max(0, ...map.stops.map((s) => s.row ?? 0));
-  return rows > 0 && row >= Math.ceil(rows / 2);
-}
-
 /**
  * The fight's backdrop key (shape.tsx `ART.backdrop`): the act's depth, and its place: a boss's own (its figure's key,
  * which the stage and the skin read as a boss's place), the whale's ribs on the Bottom's lower half, else the depth's
  * fight.
  */
 export function backdropOf(o: Observation, foes: readonly EnemyView[]): string {
-  const depth: Depth = DEPTH_OF_ACT[o.run.act] ?? "blue";
   const hunter = foes.find(isHunter) ?? null;
-  if (hunter !== null && isBoss(hunter)) return ART.backdrop(depth, figureOf("foe", hunter.enemy as string));
-  return ART.backdrop(depth, depth === "bottom" && pastTheTurn(o) ? "ribs" : "fight");
+  return hunter !== null && isBoss(hunter) ? ART.backdrop(depthOf(o), figureOf("foe", hunter.enemy as string)) : placeOf(o);
 }
 
 /**

@@ -14,6 +14,7 @@ import type { Refusal } from "./hold.ts";
 import { overHand, placeAt, refusedAt, spotAt } from "./hold.ts";
 import type { Hand } from "./scene.ts";
 import { Scene } from "./scene.ts";
+import type { Act } from "../../skin/palette.ts";
 import { sameOrder } from "../turn.tsx";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { Spot } from "./stand.ts";
@@ -161,6 +162,8 @@ class Live {
 
   // ---- the stage's side
 
+  /** What the page paints into the water beside the scene, a frame at a time: Maren's arms (../ink.tsx). */
+  painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void; over(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
   onStage(draw: (() => void) | null): void {
     this.stage = draw;
   }
