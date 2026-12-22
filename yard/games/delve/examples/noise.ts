@@ -200,12 +200,12 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // noise.draws-in (2026-12-22). Six Works of Braces bring the bear no nearer to falling. Its own Roars, in turns 3 and
-    // 6, give it Rise 3 each; the dark's drawing in adds 1 as turn 7 starts, then 2 as turn 8 does. The Pick of turn 8's
-    // Work takes health off it, so nothing is added as turn 9 starts.
+    // 6, give it Rise 3 each; the dark's drawing in adds 1 as turn 7 starts, then 2 as turn 8 does. The bluesilver
+    // Mattock of turn 8's Work takes half its health, so nothing is added as turn 9 starts.
     id: "draws-in",
-    title: "When six Works in a row bring no foe nearer to falling, every foe gains Rise as each turn starts, 1, then 2, until one is hurt",
+    title: "When six Works in a row bring no foe nearer to falling, every foe gains Rise as each turn starts, 1, then 2, until one loses a quarter of its health",
     teaches: [],
-    setup: fight(4, [...cards("Brace", "brace", 42), card("Pick", "pick"), ...cards("Brace", "brace", 11, 43)], { enemies: { Bear: 1 } }),
+    setup: fight(4, [...cards("Brace", "brace", 42), card("Mattock", "mattock", 2), ...cards("Brace", "brace", 11, 43)], { enemies: { Bear: 1 } }),
     script: [
       work(braces(1, 4)),
       work(braces(7, 4)),
@@ -220,7 +220,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(heard("draws.turns", 1), heard("draws.rise", 2), { check: "status", unit: "Bear", status: RISE, is: 7 }),
       work(braces(37, 4)),
       expect(heard("draws.rise", 4), { check: "status", unit: "Bear", status: RISE, is: 9 }),
-      work(`{Pick}@0,${braces(43, 3, 1)}`),
+      work(`{Mattock}@0,${braces(43, 2, 2)}`),
       expect(heard("draws", null), { check: "status", unit: "Bear", status: RISE, is: 9 }),
     ],
   },

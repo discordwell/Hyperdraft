@@ -186,8 +186,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("snap_judgment"), name: "Snap Judgment", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["lens"],
-    base: face(1, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
-    upgraded: face(0, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
+    base: face(0, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
+    upgraded: face(0, [fill(per({ count: "playedThisTurn" }))]),
   },
   {
     id: cardId("old_partner"), name: "Old Partner", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["lips", "key"],
@@ -292,8 +292,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("morning_edition"), name: "Morning Edition", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["lens"],
-    base: spentFace(1, [draw(1)], [fill(1)]),
-    upgraded: spentFace(1, [draw(1)], [fill(1), delay(draw(1))]),
+    base: spentFace(1, [draw(per({ count: "comingIn" }, 1, 1))], [fill(1)]),
+    upgraded: spentFace(1, [draw(per({ count: "comingIn" }, 2, 1))], [fill(1)]),
   },
   {
     // Spent, it takes 2 off the Drunk before the next turn reads it (rule 172).
@@ -304,8 +304,9 @@ export const neutralCards: readonly CardDef[] = [
   {
     // Form F0: a hit aimed at an enemy that is gone lands on the next one; the kill is read on the enemy first chosen.
     id: cardId("knock_down_drag_out"), name: "Knock Down, Drag Out", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["boot", "book"],
-    base: face(2, [damage(4, { times: per({ count: "filledSteps" }, 1, 2) })]),
-    upgraded: face(2, [damage(4, { times: per({ count: "filledSteps" }, 1, 2) }), ifDefeated(fill(1))]),
+    // Its foot is worth most early and its words late.
+    base: face(2, [damage(5, { times: per({ count: "turn" }, 1) })]),
+    upgraded: face(2, [damage(7, { times: per({ count: "turn" }, 1) })]),
   },
   {
     id: cardId("on_a_roll"), name: "On a Roll", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],

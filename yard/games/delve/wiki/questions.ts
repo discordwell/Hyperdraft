@@ -9,7 +9,7 @@
 // - `also` are other ways to say the question, dictated and misspelled ones among them. Nothing shows them. One that asks
 //   for a yes or a no wants the same one as `q`, since the answer opens with it.
 //
-// The questions the owner asked or met as he played (docs/yard/BRIEF.md 5.50, 2026-12-18) are `give-cracks` ("how do I
+// The questions the owner asked (docs/yard/BRIEF.md 5.50, 2026-12-18) are `give-cracks` ("how do I
 // give a foe cracks?", LN452), `how-many-lights` ("how many lights do you have going at any given turn", LN444) and
 // `fires-twice-on-the-face` (LN447).
 

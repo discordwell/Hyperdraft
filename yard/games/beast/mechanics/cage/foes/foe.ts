@@ -73,7 +73,7 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 
 /** One kind of thing's question. Every hook is asked front to back, and may be left out. */
 export type Foe = {
-  /** Its question as a player reads it, one sentence of 20 words at most: first on its hover, in the text game, on its wiki page. */
+  /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
   readonly spent?: string;
@@ -119,6 +119,8 @@ export type Foe = {
   readonly ranIn?: (x: FoeCtx) => void;
   /** A card of his is done, its run-in with it: once for the whole card. */
   readonly done?: (x: FoeCtx, card: CardDone) => void;
+  /** Whether a card of his, by uid, comes back to his hand and not to where its face sends it. Asked as its play finishes, after `done`; past a full hand it is discarded. */
+  readonly handsBack?: (x: FoeSelf, card: number) => boolean;
 
   // ---- as his turn ends ----
   // Four steps before the bars are counted, each asked of every thing that is loose as the step starts and still is as its

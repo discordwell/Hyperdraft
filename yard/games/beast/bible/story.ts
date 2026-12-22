@@ -420,8 +420,8 @@ const act2: Scene[] = [
   {
     // 2026-12-21, LN702: the site director's name is O-5, the room's title and every line here.
     key: "a2-boss", act: 2, day: 12, slot: "boss", title: "O-5", fight: true,
-    // 2026-12-19, A4 r1 (act two): the guard holding the door is the second thing in her fight.
-    opening: host("O-5's at the lift to the yard, with her coat on, her key in her hand and a guard holding the door."),
+    // 2026-12-19, A4 r1 (act two): the guard is the second thing in her fight. 2026-12-22: she is alone until her first move calls him.
+    opening: host("O-5's at the lift to the yard, with her coat on, her key in her hand and a guard on the way."),
     lines: [say("boss-2", "Stand aside. My people are going home."), host("Congratulations, O-5. You've won a hundred days in a cell!")],
     close: host("She's in a cell with her coat still on."),
   },
