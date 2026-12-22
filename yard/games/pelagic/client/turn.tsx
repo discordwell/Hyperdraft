@@ -481,7 +481,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const uid = x.uid as number;
     const its = (t: Told): boolean => foeOf(t.who) === uid;
     // One that swims away by its own rule goes with the health it has left, and stands on that state no more.
-    const away = run.told.some((t) => t.ev === FALL_EV.away && its(t));
+    const away = run.told.some((t) => (t.ev === FALL_EV.away || t.ev === FALL_EV.air) && its(t));
     const hp = away ? Math.max(1, x.hp - sum((t) => foeOf(t.foe) === uid || its(t), FALL_EV.strike, FALL_EV.stung)) : (then.enc.enemies.find((y) => y.uid === x.uid)?.hp ?? 0);
     const rises = run.told.some((t) => t.ev === FALL_EV.second && its(t));
     const dies = uid === hunter ? (won ? (run.hunt === null ? "end" : "hunt") : null) : (sinks(its)?.at ?? null);

@@ -463,6 +463,14 @@ const ONE: { readonly [K in One]: Patch } = {
   "boss.jaws": fx(620, -4, (s) => { s.rush(0, 0.24, 1100, 240, 0.7, 0.8, 1); s.boom(0.27, 88, 0.2, 0.8, 0.4); for (const [i, f] of [620, 740, 560, 830, 690].entries()) s.shell(0.265 + i * 0.024, f, 0.09, 0.62 - i * 0.06); s.bubbles(0.36, 0.18, 4, 500, 1100, 0.3); }, 2),
   // An arm across the water, the suckers taking hold, and down.
   "boss.meal": fx(900, -4, (s) => { s.rush(0, 0.2, 300, 1700, 0.6, 0.85, 1.4); for (let i = 0; i < 6; i++) s.drop(0.2 + i * 0.022, 420 + 70 * i, 0.03, 0.6, 0.7); s.rush(0.3, 0.3, 1300, 280, 0.55, 0.5, 1); s.bite(0.58, 0.09, 0.6); s.glup(0.64, 84, 0.24, 1.6); }, 2),
+  // Three noses draw it in, one after another.
+  "hunt.smells": fx(760, -8, (s) => { for (let i = 0; i < 3; i++) s.rush(i * 0.13, 0.26, 420, 2300, 0.7, 0.86, 1); s.bubbles(0.1, 0.5, 9, 420, 1300, 0.4); s.glup(0.5, 120, 0.2, 0.9); }),
+  // Long thin arms draw back all together, and creak.
+  "hunt.arms": fx(740, -7, (s) => { s.voice(0, 0.5, 92, 150, 0.8, 16, 0.4); s.rush(0, 0.5, 300, 1500, 0.7, 0.8, 0.9); for (let i = 0; i < 5; i++) s.drop(0.08 + i * 0.075, note(D4, i * 2), 0.07, 0.4, 0.9); }),
+  // It goes in with a soft thud, the mud closes, and there was nobody there.
+  "hunt.mud": fx(820, -6, (s) => { s.boom(0, 74, 0.2, 0.8); s.rush(0, 0.6, 900, 130, 0.9, 0.12, 0.6); s.glup(0.16, 96, 0.3, 1.1); s.bubbles(0.24, 0.5, 7, 200, 620, 0.5); }),
+  // It lets go of its last breath, turns, and all that weight goes straight up to the light.
+  "hunt.air": fx(2600, -4, (s) => { s.glup(0, 110, 0.3, 1.1); s.bubbles(0.1, 1.4, 26, 220, 1400, 0.6); s.voice(0.2, 0.9, 62, 96, 0.9, 8, 0.45); s.rush(0.8, 1.4, 160, 2100, 1, 0.5, 0.7); s.call(1, 1.2, [[0, 98], [0.5, 165], [1, 294]], 0.6); }, 2, 0.6, 0.9),
   // ---- the run
   // Over the edge: the plunge, its weight, and her air going up.
   "fight.start": fx(1900, -3, (s) => { s.rush(0, 1.2, 2100, 170, 1, 0.12, 0.6); s.boom(0.02, 58, 0.8, 0.9); s.bubbles(0.2, 1.2, 24, 260, 1500, 0.5); s.tone({ type: "triangle", freq: D3, at: 0.1, dur: 1.2, peak: 0.35, attack: 0.2 }); }, 1, 0.6, 1),

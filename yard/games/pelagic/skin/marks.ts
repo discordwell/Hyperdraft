@@ -72,6 +72,8 @@ export const marks = {
   grow: fill('M1 13L12 1L23 13L16 11V22H8V11Z'),
   through: line('M12 3V21M3 12H21M16 7L21 12L16 17', 3.2),
   tail: fill('M3 23Q3 7 22 1Q12 8 10 14Q16 15 20 21Q12 17 8 18Z'),
+  // Up to the top of the water, and the bubbles it lets go on the way.
+  air: line('M2 4.6Q7 1 12 4.6T22 4.6', 2.6) + line('M12 22V11M7 15L12 10L17 15', 3) + fill(bead(19.4, 12.6, 2.1) + bead(4.6, 18, 1.7) + bead(18.6, 20, 1.3)),
   // A wide mouth, and the fish that goes in.
   swallow: fill('M14 2Q2 2 1.5 12Q2 22 14 22Q19 21.6 22 18.6L10.5 12L22 5.4Q19 2.4 14 2Z') + fill('M14.6 12Q17 9 20 12Q17 15 14.6 12ZM19.4 12L23.4 9.2V14.8Z'),
   beckon: tendril,
