@@ -1,7 +1,7 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { EncSim } from "@yard/core";
+import type { EncSim, Json, Mechanic } from "@yard/core";
 import { caseDef } from "@yard/core";
 
 /**
@@ -10,11 +10,25 @@ import { caseDef } from "@yard/core";
  */
 export type Says = { readonly line: string; readonly short: string };
 
-/** What a case's data tells this module (content `CaseDef.mech.case`): its Says, and the room rule it is played by. */
-export type CaseRoom = { readonly says?: Says };
+/** What a case's data tells this module (content `CaseDef.mech.case`): its Says, and the room rule it is played by, with the rule's own numbers beside its name. */
+export type CaseRoom = { readonly says?: Says; readonly rule?: { readonly id: string } & { readonly [number: string]: Json } };
 
-/** A rule one fight has. `id` is the name its case gives it. */
-export type RoomRule = { readonly id: string };
+/**
+ * A rule one fight has. `id` is the name its case gives it. What it hears and what it may say are the module contract's
+ * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
+ * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
+ * until then. `observe` is what the
+ * screens need to show of it (the observation's `mech.case.now`), and `narrate` says that in the text game.
+ */
+export type RoomRule<S extends Json = Json> = {
+  readonly id: string;
+  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd">>;
+} & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "value" | "observe" | "narrate">>;
+
+/** What a rule remembers through its fight, as the `s` its hooks are given. */
+export function keep(es: EncSim, s: Json): void {
+  es.enc.mech = { ...es.enc.mech, case: s };
+}
 
 export function roomOf(es: EncSim): CaseRoom {
   return (caseDef(es.game.content, es.enc.caseId).mech?.["case"] ?? {}) as CaseRoom;

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { SCHEMA, caseDef, caseId, contentHash, createLog, enemyDef, enemyId, enemyMaxHp, initialRun, leadId, observe, progressSteps, seed, startEncounter } from "@yard/core";
+import { SCHEMA, caseDef, caseId, contentHash, createLog, enemyDef, enemyId, enemyMaxHp, initialRun, leadId, legalActions, observe, progressSteps, seed, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { act, edit, enc, end, play, start } from "./verify/helpers.ts";
 
@@ -140,5 +140,46 @@ describe("a hard case gets ready while it is left", () => {
       expect(see(two).enemies.map((e) => [e.enemy, e.hp]).find(([e]) => e === "big_sal")).toEqual(["big_sal", sal(day).who.health]);
       expect(see(two).enemies).toHaveLength(sal(day).people);
     }
+  });
+});
+
+describe("The Ice House", () => {
+  it("Block stays from turn to turn, yours and theirs", () => {
+    const s = at("the_ice_house", DUCKS);
+    const ducked = play(noir, s, enc(s).piles.hand[0]!.uid);
+    const two = end(noir, ducked, []);
+    expect(enc(two).player.block).toBe(5);
+    // Skog's first ice goes on as turn 2 ends, after the Goon's blow has met the 5.
+    const three = end(noir, two, []);
+    expect(enc(three).enemies.slice(0, 2).map((e) => e.block)).toEqual([5, 5]);
+    expect(enc(three).player.block).toBe(0);
+    const four = end(noir, three, []);
+    expect(enc(four).enemies.slice(0, 2).map((e) => e.block)).toEqual([5, 5]);
+  });
+});
+
+describe("Cuffed to the Witness", () => {
+  const CASE = "cuffed_to_the_witness";
+  const steps = (s: GameState) => progressSteps(enc(s).progress).map((x) => x.placed);
+
+  it("a card you play pitches the one on its right, and nothing is pitched at the end of the turn", () => {
+    const s = at(CASE, ["duck", "jab", "duck", "snoop", "duck"]);
+    const hand = enc(s).piles.hand.map((h) => h.uid);
+    expect(legalActions(noir, s).filter((l) => l.action.t === "endTurn")).toHaveLength(1);
+    const played = play(noir, s, hand[0]!);
+    expect(enc(played).piles.hand.map((h) => h.uid)).toEqual(hand.slice(2));
+    expect(enc(played).piles.discard).toEqual([hand[1], hand[0]]);
+    expect(steps(played)).toEqual([1, 0]);
+    // The last card has nobody after it.
+    const alone = play(noir, played, hand[4]!);
+    expect(steps(alone)).toEqual([1, 0]);
+  });
+
+  it("the cuffs come off with the key, and you pitch as you always do", () => {
+    const s = edit(at(CASE, ["duck", "snoop", "duck", "duck", "duck"]), (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
+    const [duck, , next] = enc(s).piles.hand.map((h) => h.uid);
+    const free = play(noir, s, duck!);
+    expect(see(free).spendLimit).toBe(2);
+    expect(steps(end(noir, free, [next!]))).toEqual([1, 2 + 1]);
   });
 });

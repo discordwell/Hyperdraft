@@ -3,11 +3,12 @@
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
-import type { CardUid, EncSim, Mechanic } from "@yard/core";
-import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, parseSpendPayload, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import type { CardUid, EncSim, Json, Mechanic } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
-import { saysOf } from "./rooms/rule.ts";
-import type { Says } from "./rooms/rule.ts";
+import { roomRules } from "./rooms/index.ts";
+import { roomOf, saysOf } from "./rooms/rule.ts";
+import type { CaseRoom, RoomRule, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
@@ -103,6 +104,14 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
   return p === null ? null : { spend: [...p.spend].sort((a, b) => a - b), optionalFirst: p.optionalFirst };
 }
 
+const rules: ReadonlyMap<string, RoomRule> = new Map(roomRules.map((r) => [r.id, r]));
+
+/** The rule this fight is played by, or undefined for a fight like any other. */
+function ruleOf(es: EncSim): RoomRule | undefined {
+  const named = roomOf(es).rule;
+  return named === undefined ? undefined : rules.get(named.id);
+}
+
 export const caseModule: Mechanic = {
   id: "case",
   role: "defining",
@@ -114,19 +123,43 @@ export const caseModule: Mechanic = {
     { id: "case.spend", text: "At the end of your turn, spend up to your spend limit of cards; their symbols go onto the case's steps (rules 21-29)." },
     { id: "case.cracked", text: "When every step of the case has filled, the case is cracked and the fight is won (rule 39)." },
   ],
-  check: () => [],
+  check: (game) => Object.values(game.content.cases).flatMap((c) => {
+    const id = (c.mech?.["case"] as CaseRoom | undefined)?.rule?.id;
+    return id === undefined || rules.has(id) ? [] : [{ code: "case.rule", path: `cases.${c.id}.mech.case.rule`, message: `no room rule is called "${id}"` }];
+  }),
+  // What a room rule hears and may say (rooms/rule.ts): each is the fight's own rule's, or as the game plays without one.
+  canPlay: (es, s, card, face) => ruleOf(es)?.canPlay?.(es, s, card, face) ?? null,
+  draw: (es, s, n) => ruleOf(es)?.draw?.(es, s, n) ?? n,
+  spendLimit: (es, s, n) => ruleOf(es)?.spendLimit?.(es, s, n) ?? n,
+  keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
+  foesKeepBlock: (es, s) => ruleOf(es)?.foesKeepBlock?.(es, s) ?? false,
+  keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
+  value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
+  // What it is worth is this fight's, and a win carries none of it out.
+  wonValue: () => 0,
   hooks: {
-    turnEnd: (es, _s, end) => {
+    turnStart: (es, s) => ruleOf(es)?.hooks?.turnStart?.(es, s),
+    afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),
+    cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
+    cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
+    turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
       endTurnSpend(es, p.spend, p.optionalFirst);
+      if (es.enc.outcome === null) ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
     },
   },
   observe: (es) => {
     const says = saysOf(es);
-    return says === null ? null : { says };
+    const rule = ruleOf(es);
+    const now = rule?.observe?.(es, mechState(es, caseModule));
+    return says === null ? null : { says, ...(rule === undefined ? {} : { rule: rule.id }), ...(now === undefined ? {} : { now }) };
   },
-  narrate: (view) => [`The odd rule here: ${(view as { readonly says: Says }).says.line}`],
+  narrate: (view, words) => {
+    const v = view as { readonly says: Says; readonly rule?: string; readonly now?: Json };
+    const told = v.rule === undefined || v.now === undefined ? [] : (rules.get(v.rule)?.narrate?.(v.now, words) ?? []);
+    return [`The odd rule here: ${v.says.line}`, ...told];
+  },
   endTurn: {
     none: () => "",
     menu: spendMenu,

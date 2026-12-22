@@ -127,17 +127,14 @@ export const morning: RunExample = {
   ],
 };
 
-/**
- * Day 2 brings three leads, an elite among them when its rolled day is 2. The third draw is the wine cellar's other
- * text, whose case is already on the board, so a street lead comes in its place (rule 149; act1-rulings item 18).
- */
+/** Day 2 brings three leads, an elite among them when its rolled day is 2. */
 export const dayTwo: RunExample = {
   kind: "run",
   id: "day-two",
   title: "The first board",
-  teaches: [114, 121, 149],
+  teaches: [114, 121],
   setup: { difficulty: "regular", seed: 6, start: { at: "morning", day: 2 } },
-  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, L.cook] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_the_ice_house")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */

@@ -21,3 +21,4 @@ export * from "./spend.ts";
 export * from "./steps.ts";
 export * from "./rival.ts";
 export * from "./text.ts";
+export type { CaseRoom } from "./rooms/rule.ts";

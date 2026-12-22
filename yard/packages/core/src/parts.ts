@@ -56,7 +56,7 @@ export type PartView =
   /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
   | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[] }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
-  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "left" }
+  | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left" }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
   | { readonly part: "block"; readonly amount: number; readonly to: "named"; readonly enemy: EnemyId; readonly name: string }
   /** HP an enemy mends (X4c), itself or every enemy of a type (`name` is the one mended), what lands: never past its max HP. */
@@ -183,7 +183,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
       if (op.target.sel === "named") return { part: "block", amount, to: "named", enemy: op.target.enemy, name: op.target.cast ?? enemyDef(es.game.content, op.target.enemy).name };
-      return { part: "block", amount, to: op.target.sel === "self" ? "self" : "left" };
+      return { part: "block", amount, to: op.target.sel === "self" ? "self" : op.target.sel === "allEnemies" ? "all" : "left" };
     }
     case "mend": {
       // What lands at the state its actor comes to act in: each named enemy's mend, short of its max HP.

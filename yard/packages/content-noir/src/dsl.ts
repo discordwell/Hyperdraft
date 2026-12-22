@@ -3,6 +3,7 @@
 
 import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
+import type { CaseRoom } from "@yard/mechanics";
 
 export const chosen = { sel: "chosen" } as const;
 export const allEnemies = { sel: "allEnemies" } as const;
@@ -104,9 +105,12 @@ export function ownPlate(id: CaseId): Place {
   return { plate: `bg/case/${id}`, mirror: false, ways: [] };
 }
 
-/** A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN (mechanics case/rooms/rule.ts `Says`). */
-export function says(line: string, short: string): MechData {
-  return { case: { says: { line, short } } };
+/**
+ * A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN; `rule` names the
+ * room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
+ */
+export function says(line: string, short: string, more: Omit<CaseRoom, "says"> = {}): MechData {
+  return { case: { says: { line, short }, ...more } };
 }
 
 /** Rule 183: steps open together, in one beat. */
