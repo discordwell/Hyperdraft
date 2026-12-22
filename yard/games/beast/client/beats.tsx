@@ -69,9 +69,9 @@ const HOLD = {
   /**
    * The fight's last cell: the door that wins stands shut on its things in the cage a moment before the page cuts away.
    * Regression (T7 r10 p1, the three lookers, 2026-12-15): at 600 ms the page cut to the reward about 0.3 to 0.7 s after
-   * the press, before the shut was seen.
+   * the press, before the shut was seen. The things behind it jump, go down and are seen down in this (2026-12-22).
    */
-  lastCell: 1200,
+  lastCell: 900,
 } as const;
 
 /** A hold of the game's own: `ms` at light and lively; at off as long as its number takes to read, and none for a moment with no number. */
@@ -478,15 +478,29 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
 // ---- doors and bursts (2.5, 2.6) -----------------------------------------------------------------------------------
 
 /**
- * A cell's caged `defeated` events, as rules.ts `door` gives them right after its `shut` or `locked`: where a cue's
- * event is one of them, the uids of all of them and whether it is the first; null for any other event.
+ * Where the caged events of the door that `list[i]` is told by begin, or null for an event of none. A door's telling
+ * (rules.ts `door`) is its `shut` or `locked`, then the bars its cell takes and those Scaffolding puts up, then each
+ * thing it caught. Regression (2026-12-22): the bars the cell takes stood between the door and what it caught, so no cell
+ * was read as one: the things behind a door went down one after another, 400 ms apart, and the fight's last cell was not
+ * held.
+ */
+function caughtFrom(list: readonly BeastEvent[], i: number): number | null {
+  let k = i;
+  while (k > 0 && list[k]!.e === "defeated") k--;
+  while (k > 0 && isCage(list[k]!, "taken", "barsUp")) k--;
+  if (!isCage(list[k]!, "shut", "locked")) return null;
+  do k++; while (k < list.length && isCage(list[k]!, "taken", "barsUp"));
+  return k;
+}
+
+/**
+ * A cell's caged `defeated` events: where a cue's event is one of them, the uids of all of them and whether it is the
+ * first; null for any other event.
  */
 function cellOf(cue: EventCue): { readonly caught: readonly number[]; readonly first: boolean } | null {
   const { list, i } = placeOf(cue);
-  let head = i;
-  while (head > 0 && list[head - 1]!.e === "defeated") head--;
-  const before = list[head - 1];
-  if (before === undefined || !isCage(before, "shut", "locked")) return null;
+  const head = list[i]?.e === "defeated" ? caughtFrom(list, i) : null;
+  if (head === null || i < head) return null;
   const caught: number[] = [];
   for (const e of list.slice(head)) {
     if (e.e !== "defeated" || e.caged !== true) break;
@@ -494,6 +508,12 @@ function cellOf(cue: EventCue): { readonly caught: readonly number[]; readonly f
   }
   return { caught, first: head === i };
 }
+
+/** The bars a door's own telling moves drop as its cell does: they hold nothing before it (2026-12-22). */
+const barsOf = (ms: number) => (e: Mech, cue: EventCue, at: At): readonly Beat[] => {
+  const { list, i } = placeOf(cue);
+  return at.level !== "off" && list[caughtFrom(list, i) ?? list.length]?.e === "defeated" ? [] : numberHold(ms)(e, cue, at);
+};
 
 /**
  * A cell, on its first caged event, so it lands after the door's own moment (his slam, the lock): everything behind the
@@ -639,7 +659,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   arrived: () => [],
   // A move that cuts the bars: its act's attack is set on the act's start, and the bars it took hold a moment.
   cut: numberHold(HOLD.cage),
-  barsUp: numberHold(HOLD.cage),
+  barsUp: barsOf(HOLD.cage),
   barsDown: numberHold(HOLD.cage),
   hypeUp: (e, cue, at) => numberHold(inHits(cue, HOLD.cage))(e, cue, at),
   hypeSpent: numberHold(HOLD.cage),
@@ -650,7 +670,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   // now, stamped under its glyph (`glyphOfStatus`); the cage tells no `counted`.
   // A door's cell takes its bars, and a thing getting out breaks bars with its hit (A4 r3; LN704): a moment for the
   // plate's bars to fall.
-  taken: numberHold(HOLD.cage),
+  taken: barsOf(HOLD.cage),
   breaks: numberHold(HOLD.cage),
   // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand; the card's flight to the discard pile is
   // core's move, and this holds a moment for it.

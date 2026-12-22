@@ -28,7 +28,7 @@ import client from "../index.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneOf } from "../table.tsx";
 
@@ -182,7 +182,7 @@ describe("how a thing stands while its rule holds it so", () => {
 
   it("draws a blow out of the way it stood ready, and never out of a third way", () => {
     for (const so of BEFORE_A_BLOW) {
-      expect(standing([{ so, on: true, into: 1, ms: 1000 }], 1), so).toEqual(standing([], 1) ?? { attack: 1, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1 });
+      expect(standing([{ so, on: true, into: 1, ms: 1000 }], 1), so).toEqual({ attack: 1, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0 });
     }
   });
 
@@ -246,7 +246,8 @@ describe("how a thing stands while its rule holds it so", () => {
   });
 
   it("starts where the figure stood, and is the figure's own in every other way", () => {
-    for (const name of Object.keys(STANCES) as Stance[]) {
+    // One built behind a shut door is down from the first (foe-bodies.test.tsx).
+    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so))) {
       const [plain, held] = ["enemy/beast_a2_patient", stanced("enemy/beast_a2_patient", name)].map((key) => makeCast(key));
       expect(held!.root.position.toArray(), name).toEqual(plain!.root.position.toArray());
       held!.animate(8, 0, 0);

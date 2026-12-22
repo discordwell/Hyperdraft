@@ -1362,9 +1362,10 @@ export const cagePainted = (key: string): boolean => figureUrl(key, "defeat") !=
  */
 const cell: Drawn = (size) => {
   const { w, h } = size;
-  const lw = Math.max(1.5, w * 0.014);
+  // A cell of three is wide, its bars no thicker than a cell of one's: they stood before what is in it (2026-12-22).
+  const lw = Math.max(1.5, Math.min(w, h) * 0.014);
   const rail = Math.max(5, h * 0.07);
-  const bar = Math.max(5, w * 0.075);
+  const bar = Math.max(5, Math.min(w * 0.075, h * 0.085));
   const top = inked(box(lw, lw, w - 2 * lw, rail), PALETTE.steel, lw);
   const base = inked(box(lw, h - rail - lw, w - 2 * lw, rail), PALETTE.steelDark, lw);
   const bars = [0.1, 0.37, 0.63, 0.9].map((f) => inked(box(w * f - bar / 2, rail + lw, bar, h - 2 * rail - 2 * lw), PALETTE.steel, lw)).join("");

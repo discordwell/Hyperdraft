@@ -297,10 +297,12 @@ describe("beast's cue table on the cage", () => {
     expect(after.filter((b) => b.beat === "cut")).toEqual([]);
   });
 
-  it("gives a press that shuts on two his slam and two defeat beats at once, that stay", () => {
+  // Regression (2026-12-22): the bars its cell takes are told between the door and what it caught, and the things behind it
+  // went down one after another, 400 ms apart.
+  it.each([["no bars", []], ["the bars its cell takes", [cage("taken", 8)]], ["those, and Scaffolding's", [cage("taken", 8), cage("barsUp", 6)]]] as const)("gives a press that shuts on two his slam and two defeat beats at once, that stay, with %s told between", (_, bars) => {
     const { view, obs, things } = handOpen();
     const [a, b] = things as [number, number];
-    const log = [block("endTurn", cage("shut", 2), caged(a), caged(b), moved(9, "hand", "discard"))];
+    const log = [block("endTurn", cage("shut", 2), ...bars, caged(a), caged(b), moved(9, "hand", "discard"))];
     const laid = layOut(view, log, obs, obs);
     const falls = all(laid, "defeat");
     expect(falls.map((x) => x.b)).toEqual([
@@ -310,7 +312,7 @@ describe("beast's cue table on the cage", () => {
     // One cell: both on one cue, the first caged event's, after his slam on the shut's own.
     expect(falls[1]!.c).toBe(falls[0]!.c);
     expect(eventOf(falls[0]!.c)).toMatchObject({ e: "defeated", enemy: a });
-    expect(falls[0]!.c.at).toBeGreaterThan(cageCue(laid, "shut").at);
+    expect(falls[0]!.c.at).toBe(cageCue(laid, "shut").at + ACT_LEAD);
     const after = laid.filter((c) => c.seq > falls[0]!.c.seq).flatMap((c) => c.beats);
     expect(after.filter((x) => x.beat === "defeat" || x.beat === "cut" || x.beat === "arrive")).toEqual([]);
   });
@@ -319,7 +321,7 @@ describe("beast's cue table on the cage", () => {
     const { view, obs } = handOpen();
     const boss = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: "beast_grey", intent: null }] } } as unknown as BeastObs;
     const reward = { ...obs, screen: { view: "reward" } } as unknown as BeastObs;
-    const log = [block("play", moved(4, "hand", "resolving"), cage("locked", 1, 1), caged(1), moved(4, "resolving", "exhausted")), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
+    const log = [block("play", moved(4, "hand", "resolving"), cage("locked", 1, 1), cage("taken", 6), caged(1), moved(4, "resolving", "exhausted")), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
     const laid = layOut(view, log, reward, boss);
     const lock = cageCue(laid, "locked");
     const cell = laid.find((c) => eventOf(c)?.e === "defeated")!;

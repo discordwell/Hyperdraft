@@ -55,6 +55,12 @@ export const beat = {
   roll: 700,
   shunt: 320,
   couple: 260,
+  /**
+   * A figure that went down and stays (DefeatLook `stays`) lies where it fell this long before the scene's new place for
+   * it takes it there, and is carried over this long, however far, so those that went down together go together.
+   */
+  lies: 400,
+  carried: 400,
   /** A figure left behind (DefeatLook `slides`): px a ms at 1440 wide, and the least and most it takes. */
   behindPace: 1.5,
   behindLeast: 420,
@@ -355,6 +361,8 @@ export type Rig = {
   born: number;
   /** When it gets home from a blow struck away from its place (stage time), -Infinity when it is not on its way. */
   homing: number;
+  /** Until when one that went down and stays lies where it fell (`beat.lies`). */
+  lies: number;
   /** A fall into the pose cut to at `t0`, coming down from the pose before: or null. */
   fall: { readonly t0: number; readonly ms: number } | null;
   /** Its own moves, under way, to come, or just over, in order: each ends before the next begins (`actAt`, `awayAt`). */
@@ -483,6 +491,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     acts: [],
     carried: false,
     homing: Number.NEGATIVE_INFINITY,
+    lies: Number.NEGATIVE_INFINITY,
   };
 }
 
@@ -892,11 +901,14 @@ export class Director {
     }
     const moved = Math.abs(r.slot.final() - x) > 0.5 || Math.abs(r.feetY - y) > 0.5;
     if (moved && !this.reduced && !this.snapped && swap === null) {
-      const ms = walkMs(x - r.slot.final(), this.width);
-      r.slot.to(t, ms, x, ease.inOut);
-      r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, ms, 0, ease.inOut);
-      r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(t, ms, 1, ease.inOut);
-      r.walk = { t0: t, t1: t + ms, period: beat.walkBobPeriod, amp: beat.walkBob * this.scale() };
+      // One that is down takes no step of its own.
+      const down = f.kind === "down";
+      const at = down ? Math.max(t, r.lies) : t;
+      const ms = down ? beat.carried : walkMs(x - r.slot.final(), this.width);
+      r.slot.to(at, ms, x, ease.inOut);
+      r.dy.set(t, r.feetY + r.dy.at(t) - y).to(at, ms, 0, ease.inOut);
+      r.grow.set(t, (r.height * r.grow.at(t)) / Math.max(1, f.height)).to(at, ms, 1, ease.inOut);
+      if (!down) r.walk = { t0: t, t1: t + ms, period: beat.walkBobPeriod, amp: beat.walkBob * this.scale() };
     } else if (moved) {
       if (swap === null) r.slot.place(x);
       else r.slot.set(swap, x);
@@ -2168,6 +2180,7 @@ export class Director {
     if (stays) {
       // Down in colour where it fell, for the rest of the fight: nothing drains, fades or leaves.
       r.kind = "down";
+      r.lies = t0 + beat.lies;
       return;
     }
     const goes = fall.goes;
