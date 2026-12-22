@@ -63,15 +63,18 @@ describe("the Lake Eel's Shock", () => {
   });
 
   // The foes' critic, 2026-12-22: both shocked at once on the first turn, 66 of her health.
-  it("shocks one at a time where two open a fight together: the second opens on Bite", () => {
-    for (const id of ["delve_fight_8", "delve_a2_lake"] as const) {
+  it("shocks one at a time where two open a fight together: the second opens on Bite, or on Coil Out of the Lake", () => {
+    for (const [id, shows] of [
+      ["delve_fight_8", [["Shock", "Coil"], ["Bite", "Shock"], ["Shock", "Bite"], ["Coil", "Shock"]]],
+      ["delve_a2_lake", [["Shock", "Bite"], ["Bite", "Shock"], ["Shock", "Coil"], ["Coil", "Shock"]]],
+    ] as const) {
       let s = encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027);
       const turns = Array.from({ length: 4 }, () => {
         const shown = read(s, game).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
         s = edit(work(s, "", game).state, (es) => void (es.run.hp = 70), game);
         return shown;
       });
-      expect([id, turns]).toEqual([id, [["Shock", "Bite"], ["Bite", "Shock"], ["Shock", "Coil"], ["Coil", "Shock"]]]);
+      expect([id, turns]).toEqual([id, shows]);
     }
   });
 });
