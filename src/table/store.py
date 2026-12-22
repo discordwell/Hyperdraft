@@ -106,7 +106,10 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
     setup, guest = _setup(record), record.get("guest")
     try:
         match = Match.replay(match_id, setup, record["log"] if "log" in record else record["moves"])
-        if "steps" not in record or match.same(record):  # one begun before 2026-12-22 holds its moves and no more
+        if "steps" not in record:  # begun before 2026-12-22: it holds its moves and no more
+            match.replayed_unseen()
+            return match, guest
+        if match.same(record):
             return match, guest
         why: object = "its moves lead elsewhere now"
     except Exception as broke:  # what the moves do under other rules is anybody's guess

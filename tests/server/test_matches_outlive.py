@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -11,9 +12,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from src.server import guests
 from src.server.routes import table
 from src.table import store
-from src.table.match import Match, Stale
+from src.table.match import UPDATED, Match, Stale
 from tests.table.test_match import GAMES, begin
 
 
@@ -44,6 +46,24 @@ async def test_what_the_page_was_told_is_there_after_a_restart(site, game):
             break
         page = (await site.get(f"/table/{page['id']}", params={"since": page["last"], "wait": 20}) if page["turn"] == "foe" else
                 await site.post(f"/table/{page['id']}/move", json={"move": rng.choice(possible(page)), "at": page["last"]})).json()
+
+
+def test_a_match_of_before_positions_were_kept_says_that_the_game_was_updated(tmp_path):
+    """Its moves are all there is, and under other cards they lead to another board: those of Depths did, without a word
+    (2026-12-22)."""
+    match = begin("depths", 4)
+    match.id = "3" * 16
+    match.act(next(a.id for a in match.legal() if not a.disabled_reason))
+    store.save(match, tmp_path)
+    path = tmp_path / f"{match.id}.json"
+    record = json.loads(path.read_text())
+    path.write_text(json.dumps({k: record[k] for k in ("id", "setup", "log", "guest", "faults", "over")}))
+    kept, _ = store.load(match.id, tmp_path)
+    assert [s.label for s in kept.steps] == [*(s.label for s in match.steps), UPDATED]
+    assert kept.board() == match.board() and kept.undo_refusal == match.undo_refusal
+    store.save(kept, tmp_path)
+    again, _ = store.load(match.id, tmp_path)
+    assert [s.label for s in again.steps] == [s.label for s in kept.steps] and again.board() == match.board()
 
 
 @pytest.mark.parametrize("game", GAMES)
@@ -127,3 +147,25 @@ def test_a_disk_that_was_full_for_a_moment_spoils_no_file(tmp_path, monkeypatch)
     assert store.sits_at(guest["code"], tmp_path) == {"match": match.id}
     kept, _ = store.load(match.id, tmp_path)
     assert [s.label for s in kept.steps] == [s.label for s in match.steps]
+
+
+async def test_a_visiting_ai_and_the_person_go_on_after_a_deploy_that_changed_the_cards(site, monkeypatch):
+    page = (await site.post("/table", json={"game": "hearthstone", "guest": "foe", "level": "regular", "seed": 4})).json()
+    code, match = page["guest"]["code"], page["id"]
+    await guests.sit(code, "Claude")
+    for turn in range(3):
+        with monkeypatch.context() as changed:
+            if turn:  # the server comes back under other rules
+                table._seated.clear()
+                changed.setattr(Match, "replay", lambda *_a, **_k: (_ for _ in ()).throw(Stale("other rules")))
+            page = (await site.get(f"/table/{match}")).json()
+            while page["turn"] == "you":
+                last = [m for m in page["moves"] if not m["why_not"]][-1]["id"]
+                page = (await site.post(f"/table/{match}/move", json={"move": last, "at": page["last"]})).json()
+            assert page["guest"]["name"] == "Claude" and page["guest"]["code"] == code
+            chair = table._seated[match].guest
+            assert "YOUR MOVE" in await guests.look(code)
+            while chair.mine:
+                left = [m for m in chair.match.legal(chair.seat) if not m.disabled_reason]
+                assert chair.match.act(left[-1].id, chair.seat) is None
+            await table._seated[match].save()

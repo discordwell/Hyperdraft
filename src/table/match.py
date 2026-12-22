@@ -646,6 +646,13 @@ class Match:
                 steps.append(Step(len(steps), None, "still", UPDATED, board=now))
         self._publish()
 
+    def replayed_unseen(self) -> None:
+        """Its moves were made again and nobody wrote down what they led to then: it says that the cards may be others now."""
+        with self._hand_on:
+            if self._ended is None:
+                self._add(None, "still", UPDATED)
+                self._publish()
+
     def same(self, kept: dict[str, Any]) -> bool:
         """Whether this is the match that was written down as ``kept``, to the last card nobody has seen."""
         mine = json.loads(json.dumps(self.written()[1]))
