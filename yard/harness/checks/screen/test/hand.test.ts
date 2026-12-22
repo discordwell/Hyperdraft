@@ -39,7 +39,7 @@ describe("a click keeps the card", () => {
 
   it("is advice: it holds no stage, and each kind of fault has a code of its own", () => {
     expect(check.cls).toBe("advisory");
-    expect(check.holds.stage).toBe(false);
+    expect(check.side.is).toBe("advice");
     const codes = Object.values(HAND_CODES).map((c) => c.code);
     expect(new Set(codes).size).toBe(codes.length);
   });
