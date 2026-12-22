@@ -28,7 +28,7 @@ SPELLS = {
         Mulldrifter; Silver-Fur Master""",
     "UR": """Monastery Swiftspear; Pteramander; Burst Lightning; Flame Slash; Lightning Bolt; Electrostatic Infantry; Young Pyromancer;
         Balmor, Battlemage Captain; Augur of Bolas; Arc Trail; Legion Warboss; Chart a Course; Electrolyze; Hordeling Outburst;
-        Guttersnipe; Man-o'-War; Crackling Drake; Pia and Kiran Nalaar; Kiln Fiend; Flametongue Kavu; Sprite Dragon; Mulldrifter;
+        Guttersnipe; Man-o'-War; Crackling Drake; Pia and Kiran Nalaar; Banefire; Flametongue Kavu; Sprite Dragon; Mulldrifter;
         Glorybringer""",
     "UG": """Cloudfin Raptor; Experiment One; Master Biomancer; Llanowar Elves; Shambleshark; Scavenging Ooze;
         Jadelight Ranger; Crocanura; Control Magic; Rishkar, Peema Renegade; Man-o'-War; Call of the Herd;
