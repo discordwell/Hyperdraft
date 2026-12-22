@@ -80,7 +80,7 @@ export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, windo
 export type HandSlot = Rect & { readonly brief: boolean; readonly less: boolean };
 
 /** The narrowest a card's words read on it; the narrowest a card is drawn, a finger's width. */
-const WORDS_LEAST = 72;
+const WORDS_LEAST = 66;
 const SLOT_LEAST = PHONE.tap;
 
 /**

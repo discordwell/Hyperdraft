@@ -187,6 +187,16 @@ if (o.only !== "ink") {
   await page.waitForTimeout(500);
   await see("held-draws");
 }
+if (o.only !== "ink") {
+  // A source carried to the mana, where a player takes it first.
+  const uid = hand(start).find((h) => h.kind === "source")!.card;
+  await load(start);
+  await carry(uid, "pool");
+  await see("source-over-mana");
+  await page.mouse.up();
+  await same("a source let go over the mana", start, `play:${uid}`);
+  await see("source-laid");
+}
 await browser.close();
 console.log("faults", faults);
 process.exit(faults === 0 ? 0 : 1);
