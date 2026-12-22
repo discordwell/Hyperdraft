@@ -144,7 +144,8 @@ describe("a hunter's page", () => {
         come.push(...(Array(w.kin.length - before).fill(turn) as number[]));
       }
       const said = linesOf(key, "Who comes").join(" ");
-      const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))];
+      const first = /^(Two|Three|Four) /.exec(said);
+      const turns = [...Array.from({ length: first === null ? 0 : NUMBER[first[1]!.toLowerCase()]! - 1 }, () => Number(/on turn (\d+)/.exec(said)?.[1] ?? 1)), ...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))];
       expect([key, ...turns]).toEqual([key, ...come]);
     }
   });

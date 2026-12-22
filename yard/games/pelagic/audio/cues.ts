@@ -130,6 +130,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   fewer: "silent",
   away: "flee",
   ring: "stage.circles",
+  wakes: "stage.hunts",
+  swallowed: "hunt.eats",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),
   arrives: "kin.comes",
   second: "second",
