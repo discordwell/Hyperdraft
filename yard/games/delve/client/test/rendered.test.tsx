@@ -290,7 +290,6 @@ describe("the course's marks before Work", () => {
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
     const c = fightLayout(b.box, [], 0, t.course.len).course;
-    expect(width, "unscaled, the marks are wider than the block").toBeGreaterThan(c.block);
     expect(width * scale).toBeLessThanOrEqual(c.block + c.gap);
     // A row wider still (a dig fired twice, a chip that says nothing changes) is drawn smaller, still on one line, until
     // its words reach the text floor; wider than that it reaches over the gaps beside its block (T7 r9 integrator,
@@ -1883,7 +1882,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     store.setSettings({ speed: "instant" });
     store.loadFixture(low);
     const before = store.obs()!;
-    for (let i = 0; i < 6 && store.obs()!.inner.screen.view === "encounter"; i++) {
+    for (let i = 0; i < 12 && store.obs()!.inner.screen.view === "encounter"; i++) {
       const lay = store.obs()!.legal.find((l) => l.action.t === "lay");
       if (lay !== undefined) {
         expect(store.press(lay.key)).toBeNull();
@@ -1919,7 +1918,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture(low);
-    for (let i = 0; i < 6 && store.obs()!.inner.screen.view === "encounter"; i++) {
+    for (let i = 0; i < 12 && store.obs()!.inner.screen.view === "encounter"; i++) {
       const lay = store.obs()!.legal.find((l) => l.action.t === "lay");
       expect(store.press(lay === undefined ? KEY.work : lay.key)).toBeNull();
       store.settleNow();

@@ -703,24 +703,40 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
  * walks in never moves one already standing (T7 integrator, 2026-12-09: laid out by the foes standing, the first wolf
  * stood alone at the middle, then slid aside when the second came, while its plate already stood at its last place:
  * gfx:input's start spec). The places are counted for every foe the fight will stand at once as far as the page knows:
- * the written foes and waves, and each foe standing or waiting past the light, so an arrival takes a place kept for it.
+ * the written foes and waves, and each foe standing or waiting past the light, so an arrival takes a place kept for it;
+ * but one that comes in front moves the others back as he does (`comesInFront`).
  */
 export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { readonly shell?: Model["shell"] }, box: Pick<DesignBox, "size" | "form">): FightLayout {
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
-  const foes = placedFoes(m);
+  const late = comesInFront(m);
+  const foes = placedFoes(m).filter((e) => !late.has(e.uid));
   const waiting = waitingOf(m);
   // What waits on the page presented, less each foe the replay brings in from it: so while a Work plays, every foe keeps
-  // the place it stood in at rest, and an arrival this Work's noise tells takes its room once the page comes to rest
-  // with it. Regression (G2 r2, looker-screen 2): read off the newest page, which during a replay is the Work's end, an
-  // arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work, their plates, statuses
-  // and intents blinking out, before the replay came to the tell.
-  const told = (noiseOf(o)?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
-  const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0)));
+  // the place it stood in at rest. Regression (G2 r2, looker-screen 2): read off the newest page, which during a replay is
+  // the Work's end, an arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work,
+  // their plates, statuses and intents blinking out, before the replay came to the tell.
+  const noise = noiseOf(o);
+  const told = (noise?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
+  const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
   const group = foes.length + ahead;
-  const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
+  // The one asleep by the seam is counted in the foes' size from the first, so that none shrinks as he comes up.
+  const asleep = (noise?.next ?? null) !== null && foes.length === (enc?.enemies.length ?? 0) ? 1 : 0;
+  const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group + asleep);
   return fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
+}
+
+/**
+ * Who the newest page has in front of a foe of the page's, and the replay has not brought in yet: who the noise woke, who
+ * waited with the boss, one a foe calls. The others make room for him as he comes in, and not at the press of Work.
+ */
+function comesInFront(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<number> {
+  const uids = (e: EncounterView | null): readonly number[] => (e?.enemies ?? []).map((x) => x.uid as unknown as number);
+  const held = new Set(uids(encounterOf(pageObs(m)?.inner ?? null)));
+  const inView = new Set((m.view?.inner.encounter?.enemies ?? []).map((x) => x.uid as unknown as number));
+  const line = rosterOf(m).length === held.size ? [] : uids(encounterOf(m.obs?.inner ?? null));
+  return new Set(line.filter((uid, i) => !held.has(uid) && !inView.has(uid) && line.slice(i + 1).some((x) => held.has(x))));
 }
 
 /** The most foes a fight stands at once as written: the room's foes and every wave it brings in. */

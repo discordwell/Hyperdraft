@@ -607,7 +607,7 @@ describe("an arrival coming in during a Work", () => {
   const modelOf = (obs: DelveObs, shown: DelveObs | null, st: DelveState): Model => ({ obs, shown, view: engine.present(st), legal: obs.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
 
   for (const { name, box } of [boxes[0]!, boxes[2]!])
-    it(`walks it in while the Work plays, and moves no foe already standing, at ${name}`, () => {
+    it(`walks him in while the Work plays, in front of the others, who make room for him then, at ${name}`, () => {
       const { before, after, uid } = arrivalStep();
       const ob = engine.observe(before);
       const oa = engine.observe(after);
@@ -618,11 +618,13 @@ describe("an arrival coming in during a Work", () => {
       const fig = foeFigure(uid);
       expect(sceneOf(playing, box)!.figures.map((f) => f.id), "the arrival stands on the stage before the page is at rest").toContain(fig);
       expect(standing(playing).map((e) => e.uid as unknown as number)).toContain(uid);
-      // Every foe standing before the Work and after it stands in one place throughout.
-      const feet = (m: Model) => new Map(layoutOfModel(m, box).figures.map((f) => [f.id, f.feet.x] as const));
-      const [a, b, c] = [feet(rest0), feet(playing), feet(rest1)];
-      for (const [id, x] of a) if (c.has(id)) expect([b.get(id), c.get(id)], id).toEqual([x, x]);
-      expect(b.get(fig)).toBe(c.get(fig));
+      // He steps in front, and every foe stands where the fight goes on once he is in: none keeps the place he takes, and
+      // none is moved again as the page comes to rest. One size throughout.
+      const at = (m: Model) => new Map(layoutOfModel(m, box).figures.map((f) => [f.id, [f.feet.x, f.height]] as const));
+      const [a, b, c] = [at(rest0), at(playing), at(rest1)];
+      expect([...b]).toEqual([...c]);
+      for (const [id, x] of a) if (id !== HERO && c.has(id)) expect(c.get(id), id).toEqual([expect.toSatisfy((to: number) => to > x[0]), x[1]]);
+      expect(b.get(fig)![0]).toBeLessThan(Math.min(...[...a].filter(([id]) => id !== HERO).map(([id]) => b.get(id)![0])));
       // The wolf that waited and came in no longer waits past the light while the Work plays.
       expect(waitingOf(playing).length).toBe(waitingOf(rest0).length - 1);
       // A waiting figure that leaves slides 30 px (at 1440) toward the window's edge: it stands short of it by that.
