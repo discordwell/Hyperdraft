@@ -231,6 +231,7 @@ export function lookAhead(es: EncSim): Ahead {
   for (const g of s.held ?? []) { r.d += 0.7 * (g.n + g.more); r.h += 0.7; }
   const hit = r.d / Math.max(1, r.h);
   const boss = es.enc.tier === "boss";
+  const casts = castWorth(es);
   const foes = es.enc.enemies.map((e) => {
     const t = threat(es, e, s), x = e.statuses as unknown as { exposed: number; shaken: number };
     return { t, hp: toFell(es, e, s, hit + st.grit), x };
@@ -253,7 +254,7 @@ export function lookAhead(es: EncSim): Ahead {
     if (st.shaken > 0) turns += 0.33 * Math.min(st.shaken, turns);
     if (st.exposed > 0) loss += 0.5 * all * Math.min(Math.max(0, st.exposed - 1), turns);
     loss += (st.bleeding * (st.bleeding + 1)) / 2;
-    const stops = 0.85 * Math.min(shell, loss) + 0.75 * (s.stand?.hp ?? 0) + (turns > 0.6 ? 0.5 * s.eyes + 7 * (s.eyesHalf ?? []).length + 9 * (s.decoys ?? []).length : 0) + (s.stand !== null ? 4 * (s.roped ?? 0) : 0) + Math.min(s.slip, turns * foes.length) * 0.7 * Math.min(12, all / Math.max(1, foes.length)) + 0.85 * r.b * Math.max(0, turns - 0.3);
+    const stops = 0.85 * Math.min(shell, loss) + 0.75 * (s.stand?.hp ?? 0) + (turns > 0.6 ? 0.5 * s.eyes + 7 * (s.eyesHalf ?? []).length + 9 * (s.decoys ?? []).length : 0) + (s.stand !== null ? 4 * (s.roped ?? 0) : 0) + Math.min(s.slip, turns * foes.length) * 0.7 * Math.min(12, all / Math.max(1, foes.length)) + 0.85 * r.b * Math.max(0, turns - 0.3) + casts * Math.min(1, turns / 2);
     const short = Math.max(0, s.lost - s.spared);
     return { turns, loss: loss - stops + 2.6 * short * Math.min(1.5, turns) };
   };
@@ -268,13 +269,14 @@ export type Temper = { readonly death: number; readonly boss: boolean; /** It se
 export function worthOf(es: EncSim, t: Temper): number {
   const { hp } = es.run;
   if (t.plain === true) return atSight(es);
-  if (es.enc.outcome === "victory") return 6 + (t.boss ? 0.45 * hp : hp);
+  // No turn's end may be worth more than having won: a player who gains by the fight going on never ends it.
+  if (es.enc.outcome === "victory") return 6 + (t.boss ? 0.55 : 1) * hp;
   if (es.enc.outcome !== null || hp <= 0) return -t.death;
   const { turns, loss } = lookAhead(es);
   const goes = loss > 8 ? loss : 8 * Math.exp((loss - 8) / 14);
   const left = hp - goes;
   const dies = 1 / (1 + Math.exp(left / (4 + 0.18 * goes)));
-  return (t.boss ? 0.45 : 1) * Math.max(left, -10) - 0.8 * turns - t.death * dies + (t.boss ? 0.1 * hp : 0) + castWorth(es) * Math.min(1, turns / 2);
+  return (t.boss ? 0.45 : 1) * Math.max(left, -10) - 0.8 * turns - t.death * dies + (t.boss ? 0.1 * hp : 0);
 }
 
 /** What a first run makes of the same: the health she has, the health they have, who fell, the numbers on her. */
