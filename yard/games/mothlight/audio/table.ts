@@ -29,8 +29,6 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   encounterEnded: "picked",
   gold: "picked",
   relic: "picked",
-  // Nothing of this game is held for a few fights only.
-  relicWorn: "silent",
   day: "picked",
   actStarted: "picked",
   runEnded: "picked",

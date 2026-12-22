@@ -70,8 +70,6 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   runEnded: "picked",
   gold: ["ore.pay"],
   relic: ["keepsake.take"],
-  // Nothing of this game is held for a few fights only.
-  relicWorn: "silent",
   triggered: ["keepsake.wake"],
   piece: ["kit.take"],
   day: ["day.dawn"],

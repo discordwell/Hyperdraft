@@ -56,7 +56,6 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   gold: "silent",
   flag: "silent",
   relic: "silent",
-  relicWorn: "silent",
   piece: "silent",
   pieceRefused: "silent",
   day: "silent",

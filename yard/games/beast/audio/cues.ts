@@ -82,8 +82,6 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   runEnded: "picked",
   gold: "picked",
   relic: ["trophy.take"],
-  // Nothing of this game is held for a few fights only.
-  relicWorn: "silent",
   triggered: ["trophy.wake"],
   // A new day on the floor's plan: he chalks it.
   day: ["day.chalk"],
