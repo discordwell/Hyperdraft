@@ -238,8 +238,8 @@ function meaningOf(p: AskPage): string {
 /** The first sentence-line of a page's text that is not its short again. */
 const firstLine = (p: AskPage): string => p.short ?? p.text.split("\n").find((l) => l.trim() !== "")?.trim() ?? p.title;
 
-/** The most words of a foe's page an answer says. */
-const MOST_FOE = 70;
+/** The most words of a foe's page an answer says: three moves, each with its numbers on Hard. */
+const MOST_FOE = 110;
 
 /**
  * What an answer says of a foe: its page's lines from the top, each whole, within `MOST_FOE` words: its health, how it
