@@ -396,7 +396,7 @@ function Boat({ b, m, stage, then, may, quiet, guards, finds, lensed, usable, lo
     <Thing
       id={id} className="dp-boat" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
       data-quiet={quiet ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
-      style={{ width: w, height: h, zIndex: (mine ? 14 : 12) + (changes ? 4 : 0) }}
+      style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in lies on top
       label={card.name}
     >
       <span className="dp-tags">

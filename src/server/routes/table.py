@@ -58,6 +58,11 @@ class Seated:
         if self.match.bot_to_move and (self.driver is None or self.driver.done()):
             self.driver = asyncio.create_task(self._drive())
 
+    async def go_on(self) -> None:
+        """Somebody has moved: tell it, and let the bot answer."""
+        self.tell()
+        self.drive()
+
     @property
     def thinking(self) -> bool:
         return self.driver is not None and not self.driver.done()
@@ -85,7 +90,7 @@ class Seated:
         except Exception:
             log.exception("match %s could not be written down", self.match.id)
             now = self.match.now
-        if len(now.seen[self.match.you]) >= len(self.now.seen[self.match.you]):  # two may save at once and return in any order
+        if now.n >= self.now.n:  # two may save at once and return in any order
             self.now = now
 
     async def until(self, ready: Callable[[], bool], seconds: float) -> None:
@@ -175,9 +180,7 @@ def _guest(seated: Seated) -> Optional[dict[str, Any]]:
     """The AI's seat as the page shows it: which side, the code that opens it, its name once it has sat down."""
     if seated.guest is None:
         return None
-    guest = seated.guest.guest
-    return {"side": "you" if seated.guest.seat == seated.match.you else "foe", "code": guest.code, "name": guest.name,
-            "here": guest.here, "said": guest.said}
+    return {"side": "you" if seated.guest.seat == seated.match.you else "foe", **seated.guest.guest.shown()}
 
 
 def _decks_of(match: Match) -> dict[str, Any]:
@@ -258,12 +261,12 @@ async def seat(ask: Open, options: Optional[dict[str, Any]] = None) -> Seated:
     return await deal(setup)
 
 
-async def deal(setup: Setup) -> Seated:
-    """Open the match of a whole setup (a draft's match brings its own lists)."""
+async def deal(setup: Setup, guest: Optional[Guest] = None) -> Seated:
+    """Open the match of a whole setup (a draft's match brings its own lists, and the guest who drafted them)."""
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
     await asyncio.to_thread(store.sweep_now_and_then)
-    seated = _seated[match.id] = Seated(match, None if setup.guest is None else Guest(new_code()))
+    seated = _seated[match.id] = Seated(match, None if setup.guest is None else guest or Guest(new_code()))
     await seated.save()
     seated.drive()
     return seated

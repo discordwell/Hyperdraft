@@ -48,6 +48,19 @@ def test_a_match_goes_on_under_other_rules_from_the_board_that_was_left(game, se
     assert len(match.steps) > 30
 
 
+@pytest.mark.parametrize("over", [False, True])
+def test_cards_with_new_words_are_told_unless_the_match_is_over(over, tmp_path, other_rules, monkeypatch):
+    match = begin("hearthstone", 5)
+    if over:
+        match.concede()
+    store.save(match, tmp_path)
+    for card in table_game("hearthstone").printed().values():
+        monkeypatch.setattr(card, "text", f"{card.text} And more.")
+    again, _ = store.load(match.id, tmp_path)
+    assert [s.label for s in again.steps] == [*(s.label for s in match.steps), *([] if over else [UPDATED])]
+    assert again.ended == match.ended
+
+
 @pytest.mark.parametrize("game", KEPT)
 def test_the_same_rules_give_the_match_back_with_what_can_be_taken_back(game, tmp_path):
     match, rng, could = begin(game, 41), random.Random(5), 0

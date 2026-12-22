@@ -4,9 +4,13 @@ import { Sign } from './marks';
 import { SAYS } from './words';
 import type { Unseen } from './types';
 
+export function Share({ unseen: { cards, monsters } }: { unseen: Unseen }) {
+  return Array.isArray(monsters) ? <>{monsters.reduce((n, m) => n + m.left, 0)} of {cards} unseen cards are monsters</> : null;
+}
+
 export function Suspects({ unseen, heat, mine }: { unseen: Unseen; heat: number; mine: boolean }) {
   if (!Array.isArray(unseen.monsters)) return null; // a preview that cannot know
-  const { cards, monsters } = unseen, left = monsters.reduce((n, m) => n + m.left, 0);
+  const { monsters } = unseen;
   return (
     <div className="scp-suspects">
       <small>{mine ? 'To them it could be' : 'It could be'}</small>
@@ -20,7 +24,7 @@ export function Suspects({ unseen, heat, mine }: { unseen: Unseen; heat: number;
           </i>
         ))}
       </span>
-      <small>{left} of {cards} unseen cards are monsters</small>
+      <small><Share unseen={unseen} /></small>
     </div>
   );
 }

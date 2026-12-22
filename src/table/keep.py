@@ -288,6 +288,7 @@ class _Reader:
     def __init__(self, printed: Printed, kinds: list[list], fresh: Any):
         self.printed, self.kinds, self.fresh = printed, kinds, fresh
         self.made: list[Any] = []
+        self.likes: dict[type, Any] = {}
         self.shapes = [self.shape(*kind) for kind in kinds]
 
     def shape(self, module: str, name: str, *names: Any) -> tuple[Any, Any, Any]:
@@ -418,7 +419,7 @@ class _Reader:
             at = len(self.made)
             self.number(None)  # nothing in such an object leads back to it
             held = dict(self.each(names, w[2:]))
-            made = self.made[at] = self.constructed(kind, held)
+            made = self.made[at] = self.another(kind, held)
             return self.filled(made, held.items(), gained)
         return self.filled(made, self.each(names, w[2:]), gained)
 
@@ -471,10 +472,17 @@ class _Reader:
         value = getattr(sample, name, _GONE)
         return type(value)(value) if isinstance(value, (list, dict, set)) else value
 
-    def constructed(self, kind: type, held: dict[str, Any]) -> Any:
+    def another(self, kind: type, held: dict[str, Any]) -> Any:
+        """A new object of a compiled class whose constructor asks for something: a copy of one in the match dealt anew, or by
+        the constructor."""
+        if kind not in self.likes:
+            self.likes[kind] = next(_instances(self.fresh, kind), None)
+        if copied := getattr(self.likes[kind], "copied", None) or getattr(self.likes[kind], "copy", None):
+            return copied()
         made = next(self.ways_to_make(kind, held), None)
         if made is None:
-            raise Unfit(f"{kind.__name__} cannot be made any more of what it held")
+            raise Unfit(f"no empty {kind.__module__}.{kind.__name__} can be made now that it is compiled: give its constructor a "
+                        "default for every argument, or give the class a copy() and have one in every match from the deal on")
         return made
 
     def ways_to_make(self, kind: type, held: dict[str, Any]) -> Iterator[Any]:
