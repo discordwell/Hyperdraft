@@ -88,6 +88,9 @@ const foldOf = (d: CourseCardData): FoldOp | undefined => d.ops.find((op): op is
 /** Whether a card is a Temper: it lifts edges by the edges laid (`edgeTier`). */
 const isTemper = (d: CourseCardData): boolean => d.ops.some((op) => op.op === "edgeTier");
 
+/** Where a Temper's lift reaches: every edge to its right, or under a deal the next card alone. */
+const temperAt = (d: CourseCardData): Where => d.ops.find((op) => op.op === "edgeTier")?.at ?? "right";
+
 /** Whether an op's word reaches `where` ("next" or "right") by its `at` (2.4): what `nextEmpty` says found nothing. */
 const reaches = (op: CourseOp, where: Where): boolean => "at" in op && op.at === where;
 
@@ -374,7 +377,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   const edgeTiers = (b: number): number => {
     let n = 0;
     for (const s of c.built) {
-      if (!isTemper(r.data(s.card)) || !works(s) || (s.at >= 0 && s.at + s.width - 1 >= b)) continue;
+      if (!isTemper(r.data(s.card)) || !works(s) || (s.at >= 0 && s.at + s.width - 1 >= b) || (temperAt(r.data(s.card)) === "next" && Math.max(0, s.at + s.width) !== b)) continue;
       if (t.temperCopies === "add") n += s.n;
       else n = Math.max(n, s.n);
     }
@@ -387,7 +390,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
    */
   const temperLift = (self: Built, end: number): number => {
     const set = builtNow.includes(self);
-    return temperTiers(t, countedEdges(x, end), set);
+    return temperTiers(t, countedEdges(x, end, temperAt(r.data(self.card))), set);
   };
 
   /**
@@ -503,11 +506,12 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
    * a Swing Through before an empty block showed as fired, and nothing more).
    */
   const nextEmpty = (s: Slot, b: number, end: number): void => {
-    const rightWord = s.data.ops.some((op) => reaches(op, "right"));
+    const word = (op: CourseOp, where: Where): boolean => reaches(op, where) && op.op !== "guardIfDigs" && !idleAt(op, s.tier);
+    const rightWord = s.data.ops.some((op) => word(op, "right"));
     // A3 r1: every op that reaches "next" or "right" by its `at`, the pool's among them (`reaches`), but Brace's, which
     // gives its Guard all the same. Nor are the tiers a raise gives the next card (tiers.ts `LIFT`) while they are none,
     // or beside a word that reaches every card to the right.
-    const next = (op: CourseOp): boolean => reaches(op, "next") && op.op !== "guardIfDigs" && !(op.op === "tier" && (rightWord || idleAt(op, s.tier)));
+    const next = (op: CourseOp): boolean => word(op, "next") && op.op !== "edgeTier" && !(op.op === "tier" && rightWord);
     const picks = [...w.picks()].filter((at) => at > end);
     if (s.data.ops.some(next) && (slots[end + 1] ?? null) === null && !picks.includes(end + 1)) port.emit("nothing", 1, { card: s.uid, block: b });
     // The same for a word that reaches every block to its right, with nothing there, and for a Temper on its block with
@@ -516,7 +520,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const right = slots.slice(end + 1).filter((x): x is Slot => x !== null && x !== undefined);
     // Its count is the cards to its right, none of them one it changes, so a Temper before a Swing Through and a Drive
     // Home is not said to have nothing to its right (T5 r6 F3).
-    if (picks.length === 0 && ((rightWord && right.length === 0) || (isTemper(s.data) && !x.edges.some((edges, at) => at > end && edges > 0)))) port.emit("alone", right.length, { card: s.uid, block: b });
+    const lifts = (at: number): boolean => at > end && (temperAt(s.data) === "right" || at === end + 1);
+    if (picks.length === 0 && ((rightWord && right.length === 0) || (isTemper(s.data) && !x.edges.some((edges, at) => lifts(at) && edges > 0)))) port.emit("alone", right.length, { card: s.uid, block: b });
   };
 
   /** How many times each card of the hand has fired this Work, by its uid. */
@@ -715,8 +720,10 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** Whether the card or thing in block `b` digs, fired at `tier`: all it may do under a foe's shield (2026-12-22, as asked: "nothing under his shield does anything but dig"). */
   const digsAt = (s: Slot, b: number, tier: Tier): boolean => digsHere({ ...x, s, b, end: b + s.width - 1, tier }) || s.data.ops.some(digsAnywhere);
 
+  /** How often the card or thing in block `b` fires this Work: once, and once more for each that something gave it, unless a deal holds it to one (`WorkRules.once`). */
+  const firesAt = (b: number, s: Slot | null): number => (s !== null && r.once?.(s.data, s.tier) === true ? 1 : 1 + extra[b]!);
   /** A block as the foes that wait at one read it. */
-  const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: 1 + extra[b]! });
+  const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: firesAt(b, s) });
   for (let b = 0; b < len; b++) {
     port.foesAsk?.before(atBlock(b, slots[b] ?? null));
     if (port.over()) return unfired(b);
@@ -736,7 +743,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       if (spent) continue;
     }
     let firings = 0;
-    for (let k = 1; k <= 1 + extra[b]!; k++) {
+    for (let k = 1; k <= firesAt(b, s); k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
       const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
       if (s.under === true && !digsAt(s, b, tier)) {

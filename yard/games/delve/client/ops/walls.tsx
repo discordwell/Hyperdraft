@@ -4,21 +4,19 @@
 
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
-import { THEN, g } from "./line.tsx";
-
-const RIGHT = "→→";
+import { REACH, THEN, g } from "./line.tsx";
 
 export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
   // Each wall it reaches gains its number: "+5 →→" to the right, "+5 all" on every wall.
-  mendWalls: (op, tier, t) => `${g("wall")}+${sizeAt(t, op.size, tier)} ${op.at === "all" ? "all" : RIGHT}`,
+  mendWalls: (op, tier, t) => `${g("wall")}+${sizeAt(t, op.size, tier)} ${op.at === "all" ? "all" : REACH[op.at]}`,
   // Every wall gives half its health, and one hit for its number and all of it.
   robWalls: (op, tier, t) => `${g("wall")}-½ ${g("hit")}${sizeAt(t, op.size, tier)}+½${g("wall")}`,
   // A battering hit and one that reaches past walls meet the walls to its right as a plain hit.
-  unbatter: () => `${g("batter")}${g("reach")}→${g("wall")} ${RIGHT}`,
+  unbatter: (op) => `${g("batter")}${g("reach")}→${g("wall")} ${REACH[op.at]}`,
   // A hit on a wall to its right is hit back.
-  hitBack: (op, tier, t) => `${g("wall")}→${g("hit")}${sizeAt(t, op.size, tier)} ${RIGHT}`,
+  hitBack: (op, tier, t) => `${g("wall")}→${g("hit")}${sizeAt(t, op.size, tier)} ${REACH[op.at]}`,
   // The wall to its left is thrown at the front foe; what falls comes back to the hand, tiers higher.
   rebuild: (op) => `←${g("topple")}${g("hit")}${THEN}${g("discard")}→${g("card")} ${g("tier")}+${op.n}`,
   // Each wall gains the wall before it, and its number.
-  stagger: (op, tier, t) => `${g("wall")}+${g("wall")}+${sizeAt(t, op.size, tier)} ${RIGHT}`,
+  stagger: (op, tier, t) => `${g("wall")}+${g("wall")}+${sizeAt(t, op.size, tier)} ${REACH.right}`,
 };

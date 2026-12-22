@@ -301,14 +301,14 @@ export type Beside = {
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
  * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); a card laid next to a wall gives it `gives` times the Fold's own size.
- * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher.
+ * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher; `next`: the next card alone (Pass It Down).
  * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
  *   `of`th fires `times` times.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
   | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean }
-  | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean }
+  | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean; readonly next?: true }
   | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
 
 /**

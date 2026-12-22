@@ -185,9 +185,10 @@ export type TodayOp =
    * Temper (round 5, round 6, LN92 (4); synthesis 2.4, 6.1, promise 29): edges fire `temperTiers` higher, read from the
    * edges laid this Work that it counts (`count` is always `EDGES`; A4 r2, LN456). It stands on its block for the fight
    * and, at every Work, reads and raises the edges to its right, by the tuning's `temperSet` in the Work it is set. It
-   * grows by nothing (`SpikeData.grows` 0). Its reach is where it stands, so the op names none.
+   * grows by nothing (`SpikeData.grows` 0). Its reach is where it stands, so the op names none; `at` is the next card
+   * alone, and only a deal gives it (course/deals.ts `passedDown`).
    */
-  | { readonly op: "edgeTier"; readonly count: typeof EDGES }
+  | { readonly op: "edgeTier"; readonly count: typeof EDGES; readonly at?: "next" }
   /**
    * Raise the Fold (synthesis 2.4, 6.1, promise 28; 2026-12-22): while it stands on the course, not flat, each card laid
    * next to a wall gives it `foldGives` times the Fold's own M, and the walls hit `who` for the health cards give them;
@@ -232,14 +233,14 @@ export type PoolOp =
    * S8, a standing rider: while this stands, each hit landed this Work by a card to its right gives its foe `stacks` of
    * the status (Brittle Ground; bold B6).
    */
-  | { readonly op: "statusOnHits"; readonly at: "right"; readonly status: StatusWord; readonly stacks: Size; readonly from?: number }
+  | { readonly op: "statusOnHits"; readonly at: Where; readonly status: StatusWord; readonly stacks: Size; readonly from?: number }
   /** 2026-12-22, a standing rider: while this stands, each hit of an edge to its right is `per` more for each of the status on its foe (Quarryman's Bar). */
-  | { readonly op: "statusLifts"; readonly at: "right"; readonly status: StatusWord; readonly per: Whole }
+  | { readonly op: "statusLifts"; readonly at: Where; readonly status: StatusWord; readonly per: Whole }
   /**
    * 2026-12-22: the hits of the card there give the status to the foes they land on: every hit `stacks` (Wedge), or the
    * first hit alone as many as it deals past Guard ("dealt": Scoring Iron).
    */
-  | { readonly op: "statusByNext"; readonly at: "next"; readonly status: StatusWord; readonly stacks: Size | "dealt" }
+  | { readonly op: "statusByNext"; readonly at: Where; readonly status: StatusWord; readonly stacks: Size | "dealt" }
   /** S8, a standing rider: while this stands, when a foe holding the status falls, the front foe gains its stacks (Fault Line). */
   | { readonly op: "carryStatus"; readonly status: StatusWord; readonly to: "front" }
   // ---- counts (family `counts`, part P-counts: S11 to S13) ----
@@ -262,34 +263,34 @@ export type PoolOp =
   | { readonly op: "cairnfall"; readonly who: Who; readonly size: Size }
   // ---- edges (family `edges`, part P-edge: S15; A4 r2, LN456: no card marks an edge) ----
   /** A4 r2: while this stands, every edge there fires `n` tiers higher (the Anvil). */
-  | { readonly op: "liftEdges"; readonly at: "right"; readonly n: Whole }
+  | { readonly op: "liftEdges"; readonly at: Where; readonly n: Whole }
   /**
    * S15 (2026-12-22): the card there gains `n` tiers each time it fires, for the rest of the fight: the next card from
    * this Work on (Hone), or the card itself (`at` "self": Keld's Heirloom). Each comes after the fire.
    */
-  | { readonly op: "tierKeep"; readonly at: "next" | "self"; readonly n: Whole }
+  | { readonly op: "tierKeep"; readonly at: Where | "self"; readonly n: Whole }
   /** 2026-12-22, while this stands: after each Work in which an edge to its right fired, every edge fires `n` tiers higher for the rest of the fight (Keld's Mark). */
-  | { readonly op: "edgesKeep"; readonly at: "right"; readonly n: Whole }
+  | { readonly op: "edgesKeep"; readonly at: Where; readonly n: Whole }
   /** 2026-12-22: after this Work the edges left in the hand fire from it, the widest first, one for each edge in the unbroken row just right of this card (Edge on Edge). */
   | { readonly op: "edgesFromHand" }
   /** 2026-12-22: the card there is an edge this Work, counts as `n` edges more, and gains as many tiers (Draw the Edge; ops/edges.ts `edgesOf`). */
-  | { readonly op: "asEdge"; readonly at: "next"; readonly n: Whole }
+  | { readonly op: "asEdge"; readonly at: Where; readonly n: Whole }
   // ---- walls (family `walls`, part P-mason: S17 to S21; the cards round of 2026-12-22) ----
   /** S17: the walls standing there gain `size` health now (Raise a Course, Walling Hammer: all; Gatepost: to its right). */
-  | { readonly op: "mendWalls"; readonly at: "right" | "all"; readonly size: Size }
+  | { readonly op: "mendWalls"; readonly at: Where | "all"; readonly size: Size }
   /** S18: each wall standing loses half its health, and the front foe is hit once for `size` and all they lost (Rob the Walls). */
   | { readonly op: "robWalls"; readonly who: "front"; readonly size: Size }
   /** S19: while this stands, a wall to its right takes a batter hit as a plain one and meets a hit that reaches past walls (Gatepost). */
-  | { readonly op: "unbatter"; readonly at: "right" }
+  | { readonly op: "unbatter"; readonly at: Where }
   /** While this stands, each foe's hit a wall to its right takes is hit back for `size` (Buttress). */
-  | { readonly op: "hitBack"; readonly at: "right"; readonly size: Size }
+  | { readonly op: "hitBack"; readonly at: Where; readonly size: Size }
   /** At each Work it throws the wall just left of it at the front foe, for that wall's health; while it stands, a wall or Cairn that breaks or is thrown down comes back to the hand next turn, `n` tiers higher for the fight (Rebuild; `CourseState.raised`). */
   | { readonly op: "rebuild"; readonly n: Whole }
   /** From left to right, each wall standing after the first gains the health of the wall before it as it stands then, and `size` (Staggered Stones). */
   | { readonly op: "stagger"; readonly size: Size }
   // ---- lights (family `lights`, part P-lamplight: S35, S39's reveal) ----
   /** S35: the card there strikes every foe with each hit it makes (Cast the Light). */
-  | { readonly op: "spread"; readonly at: "next" }
+  | { readonly op: "spread"; readonly at: Where }
   /** S39: every foe's next move shows this turn (Night Eyes; core `Mechanic.intentHidden`). */
   | { readonly op: "reveal" }
   /**
@@ -300,7 +301,7 @@ export type PoolOp =
   | { readonly op: "lampWalls"; readonly size: Size }
   // ---- the seam (family `dig`, part P-lode: S25 to S29) ----
   /** S25: the card there digs as if it were on the face (Follow the Vein). */
-  | { readonly op: "faceAt"; readonly at: "next" }
+  | { readonly op: "faceAt"; readonly at: Where }
   /** S26: digs every ore left in the seam, each heard (Hammer and Gad). */
   | { readonly op: "digAll" }
   /** Digs `d` times D ore from the seam wherever it stands, whatever covers the face (Claim Cairn). */
@@ -312,7 +313,7 @@ export type PoolOp =
   /** S29: while this stands, each seam ore dug counts `n` times more toward `oreBeyond` (Mother Lode). */
   | { readonly op: "oreAgain"; readonly n: Whole }
   /** 2026-12-22: Wren gains Guard of `size` if the card there digs, as Follow the Vein reads it: from the row as laid (Brace). */
-  | { readonly op: "guardIfDigs"; readonly at: "next"; readonly size: Size }
+  | { readonly op: "guardIfDigs"; readonly at: Where; readonly size: Size }
   /** 2026-12-22: while this stands, every card that digs digs `d` times D ore more, D at this thing's own tier (Prospector's Lamp). */
   | { readonly op: "digMore"; readonly d: number }
   // ---- the row and the run (family `row`, part P-neutral: S32 to S34, S37, S39's pull, S40, S41, S45) ----
@@ -331,7 +332,7 @@ export type PoolOp =
   /** 2026-12-22: after this Work the attacks left in the hand fire from it, the widest first, one for each light lit, `up` tiers higher (Bright as Day). */
   | { readonly op: "fireHand"; readonly up: Whole }
   /** S34: the card there goes back to the hand after this Work (Wheelbarrow). */
-  | { readonly op: "returnNext"; readonly at: "next" }
+  | { readonly op: "returnNext"; readonly at: Where }
   /** S37: `times` separate hits of `size` on `who` (Hail of Stones: two hits, M times). */
   | { readonly op: "hits"; readonly who: Who; readonly size: Size; readonly times: number | Size }
   /** S39: the farthest foe moves to the front (Hook; ask A3-move-foe). */
@@ -361,7 +362,7 @@ export type PoolOp =
    * S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). With `climb`, each
    * fire more needs one more of the count than the last: one fire at one, two at three, three at six (A3 r2 fixer, F4).
    */
-  | { readonly op: "repeat"; readonly at: "next"; readonly count: Count; readonly climb?: true }
+  | { readonly op: "repeat"; readonly at: Where; readonly count: Count; readonly climb?: true }
   /** S42: `n` rings, heard as a spike's are (Staggered Stones, Double Shift, Long Shift, Keld's Mark, Feather and Plug, Cave-In). */
   | { readonly op: "noise"; readonly n: Whole }
   /** S43: the fight's noise falls by `n` (Hush). */
@@ -964,6 +965,8 @@ export type WorkRules = {
   readonly t: CourseTuning;
   readonly data: (card: string) => CourseCardData;
   readonly starterTier: Tier;
+  /** Whether the card fires once this Work whatever stands before it: a deal's rule (course/deals.ts `firesOnce`). Absent: none does. */
+  readonly once?: (data: CourseCardData, own: Tier) => boolean;
 };
 
 /** The Work: fires the course once, left to right, laid cards and built things alike (2.3), `up` tiers higher (Long Shift's; absent: none). Mutates `c`. */

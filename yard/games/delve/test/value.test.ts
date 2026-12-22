@@ -686,7 +686,7 @@ describe("the smith's road at the leaf: a Temper standing is worth the edges it 
     const planted = await plantedLeaf(
       fixture,
       ["const draws = drawShare(es, c, t, temperCounts);", "const draws = 1;"],
-      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c) > 0)', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && temperRoom(thing, c) > 0)'],
+      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c, nextAlone(thing)) > 0)', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && temperRoom(thing, c, nextAlone(thing)) > 0)'],
     );
     expect(laid(planted, noneCounted(planted))).toContain("temper");
   }, 60_000);

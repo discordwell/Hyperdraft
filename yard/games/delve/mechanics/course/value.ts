@@ -305,12 +305,13 @@ function reached(where: "next" | "right", thing: Built, len: number): number {
 
 /**
  * The blocks a Temper lifts edges in (A3 r1 B1): those to its right on its block, every block from beside the course,
- * less the blocks a thing standing holds, where no edge can be laid.
+ * less the blocks a thing standing holds, where no edge can be laid. `nextAlone`: a deal's Temper, which lifts the next card.
  */
-function temperRoom(thing: Built, c: CourseState): number {
+function temperRoom(thing: Built, c: CourseState, nextAlone: boolean): number {
   const from = thing.at < 0 ? 0 : thing.at + thing.width;
+  const to = nextAlone ? Math.min(c.len, from + 1) : c.len;
   let n = 0;
-  for (let x = from; x < c.len; x++) if (!c.built.some((b) => b !== thing && b.at >= 0 && b.at <= x && x < b.at + b.width)) n++;
+  for (let x = from; x < to; x++) if (!c.built.some((b) => b !== thing && b.at >= 0 && b.at <= x && x < b.at + b.width)) n++;
   return n;
 }
 
@@ -693,6 +694,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
   // A4 r2 (LN456): the edges Temper counts, as `temperBar` decides (standing.ts `counted`); no card marks one.
   const temperCounts = (cd: CourseCardData, tier: number): boolean => counted({ kind: cd.kind, tier }, t, starter, c.seam.metal);
   const tempers = c.built.filter((x) => data(x.card).ops.some((o) => o.op === "edgeTier"));
+  const nextAlone = (x: Built): boolean => data(x.card).ops.some((o) => o.op === "edgeTier" && o.at === "next");
   if (leaf.temperTerm > 0 && tempers.length > 0) {
     const draws = drawShare(es, c, t, temperCounts);
     if (draws > 0) {
@@ -704,7 +706,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       let tiers = 0;
       let room = 0;
       for (const tp of tempers) {
-        const right = temperRoom(tp, c);
+        const right = temperRoom(tp, c, nextAlone(tp));
         const lift = temperTiers(t, Math.min(right, inHand), false);
         tiers = t.temperCopies === "add" ? tiers + lift : Math.max(tiers, lift);
         room = Math.max(room, right);
@@ -735,7 +737,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       foldPaid = t.foldCopies !== "add";
     }
     // A3 r1 (bold B1): a Temper on its block is paid only while blocks to its right are free for the edges it lifts.
-    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c) > 0) {
+    if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, temperCounts) && temperRoom(thing, c, nextAlone(thing)) > 0) {
       road += 2 * leaf.roadBonus.edge;
       temperPaid = t.temperCopies !== "add";
     }
