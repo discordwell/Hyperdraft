@@ -76,6 +76,20 @@ describe("a question the game has answered", () => {
       expect(asked(q), q).toBeUndefined();
   });
 
+  // Regression (the check of the third game's wiki, 2026-12-22): "How do I heal?" had no answer of its own, since "heal"
+  // and "make a card better" both name the page they stand on, and so asked the same of it.
+  it("is known by its own words where two of them name one page by different words", () => {
+    const water: GameTerms = {
+      game: "stub",
+      terms: [term("water", "Water", "You heal, or make a card better.")],
+      asks: { "t:water": ["heal", "make a card better"] },
+      questions: { "t:water": [{ id: "heal", q: "How do I heal?", a: "Stop there." }, { id: "better", q: "How do I make a card better?", a: "Stop there, and choose the shed." }] },
+    };
+    const ask = (q: string) => questionAsked(q, termPages(water), compileTerms(water, "Stub"))?.question.id;
+    expect([ask("how do i heal"), ask("how can I make a card better?")]).toEqual(["heal", "better"]);
+    expect(ask("how do I use Water"), "the page's name, which either might ask of").toBeUndefined();
+  });
+
   it("is known by no wording that two of them share", () => {
     const twice: GameTerms = { ...TERMS, questions: { ...TERMS.questions, "t:gallop": [{ id: "twice", q: "What clears Mud for good?", a: "Nothing does.", also: ["how do I clear Mud"] }] } };
     expect(questionAsked("how do I clear Mud", termPages(twice), compileTerms(twice, "Stub"))).toBeNull();
