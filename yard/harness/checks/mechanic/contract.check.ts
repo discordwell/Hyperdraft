@@ -41,13 +41,14 @@ function notFunctions(m: Mod, path: string): Fault[] {
   const fn = (v: unknown, where: string) => {
     if (v !== undefined && typeof v !== "function") out.push(fault("mechanic.type", `${path}.${where}`, `${where} is given and is not a function`));
   };
-  for (const k of ["check", "init", "canPlay", "amountNow", "relicWorth", "cardWorth", "fellToWin", "beforeBlock", "draw", "keepsBlock", "intentHidden", "coming", "progress", "value", "cardText", "tierWord", "hitWords", "scales", "observe", "narrate", "tell"] as const) fn(m[k], k);
+  for (const k of ["check", "init", "canPlay", "amountNow", "relicWorth", "cardWorth", "fellToWin", "beforeBlock", "draw", "keepsBlock", "keepsHand", "intentHidden", "coming", "progress", "value", "cardText", "tierWord", "hitWords", "scales", "observe", "narrate", "tell"] as const) fn(m[k], k);
   for (const k of ["turnStart", "turnEnd", "afterDraw"] as const) fn(m.hooks?.[k], `hooks.${k}`);
   if (m.run !== undefined) for (const k of ["init", "close", "carried"] as const) fn(m.run[k], `run.${k}`);
   if (m.hub !== undefined) for (const k of ["menu", "apply"] as const) fn(m.hub[k], `hub.${k}`);
   if (m.hub?.leave !== undefined) fn(m.hub.leave.worth, "hub.leave.worth");
   if (m.enemyOp !== undefined) for (const k of ["apply", "text"] as const) fn(m.enemyOp[k], `enemyOp.${k}`);
   if (m.cleared !== undefined) fn(m.cleared.say, "cleared.say");
+  if (m.handChoice !== undefined) for (const k of ["take", "words", "pick"] as const) fn(m.handChoice[k], `handChoice.${k}`);
   if (m.endTurn !== undefined) {
     for (const k of ["none", "menu", "problem", "name", "cards", "read", "forecast"] as const) fn(m.endTurn[k], `endTurn.${k}`);
     fn(m.endTurn.search?.seeds, "endTurn.search.seeds");
@@ -602,7 +603,7 @@ const check: Check = {
   rows: ["L9", "L62"],
   level: "engine",
   cls: "gate",
-  holds: { stage: false, why: "the mechanic's shape the measures read" },
+  side: { is: "advice", why: "the mechanic's shape the measures read" },
   stages: ["T4"],
   plants: ["mechanic.risk-writes-defining", "mechanic.held-falls"],
   async run(game, ctx): Promise<Verdict> {

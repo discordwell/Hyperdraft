@@ -129,7 +129,7 @@ const ROWS: readonly Row[] = [
   { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 8, him: 1, hand: 1 } },
   // Like and Subscribe's Loud reaches three things On Camera, so its card pays Hype three times, and the 1 more comes once.
   { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
-  { card: "superfan", from: { caged: [0] }, then: ["wait_for_it"], plain: { hype: 2 + 3, him: 2 + 2 + 3, block: 5 }, better: { hype: 3 + 4, him: 2 + 3 + 4, block: 5 } },
+  { card: "superfan", from: { caged: [0] }, then: ["wait_for_it"], plain: { hype: 2 + 2, him: 2 + 2 + 2 }, better: { hype: 3 + 3, him: 2 + 3 + 3 } },
   // The Volume.
   { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 4 * 4 }, better: { him: 3 + 5 * 4 } },
   { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 3 * 4 }, better: { bars: 6 + 4 * 4 } },
@@ -206,6 +206,8 @@ function board(row: Row, tier: 0 | 1): GameState {
     c.noise = o.noise ?? 0;
     c.bars = o.bars ?? 0;
     es.enc.player.block = o.block ?? 0;
+    // A card came before it this turn, so what a row reads is the card's own work and never Creeped Out landing.
+    es.enc.turnState.played = 1;
   });
   s = edit(s, (es) => {
     [row.card, ...then].forEach((k, i, all) => toHand(es, deckOf(s, k)[all.slice(0, i).filter((x) => x === k).length]!));

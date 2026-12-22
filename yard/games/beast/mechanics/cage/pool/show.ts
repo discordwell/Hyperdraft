@@ -20,8 +20,8 @@ export const SHOW_KINDS = {
   // 2026-12-22 (the cards round): the card a full room opens on. At Hype 5 flat it was Go Viral's and Shout-Out's fuel and
   // no more; for each loose thing, it is played before the room runs in.
   hype_man: { name: "Hype Man", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(3, c("hype", 2), c("hypeByLoose", 2)), upgraded: face(3, c("hype", 2), c("hypeByLoose", 3)) },
-  // A3 r1 (synthesis 5.4, d1 117): Hype 3 and Block 5, quiet, so the maker that guards is worth its place.
-  wait_for_it: { name: "Wait For It", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(0, c("hype", 3), block(5)), upgraded: face(0, c("hype", 5), block(5)) },
+  // 2026-12-22 (the cards round, 2a): it pays him for the cards he did not play.
+  wait_for_it: { name: "Wait For It", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(0, c("hype", 2), c("hypeByLeft", 2)), upgraded: face(0, c("hype", 2), c("hypeByLeft", 3)) },
   // A3 r1 (synthesis 5.4, d1 118, d2 190): a maker that pays now, aimed. 2026-12-22: every mark in the game feeds the Show.
   shout_out: { name: "Shout-Out", group: "show", route: "show", role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("hype", 1), c("hypeByMarks", 2)), upgraded: face(1, c("scare", 5), c("hype", 1), c("hypeByMarks", 3)) },
   // A3 r1 (synthesis 5.4, d1 119; the fixer's F1): On Camera's maker, aimed. Each copy adds one On Camera to its thing.

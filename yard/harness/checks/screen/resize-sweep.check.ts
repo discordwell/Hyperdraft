@@ -38,7 +38,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a layout that jumps on resize" },
+  side: { is: "advice", why: "a layout that jumps on resize" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.resize-blank", "screen.resize-stale", "screen.resize-jump", "screen.v2-resize-jump"],
   reads: ["resize"],

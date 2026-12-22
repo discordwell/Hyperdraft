@@ -45,9 +45,10 @@ import { cageLine, cageTrophyText, numberWord, shareOf, stepLine } from "../mech
 import { headWord } from "../mechanics/dare/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
-import { CHALK } from "./skin.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageView, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, GlyphName, PlayPreview, ThingLineProps } from "./shape.tsx";
-import { CLASS_GLYPH, CONTROL, HERO, MARK_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
+import { glyphs } from "./glyphs.tsx";
+import { CHALK, PALETTE } from "./skin.tsx";
+import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageView, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, ThingAfter, ThingLineProps } from "./shape.tsx";
+import { CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -236,7 +237,8 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
 /** Who is in the cage, for the push's hover. */
 function pushLine(cage: CagePlateProps["cage"]): string {
   const inside = cage.things.filter((x) => x.inCage);
-  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.`} ${says("push")}`;
+  const own = inside.length > 0 && cage.own > 0 ? ` ${cage.own} of the push is the cage's own panic.` : "";
+  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${own}`} ${says("push")}`;
 }
 
 /** The bars' hover: the count's sentence, and The Old Padlock in its own words while it is in force (`CageView.padlock`). */
@@ -258,6 +260,7 @@ export function CagePlate(props: CagePlateProps) {
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
+  const ownThen = ghostOf(c.own, pv?.own);
   return (
     <div
       data-region="cage"
@@ -273,8 +276,10 @@ export function CagePlate(props: CagePlateProps) {
         /
       </span>
       <Count glyph="push" n={c.push} field={VALUE.push} ghost={ghostOf(c.push, pv?.push)} tip={{ title: `Push in your cage: ${c.push}`, line: pushLine(c) }} />
+      {/* With a card held it shows only what the card would make it, so the chips stay in one row on a phone. */}
+      {(c.own > 0 || ownThen !== null) && <Count glyph="panic" chip n={ownThen === null ? c.own : null} field={VALUE.own} size={14} ghost={ownThen} tip={{ title: `The cage's own panic: ${c.own > 0 ? c.own : (ownThen ?? 0)}`, line: says("own") }} />}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
-      {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={16} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
+      {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
     </div>
   );
 }
@@ -303,8 +308,28 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
-/** The number a mark's chip draws: how many wait behind the Doorman's doors, and what his cards can still take this turn. */
-export const markN = (m: CageThing["marks"][number]): number | null => (m.id === "doors" || m.id === "parts" ? (m.n ?? null) : null);
+/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn, what a thing that counts his cards has counted). */
+export const markN = (m: CageThing["marks"][number]): number | null => m.n ?? null;
+
+/** The words of a card's own mark on a thing: its name with its count, and what it does to that thing now. */
+export const familyWords = (m: FamilyMark): TipWords => ({ title: `${m.name} ${m.n}`, line: m.tip });
+
+/**
+ * The cards' own marks a thing's line draws, each with its count: those on it, and, while a card is held or pointed at,
+ * those the card would put on it (`n` 0 until then). Regression (a first-time player, 2026-12-22): the cage's view gave
+ * them and no page read them, so a thing the Creepy Doll had Creeped Out 2 stood as a clean one all fight, and a card
+ * that says 5 was shown to land 7 for no reason on the page.
+ */
+export function familyShown(x: CageThing, pv: ThingAfter | null): readonly { readonly id: FamilyMark["id"]; readonly n: number | null; readonly ghost: number | null; readonly tip: TipWords }[] {
+  const after = pv?.marks;
+  const on = x.family.map((m) => ({ id: m.id, n: m.n, ghost: ghostOf(m.n, after === undefined ? null : (after[m.id] ?? 0)), tip: familyWords(m) }));
+  const news = Object.entries(after ?? {}).flatMap(([id, n]) => {
+    const f = FAMILY_GLYPH[id as FamilyMark["id"]];
+    if (f === undefined || n <= 0 || x.family.some((m) => m.id === id)) return [];
+    return [{ id: id as FamilyMark["id"], n: null, ghost: n, tip: { title: `${glyphs[f].title} ${n}`, line: "This card puts it on." } }];
+  });
+  return [...on, ...news];
+}
 
 /** Cornered's hover: the count's sentence, and how many times it got out. */
 export function corneredLine(out: number): string {
@@ -475,6 +500,19 @@ export function NerveParts({ parts }: { readonly parts: number | undefined }) {
   return <>{Array.from({ length: (parts ?? 1) - 1 }, (_, i) => <span key={i} data-nerve-part="" style={{ position: "absolute", left: `${(100 * (i + 1)) / parts!}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, background: "var(--plate-frame)" }} />)}</>;
 }
 
+/** The share of a nerve bar the next card fills whatever the card (`FamilyMark.lands`: Creeped Out before the turn's first card), never past its end. */
+export function landsShare(x: CageThing): number {
+  const lands = x.family.reduce((n, m) => n + (m.lands ?? 0), 0);
+  return Math.min(Math.max(0, x.nerve - x.fright), lands) / Math.max(1, x.nerve);
+}
+
+/** Creeped Out still to land, on a nerve bar: hatched in its mark's own lilac, from where the Fright stands. */
+export function LandsOn({ thing: x }: { readonly thing: CageThing }) {
+  const share = landsShare(x);
+  if (share <= 0) return null;
+  return <span data-lands={thingFigure(x.uid)} style={{ position: "absolute", left: `${100 * Math.min(1, x.fright / Math.max(1, x.nerve))}%`, top: 0, bottom: 0, width: `${100 * share}%`, background: `repeating-linear-gradient(135deg, ${PALETTE.lilacDark} 0 3px, ${PALETTE.lilac} 3px 6px)` }} />;
+}
+
 /** The nerve bar (2.1): Fright fills it in his chalk; past its nerve, a run past the end for the panic; a preview dashed. */
 function NerveBar({ thing: x, preview }: ThingPreview) {
   const { fright, nerve, panic } = x;
@@ -491,6 +529,7 @@ function NerveBar({ thing: x, preview }: ThingPreview) {
     <span style={{ flex: 1, display: "flex", alignItems: "center", minWidth: 30 }}>
       <span role="img" aria-label={`Fright ${fright} of nerve ${nerve}`} data-nerve-bar={fig} style={{ flex: 1, height: 12, borderRadius: 6, background: "var(--hp-trough)", border: "1.5px solid var(--plate-frame)", boxSizing: "border-box", position: "relative", display: "block", overflow: "hidden" }}>
         <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * fill}%`, background: "var(--hp-fright)" }} />
+        <LandsOn thing={x} />
         {ghost !== null && ghost > fill && <span data-preview="" style={{ position: "absolute", left: `${100 * fill}%`, top: 0, bottom: 0, width: `${100 * (ghost - fill)}%`, border: `1.5px dashed ${HIS}`, boxSizing: "border-box" }} />}
         <NerveParts parts={x.parts} />
       </span>
@@ -559,7 +598,10 @@ export function ThingLine(props: ThingLineProps) {
         <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={chipSize} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
         {x.out > 0 && <Count glyph="cornered" chip size={chipSize} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={{ title: "Cornered", line: corneredLine(x.out) }} />}
         {x.marks.map((m) => (
-          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={markN(m)} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
+          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={markN(m)} ghost={m.id === "spooked" ? ghostOf(m.n ?? 1, pv?.marks?.[m.id]) : null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
+        ))}
+        {familyShown(x, pv).map((m) => (
+          <Count key={m.id} glyph={FAMILY_GLYPH[m.id]} chip size={chipSize} n={m.n} ghost={m.ghost} attrs={{ "data-mark": m.id, "data-mark-of": fig, ...(m.n === null ? { "data-preview": "" } : {}) }} tip={m.tip} />
         ))}
         {statuses.map(([id, n]) => (
           <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={chipSize} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />

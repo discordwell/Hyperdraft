@@ -1,0 +1,143 @@
+// The one question that holds a stage's work back (run/playable.ts): what each part's answer comes to, and that a finding
+// counts only when it comes twice. The parts' own commands are scripted here; the walk is tested where it lives
+// (packages/sim/test/walk.test.ts), the page sweep by its check's plant, and all of it together on the shell's stub in
+// test/machine/playable-stub.test.ts.
+
+import { writeFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { readManifest } from "../../packages/core/node/manifest.ts";
+import type { PageRun } from "../../loops/page-run.ts";
+import type { FirstPages } from "../run/first-pages.ts";
+import { type Playable, playable, runsOf, typeFindings } from "../run/playable.ts";
+import type { Timed } from "../run/push.ts";
+
+const stub = readManifest("stub");
+const timed = (over: Partial<Timed> = {}): Timed => ({ code: 0, out: "", err: "", hung: false, ms: 1, ...over });
+const outOf = (args: readonly string[]): string => args[args.indexOf("--out") + 1]!;
+const json = (args: readonly string[], v: unknown, code = 0): Timed => (writeFileSync(outOf(args), JSON.stringify(v)), timed({ code }));
+
+type Part = "types" | "walk" | "build" | "pages" | "run";
+type Script = Partial<Record<Part, (args: readonly string[], nth: number) => Timed>>;
+
+let calls: string[] = [];
+afterEach(() => void (calls = []));
+
+const good: Required<Script> = {
+  types: () => timed(),
+  walk: (a) => json(a, { said: "60 of 60 runs to an end at real health", findings: [] }),
+  build: () => timed(),
+  pages: (a) => json(a, { pages: 10, kinds: 3, failed: [], threw: null } satisfies FirstPages),
+  run: (a) => json(a, { game: "stub", seed: 1, said: "a run played in a browser: won in 9 actions", finding: null, logged: [] } satisfies PageRun),
+};
+
+/** Asks the question of the stub with these parts' answers in place of the good ones. */
+function ask(script: Script, changed: readonly string[] = [], manifest = stub): Promise<Playable> {
+  const nth = new Map<string, number>();
+  return playable({
+    manifest,
+    changed,
+    commit: "abc",
+    run: async (part, _cmd, args) => {
+      const n = (nth.get(part) ?? 0) + 1;
+      nth.set(part, n);
+      calls.push(`${part}${args.includes("--run") ? ` ${args[args.indexOf("--run") + 1]}` : ""}`);
+      return (script[part] ?? good[part])(args, n);
+    },
+  });
+}
+
+describe("whether a game can be played through", () => {
+  it("is yes when every part comes back clean, each asked once", async () => {
+    const p = await ask({});
+    expect(p).toMatchObject({ game: "stub", commit: "abc", findings: [], advice: [], machine: null });
+    expect(p.said).toBe("60 of 60 runs to an end at real health; its client builds; a run played in a browser: won in 9 actions");
+    expect([...calls].sort()).toEqual(["build", "pages", "run", "types", "types", "walk"]);
+  });
+
+  it("is no for a run that crashes, with the run to walk again, walked again alone before it counts", async () => {
+    const crash = { kind: "crash", where: "The Boss, act 3, turn 2", what: "endTurn threw: boom", again: "pnpm sim:walk --game stub --run held:greedy:hard:1004" };
+    const p = await ask({ walk: (a) => json(a, { said: "walked", findings: [crash] }, 1) });
+    expect(p.findings).toEqual([crash]);
+    expect(calls.filter((c) => c.startsWith("walk"))).toEqual(["walk", "walk held:greedy:hard:1004"]);
+  });
+
+  it("drops a finding that does not come twice", async () => {
+    const crash = { kind: "crash", where: "a fight", what: "threw", again: "pnpm sim:walk --game stub --run real:greedy:hard:1004" };
+    expect((await ask({ walk: (a, n) => json(a, { said: "walked", findings: n === 1 ? [crash] : [] }) })).findings).toEqual([]);
+    expect((await ask({ build: (_a, n) => timed({ code: n === 1 ? 1 : 0, err: "killed" }) })).findings).toEqual([]);
+    const stuck = { kind: "stuck", where: "the fight page", what: "no way on" } as const;
+    const run = (finding: PageRun["finding"]): PageRun => ({ game: "stub", seed: 4, said: "played", finding, logged: [] });
+    expect((await ask({ run: (a, n) => json(a, run(n === 1 ? stuck : null)) })).findings).toEqual([]);
+  });
+
+  it("is no for a client that does not build, and opens no page of it", async () => {
+    const p = await ask({ build: () => timed({ code: 1, err: "Could not resolve ./gone.ts" }) });
+    expect(p.findings).toEqual([{ kind: "no-build", where: stub.client, what: "the client does not build: Could not resolve ./gone.ts", again: "pnpm client:build --game stub" }]);
+    expect(calls.filter((c) => c === "pages" || c === "run")).toEqual([]);
+  });
+
+  it("is no for a page that throws or draws nothing with a card on it; a card left out is advice", async () => {
+    const at = { place: "a", kind: "jab", size: "1024x768", step: null } as const;
+    const failed: FirstPages["failed"] = [
+      { ...at, how: "in hand", fault: "threw", message: "x is undefined" },
+      { ...at, how: "laid", fault: "threw", message: "x is undefined" },
+      { ...at, kind: "duck", how: "offered", fault: "card not drawn", message: "Duck is not drawn" },
+    ];
+    const p = await ask({ pages: (a) => json(a, { pages: 9, kinds: 2, failed, threw: null }) });
+    expect(p.findings).toEqual([{ kind: "crash", where: "the page with jab laid", what: "it throws: x is undefined", again: "pnpm yard check --check page.every-card-renders --game stub" }]);
+    expect(p.advice).toEqual([{ code: "page.card-undrawn", path: "duck offered", message: "Duck is not drawn" }]);
+  });
+
+  it("is no for a page that would not take what it offers, with the seed; what the page logged and got past is advice", async () => {
+    const finding = { kind: "refused", where: "the fight page, after 3 actions", what: "the page offers end and does not take it" } as const;
+    const p = await ask({ run: (a) => json(a, { game: "stub", seed: 7, said: "not finished in 3 actions", finding, logged: ["a warning\nat x"] }, 1) });
+    expect(p.findings).toEqual([{ ...finding, again: "pnpm client:build --game stub && node loops/page-run.ts --game stub --seed 7" }]);
+    expect(p.advice.map((f) => f.message)).toEqual(["a warning"]);
+  });
+
+  it("is not answered when the machine stops a part twice, and says nothing of the game", async () => {
+    const cases: readonly Script[] = [{ walk: () => timed({ code: null, hung: true }) }, { build: () => timed({ code: 1, err: "ENOSPC: no space left on device, write" }) }, { run: () => timed({ code: 75, err: "page-run: no browser could be started" }) }, { types: () => timed({ code: null }) }];
+    for (const script of cases) {
+      const p = await ask(script);
+      expect([p.findings, p.machine === null]).toEqual([[], false]);
+    }
+    expect((await ask({ walk: (a, n) => (n === 1 ? timed({ code: null, hung: true }) : good.walk(a, n)) })).machine).toBeNull();
+  });
+
+  it("is no when the game's own module does not load", async () => {
+    const p = await ask({ walk: () => timed({ code: 1, err: "SyntaxError: gone is not exported" }) });
+    expect(p.findings).toMatchObject([{ kind: "no-start", where: stub.pack.module, what: expect.stringContaining("gone is not exported") }]);
+  });
+
+  it("reads a game with no client yet by its rules alone", async () => {
+    const { client: _none, ...text } = stub;
+    const p = await ask({}, [], text as typeof stub);
+    expect(p.findings).toEqual([]);
+    expect(p.said).toContain("the text game");
+    expect([...calls].sort()).toEqual(["types", "walk"]);
+  });
+
+  it("names no folder of this machine", async () => {
+    const p = await ask({ build: () => timed({ code: 1, err: `failed at ${stub.root}/yard/games/stub/x.ts` }) });
+    expect(p.findings[0]!.what).toBe("the client does not build: failed at yard/games/stub/x.ts");
+  });
+});
+
+describe("a type error", () => {
+  const read = (out: string, changed: readonly string[] = []) => typeFindings(out, { game: "stub-frame", project: "games/stub-frame/client", runs: runsOf(readManifest("stub-frame")), changed });
+  const line = (file: string) => `${file}(3,7): error TS2322: Type 'string' is not assignable to type 'number'.`;
+
+  it("holds in a module the game runs, and in shared code the stage changed", () => {
+    const own = read(line("games/stub-frame/client/skin.tsx"));
+    expect(own.findings).toEqual([{ kind: "no-build", where: "yard/games/stub-frame/client/skin.tsx", what: "does not compile: line 3: error TS2322: Type 'string' is not assignable to type 'number'.", again: "cd yard && node_modules/.bin/tsc -p games/stub-frame/client" }]);
+    expect(read(line("packages/core/src/rules.ts"), ["yard/packages/core/src/rules.ts"]).findings).toHaveLength(1);
+    expect(read("error TS18003: No inputs were found in config file.").findings).toHaveLength(1);
+  });
+
+  it("is advice in a test, in a file the game does not run, and in shared code another stage changed", () => {
+    for (const f of ["games/stub-frame/client/test/skin.test.tsx", "games/stub-frame/bible/plan.ts", "packages/core/src/rules.ts", "packages/wiki/src/pages.ts"]) {
+      const r = read(line(f));
+      expect([f, r.findings.length, r.advice.map((a) => a.path)]).toEqual([f, 0, [`yard/${f}`]]);
+    }
+  });
+});

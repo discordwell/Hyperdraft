@@ -294,8 +294,8 @@ describe("Superfan's better face: each card that gives Hype gives 1 more, and is
     expect(hypeOf(r, () => playKind(r, "superfan", null, undefined, "upgraded"))).toBe(2 + 1);
     expect(r.fright(1)).toBe(loudOf("superfan", "upgraded") + 2 + 1);
     let f = r.fright(1);
-    expect(hypeOf(r, () => playKind(r, "wait_for_it"))).toBe(3 + 1);
-    expect(r.fright(1) - f).toBe(3 + 1);
+    expect(hypeOf(r, () => playKind(r, "wait_for_it"))).toBe(2 + 1);
+    expect(r.fright(1) - f).toBe(2 + 1);
     // Two Hype words on one card are one card's.
     f = r.fright(1);
     expect(hypeOf(r, () => playKind(r, "hype_man"))).toBe(2 + 2 + 1);
@@ -312,7 +312,7 @@ describe("Superfan's better face: each card that gives Hype gives 1 more, and is
     expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 2))).toBe(2);
     showOf(r).cam = {};
     playKind(r, "superfan", null, undefined, "upgraded");
-    expect(hypeOf(r, () => playKind(r, "wait_for_it"))).toBe(3 + 2);
+    expect(hypeOf(r, () => playKind(r, "wait_for_it"))).toBe(2 + 2);
   });
 });
 

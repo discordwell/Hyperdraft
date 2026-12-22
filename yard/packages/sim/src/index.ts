@@ -8,6 +8,7 @@
 export * from "./bot.ts";
 export * from "./coverage.ts";
 export * from "./model.ts";
+export * from "./honest-sample.ts";
 export * from "./eval.ts";
 export * from "./turn-search.ts";
 export * from "./policy.ts";

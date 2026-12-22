@@ -101,11 +101,11 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   // was never told.
   it("S2: a Hype total is told only where a screen shows Hype; with no reader the line says none reads it; the Tin's Hype is told as the fight starts", () => {
     const alone = playKind(handOf(packFight([...STARTER, "wait_for_it"]), ["wait_for_it"]), "wait_for_it");
-    expect(alone.lines).toContain("You gain 3 Hype. No card in your deck reads Hype yet.");
+    expect(alone.lines).toContain("You gain 2 Hype. No card in your deck reads Hype yet.");
     expect(renderObservation(observe(pack, alone.state))).not.toMatch(/Hype: \d/);
     const read_ = playKind(handOf(packFight([...STARTER, "wait_for_it", "unboxing"]), ["wait_for_it"]), "wait_for_it");
-    expect(read_.lines).toContain("You gain 3 Hype, to 3.");
-    expect(cageLines(read_.state)).toContain("  Hype: 3.");
+    expect(read_.lines).toContain("You gain 2 Hype, to 2.");
+    expect(cageLines(read_.state)).toContain("  Hype: 2.");
     const log = createLog(true);
     packFight(STARTER, { relics: ["biscuit"], log });
     expect(flat(log.take()).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toContain(`tinHype:${CAGE_TUNING.tin}`);

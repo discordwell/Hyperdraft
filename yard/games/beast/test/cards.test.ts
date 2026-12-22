@@ -11,6 +11,7 @@ import { legalActions } from "../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../content/keys.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, KIND_KEYS } from "../mechanics/cage/cards.ts";
+import { boxed } from "../mechanics/cage/box.ts";
 import { CAGE_POOL, cageTuning } from "../mechanics/cage/tuning.ts";
 import type { CageState, TrophyKey } from "../mechanics/types.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -111,6 +112,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   // ---- plain finds ----
   found_you: (t) => aimedScare("found_you", t),
   jump_scare: (t) => aimedScare("jump_scare", t),
+  // 2026-12-22: what these do later in the turn or as the next one starts is test/pool/turn.test.ts's to play.
   steel_bars: (t) => {
     const { s, uid } = one("eyes", "steel_bars", t);
     expect(cageIn(play(s, uid).state).bars).toBe(num("steel_bars", t, "bars"));
@@ -121,22 +123,22 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   read_rules: (t) => {
     const { s, uid } = one("eyes_alone", "read_rules", t, undefined, { filler: 10 });
-    const drawn = play(s, uid).state;
-    expect(hand(drawn)).toBe(hand(s) - 1 + num("read_rules", t, "draw"));
-    const back = read(drawn).enc.piles.hand[0]!.uid;
-    const after = act(drawn, `chooseCard:${back}`).state;
-    const p = read(after).enc.piles;
-    expect([hand(after), [...p.window, ...p.unseen][0]]).toEqual([hand(drawn) - 1, back]);
+    const asked = play(s, uid).state;
+    const once = act(asked, `chooseCard:${read(asked).enc.piles.hand[0]!.uid}`).state;
+    const after = read(once).enc.pending === null ? once : act(once, "doneChoosing").state;
+    expect([hand(after), read(after).enc.piles.discard.length]).toEqual([hand(s) - 1 - 1 + 2, 2]);
   },
   previously_on: (t) => {
-    const { s, uid } = one("eyes_alone", "previously_on", t, (_es, c) => void (c.drawn = 2), { filler: 10 });
-    expect(hand(play(s, uid).state)).toBe(hand(s) - 1 + num("previously_on", t, "drawByDrawn") + 2);
+    const { s, uid } = one("eyes", "previously_on", t, (_es, c) => void (c.drawn = 2));
+    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
+    const after = play(s, uid, eyes).state;
+    expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([num("previously_on", t, "scare") + 2 * num("previously_on", t, "scareByDrawn"), 0]);
   },
   lights_out: (t) => noiseOnly("lights_out", t),
   lean_on_it: (t) => {
     const { s, uid } = one("eyes", "lean_on_it", t);
     const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).bars]).toEqual([num("lean_on_it", t, "block"), num("lean_on_it", t, "bars")]);
+    expect([block(after) - block(s), cageIn(after).bars]).toEqual([num("lean_on_it", t, "blockByPlays"), num("lean_on_it", t, "barsByPlays")]);
   },
   hold_still: (t) => {
     const { s, uid } = one("eyes", "hold_still", t, inCage([1, 3]));
@@ -339,7 +341,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   wait_for_it: (t) => {
     const { s, uid } = one("eyes", "wait_for_it", t);
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, block(after) - block(s)]).toEqual([num("wait_for_it", t, "hype"), num("wait_for_it", t, "block")]);
+    expect(cageIn(after).hype).toBe(num("wait_for_it", t, "hype"));
   },
   // A3 r1 (B1): not used up, so it comes round again; its better face gains Hype before it doubles.
   go_viral: (t) => {
@@ -454,8 +456,11 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
 const UNNAMED: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   cardboard_box: (t) => {
     const { s, uid } = one("eyes", "cardboard_box", t, undefined, { filler: 10 });
-    const after = play(s, uid).state;
-    expect([cageIn(after).bars, hand(after)]).toEqual([num("cardboard_box", t, "bars"), hand(s) - 1 + num("cardboard_box", t, "draw")]);
+    const asked = play(s, uid).state;
+    const in1 = read(asked).enc.piles.hand[0]!.uid;
+    const once = act(asked, `chooseCard:${in1}`).state;
+    const after = read(once).enc.pending === null ? once : act(once, "doneChoosing").state;
+    expect([cageIn(after).bars, hand(after), boxed(read(after))]).toEqual([num("cardboard_box", t, "bars"), hand(s) - 1 - 1, [in1]]);
   },
   // 2026-12-22: twice, or three times on its better face, then its Loud once (test/pool/aims.test.ts plays each hit).
   over_shoulder: (t) => {
@@ -483,7 +488,7 @@ function aimedScare(k: KindKey, t: number): void {
   const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
   const after = play(s, uid, eyes).state;
   const splash = opt(k, t, "scareLoose");
-  expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([num(k, t, "scare") + splash + loud(k, t), splash + loud(k, t)]);
+  expect([moved(s, after, eyes), moved(s, after, moth)]).toEqual([num(k, t, "scare") + opt(k, t, "scareFirst") + splash + loud(k, t), splash + loud(k, t)]);
 }
 
 /** A card that is noise alone: its Loud on everything not shut in, the cage too. */

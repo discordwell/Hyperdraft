@@ -79,10 +79,10 @@ export const dares: Family = {
       s.bars += CHIP_BARS;
       port.emit("dares:chip", CHIP_BARS);
     },
-    prized: ({ port, ctx }) => {
+    prized: ({ port, ctx, kit }) => {
       if (!ctx.r.prize_budget) return;
       port.emit("dares:budget", BUDGET_DRAWS);
-      port.draw(BUDGET_DRAWS);
+      kit.dig(BUDGET_DRAWS);
     },
   },
   trophies: TROPHY_RULES,

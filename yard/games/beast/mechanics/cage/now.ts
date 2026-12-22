@@ -12,13 +12,13 @@ import { trophiesOf } from "./data.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
 import { cagePort } from "./port.ts";
-import { kitOf, shareFloor } from "./rules.ts";
+import { kitOf, ownPanic, shareFloor } from "./rules.ts";
 import { cageTuning } from "./tuning.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
-/** The panic in the cage, added: what a calm that keeps none takes off. */
-export const panicIn = (s: CageState): number => s.inCage.reduce((sum, uid) => sum + (s.panic[key(uid)] ?? 0), 0);
+/** The panic in the cage, added, its own on no thing too: what a calm that keeps none takes off. */
+export const panicIn = (s: CageState): number => s.inCage.reduce((sum, uid) => sum + (s.panic[key(uid)] ?? 0), ownPanic(s));
 
 /** The Hype a card that spends it would spend: all of it, half under Confetti Cannon (rules.ts `spendHype`). */
 export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => (ctx.r.confetti ? Math.floor(s.hype / 2) : s.hype);
@@ -41,7 +41,6 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
   drawByHeads: (n, { kit }) => n * kit.heads(),
   barsByClasses: (n, { kit }) => n * new Set(kit.caged().map((th) => th.cls)).size,
-  drawByDrawn: (n, { s }) => n + s.drawn,
   // What the calm before it on the face took off; none where the calm comes after the card's noise, or took none.
   barsByCalm: (n, { s }) => (s.calming === undefined ? null : shareFloor(s.calming.taken, n)),
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),
@@ -50,10 +49,10 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
 };
 
 /** The words that say their own floor in one clause ("draw a card, and 1 more for each ..."), and what it is: their number is said only past it. */
-const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = { drawByDrawn: (n) => n, drawByCells: () => 1 };
+const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = { drawByCells: () => 1 };
 
 /** The words that put up bars by a count, and their floor: a card's bars are lifted as they stand (rules.ts `addBars`: Deluxe Cage). */
-const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByDrew", "barsByCaught"]);
+const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByCaught"]);
 
 /** The words that give Hype, and their floor: what a power adds to a card's Hype comes with the first of it (rules.ts `addHype`: Superfan's better face). */
 const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose", "hypeByCamera", "hypeByPush"]);

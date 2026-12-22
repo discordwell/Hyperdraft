@@ -117,15 +117,22 @@ describe("the desk's column of the fallen (fallen.tsx)", () => {
     boxes.forEach((b, i) => expect(covered(b, boxes.slice(i + 1).slice(0, 1))).toBeLessThanOrEqual(1 - SEEN_LEAST));
   });
 
-  it("takes only what the things can spare, and lays nobody in a room too small to make him out", () => {
+  // Three moths gave the bodies 15% of their size (the coordinator, 2026-12-22).
+  it("takes what the things leave, and where that is too little hardly any of their room, the bodies' legs behind the last of them", () => {
     const lines = 3 * 172;
-    // A row with all its things want and room over: a body at its longest. One a little short: a smaller body.
+    // A row with all its things want and room over: a body at its longest.
     expect(fallenColumn(TALL, 1200, lines, 800)).toBeCloseTo(0.55 * TALL + 12, 5);
-    const tight = fallenColumn(TALL, 800, lines, 800);
-    expect(tight).toBeLessThanOrEqual(0.15 * 800);
-    expect(fallenLaid([person(1, 0.5)], FLOOR, { right: 1400, w: tight })).toHaveLength(1);
+    const full = fallenColumn(TALL, 800, lines, 800);
+    expect(full).toBeGreaterThan(0);
+    expect(full).toBeLessThanOrEqual(0.08 * 800);
+    const laid = fallenLaid([person(1, 0.2), person(2, 0.5), person(3, 0.8)], FLOOR, { right: 1400, w: full });
+    expect(laid).toHaveLength(3);
+    for (const { box: b } of laid) {
+      expect(b.x + b.w).toBeLessThanOrEqual(1400);
+      expect(b.x + b.w / 2).toBeGreaterThanOrEqual(1400 - full - 1);
+    }
     // Too short: no column, and the things keep their whole room.
-    expect(fallenColumn(TALL, 600, lines, 800)).toBe(0);
+    expect(fallenColumn(TALL, 550, lines, 800)).toBe(0);
     expect(fallenLaid([person(1, 0.5)], FLOOR, { right: 1400, w: 0 })).toEqual([]);
   });
 });

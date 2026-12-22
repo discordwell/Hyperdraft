@@ -23,11 +23,11 @@ import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, 
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import type { CageThing, CageView, DoorForecast, ThingMark } from "../mechanics/cage/words.ts";
+import type { CageThing, CageView, DoorForecast, FamilyMark, ThingMark } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { DoorPayload, GateStage, ThingClass } from "../mechanics/types.ts";
 
-export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, ThingClass, ThingMark };
+export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, FamilyMark, ThingClass, ThingMark };
 
 /**
  * An end of the turn the page offers: the cage's door ends (`press`, `hold`) and, at the open door of SCP-3125's room only,
@@ -100,6 +100,9 @@ export type EndOffer = {
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
 
+/** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. */
+export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly atLeast?: true };
+
 /**
  * What one card would do if played now, read by playing it on a copy of the state (2.4: the push a thing will have is on
  * the screen before the play that pushes it past its nerve). The cage's numbers and his Block only: a card that draws
@@ -108,6 +111,8 @@ export type EndOffer = {
 export type PlayPreview = {
   readonly bars: number;
   readonly push: number;
+  /** The cage's own panic after the play: a draw card's cards give it some, a calm takes it off. */
+  readonly own: number;
   readonly door: DoorForecast;
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
@@ -119,8 +124,7 @@ export type PlayPreview = {
   readonly chalk: number;
   /** The things this play sends running into the cage (2.4: at their nerve, after the card's act). */
   readonly runsIn: readonly number[];
-  /** `atLeast`: the card also gives the thing all its move would hit for, and that move is hidden, so the rest is the known part. */
-  readonly things: Readonly<Record<string, { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly atLeast?: true }>>;
+  readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
 /** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), A Hundred Days' one, and Cage Match's fighters at each face. */
@@ -364,6 +368,8 @@ export const ZONE = {
   played: "played",
   /** Cards used up this fight (core `exhaust`: "Used up."). */
   exhausted: "exhausted",
+  /** The Cardboard Box (core `standing`): a card in it comes back to his hand as his next turn starts. */
+  box: "box",
   reward: "reward",
   deck: "deck",
 } as const;
@@ -423,10 +429,15 @@ export const VALUE = {
   discard: "discard",
   played: "played",
   exhausted: "exhausted",
+  /** Cards in the Cardboard Box until his next turn. */
+  box: "box",
   /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the big noise; the Stick of Chalk. */
   bars: "bars",
   push: "push",
   short: "short",
+  /** The cage's own panic, a part of its push, and the panic the next card drawn gives it. */
+  own: "cage-panic",
+  nextDraw: "next-draw",
   hype: "hype",
   noise: "noise",
   chalk: "chalk",
@@ -471,7 +482,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and the piles
-  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted",
+  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted", "box",
   // the dress (LN17, LN24, LN25): an eye and a count, a thumbs-up, a bell, the play triangle
   "watching", "liked", "subscribed", "play",
   // a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare
@@ -483,12 +494,16 @@ export const GLYPHS = [
   "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick", "loose",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
+  // the cards' own marks on a thing: Creeped Out, Jittery, On Camera, Special Guest
+  "creeped", "jittery", "onCamera", "guest",
   // 2026-12-22: what a card counts of a thing: any kind of mark on it, and the cards aimed at it this turn
   "mark", "aimed",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
   "swing", "parts",
+  // a thing that counts his cards
+  "tally",
   // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
   "fade",
   // a dare: its bet and its forfeit
@@ -506,7 +521,9 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts", tally: "tally" };
+/** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
+export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };
 
 /**
  * The art run's id of each thing of the pack (`char.<id>.<pose>` in art-runs/yard-beast/final/gloss), by its content key
@@ -583,8 +600,8 @@ export const sceneTag = (name: SceneShown): string => `${SCENE_TAG}:${name}`;
 /** A figure's place: its id and its box in design px (feet at the box's bottom middle). */
 export type Placed = { readonly figure: FigureId; readonly box: Rect };
 
-/** A thing as the stage stands it: loose in the room, in the open cage, or shut in a cell this fight (kind `down`). */
-export type ThingStand = "loose" | "cage" | "shut";
+/** A thing as the stage stands it: loose in the room, in the open cage, shut in a cell this fight (kind `down`), or still to come (kind `waiting`). */
+export type ThingStand = "loose" | "cage" | "shut" | "coming";
 
 /**
  * Where everything of a fight stands, in design px. One cage stands open in every fight (2.4): a place on the floor
@@ -711,6 +728,8 @@ export type Look = {
   tally(n: number): Drawn;
   /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */
   camera: Drawn;
+  /** The Cardboard Box's front, over the cards in it, on a fight's floor by him. */
+  cardBox: Drawn;
 };
 
 // ---- G2: every screen of the screen list (the G2 architect, 2026-12-17) ---------------------------------------------------

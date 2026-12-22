@@ -4588,8 +4588,8 @@ Read as (where this differs from 5.94, this holds):
 - **The starter may be good.** With a collection and an active deck
   there is no reason to pass a card, so nothing has to push her to take
   one.
-- **Passing a card pays a little**: some health, some money. A rule for
-  every game with a reward page.
+- **Passing a card pays a little**: some health, some money. In Pelagic
+  alone (corrected the same day: 5.101).
 - **Every card is a piece of a combination that may never come.** Alone it
   is fair; stacked, it is absurd (his example doubles its power with each
   land). Not all of it exponential.
@@ -4839,3 +4839,33 @@ How she moves is something a run earns, never the day's gift.
 
 For every game: **a borrowed mechanic is welcome when the game teaches it
 first**, in a few playable moves, and not in a page of words.
+
+### 5.101 Passing a card pays only where a card taken costs nothing (2026-12-22)
+
+On "skipping a card pays a little health and gold", which had gone into
+three other games:
+
+> So that's a pelagic change because when you can swap cards around,
+> there's no downside. I want skip to be a meaningful choice. Skip is
+> already a meaningful choice in a normal deck builder because adding a
+> card that's kind of mid is a cost.
+
+Read as: passing pays in a game with a collection and a chosen deck, which
+is Pelagic today, and nowhere else. Everywhere else the pass is worth what
+it saves the deck. The aim is the same in both: **to pass is a real
+choice**. A game in which a middling card costs nothing to add has a fault
+to look at, and pay for passing does not mend it.
+
+### 5.102 The space game is a grand spaceship; the student driver waits (2026-12-22)
+
+> I'm kind of going for a spaceship theme. I don't know, I just have
+> Gothic Armada on my brain. I'm kind of going for a grand spaceship theme
+> and not like a "you're a student battleship driver" although that is a
+> completely legitimate game concept and maybe we will do that at some
+> point
+
+Read as: 5.100 holds in all it says of the board, the feeling and earned
+mobility; its world changes. Grand, and played straight. The driving test
+is kept whole on GitHub (tags `student-driver-main-2026-12-22` and
+`student-driver-toys-2026-12-22`) for a game of its own one day. The look
+and the names are our own (5.93).

@@ -13,7 +13,7 @@
 //   for one move keeps the times, and the turn's start sizes them again. The count is core's hit bonus under `COUNTED`.
 //   `uncount` takes both off whole (2026-12-22, Lose Count), and keeps how much for the card's own reader (`softenedBy`).
 // - Spooked on the room (`spookLoose`): one more stack on every loose thing, as `spook` adds one (B7, rules.ts).
-// - `findAll` (every hider found), `weld` (no move takes bars down until his next turn: the cage's `cut` point),
+// - `findAll` (every hider found), `weld n` (no move takes bars down until n of his turns have started: the cage's `cut` point),
 //   `hushNext` (the next n cards this turn land quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
 //   copy's added, F4).
 //
@@ -44,8 +44,8 @@ export type MarksState = {
   jittery: Record<string, number>;
   /** Night Shift: cards more each turn, every copy's added (the fixer's F4). */
   drawMore: number;
-  /** Steel Bars' weld: no move takes bars down until his next turn. */
-  welded: boolean;
+  /** Steel Bars' weld: no move takes bars down until this many of his turns have started. */
+  welded: number;
   /** Quiet on Set!: the card that made the next card quiet (its uid; -1 where the port names no card), or null. */
   hush: number | null;
   /** The cards it still makes quiet, where they are more than one. */
@@ -56,7 +56,7 @@ export type MarksState = {
   softened?: number;
 };
 
-const fresh = (): MarksState => ({ jittery: {}, drawMore: 0, welded: false, hush: null, unbonus: {} });
+const fresh = (): MarksState => ({ jittery: {}, drawMore: 0, welded: 0, hush: null, unbonus: {} });
 
 /** This family's state in a fight, made fresh where the fight (or a save made before the pool) has none. */
 export function marksOf(s: CageState): MarksState {
@@ -73,7 +73,7 @@ export const softenedBy = (s: CageState): number => s.fam?.marks?.softened ?? 0;
 /** Jittery's chip as the fight page says it (TT-0.6: a count drawn on the page; graphics draws it). */
 export const jitteryTip = (n: number, lamp = false): string => {
   const hit = n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
-  return `Jittery ${n}: each card you aim at it frightens it ${hit} more.`;
+  return `Each card you aim at it frightens it ${hit} more.`;
 };
 
 // ---- the count's stacks ----------------------------------------------------------------------------------------------
@@ -173,8 +173,8 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       }
       return;
     case "weld":
-      marksOf(s).welded = true;
-      port.emit("marks:welded", 0);
+      marksOf(s).welded = Math.max(marksOf(s).welded, n);
+      port.emit("marks:welded", n);
       return;
     case "hushNext": {
       const m = marksOf(s);
@@ -199,6 +199,8 @@ function apply(ev: PoolCardEv, w: WordAct): void {
 // ---- the words' words -----------------------------------------------------------------------------------------------
 
 const barsNoun = (k: number): string => (k === 1 ? "bar" : "bars");
+/** How long a weld of k turns lasts. */
+const until = (k: number): string => (k <= 1 ? "until your next turn" : `until ${k} more of your turns have started`);
 
 /** A word's clause on a card, lower case; an aimed word said of `who` (words.ts `clauseOf`). */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -232,7 +234,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return "find every hiding thing: each shows its intent";
     case "weld":
       // No word of what stays or leaves ("move" is one to page.look-alike's reader): the guard's move is Cut the Bars.
-      return "weld the bars: nothing can cut them until your next turn";
+      return `nothing can cut your bars ${until(k)}`;
     case "hushNext":
       return k > 1 ? `the next ${num} cards you play this turn are quiet` : "the next card you play this turn is quiet";
     case "drawMore":
@@ -263,7 +265,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "marks:unbonus":
       return `${it}'s next move takes no hit bonus.`;
     case "marks:welded":
-      return "The bars are welded: nothing can cut them until your next turn.";
+      return `Nothing can cut your bars ${until(n)}.`;
     case "marks:hush":
       return "The next card you play this turn is quiet.";
     case "marks:nightShift":
@@ -319,7 +321,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "findAll":
       return 1;
     case "weld":
-      return BAR;
+      return BAR * n;
     // Its noise would have panicked the cage, a bar a point, as Duck's calm is priced.
     case "hushNext":
       return BAR * 2 * k.caged * Math.max(1, n);
@@ -417,6 +419,8 @@ export const marks: Family = {
   fresh: fresh as () => Json,
   apply,
   text,
+  // Steel Bars: the turn starts just said are the ones the weld lasts to.
+  joins: (ev, _k, _q, last) => (ev === "weld" && (last.ev === "barsNext" || last.ev === "barsAfter") ? `${last.text}. Nothing can cut your bars until then` : null),
   worth,
   grows: GROWS,
   line,
@@ -426,7 +430,7 @@ export const marks: Family = {
     turnStart: ({ s, port, kit }: PointCtx & { readonly turn: number }) => {
       const m = s.fam?.marks;
       if (m === undefined) return;
-      m.welded = false;
+      m.welded = Math.max(0, m.welded - 1);
       m.hush = null;
       delete m.hushLeft;
       const board = new Set(port.things().map((th) => th.uid));
@@ -437,7 +441,7 @@ export const marks: Family = {
       for (const k of Object.keys(m.jittery)) if (!board.has(Number(k))) delete m.jittery[k];
       if (m.drawMore > 0) {
         port.emit("marks:nightShift", m.drawMore);
-        kit.draw(m.drawMore);
+        kit.deal(m.drawMore);
       }
     },
     // Quiet on Set!: the next card lands quiet, after every lift (Up to Eleven, Superfan); its own card's Loud is its own.
@@ -468,13 +472,13 @@ export const marks: Family = {
       port.corner(th.uid, 0);
       owed.extra = corneredStacks(th, s.cornered[key(th.uid)] ?? 0, ctx) * Math.max(1, th.times);
     },
-    cut: ({ s, n }) => (s.fam?.marks?.welded === true ? 0 : n),
+    cut: ({ s, n }) => ((s.fam?.marks?.welded ?? 0) > 0 ? 0 : n),
   },
   trophies: {},
   shown: (s, _ctx, say) => {
     const m = s.fam?.marks;
     if (m === undefined) return { fight: [], turn: [] };
-    return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: [...(m.welded ? [say("weld", 1)] : []), ...(m.hush !== null ? [say("hushNext", m.hushLeft ?? 1)] : [])] };
+    return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: [...(m.welded > 0 ? [say("weld", m.welded)] : []), ...(m.hush !== null ? [say("hushNext", m.hushLeft ?? 1)] : [])] };
   },
   // Jittery, for Never Seen This Before's and Prop Box's list (TT-0.4).
   marks: { names: ["Jittery"], on: (s, th) => (jitteryOn(s, th.uid) > 0 ? ["Jittery"] : []) },

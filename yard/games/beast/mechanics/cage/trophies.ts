@@ -422,7 +422,7 @@ const at: Points = {
     }
   },
   push: ({ s, ctx, th, push }) => (ctx.r.seekers_lamp && (peek(s)?.aimed ?? []).includes(th.uid) ? push + N.seekers_lamp.push : push),
-  door: ({ s, port, ctx, cell, mid }) => {
+  door: ({ s, port, ctx, kit, cell, mid }) => {
     if (ctx.r.hard_hat) {
       port.emit("trophies:hard_hat", N.hard_hat.block);
       port.block(N.hard_hat.block);
@@ -434,7 +434,7 @@ const at: Points = {
     }
     if (ctx.r.turnstile && mid) {
       port.emit("trophies:turnstile", N.turnstile.draw);
-      port.draw(N.turnstile.draw);
+      kit.dig(N.turnstile.draw);
     }
   },
   burst: ({ ctx, kit, th }) => {

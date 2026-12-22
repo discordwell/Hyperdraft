@@ -1,5 +1,5 @@
 // The cards round's part 2d on the page (2026-12-22): a dare on bars to spare is seen as bars and "or fewer"; the bars a
-// won dare leaves stand by his plate, in the bar between fights and on the next fight's first turn; a card whose Loud its
+// won dare leaves are up on the next fight's first turn (the bar between fights: run-pages.test.tsx); a card whose Loud its
 // own count makes wears that Loud; the prompt of Jumble Sale says how loud it is with the cards given so far; and The
 // Front Row's Block lands with the Hype that brings it.
 
@@ -76,14 +76,6 @@ describe("a dare on bars to spare", () => {
 });
 
 describe("bars a won dare leaves for the next fight", () => {
-  it("stand in the bar between fights, and nothing does where none wait", () => {
-    const run = client.frames.scripted("as-decided").find((f) => f.id === "run-4a")!.save as GameState;
-    const waits = JSON.parse(JSON.stringify(run)) as GameState & { run: { mech?: Record<string, unknown> } };
-    waits.run.mech = { ...(waits.run.mech ?? {}), [DARE]: { owed: [], ahead: 14 } };
-    expect(pageOf(waits)).toContain('aria-label="14 bars for your next fight"');
-    expect(pageOf(run)).not.toContain("bars for your next fight");
-  });
-
   it("are up as the next fight starts, with a note on its first turn that says whose they are", () => {
     const s = room([["duck", 0], ...REST]);
     (s.run as unknown as { mech: Record<string, unknown> }).mech = { ...(s.run.mech ?? {}), [DARE]: { owed: [], ahead: 14 } };
@@ -123,8 +115,8 @@ describe("The Front Row", () => {
     const hype = cageState(s).hype;
     const r = step(game, s, { t: "play", card: uidOf(s, "hype_man"), target: null } as never, { events: true });
     if (!r.ok) throw new Error("refused");
-    const flat = (b: readonly EventBlock[]): { readonly e: string; readonly amount?: number }[] => b.flatMap((x) => ("children" in x ? flat(x.children as never) : [x as never]));
+    const flat = (b: readonly EventBlock[]): { readonly e: string; readonly delta?: number }[] => b.flatMap((x) => ("children" in x ? flat(x.children as never) : [x as never]));
     const blocks = flat(r.events as readonly EventBlock[]).filter((e) => e.e === "block");
-    expect(blocks.reduce((n, e) => n + (e.amount ?? 0), 0)).toBe(cageState(r.state).hype - hype);
+    expect(blocks.reduce((n, e) => n + (e.delta ?? 0), 0)).toBe(cageState(r.state).hype - hype);
   });
 });

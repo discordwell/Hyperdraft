@@ -86,6 +86,8 @@ export const COMMENTARY = { name: "Running Commentary", draw: 1, loud: 2 } as co
 
 /** On Camera's rule, as a card and the thing's chip say it. */
 export const ON_CAMERA_RULE = "each card whose Fright or Loud reaches it gives you 1 Hype for each On Camera on it";
+/** What n On Camera do on one thing, for its own chip's hover. */
+export const onCameraNow = (n: number): string => `Each card whose Fright or Loud reaches it gives you ${n} Hype.`;
 
 /** A thing's On Camera, for the page's chip (0: none). */
 export const onCameraOf = (s: CageState, uid: number): number => peek(s)?.cam[key(uid)] ?? 0;
