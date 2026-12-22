@@ -101,11 +101,11 @@ const choir = {
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(7)], ["Beat time", hit(17)]),
 };
 const window = foe(2, "window", "Rose Window", "elite", 164, [{ is: "splits", into: choir.pane }], ["Glare", hit(25)], ["Lead lines", block(10), hit(17)]);
-const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2 }], ["Toll", hit(16)], ["Boom", hit(8, 2)], ["Hum", block(12), hit(10)]);
+const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2 }], ["Toll", hit(18)], ["Boom", hit(9, 2)], ["Hum", block(12), hit(10)]);
 const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
   { is: "answers" }, returns("When it falls her choir rises. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
   { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), hit(9)], attack: ["Final chord", hit(22)] });
-const organist = foe(2, "organist", "The Organist", "boss", 140, [{ is: "dial" }], ["Bass", hit(22)], ["Rest", block(14)], ["Trill", hit(5, 3)]);
+const organist = foe(2, "organist", "The Organist", "boss", 140, [{ is: "dial" }], ["Bass", hit(24)], ["Rest", block(14)], ["Trill", hit(6, 3)]);
 const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
   { is: "counts", every: 5, hit: 8 }, returns("When it falls its pipes swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
@@ -127,13 +127,13 @@ const sound = {
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(10)], ["Lament", hit(18)], ["Wail", hit(8, 2)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(6, 3)]);
-const last = foe(3, "last", "The Last Dark", "boss", 190, [{ is: "fears" }], ["Nightfall", hit(38)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
+const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "fears" }], ["Nightfall", hit(40)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
 const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 215, [
   returns("When it falls: the Diamond Ring if you still hold energy, Totality if you hold none. Then the Last Dark.", { held: [ring], spent: [total] }, [last])],
   ["Black tide", hit(22), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
-const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 205, [{ is: "drinks", n: 8 }], ["Beam", hit(33)], ["Sweep", hit(17, 2)]);
+const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 205, [{ is: "drinks", n: 8 }], ["Beam", hit(35)], ["Sweep", hit(18, 2)]);
 const keeper = foe(3, "keeper", "The Keeper", "boss", 190, [{ is: "cornered" }], ["Bare claw", hit(19)], ["Scrabble", hit(10, 2)]);
 const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
   { is: "crust", n: 10 }, returns("When it falls the Keeper leaves the shell. When the Keeper falls, the light comes on.", [keeper], [lit])],
