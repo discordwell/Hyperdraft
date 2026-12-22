@@ -14,6 +14,7 @@ import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
 import type { Act } from '../../../../packages/shell/src/stage/director.ts';
+import { foeActOf, middleOf } from './foe-acts.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -49,8 +50,9 @@ export function castKind(key: string): string | null {
 }
 
 /**
- * A figure as the shell draws it. The Beast plays his cards' acts too (hero.ts): `plays` says which, and `animate` returns
- * how far a figure has gone from its place, across and up in its heights.
+ * A figure as the shell draws it. The Beast plays his cards' acts too (hero.ts), and a thing its own rule's
+ * (foe-acts.ts): `plays` says which, and `animate` returns how far a figure has gone from its place, across and up in its
+ * heights.
  */
 export type Figure = {
   readonly root: THREE.Group;
@@ -433,13 +435,27 @@ export function makeCast(key: string, close = false): Figure {
   const under = goes === null ? null : new THREE.Mesh(new THREE.CircleGeometry(.5, 40).scale(1.05, .2, 1), new THREE.MeshBasicMaterial({ color: 0x03050d, transparent: true, opacity: 0, depthWrite: false }));
   if (under !== null) root.add(under.translateY(-.49).translateZ(-.5));
   const animate: Figure['animate'] = (time, attack, hit, act = null, room) => {
-    // A Beast who plays an act of his own is not leaned into the shell's blow as well (hero.ts).
-    const leant = hero?.plays(act) === true ? 0 : attack;
+    // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
+    const own = hero === null && act !== null ? foeActOf(act.name) : null;
+    const pose = own === null || act === null ? null : own.at(act.at * own.ms, act.to);
+    // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
+    const leant = pose !== null ? min(1, pose.attack ?? 0) : hero?.plays(act) === true ? 0 : attack;
     charge.value = leant;
     flinch.value = hit * .79;
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(time * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(time, leant, hit);
     if (hero !== null) return hero.act(time, act, room);
+    if (pose !== null) {
+      // The shell finds the root as it was built every frame, and brings it home from wherever this leaves it.
+      const [across, up] = middleOf(pose);
+      root.position.x += across;
+      root.position.y += up;
+      root.rotation.y += pose.spin ?? 0;
+      root.rotation.z += pose.tip ?? 0;
+      root.scale.x *= pose.wide ?? 1;
+      root.scale.z *= pose.wide ?? 1;
+      root.scale.y *= pose.tall ?? 1;
+    }
     if (goes === null) return;
     const [across, up] = goes(time);
     rig.position.set(middle.x + across, middle.y + up, middle.z);
@@ -458,7 +474,7 @@ export function makeCast(key: string, close = false): Figure {
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
-  return { root, animate, ...(hero === null ? {} : { plays: actGoes }) };
+  return { root, animate, plays: hero === null ? (name) => (foeActOf(name) === null ? false : "goes") : actGoes };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------

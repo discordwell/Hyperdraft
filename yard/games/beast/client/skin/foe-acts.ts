@@ -1,0 +1,147 @@
+// What a thing's body does as its own rule works (2026-12-22; mechanics/cage/foes): one row a sign the fight gives, so the
+// Clerk stamps, the Third Chair charges and the Dog barks, and nothing a thing does by its rule is only a number that
+// changes. An act shows its cause and its effect: the one that does it goes for what it touches, and what is touched
+// answers (`ANSWERS`, or the hit it takes). A row says where the body goes and how it stands from moment to moment; its
+// limbs are its own blow's (`attack`). It runs under whatever comes after it, so it never holds up his next click: what
+// the rule does lands `FOE_LEAD` in, all the page waits for it (beats.tsx `HOLD.foe`). None is played with motion off.
+// No three here: the beats read the table too. test/foe-acts.test.ts holds every sign to a row.
+
+import type { SignKind } from "../../mechanics/types.ts";
+
+/** How far into an act what the rule does lands, in ms at Normal. */
+export const FOE_LEAD = 300;
+
+/** How a thing stands in the middle of an act: nothing named is as it stands at rest. */
+export type FoePose = {
+  /** How far into its own blow its limbs are, 0 to 1. */
+  readonly attack?: number;
+  /** How far from its place, right and up, in its own heights. */
+  readonly across?: number;
+  readonly up?: number;
+  /** Turned about its height, and tipped to the left on its foot, in radians. */
+  readonly spin?: number;
+  readonly tip?: number;
+  /** How tall and how wide, 1 as it stands; its foot stays on the floor. */
+  readonly tall?: number;
+  readonly wide?: number;
+};
+
+/** Whom the act is aimed at, from the thing's place in its own heights: right is positive, him at the left end. */
+export type Aimed = { readonly across: number; readonly up: number; readonly tall: number };
+
+export type FoeAct = {
+  /** How long it runs, in ms at Normal. */
+  readonly ms: number;
+  /** Whom it goes for: him, the thing its sign is on, or nobody. */
+  readonly aim: "him" | "on" | "none";
+  /** How it stands `t` ms in. */
+  readonly at: (t: number, to: Aimed | null) => FoePose;
+};
+
+const { sin, cos, PI, max, min } = Math;
+/** 0 before `from`, 1 after `to`, eased between. */
+const ease = (t: number, from: number, to: number): number => {
+  const u = min(1, max(0, (t - from) / (to - from)));
+  return u * u * (3 - 2 * u);
+};
+/** Up to 1 at `top` and back to 0 at `to`, from `from`. */
+const swell = (t: number, from: number, top: number, to: number): number => ease(t, from, top) * (1 - ease(t, top, to));
+/** Out by `there`, held until `leaves`, back by `home`. */
+const trip = (t: number, from: number, there: number, leaves: number, home: number): number => ease(t, from, there) * (1 - ease(t, leaves, home));
+/** A leap `high` between two moments, along the arc a thing thrown takes. */
+const leap = (t: number, from: number, to: number, high: number): number => {
+  const u = (t - from) / (to - from);
+  return u <= 0 || u >= 1 ? 0 : 4 * high * u * (1 - u);
+};
+/** How far short of the one it goes for it stops. */
+const short = (to: Aimed | null, by: number, none: number): number => (to === null ? none : to.across - Math.sign(to.across) * min(by, Math.abs(to.across)));
+
+const L = FOE_LEAD;
+
+/** A thing's own act, by the sign the fight gives as its rule works. */
+export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
+  // ---- Act 1
+  // The Third Chair wheels back, charges him across the whole room, and rolls home turning.
+  rams: {
+    ms: 860, aim: "him",
+    at: (t, to) => ({ across: 0.3 * swell(t, 0, 130, 220) + short(to, 0.75, -2) * trip(t, 120, L, L + 60, 860), tip: -0.22 * swell(t, 0, 130, 230) + 0.3 * swell(t, 170, L, 460), attack: trip(t, 130, L, L + 80, 620), spin: 2 * PI * ease(t, L + 60, 840) }),
+  },
+  // The Office Chair gives a full turn and rolls against the next one in the row.
+  rolls: {
+    ms: 760, aim: "on",
+    at: (t, to) => ({ across: short(to, 0.8, 0.7) * trip(t, 0, L, L + 60, 760), spin: 2 * PI * ease(t, 0, L) - 2 * PI * ease(t, L + 60, 760), tip: -0.24 * swell(t, 200, L, 470) }),
+  },
+  // The Thing in the Wall knocks twice, and goes.
+  walksIn: { ms: 520, aim: "none", at: (t) => ({ attack: swell(t, 0, 90, 190) + swell(t, 200, L, 430), tip: 0.12 * (swell(t, 0, 90, 190) + swell(t, 200, L, 430)) }) },
+  // The Same Thing turns on its heel in the other doorway.
+  stepsOut: { ms: 640, aim: "none", at: (t) => ({ spin: 2 * PI * ease(t, 0, 520), up: leap(t, 60, 420, 0.1), wide: 1 - 0.55 * swell(t, 0, 240, 520) }) },
+  // Left Shoes jump clear of his card.
+  misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
+
+  // ---- Act 2
+  // The Clerk leaps over to him, the stamp over his head, and brings it down on the card he played.
+  cuts: {
+    ms: 820, aim: "him",
+    at: (t, to) => ({ across: short(to, 0.7, -2) * trip(t, 30, L, L + 90, 820), up: leap(t, 30, L, 0.5) + leap(t, L + 100, 780, 0.22), tall: 1 + 0.1 * swell(t, 40, 180, 280) - 0.24 * swell(t, L - 30, L + 20, 480), wide: 1 + 0.14 * swell(t, L - 30, L + 20, 480), tip: 0.3 * trip(t, 180, L, L + 90, 560), attack: trip(t, 170, L, L + 90, 560) }),
+  },
+  // The Typewriter clatters at his card a hop a key, bangs its carriage home as the noise lands, and types its way back.
+  types: {
+    ms: 900, aim: "none",
+    at: (t) => {
+      const keys = Math.abs(sin((t / 75) * PI)) * (1 - ease(t, 230, 270) + trip(t, 420, 480, 780, 880));
+      return { across: -0.95 * ease(t, 0, 260) * (1 - ease(t, 430, 900)), up: 0.16 * keys + leap(t, L - 40, L + 150, 0.34), tip: 0.13 * sin((t / 75) * PI) * (1 - ease(t, 230, 270)) - 0.36 * swell(t, L - 60, L + 20, 470), attack: max(0.55 * keys, trip(t, L - 60, L, L + 90, 520)) };
+    },
+  },
+  // Security throws the net over his cards, and shakes them out again.
+  takes: { ms: 720, aim: "him", at: (t) => ({ tip: -0.16 * swell(t, 0, 140, 240) + 0.2 * trip(t, 180, L, 440, 720), across: -0.3 * trip(t, 160, L, 440, 720), attack: trip(t, 140, L, 440, 720) }) },
+  givesBack: { ms: 560, aim: "none", at: (t) => ({ tip: 0.16 * sin((t / 560) * 6 * PI) * swell(t, 0, 200, 560), up: leap(t, 0, 260, 0.08) }) },
+  // The Quiet Thing swallows the noise: up on its toes, wide with it, and down again.
+  eatsOutside: { ms: 700, aim: "none", at: (t) => gulp(t) },
+  eatsInside: { ms: 700, aim: "none", at: (t) => gulp(t) },
+  // A Lab Rat shakes its head clean.
+  forgets: { ms: 640, aim: "none", at: (t) => ({ spin: 0.7 * sin((t / 640) * 8 * PI) * swell(t, 0, 200, 640), up: leap(t, 380, 600, 0.12), tall: 1 + 0.16 * trip(t, 0, 120, 380, 640) }) },
+  // The White one turns its back on him until tomorrow.
+  tomorrow: { ms: 900, aim: "none", at: (t) => ({ spin: 2.6 * trip(t, 0, L, 620, 900), tall: 1 - 0.12 * trip(t, 60, L, 620, 900) }) },
+  // The Masked man leans into his torch.
+  burns: { ms: 920, aim: "none", at: (t) => ({ attack: trip(t, 0, 200, 640, 920), across: -0.35 * trip(t, 0, 240, 640, 920) + 0.02 * sin(t / 14) * trip(t, 160, 260, 600, 700), tip: 0.14 * trip(t, 0, 240, 640, 920) }) },
+
+  // ---- Act 3
+  // The Gate Guard strides in front of the one he aims at, stands there for the card, and goes back.
+  stepsIn: { ms: 1150, aim: "on", at: (t, to) => ({ across: (to === null ? -0.6 : to.across - 0.35) * trip(t, 0, L - 40, 760, 1150), up: leap(t, 0, L - 40, 0.12) + leap(t, 760, 1100, 0.08), attack: 0.4 * trip(t, 120, L, 700, 1000) }) },
+  // The Kennel Dog barks twice, all of it off the floor.
+  barks: { ms: 600, aim: "none", at: (t) => ({ attack: swell(t, 20, 130, 240) + swell(t, 250, 360, 540), up: leap(t, 20, 230, 0.16) + leap(t, 250, 470, 0.2), across: -0.1 * (swell(t, 20, 130, 240) + swell(t, 250, 360, 540)) }) },
+  // A Storm Arm reaches into the cage and drags one out.
+  pulled: { ms: 980, aim: "on", at: (t, to) => ({ across: short(to, 0.55, -1.2) * trip(t, 0, L, 380, 900), tip: 0.34 * trip(t, 0, L, 340, 520) - 0.24 * swell(t, 380, 600, 960), attack: trip(t, 60, L, 560, 900) }) },
+  // The pole sways with all it can take.
+  caps: { ms: 860, aim: "none", at: (t) => ({ tip: 0.2 * sin((t / 860) * 5 * PI) * (1 - t / 860), tall: 1 - 0.05 * swell(t, 0, 90, 300) }) },
+  // The Runner fills the cage.
+  squeezed: { ms: 700, aim: "none", at: (t) => ({ wide: 1 + 0.32 * trip(t, 0, 220, 420, 700), tall: 1 + 0.1 * trip(t, 0, 220, 420, 700), attack: 0.6 * trip(t, 80, L, 420, 700) }) },
+  // The Crawler folds flat and is through.
+  slips: { ms: 680, aim: "none", at: (t) => ({ tall: 1 - 0.62 * trip(t, 0, 200, 440, 680), wide: 1 + 0.3 * trip(t, 0, 200, 440, 680), across: 0.1 * sin(t / 26) * trip(t, 120, 240, 420, 520) }) },
+  // The Fence Walker lifts itself over the top.
+  stepsOver: { ms: 780, aim: "none", at: (t) => ({ up: leap(t, 60, 700, 0.55), tip: -0.3 * swell(t, 40, 360, 740), tall: 1 + 0.12 * swell(t, 0, 340, 740) }) },
+  // The Extra Dog sits down again.
+  sits: { ms: 460, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 0, 130, 250) - 0.12 * swell(t, 200, L, 460) }) },
+};
+
+/** A swallow: it opens up, takes it in, and it goes down. */
+function gulp(t: number): FoePose {
+  return { tip: -0.2 * swell(t, 0, 150, L) + 0.12 * swell(t, 200, L, 460), attack: trip(t, 40, 180, L, 440), tall: 1 + 0.16 * swell(t, 0, 180, L) - 0.18 * swell(t, L - 40, 420, 700), wide: 1 + 0.3 * swell(t, L - 60, 420, 700) };
+}
+
+/** The move of a thing that another's act touches: it starts back as that lands, and shakes it off. */
+export const ANSWERS = "answers";
+const answers: FoeAct = {
+  ms: 720, aim: "none",
+  at: (t) => ({ across: 0.16 * trip(t, L - 20, L + 60, L + 100, 700), up: leap(t, L - 20, L + 200, 0.12), tip: -0.2 * trip(t, L - 20, L + 60, L + 120, 700), wide: 1 + 0.1 * swell(t, L - 20, L + 50, 560), tall: 1 - 0.12 * swell(t, L - 20, L + 50, 560) }),
+};
+
+const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
+/** The act a move's name says, or null. */
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : isAct(name) ? FOE_ACTS[name] : null);
+
+/** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
+export function middleOf(p: FoePose): readonly [across: number, up: number] {
+  const [tip, tall] = [p.tip ?? 0, p.tall ?? 1];
+  return [(p.across ?? 0) - (sin(tip) * tall) / 2, (p.up ?? 0) + (cos(tip) * tall - 1) / 2];
+}

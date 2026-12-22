@@ -41,6 +41,7 @@ import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { ANSWERS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -55,6 +56,8 @@ const HOLD = {
   cage: 240,
   /** A power goes down, Louder! or the Megaphone for the turn, a hider found, the cage calmed. */
   power: 300,
+  /** What a thing does by its own rule lands (skin/foe-acts.ts). */
+  foe: FOE_LEAD,
   /** A dare is taken, won, lost or owed. */
   dare: 300,
   /** What one hit of a card that hits more than once sets off beside its Fright: Hype from On Camera, a look counted. */
@@ -521,7 +524,15 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   sign: (e, _cue, at) => {
     const sign = signIn(e);
     if (sign === null) return [];
-    return [hold(HOLD.power, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
+    // What its body does as its rule works, and what the things it touches do (skin/foe-acts.ts): it lands as the hold
+    // ends, and runs on under what comes next.
+    const { ms, aim } = FOE_ACTS[sign.kind];
+    const touched = ["thing" in sign.on ? [sign.on.thing] : [], sign.to ?? []].flat().filter((uid) => uid !== sign.foe).map(thingFigure);
+    const act: readonly Beat[] = at.level === "off" ? [] : [
+      { beat: "pose", who: thingFigure(sign.foe), pose: sign.kind, as: "attack", ms, at: aim === "him" ? [HERO] : aim === "on" ? touched : [] },
+      ...touched.map((who) => ({ beat: "pose", who, pose: ANSWERS, as: "hit", ms: foeActOf(ANSWERS)!.ms }) as const),
+    ];
+    return [...act, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
   held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),
