@@ -14,7 +14,7 @@ import { STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { STATUS_SYMBOL, SYMBOL_PAGE, partSymbol, words } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, SYMBOL_PAGE, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 
 export type { TipWords };
 
@@ -286,7 +286,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push({ ...plain("self", `+${p.amount}`, { title: `${i.name} · mends ${p.amount}`, line: p.who === "self" ? `Gets back ${p.amount} health.` : `Gives ${p.name} back ${p.amount} health.` }), faces: p.who === "self" ? [] : [p.who] });
         break;
       case "mech":
-        out.push(plain("case", `+${p.n}`, { title: i.name, line: `${p.text.charAt(0).toUpperCase()}${p.text.slice(1)}.` }));
+        out.push(plain("case", mechNumber(p.ev, p.n), { title: i.name, line: `${p.text.charAt(0).toUpperCase()}${p.text.slice(1)}.` }));
         break;
       case "heal":
         out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));

@@ -29,9 +29,9 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
+import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL } from "./foe-looks.ts";
 import type { LastBeat } from "./plan.ts";
-import { lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
+import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
 import { courseOf } from "./table.tsx";
@@ -53,6 +53,8 @@ const HOLD = {
   strike: 100,
   /** A wall takes a hit. */
   wall: 160,
+  /** A stone flies from a wall to the foe the wall hits (2026-12-22): short, since under a Fold every wall may hit at every card. */
+  wallHits: 110,
   /** The seam's face is dug. */
   dig: 240,
   /**
@@ -295,7 +297,7 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[]
 }
 
 /**
- * Wren's attack for one fire of the course: every hit the fire lands on a foe, the foes in the order they are struck.
+ * Wren's attack for one fire of the course: every hit of hers the fire lands on a foe, the foes in the order they are struck.
  * Her pick is raised in the wind-up and comes down on the first hit's cue. A fire that passes the front foe by (a far
  * hit) is thrown over it: she stepped in through the front wolf's body to strike the one behind it (T7 r1 p1 fixer,
  * 2026-12-09, looker-screen 8). A fire that strikes more than one foe (a light, a spike, the Pail) is a sweep from where
@@ -304,7 +306,7 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[]
  * is thrown at too (T7 r9, 2026-12-11, ask T4-beside).
  */
 function wrensBlow(cue: EventCue, at: At): Beat | null {
-  const struck = restOfFire(cue).flatMap((e) => struckBy(e) ?? []);
+  const struck = herBlows(restOfFire(cue)).map((e) => struckBy(e)!);
   if (struck.length === 0) return null;
   const targets = [...new Set(struck.map(foeFigure))];
   const front = at.view.inner.encounter?.enemies.find((e) => e.hp > 0);
@@ -470,6 +472,11 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
     }
     case "walled":
       return [{ beat: "hold", ms: HOLD.wall }];
+    case "wallHits": {
+      const { foe, block } = e.about ?? {};
+      if (foe === undefined || block === undefined || ("level" in at && at.level === "off")) return [];
+      return [{ beat: "own", move: STONE_FROM, who: foeFigure(foe as unknown as number), n: block, ms: HOLD.wallHits }];
+    }
     case "loosed":
       // Struck Lode's ore shaken loose: its block stays lit for it (the page's `view.fired` is still Struck Lode's).
       return [{ beat: "hold", ms: HOLD.loosed }];

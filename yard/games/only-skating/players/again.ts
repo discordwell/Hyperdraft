@@ -39,7 +39,7 @@ import { kindOfDeck, playerOf } from "./rows.ts";
 export const ARMS = ["as", "cards-other", "cards-out", "parts-other", "parts-out", "parts-theirs"] as const;
 export type Arm = (typeof ARMS)[number] | `one:${PartKey}`;
 /** The parts whose rule is the run's, which no fight shows. */
-const OF_THE_RUN: readonly PartKey[] = ["wood_chipper", "no_skating_sign"];
+const OF_THE_RUN: readonly PartKey[] = ["no_skating_sign"];
 const ONES = PART_KEYS.filter((k) => PARTS[k].run === undefined && !OF_THE_RUN.includes(k)).map((k) => `one:${k}` as const);
 
 /** A part she has, how she came by it, and what else she could have taken there. */

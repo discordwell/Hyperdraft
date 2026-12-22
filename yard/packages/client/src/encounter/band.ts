@@ -42,6 +42,8 @@ export type Tile = {
   readonly tab: readonly TabPart[];
   /** Whose life the step is (core StepLife): who gets up once it is lost, whether it is, and what can still be dealt before it is, for the next to go; null on a plain step. */
   readonly life: { readonly rises: EnemyId; readonly lost: boolean; readonly left: number | null } | null;
+  /** Done with and never filled: another of its beat was enough (core BeatDef `any`), or it went by. It keeps its symbols, struck, where a filled one has its tick. */
+  readonly over: boolean;
   /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): each part's glyph and number ("coin", "+10"); empty on a main step. */
   readonly reward: readonly { readonly sym: SymbolName; readonly n: string | null }[];
   /** The staged spend fills it (its last pips are ghosts). */
@@ -186,12 +188,12 @@ function ways(goals: StepView["goals"], placed: number, after: number | undefine
   });
 }
 
-function tileTip(enc: EncounterView, s: StepView, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const twoWay = s.goals.length > 1;
   const lines: string[] = [];
   if (s.life?.lost === true) lines.push(`${s.life.risen} got up as his.`);
-  else if (s.over === true) lines.push("The other way was enough.");
+  else if (s.over === true) lines.push(any ? "The other way was enough." : "It went by.");
   else if (state === "done") lines.push("Done.");
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
   else if (defeat !== undefined && defeat.goal === "defeat") {
@@ -210,7 +212,7 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, ghost: numbe
 
 function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>): string {
   const progress = s.size === null ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
-  const now = s.life?.lost === true ? "Lost." : s.over === true ? "Not needed any more." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
+  const now = s.life?.lost === true ? "Lost." : s.over === true ? "Gone by." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
 }
 
@@ -218,7 +220,7 @@ function tileLabel(s: StepView, state: TileState, placed: number, meanings: Read
 export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   // Progress as presented: a replay stamps steps as their symbols land, not ahead of them.
   const shown = new Map(inp.shown.flatMap((b) => b.steps).map((s) => [s.key, s]));
-  const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}) })) }));
+  const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
   const open = openBeatIndex(progress);
   const beats = enc.beats.map((b, bi): BandBeat => {
     const beatState: TileState = bi < open ? "done" : bi === open ? "open" : "locked";
@@ -239,11 +241,12 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         // Who goes home is in the picture itself: a life's own tab is how near they are to going.
         tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag")),
         life: s.life === undefined ? null : { rises: s.life.rises, lost: filled && (p?.lost === true || (p === undefined && s.life.lost)), left: filled ? null : s.life.left },
+        over: filled && (p === undefined ? s.over : p.over) === true,
         reward: [],
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
-        tip: tileTip(enc, s, state, ghost, inp.meanings),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings),
         label: tileLabel(s, state, placed, inp.meanings),
       };
     });
@@ -269,6 +272,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             tab: tabOf(o.onFillParts),
             reward: rewardMarks(o.rewardParts),
             life: null,
+            over: false,
             piece: null,
             startedBy: [],
             ghostDone: !o.filled && fills(inp.preview, o.key, true),

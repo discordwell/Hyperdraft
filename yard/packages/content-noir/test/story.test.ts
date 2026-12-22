@@ -409,6 +409,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
 
 /** The recurring cast (story section 7), Harrow's places and institutions, and ordinary words that open a sentence. */
 const KNOWN = new Set(`
+  Day
   Augie Benny Colonel Lusk Doc Dot Hale Hales Ambrose Mayor Ida Pruitt Rosa Quill Tuesday Old Ragman Feld
   Anchor Athenaeum Bell Gilded Cable Street City Hall Crown Hill Line LINE CROWN Cut Flats Fourth Fulton Kessler Viaduct Lantern Row
   Savings Bank Ninth Pier Nine Sluice Gate Tar Harrow Ledger League Civic Improvement County Marne Canadian French Brothers B C L
