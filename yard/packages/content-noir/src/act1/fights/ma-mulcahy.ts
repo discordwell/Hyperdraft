@@ -57,5 +57,5 @@ export const maMulcahy: Fight = {
     cracked: ["She fed you? She never feeds anybody. The girl left by the back stairs, she says, with her shoes in her hand."],
     hands: {},
   },
-  comes: { channel: "tag", circles: ["flats", "laundry"] },
+  comes: { channel: "tag" },
 };
