@@ -1,0 +1,128 @@
+import { expect, it } from "vitest";
+import type { CardDef, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import { caseId, createLog, legalAction, newRun, observe, playerView, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import type { Beat, Block, Cue, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import { game } from "../../content/index.ts";
+import { ashCards } from "../../content/cards/ash.ts";
+import { guardCards } from "../../content/cards/guard.ts";
+import client from "../index.tsx";
+import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
+import { beaconAt, BEACON, burnOf, eclipseOf, moodOf, reachOf } from "../skin/light.ts";
+import { OWNS } from "../skin/rares.ts";
+import { foeLooks, strikeOf } from "../skin/strikes.ts";
+
+type Fight = Extract<GameState["screen"], { screen: "encounter" }>["enc"];
+
+/** A fight in `room` with these cards in hand. */
+function fight(room: string, cards: readonly string[], change: (enc: Fight) => void = () => {}): GameState {
+  const state = newRun(game, { seed: seed(1), difficulty: "regular", relics: [relicId("moth_jar")], deck: cards.map((c) => ({ card: `moth_${c}` as never, upgraded: false })) });
+  state.run.act = Number(room[0]) as never;
+  startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(`moth_${room}`), soured: false, street: null });
+  if (state.screen.screen !== "encounter") throw new Error("no fight");
+  change(state.screen.enc);
+  return state;
+}
+
+/** The beats of the cues a step's log makes, each with what it was made from. */
+function beatsOf(state: GameState, key: string, level: MotionLevel = "light"): { readonly beats: readonly Beat[]; readonly of: string }[] {
+  const chosen = legalAction(game, state, key);
+  if (chosen === null) throw new Error(`${key} is not legal: ${observe(game, state).legal.map((l) => l.key).join(" ")}`);
+  const before = client.engine.observe(state), after = step(game, state, chosen.action), obs = client.engine.observe(after.state);
+  const view = playerView(state), out: { beats: readonly Beat[]; of: string }[] = [];
+  const cue = (c: Cue<GameEvent>, of: string) => out.push({ beats: client.cues.beats(c, { view, obs, before, level }), of });
+  const walk = (log: readonly (GameEvent | Block<GameEvent>)[], within: readonly Block<GameEvent>[]) => {
+    for (const x of log) if ("children" in x) {
+      cue({ t: "block", block: x, edge: "start", within }, x.block);
+      walk(x.children, [...within, x]);
+    } else cue({ t: "event", event: x, within }, x.e);
+  };
+  walk(after.events as readonly (GameEvent | Block<GameEvent>)[], []);
+  return out;
+}
+const kind = <K extends Beat["beat"]>(beats: readonly Beat[], k: K) => beats.find((b): b is Extract<Beat, { beat: K }> => b.beat === k);
+
+it("throws the lantern's light farther and brighter with every Flame, and more as the wick catches", () => {
+  for (let flame = 0; flame < 40; flame++) {
+    expect(reachOf(flame + 1)).toBeGreaterThan(reachOf(flame));
+    expect(burnOf(flame + 1)).toBeGreaterThan(burnOf(flame));
+  }
+  expect(reachOf(4, 1)).toBeGreaterThan(reachOf(4));
+  expect(burnOf(4, 1)).toBeGreaterThan(burnOf(4));
+});
+
+it("gives the stage the fight's own numbers to light by", () => {
+  const state = fight("2_shore", ["beam", "tonight", "fold", "fold", "fold"], (enc) => { enc.player.energy = 1; enc.player.statuses.grit = 7; });
+  const o = client.engine.observe(state), v = playerView(state);
+  expect(moodOf(o, v.encounter)).toEqual({ act: 2, tier: 0, flame: 7, energy: 1, lit: 0, beacons: 1, waiting: 0 });
+  const later = step(game, state, legalAction(game, state, "play:2")!.action).state;
+  expect(moodOf(client.engine.observe(later), playerView(later).encounter)?.waiting).toBe(1);
+});
+
+it("covers the moon in Act 3 alone, and wholly only before its keeper", () => {
+  for (const tier of [0, 1, 2]) expect([eclipseOf(1, tier), eclipseOf(2, tier)]).toEqual([0, 0]);
+  expect(eclipseOf(3, 0)).toBeGreaterThan(0);
+  expect(eclipseOf(3, 1)).toBeLessThan(1);
+  expect(eclipseOf(3, 2)).toBe(1);
+});
+
+it("lights a beacon from dark to a full beam as its fog goes", () => {
+  expect(beaconAt(0)).toMatchObject({ lamp: 0, beam: 0, fog: 1 });
+  const end = beaconAt(BEACON.all);
+  expect(end.lamp).toBeCloseTo(1);
+  expect(end.beam).toBeCloseTo(1);
+  expect(end.fog).toBeCloseTo(0);
+});
+
+it("has a way to draw every card and every foe's move, and one of its own for every rare", () => {
+  for (const card of Object.values(game.content.cards)) {
+    const blow = blowOf(card.id), own = OWNS[card.id];
+    expect(strikeOf(blow).land, card.name).toBeTypeOf("function");
+    if (blow.own !== null) expect(own?.strike ?? own?.gift, card.name).toBeDefined();
+    if (card.type !== "junk" && card.rarity === "rare") expect(blow.own, card.name).toBe(card.id);
+  }
+  for (const foe of Object.values(game.content.enemies)) for (const a of foe.pattern.actions) expect(foeLooks[foeBlow(a.id)!.move].land, `${foe.name}: ${a.name}`).toBeTypeOf("function");
+});
+
+it("fits a blow to a card nobody has named, by what it does", () => {
+  const made = (effect: readonly unknown[]) => blowOfDef({ ...ashCards[0]!, id: "moth_new" as never, base: { ...ashCards[0]!.base, effect: effect as never } } as CardDef);
+  const all = { sel: "allEnemies" }, one = { sel: "chosen" };
+  expect(made([{ op: "damage", amount: { base: 0, per: 1, of: { count: "block" } }, times: 1, target: one }])).toMatchObject({ plan: "guard", form: "bolt" });
+  expect(made([{ op: "exhaustFromHand", n: 1 }, { op: "damage", amount: 9, times: 1, target: all }])).toMatchObject({ plan: "ash", form: "sweep" });
+  expect(made([{ op: "applyStatus", status: "bleeding", stacks: 3, target: one }])).toMatchObject({ plan: "brine", form: "hex" });
+  expect(made([{ op: "delay", effect: [{ op: "draw", n: 1 }] }])).toMatchObject({ plan: "tide", form: "omen" });
+  expect(made([{ op: "damage", amount: 3, times: 4, target: one }])).toMatchObject({ plan: "glow", form: "flurry" });
+  expect(made([{ op: "damage", amount: 30, times: 1, target: one }]).power).toBeGreaterThan(made([{ op: "damage", amount: 4, times: 1, target: one }]).power);
+  // A card in a plan's file has that plan's blow whatever it does.
+  for (const c of guardCards) expect(blowOf(c.id).plan).toBe("guard");
+});
+
+it("shows a card's own blow, and waits for it only as long as it takes to come", () => {
+  const state = fight("1_pier", ["breakers", "fold", "fold", "fold", "fold"], (enc) => { enc.player.block = 5; });
+  const play = beatsOf(state, "play:1").find((c) => c.of === "play")!.beats;
+  expect(kind(play, "pose")).toMatchObject({ who: "hero", pose: "moth_breakers", as: "play" });
+  expect(kind(play, "attack")).toMatchObject({ hits: 2, swing: "shot" });
+  expect(kind(play, "hold")!.ms).toBe(blowOf("moth_breakers").lead);
+  expect(Math.max(...Object.keys(game.content.cards).map((id) => blowOf(id).lead))).toBeLessThanOrEqual(420);
+  expect(kind(beatsOf(state, "play:1", "off").find((c) => c.of === "play")!.beats, "hold")!.ms).toBe(0);
+});
+
+it("names a foe's blow by its move, and a Habit's by its card", () => {
+  const state = fight("1_pier", ["wall", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = 5; });
+  const next = step(game, state, legalAction(game, state, "play:1")!.action).state, turn = beatsOf(next, "endTurn:");
+  expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(["moth_1_crab_0", "moth_1_jelly_0"]);
+  expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
+});
+
+it("ends a fight in the light: the wick kept or spent, and the beacon at a keeper's fall", () => {
+  const end = (room: string, energy: number, level?: MotionLevel) => {
+    const state = fight(room, ["beam", "fold", "fold", "fold", "fold"], (enc) => { enc.player.energy = energy; for (const e of enc.enemies.slice(1)) e.hp = 0; enc.enemies.length = 1; enc.enemies[0]!.hp = 1; });
+    return beatsOf(state, "play:1:e1", level).find((c) => c.of === "encounterEnded")!.beats;
+  };
+  expect(kind(end("1_shore", 2), "pose")!.pose).toBe("lantern:kept");
+  expect(kind(end("1_shore", 3), "pose")!.pose).toBe("lantern:out");
+  expect(kind(end("1_beacon", 3), "pose")!.pose).toBe("sky:beacon");
+  expect(kind(end("1_beacon", 3), "hold")!.ms).toBe(BEACON.all);
+  // Motion off holds nothing for a move, but the lit beacon stands to be seen.
+  expect(kind(end("1_shore", 2, "off"), "hold")!.ms).toBe(0);
+  expect(kind(end("1_beacon", 3, "off"), "hold")!.ms).toBeGreaterThan(0);
+});

@@ -9,6 +9,7 @@ import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { makeFray, say } from "./fray.ts";
 import type { Mood } from "./light.ts";
 import { beaconAt, eclipseOf } from "./light.ts";
 import type { Lights, Stand } from "./show.ts";
@@ -41,7 +42,7 @@ const NEVER = -1e9;
 /** The light over a fight's course: the scene's numbers, each eased, and the moments cues bring. */
 function makeWeather(first: Mood) {
   const flame = new Drift(first.flame), caught = new Drift(first.energy === 1 ? 1 : 0), alive = new Drift(1), dark = new Drift(0);
-  let mood = first, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER;
+  let mood = first, come = false, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER;
   return {
     mood: () => mood,
     set(t: number, next: Mood, still: boolean) {
@@ -49,20 +50,22 @@ function makeWeather(first: Mood) {
       flame.send(t, next.flame, still ? 0 : 420);
       caught.send(t, next.energy === 1 ? 1 : 0, still ? 0 : next.energy === 1 ? 180 : 260);
       if (catches && !still) caughtAt = t;
+      if (next.waiting !== mood.waiting) come = false;
       mood = next;
     },
     cue(t: number, pose: string, still: boolean) {
-      if (pose === "lantern:kept") keptAt = t;
-      if (pose === "lantern:out" || pose === "dark") alive.send(t + (still ? 0 : 160), 0, still ? 0 : 420);
-      if (pose === "dark") dark.send(t, 1, still ? 0 : 900);
-      if (pose === "beacon") beaconFrom = still ? t - 9999 : t;
+      if (pose === say.kept) keptAt = t;
+      if (pose === say.spent || pose === say.lost) alive.send(t + (still ? 0 : 160), 0, still ? 0 : 420);
+      if (pose === say.lost) dark.send(t, 1, still ? 0 : 900);
+      if (pose === say.beacon) beaconFrom = still ? t - 9999 : t;
+      if (pose.startsWith("later:")) come = true;
     },
-    lights(t: number, time: number): Omit<Lights, "blows" | "rings" | "knock" | "calm" | "blood"> {
+    lights(t: number, time: number): Lights {
       const beacon = beaconFrom === NEVER ? { lamp: 0, beam: 0, fog: 1, turn: 0 } : beaconAt(t - beaconFrom);
       const gutter = alive.still(t) ? 1 : 0.55 + 0.45 * Math.sin(t * 0.09) * Math.sin(t * 0.031);
       return {
         time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
-        afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), waiting: mood.waiting,
+        afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), waiting: come ? 0 : mood.waiting,
         cover: eclipseOf(mood.act, mood.tier) * (1 - beacon.beam), beacon, dark: dark.at(t),
       };
     },
@@ -88,7 +91,7 @@ export function Crossing(props: StageProps) {
     const director = driver.director;
     director.enters = true;
     const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
-    const weather = makeWeather(moodNow());
+    const weather = makeWeather(moodNow()), fray = makeFray();
     let show: ReturnType<typeof makeShow>;
     try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
     catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
@@ -110,8 +113,10 @@ export function Crossing(props: StageProps) {
         const pose = director.sampleOf(rig, stamp, { now: stamp, reduced, idles: idle, level, scale: w / 1440 });
         const rise = (pose.body?.rise ?? 0) * rig.height;
         const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (rig.height * 0.62) + (pose.pose === "attack" ? 0.45 : pose.pose === "play" ? 0.32 : 0));
-        let hit = pose.flash ? 1 : 0;
-        for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (fx.t1 - stamp) / (fx.t1 - fx.t0));
+        // A foe struck keeps its own colours under the blow's light: its body's flash is only a part of it.
+        const flash = rig.side === 1 ? 0.7 : 0.38;
+        let hit = pose.flash ? flash : 0;
+        for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (flash * (fx.t1 - stamp)) / (fx.t1 - fx.t0));
         const size = rig.height * 0.92, down = rig.kind === "down";
         stands.push({
           id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: pose.alpha,
@@ -125,8 +130,8 @@ export function Crossing(props: StageProps) {
         };
       });
       const ground = (h / 2 - feet) * unit - 0.09;
-      show.draw(stands, ground, { ...weather.lights(stamp, time), calm: 0, blood: 0, blows: [], rings: [], knock: [0, 0] }, () => {});
-      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp), renders: ++renders };
+      show.draw(stands, ground, weather.lights(stamp, time), (pen, spots, sky) => fray.draw(stamp, pen, spots, sky));
+      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp), renders: ++renders };
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
     }
@@ -136,7 +141,7 @@ export function Crossing(props: StageProps) {
       driver.place(now.scene, still, replay.progress() !== null);
       const held = now.frozen === true && now.holding?.() !== true;
       weather.set(driver.time.now(), moodNow(), still || held);
-      if (held) director.snap();
+      if (held) { director.snap(); fray.clear(); }
       draw();
     };
     // A phone takes the page's graphics away while another app is in front, and gives them back as the page returns; the
@@ -150,8 +155,10 @@ export function Crossing(props: StageProps) {
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => director.placed(driver.time.now()));
     const unsubscribe = replay.subscribe((cue: StageCue) => {
-      const { t } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
+      const { t, dur } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
       for (const b of cue.beats) if (b.beat === "pose") weather.cue(t, b.pose, still);
+      if (cue.snap) fray.clear();
+      else fray.cue(cue.beats, t, dur, still);
       driver.onCue(cue);
       draw();
     });
@@ -163,7 +170,7 @@ export function Crossing(props: StageProps) {
       const now = clock.now();
       if (away >= 0 && (away += Math.min(now - seen, FRAME_MS)) > AWAY_MS) { fail(true); return false; }
       seen = now;
-      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp);
+      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
       if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32)) {
         draw();
         previous = now;
@@ -208,7 +215,7 @@ export function Harbour({ still }: { still: boolean }) {
     const draw = (ms: number) => {
       show.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms / 1000;
-      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1 }], -1.5, { ...weather.lights(1e6, time), calm: 0, blood: 0, blows: [], rings: [], knock: [0, 0] }, () => {});
+      show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1 }], -1.5, weather.lights(1e6, time), () => {});
     };
     const tick = (ms: number) => {
       if (ms - previous >= 32) { draw(ms); previous = ms; }

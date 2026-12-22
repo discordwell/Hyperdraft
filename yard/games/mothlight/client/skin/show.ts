@@ -37,12 +37,17 @@ export type Lights = {
   readonly waiting: number;
   readonly cover: number;
   readonly beacon: Frame["beacon"];
-  readonly calm: number; readonly blood: number; readonly dark: number;
-  /** What a blow under way adds: light on the figures and the sea, and rings where it struck. */
-  readonly blows: readonly Glow[];
-  readonly rings: readonly Ring[];
+  /** 1: every light but the foes' eyes is out. */
+  readonly dark: number;
+};
+
+/** What the blows under way do to the light, the sea and the sky: filled afresh each frame (strikes.ts). */
+export type Weather = {
+  /** 0 to 1 each: the sea held still, the moon turned to blood, every light but the blow's put out. */
+  calm: number; blood: number; dark: number;
+  readonly glows: Glow[]; readonly rings: Ring[];
   /** How far the picture is knocked, in the glass's units. */
-  readonly knock: readonly [x: number, y: number];
+  knock: number;
 };
 
 export const WARM = tint("#ffc766"), GOLD = tint("#ffdf9c"), PALE = tint("#fff1cf"), INK = tint("#02060f");
@@ -101,9 +106,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   camera.position.z = 10;
   const moon = new THREE.DirectionalLight(night.night.moon, 3);
   moon.position.set(night.night.at[0] * 3, 5, -5);
-  const sky = new THREE.HemisphereLight(new THREE.Color("#9fc4ff"), new THREE.Color("#1c2a4c"), 1);
+  const heavens = new THREE.HemisphereLight(new THREE.Color("#9fc4ff"), new THREE.Color("#1c2a4c"), 1);
   const lantern = new THREE.PointLight(WARMTH.clone(), 0, 8, 0.5), blow = new THREE.PointLight("#ffffff", 0, 7, 1);
-  stage.add(moon, moon.target, sky, lantern, blow);
+  stage.add(moon, moon.target, heavens, lantern, blow);
   const air: Pen = makePen(), float: Pen = makePen(320, 60);
   stage.add(air.root);
   const afloat = new THREE.Scene();
@@ -132,7 +137,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   }
 
   /** `strike` puts down the blows under way, once the figures have their places; `spots` is where they are. */
-  function draw(stands: readonly Stand[], ground: number, l: Lights, strike: (pen: Pen, spots: Spots) => void) {
+  function draw(stands: readonly Stand[], ground: number, l: Lights, strike: (pen: Pen, spots: Spots, sky: Weather) => void) {
     const { time, flame, caught, alive } = l;
     const here = new Set(stands.map((s) => s.id));
     for (const [id, a] of cast) if (!here.has(id)) {
@@ -227,31 +232,33 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       air.put("star", wx, wy, 0.5 * beat, 0.5 * beat, 0, PALE, 0.9, 1, 0, -2.6);
       air.put("dot", wx, wy, 0.5, 0.5, 0, tint("#a9d4ff"), 0.4 * beat, 1, 0, -2.7);
     }
-    strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, ground, half, time });
+    const sky: Weather = { calm: 0, blood: 0, dark: l.dark, glows: [], rings: [], knock: 0 };
+    strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, ground, half, time }, sky);
+    const blows = sky.glows.sort((a, b) => b.power * b.reach - a.power * a.reach);
     air.end();
     float.end();
 
-    const glows: Glow[] = [{ x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn, color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...l.blows.slice(0, 2), ...eyes];
+    const glows: Glow[] = [{ x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn, color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes];
     const sway = 0.09 * Math.sin(time * 0.13);
     night.set({
-      time, half, ground, sway, glows, foes, rings: l.rings, beacon: l.beacon, cover: l.cover, calm: l.calm, blood: l.blood, dark: l.dark,
+      time, half, ground, sway, glows, foes, rings: sky.rings.slice(-4), beacon: l.beacon, cover: l.cover, calm: sky.calm, blood: sky.blood, dark: sky.dark,
       catching: { x: lamp?.x ?? 0, z: 0.3, r: Math.max(0, l.catching) / 145, power: l.catching < 0 ? 0 : Math.max(0, 1 - l.catching / 1500) },
     });
-    const seen = (1 - 0.9 * l.cover) * (1 - l.dark), dawn = l.beacon.beam;
+    const seen = (1 - 0.9 * l.cover) * (1 - sky.dark), dawn = l.beacon.beam;
     moon.intensity = 3.4 * night.night.shine * seen;
-    sky.intensity = 0.34 + 0.44 * seen + 0.6 * dawn;
+    heavens.intensity = 0.34 + 0.44 * seen + 0.6 * dawn;
     lantern.position.set(lamp?.x ?? 0, (lamp?.y ?? 0) + 0.1, 1.5);
     lantern.distance = Math.max(0.1, 1.2 + reach * 1.55);
     lantern.intensity = 4.6 * burn;
     lantern.color.copy(glows[0]!.color);
-    const b = l.blows[0];
+    const b = blows[0];
     blow.intensity = b === undefined ? 0 : b.power * 9;
     if (b !== undefined) {
       blow.position.set(b.x, b.y, 1.6);
       blow.distance = b.reach * 2;
       blow.color.copy(b.color);
     }
-    camera.position.set(-l.knock[0], -l.knock[1], 10);
+    camera.position.set(-sky.knock, sky.knock * 0.4, 10);
 
     night.reflect(renderer, ground, () => {
       stage.scale.y = -1;

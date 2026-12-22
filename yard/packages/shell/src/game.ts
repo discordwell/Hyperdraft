@@ -546,8 +546,9 @@ export type Beat =
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
    * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
+   * `quick`: it holds up nothing after it (a small thing that goes off by itself, many times a turn).
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly quick?: boolean }
   /** A card flies between zones (page.ts `data-zone`). */
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
