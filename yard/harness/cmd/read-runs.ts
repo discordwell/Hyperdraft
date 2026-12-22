@@ -203,11 +203,14 @@ async function playFrom(player: string, log: string, { facts: { run, game }, com
     const out = join(rows, `${run}.${player.replace(/[^a-z0-9]+/gi, "-")}.jsonl`);
     const r = await runNode([join(YARD, "packages/sim/bin/play-build.ts"), "--game", game, "--commit", commit, "--player", player, "--starts", starts, "--out", out, "--workers", "1"], YARD, 3 * HOUR);
     const row = existsSync(out) ? readRows(readFileSync(out, "utf8")).find((x) => x.start === run) : undefined;
-    return row !== undefined ? { row } : { why: `did not play it (${r.err.trim().split("\n").at(-1) || `code ${r.code}`})` };
+    return row !== undefined ? { row } : { why: `did not play it (${lastSaid(r.err) ?? `code ${r.code}`})` };
   } finally {
     removeDir(starts);
   }
 }
+
+/** The last thing a command said on its way out that is neither its progress nor a line of a stack. */
+const lastSaid = (err: string): string | undefined => err.split("\n").filter((l) => l.trim() !== "" && !/^\s+at |^\d+ of \d+$/.test(l)).at(-1);
 
 const NAMES: Readonly<Record<string, string>> = { strongest: "the strongest player", habits: "the player with habits", expert: "the expert" };
 

@@ -6,7 +6,7 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
 import { gitCommit } from "../../packages/sim/src/index.ts";
 import type { KitRow } from "../../packages/sim/src/kit-row.ts";
@@ -188,6 +188,8 @@ describe("the test players beside a run", () => {
 });
 
 describe("the command", () => {
+  afterEach(() => void vi.unstubAllEnvs());
+
   it("writes nothing inside a git checkout, in a folder that is not there yet either", async () => {
     const t = setUp();
     log(t.from, "r-first-0001", T0, { ended: true });
@@ -198,7 +200,7 @@ describe("the command", () => {
     expect(existsSync(join(YARD, "no-such-folder"))).toBe(false);
   });
 
-  it("reads a run of a game the shell draws, whole, on the commit that wrote it", async () => {
+  it("reads a run of a game the shell draws, whole, on the commit that wrote it, and plays test players from its start", async () => {
     const t = setUp();
     const e = (await loadShellClient(readManifest("stub"))).engine;
     const setup = { seed: 7, difficulty: "regular", variant: null } as const;
@@ -217,11 +219,18 @@ describe("the command", () => {
     }
     rec.finish(state, ended as "won" | "lost", null);
     writeFileSync(join(t.from, "r-whole-000001.jsonl"), rec.allLines().map((l) => `${JSON.stringify(l)}\n`).join(""));
-    expect(await main(["--from", t.from, "--out", t.out, "--once", "--beside", "none"])).toBe(0);
+    vi.stubEnv("YARD_BUILDS", join(t.dir, "builds"));
+    expect(await main(["--from", t.from, "--out", t.out, "--once", "--beside=--bot greedy,nobody"])).toBe(0);
     const text = t.page("r-whole-000001");
     expect(text.split("\n")[0]).toMatch(ended === "won" ? /^# Stub, Regular: won$/ : /^# Stub, Regular: lost in Act \d to /);
     expect(text).toContain(` ${n} actions in `);
     expect(text).toMatch(/\| 1, 1 \| [^|]+ \| \d+ to \d+ of \d+/);
     expect(text).toContain("## The longest pauses before a choice");
-  }, 120_000);
+    // The plain player met the run's first fight too, from the very same start; one that is no player says so in a line.
+    expect(text).toContain("| Act, day | Fight | Health | Turns | Time | Lost by --bot greedy |");
+    expect(text).toMatch(/\| 1, 1 \|[^\n]*\| \d+(, lost)? \|\n/);
+    expect(text).toMatch(/\| --bot greedy \| (won|lost in Act \d to )/);
+    expect(text).not.toContain("not from the same start");
+    expect(text).toMatch(/- nobody: did not play it \([^\n]*nobody[^\n]*\)/);
+  }, 240_000);
 });
