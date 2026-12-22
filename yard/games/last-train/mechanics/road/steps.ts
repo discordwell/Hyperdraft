@@ -14,14 +14,13 @@ import { EAR_TAG } from "../../content/words.ts";
 import type { Term, TrainRun } from "../types.ts";
 import { trainTuning } from "../train/tuning.ts";
 import { relicWords } from "../train/words.ts";
-import { trainCardWorth } from "../train/worth.ts";
 import { ASK_ROWS } from "./ask.ts";
 import type { Bill } from "./bills.ts";
 import { billOn, billWords, nail, namesOf, nextBilled } from "./bills.ts";
 import { jumpRow, putAhead, roomAhead } from "./chart.ts";
 import { addCarriages, changeMost, earn, gainCard, loseHealth, money, onRoad, openChoice, roadOf } from "./state.ts";
 import { carriedWords, owedWords, owing } from "./terms.ts";
-import { CARRIAGE, FIGHT_COSTS, FITTING, JUNK, bestWork, billWorth, fightsLeft, joins, moneyWorth, once } from "./worth.ts";
+import { CARRIAGE, FIGHT_COSTS, FITTING, JUNK, bestWork, billWorth, fightsLeft, fits, joins, moneyWorth, once } from "./worth.ts";
 
 /** Where a choice is read or taken: the run, the train in it, the stop and the choice (its rolls' key). No stop: read of any run, so nothing the seed picks is named. */
 export type At = { readonly game: Game; readonly run: RunState; readonly r: TrainRun; readonly stop: string | null; readonly choice: string };
@@ -109,6 +108,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
   ride: {
     gives: (at, s) => carriedWords(at.game, RIDERS[s.who]),
     does: (sim, r, s) => {
+      if (!trainTuning(sim.game).gives) return r;
       if (s.who === "ezra") setFlag(sim, EZRA);
       return { ...r, riders: [...(r.riders ?? []), s.who] };
     },
@@ -118,7 +118,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     can: (at, s) => cardsOf(at, s).length > 0,
     gives: (_at, s) => `Choose 1 of ${s.n} ${s.of === "common" ? "commons" : `${RARITY[s.of]} cards`}${s.upgraded === true ? ", upgraded" : ""}.`,
     does: (sim, r, s, at) => (openChoice(sim, { choice: "card", options: cardsOf(at, s).map((c) => ({ card: c.card.id, tier: c.tier })) } as RewardChoice), r),
-    worth: (at, s) => Math.max(0, ...cardsOf(at, s).map((c) => joins(at.game, at.run, trainCardWorth(at.game, c.card, c.tier)))),
+    worth: (at, s) => Math.max(0, ...cardsOf(at, s).map((c) => joins(at.game, at.run, c.card.id, c.tier))),
   },
   fitting: {
     can: (at, s) => fittingsOf(at, s).length > 0,
@@ -136,7 +136,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
       else openChoice(sim, { choice: "prizeRelic", options: from });
       return r;
     },
-    worth: (at, s) => Math.max(0, ...fittingsOf(at, s).map((id) => FITTING[at.game.content.relics[id]!.rarity as OfferRarity] ?? 0)),
+    worth: (at, s) => Math.max(0, ...fittingsOf(at, s).map((id) => fits(at.game, at.run, id))),
   },
   junk: { gives: () => "An Ear Tag goes into your deck.", does: (sim, r) => (gainCard(sim, EAR_TAG.id, 0), r), worth: () => JUNK },
   work: {
@@ -197,8 +197,12 @@ const asksOf = (at: At, s: Step): string | null => rowOf(s).asks?.(at, s as neve
 const givesOf = (at: At, s: Step): string => rowOf(s).gives?.(at, s as never) ?? "";
 const worthOf = (at: At, s: Step): number => rowOf(s).worth(at, s as never);
 
+/** Whether a step hands her a card, a fitting or a bill, now or later (`TrainTuning.gives`). */
+const hands = (s: Step): boolean =>
+  s.do === "cards" || s.do === "fitting" || s.do === "bill" || s.do === "ahead" || (s.do === "ask" && s.of === "siding") || (s.do === "owe" && OWED[s.what].pays !== undefined) || (s.do === "fight" && s.won.some(hands));
+
 /** Whether a choice of these steps can be taken now. */
-export const canTake = (at: At, steps: readonly Step[]): boolean => steps.every((s) => rowOf(s).can?.(at, s as never) !== false);
+export const canTake = (at: At, steps: readonly Step[]): boolean => steps.every((s) => rowOf(s).can?.(at, s as never) !== false && (trainTuning(at.game).gives || !hands(s)));
 /** What it asks, short; "" for nothing. */
 export const asksWords = (at: At, steps: readonly Step[]): string => steps.flatMap((s) => asksOf(at, s) ?? []).join(" and ");
 /** What it gives and what follows, in whole sentences. What comes to her is said before what a bill will take. */

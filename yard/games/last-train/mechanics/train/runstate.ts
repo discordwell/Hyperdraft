@@ -41,6 +41,7 @@ import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
 import { anotherOffer, berthOffer, boardOffer } from "./offers.ts";
 import { addCarriages } from "../road/state.ts";
+import { AS_IT_IS, joins, weighed } from "../road/worth.ts";
 import { cardWords } from "./words.ts";
 import { berthWorth } from "./worth.ts";
 
@@ -162,9 +163,9 @@ function berthOffers(game: Game, run: RunState, r: TrainRun | null): readonly Hu
   if (!berthOpen(run, r)) return [];
   const worth = (uid: CardUid, on: number | null): number => berthWorth(cardDef(game.content, run.deck[uid]!.card), run.deck[uid]!.tier, on);
   const picked = berthing(game, run, r);
-  if (picked === null) return berthChoices(game, run).map((uid) => ({ payload: `berth:${uid}`, ...boardOffer(berthLabel(game, run, uid)), worth: worth(uid, null) }));
+  if (picked === null) return berthChoices(game, run).map((uid) => ({ payload: `berth:${uid}`, ...boardOffer(berthLabel(game, run, uid)), ...weighed(worth(uid, null)) }));
   const label = berthLabel(game, run, picked);
-  return [...berthCarriages(game, run, r).map((n) => ({ payload: `${berthOn(n)}:${picked}`, ...berthOffer(n, label), worth: worth(picked, n) })), { payload: BERTH_ANOTHER, ...anotherOffer(), worth: 0 }];
+  return [...berthCarriages(game, run, r).map((n) => ({ payload: `${berthOn(n)}:${picked}`, ...berthOffer(n, label), ...weighed(worth(picked, n)) })), { payload: BERTH_ANOTHER, ...anotherOffer(), ...weighed(0) }];
 }
 
 /** One of the Berth's offers taken, or null for a payload that is none of them. */
@@ -190,14 +191,14 @@ const LEFT = "pass";
 const buckPayload = /^buck:([a-z_]+)$/;
 
 /** What Buck holds out: each of his cards with its words, then leaving them. */
-function buckOffers(game: Game, gift: readonly string[]): readonly HubOffer[] {
+function buckOffers(game: Game, run: RunState, gift: readonly string[]): readonly HubOffer[] {
   const tier = foundTier(game);
   const cards = gift.map((key): HubOffer => {
     const def = cardDef(game.content, card(key as CardKey));
     const words = cardWords(game, def, tier);
-    return { payload: `${TRAIN_ACTS.buck}:${key}`, name: `Take ${cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) })}`, price: "free", ...(words === null ? {} : { gives: words }), forced: true };
+    return { payload: `${TRAIN_ACTS.buck}:${key}`, name: `Take ${cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) })}`, price: "free", ...(words === null ? {} : { gives: words }), forced: true, ...weighed(joins(game, run, def.id, tier)) };
   });
-  return [...cards, { payload: `${TRAIN_ACTS.buck}:${LEFT}`, name: "Leave it by the switch", price: "free", forced: true }];
+  return [...cards, { payload: `${TRAIN_ACTS.buck}:${LEFT}`, name: "Leave it by the switch", price: "free", forced: true, ...weighed(AS_IT_IS) }];
 }
 
 /** Buck's cards answered: the one taken joins the deck and will be in the next fight's first hand, and none is held out any more. */
@@ -212,17 +213,9 @@ function answerBuck(sim: Sim, r: TrainRun, key: string): TrainRun {
   return { ...rest, brought: uid };
 }
 
-/**
- * What an offer is worth to the sim's players (core `HubActs.leave`), in health a fight, as a relic's worth is priced:
- * Buck's cards are taken, and leaving them is worth nothing. The Berth's offers say their own (`berthOffers`).
- */
-function offerWorth(_game: Game, payload: string): number {
-  return buckPayload.test(payload) && payload !== `${TRAIN_ACTS.buck}:${LEFT}` ? 1 : 0;
-}
-
 export const trainHub: HubActs<TrainRun> = {
   menu: (game, run, r, at?: HubAt): readonly HubOffer[] => {
-    if (r?.gift !== undefined && (at === undefined || at.screen === "board")) return buckOffers(game, r.gift);
+    if (r?.gift !== undefined && (at === undefined || at.screen === "board")) return buckOffers(game, run, r.gift);
     return berthOffers(game, run, r);
   },
   apply: (sim, r, payload) => {
@@ -230,12 +223,11 @@ export const trainHub: HubActs<TrainRun> = {
     const t = trainTuning(sim.game);
     const base = r ?? trainRunInit(sim.game, run);
     if (payload === TRAIN_ACTS.backCar) return takeBackCar(t, base);
-    if (payload === TRAIN_ACTS.buck) return { ...addCarriages(sim, base, 1), gift: bucksThree(run) };
+    if (payload === TRAIN_ACTS.buck) return { ...addCarriages(sim, base, 1), ...(t.gives ? { gift: bucksThree(run) } : {}) };
     const buck = buckPayload.exec(payload);
     if (buck !== null && base.gift !== undefined) return answerBuck(sim, base, buck[1]!);
     const berthed = takeBerth(sim.game, run, base, payload);
     if (berthed === null) throw new Error(`the train takes no act ${JSON.stringify(payload)} now`);
     return berthed;
   },
-  leave: { worth: offerWorth },
 };

@@ -12,6 +12,7 @@ import { STOP_SCENES } from "../../content/seams.ts";
 import { story } from "../../bible/story.ts";
 import type { TrainRun } from "../types.ts";
 import { boltedHolds, boltedOf, inForce } from "../train/bolted.ts";
+import { handOver } from "./handed.ts";
 import { restedOn, runNumber } from "../train/family/road.ts";
 import { berthsHeld, trainHub, trainRunInit } from "../train/runstate.ts";
 import { billWords, collect, rehang } from "./bills.ts";
@@ -91,7 +92,7 @@ export function settleRoad(sim: Sim, r: TrainRun, after: RunStep): TrainRun {
     // An act starts: what was owed to the last one, and the last one's chart, are behind it, and he takes what is his.
     out = offRoad(out, "stands", "laid", "answered", "late");
     if (out.owed !== undefined) out = { ...out, owed: inAct(out.owed, run.act) };
-    return run.act === 3 ? collect(sim, out) : out;
+    return handOver(sim, run.act === 3 ? collect(sim, out) : out);
   }
   if (run.map?.act === run.act && roadOf(out).stands === undefined && run.map.stops.some((s) => s.kind === "unknown")) out = onRoad(out, { act: run.act, stands: dealt(run, out) });
   if (roadOf(out).late === true) out = turnHard(run, out);

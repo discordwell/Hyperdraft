@@ -27,6 +27,7 @@ import type { At } from "./steps.ts";
 import { asksWords, billOf, canTake, givesWords, stepsWorth, takeSteps } from "./steps.ts";
 import { earn, offRoad, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { boltedHolds, boltedOf } from "../train/bolted.ts";
+import { AS_IT_IS, weighed } from "./worth.ts";
 
 /** The payloads begin so. */
 export const ROAD_ACT = "road:";
@@ -93,7 +94,7 @@ export function stopNow(game: Game, run: RunState): StopNow | null {
   if (ask !== undefined) {
     const row = ASK_ROWS[ask.of];
     const its = row.choices({ game, run, r, stop: stop.id, choice: ask.of }).map((c): Way => ({ payload: `${ROAD_ACT}it/${c.it}`, name: c.name, asks: c.price, gives: c.gives, can: true, worth: c.worth, ...(c.bill === undefined ? {} : { bill: c.bill }) }));
-    const end: Way = { payload: ROAD_ACT + (ask.told === true ? "enough" : "back"), name: ask.told === true ? (row.enough ?? "That's enough") : "Go back", asks: "", gives: "", can: true, worth: ask.told === true ? 0 : NEVER_WORTH };
+    const end: Way = { payload: ROAD_ACT + (ask.told === true ? "enough" : "back"), name: ask.told === true ? (row.enough ?? "That's enough") : "Go back", asks: "", gives: "", can: true, worth: ask.told === true ? AS_IT_IS : NEVER_WORTH };
     return { ...base, ways: [...its, end], asking: true };
   }
   const ways = choices.map((c): Way => {
@@ -102,12 +103,12 @@ export function stopNow(game: Game, run: RunState): StopNow | null {
     const bill = billOf(at, c.steps);
     return { payload: ROAD_ACT + c.key, name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can, worth: can ? stepsWorth(at, c.steps) : 0, ...(bill === null ? {} : { bill }) };
   });
-  return { ...base, ways: [...ways, { payload: ROAD_ACT + ON, name: LEAVE[kind], asks: "", gives: "", can: true, worth: 0 }], asking: false };
+  return { ...base, ways: [...ways, { payload: ROAD_ACT + ON, name: LEAVE[kind], asks: "", gives: "", can: true, worth: AS_IT_IS }], asking: false };
 }
 
 /** The choices that can be taken, as the module lists them: each must be answered before the train rolls on. */
 export const roadOffers = (game: Game, run: RunState): HubOffer[] =>
-  (stopNow(game, run)?.ways ?? []).filter((w) => w.can).map((w) => ({ payload: w.payload, name: w.name, price: w.asks, ...(w.gives === "" ? {} : { gives: w.gives }), forced: true, worth: w.worth }));
+  (stopNow(game, run)?.ways ?? []).filter((w) => w.can).map((w) => ({ payload: w.payload, name: w.name, price: w.asks, ...(w.gives === "" ? {} : { gives: w.gives }), forced: true, ...weighed(w.worth) }));
 
 /** What was said as the train came there is behind it; what a choice is answered with shows next (core: until the player's next act). */
 function say(run: RunState, scenes: readonly string[]): void {

@@ -352,8 +352,10 @@ describe("a fitting's worth to a player who measures", () => {
   const worth = (k: FittingKey, b: Build): number => fittingWorth(pack, fitting(k), deckOf(b).map((c) => ({ card: card(c), upgraded: false })));
   const BY_BUILD = Object.keys(BUILDS) as Build[];
 
-  it("is above nothing for the deck that wants it most, whichever it is", () => {
-    for (const k of FITTING_KEYS) expect(Math.max(...BY_BUILD.map((b) => worth(k, b))), k).toBeGreaterThan(0);
+  it("is above nothing for every deck, and no two are worth the same to one", () => {
+    for (const b of BY_BUILD) for (const k of FITTING_KEYS) expect(worth(k, b), `${k} for ${b}`).toBeGreaterThan(0);
+    const all = FITTING_KEYS.map((k) => worth(k, "herd"));
+    expect(new Set(all).size).toBeGreaterThan(all.length * 0.8);
   });
 
   it("is more in the deck a fitting is for", () => {
@@ -366,15 +368,15 @@ describe("a fitting's worth to a player who measures", () => {
 
   // Regression: a module that prices a relic by the deck was asked only where it priced the whole deck too, so every
   // fitting was worth nothing to the run policy and it took the first in the list.
-  it("is what the run policy chooses by: a herd takes the Herd Bull, a train of plain cards does not", () => {
+  it("is what the run policy chooses by: a herd takes the Open Gate, a train of plain cards does not", () => {
     const s = winFight(inFight(between({ cards: [] }), "a1_hangman")).state;
     const best = (cards: readonly CardKey[]): string => {
-      const offers = ["herd_bull", "long_siding", "express_ticket"] as const;
+      const offers = ["open_gate", "long_siding"] as const;
       const deck = between({ cards }).run.deck;
       const obs = observe(pack, { ...s, run: { ...s.run, deck }, screen: { ...s.screen, queue: [{ choice: "bossRelic", options: offers.map(fitting) }] } } as GameState);
       return scoreRunActions(pack, obs).filter((x) => x.legal.action.t === "takeRelic").sort((a, b) => b.score - a.score)[0]!.legal.key;
     };
-    expect(best(deckOf("herd"))).toBe("takeRelic:herd_bull");
+    expect(best(deckOf("herd"))).toBe("takeRelic:open_gate");
     expect(best(["headbutt", "brace"])).toBe("takeRelic:long_siding");
   });
 });

@@ -1,7 +1,7 @@
 // A stop that asks which one: the card left on the Devil's siding, those a preacher takes, what the Auction buys, and what Death
 // is given for his favour. Each lists what it may be told now, with what comes of it, and takes one at a time.
 
-import type { CardUid, Game, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Game, RelicId, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, deckCards, removableAt } from "../../../../packages/core/src/index.ts";
 import type { RoadAsk, TrainRun } from "../types.ts";
 import type { Bill } from "./bills.ts";
@@ -9,7 +9,7 @@ import { billOn, billWords, nail, namesOf, nextBilled } from "./bills.ts";
 import type { At } from "./steps.ts";
 import { changeMost, dropCard, dropFitting, earn, money, oneOfEach } from "./state.ts";
 import { owing, owedWords } from "./terms.ts";
-import { FITTING, billWorth, leaves, moneyWorth, once } from "./worth.ts";
+import { billWorth, fits, leaves, moneyWorth, once } from "./worth.ts";
 
 export type AskChoice = { readonly it: string; readonly name: string; readonly price: string; readonly gives: string; readonly worth: number; readonly bill?: Bill };
 type AskRow = {
@@ -59,7 +59,6 @@ const fittingPrice = (game: Game, id: string): number => {
   const prices = game.content.economy.relicPrice;
   return (prices as Readonly<Record<string, number>>)[game.content.relics[id as never]!.rarity] ?? prices.rare;
 };
-const fittingWorth = (game: Game, id: string): number => (FITTING as Readonly<Record<string, number>>)[game.content.relics[id as never]!.rarity] ?? FITTING.rare;
 /** The fittings on the train that a stop may take. */
 const fittings = (run: RunState): string[] => [...run.relics];
 const taken = (sim: Sim, it: string): void => (isFitting(it) ? dropFitting(sim, it) : dropCard(sim, Number(it) as CardUid));
@@ -101,7 +100,7 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
   sell: {
     says: () => "She buys any fitting for its full price, and any card for half.",
     choices: ({ game, run }) => [
-      ...fittings(run).map((id) => ({ it: id, name: `Sell ${fittingName(game, id)}`, price: "", gives: `Get ${fittingPrice(game, id)} ${money(game)}.`, worth: once(run, moneyWorth(fittingPrice(game, id))) - fittingWorth(game, id) })),
+      ...fittings(run).map((id) => ({ it: id, name: `Sell ${fittingName(game, id)}`, price: "", gives: `Get ${fittingPrice(game, id)} ${money(game)}.`, worth: once(run, moneyWorth(fittingPrice(game, id))) - fits(game, run, id as RelicId) })),
       ...listed(game, run).map(({ uid, label }) => ({ it: String(uid), name: `Sell ${label}`, price: "", gives: `Get ${halfPrice(game, run, uid)} ${money(game)}.`, worth: once(run, moneyWorth(halfPrice(game, run, uid))) + leaves(game, run, uid) })),
     ],
     does: (sim, r, it) => {
@@ -120,7 +119,7 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
       const worth = once(run, 20);
       return [
         ...listed(game, run, rares).map(({ uid, label }) => ({ it: String(uid), name: `Give him ${label}`, price: "", gives, worth: worth + leaves(game, run, uid) })),
-        ...fittings(run).map((id) => ({ it: id, name: `Give him ${fittingName(game, id)}`, price: "", gives, worth: worth - fittingWorth(game, id) })),
+        ...fittings(run).map((id) => ({ it: id, name: `Give him ${fittingName(game, id)}`, price: "", gives, worth: worth - fits(game, run, id as RelicId) })),
       ];
     },
     does: (sim, r, it) => {

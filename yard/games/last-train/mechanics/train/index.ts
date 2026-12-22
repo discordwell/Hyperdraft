@@ -38,6 +38,7 @@ import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
 import { trainValue } from "./value.ts";
+import { deckWorth } from "./deck-worth.ts";
 import { fittingWorth, trainCardWorth } from "./worth.ts";
 import { offersFitting } from "./offers.ts";
 import { TRAIN_COUNTS } from "./counts.ts";
@@ -258,6 +259,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   standing: (es, s) => Object.values(loadedCars(ctxOf(es, s))) as CardUid[],
   value: (es, s, runWorth) => trainValue(es, s, runWorth),
   cardWorth: (game, card, upgraded) => trainCardWorth(game, cardDef(game.content, card), upgraded ? 1 : 0),
+  deckWorth,
   cardText: (game, card, tier, held, now) => {
     const es = now?.inHand == null ? null : now.fight;
     const s = es === null ? null : trainIn(es);

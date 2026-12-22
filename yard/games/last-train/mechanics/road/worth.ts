@@ -1,21 +1,25 @@
 // What a choice between the fights is worth to a run, in health a fight: the unit the sim's players weigh a fitting in, so
-// their run policy reads a stop's choices by the same scale (core `HubOffer.worth`). A card is worth what the train prices it at
-// (worth.ts `trainCardWorth`), beside the deck's own; what is had once is spread over the fights still to come. The rest are guesses.
+// their run policy reads a stop's choices by the same scale (core `HubOffer.worth`). A card is worth what it does to the
+// worth of the deck (train/deck-worth.ts); what is had once is spread over the fights still to come. The rest are guesses.
 
-import type { CardUid, Game, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, DeckCard, Game, HubOffer, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardDef, deckCards } from "../../../../packages/core/src/index.ts";
-import { PRICE, trainCardWorth } from "../train/worth.ts";
+import { deckWorth } from "../train/deck-worth.ts";
+import { PRICE, fittingWorth } from "../train/worth.ts";
 import type { OfferRarity } from "../../content/events/rows.ts";
 
 /** One health against a point of a foe's. */
 const HEALTH = PRICE.health;
-/** How much of what a card is worth a deck gets of it in a fight: it is drawn in most, and not in all. */
-const SEEN = 0.6;
 /** A carriage more: a card more standing, for two or three activations a fight. */
 export const CARRIAGE = 2;
+/** A fitting not named yet, by its rarity. */
 export const FITTING: Readonly<Record<OfferRarity, number>> = { common: 2, uncommon: 3, rare: 4.5 };
 /** The health a fight takes, plain or hard, and what a hard one pays over a plain one. */
 export const FIGHT_COSTS = { plain: 10, hard: 20 } as const;
+/** Leaving things as they are: over a choice worth nothing, so a player that takes only what is worth something still answers a stop. */
+export const AS_IT_IS = 0.01;
+/** What an offer says it is worth (core `HubOffer`): weighed by that against the others beside it, and left when it is worth nothing. */
+export const weighed = (worth: number): Pick<HubOffer, "leave" | "worth"> => ({ worth, leave: { worth } });
 /** An Ear Tag in the deck. */
 export const JUNK = -0.8;
 
@@ -29,24 +33,20 @@ export const once = (run: RunState, health: number): number => health / fightsLe
 /** Money, in health had once. */
 export const moneyWorth = (n: number): number => (n * PRICE.money) / HEALTH;
 
-const pointsOf = (game: Game, run: RunState, uid: CardUid, up = 0): number => {
-  const c = run.deck[uid]!;
-  return trainCardWorth(game, cardDef(game.content, c.card), c.tier + up);
-};
+/** Her deck as its worth is read (train/deck-worth.ts), with one card changed or left out. */
+const deckOf = (run: RunState, but?: CardUid, up = 0): DeckCard[] => deckCards(run).flatMap((c) => (c.uid !== but ? [{ card: c.card, upgraded: c.tier > 0 }] : up > 0 ? [{ card: c.card, upgraded: c.tier + up > 0 }] : []));
 
-/** What the deck's middling card is worth, in points of a foe's health. */
-export function middling(game: Game, run: RunState): number {
-  const cards = deckCards(run);
-  return cards.reduce((n, c) => n + pointsOf(game, run, c.uid), 0) / Math.max(1, cards.length);
-}
+/** A fitting for her deck as it is. */
+export const fits = (game: Game, run: RunState, id: RelicId): number => fittingWorth(game, id, deckOf(run));
 
-/** A card of this many points joins the deck, or (`leaves`) one of the deck goes. */
-export const joins = (game: Game, run: RunState, points: number): number => ((points - middling(game, run)) / HEALTH) * SEEN;
-export const leaves = (game: Game, run: RunState, uid: CardUid): number => -joins(game, run, pointsOf(game, run, uid));
+/** A card joins her deck, or (`leaves`) one of it goes. A card that would only be in the way is worth less than nothing. */
+export const joins = (game: Game, run: RunState, card: CardId, tier: number): number => deckWorth(game, [...deckOf(run), { card, upgraded: tier > 0 }]) - deckWorth(game, deckOf(run));
+export const leaves = (game: Game, run: RunState, uid: CardUid): number =>
+  cardDef(game.content, run.deck[uid]!.card).type === "junk" ? -JUNK : deckWorth(game, deckOf(run, uid)) - deckWorth(game, deckOf(run));
 
 /** The best n cards to take out of the deck, or to upgrade, together. */
 export function bestWork(game: Game, run: RunState, work: "remove" | "upgrade", uids: readonly CardUid[], n: number): number {
-  const worth = uids.map((uid) => (work === "remove" ? leaves(game, run, uid) : ((pointsOf(game, run, uid, 1) - pointsOf(game, run, uid)) / HEALTH) * SEEN));
+  const worth = uids.map((uid) => (work === "remove" ? leaves(game, run, uid) : deckWorth(game, deckOf(run, uid, 1)) - deckWorth(game, deckOf(run))));
   return worth.sort((a, b) => b - a).slice(0, n).reduce((a, b) => a + Math.max(0, b), 0);
 }
 

@@ -596,6 +596,16 @@ export type TrainTuning = {
   /** LN286: what a Pick-up's riders pay in scrip when the train is at its cap; whether the back car is taken (promise 23). */
   readonly pickUpAtCap: number;
   readonly backCar: "short" | "none";
+  /**
+   * For measuring a kind of deck (variants/cores.ts; mechanics/road/handed.ts): the deck, the fittings and the carriages put
+   * in place of the run's own as Act 2 opens, and the cards added as Act 3 does, by key, "+" for an upgraded card. Empty: none.
+   */
+  readonly handedDeck: readonly string[];
+  readonly handedFittings: readonly string[];
+  readonly handedCars: number;
+  readonly handedMore: readonly string[];
+  /** Whether a stop, a rider and Buck give anything but carriages, money and health (variants/takes-nothing.ts). */
+  readonly gives: boolean;
 };
 
 /** The ash's numbers and switches. Fork F2's other arm `stay`: a Cinder in the hand at the whistle goes to the discard pile and stays for the fight, costing nothing. */

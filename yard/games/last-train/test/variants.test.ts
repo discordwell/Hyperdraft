@@ -11,7 +11,8 @@ import { relicRules } from "../mechanics/train/bolted.ts";
 import { cardData } from "../mechanics/train/data.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { FORKS_FILE } from "../players/forks.ts";
-import { VARIANT_FILES } from "../variants/index.ts";
+import { CORES, CORE_KEYS } from "../players/cores.ts";
+import { MEASURES, VARIANT_FILES } from "../variants/index.ts";
 
 type Settled = { readonly state: "closed"; readonly arm: string } | { readonly state: "open"; readonly variant: string; readonly settles: string };
 type ForkFile = { readonly forks: readonly { readonly id: string; readonly arms: readonly { readonly name: string; readonly sets: Record<string, unknown> }[]; readonly settled?: Settled }[] };
@@ -34,7 +35,7 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
 
   it("every file of variants/ is listed, the default first, and the default sets nothing", () => {
     const files = readdirSync(DIR).filter((f) => f.endsWith(".ts") && f !== "index.ts").map((f) => f.replace(/\.ts$/, ""));
-    expect([...files].sort()).toEqual([...VARIANT_FILES].sort());
+    expect([...files].sort()).toEqual([...VARIANT_FILES, "cores", "takes-nothing"].sort());
     const list = variantsOf(game);
     expect(list.map((v) => v.name)).toEqual(VARIANT_FILES);
     expect(list[0]).toMatchObject({ name: "as-decided", isDefault: true });
@@ -49,6 +50,14 @@ describe("the variants: as decided, and each fork T5 kept open", () => {
       expect(game.tunings?.list.find((t) => t.name === name)?.sets, `${fork.id}: variant ${name}`).toEqual(arm!.sets);
     }
     expect(VARIANT_FILES.slice(1)).toEqual(open.map((o) => o.name));
+  });
+
+  it("those made for measuring are played by their names and offered to nobody", () => {
+    expect(MEASURES.map((v) => v.name)).toEqual(["takes-nothing", ...CORE_KEYS.map((k) => `core-${k}`)]);
+    for (const { name } of MEASURES) {
+      expect(withNamedTuning(game, name).content, name).not.toBe(game.content);
+      expect(variantsOf(game).map((v) => v.name)).not.toContain(name);
+    }
   });
 
   it("the pack holds the closed arms that changed it: chain loop, Flying Switch's carriage, the hopper's every Cinder", () => {

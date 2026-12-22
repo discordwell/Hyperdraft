@@ -40,6 +40,12 @@ export const TRAIN_TUNING: TrainTuning = {
   // The Pick-ups themselves are the chart's (content/map.ts): its Pick-up stops and Buck at Act 1's first switch.
   pickUpAtCap: 15,
   backCar: "short",
+  // Nothing is handed over in the game, and everything is given: only the variants made for measuring change these.
+  handedDeck: [],
+  handedFittings: [],
+  handedCars: 0,
+  handedMore: [],
+  gives: true,
 };
 
 const read = new WeakMap<Partial<TrainTuning>, TrainTuning>();

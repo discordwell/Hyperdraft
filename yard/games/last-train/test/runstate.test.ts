@@ -90,9 +90,14 @@ describe("the train's acts in the chart's scenes", () => {
     expect(() => trainHub.apply({ game: fixture, state: s, log: createLog(false) }, trainRunOf(s), "whistle")).toThrow(/no act/);
   });
 
-  it("prices Buck's card above nothing for the sim's players, and leaving his cards at nothing", () => {
-    const worth = trainHub.leave!.worth!;
-    expect([worth(fixture, "buck:coal_shovel") > 0, worth(fixture, "buck:pass")]).toEqual([true, 0]);
+  it("says what each of Buck's cards is worth to her deck, and that leaving them is worth next to nothing", () => {
+    const s = onBoard(win(fightOf("first", SECTION_9)));
+    applyHub({ game: fixture, state: s, log: createLog(false) }, "train", TRAIN_ACTS.buck);
+    const offers = trainHub.menu(fixture, s.run, trainRunOf(s));
+    const pass = offers.find((o) => o.payload === "buck:pass")!;
+    expect(pass.leave!.worth).toBeGreaterThan(0);
+    expect(offers.some((o) => o.worth! > pass.worth!)).toBe(true);
+    for (const o of offers) expect(o.leave, o.payload).toEqual({ worth: o.worth });
   });
 
   it("holds Buck's cards out on the board alone, before a Berth asks for its card, and takes no card he does not hold out", () => {

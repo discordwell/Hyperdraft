@@ -12,7 +12,9 @@
 
 import type { CardDef, DeckCard, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { cardDef } from "../../../../packages/core/src/index.ts";
+import type { FittingKey } from "../../content/keys.ts";
 import { BERTH, fitting } from "../../content/keys.ts";
+import { FITTING_PRICES } from "../../content/prices.ts";
 import type { Act, Cond, Count, Listen, Rule, StandingName } from "../types.ts";
 import { flatActs, hearsOf } from "../types.ts";
 import { relicRules } from "./bolted.ts";
@@ -143,16 +145,26 @@ export function berthWorth(card: CardDef, tier: number, on: number | null = null
   return (COMES_TO * ((alone ? 0 : actsWorth(acts)) * (TURNS - ACTIVATIONS) + PRICE.draw + PRICE.energy)) / PRICE.health;
 }
 
-/**
- * What a fitting is worth to a run with this deck, in health a fight (core `Mechanic.relicInDeck`): what each of its rules is
- * worth in a turn, over a fight's turns, by how many cards of the deck do what it wants. A first guess, as the prices are.
- */
-export function fittingWorth(game: Game, relic: RelicId, deck: readonly DeckCard[]): number {
-  if (relic === fitting(BERTH)) return Math.max(0, ...deck.map((c) => berthWorth(cardDef(game.content, c.card), c.upgraded ? 1 : 0)));
+/** Above nothing, whatever fights showed: a fitting costs her nothing to have, and of three that say nothing the first would be taken. */
+const above = (price: number): number => (price > 1 ? price : Math.exp(price - 1));
+
+/** How much of what its rules want of a deck this one has: 1 where they want nothing, up to `MOST` of it. */
+export function fedBy(game: Game, relic: RelicId, deck: readonly DeckCard[]): number {
   const cards = actsOf(game, deck);
   const met = (word: string): number => {
     const wants = (WANTS as Readonly<Record<string, Wants>>)[word];
     return wants === undefined ? 1 : Math.min(MOST, Math.max(LEAST, cards.filter((acts) => acts.some(wants[0])).length / wants[1]));
   };
-  return relicRules(game.content.relics[relic]!).reduce((n, rule) => n + (COMES_TO * actsWorth([rule]) * TURNS * Math.min(...wordsOf(rule).map(met), MOST)) / PRICE.health, 0);
+  const rules = relicRules(game.content.relics[relic]!);
+  return rules.length === 0 ? 1 : rules.reduce((n, rule) => n + Math.min(...wordsOf(rule).map(met), MOST), 0) / rules.length;
+}
+
+/**
+ * What a fitting is worth to a run with this deck, in health a fight (core `Mechanic.relicInDeck`): its price as fights showed it
+ * (content/prices.ts), and more or less of it by how much of what its rules want the deck has.
+ */
+export function fittingWorth(game: Game, relic: RelicId, deck: readonly DeckCard[]): number {
+  const own = above(FITTING_PRICES[relic as string as FittingKey] ?? 0) * fedBy(game, relic, deck);
+  // The Berth is worth the card that rides in it.
+  return relic === fitting(BERTH) ? Math.max(own, ...deck.map((c) => berthWorth(cardDef(game.content, c.card), c.upgraded ? 1 : 0))) : own;
 }
