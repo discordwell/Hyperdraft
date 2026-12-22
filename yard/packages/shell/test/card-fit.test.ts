@@ -23,6 +23,22 @@ function text(box: Rect, lines: readonly Rect[], whole: { scrollHeight: number; 
 const WHOLE = { scrollHeight: 50, clientHeight: 50, scrollWidth: 100, clientWidth: 100, offsetHeight: 50 };
 
 describe("a card face's words against their box", () => {
+  it("settles on the same fit from a full or hidden picture window", () => {
+    // Feeding Frenzy+ in Mothlight's 96 × 134 Study grid alternated each render.
+    // A sliver of art fits only if its six-pixel margin is mistakenly left off.
+    const pic = { style: { height: "40px", marginBottom: "6px" } } as HTMLElement;
+    const t = text(rect(0, 0, 100, 100), [], { ...WHOLE, scrollHeight: 88 });
+    Object.defineProperties(t, {
+      style: { value: { fontSize: "11px", lineHeight: "1.15" } },
+      clientHeight: { get: () => 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom) },
+    });
+    for (const [height, marginBottom] of [["40px", "6px"], ["0px", "0px"]] as const) {
+      Object.assign(pic.style, { height, marginBottom });
+      expect(fitText(t, pic, step => 40 - step * 10)).toMatchObject({ art: 4, fits: true });
+      expect(pic.style).toEqual({ height, marginBottom });
+    }
+  });
+
   it("do not fit when a line box stands 0.83 CSS px past, though the whole numbers agree", () => {
     const t = text(rect(0, 0, 100, 50), [rect(0, 0, 90, 13), rect(0, 37.83, 80, 13)], WHOLE);
     expect(wordsPast(t)).toBeCloseTo(0.83, 2);
@@ -133,5 +149,49 @@ describe("the fit of a face's words, from whichever step the face is drawn at", 
       const answers = new Set(WINDOW.map((_, drawn) => fitFrom(need, drawn)));
       expect([...answers], `words that need ${need} px`).toHaveLength(1);
     }
+  });
+});
+
+// The owner reads his hand without hovering it (2026-12-22): a hand drawn large asks for its words at 14 px or more, and the
+// fit gave the picture its whole height first, so a long face stepped down to 11 px under a picture nobody reads.
+describe("the least size a face's words are kept at", () => {
+  const WINDOW = [40, 30, 20, 10, 0];
+  const SIZES = [16, 14, 12, 11];
+  /** A face 100 px tall whose words take `lines` lines at every size, 1.25 of the size each, whatever the line height asked. */
+  const fitted = (lines: number, least?: number) => {
+    const pic = { style: { height: "40px", marginBottom: `${windowGap(40)}px` } };
+    const style = { fontSize: "16px", lineHeight: "" };
+    const text = {
+      style,
+      get scrollHeight() {
+        return Math.ceil(lines * 1.25 * parseFloat(style.fontSize));
+      },
+      get clientHeight() {
+        return 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom);
+      },
+      scrollWidth: 10,
+      clientWidth: 10,
+      offsetHeight: 10,
+      ownerDocument: { createRange: () => ({}) },
+    };
+    const got = fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => WINDOW[step]!, SIZES, least);
+    return { px: SIZES[got.text], art: got.art, fits: got.fits };
+  };
+
+  it("cuts the picture before the words go under it", () => {
+    // Four lines: 80 px at 16, 70 at 14, 60 at 12, 55 at 11, in a box of 54, 64, 74, 84 and 100 px.
+    expect(fitted(4)).toEqual({ px: 11, art: 1, fits: true });
+    expect(fitted(4, 14)).toEqual({ px: 14, art: 2, fits: true });
+  });
+  it("leaves a face that fits over it as it was", () => {
+    expect(fitted(2, 14)).toEqual(fitted(2));
+  });
+  // Regression (delve's Landslide+, 2026-12-22): words too long at 14 px with no picture at all lost their picture for
+  // nothing and were drawn at 13.
+  it("costs the picture nothing where even the whole of it cannot buy that size", () => {
+    // Six lines: 105 px at 14, in a box of 100 with no picture; 83 at 11, in 84 with a quarter of it.
+    expect(fitted(6)).toEqual({ px: 11, art: 3, fits: true });
+    expect(fitted(6, 14)).toEqual(fitted(6));
+    expect(fitted(8, 14)).toEqual(fitted(8));
   });
 });

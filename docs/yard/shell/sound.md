@@ -1,0 +1,38 @@
+# Sound for a silent game
+
+A game with `audio: null` gets the shell's nine sounds and one track from these lines, once its branch holds
+`packages/shell/src/audio/shared.ts` and `tools/audio/build.ts`. Its settings then show SOUND, MUSIC and EFFECTS.
+`games/mothlight` is the whole example. Written here for Pelagic (`<id>` = `pelagic`). The site's build
+(`pnpm shelf:build`) makes the track and says how many of the game's tracks are in the build; a line that starts with
+`!!` names one that is not.
+
+1. `games/<id>/audio/track.ts` names the track, with a line on why it suits:
+
+       import type { TrackId } from "../../../tools/audio/tracks.ts";
+       export const TRACK: TrackId = "shadows-gather";
+
+2. `games/<id>/audio/table.ts`, and `audio/tsconfig.json` copied from `games/mothlight/audio/`:
+
+       import { sharedTable } from "../../../tools/audio/shared.ts";
+       import { TRACK } from "./track.ts";
+       export const audio = sharedTable(import.meta.dirname, TRACK);
+
+3. `games/<id>/client/audio.ts`: copy `games/mothlight/client/audio.ts` and take `Shape` from the game's own file
+   (Pelagic: `./shape.tsx`; its unused `bedAt` goes).
+4. `games/<id>/client/credits.ts`: add `...trackCredits(TRACK)` to `CREDITS` (`tools/audio/tracks.ts`), and hand
+   `credits: CREDITS` in the client's words. A test that counts the credits counts one more; Pelagic's
+   (`client/test/words.test.tsx`, "the credits") also expects that `audio/table.ts` does not exist, and that line goes.
+5. `games/<id>/client/index.tsx`: `import { audio } from "./audio.ts";` and `audio,` for `audio: null`.
+
+Then `node tools/audio/build.ts --game <id>`, `node tools/audio/report.ts --game <id>`, and
+`pnpm yard check --check audio.heard --game <id>`. The built track and its download are git-ignored; commit neither.
+
+- **Tracks taken:** Last Train `drunken-saloon`, Only Skating `passenger`, Mothlight `moil`. Pelagic: `shadows-gather`, a
+  slow drone that pulses like something large breathing. Nearly all of it lies under 200 Hz, so a phone's speaker plays
+  little of it; `ambient-horror` is the other choice. Two games never share one: `tools/audio/shared.test.ts` fails.
+- **What the nine hear:** the game's own beats. A `card` beat must name its piles `hand`, `draw`, `discard`, `exhausted`
+  and `deck`; any other zone is a place in play. `hit`, `guard`, `heal`, `status` and `defeat` need nothing. A mechanic
+  told only by a `pose`, a `stamp` or a `hold` is silent.
+- **Tried on Pelagic** (`6ba2c6e96` with the shared commit `c6f21fc5f` picked onto it): these lines typecheck, the report
+  passes, and 40 acts play in Chromium and in WebKit with sound and track. Its client suite then fails in that one test.
+- **More than nine:** write a `GameAudio` of the game's own, or spread `sharedAudio(…)` and answer `event` and `beat` first.

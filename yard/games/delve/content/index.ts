@@ -26,7 +26,7 @@ import { CASES } from "./fights.ts";
 import { ENEMIES } from "./foes.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
-import { OPENING, OPENING_DRAW } from "./seeds.ts";
+import { OPENING, OPENING_DRAW, PARTNERS } from "./seeds.ts";
 import { STATUSES } from "./statuses.ts";
 import { KEEPSAKES } from "./keepsakes/index.ts";
 import { words } from "./words.ts";
@@ -68,6 +68,8 @@ const economy: Economy = {
   // rolled once as the fight closes (core rewards.ts `rollGold`). Was 15, 30 and 100 flat, the middle of each. The last
   // act's boss pays nothing, as Spire's Act 3 boss gives nothing: it wins the run (rule 102).
   gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } },
+  // Passing a card pays nothing (the owner, 2026-12-22, BRIEF 5.101: "Skip is already a meaningful choice in a normal
+  // deck builder because adding a card that's kind of mid is a cost."). It paid for some hours that day; 5.95 is corrected.
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
@@ -190,7 +192,13 @@ const content: Content = {
   map: MAP,
   // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
   // (LN362, LN334): three of the six roads' scalers, drawn by the run's key (content/seeds.ts `OPENING`; promise 31).
-  firstChoice: { at: "start", cards: OPENING.map(kindId), draw: OPENING_DRAW },
+  // 2026-12-22 (BRIEF 5.95): each with a card that feeds it (`PARTNERS`).
+  firstChoice: {
+    at: "start",
+    cards: OPENING.map(kindId),
+    draw: OPENING_DRAW,
+    partners: Object.fromEntries(OPENING.map((k) => [kindId(k), (PARTNERS[k] ?? []).map((p) => ({ card: kindId(p.card), says: p.says }))])),
+  },
   // LN227 (asks G2-narrated-line, G2-piece-narrated): only a line marked narrated is the narrator's, so Wren's own words
   // keep her name. Every act's fight openings mark the narrator's lines (act1/index.ts, act2/fights.ts, act3/fights.ts).
   narration: "marked",

@@ -61,6 +61,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   discard: { svg: line("M11 6.5h9v13h-9ZM5.5 14V4M2.5 7l3-3 3 3"), title: "Discard pile" },
   played: { svg: line("M3.2 7.6l7.2-2 3 11.4-7.2 2ZM13 4.5h8v12.5h-8Z"), title: "Cards played this turn" },
   exhausted: { svg: line("M6 3.5h12v17H6ZM9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"), title: "Used up" },
+  // Cardboard Box: the box with its flaps open.
+  box: { svg: inked("M4.6 10h14.8v10.6H4.6Z", PALETTE.cream) + line("M4.6 10L2.4 6.2h7.4L12 10l2.2-3.8h7.4L19.4 10M12 10v3.4"), title: "In the box" },
 
   // ---- the dress (LN17, LN24, LN25): anyone's eye, thumbs-up, bell and play triangle ----
   watching: { svg: line("M2 12s4-6.6 10-6.6S22 12 22 12s-4 6.6-10 6.6S2 12 2 12Z") + dot(12, 12, 3.2), title: "Watching" },
@@ -111,7 +113,14 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // His pick (Last One In, A Hundred Days): his chalk ring round the one the card would take, and an arrow down to it.
   pick: { svg: chalk("M12 9.2a6.4 6.4 0 1 0 .01 0", 2) + chalk("M12 1.8v5M9.8 4.8L12 7l2.2-2.2", 1.6), title: "Picked" },
 
+  // A thing not in the cage: a figure on open floor.
+  loose: { svg: inked(PERSON(12, 1.15), PALETTE.lilac, 1.4) + line("M2 21.6h20", 2), title: "Loose" },
+
   // ---- a thing's marks and statuses: chips under their owner ----
+  // Any kind of mark: a tag tied to it.
+  mark: { svg: inked("M11.6 5.2h8.6v8.6L12 22l-8.6-8.6Z", PALETTE.cream) + dot(16.6, 8.8, 1.5) + line("M16.6 8.8C17 5 18.6 2.8 22 2.4", 1.4), title: "Mark" },
+  // The cards aimed at it this turn: an arrow into a ring.
+  aimed: { svg: line("M1.8 12h9.4M7.4 7.8l4.2 4.2-4.2 4.2", 2.8) + line(ellipse(17.8, 12, 4.4, 4.4), 2.6), title: "Cards aimed at it" },
   // Cornered: backed into the corner of the room, its hits lifted.
   cornered: { svg: line("M3.4 3v17.6H21", 2.4) + inked(burst(6, 6.8, 3.2, 0, 13.4, 11), PALETTE.lemon, 1.4), title: "Cornered" },
   // Spooked: every Loud number lands on it twice.
@@ -122,6 +131,14 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   gift: { svg: inked("M4 10h16v10.5H4Z", PALETTE.cream) + inked("M3 7h18v3H3Z", PALETTE.cream, 1.4) + inked("M10.8 7h2.4v13.5h-2.4Z", PALETTE.pink, 1) + line("M12 7c-1.6-3.6-6-3.2-4.4-.2M12 7c1.6-3.6 6-3.2 4.4-.2", 1.6), title: "Prize" },
   hiding: { svg: inked(ellipse(8.6, 9.4, 3.2, 3.2), PALETTE.lilac, 1.4) + dot(7.4, 9, 0.9) + inked("M11 3h10v18H11Z", PALETTE.wall), title: "Hiding" },
   counted: { svg: [[5, 18], [10, 18], [10, 12.6], [15, 18], [15, 12.6], [15, 7.2], [20, 18], [20, 12.6], [20, 7.2]].map(([x, y]) => dot(x!, y!, 1.9)).join("") + line("M3 21.4h19", 1.4), title: "Counted" },
+  // Creeped Out: a small ghost that stays on it, and lands with every turn's first card.
+  creeped: { svg: inked("M4.6 21V11.4a7.4 7.4 0 0 1 14.8 0V21l-2.5-2.2-2.4 2.2-2.5-2.2-2.5 2.2-2.4-2.2Z", PALETTE.lilac) + dot(9.4, 11.4, 1.6) + dot(14.6, 11.4, 1.6), title: "Creeped Out" },
+  // Jittery: it shakes on both sides, and jumps at each card aimed at it.
+  jittery: { svg: inked(ellipse(12, 12, 5, 5), PALETTE.lemon, 1.6) + dot(10.2, 11.4, 1) + dot(13.8, 11.4, 1) + line("M4.6 6.4L2.8 9.2l1.8 2.8-1.8 2.8 1.8 2.8M19.4 6.4l1.8 2.8-1.8 2.8 1.8 2.8-1.8 2.8", 1.7), title: "Jittery" },
+  // On Camera: his camera on it, running.
+  onCamera: { svg: inked("M15 11l6-3.4v8.8L15 13Z", PALETTE.steelDark, 1.4) + inked("M2.6 6.8h12.6v10.4H2.6Z", PALETTE.cream) + dot(6.4, 10.4, 1.7), title: "On Camera" },
+  // Special Guest: one more head than it has.
+  guest: { svg: inked(PERSON(8.6, 0.88), PALETTE.cream, 1.4) + line("M18.6 5v7M15.1 8.5h7", 2.2), title: "Special Guest" },
   shaken: { svg: line("M4 8c3-3 5 3 8 0s5 3 8 0M4 16c3-3 5 3 8 0s5 3 8 0"), title: "Shaken" },
   exposed: { svg: line("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9v3l2 2"), title: "Exposed" },
   bleeding: { svg: solid("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },
@@ -135,6 +152,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
   // A nerve in three parts, one of them gone.
   parts: { svg: line("M3 8h18v8H3ZM9 8v8M15 8v8", 1.8) + solid("M3 8h6v8H3Z", PALETTE.tileLight), title: "Nerve in parts" },
+  // A thing that counts his cards: an eye over the strokes it keeps.
+  tally: { svg: line("M3 7.4c3-4 15-4 18 0-3 4-15 4-18 0Z", 1.7) + dot(12, 7.4, 1.9) + line("M6 14v7M10 14v7M14 14v7M18 14v7M3.6 20.4L20.4 14.6", 1.9), title: "Counts your cards" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
   fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Fades out of this world" },

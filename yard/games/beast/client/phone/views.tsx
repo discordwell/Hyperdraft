@@ -223,7 +223,7 @@ function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: strin
 // ---- the run page -------------------------------------------------------------------------------------------------------
 
 /** What the plan's key says, a tap away on a phone. */
-export const KEY_TIP = { title: "Key", line: "What the marks on the plan mean." } as const;
+export const KEY_TIP = { title: "Key", line: "What the signs on the plan mean." } as const;
 
 /**
  * The run page on a phone: the row over the plan (the heal just taken, or what the Rest room offers, one or the other;
@@ -914,13 +914,14 @@ export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "
   );
 }
 
-/** The cards used up this fight, as the replay has folded them, each faced as the deck faces it. */
+/** The cards used up this fight (not the ones in the Cardboard Box), as the replay has folded them, each faced as the deck faces it. */
 function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
   const v = m.view?.encounter ?? null;
   const o = m.obs ?? m.shown;
   if (v === null || o === null) return [];
   const deck = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
-  return v.exhausted.flatMap((u) => deck.get(u as unknown as number) ?? []);
+  const boxed = new Set((presentedHand(m)?.box ?? []).map((c) => c.uid));
+  return v.exhausted.flatMap((u) => (boxed.has(u as unknown as number) ? [] : (deck.get(u as unknown as number) ?? [])));
 }
 
 /** A pile of the discard pile's drawer: its name and words, then its cards as tabs. */

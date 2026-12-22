@@ -985,14 +985,14 @@ describe("promises 28 and 29 through the engine: 9.0's mason and smith, under ro
 
   // LN92 (4) (2026-12-11): Temper's Work of setting is a fork between never and often. As decided since A3 r1 ("whole";
   // bold B1, LN167 R1: no wait) it lifts the two edges it counts to its right their whole three tiers (`temperPer` 1, the A3
-  // r1 fixer's step): the Chisel and the Pick hit 48 and 60. "fewer" (the rule before) 24 and 36, round 6's "waits" 12
-  // and 24. Turn 2 is the same on each: two edges it counts laid to its right, 3 tiers, the Mattock 74, the Pick digs the
+  // r1 fixer's step): the Chisel and the Pick hit 36 and 60 (Read the Grain gives its first card none since 2026-12-22, its second a
+  // tier). "fewer" (the rule before) 12 and 36, round 6's "waits" 8 and 24. Turn 2 is the same on each: two edges it counts laid to its right, 3 tiers, the Mattock 74, the Pick digs the
   // seam's 6 ore and then hits 36. Past roots-metal a tier adds 12 M (promise 4; A1 r1 verifier finding 7).
-  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 48 and 60 as decided (whole), 24 and 36 one step fewer, 12 and 24 waiting; then 74, 6 ore and 36", () => {
+  it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 36 and 60 as decided (whole), 12 and 36 one step fewer, 8 and 24 waiting; then 74, 6 ore and 36", () => {
     const run = (temperSet: "fewer" | "waits" | "whole") => smith(withTuning({ temperSet }));
-    expect(run("fewer").hits).toEqual([[24, 36], [74, 36]]);
-    expect(run("waits").hits).toEqual([[12, 24], [74, 36]]);
-    expect(run("whole").hits).toEqual([[48, 60], [74, 36]]);
+    expect(run("fewer").hits).toEqual([[12, 36], [74, 36]]);
+    expect(run("waits").hits).toEqual([[8, 24], [74, 36]]);
+    expect(run("whole").hits).toEqual([[36, 60], [74, 36]]);
     const r = smith();
     expect(r.hits).toEqual(run("whole").hits);
     // Set, it rings, and it keeps block 1 for the fight (A3 r1, bold B1): no beside event, and the block is held at turn 2.
@@ -1117,10 +1117,10 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
   // Two stone Picks, a bluesilver Pick, a stone Mattock, a stone Lampstone and a wood Brace, on the meadow (its seams bluesilver).
   const run = () => fightOf("pack", ["pick", "pick", ["pick", 2], "mattock", "lamp", ["brace", 0]]).run;
 
-  // The Lampstone reads no tier, so no ore raises it (T5 r1 finding F5); each offer says the card's words a tier up.
+  // Each offer says the card's words a tier up; a raised Lampstone blinds the front foe (2026-12-22).
   it("promise 23: three bluesilver ore offer one tier on each card under bluesilver whose words change, best first, one offer a card and tier", () => {
     const offers = forgeMenu(fixture, run(), { ore: { 2: 3 } });
-    expect(offers.map((o) => o.payload)).toEqual(["raise:4", "raise:1", "raise:6"]);
+    expect(offers.map((o) => o.payload)).toEqual(["raise:4", "raise:1", "raise:6", "raise:5"]);
     // LN36 (1): the offer names its card as every screen does, its tier by the game's word.
     expect(offers[1]).toEqual({ payload: "raise:1", name: "Forge Pick (stone) #1 to bluesilver", price: "3 bluesilver ore", gives: "Edge. Hit the front foe for 8. On the seam's face it digs 3 ore instead. Width 1." });
   });
@@ -1228,7 +1228,7 @@ describe("the course's words: a card's text from its course data, and the course
     expect(course.cardText!(fixture, fixture.content.cards[kindId("temper")]!, 1)).toBe(
       "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts. Width 1.",
     );
-    expect(courseText(KINDS.prop.course, 1, t)).toBe("Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn.");
+    expect(courseText(KINDS.prop.course, 1, t)).toBe("Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Guard 5.");
     expect(course.cardText!(fixture, fixture.content.cards[kindId("pail")]!, 1)).toBe("Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10. Width 1.");
   });
 
@@ -1255,23 +1255,25 @@ describe("the course's words: a card's text from its course data, and the course
     const SECTION_3: Readonly<Partial<Record<KindKey, string>>> = {
       pick: "Edge. Hit the front foe for 5. On the seam's face it digs 2 ore instead.",
       mattock: "Edge. Hit the front foe for 12. On the seam's face it digs 4 ore instead.",
-      sledge: "Edge. Hit every foe for 12.",
+      sledge: "Edge. Hit every foe for 15. It counts as two edges.",
       chisel: "Edge. Hit the farthest foe for 5. The next card gains a tier.",
-      brace: "Guard 6.",
+      // 2026-12-22: Brace asks for a digger after it, and Dazzle reads the Blinded each foe holds.
+      brace: "Guard 6. If the next card digs, Guard 6 more.",
       swing: "The next card fires twice.",
-      grain: "Every card to the right gains a tier.",
-      prop: "Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn.",
+      grain: "The second card to the right gains a tier, the third 2, the fourth 3, and so on.",
+      prop: "Once it fires, it is gone for the rest of the fight. After this Work the course gains a block for the rest of the fight, and you draw a card more each turn. Guard 5.",
       wall: "Wall 10, +5 each fire. At 0 health it breaks.",
       // A4 r2 (2026-12-18, LN442, LN444): a light says it is one, and that it stays lit beside the course all fight.
       lamp: "It is a light: every foe is lit. Leaves its block after its Work, still lit all fight.",
       cairn: "Stays on its block. Every card to the right gains a tier.",
       // A3 r1 B2: separate hits, said as one hit's size and how many (the true-text judge's T5).
       drive: "Hit the front foe for 5 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after. You find Cairns among the rewards.",
-      topple: "Throw down every wall to the left but Raise the Fold, and hit the front foe for their health. They go to the discard pile.",
-      dazzle: "Hit every lit foe for 6.",
+      topple: "Throw down every wall to the left but Raise the Fold, and hit the front foe for their health and 5 more. They go to the discard pile.",
+      dazzle: "Hit every lit foe for 6, and for 5 more for each Blinded it holds.",
       pail: "Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10.",
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.
-      muffle: "The next card gains a tier. Digs to the right make no noise this Work.",
+      // 2026-12-22: ore shaken loose is no dig, and is still heard.
+      muffle: "The next card gains a tier. Digs to the right make no noise this Work. Ore shaken loose still does.",
       temper: "Stays on its block. Each edge to its right gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after. Noise 1 when laid and each Work it lifts.",
       fold: "Wall 10, +5 each fire. At 0 health it lies flat. Walls hit for what they gain, and gain 5 more with two other walls, 15 with three, 30 with four, and more after. Noise 1.",
       // A3 r2 (the true-text C3, C5): the ore hits are one hit a dig, and the loose ore says its noise.
@@ -1302,7 +1304,10 @@ describe("the course's words: a card's text from its course data, and the course
       fold: "Wall 16, +8 each fire. At 0 health it lies flat. Walls hit for what they gain, and gain 8 more with two other walls, 24 with three, 48 with four, and more after. Noise 1.",
     };
     for (const [k, words] of Object.entries(AT_BLUESILVER)) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k as KindKey)]!, 2)]).toEqual([k, `${words} Width 1.`]);
-    for (const k of ["temper", "lode", "cairn", "lamp"] as const) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 2)]).toEqual([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]);
+    // 2026-12-22: a Cairn and a Lampstone say what a raise adds; Temper and Struck Lode read no tier.
+    expect(courseText(KINDS.cairn.course, 2, t)).toBe("Stays on its block. Every card to the right gains a tier, and the next one 1 more.");
+    expect(courseText(KINDS.lamp.course, 3, t)).toBe("It is a light: every foe is lit. Leaves its block after its Work, still lit all fight. As you lay it, the front foe gains 2 Blinded.");
+    for (const k of ["temper", "lode"] as const) expect([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 2)]).toEqual([k, course.cardText!(fixture, fixture.content.cards[kindId(k)]!, 1)]);
   });
 
   // The forks' arms reach a card's words as they reach the Work (bible/forks.json mason-blow, temper-step, fell-light),

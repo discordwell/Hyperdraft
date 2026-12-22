@@ -1,4 +1,5 @@
-// The shell's new-run page, for a game that gives none (game.ts `Views.newRun`): Regular or Hard. A game shows one
+// The shell's new-run page, for a game that gives none (game.ts `Views.newRun`): Regular or Hard, opened on the one the
+// player started last (Store.lastDifficulty, 2026-12-22). A game shows one
 // tuning (the maintainer's ruling for every game, 2026-12-08, from the owner's "we shouldn't have two selectors", BRIEF
 // 5.19): only a game whose manifest says it is still in tuning (`inTuning`) offers its named tunings here, preselected
 // from the page's address, the saved run's, or the game's default (ShellState.variant). Otherwise a variant is played by
@@ -10,6 +11,7 @@ import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
+import { GivesUp, StreakLine } from "../ui/Past.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
@@ -37,7 +39,7 @@ export function NewRun() {
   const store = useStore();
   const snap = useSnap();
   const variants = store.game.engine.variants;
-  const [difficulty, setDifficulty] = useState<Difficulty>("regular");
+  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(snap.shell.variant);
   // On a phone the page is a few hundred px high: the same column, closer.
   const phone = useForm() === "phone";
@@ -49,6 +51,7 @@ export function NewRun() {
           <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
         ))}
       </div>
+      <StreakLine difficulty={difficulty} />
       {store.inTuning && variants.length > 1 && (
         <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
           {variants.map((v) => (
@@ -64,12 +67,8 @@ export function NewRun() {
           {RECORD_NOTICE}
         </p>
       )}
-      {/* A new run takes the saved run's place (ask T7-title-pages): said before START, not after. */}
-      {snap.shell.save.kind === "ok" && (
-        <p className="small" data-region="replaces-save" style={{ margin: 0, maxWidth: "36em", textAlign: "center" }}>
-          Starting a new run gives up the run you have saved.
-        </p>
-      )}
+      {/* A new run takes the saved run's place (ask T7-title-pages), and ends his wins in a row: said before START, not after. */}
+      <GivesUp />
       <div className="row" style={{ gap: 10 }}>
         <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
           BACK

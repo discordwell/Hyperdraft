@@ -25,7 +25,7 @@ import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passiv
 import type { TextCtx } from "../rules.ts";
 import { doubles, statusGroupText } from "../ops/applyStatus.ts";
 import { hitWordsText, shownAttack } from "../ops/attack.ts";
-import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
+import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
@@ -33,6 +33,7 @@ import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { defeatedWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
+import { walkMove } from "../engine/walk.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
 function lasts(tc: TextCtx, id: StatusKey): boolean {
@@ -79,7 +80,9 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
  * chassis's from its face, the upgraded face from tier 1. Every screen that prints a card reads it here.
  */
 export function cardTextAt(tc: TextCtx, def: CardDef, tier: number, body?: readonly string[]): string {
-  return mechCardText(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics) ?? cardText(tc, def, tier > 0, body);
+  const es = tc.combat?.es;
+  const now = tc.now ?? (es === undefined ? undefined : { run: es.run, fight: es, inHand: null });
+  return mechCardText(tc.game, def, tier, tc.relics ?? es?.run.relics, now) ?? cardText(tc, def, tier > 0, body);
 }
 
 /**
@@ -122,6 +125,14 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
   return out;
 }
 
+/** A foe's move in a fight: each part read from the state the parts before it leave (rule 68). Any other effect: as `tc` is. */
+function movePartCtx(tc: TextCtx, effect: Effect): PartCtx {
+  const combat = tc.combat;
+  if (combat === null || combat.countsUnknown === true) return () => tc;
+  const walk = walkMove(combat.es, combat.ctx, effect);
+  return (part) => ({ ...tc, combat: { ...combat, es: walk(part) } });
+}
+
 /**
  * An effect as lower-case clauses in one sentence, joined with "and" ("gain 1
  * energy and draw 1 card"). With `orders`, they join as separate orders, with
@@ -132,7 +143,8 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
 export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: boolean } = {}): string {
   const held = heldNow(tc, effect);
   if (held !== null) return held;
-  const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops) : opText(tc, item.op)));
+  const at = movePartCtx(tc, effect);
+  const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops, (k) => at(item.at + k)) : opText(at(item.at), item.op)));
   if (voiceOf(tc) === "you") {
     // An order after a clause that names its own subject says who does it (the doubled pool's review, 2026-12-20:
     // "Spent: your Drunk drops by 2 and gain 6 Block" reads "and you gain 6 Block").
@@ -202,6 +214,11 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
     case "hasMeter":
       return "if the rival's meter is not full";
     case "compare":
+      if ("exactly" in cond) {
+        if (cond.of.count === "energy") return `if you have exactly ${cond.exactly} energy`;
+        if (cond.of.count === "playedThisTurn" && !cond.of.only && cond.exactly === 0) return "if you played no cards this turn";
+        return `if ${equalPhrase(tc, cond.of)} is exactly ${cond.exactly}`;
+      }
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";

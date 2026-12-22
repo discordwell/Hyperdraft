@@ -7,7 +7,7 @@
 // A card's act is its operations, in order: `aimed` first on a card aimed at a thing (13.1), then what it does, then its
 // Loud number as the cage's `loud` operation, last, on every card (0 for a quiet one): the noise lands and the run-in
 // runs there (types.ts `CageCardEv`). Core's `block` and `topdeck` are the chassis's; a card's draw is the cage's
-// `draw`, so the cage counts the cards a card has drawn this turn (Previously On); everything else is the cage's
+// `draw`, so the cage counts the cards drawn this turn after the deal (Previously On); everything else is the cage's
 // (`{ op: "mech", id: "cage", ev, n }`) or the dare's (`{ op: "mech", id: "dare", ev: "bet", n }`). A dare card tells
 // the cage it was taken with its own `dared` operation (13.3). The card's words are the cage's (`cardText`,
 // `cage/words.ts`), never written here.
@@ -86,7 +86,7 @@ function opOf(o: KindOp, aimed: boolean): Op {
 function faceOf(k: Kind, f: KindFace): CardFace {
   const lead: Op[] = k.aimed ? [{ op: "mech", id: CAGE, ev: "aimed", n: 0, target: chosen } as Op] : [];
   const loud: Op = { op: "mech", id: CAGE, ev: "loud", n: f.loud } as Op;
-  const keywords: Keyword[] = [...(k.usedUp === true ? (["exhaust"] as const) : []), ...(k.pocket === true ? (["pocket"] as const) : [])];
+  const keywords: Keyword[] = [...(k.usedUp === true && f.again !== true ? (["exhaust"] as const) : []), ...(k.pocket === true ? (["pocket"] as const) : [])];
   return { cost: 0, keywords, effect: [...lead, ...f.ops.map((o) => opOf(o, k.aimed)), loud] };
 }
 

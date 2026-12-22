@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
+import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
 import { acts, actsNamed, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
@@ -37,6 +38,7 @@ export const T = {
   hold: "hold-the-door",
   burst: "burst",
   field: "antimemetic-field",
+  tally: "counts-your-cards",
   calm: "calm",
   loud: "loud",
   quiet: "quiet",
@@ -52,6 +54,7 @@ export const T = {
   camera: "on-camera",
   creeped: "creeped-out",
   guest: "special-guest",
+  mark: "mark",
   used: "used-up",
   dare: "dare",
   forfeit: "forfeit",
@@ -96,6 +99,9 @@ const CREEP: Says = { makes: [T.creeped] };
 const NONE: Says = {};
 const scare = (...reads: TermId[]): Says => ({ ...SCARE, reads });
 
+/** What a card that counts the kinds of mark on a thing reads: the word, and each mark with a page of its own. */
+const MARKS = [T.mark, T.cornered, T.spooked, T.starstruck, T.jittery, T.camera, T.creeped, T.guest] as const;
+
 /** Each word a card says to the cage. The record holds every word: one added to the cage must say its terms here. */
 export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   aimed: NONE,
@@ -105,7 +111,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   prize: NONE,
   scareByHype: scare(T.hype),
   scareByPush: scare(T.push),
-  scareByStatuses: scare(T.cornered, T.spooked, T.starstruck, T.jittery, T.camera, T.creeped, T.guest),
+  scareByStatuses: scare(...MARKS),
   doubleFright: scare(T.fright),
   // Its Loud number: every word but `loud` itself is read before it (cardRoles reads n).
   loud: NONE,
@@ -134,12 +140,10 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   double: { makes: [T.bars], reads: [T.bars] },
   rattle: scare(T.bars),
   behind: { makes: [T.block], reads: [T.bars] },
-  drawByBars: { reads: [T.bars] },
   drawByHype: { reads: [T.hype] },
   barsByPush: { makes: [T.bars], reads: [T.push] },
   drawByHeads: { reads: [T.guest] },
   barsByClasses: BARS,
-  drawByDrawn: NONE,
   // The thing runs in now, at its nerve: no panic.
   runNow: { makes: [T.fright, T.push] },
   shutNow: NONE,
@@ -151,16 +155,14 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   starLoose: { makes: [T.starstruck], on: "foes", ways: ["puts", "adds"] },
   scareByStar: scare(T.starstruck),
   unstar: { reads: [T.starstruck] },
-  scareByEscapes: scare(T.cornered),
   uncorner: { reads: [T.cornered] },
-  uncount: { reads: [T.counted] },
+  uncount: { reads: [T.cornered, T.counted] },
   unbonus: { reads: [T.cornered, T.counted] },
   spookLoose: { makes: [T.spooked] },
   findAll: NONE,
   weld: NONE,
   hushNext: NONE,
   drawMore: NONE,
-  barsByHundreds: BARS,
   // A thing On Camera gives Hype to each card whose Fright or Loud reaches it, the card's own Loud first.
   onCamera: { makes: [T.camera, T.hype] },
   onCameraLoose: { makes: [T.camera, T.hype] },
@@ -200,12 +202,28 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareByHeads: scare(T.guest),
   scareClass: SCARE,
   passOn: scare(T.fright),
+  passBoth: scare(T.fright),
+  scareRun: SCARE,
+  scareRunUp: SCARE,
+  scareByLoose: SCARE,
+  scareByGuests: scare(T.guest),
+  creepByGuests: { makes: [T.creeped], reads: [T.guest] },
+  scareByShut: SCARE,
+  usedUpOn: { makes: [T.used] },
   runAll: { makes: [T.fright, T.push] },
   spareTurn: NONE,
+  spareHalf: NONE,
+  scaffoldMore: { later: [T.bars] },
   cheapHold: NONE,
+  halfHold: NONE,
   releaseOne: { reads: [T.push] },
+  releaseNear: { reads: [T.push] },
   blockToBars: { makes: [T.bars], reads: [T.block] },
-  aimRattle: scare(T.bars),
+  brawl: { makes: [T.block], reads: [T.push] },
+  brawlOn: { makes: [T.block], reads: [T.push] },
+  drawByCells: NONE,
+  barsByDrew: BARS,
+  barsByCaught: BARS,
   barsUp: NONE,
   holdNow: { reads: [T.bars, T.push] },
   scareByUsed: scare(T.used),
@@ -214,10 +232,34 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareLooseByUsed: scare(T.used),
   giveAll: { makes: [T.used] },
   giveaway: { later: [T.fright], reads: [T.used] },
+  scareByTurns: SCARE,
+  scareFirst: SCARE,
+  scareByDrawn: SCARE,
+  barsNext: { later: [T.bars] },
+  barsAfter: { later: [T.bars] },
+  keepBlock: { reads: [T.block] },
+  blockByPlays: { makes: [T.block] },
+  barsByPlays: BARS,
+  trade: NONE,
+  drawTraded: NONE,
+  box: NONE,
+  hypeByLeft: { later: [T.hype] },
+  creepByQuiet: CREEP,
+  // The next hit is one more card aimed at it: what answers it is the thing's Jittery and a trophy's, not the card's own.
+  aimAgain: NONE,
+  scareByAims: SCARE,
+  hypeByMarks: { makes: [T.hype], reads: MARKS },
+  scareByLost: scare(T.cornered, T.counted),
+  prizeBack: { ...SCARE, reads: [T.intent] },
+  prizeAllBack: { ...SCARE, reads: [T.intent] },
+  scareByStars: scare(T.starstruck),
+  unstarLoose: { reads: [T.starstruck] },
+  blockByLoose: { makes: [T.block], reads: [T.loose] },
 };
 
-/** Core's ops that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile. */
-const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry"]);
+/** The words, core's and the cage's, that ask the player a choice before the card goes on: put a card back, use one up from the hand, look at the pile, discard some, put one in the box. */
+const CHOICES: ReadonlySet<string> = new Set(["topdeck", "exhaustFromHand", "scry", "trade", "box"]);
+const asksOf = (o: { readonly op: string; readonly ev?: string }): boolean => CHOICES.has(o.op === "mech" ? (o.ev ?? "") : o.op);
 
 /** When a card makes a term: in its play before any choice it asks, after that choice (the act's end, its own use-up), or later in the fight (a power). */
 type When = "play" | "after a choice" | "later";
@@ -228,7 +270,7 @@ function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<Term
   const reads: TermId[] = [];
   if (def.type === "junk") return { made, reads };
   const face = tier > 0 ? def.upgraded : def.base;
-  const asks = face.effect.some((o) => CHOICES.has((o as { readonly op: string }).op));
+  const asks = face.effect.some(asksOf);
   const end: When = asks ? "after a choice" : "play";
   const rank: Readonly<Record<When, number>> = { play: 0, "after a choice": 1, later: 2 };
   const make = (term: TermId, when: When) => {
@@ -239,7 +281,7 @@ function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<Term
   const cleared: TermId[] = [];
   for (const o of face.effect) {
     const op = o as { readonly op: string; readonly id?: string; readonly ev?: string; readonly n?: number };
-    if (CHOICES.has(op.op)) now = "after a choice";
+    if (asksOf(op)) now = "after a choice";
     if (op.op === "block") make(T.block, now);
     if (op.op === "exhaustFromHand") make(T.used, "after a choice");
     if (op.op !== "mech") continue;
@@ -329,7 +371,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   // A thing's cut takes half the bars it would: more stay up.
   gaffer: BARS,
   tally_wall: { makes: [T.block] },
-  prop_box: scare(T.cornered, T.spooked, T.starstruck, T.jittery, T.camera, T.creeped, T.guest),
+  prop_box: scare(...MARKS),
   sticky_note: NONE,
   teleprompter: { reads: [T.hype] },
   studio_audience: HYPE,
@@ -385,7 +427,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
   })),
   {
     ref: { kind: "card", id: kindId("final_round") },
-    terms: [T.fright, T.panic, T.push, T.block],
+    terms: [T.fright, T.panic, T.push],
     why: "it cannot be played on an empty cage, and on the one probe state with anything in the cage its door clears the room and ends the fight, which the probe does not read",
   },
   {
@@ -404,7 +446,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
       ["whistle", [T.bars], "a card of Loud 3 or more is played"],
       ["echo_chamber", [T.noise], "a turn ends with a big noise to carry"],
       ["feedback_loop", [T.noise], "a turn ends with a big noise to carry"],
-      ["prop_box", [T.fright, T.panic], "a card is aimed at a thing holding a status or a mark"],
+      ["prop_box", [T.fright, T.panic], "a card is aimed at a thing with a mark on it"],
       ["seekers_lamp", [T.fright], "a card is aimed at a Jittery thing"],
       ["blackout", [T.fright, T.panic], "Creeped Out lands on a Spooked thing"],
       ["bedtime", [T.creeped], "a card gives a thing Creeped Out"],
@@ -414,7 +456,7 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
       ["name_tags", [T.guest], "Everybody Back In frightens a thing into the cage"],
       ["must_go", [T.used], "a card is used up"],
       ["gift_bag", [T.block], "a card is used up"],
-      ["tally_wall", [T.block], "a fight starts with a cell A Hundred Days shut"],
+      ["tally_wall", [T.block], "a fight starts with five things shut in this run"],
       ["late_checkout", [T.block], "a door is held"],
     ] as const
   ).map(([k, terms, moment]) => ({ ref: { kind: "trophy" as const, id: trophyId(k) }, terms, why: `it acts only when ${moment}, which never happens in the fights the probe replays with it before they part from the plain fight` })),
@@ -495,6 +537,26 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.read}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.shop}`]: ["store", "merchant", "buy", "remove a card", "take a card out", "taking a card out", "cards from my deck", "expensive"],
   "u:cage.hand": ["energy", "mana", "cost", "how many cards"],
+  // A thing by the short of its name, as a player asks of it.
+  "e:beast_moth": ["moth"],
+  "e:beast_guard": ["the guard"],
+  "e:beast_rats": ["rats"],
+  "e:beast_eyes": ["thousand eyes"],
+  "e:beast_monitor": ["monitor"],
+  "e:beast_grey": ["gray man"],
+  "e:beast_shoes": ["shoes"],
+  "e:beast_bear": ["bear"],
+  "e:beast_a2_security": ["security"],
+  "e:beast_a2_specimen": ["specimen"],
+  "e:beast_a2_white": ["white room"],
+  "e:beast_a2_patient": ["patient"],
+  "e:beast_a2_director": ["o5"],
+  "e:beast_scp_173": ["SCP 173", "173"],
+  "e:beast_scp_096": ["SCP 096", "096"],
+  "e:beast_scp_1048": ["SCP 1048", "1048"],
+  "e:beast_a2_scp_914": ["SCP 914", "914"],
+  "e:beast_a2_scp_049": ["SCP 049", "049"],
+  "e:beast_a2_scp_106": ["SCP 106", "106"],
 };
 
 export const terms: GameTerms = {
@@ -647,6 +709,20 @@ export const terms: GameTerms = {
       rules: ["cage.field"],
     }),
     row({
+      id: T.tally,
+      name: "counts your cards",
+      kind: "term",
+      forms: ["[Cc]ounts your (?:cards|draws|noise)"],
+      short: "While it is loose, each card it counts past the free ones gives the cage panic: 1, then 2, then 3. In the cage it counts nothing.",
+      page: [
+        "Some things count while they are loose: the extra cards you draw, the cards you play, or the loud ones. Each says which, and how many a turn are free.",
+        "Every one past those gives the cage panic of its own, 1 more than the last. It pushes with what is in the cage.",
+        "In the cage such a thing counts nothing, and each turn it counts from none.",
+        "The cage's own panic stays through a burst and in an empty cage. Only a calm or a shut door takes it off.",
+      ],
+      rules: ["cage.tally"],
+    }),
+    row({
       id: T.calm,
       name: "calm",
       kind: "term",
@@ -765,7 +841,11 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["Jittery"],
       short: "Each card you aim at it frightens it more, by the Jittery on it, until it is caged.",
-      page: ["Peekaboo gives a thing 3 Jittery: each card you aim at it frightens it 1 more for each Jittery.", "It stays until the thing is caged."],
+      page: [
+        "Each card you aim at a Jittery thing frightens it 1 more for each Jittery on it.",
+        "A card that acts on a thing twice or more counts each time as a card you aim at it, so Jittery answers each time.",
+        "It stays until the thing is caged.",
+      ],
       rules: [],
     }),
     row({
@@ -794,6 +874,20 @@ export const terms: GameTerms = {
       forms: ["Special Guests?"],
       short: "In the cage it counts as more heads, at its door, in its cell and in a dare.",
       page: ["Plus One makes a thing a Special Guest: in the cage it counts 1 more head for each."],
+      rules: [],
+    }),
+    // 2026-12-22 (the cards round): the one word for what stays on a thing and shows on its line, and for nothing else.
+    row({
+      id: T.mark,
+      name: "mark",
+      kind: "term",
+      forms: ["marks?"],
+      short: `What a card or a burst leaves on a thing: ${listedAnd(statusNames())}.`,
+      page: [
+        `A mark is what a card or a burst leaves on a thing. The kinds of mark are ${listedAnd(statusNames())}.`,
+        "A card that counts the kinds of mark on a thing counts each kind once, however much of it the thing has.",
+        "A thing's class, its count and its hiding are not marks.",
+      ],
       rules: [],
     }),
     row({

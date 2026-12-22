@@ -41,9 +41,9 @@ const n = (k: KindKey, word: string): number => {
   return 0;
 };
 const loudOf = (k: KindKey): number => (KINDS[k] as Kind).base.loud;
-/** Wait For It's Hype and Block; Steel Bars' bars. */
+/** Wait For It's Hype, and its Hype for a card left in the hand as the turn ends; Steel Bars' bars, now and next turn. */
 const WAIT = n("wait_for_it", "hype");
-const WAIT_BLOCK = n("wait_for_it", "block");
+const WAIT_LEFT = n("wait_for_it", "hypeByLeft");
 const STEEL = n("steel_bars", "bars");
 
 /** A room of the pack by its piece key (content/fights.ts `PIECES`), on Regular at 70 health, the deck dealt in its listed order. */
@@ -117,14 +117,14 @@ const handFive: ModuleExample = {
   ],
 };
 
-// The second shuffle is Read Me the Rules' draw on the second turn: the first turn's five cards, in this order.
+// The second shuffle is Give It Away's draw on the second turn: the first turn's five cards, in this order.
 const playedStaysOut: ModuleExample = {
   id: "played-stays-out",
-  title: "His draw pile runs out in the middle of a turn: Read Me the Rules shuffles in only the cards of earlier turns, and the two he played this turn stay out",
+  title: "His draw pile runs out in the middle of a turn: Give It Away shuffles in only the cards of earlier turns, and the two he played this turn stay out",
   teaches: [],
-  setup: room("guards", [S(1), S(2), S(3), B(1), B(2), B(3), D(1), D(2), HELLO, card("Rules", "read_rules")], { G1: 1, G2: 2 }, {
+  setup: room("guards", [S(1), S(2), S(3), B(1), B(2), B(3), D(1), D(2), HELLO, card("Give", "give_away")], { G1: 1, G2: 2 }, {
     shuffles: [
-      order("Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3", "Rules"),
+      order("Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3", "Give"),
       order("Hello", "Duck1", "Surprise1", "Surprise2", "Bars1"),
     ],
   }),
@@ -134,14 +134,15 @@ const playedStaysOut: ModuleExample = {
     play("Bars1"),
     play("Duck1"),
     end(),
-    expect(hand("Surprise3", "Bars2", "Duck2", "Bars3", "Rules"), pile("draw"), pile("discard", "Surprise1", "Surprise2", "Bars1", "Duck1", "Hello")),
+    expect(hand("Surprise3", "Bars2", "Duck2", "Bars3", "Give"), pile("draw"), pile("discard", "Surprise1", "Surprise2", "Bars1", "Duck1", "Hello")),
     play("Surprise3", "G1"),
     play("Bars2"),
     // The draw pile is empty: the shuffle takes the first turn's five and leaves Surprise3 and Bars2 where they are.
-    play("Rules"),
-    expect(hand("Duck2", "Bars3", "Hello", "Duck1"), pile("discard", "Surprise3", "Bars2"), canPlay("Surprise3", "G2", false)),
+    play("Give"),
+    choose("Duck2"),
+    expect(hand("Bars3", "Hello", "Duck1"), pile("discard", "Surprise3", "Bars2"), canPlay("Surprise3", "G2", false)),
     choose("Duck1"),
-    expect(hand("Duck2", "Bars3", "Hello"), pile("draw", "Duck1", "Surprise1", "Surprise2", "Bars1"), pile("discard", "Surprise3", "Bars2", "Rules")),
+    expect(hand("Bars3", "Hello"), pile("draw", "Duck1", "Surprise1", "Surprise2", "Bars1"), pile("discard", "Surprise3", "Bars2", "Give")),
   ],
 };
 
@@ -213,53 +214,57 @@ const firstHandShuffle: ModuleExample = {
 
 const putBack: ModuleExample = {
   id: "put-back",
-  title: "Read Me the Rules draws two, and he puts Hello, Everybody! back: it is the top of his draw pile, and the first card of his next hand",
+  title: "Give It Away draws two, and he puts Hello, Everybody! back: it is the top of his draw pile, and the first card of his next hand",
   teaches: [],
-  setup: room("guards", [card("Rules", "read_rules"), S(1), B(1), D(1), S(2), HELLO, S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }, {
+  setup: room("guards", [card("Give", "give_away"), S(1), B(1), D(1), S(2), HELLO, S(3), B(2), D(2), B(3)], { G1: 1, G2: 2 }, {
     shuffles: [
-      order("Rules", "Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3"),
-      order("Rules", "Surprise1", "Surprise2", "Surprise3", "Bars1", "Duck1"),
+      order("Give", "Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3", "Bars2", "Duck2", "Bars3"),
+      order("Give", "Surprise1", "Surprise3", "Bars1", "Duck1"),
     ],
   }),
   script: [
-    expect(hand("Rules", "Surprise1", "Bars1", "Duck1", "Surprise2")),
-    play("Rules"),
-    // Six cards in hand, and the put-back waits: no card can be played until it is chosen.
-    expect(hand("Surprise1", "Bars1", "Duck1", "Surprise2", "Hello", "Surprise3"), canPlay("Surprise1", "G1", false), { check: "can", do: { do: "choose", card: "Hello" }, is: true }),
+    expect(hand("Give", "Surprise1", "Bars1", "Duck1", "Surprise2")),
+    play("Give"),
+    // The card he gives away is used up; then the two it draws are in hand.
+    choose("Surprise2"),
+    // The put-back waits: no card can be played until it is chosen.
+    expect(hand("Surprise1", "Bars1", "Duck1", "Hello", "Surprise3"), canPlay("Surprise1", "G1", false), { check: "can", do: { do: "choose", card: "Hello" }, is: true }),
     choose("Hello"),
-    expect(hand("Surprise1", "Bars1", "Duck1", "Surprise2", "Surprise3"), pile("draw", "Hello", "Bars2", "Duck2", "Bars3"), canPlay("Surprise1", "G1", true)),
+    expect(hand("Surprise1", "Bars1", "Duck1", "Surprise3"), pile("draw", "Hello", "Bars2", "Duck2", "Bars3"), canPlay("Surprise1", "G1", true)),
     play("Duck1"),
     end(),
-    expect(hand("Hello", "Bars2", "Duck2", "Bars3", "Rules")),
+    expect(hand("Hello", "Bars2", "Duck2", "Bars3", "Give")),
   ],
 };
 
 // L26: deck manipulation used twice is worth more than once. A card's draw takes from below the cards put back
-// (mechanics/cage/port.ts `drawBelowPutBack`), so the second Read Me the Rules draws two new cards, as the first did,
+// (mechanics/cage/port.ts `drawBelowPutBack`), so the second Give It Away draws two new cards, as the first did,
 // and its put-back goes on top of the first's.
 const putBackTwice: ModuleExample = {
   id: "put-back-twice",
-  title: "Two Read Me the Rules in one turn: each draws two new cards, the card the second puts back goes on top of the first one's, and the next hand opens on both",
+  title: "Two Give It Away in one turn: each draws two new cards, the card the second puts back goes on top of the first one's, and the next hand opens on both",
   teaches: [],
-  setup: room("guards", [card("Rules1", "read_rules"), card("Rules2", "read_rules"), S(1), B(1), D(1), HELLO, S(2), S(3), B(2), D(2)], { G1: 1, G2: 2 }, {
+  setup: room("guards", [card("Give1", "give_away"), card("Give2", "give_away"), S(1), B(1), D(1), HELLO, S(2), S(3), B(2), D(2)], { G1: 1, G2: 2 }, {
     shuffles: [
-      order("Rules1", "Rules2", "Surprise1", "Bars1", "Duck1", "Hello", "Surprise2", "Surprise3", "Bars2", "Duck2"),
-      order("Surprise1", "Surprise2", "Surprise3", "Bars1", "Duck1", "Rules1", "Rules2"),
+      order("Give1", "Give2", "Surprise1", "Bars1", "Duck1", "Hello", "Surprise2", "Surprise3", "Bars2", "Duck2"),
+      order("Surprise2", "Surprise3", "Duck1", "Give1", "Give2"),
     ],
   }),
   script: [
-    play("Rules1"),
-    expect(hand("Rules2", "Surprise1", "Bars1", "Duck1", "Hello", "Surprise2")),
+    play("Give1"),
+    choose("Surprise1"),
+    expect(hand("Give2", "Bars1", "Duck1", "Hello", "Surprise2")),
     choose("Hello"),
     expect(pile("draw", "Hello", "Surprise3", "Bars2", "Duck2")),
     // Drawn from below Hello: two new cards, as the first drew.
-    play("Rules2"),
-    expect(hand("Surprise1", "Bars1", "Duck1", "Surprise2", "Surprise3", "Bars2"), pile("draw", "Hello", "Duck2")),
+    play("Give2"),
+    choose("Bars1"),
+    expect(hand("Duck1", "Surprise2", "Surprise3", "Bars2"), pile("draw", "Hello", "Duck2")),
     choose("Bars2"),
-    expect(pile("draw", "Bars2", "Hello", "Duck2"), pile("discard", "Rules1", "Rules2")),
+    expect(pile("draw", "Bars2", "Hello", "Duck2"), pile("discard", "Give1", "Give2")),
     play("Duck1"),
     end(),
-    expect({ check: "turn", is: 2 }, hand("Bars2", "Hello", "Duck2", "Surprise1", "Surprise2")),
+    expect({ check: "turn", is: 2 }, hand("Bars2", "Hello", "Duck2", "Surprise2", "Surprise3")),
   ],
 };
 
@@ -276,18 +281,18 @@ const hypeHolds: ModuleExample = {
     expect(shown("hype", 0)),
     play("Wait1"),
     play("Wait2"),
-    expect(shown("hype", 2 * WAIT), { check: "block", is: 2 * WAIT_BLOCK }),
+    expect(shown("hype", 2 * WAIT)),
     play("Surprise1", "G1"),
     expect(left("G1", 8), left("G2", 13), shown("hype", 2 * WAIT)),
     play("Duck1"),
     play("Bars1"),
-    // Two Batons, 12 into the Block.
+    // Two Batons, 12 into 5 Block. No card is left in his hand, so Wait For It adds nothing as the turn ends.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 63 }, shown("hype", 2 * WAIT)),
     play("Duck2"),
     // Two Cut the Bars, 18 into 5 Block, and 4 of the 6 bars cut.
     end(),
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 57 }, shown("bars", 2), shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 50 }, shown("bars", 2), shown("hype", 2 * WAIT)),
   ],
 };
 
@@ -295,23 +300,24 @@ const megaphoneTurn: ModuleExample = {
   id: "megaphone-turn",
   title: `Megaphone at Hype ${2 * WAIT}: Surprise! on a guard frightens it ${2 * WAIT} more and Put Up Bars nothing more; next turn Surprise! is 5 again, and Megaphone is in the discard pile, not used up`,
   teaches: [],
-  // A3 r1: Megaphone draws a card (its floor, the fixer's F2), Surprise2; the discard's shuffle into the next hand stated.
-  setup: room("guards", [W(1), W(2), card("Megaphone", "megaphone"), S(1), B(1), S(2), D(1), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
-    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Bars1", "Surprise2", "Duck1", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1", "Surprise2")],
+  // A3 r1: Megaphone draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
+  setup: room("guards", [W(1), W(2), card("Megaphone", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
+    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1")],
   }),
   script: [
     play("Wait1"),
     play("Wait2"),
     // Its Loud lands on both guards.
     play("Megaphone"),
-    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too"]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
+    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${2 * WAIT}/Surprise1`)),
     play("Bars1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), shown("bars", 6)),
+    // Duck is left in his hand: each Wait For It pays for it as the turn ends.
     end(),
-    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT), pile("exhausted"), hand("Duck1", "Duck2", "Bars2", "Surprise3", "Bars1")),
+    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT + 2 * WAIT_LEFT), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
     // No Megaphone this turn: Surprise! is 5 and its Loud 1.
     play("Surprise3", "G2"),
     expect(left("G2", 13 - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - loudOf("megaphone") - 2 * WAIT - 6 - 1))),
@@ -334,7 +340,10 @@ const revealSpends: ModuleExample = {
       left("G2", 14 - n("big_reveal", "scareLoose") - WAIT * n("big_reveal", "reveal") - loudOf("big_reveal")),
       said(`hypeSpent:${WAIT}/Reveal`),
     ),
+    // The rest of the hand played, so Wait For It finds no card left in it.
     play("Duck1"),
+    play("Bars1"),
+    play("Surprise1", "G1"),
     end(),
     expect({ check: "turn", is: 2 }, shown("hype", 0)),
   ],
@@ -355,7 +364,7 @@ const unboxingFloor: ModuleExample = {
   script: [
     // Its floor, then its Loud on both; it says it read no Hype.
     play("Unboxing1", "Builder"),
-    expect(left("Builder", BUILDER - n("unboxing", "scare") - loudOf("unboxing")), left("Bear", LITTLE - loudOf("unboxing")), said("idle:5/Unboxing1")),
+    expect(left("Builder", BUILDER - n("unboxing", "scare") - loudOf("unboxing")), left("Bear", LITTLE - loudOf("unboxing")), said("idle:4/Unboxing1")),
     play("Wait1"),
     // Its floor, and its read for each Hype, then its Loud.
     play("Unboxing2", "Builder"),
@@ -471,8 +480,9 @@ const lastOneIn: ModuleExample = {
     // 5 and its Loud 1: the guard 11 of 14, and it has the most nerve of the three.
     play("Surprise1", "G"),
     expect(shown("picks.runNow", 3)),
+    // Quiet: it runs in at exactly its nerve, and the chairs hear nothing.
     play("Last"),
-    expect(shown("things.2.inCage", true), shown("things.0.inCage", false), shown("things.1.inCage", false), left("C1", 1), left("C2", 1)),
+    expect(shown("things.2.inCage", true), shown("things.2.panic", 0), shown("things.0.inCage", false), shown("things.1.inCage", false), left("C1", 2), left("C2", 2)),
   ],
 };
 
@@ -503,15 +513,15 @@ const countPrize: ModuleExample = {
   id: "count-prize",
   title: "A prize takes the Grey Man's first move, and he still counts it: next turn he hits 1 harder, and the turn after 2 harder",
   teaches: [],
-  setup: room("boss", [card("Prize", "prize"), D(1), B(1), S(1), S(2), D(2), B(2), S(3), S(4), B(3)], { K: 1, M1: 2, M2: 3 }),
+  setup: room("boss", [card("Prize", "prize"), D(1), B(1), S(1), S(2), D(2), B(2), S(3), S(4), B(3)], { K: 1 }),
   script: [
     expect({ check: "intent", actor: "K", is: "Don't Mind Me 6" }, { check: "status", unit: "K", status: COUNTED, is: 0 }),
     play("Prize", "K"),
     expect(said("prized:0/Prize"), pile("exhausted", "Prize")),
     play("Duck1"),
-    // He loses his move; each moth's Batter, 8 into 5 Block.
+    // He loses his move.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 67 }, { check: "status", unit: "K", status: COUNTED, is: 1 }, { check: "intent", actor: "K", is: "Slip Past 9" }),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "status", unit: "K", status: COUNTED, is: 1 }, { check: "intent", actor: "K", is: "Slip Past 9" }),
     play("Duck2"),
     end(),
     expect({ check: "turn", is: 3 }, { check: "status", unit: "K", status: COUNTED, is: 2 }, { check: "intent", actor: "K", is: "Grey Hands 6x2" }),
@@ -550,13 +560,29 @@ const shyFaced: ModuleExample = {
   ],
 };
 
+// 2026-12-22 (the cards round): a card that acts on its thing more than once is that many cards aimed at it.
+const hitsAimed: ModuleExample = {
+  id: "hits-aimed",
+  title: "Peekaboo acts on SCP-096 three times, and each counts as a card aimed at it: its hits are 6 harder, Jittery answers the second and the third, and Got You Again counts all three",
+  teaches: [],
+  setup: room("room_096", [card("Peek", "peekaboo"), card("Again", "got_you"), D(1), B(1), B(2), S(1), D(2), B(3), S(2), HELLO], { Y: 1, G: 2 }),
+  script: [
+    // 1; then its 1 Jittery and 1; then its 2 Jittery and 1.
+    play("Peek", "Y"),
+    expect(shown("things.0.fright", 6), { check: "status", unit: "Y", status: COUNTED, is: 6 }, { check: "intent", actor: "Y", is: "Sob 10" }),
+    // Its 3 Jittery, 4, 4 for each of the three, and its Loud 1.
+    play("Again", "Y"),
+    expect(shown("things.0.fright", 6 + 3 + 4 + 12 + 1), { check: "status", unit: "Y", status: COUNTED, is: 8 }),
+  ],
+};
+
 // ---- cage.field: the antimemetic field (A4 r3, the integrator, 2026-12-21; LN701, LN741) ---------------------------
 
 const fieldGrey: ModuleExample = {
   id: "field-grey",
   title: "The Grey Man's field: the first card of a turn takes nothing from the hand, the second takes a random card once it is done, the third nothing, and the next turn counts from one again",
   teaches: [],
-  setup: room("boss", [B(1), B(2), D(1), S(1), S(2), B(3), S(3), D(2), S(4), HELLO], { K: 1, M1: 2, M2: 3 }),
+  setup: room("boss", [B(1), B(2), D(1), S(1), S(2), B(3), S(3), D(2), S(4), HELLO], { K: 1 }),
   script: [
     expect(hand("Bars1", "Bars2", "Duck1", "Surprise1", "Surprise2")),
     play("Bars1"),
@@ -574,97 +600,114 @@ const fieldGrey: ModuleExample = {
   ],
 };
 
+// ---- cage.tally: a thing that counts his cards -------------------------------------------------------------------------
+
+const tallyCounts: ModuleExample = {
+  id: "tally-counts",
+  title: "The Thing up the Flagpole counts the extra cards he draws: the first is free, and three more give the cage 1, 2 and 3 panic. Duck halves it, the empty cage keeps it, and the next turn it counts from none",
+  teaches: [],
+  setup: room("a3_pole", [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Count3", "head_count"), D(1), S(1), S(2), B(1), B(2), D(2), HELLO, B(3), S(3)], { P: 1, M1: 2, M2: 3 }),
+  script: [
+    expect(shown("own", 0), shown("nextDraw", null)),
+    play("Gift"),
+    expect(shown("own", 0), shown("nextDraw", 1)),
+    // Head Count draws a card, and none more for an empty cage.
+    play("Count1"),
+    expect(said("rattled:1/Count1", "idle:0/Count1"), shown("own", 1), shown("nextDraw", 2)),
+    play("Count2"),
+    play("Count3"),
+    expect(said("rattled:3/Count3", "idle:0/Count3"), shown("own", 6), shown("nextDraw", 4), shown("push", 0)),
+    play("Duck1"),
+    expect(said("calmed:3/Duck1"), shown("own", 3)),
+    end(),
+    // The five he is dealt are not counted.
+    expect({ check: "turn", is: 2 }, shown("own", 3), shown("nextDraw", null)),
+  ],
+};
+
 // ---- the worked example (synthesis 11; cage.door, cage.field) -------------------------------------------------------
 
-// The room and the deck of synthesis 11: the boss (nerve 68, push 23, Keter, counts 1, the field of every second card)
-// and two hall moths; the starter and four finds, fourteen cards, 70 health, on Regular. A4 r3 (the integrator,
-// 2026-12-21; LN701, LN716): the Grey Man's field takes a card from the hand at every second card of a turn, so the
-// line of A1 r1 no longer plays. This one is T2's turn search on turns 1, 2, 3 and 5 on the example's seed; on turn 4
-// the search kept Steel Bars and the last Put Up Bars in hand, and the line plays Steel Bars, which the field pays for
-// with that Put Up Bars. The first two shuffles are the ones dev seed 1,000,024 rolled (A1 r1); the third is the one
-// the example's seed rolls for the cards this line leaves, stated. Synthesis 11 prints this fight.
+// The room and the deck of synthesis 11: the boss (nerve 68, push 23, Keter, counts 1, the field of every second card),
+// alone since 2026-12-22 (two hall moths stood with him); the starter and four finds, fourteen cards, 70 health, on
+// Regular. The line is the careful player's (sim `--bot p4`) on the example's seed, every turn of it. The first two
+// shuffles are the ones dev seed 1,000,024 rolled (A1 r1); the third is the one the example's seed rolls for the cards
+// this line leaves, stated. Synthesis 11 prints this fight.
 const FINDS: readonly DeckEntry[] = [card("FoundYou", "found_you"), card("Steel", "steel_bars"), card("TurnItUp", "turn_it_up"), card("Unboxing", "unboxing")];
 
 const workedExample: ModuleExample = {
   id: "worked-example",
-  title: "The Grey Man and two Hall Moths, with the starter and four finds, under his field: the moths are shut in one cell on turn 2 and the Grey Man in his own on turn 5, the door held one bar short, at 31 health of 70",
+  title: "The Grey Man, with the starter and four finds, under his field: the bars go up while the cage is empty, he runs in on turn 5, and Steel Bars and two Ducks bring his push under them, at 41 health of 70",
   teaches: [],
-  setup: room("boss", [...STARTER, ...FINDS], { K: 1, M1: 2, M2: 3 }, {
+  setup: room("boss", [...STARTER, ...FINDS], { K: 1 }, {
     shuffles: [
       order("Bars3", "Surprise4", "Bars2", "Steel", "Unboxing", "TurnItUp", "Duck1", "Duck2", "Bars1", "FoundYou", "Surprise2", "Hello", "Surprise3", "Surprise1"),
       order("Bars3", "Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1", "Steel", "Surprise4", "Unboxing", "Duck2"),
       order("Steel", "Duck1", "Bars2", "Bars1", "Surprise1", "Bars3", "Surprise2", "Hello", "Surprise3", "TurnItUp", "FoundYou"),
     ],
+    // The field's pick on turn 5, a place in the hand by uid: Surprise4 of Surprise4, Duck1, Steel.
+    rolls: [{ key: "handPick/{enc}/5/2", index: 0 }],
   }),
   script: [
     // Turn 1. The shuffle dealt no Duck in the top five, so the first one moves up (cage.first-hand).
     expect(hand("Bars3", "Surprise4", "Bars2", "Steel", "Duck1"), { check: "intent", actor: "K", is: "Don't Mind Me 6" }),
     play("Duck1"),
     // The second card of the turn: once Surprise! is done, the field takes the second Put Up Bars.
-    play("Surprise4", "M1"),
-    expect(said("field:1/Bars2"), hand("Bars3", "Steel"), left("K", 67), left("M1", 2), left("M2", 7)),
+    play("Surprise4", "K"),
+    expect(said("field:1/Bars2"), hand("Bars3", "Steel"), left("K", 62)),
     play("Steel"),
     // The fourth card leaves no hand for the field to take from.
     play("Bars3"),
-    // Bars in an empty cage: they stay up.
+    // Bars in an empty cage: they stay up, and Steel Bars puts up as many again as the next turn starts.
     expect(shown("bars", STEEL + 6), shown("door.press", "none")),
-    // Don't Mind Me 6 and two Batters 4, into 5 Block.
+    // Don't Mind Me 6 into 5 Block.
     end(),
     // Turn 2. He counted his move: Slip Past hits 9.
-    expect(hand("Unboxing", "TurnItUp", "Duck2", "Bars1", "FoundYou"), { check: "hp", is: 61 }, shown("bars", STEEL + 6), { check: "intent", actor: "K", is: "Slip Past 9" }),
-    // Found You! on him, 9 and its Loud 2: the frightened moth, 2 from its nerve, runs in.
-    play("FoundYou", "K"),
-    expect(shown("things.1.inCage", true), left("K", 56)),
-    // The Unboxing at Hype 0 frightens 6: the other moth runs in too, and the field takes the last Put Up Bars.
-    play("Unboxing", "M2"),
-    expect(shown("things.2.inCage", true), said("panicked:1/Unboxing", "idle:5/Unboxing", "panicked:1/Unboxing", "panicked:1/Unboxing", "ran:1/Unboxing", "field:1/Bars1"), hand("TurnItUp", "Duck2")),
+    expect(hand("Unboxing", "TurnItUp", "Duck2", "Bars1", "FoundYou"), { check: "hp", is: 69 }, shown("bars", 2 * STEEL + 6), { check: "intent", actor: "K", is: "Slip Past 9" }),
+    // Hype 3 draws nothing (a card for every 4).
+    play("TurnItUp"),
+    // The Unboxing reads Hype 3: 6, and 3 for each, and its Loud 1. The field takes Found You!.
+    play("Unboxing", "K"),
+    expect(said("field:1/FoundYou"), hand("Duck2", "Bars1"), left("K", 45)),
     play("Duck2"),
-    // Hype 3 draws nothing (a card for every 4), and its Loud 1 puts a point of panic back on each moth.
-    play("TurnItUp"),
-    expect(shown("hype", 3), shown("door.press", "shut"), shown("door.heads", 2)),
+    play("Bars1"),
+    expect(shown("bars", 2 * STEEL + 12)),
+    // Slip Past 9 into 5 Block.
     end(),
-    // Turn 3. One cell of two; the cell took every bar. Slip Past 9 into 5 Block.
-    expect({ check: "enemies", are: ["K"] }, shown("cells", 1), shown("bars", 0), { check: "hp", is: 57 }, hand("Surprise2", "Hello", "Surprise3", "Surprise1", "Bars3"), { check: "intent", actor: "K", is: "Grey Hands 6x2" }),
+    // Turn 3.
+    expect({ check: "hp", is: 65 }, hand("Surprise2", "Hello", "Surprise3", "Surprise1", "Bars3"), { check: "intent", actor: "K", is: "Grey Hands 6x2" }),
     play("Surprise2", "K"),
-    play("Surprise3", "K"),
-    // The field takes the third Surprise!.
-    expect(said("field:1/Surprise1"), hand("Hello", "Bars3"), left("K", 42)),
+    // Hello, Everybody! is the second card: the field takes a Surprise!.
     play("Hello"),
-    play("Bars3"),
-    expect(left("K", 38), shown("bars", 6)),
-    // Grey Hands 6 twice, with no Block.
+    expect(said("field:1/Surprise1"), hand("Surprise3", "Bars3"), left("K", 35)),
+    play("Surprise3", "K"),
+    expect(left("K", 29)),
+    // 24 bars already hold his 23, so Put Up Bars stays in hand. Grey Hands 6 twice, with no Block.
     end(),
-    // Turn 4.
-    expect({ check: "hp", is: 45 }, hand("Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1"), { check: "intent", actor: "K", is: "Wipe It Clean 17" }),
-    play("FoundYou", "K"),
-    // The field takes a Put Up Bars.
-    play("Duck1"),
-    expect(said("field:1/Bars2"), hand("Bars1", "TurnItUp")),
-    // Hype 6: Turn It Up draws a card, Steel Bars.
+    // Turn 4. Hype 6: Turn It Up draws a card, Steel Bars.
+    expect({ check: "hp", is: 53 }, hand("Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1"), { check: "intent", actor: "K", is: "Wipe It Clean 17" }),
     play("TurnItUp"),
-    expect(shown("hype", 6), hand("Bars1", "Steel"), left("K", 26)),
-    // Steel Bars is the fourth card: the field takes the last Put Up Bars.
-    play("Steel"),
-    expect(said("barsUp:9/Steel", "marks:welded:0/Steel", "field:1/Bars1"), hand(), shown("bars", 6 + STEEL)),
+    expect(shown("hype", 6), hand("Bars1", "Bars2", "FoundYou", "Duck1", "Steel")),
+    // Three turns before this one: 6 and 12, and its Loud 2. The field takes a Put Up Bars.
+    play("FoundYou", "K"),
+    expect(said("field:1/Bars2"), hand("Bars1", "Duck1", "Steel"), left("K", 8)),
+    play("Duck1"),
     // Wipe It Clean 17 into 5 Block.
     end(),
-    // Turn 5. The Unboxing reads Hype 6: 6, and 3 for each, 24, and its Loud 1: 1 of his nerve left.
-    expect({ check: "hp", is: 33 }, hand("Surprise4", "Unboxing", "Duck2", "Steel", "Duck1"), { check: "intent", actor: "K", is: "Don't Mind Me 10" }),
+    // Turn 5. The Unboxing reads Hype 6, 24, and its Loud 1: he runs in 17 past his nerve, and pushes 40 against 24 bars.
+    expect({ check: "hp", is: 41 }, hand("Surprise4", "Unboxing", "Duck2", "Steel", "Duck1"), shown("bars", 2 * STEEL + 12), { check: "intent", actor: "K", is: "Don't Mind Me 10" }),
     play("Unboxing", "K"),
-    expect(left("K", 1)),
-    // The field takes a Duck.
-    play("Steel"),
-    expect(hand("Surprise4", "Duck2"), shown("bars", 6 + 2 * STEEL)),
-    // Surprise! takes him 5 past his nerve: he runs in, pushing 28; Duck leaves 2 of the 5 panic, one more than 24 bars hold.
-    play("Surprise4", "K"),
-    expect(shown("things.0.inCage", true), shown("push", 28)),
+    expect(shown("things.0.inCage", true), shown("push", 40)),
+    // Each Duck takes half his panic. The field takes Surprise! for the first.
     play("Duck2"),
-    expect(shown("push", 25), shown("door.press", "burst")),
-    // He holds the door for the bar short, 2 health, where a burst would let him out.
-    end("hold"),
-    // A cell of two and a cell of one: 4 and 1 prize money, and 20 for an act's boss: the number of its 19 to 21 this
-    // fight draws (content/index.ts economy.gold; LN540).
-    expect({ check: "ended", result: "victory" }, { check: "turn", is: 5 }, { check: "hp", is: 31 }, { check: "gold", is: 5 + 20 }),
+    expect(said("calmed:9/Duck2", "field:1/Surprise4"), shown("push", 31)),
+    play("Steel"),
+    expect(shown("bars", 3 * STEEL + 12), shown("door.press", "burst")),
+    play("Duck1"),
+    expect(shown("push", 27), shown("door.press", "shut")),
+    end(),
+    // A cell of one: 1 prize money, and 20 for an act's boss: the number of its 19 to 21 this fight draws
+    // (content/index.ts economy.gold; LN540).
+    expect({ check: "ended", result: "victory" }, { check: "turn", is: 5 }, { check: "hp", is: 41 }, { check: "gold", is: 1 + 20 }),
   ],
 };
 
@@ -690,5 +733,7 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   countPrize,
   stillWatched,
   shyFaced,
+  hitsAimed,
+  tallyCounts,
   workedExample,
 ];

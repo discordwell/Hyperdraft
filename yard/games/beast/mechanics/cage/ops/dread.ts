@@ -9,9 +9,10 @@
 // them, rounded down, so a thing that bursts out is not run straight back in by the same stack (LN152, LN154). Promise
 // 3 stands: what the landing brings to its nerve runs in after that card's noise, with the card.
 //
-// The landing is due at a turn's start only where a loose thing holds a stack or Overnight Challenge is down, so a turn
-// with nothing to land writes nothing, and a used-up card the cage dry-plays (index.ts `spentForNothing`) is read as
-// before. A word or a point that only reads the state never makes it (`peek`); one that writes does (`mine`).
+// The landing comes with every turn's first card, whatever stood on the room as the turn began: what that card gives
+// lands with it too. A turn with nothing to land writes nothing, so a used-up card the cage dry-plays (index.ts
+// `spentForNothing`) is read as before. A word or a point that only reads the state never makes it (`peek`); one that
+// writes does (`mine`).
 //
 // Words, each n its card's number:
 // - `creep n` (aimed): it gains Creeped Out n. `creepLoose n`: every loose thing does. `creepOthers n` (aimed): every
@@ -44,7 +45,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct } from "./family.ts";
+import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { acts, at as cageAt, famOf } from "./index.ts";
 import { withinPart } from "../parts.ts";
 
@@ -63,8 +64,6 @@ export type DreadPower = { card: number | null; n: number };
 export type DreadState = {
   /** Creeped Out on each thing, by its uid, then by the card that gave each stack. */
   creep: Record<string, Stacks>;
-  /** The landing waits for his next card: set at a turn's start, spent by his first card. */
-  due: boolean;
   /** Overnight Challenge, Contagious, Nightmare Fuel and Double Feature down, one entry a copy. */
   haunt: DreadPower[];
   contagion: DreadPower[];
@@ -74,7 +73,7 @@ export type DreadState = {
   ownRun?: number;
 };
 
-const fresh = (): DreadState => ({ creep: {}, due: false, haunt: [], contagion: [], onDoor: [], doubleTick: [], ownRun: 0 });
+const fresh = (): DreadState => ({ creep: {}, haunt: [], contagion: [], onDoor: [], doubleTick: [], ownRun: 0 });
 
 /** The family's state, made where the fight has none: for an act that writes it. */
 const mine = (s: CageState): DreadState => famOf(s, "dread");
@@ -95,6 +94,13 @@ export function creepOf(s: CageState, uid: number): number {
 /** n percent of x, rounded down; a third is a third (synthesis 10: the rule computes the share its words say). */
 function share(x: number, n: number): number {
   return n === 33 ? Math.floor(x / 3) : Math.floor((x * n) / 100);
+}
+
+/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
+  if (fight === null) return null;
+  if (ev === "creepLooseByNoise") return share(fight.s.noise, n);
+  return ev === "blockByCreep" ? share(fight.kit.loose().reduce((a, th) => a + creepOf(fight.s, th.uid), 0), n) : null;
 }
 
 /**
@@ -142,16 +148,16 @@ function give(g: Giver, uid: number, n: number, src: string, by: "creeped" | "do
   g.port.emit(`dread:${more > 0 && by === "creeped" ? "bedtime" : by}`, total(st), uid);
 }
 
-/** The cage's `frightened` point for Fright Creeped Out landed, as for any Fright (On Camera hears it). */
-function heard(p: PointCtx, th: ThingView, n: number): void {
-  if (n > 0 && acts("frightened")) cageAt.frightened({ s: p.s, port: p.port, ctx: p.ctx, kit: p.kit, th, n });
+/** The cage's `frightened` point for Fright Creeped Out landed, as for any Fright (On Camera hears it). `creeped`: with his first card, not by a card that cashes it in. */
+function heard(p: PointCtx, th: ThingView, n: number, creeped?: true): void {
+  if (n > 0 && acts("frightened")) cageAt.frightened({ s: p.s, port: p.port, ctx: p.ctx, kit: p.kit, th, n, ...(creeped === undefined ? {} : { creeped }) });
 }
 
 /**
  * Found Footage: Fright a landing put past a thing's nerve goes on to the loose thing with the least nerve left (the first
  * on the board on a tie), and on again past that one's; returns what is left when no other loose thing has nerve left.
  */
-function spill(p: PointCtx, from: number, past: number, card: number | null): number {
+function spill(p: PointCtx, from: number, past: number, card: number | null, creeped?: true): number {
   let rest = past;
   while (rest > 0) {
     let to: ThingView | undefined;
@@ -160,7 +166,7 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
     const took = p.port.loseNerveFrom(to.uid, withinPart(p.s, p.port, to, rest), card);
     if (took <= 0) break;
     p.port.emit("dread:footage", took, to.uid);
-    heard(p, to, took);
+    heard(p, to, took, creeped);
     rest -= took;
   }
   return rest;
@@ -170,7 +176,7 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
  * Creeped Out lands n on a thing as Fright, credited to the card that gave it (LN115): its nerve first; what goes past
  * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is.
  */
-function land(p: PointCtx, uid: number, fright: number, src: string): void {
+function land(p: PointCtx, uid: number, fright: number, src: string, creeped?: true): void {
   const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
   const n = withinPart(p.s, p.port, th, fright);
@@ -178,7 +184,7 @@ function land(p: PointCtx, uid: number, fright: number, src: string): void {
   const card = cardOfSrc(src);
   const took = th.left > 0 ? p.port.loseNerveFrom(uid, n, card) : 0;
   let past = n - took;
-  if (past > 0 && p.ctx.r.found_footage) past = spill(p, uid, past, card);
+  if (past > 0 && p.ctx.r.found_footage) past = spill(p, uid, past, card, creeped);
   if (past > 0 && p.ctx.r.night_light) {
     p.port.emit("dread:nightLight", past, uid);
     past = 0;
@@ -187,7 +193,7 @@ function land(p: PointCtx, uid: number, fright: number, src: string): void {
     p.s.panic[key(uid)] = (p.s.panic[key(uid)] ?? 0) + past;
     p.port.emit("panicked", past, uid);
   }
-  heard(p, th, n);
+  heard(p, th, n, creeped);
 }
 
 /**
@@ -197,8 +203,10 @@ function land(p: PointCtx, uid: number, fright: number, src: string): void {
  */
 function tick(p: PointCtx): void {
   const d = peek(p.s);
-  if (d === undefined || !d.due) return;
-  d.due = false;
+  // Regression (a first-time player, 2026-12-22): the landing was made ready as the turn began, and only where a loose
+  // thing already held a stack, so a first card's own Creeped Out landed at once in a room where another thing was
+  // creeped and not at all in one where none was.
+  if (d === undefined || !p.port.firstCard()) return;
   for (const h of d.haunt) for (const th of p.kit.loose()) give(p, th.uid, h.n, srcOf(h.card));
   for (const th of p.kit.loose()) {
     const st = d.creep[key(th.uid)];
@@ -206,8 +214,8 @@ function tick(p: PointCtx): void {
     if (st === undefined || all <= 0) continue;
     const spooks = p.ctx.r.blackout ? p.s.spooked.filter((u) => u === th.uid).length : 0;
     p.port.emit(spooks > 0 ? "dread:blackout" : "dread:ticked", all * (1 + spooks + d.doubleTick.length), th.uid);
-    for (const [src, k] of Object.entries({ ...st })) land(p, th.uid, k * (1 + spooks), src);
-    for (const x of d.doubleTick) land(p, th.uid, all, srcOf(x.card));
+    for (const [src, k] of Object.entries({ ...st })) land(p, th.uid, k * (1 + spooks), src, true);
+    for (const x of d.doubleTick) land(p, th.uid, all, srcOf(x.card), true);
   }
 }
 
@@ -215,6 +223,11 @@ function tick(p: PointCtx): void {
 
 /** A reader that reads no Creeped Out says so (T5 r8, looker-first-timer F3): on its thing, or on what is loose. */
 const none = (w: WordAct, uid: number | null): void => (uid === null ? w.port.emit("dread:none", 0) : w.port.emit("dread:none", 0, uid));
+
+/** A card gives every loose thing n Creeped Out, once (Cold Spot counts its n: ops/turn.ts). */
+export function giveLoose(w: WordAct, n: number): void {
+  for (const th of w.kit.loose()) give(w, th.uid, n, srcOf(cardNow(w.port)));
+}
 
 function apply(ev: PoolCardEv, w: WordAct): void {
   const src = srcOf(cardNow(w.port));
@@ -224,8 +237,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (w.aim !== undefined) give(w, w.aim.uid, w.n, src);
       return;
     case "creepLoose":
-      for (const th of loose()) give(w, th.uid, w.n, src);
-      return;
+      return giveLoose(w, w.n);
     case "creepOthers":
       if (w.aim === undefined) return;
       for (const th of loose()) if (th.uid !== w.aim.uid) give(w, th.uid, w.n, src);
@@ -319,13 +331,9 @@ const at: Points = {
     if (!p.ctx.r.creepy_doll) return;
     for (const th of p.port.things()) give(p, th.uid, DREAD_TROPHY.doll, NONE, "doll");
   },
-  // The landing is due with his next card where there is something to land.
-  turnStart: ({ s, port, kit }) => {
+  turnStart: ({ s, port }) => {
     const d = peek(s);
-    if (d === undefined) return;
-    forgetGone(d, port);
-    const loose = kit.loose();
-    d.due = loose.some((th) => total(d.creep[key(th.uid)]) > 0) || (d.haunt.length > 0 && loose.length > 0);
+    if (d !== undefined) forgetGone(d, port);
   },
   beforeLoud: (p) => tick(p),
   // Lights Flicker's door: what its card runs in puts up its share of its push as bars, named where it puts them up.
@@ -596,9 +604,32 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
 
 // ---- the count on the screen (LN172, LN174, LN229) ------------------------------------------------------------------------
 
+/** The Fright one landing brings a loose thing as things stand: what Overnight Challenge gives it first, then once more for each Spooked under Blackout Curtains and each Double Feature. */
+function landingOn(s: CageState, r: RuleCtx["r"], uid: number): number {
+  const d = peek(s);
+  if (d === undefined) return 0;
+  const haunt = d.haunt.reduce((a, h) => a + h.n + (r.bedtime ? DREAD_TROPHY.bedtime : 0), 0);
+  const spooks = r.blackout ? s.spooked.filter((u) => u === uid).length : 0;
+  return (total(d.creep[key(uid)]) + haunt) * (1 + spooks + d.doubleTick.length);
+}
+
 /**
- * The mark's words on a thing's chip (TT-0.6: the view's chip is P-rules', its glyph graphics'; ask A3-creeped-count),
- * from the rule as it stands: what lands, when, what ends it and what halves it.
+ * What Creeped Out does to one thing now, for its chip's hover, and the Fright his next card lands with it (`lands`: 0
+ * once this turn's first card is done, and for a thing in the cage), which its nerve bar shows as still to come.
+ */
+export function creepedNow(s: CageState, r: RuleCtx["r"], uid: number, first: boolean): { readonly tip: string; readonly lands: number } {
+  if (s.inCage.includes(uid)) {
+    const push = r.found_footage ? ` It pushes ${DREAD_TROPHY.footagePush} more for it.` : "";
+    return { tip: `It takes none in the cage.${push} If the cage bursts, it keeps half.`, lands: 0 };
+  }
+  const n = landingOn(s, r, uid);
+  if (first) return { tip: `Your next card also gives it ${n} Fright. So does your first card every turn, until it is shut in.`, lands: n };
+  return { tip: `Your first card next turn also gives it ${n} Fright, and so on every turn, until it is shut in.`, lands: 0 };
+}
+
+/**
+ * Creeped Out in a sentence, for a card's or a page's word: from the rule as it stands, what lands, when, what ends it
+ * and what halves it. A thing's own chip says what it does to that thing now (`creepedNow`).
  */
 export const CREEPED_TIP = "Creeped Out: with your first card each turn it takes this much Fright. It stays until it is shut in or a card cashes it in, and a burst halves it.";
 
@@ -677,6 +708,7 @@ export const dread: Family = {
   apply,
   text,
   worth,
+  now,
   grows: GROWS,
   line,
   counts,

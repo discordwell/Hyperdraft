@@ -11,8 +11,8 @@ import type { Action } from "./actions.ts";
 import type { CardDef, CardFace, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
-import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, RunState } from "./state.ts";
+import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
+import type { EffectSource, EncounterState, ModuleWord, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -133,8 +133,11 @@ export type PayloadFire = { readonly at: number; readonly card: CardUid; readonl
  * `forced`: the game gives it, and the player takes it before going on: while one is listed the board offers only the
  * forced acts, no way on and no day's action (only-skating T4 fixer, 2026-12-13; LN318, LN319: the dark gods' gift given
  * unasked, which a person could walk past while it was an act like any other).
+ * `instead`: one of the choices of the stop the run stands on (content `StopDoes` either, its `acts`), listed only while
+ * that stop waits (`choosingAt`): taking it is the stop's one choice, so it ends the day as the stop's rest would
+ * (delve's bunk, 2026-12-22). Every other act leaves the day as it was.
  */
-export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true };
+export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true; readonly instead?: true };
 
 /** Where a module's acts between fights are listed (`HubActs.menu`): the board, or a reward screen, the run's opening choice or another. */
 export type HubAt = { readonly screen: "board" } | { readonly screen: "reward"; readonly opening: boolean };
@@ -196,6 +199,9 @@ export type MechRule = { readonly id: string; readonly text: string };
  * module's own numbers, as its rules say them.
  */
 export type CardOpTextAt = { readonly game: Game; readonly held: readonly string[] };
+
+/** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping. */
+export type HandChoiceWords = { readonly pick: string; readonly done: string };
 
 /** A fault a module's `check` finds in the game's content. */
 export type MechFault = { readonly code: string; readonly path: string; readonly message: string };
@@ -305,6 +311,17 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
   };
   /**
+   * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
+   * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
+   * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop.
+   */
+  readonly handChoice?: {
+    readonly take: (es: EncSim, s: S, ev: string, card: CardUid) => void;
+    readonly words: (ev: string) => HandChoiceWords;
+    readonly pick: (es: EncSim, s: S, ev: string) => CardUid | null;
+  };
+  /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
    * killed, when the chassis settles (rule 58); "stays", it stays on the board at 0, showing its intent, until this
    * module removes it (core `defeatEnemies`), and no card aims at it meanwhile.
@@ -336,6 +353,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
    */
   readonly keepsBlock?: (es: EncSim, s: S) => number;
+  /**
+   * The cards of the hand that stay there as the turn ends, read at rule 21 step 7 beside Pocket and the `endOfTurnKeep`
+   * statics (delve's Set Aside, 2026-12-22: a card stays for tomorrow). A card not in the hand is passed over.
+   */
+  readonly keepsHand?: (es: EncSim, s: S) => readonly CardUid[];
   /**
    * X4c: its say as a cleared room would end, when no enemy stands and no written wave is left, before the fight is won
    * (or an elite's or boss's last wave comes again, rule 182): delve's noise bringing in what it told (fork won-fight).
@@ -399,9 +421,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * The words of a card this module fires, at a tier (X4b), or null for a card it leaves to the chassis (whose text is
    * read from the face's operations). The one place a game words such a card: the observation's every face (hand, deck,
-   * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
+   * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it. `now`: the run and the
+   * fight the card is read in, so a card that counts something can say its number (rules.ts `CardNow`).
    */
-  readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[]) => string | null;
+  readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow) => string | null;
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
@@ -791,6 +814,16 @@ export function mechKeptBlock(es: EncSim): number {
   return n;
 }
 
+/** The cards of the hand the modules keep there as the turn ends (`keepsHand`); empty when none names any. */
+export function mechKeptHand(es: EncSim): ReadonlySet<CardUid> {
+  const out = new Set<CardUid>();
+  for (const m of modulesOf(es.game)) {
+    const keeps = m.keepsHand;
+    if (keeps !== undefined) for (const uid of guarded(es, m, "keepsHand", () => keeps(es, mechState(es, m)))) out.add(uid);
+  }
+  return out;
+}
+
 /** The arrivals the modules have told that have not come in (`coming`), defining then risk; 0 when none states any. */
 export function mechComing(es: EncSim): number {
   let n = 0;
@@ -882,6 +915,28 @@ export function mechCardOpText(game: Game, op: { readonly id: MechanicId; readon
   return cardOpOf(game, op.id).op.text(op.ev, op.n, said, { game, held: held ?? [] });
 }
 
+/** The module whose word asked for cards of the hand, with its `handChoice`; throws for one that takes none. */
+function handChoiceOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly choice: NonNullable<Mechanic["handChoice"]> } {
+  const m = modulesOf(game).find((x) => x.id === id);
+  if (m?.handChoice === undefined) throw new Error(`no module ${id} takes cards chosen from the hand`);
+  return { m, choice: m.handChoice };
+}
+
+/** A card chosen from the hand for a module's word: the module moves it out of the hand (choose.ts `chooseCard`). */
+export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid): void {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  guarded(es, m, "handChoice", () => choice.take(es, mechState(es, m), by.ev, card));
+}
+
+/** How the module says its choice (`HandChoiceWords`). */
+export const mechChoiceWords = (game: Game, by: ModuleWord): HandChoiceWords => handChoiceOf(game, by.id).choice.words(by.ev);
+
+/** The test players' next card for a module's choice, or null to stop (sim turn-search.ts `handChoice`). */
+export function mechChoicePick(es: EncSim, by: ModuleWord): CardUid | null {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  return guarded(es, m, "handChoice", () => choice.pick(es, mechState(es, m), by.ev));
+}
+
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */
 export function mechHitWords(game: Game, flags: readonly string[] | undefined, at?: { readonly es: EncSim; readonly enemy: EnemyUid }): string[] {
   if (flags === undefined || flags.length === 0) return [];
@@ -900,11 +955,12 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined, a
 /**
  * A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face.
  * `held`: the relics the run holds, where the words are read for a run (a relic may change what a card does: delve's
- * Keld's Stamp, Mason's Plumb, Dovetail Gauge; the A3 r2 referee's F8); absent, the card as printed.
+ * Keld's Stamp, Mason's Plumb, Dovetail Gauge; the A3 r2 referee's F8); absent, the card as printed. `now`: where the
+ * card is read, for a number a count makes (rules.ts `CardNow`); absent, a count prints as its rule.
  */
-export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
+export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[], now?: CardNow): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.cardText?.(game, card, tier, held) ?? risk?.cardText?.(game, card, tier, held) ?? null;
+  return defining.cardText?.(game, card, tier, held, now) ?? risk?.cardText?.(game, card, tier, held, now) ?? null;
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */

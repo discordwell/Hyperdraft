@@ -14,9 +14,10 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Game, HubActs, Observation, Sym } from "@yard/core";
+import { facesTaken } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
-import { cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
+import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 
@@ -126,19 +127,51 @@ export function hubLeave(game: Game, id: string): NonNullable<HubActs["leave"]> 
   return m?.hub?.leave ?? null;
 }
 
+/**
+ * The legal acts of a module's that are among the choices of the stop the run stands on (core `HubOffer.instead`: a night
+ * up at delve's bunk), in the module's order, best first: each is taken in place of the stop's rest and never beside it.
+ */
+export function stopActs(obs: Observation): Observation["legal"] {
+  const own = new Set<string>(obs.screen.view === "board" ? (obs.screen.hub ?? []).flatMap((h) => (h.instead === true ? [h.key] : [])) : []);
+  return own.size === 0 ? [] : obs.legal.filter((l) => own.has(l.key));
+}
+
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
-/** The id of the card or relic an action takes, buys or removes, or of the lead it follows, or null. */
-function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { id: string; card: boolean; removing: boolean } | null {
-  if (a.t === "takeCard" || a.t === "buyCard") return { id: a.card, card: true, removing: false };
-  if (a.t === "follow") return { id: a.lead, card: false, removing: false };
-  if (a.t === "takeRelic" || a.t === "buyRelic") return { id: a.relic, card: false, removing: false };
+/** The ids of the cards or the relic an action takes, buys or removes (a take with a partner brings two cards), or of the lead it follows, or null. */
+function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { ids: readonly string[]; card: boolean; removing: boolean } | null {
+  if (a.t === "takeCard") {
+    const got = facesTaken(obs, a.card);
+    return { ids: got.length === 0 ? [a.card] : got.map((c) => c.card), card: true, removing: false };
+  }
+  if (a.t === "buyCard") return { ids: [a.card], card: true, removing: false };
+  if (a.t === "follow") return { ids: [a.lead], card: false, removing: false };
+  if (a.t === "takeRelic" || a.t === "buyRelic") return { ids: [a.relic], card: false, removing: false };
   if (a.t === "removeCard") {
     const c = obs.run.deck.find((d) => d.uid === a.card);
-    return c === undefined ? null : { id: c.card, card: true, removing: true };
+    return c === undefined ? null : { ids: [c.card], card: true, removing: true };
   }
   return null;
+}
+
+/** The weight of having `held` in the deck when `card` is offered: a card's worth in the deck it joins, past its own. */
+export const withKey = (held: string, card: string): string => `with.${held}.${card}`;
+
+/**
+ * What the deck adds to the worth of the cards a take brings (2026-12-22; LN467, brief 5.81: a card is worth what it is
+ * worth in the deck it joins): for each, the `withKey` weight of every different card held, once each. A card and its
+ * partner (core `RewardOffer`) join one after the other, so the second is read with the first held. A table without such
+ * weights scores as before.
+ */
+function deckWorth(w: RunWeights, obs: Observation, cards: readonly string[]): number {
+  const held = new Set<string>(obs.run.deck.map((c) => c.card));
+  let v = 0;
+  for (const card of cards) {
+    for (const h of held) v += w[withKey(h, card)] ?? 0;
+    held.add(card);
+  }
+  return v;
 }
 
 /** Every legal action outside an encounter, scored; the policy takes the best. */
@@ -166,24 +199,31 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   // taken, best first: the first listed is taken before anything else, until the module lists none. A module whose
   // offers may be left (HubActs.leave; ask T3-hub-refuse) has an offer taken first only where its `worth` is above 0,
   // the best worth first; with no worth, none is taken here (the lookahead weighs them by its rollouts).
-  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech");
+  // An act that is one of the stop's own choices (`stopActs`) is taken in place of its rest, so it is weighed against it:
+  // the module's first as a Study at that stop (policy.ts `STOP_ACT`), the others behind it in order.
+  const own = stopActs(obs);
+  const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l));
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
+    if (own.includes(legal)) return { legal, score: dot(w, STOP_ACT) - own.indexOf(legal) };
     if (legal.action.t === "mech") {
       const leave = hubLeave(game, legal.action.id);
       if (leave === null) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
       const worth = leave.worth?.(game, legal.action.payload) ?? 0;
       return { legal, score: worth > 0 ? HUB_FIRST + worth : -1000 };
     }
-    let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: 1 } : x);
     const item = itemOf(obs, legal.action);
+    const named = (of: ReadonlySet<string>): boolean => item !== null && item.ids.some((id) => of.has(id));
+    let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: item?.ids.length ?? 1 } : x);
     if (item !== null && !item.removing) {
-      if (v.archetype !== null && item.card) score += archetypeBonus(game, item.id, v.archetype, w);
-      if (v.line !== undefined && item.card) score += lineBonus(game, item.id, v.line, obs.run.deck, w);
-      if (v.omit.has(item.id)) score = -1000;
-      if (v.prefer.has(item.id)) score = 1000;
+      if (item.card) score += deckWorth(w, obs, item.ids);
+      const { archetype, line } = v;
+      if (archetype !== null && item.card) score += item.ids.reduce((n, id) => n + archetypeBonus(game, id, archetype, w), 0);
+      if (line !== undefined && item.card) score += item.ids.reduce((n, id) => n + lineBonus(game, id, line, obs.run.deck, w), 0);
+      if (named(v.omit)) score = -1000;
+      if (named(v.prefer)) score = 1000;
     }
-    if (item !== null && item.removing && v.prefer.has(item.id)) score = -1000;
-    if (v.archetype !== null && item !== null && !item.card && !v.omit.has(item.id) && !v.prefer.has(item.id) && relicText(obs, item.id).toLowerCase().includes(v.archetype)) score += w["home"] ?? 0;
+    if (item !== null && item.removing && named(v.prefer)) score = -1000;
+    if (v.archetype !== null && item !== null && !item.card && !named(v.omit) && !named(v.prefer) && item.ids.some((id) => relicText(obs, id).toLowerCase().includes(v.archetype!))) score += w["home"] ?? 0;
     return { legal, score };
   });
 }

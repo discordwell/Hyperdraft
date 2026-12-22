@@ -1,0 +1,93 @@
+:root{--ink:#eef3ee;--dim:#9fb8bd;--night:#0c1b2a;--panel:#12303acc;--port:#4db8ff;--star:#5ff0a0;--bow:#ffe29a;--stern:#c79bff;--foe:#ff5c6c;--fire:#ff9a3c;--card:#f1eadb;--cw:148px;--ch:176px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:600 15px/1.25 "Avenir Next","Century Gothic","Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:grab}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+svg .f{fill:currentColor;stroke:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#labels,#sockets,#hud{position:fixed;inset:0;pointer-events:none}
+#labels>*{position:absolute;left:0;top:0;white-space:nowrap}
+.plate{text-align:center;font-weight:800;font-size:17px;text-shadow:0 1px 3px #000,0 0 6px #000a}
+.plate .hp{width:58px;height:7px;border-radius:4px;background:#0009;overflow:hidden;position:relative;margin:0 auto 1px;border:1px solid #0008}
+.plate .hp i{position:absolute;inset:0 auto 0 0;background:#ffc9cd}
+.plate .hp i+i{background:var(--foe)}
+.plate .burn{color:var(--fire);font-size:14px;margin-left:4px}
+.plate .burn svg,.plate.dead svg{width:15px;height:15px;display:inline-block;vertical-align:-2px}
+.plate .was{opacity:.6;font-size:.8em;margin-right:3px}
+.plate.dead{color:#fff}.plate.dead svg{width:26px;height:26px}
+.cut{font-weight:900;font-size:24px;text-shadow:0 2px 4px #000,0 0 10px #000;color:#fff;display:flex;align-items:center;gap:3px}
+.cut small{font-size:.58em;opacity:.95;padding:1px 4px;border-radius:5px;background:#0009}
+.cut.port{color:var(--port)}.cut.starboard{color:var(--star)}.cut.bow{color:var(--bow)}.cut.fire{color:var(--fire)}.cut.stern{color:var(--stern)}.cut.foe{color:var(--foe)}.cut.other{color:#fff}
+.cut.mine{color:#ff7b86;font-size:28px}.cut.mine svg{width:20px;height:20px}
+.cut.held{color:#ffe29a}
+.pop{animation:pop 1s ease-out forwards}
+@keyframes pop{0%{opacity:0;margin-top:8px}12%{opacity:1;margin-top:-6px}70%{opacity:1}100%{opacity:0;margin-top:-34px}}
+.aim{color:#ffb3ba;font-weight:800;font-size:16px;text-shadow:0 1px 3px #000}
+.due{color:var(--foe);font-weight:900;font-size:20px;text-shadow:0 1px 3px #000}
+.sock{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:9px;border:2px solid;display:grid;place-items:center;background:#0b1c2ad9;pointer-events:auto;transition:opacity .15s}
+.sock svg{width:19px;height:19px}.sock.empty{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;opacity:.55;border-width:2px;background:#0b1c2a80;pointer-events:none}
+.sock.port{color:var(--port)}.sock.starboard{color:var(--star)}.sock.bow{color:var(--bow)}.sock.stern{color:var(--stern)}
+.sock em{position:absolute;right:-6px;bottom:-7px;font:800 12px/1 inherit;font-style:normal;font-size:12px;background:#fff;color:#123;border-radius:6px;padding:1px 3px}
+.sock.wide{width:44px;margin-left:-22px}
+.goal{position:absolute;left:0;top:0;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;border:3px dashed;display:grid;place-items:center;background:#0b1c2abf;pointer-events:auto;cursor:pointer}
+.goal svg{width:34px;height:34px}.goal.on{border-style:solid;background:#fff;color:#123!important;transform-origin:center;box-shadow:0 0 22px currentColor}
+.goal.port{color:var(--port)}.goal.starboard{color:var(--star)}.goal.bow{color:var(--bow)}.goal.stern{color:var(--stern)}.goal.helm{color:#fff}
+.goal.no{opacity:.22;pointer-events:none}
+.swing{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#fff;color:#123;display:grid;place-items:center;pointer-events:auto;cursor:grab;box-shadow:0 0 14px #fff8;touch-action:none}.swing svg{width:26px;height:26px}
+#life{position:absolute;left:18px;top:14px;display:flex;align-items:center;gap:10px;font-size:30px;font-weight:900;text-shadow:0 2px 4px #0008}
+#life .bar{position:relative;width:230px;height:18px;border-radius:9px;background:#0008;overflow:hidden;box-shadow:0 0 0 2px #ffffff30}
+#life .bar i{position:absolute;inset:0 auto 0 0;background:#7fe0c0}#life .bar .will{background:#ff7b86}
+#life span{font-size:24px;color:#ff8d97}
+#arts{position:absolute;left:18px;top:52px;display:flex;gap:6px}
+#arts div{width:38px;height:38px;border-radius:10px;background:var(--panel);display:grid;place-items:center;color:var(--bow);pointer-events:auto}#arts svg{width:23px;height:23px}
+#menuB{position:absolute;right:14px;top:12px;width:44px;height:44px;border-radius:12px;background:var(--panel);display:grid;place-items:center;pointer-events:auto}#menuB svg{width:24px;height:24px}
+#piles{position:absolute;left:18px;bottom:18px;display:flex;flex-direction:column;gap:8px}
+#piles>div{display:flex;gap:7px;align-items:center;background:var(--panel);border-radius:12px;padding:7px 12px;pointer-events:auto;min-height:40px;font-size:17px}#piles svg{width:22px;height:22px}#piles .h{color:#fff}
+#hand{position:absolute;left:180px;right:250px;bottom:12px;height:var(--ch);display:flex;justify-content:center;align-items:flex-end;pointer-events:auto}
+.card{position:relative;flex:0 1 auto;width:var(--cw);min-width:0;height:var(--ch);margin:0 4px;border-radius:13px;background:var(--card);color:#22303a;pointer-events:auto;cursor:grab;box-shadow:0 6px 16px #0007;transition:transform .12s;display:flex;flex-direction:column;overflow:hidden;touch-action:none}
+.card .art{position:relative;height:66px;flex:none;display:grid;place-items:center;color:#fff;background:var(--c)}
+.card .art>svg{width:44px;height:44px;filter:drop-shadow(0 2px 2px #0004)}
+.card h3{font-size:16px;line-height:1.05;font-weight:800;padding:7px 9px 2px}
+.card p{font-size:13.5px;line-height:1.22;font-weight:600;padding:0 9px;color:#3c4b54}
+.card .key{position:absolute;left:7px;top:5px;font-size:12px;opacity:.75}
+.card .w{position:absolute;right:6px;top:6px;width:27px;height:27px;border-radius:50%;background:#fff;color:#1f5f6b;display:grid;place-items:center}.card .w svg{width:18px;height:18px}
+.card .two{position:absolute;left:7px;bottom:5px;display:flex;gap:2px}.card .two i{width:9px;height:9px;border-radius:3px;background:#fff}
+.card:hover{transform:translateY(-14px)}.card.up{transform:translateY(-26px);outline:4px solid #fff}.card.gone{opacity:.15}
+.card.deal{animation:deal .35s cubic-bezier(.2,.9,.3,1.1) backwards}@keyframes deal{from{transform:translate(-40px,190px) rotate(-8deg)}}
+#go{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;gap:9px;align-items:stretch;width:206px}
+#go button{pointer-events:auto;border-radius:15px;font-weight:800}
+#undo{background:var(--panel);height:46px;font-size:18px;box-shadow:inset 0 0 0 2px #ffffff2e}#undo:disabled{opacity:.42;cursor:default}
+#end{background:#f1eadb;color:#17323b;height:84px;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 0 #a89c80}#end:active{transform:translateY(4px);box-shadow:none}
+#end b{font-size:24px;color:#c7253b;display:flex;gap:6px;align-items:center}#end b.ok{color:#127a5b}#end svg{width:21px;height:21px}
+.busy #go,.busy #hand{opacity:.35;pointer-events:none}.busy #go *,.busy #hand *{pointer-events:none}
+#held{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:14px;display:none;place-items:center;color:#fff;background:var(--c);box-shadow:0 8px 20px #000a;pointer-events:none;z-index:5}#held svg{width:38px;height:38px}
+#tip{position:fixed;left:0;top:0;max-width:270px;background:#0b1c2af2;border:1px solid #ffffff38;border-radius:12px;padding:10px 13px;font-size:14.5px;pointer-events:none;opacity:0;z-index:6}#tip.on{opacity:1}
+#tip h4{font-size:17px;font-weight:800;margin-bottom:3px}#tip table{border-spacing:0;margin-top:5px}#tip td{padding:1px 8px 1px 0}#tip td:last-child{text-align:right;font-weight:800;padding:0}#tip td svg{width:17px;height:17px}
+#tip .mut{color:var(--dim)}
+#menu{position:fixed;right:14px;top:64px;width:300px;background:#0f2733f7;border-radius:16px;padding:14px;border:1px solid #ffffff30;z-index:8;max-height:calc(100vh - 76px);overflow:auto}
+#menu h5{font-size:13px;color:var(--dim);margin:8px 0 5px;font-weight:700}#menu .row{display:flex;flex-wrap:wrap;gap:6px}
+#menu button{background:#ffffff18;border-radius:10px;padding:0 13px;min-height:44px;font-weight:700}#menu button.on{background:#f1eadb;color:#17323b}
+#over{position:fixed;inset:0;display:grid;place-items:center;background:#07131dbb;z-index:7}#over[hidden]{display:none}
+#over>div{background:#f1eadb;color:#17323b;border-radius:22px;padding:26px 40px;text-align:center;box-shadow:0 20px 60px #000a}#over h2{font-size:44px;line-height:1.1;font-weight:900}#over p{font-size:19px;margin:8px 0 18px}
+#over button{background:#1f5f6b;color:#fff;border-radius:13px;min-height:50px;padding:0 26px;font-size:19px;font-weight:800;margin:0 5px}
+#hand.many .card{margin:0 2px}#hand.many .card p{font-size:12.5px;padding:0 6px}#hand.many .card h3{font-size:14px;padding:6px 6px 2px}
+@media (max-height:500px){
+  :root{--cw:112px;--ch:104px}
+  .plate{font-size:13px}.plate .hp{width:40px;height:5px}.plate .burn{font-size:11px}.plate .burn svg{width:11px;height:11px}.plate.dead svg{width:20px;height:20px}
+  .aim{font-size:12px}
+  .cut{font-size:17px;gap:2px}.cut.mine{font-size:20px}.cut.mine svg{width:15px;height:15px}.due{font-size:15px}
+  .sock{width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:7px}.sock svg{width:14px;height:14px}.sock.empty{width:8px;height:8px;margin:-4px 0 0 -4px}.sock.wide{width:32px;margin-left:-16px}.sock em{font-size:10px}
+  .goal{width:52px;height:52px;margin:-26px 0 0 -26px}.goal svg{width:26px;height:26px}
+  #life{left:10px;top:8px;font-size:21px;gap:6px;flex-wrap:wrap;width:110px}#life .bar{width:100px;height:11px}#life span{font-size:17px}
+  #arts{left:10px;top:54px}#arts div{width:30px;height:30px}#arts svg{width:18px;height:18px}
+  #menuB{right:8px;top:6px}
+  #piles{left:8px;bottom:8px;gap:4px}#piles>div{padding:3px 8px;font-size:14px;min-height:28px;gap:5px}#piles svg{width:17px;height:17px}
+  #hand{left:84px;right:112px;bottom:5px}
+  .card{margin:0 2px;border-radius:9px}.card .art{height:30px}.card .art>svg{width:24px;height:24px}.card h3{font-size:12px;padding:3px 6px 1px}.card p{font-size:10.5px;line-height:1.13;padding:0 6px}.card .key{display:none}.card .w{width:20px;height:20px;right:4px;top:4px}.card .w svg{width:14px;height:14px}.card .two{left:5px;bottom:3px}.card .two i{width:7px;height:7px}
+  .card:hover{transform:none}.card.up{transform:translateY(-10px);outline-width:3px}
+  #go{right:8px;bottom:6px;width:98px;gap:6px}#undo{height:44px;font-size:15px}#end{height:62px;font-size:15px;box-shadow:0 3px 0 #a89c80}#end b{font-size:17px}#end svg{width:15px;height:15px}
+  #tip{font-size:12.5px;max-width:220px;padding:7px 10px}#tip h4{font-size:14px}
+  #menu{top:52px;right:8px;max-height:calc(100vh - 58px);width:320px}
+  #over>div{padding:14px 26px}#over h2{font-size:30px}#over p{font-size:15px;margin:4px 0 10px}
+  #hand.many .card{margin:0 1px}#hand.many .card .art{height:21px}#hand.many .card .art>svg{width:16px;height:16px;margin-right:18px}#hand.many .card .w{width:16px;height:16px;right:2px;top:2px}#hand.many .card .w svg{width:11px;height:11px}#hand.many .card h3{font-size:10.5px;padding:2px 3px 0}#hand.many .card p{font-size:9.4px;line-height:1.08;padding:0 3px}
+}

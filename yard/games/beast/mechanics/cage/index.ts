@@ -32,10 +32,12 @@ import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx, StepOw
 import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
+import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
+import { boxed } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, thingDataOf, trophiesOf } from "./data.ts";
 import { cagePort, dryPort } from "./port.ts";
-import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
+import { applyCardEv, breakBars, canHold, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, short, turnStartRules } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
@@ -82,14 +84,20 @@ function queueAt(es: EncSim): string[] {
   return data.queue === true ? [...queueOf(es.game, es.run.flags), ...(data.calls ?? [])] : [];
 }
 
-/** One thing from the front of the gate's queue comes in through core's `addEnemy`, as a call's does, and acts a turn later. */
+/**
+ * One thing from the front of the gate's queue comes in through core's `addEnemy`, as a call's does, and acts a turn
+ * later. One the run walked past has waited, and part of its nerve is gone already (`CaseData.waited`).
+ */
 function letThrough(es: EncSim, s: CageState): void {
   const enemy = s.waiting?.shift();
   if (enemy === undefined) return;
   const id = enemyId(enemy);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   s.arrived[key(uid)] = es.enc.turn;
-  cagePort(es, null).emit("arrived", 1, uid);
+  const port = cagePort(es, null);
+  port.emit("arrived", 1, uid);
+  const waited = queueOf(es.game, es.run.flags).includes(enemy) ? (caseDataOf(es.game, es.enc.caseId).waited ?? 0) : 0;
+  port.loseNerve(uid, shareFloor(es.enc.enemies.find((e) => e.uid === uid)?.maxHp ?? 0, waited));
 }
 
 /**
@@ -238,10 +246,14 @@ function holdRefusal(es: EncSim): string {
 /**
  * A boss calls a thing in (12.4; the arrival path of 13.4): the case's call list's `n`th thing comes in through core's
  * `addEnemy` and acts a turn later, noted with the turn it came in. Each place on the list comes in at most once a
- * fight (they are `written` from the start), so a place called again, or past the list, brings no one.
+ * fight (they are `written` from the start), so a place called again, or past the list, brings no one. At the front gate
+ * its list stands in the line, so a call there (SCP-049's, walked past) lets in the first in line. Regression (the Hard
+ * tuning, 2026-12-22): it brought the gate's guard in, and the line brought the same guard again.
  */
 function call(es: EncSim, s: CageState, n: number): void {
-  const enemy = (caseDataOf(es.game, es.enc.caseId).calls ?? [])[n];
+  const data = caseDataOf(es.game, es.enc.caseId);
+  if (data.queue === true) return open(es, s, OPEN_MOST);
+  const enemy = (data.calls ?? [])[n];
   if (enemy === undefined || s.called.includes(n)) return;
   s.called.push(n);
   const id = enemyId(enemy);
@@ -312,8 +324,8 @@ export const cage: Mechanic = {
       return { cells: [...blockOf(r).cells, ...cells], ...(owed === undefined ? {} : { owed }) } satisfies CageRun;
     },
     // No run line for the block (A4, ask T5-block-job): its count of cells and its biggest are read by no card, trophy
-    // or page, so the line said a number with no job (LN172). Of the block, only the cells A Hundred Days shut are read,
-    // at a fight's start (`init` above; the marks family's `barsByHundreds`).
+    // or page, so the line said a number with no job (LN172). Of the block, the things shut in are read, at a fight's
+    // start (`init` above; ops/build.ts `caughtInRun`: Tally Marks, The Tally Wall).
   },
   // A4 r1 (the fixer; ask A1-optional-steps): a step taken in place of the prize money, offered on the fight's reward page
   // (steps.ts `stepHub`); the players weigh it against the prize money it gives back.
@@ -346,10 +358,10 @@ export const cage: Mechanic = {
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
     if (evs.includes("barsByPush") && st.inCage.length === 0) return REFUSED.pushEmpty();
-    if (evs.includes("runNow") && pickRunner(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.runNone();
+    if (evs.includes("runNow") && pickRunners(st, cagePort(es, null)).length === 0) return REFUSED.runNone();
     // A pool word its family refuses now (Final Round on an empty cage, or at a price that would end the run).
-    for (const ev of evs) {
-      const why = poolRefusal(ev, { s: st, port: cagePort(es, null), ctx: ruleCtx(es) });
+    for (const { ev, n } of cageOps(face.effect)) {
+      const why = poolRefusal(ev, { s: st, port: cagePort(es, null), ctx: ruleCtx(es), n: Number.isFinite(n) ? n : 0 });
       if (why !== null) return why;
     }
     // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
@@ -367,6 +379,15 @@ export const cage: Mechanic = {
     },
     text: cageOpText,
   },
+  // Cards of his hand a card's word asks for: Read Me the Rules' discards, and what goes in the Cardboard Box (ops/turn.ts).
+  handChoice: {
+    take: (es: EncSim, s: Json, ev: string, card: CardUid): void => takeChosen(es, cageOf(s), ev, card),
+    words: (ev: string) => CHOICE_WORDS[ev]!,
+    pick: (es: EncSim, _s: Json, ev: string): CardUid | null => pickChosen(es, ev),
+  },
+  // Take Cover's Block, and the cards in the Cardboard Box, which core keeps in the exhausted pile (box.ts).
+  keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
+  standing: boxed,
   enemyOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {
       const st = cageOf(s);

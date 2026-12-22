@@ -1,6 +1,6 @@
 // Players with habits (2026-12-22): any player of the sim with the habits of a strong person laid on top, so a game can be
-// tuned for a person who plays that way. The searching players rest when hurt, go round a hard fight, pass a gift with a
-// catch, and know every foe before they meet it.
+// tuned for a person who plays that way. A searching player weighs its rests, its forks and its gifts by its own table,
+// and may heal at nearly every rest or go round every hard fight; and it knows every foe before it meets it.
 //
 // `--habits bold` does three things the other way:
 //
@@ -42,6 +42,10 @@ import type { Bot, Decision } from "../src/bots.ts";
 import type { PublicModel } from "../src/model.ts";
 import { mix, mixString, publicModel, unit } from "../src/model.ts";
 import { Meetings } from "./first-meeting.ts";
+import * as runPolicy from "../src/run-policy.ts";
+
+/** The build's own `stopActs`. A build from before it has no act that stands in a rest's place, so there are none to find (this is a kit file, kit.ts). */
+const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { readonly stopActs?: typeof runPolicy.stopActs }).stopActs?.(obs) ?? [];
 
 /** The decisions with two sides the habits are about. */
 export type Habit = "rest" | "hard" | "gift";
@@ -124,7 +128,8 @@ function offeredAt(game: Game, obs: Observation, held: ReadonlySet<string>): Off
   const { screen } = obs;
   const hub = screen.view === "board" || screen.view === "reward" ? (screen.hub ?? []) : [];
   const mayLeave = (by: string): boolean => hub.some((h) => h.by === by && h.gives === undefined) || modulesOf(game).find((m) => m.id === by)?.hub?.leave !== undefined;
-  const offers = hub.filter((h) => h.gives !== undefined && mayLeave(h.by));
+  // An act in a rest's place is one side of the rest, and no gift.
+  const offers = hub.filter((h) => h.gives !== undefined && h.instead !== true && mayLeave(h.by));
   const handsBack = (h: HubView): boolean => !held.has(h.name) && [...held].some((name) => ` ${h.name} `.includes(` ${name} `));
   return { gifts: offers.filter((h) => !handsBack(h)), backs: offers.filter(handsBack) };
 }
@@ -136,14 +141,16 @@ function anyGiftAt(game: Game, obs: Observation, held: ReadonlySet<string>): Cro
 
 const isOffDuty = (what: "rest" | "study") => ({ action }: LegalAction): boolean => action.t === "offDuty" && action.what === what;
 
-/** A stop of the map that offers better cards or a heal, one or the other (core `StopDoes` either), while a card can still be made better. */
+/** A stop of the map that offers better cards or a heal, one or the other (core `StopDoes` either). */
 function restAt(obs: Observation): Crossing | null {
-  return obs.run.map === undefined ? null : healOrStudy(obs);
+  return obs.run.map === undefined ? null : healOrImprove(obs);
 }
 
-function healOrStudy(obs: Observation): Crossing | null {
-  if (obs.screen.view !== "board" || !obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded)) return null;
-  return crossing("rest", obs.legal.filter(isOffDuty("study")), obs.legal.filter(isOffDuty("rest")));
+/** A heal, and what is there in its place: the chassis's Study, while a card can still be made better, or a module's acts (`stopActs`: a raise or a card burned). */
+function healOrImprove(obs: Observation): Crossing | null {
+  if (obs.screen.view !== "board") return null;
+  const study = obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded) ? obs.legal.filter(isOffDuty("study")) : [];
+  return crossing("rest", [...study, ...stopActs(obs)], obs.legal.filter(isOffDuty("rest")));
 }
 
 /** The ways on from a stop of the map: its hard fights (an elite's tier), and its other stops. A stop hidden on purpose shows as no hard fight. */
@@ -287,7 +294,7 @@ export class HabitBot implements Bot {
     const gift = gifts.find((h) => h.key === own.key);
     if (gift !== undefined) this.held.add(gift.name);
     // On a board a day off is one way to spend the day among others: that is the player's choice, and what it does with it the habit's.
-    const dayOff = this.preset.everywhere === true && obs.run.map === undefined ? healOrStudy(seen) : null;
+    const dayOff = this.preset.everywhere === true && obs.run.map === undefined ? healOrImprove(seen) : null;
     if (dayOff === null || ![...dayOff.bold, ...dayOff.careful].some((l) => l.key === own.key)) return own;
     return this.inner.decide(crossed({ ...seen, legal: [...dayOff.bold, ...dayOff.careful] }, dayOff, this.habits, roll), model);
   }

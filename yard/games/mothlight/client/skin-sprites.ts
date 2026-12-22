@@ -1,4 +1,4 @@
-export const ink = "#13152f", ivory = "#fff6cf", gold = "#ffbd52", shine = "#fffde7", copper = "#974129";
+export const ink = "#13152f", ivory = "#fff6cf", gold = "#ffbd52", shine = "#fffde7", copper = "#974129", soot = "#586080", rust = "#bb5d3a", plum = "#412449";
 export const palettes = [
   ["#fff7b7", "#7aefcc", "#138d95", "#244073"],
   ["#ffdc92", "#ff8853", "#c53550", "#641944"],

@@ -23,11 +23,12 @@
 // surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
 // past the first, and Mixed Bag pays once more for each class past the first (index.ts).
 
-import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, PoolCardEv, RuleCtx, TallyOf, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
+import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { CAGE_POOL, burstFright } from "./tuning.ts";
+import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -86,7 +87,7 @@ function caged(s: CageState, port: CagePort): readonly ThingView[] {
 /** A thing's push in the cage: its push and its panic (2.1; panic "off": its push alone), the families' `push` point folded in. */
 export function pushOf(s: CageState, th: ThingView, ctx: RuleCtx): number {
   const push = th.push + (ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0);
-  return acts("push") ? at.push({ s, ctx, th }, push) : push;
+  return acts("push") ? Math.max(0, at.push({ s, ctx, th }, push)) : push;
 }
 
 /** How many heads a thing counts as in the cage: one, or what the families' `heads` point makes it (A3 r1: Special Guest). */
@@ -104,9 +105,19 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, s.hype) : s.hype;
 }
 
-/** The push of everything in the cage, summed (2.4: the plate's "bars 6 / push 7"). */
+/** The cage's own panic, on no thing: what a thing that counts his cards gave it (`tallied`). */
+export const ownPanic = (s: CageState): number => s.own ?? 0;
+
+/** Set the cage's own panic: none is no field, so a fight with nothing that counts reads as it always has. */
+export function setOwnPanic(s: CageState, n: number): void {
+  if (n > 0) s.own = n;
+  else delete s.own;
+}
+
+/** The push of everything in the cage and of its own panic, summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
-  return caged(s, port).reduce((sum, th) => sum + pushOf(s, th, ctx), 0);
+  if (s.inCage.length === 0) return 0;
+  return caged(s, port).reduce((sum, th) => sum + pushOf(s, th, ctx), 0) + (ctx.t.panic === "on" ? ownPanic(s) : 0);
 }
 
 /** How many bars the cage is short of its push: 0 when the bars hold it or the cage is empty. */
@@ -162,14 +173,14 @@ export function shareFloor(whole: number, pct: number): number {
 /** How many Spooked a thing carries (B7: a uid stands in `spooked` once for each). */
 export const spookedOn = (s: CageState, uid: number): number => s.spooked.reduce((n, u) => n + (u === uid ? 1 : 0), 0);
 
-/** Last One In's thing (13.5, G2): of the loose things at half their nerve or more, the one with the most nerve, the first on the board on a tie; null when none fits. */
-export function pickRunner(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
-  let best: ThingView | null = null;
-  for (const th of loose(s, port)) {
-    if (frightOf(s, th) * 2 < th.nerve || th.left > partLeft(s, th)) continue;
-    if (best === null || th.nerve > best.nerve) best = th;
-  }
-  return best === null ? null : best.uid;
+/**
+ * Last One In's things (13.5, G2): of the loose things at half their nerve or more, the `n` with the most nerve, the most
+ * first, and on a tie the first on the board. A thing whose nerve is in parts and has more left than this turn's is passed over.
+ */
+export function pickRunners(s: CageState, port: CagePort, n = 1): readonly number[] {
+  const fit = loose(s, port).filter((th) => frightOf(s, th) * 2 >= th.nerve && th.left <= partLeft(s, th));
+  // A sort keeps board order on a tie.
+  return fit.sort((a, b) => b.nerve - a.nerve).slice(0, Math.max(1, n)).map((th) => th.uid);
 }
 
 /** A Hundred Days' thing (section 5): the thing in the cage that pushes hardest, the first in on a tie; null with the cage empty. */
@@ -259,12 +270,13 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
  * (B7), and not in the cage under Earplugs. A card whose Loud is the big noise's size adds what landed to the big noise.
  * Party Popper draws on every card whose Loud is `popperLoud` or more (B8: no first; promise 25: no rule fires on a count
  * reaching a number, so `popperNth` and `popperCount` are read no more, and the integrator drops them from types.ts).
+ * True for a card that was loud.
  *
  * A card's Loud is the Loud it has as it lands: an Encore (Loud 3) under The Bullhorn is a card of Loud 5, counted in the
  * big noise at 5 and twice under Make Some Noise! (T5 r5 triage F3: the big noise read the printed Loud). The Bullhorn
- * itself reads the Loud as printed, so it lifts only a card a deck drafts as big.
+ * itself reads the Loud as printed, so it lifts only a card a deck drafts as big. Returns the Loud as it landed.
  */
-function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): void {
+function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): number {
   // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
   const card = port.card();
   const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
@@ -275,12 +287,12 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
   const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
   if (bigPrinted) s.bigPlayed += 1;
   const loud = n + lift;
-  if (loud <= 0) return;
+  if (loud <= 0) return 0;
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (lift > 0) port.emit("bullhorn", loud);
   if (loud === 1 && ctx.r.indoor) {
     port.emit("indoor", 0);
-    return;
+    return 0;
   }
   const isBig = loud >= ctx.t.bigLoud;
   let landed = loud;
@@ -295,9 +307,10 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);
-    port.draw(1);
+    dig(s, port, 1);
   }
   if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
+  return landed;
 }
 
 /** A card word that did nothing says why (T5 r7, looker-screen S9). */
@@ -322,8 +335,8 @@ type DoorHow = { readonly held: boolean; readonly mid: boolean; readonly hundred
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,
  * the cell, the chassis's one `cage`, and what a door pays. A cell takes every bar, only those it needs under
  * `cellBars: "needed"` or Scaffolding, all but half the surplus under The Old Padlock (`barsLeftBy`), and none for A
- * Hundred Days (LN249); a held door has used every bar. Each Scaffolding past the first puts up `scaffoldBars` more as
- * such a door shuts (B5). Ring Light and The Crowd Goes Wild pay on every door; a door of two heads or more readies The
+ * Hundred Days (LN249); a held door has used every bar. Scaffolding's copies put up their bars as such a door shuts (B5,
+ * ops/build.ts `doorBars`). Ring Light and The Crowd Goes Wild pay on every door; a door of two heads or more readies The
  * Stick of Chalk's Fright for each head past the first (the fixer's F1) for his next card.
  */
 function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow, ctx: RuleCtx): TurnMark {
@@ -337,8 +350,9 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   s.marks.push(mark);
   const before = s.bars;
   if (!how.hundred) {
-    const push = views.reduce((sum, th) => sum + pushOf(s, th, ctx), 0);
-    s.bars = barsLeftBy(s, ctx, how, push, before);
+    // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
+    s.bars = barsLeftBy(s, ctx, how, cagePush(s, port, ctx), before);
+    setOwnPanic(s, 0);
   }
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.hundred };
   s.cells.push(cell);
@@ -351,8 +365,7 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   else port.emit("shut", views.length);
   // The cell takes its bars, said where it takes them (T5 r7, looker-first-timer F1: the bars were gone with no line).
   if (before > s.bars) port.emit("taken", before - s.bars);
-  // B5: each Scaffolding past the first puts up its bars at a door it keeps the surplus of.
-  if (!how.held && !how.hundred && s.powers.scaffold > 1) addBars(s, port, ctx, CAGE_POOL.scaffoldBars * (s.powers.scaffold - 1));
+  if (!how.hundred && s.powers.scaffold > 0) addBars(s, port, ctx, doorBars(s));
   // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
   // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
   const ones = loose(s, port).filter((th) => th.allOne !== undefined);
@@ -432,9 +445,9 @@ export function breakBars(s: CageState, port: CagePort, by: number, amount: numb
 // ---- one card word (types.ts `CageCardEv`) -------------------------------------------------------------------------
 
 /**
- * The statuses and marks Never Seen This Before counts, each with whether a thing carries it (TT-0.4: its card's words
- * name them from this list, words.ts `scareByStatuses`). The probe's four; the pool's marks (Creeped Out, Special Guest,
- * Jittery, On Camera) join it once a family can say a mark is on a thing (an ask to the integrator, A3 r1).
+ * The cage's own marks, each with whether a thing carries it: every card and trophy that counts "each kind of mark" reads
+ * this list and the families' (`statusNames`: Jittery, On Camera, Creeped Out, Special Guest), and the word's tip names
+ * them from it (wiki/terms.ts; TT-0.4). 2026-12-22: the owner's round made "mark" the word for all eight.
  */
 export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: CageState, th: ThingView) => boolean }[] = [
   { name: "Cornered", on: (s, th) => (s.cornered[key(th.uid)] ?? 0) > 0 },
@@ -443,10 +456,10 @@ export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: Cag
   { name: "a prize", on: (s, th) => s.prized.includes(th.uid) },
 ];
 
-/** Every status and mark a thing can hold, by name (TT-0.4): the cage's own `STATUS_LIST`, then the families' marks. */
+/** Every mark a thing can hold, by name (TT-0.4): the cage's own `STATUS_LIST`, then the families'. */
 export const statusNames = (): readonly string[] => [...STATUS_LIST.map((x) => x.name), ...poolMarkNames()];
 
-/** Different statuses and marks on a thing (Never Seen This Before, Prop Box): the cage's own and the families'. */
+/** The kinds of mark on a thing (Never Seen This Before, Shout-Out, Prop Box): the cage's own and the families'. */
 export const statusesOn = (s: CageState, th: ThingView): number => STATUS_LIST.filter((x) => x.on(s, th)).length + poolMarksOn(s, th).length;
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
@@ -454,7 +467,11 @@ const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 /** Bars go up. A card's bars (a port made for a card) are first folded through the families' `barsPut` (Deluxe Cage). */
 function addBars(s: CageState, port: CagePort, ctx: RuleCtx, put: number): void {
   const card = put > 0 && acts("barsPut") ? port.card() : null;
-  const n = card === null ? put : at.barsPut({ s, ctx, card }, put);
+  raiseBars(s, port, card === null ? put : at.barsPut({ s, ctx, card }, put));
+}
+
+/** Bars go up by n and no more, told. */
+function raiseBars(s: CageState, port: CagePort, n: number): void {
   if (n <= 0) return;
   s.bars += n;
   port.emit("barsUp", n);
@@ -466,11 +483,35 @@ function addHype(s: CageState, port: CagePort, n: number): void {
   port.emit("hypeUp", n);
 }
 
-/** Draw n cards a card makes him draw, counted for Previously On. */
-function draw(s: CageState, port: CagePort, n: number): void {
+/**
+ * He did it `n` times more (types.ts `Tally`): each loose thing that counts it counts them, and each past its free ones
+ * gives the cage 1 panic more than the last. A thing in the cage counts nothing, so running it in first is the answer.
+ */
+function tallied(s: CageState, port: CagePort, of: TallyOf, n: number): void {
   if (n <= 0) return;
-  const got = port.draw(n);
-  s.drawn += got;
+  for (const th of loose(s, port)) {
+    if (th.tally?.of !== of) continue;
+    const had = s.tally?.[key(th.uid)] ?? 0;
+    (s.tally ??= {})[key(th.uid)] = had + n;
+    let gave = 0;
+    for (let k = 1; k <= n; k++) gave += tallyPrice(had + k, th.tally.free);
+    if (gave === 0) continue;
+    setOwnPanic(s, ownPanic(s) + gave);
+    port.emit("rattled", gave, th.uid);
+  }
+}
+
+/** Draw n cards after the turn's deal, a card's draw or a trophy's: a thing may count them. */
+function dig(s: CageState, port: CagePort, n: number): number {
+  const got = n > 0 ? port.draw(n) : 0;
+  tallied(s, port, "drawn", got);
+  return got;
+}
+
+/** Draw n cards a card makes him draw. `deal`: they are the turn's deal, which no thing counts. */
+function draw(s: CageState, port: CagePort, n: number, deal = false): void {
+  if (n <= 0) return;
+  const got = deal ? port.draw(n) : dig(s, port, n);
   if (got === 0) idle(port, "noCard");
 }
 
@@ -507,9 +548,16 @@ function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0): number {
     if (left > 0) s.panic[key(uid)] = left;
     else delete s.panic[key(uid)];
   }
+  // The cage's own panic is calmed like any other, with nothing in the cage too.
+  const own = ownPanic(s);
+  if (own > 0) {
+    setOwnPanic(s, shareFloor(own, keep));
+    taken += own - ownPanic(s);
+  }
   if (taken > 0) calming(s).taken += taken;
-  if (s.inCage.length > 0) port.emit("calmed", taken);
-  if (s.inCage.length > 0 && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
+  const met = s.inCage.length > 0 || own > 0;
+  if (met) port.emit("calmed", taken);
+  if (met && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
   return taken;
 }
 
@@ -545,15 +593,50 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     hype: () => hypeRead(s, ctx),
     spendHype: () => spendHype(s, port, ctx),
     draw: (n) => draw(s, port, n),
+    dig: (n) => dig(s, port, n),
+    deal: (n) => draw(s, port, n, true),
     calm: () => calm(s, port, ctx),
     runIn: () => runIn(s, port, ctx),
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, hundred: false }, ctx),
+    aimAgain: (uid) => {
+      const th = loose(s, port).find((x) => x.uid === uid);
+      if (th === undefined) return;
+      if (acts("again")) at.again({ ...pointCtx(s, port, ctx), th });
+      aimAt(s, port, ctx, th);
+    },
+    prize: (uid) => prize(s, port, ctx, uid),
+    marksOn: (th) => statusesOn(s, th),
     idle: (why) => idle(port, why),
   };
 }
 
 /** What a point is given: the state, the port, the context and the kit. */
 const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s, port, ctx, kit: kitOf(s, port, ctx) });
+
+/**
+ * A card is aimed at a loose thing: all that one card aimed at it does. A card that hits more than once does it again for
+ * each hit (ops/aims.ts `aimAgain`).
+ */
+function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
+  if (aim.hides && !s.found.includes(aim.uid)) {
+    s.found.push(aim.uid);
+    port.emit("found", 0, aim.uid);
+  }
+  // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
+  // looked at (SCP-096). Neither is a prize: no bait reads them.
+  if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
+  if ((aim.shy ?? 0) > 0) {
+    port.count(aim.uid, aim.shy ?? 0);
+    port.emit("faced", aim.shy ?? 0, aim.uid);
+  }
+  // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
+  // its copies this turn stack, each his Hype more.
+  const hype = hypeRead(s, ctx);
+  if (s.megaphone > 0 && hype > 0) port.emit("megaphoneHit", hype * s.megaphone, aim.uid);
+  if (s.megaphone > 0) frighten(s, port, ctx, aim.uid, hype * s.megaphone);
+  if (ctx.t.hypeRule === "aimed") frighten(s, port, ctx, aim.uid, hype);
+  if (acts("aim")) at.aim({ ...pointCtx(s, port, ctx), th: aim });
+}
 
 /**
  * One card word's act (types.ts `CageCardEv`, each word's meaning there), on the card's target where it has one. `loud`
@@ -567,34 +650,15 @@ const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s,
 export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: number, target: number | null, ctx: RuleCtx): void {
   const aim = target === null ? undefined : loose(s, port).find((th) => th.uid === target);
   switch (ev) {
-    case "aimed": {
-      if (aim === undefined) return;
-      if (aim.hides && !s.found.includes(aim.uid)) {
-        s.found.push(aim.uid);
-        port.emit("found", 0, aim.uid);
-      }
-      // A4 r3 (the act-one author, LN703, LN716): it cannot move while you look at it (SCP-173), and it must not be
-      // looked at (SCP-096). Neither is a prize: no bait reads them.
-      if (aim.still === true && port.hesitate(aim.uid)) port.emit("watched", 0, aim.uid);
-      if ((aim.shy ?? 0) > 0) {
-        port.count(aim.uid, aim.shy ?? 0);
-        port.emit("faced", aim.shy ?? 0, aim.uid);
-      }
-      // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
-      // its copies this turn stack, each his Hype more.
-      const hype = hypeRead(s, ctx);
-      if (s.megaphone > 0 && hype > 0) port.emit("megaphoneHit", hype * s.megaphone, aim.uid);
-      if (s.megaphone > 0) frighten(s, port, ctx, aim.uid, hype * s.megaphone);
-      if (ctx.t.hypeRule === "aimed") frighten(s, port, ctx, aim.uid, hype);
-      if (acts("aim")) at.aim({ ...pointCtx(s, port, ctx), th: aim });
+    case "aimed":
+      if (aim !== undefined) aimAt(s, port, ctx, aim);
       return;
-    }
     case "scare":
       if (aim !== undefined) frighten(s, port, ctx, aim.uid, n);
       return;
     case "spook":
       // B7: Spooked stacks, a uid once more in the list for each.
-      if (aim !== undefined) s.spooked.push(aim.uid);
+      if (aim !== undefined) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(aim.uid);
       return;
     case "star":
       if (aim !== undefined) port.star(aim.uid);
@@ -633,12 +697,15 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.chalk.ready = 0;
         frightenLoose(s, port, ctx, chalk);
       }
-      noise(s, port, n, ctx);
+      const landed = noise(s, port, n, ctx);
       runIn(s, port, ctx);
       s.chalk.ready += s.chalk.pending;
       s.chalk.pending = 0;
-      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card });
+      if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card, landed });
       payCalm(s, port, ctx);
+      // The card is done, so one that ran the counting thing in is not counted.
+      tallied(s, port, "played", 1);
+      if (landed > 0) tallied(s, port, "loud", 1);
       return;
     }
     case "scareLoose":
@@ -720,7 +787,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "double":
       if (s.bars === 0) idle(port, "noBars");
-      addBars(s, port, ctx, s.bars);
+      // Double Up only doubles (2026-12-22, the cards round): lifted by Deluxe Cage as well, 36 bars became 108.
+      raiseBars(s, port, s.bars);
       return;
     case "rattle": {
       // T5 r7 (the dud census, LN85): n% of the bars come down, and every loose thing takes that much Fright, as Behind
@@ -747,11 +815,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (n > 0 && hypeRead(s, ctx) < n) idle(port, hypeRead(s, ctx) === 0 ? "noHype" : "fewHype");
       if (n > 0) draw(s, port, Math.floor(hypeRead(s, ctx) / n));
       return;
-    case "drawByBars":
-      // A card for every n bars, with no top: the card's words name none (`sim.py` stopped at three).
-      if (n > 0 && s.bars < n) idle(port, "fewBars");
-      if (n > 0) draw(s, port, Math.floor(s.bars / n));
-      return;
     case "barsByPush": {
       const x = pct(cagePush(s, port, ctx), n);
       if (x <= 0) idle(port, s.inCage.length === 0 ? "emptyCage" : "noPush");
@@ -766,15 +829,11 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (s.inCage.length === 0) idle(port, "emptyCage");
       addBars(s, port, ctx, n * new Set(caged(s, port).map((th) => th.cls)).size);
       return;
-    case "drawByDrawn":
-      draw(s, port, n + s.drawn);
-      return;
     case "runNow": {
-      // Last One In (13.5, G2): the module picks the thing, frightens it to its nerve, and it runs in now.
-      const uid = pickRunner(s, port, ctx);
-      if (uid === null) return;
-      const th = viewOf(port, uid);
-      if (th !== undefined && th.left > 0) frighten(s, port, ctx, uid, th.left);
+      // Last One In (13.5, G2): the module picks the things, frightens each to its nerve and no further, and they run in now.
+      const picked = pickRunners(s, port, n);
+      if (picked.length === 0) return;
+      for (const uid of picked) frighten(s, port, ctx, uid, viewOf(port, uid)?.left ?? 0);
       runIn(s, port, ctx);
       return;
     }
@@ -873,6 +932,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.louder = 0;
   s.megaphone = 0;
   s.drawn = 0;
+  delete s.tally;
   s.bigPlayed = 0;
   s.popperCount = 0;
   s.marks = [];
