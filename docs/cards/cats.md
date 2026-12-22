@@ -2,7 +2,7 @@
 
 Two houses, forty cats, ten rounds. You lead a cat to a place in the room, the other side answers with a cat, and whoever wins takes both home. The house worth more at the end wins. A match takes three or four minutes.
 
-Rules: `src/engine/cat_house.py`. Cats, heads and decks: `src/cards/cats/house.py`. Port and bots: `src/ai/cat_house/`. Table: `src/table/games/cats.py`.
+Rules: `src/engine/cat_house.py`. Cats, heads and decks: `src/cards/cats/house.py`. Port and bots: `src/ai/cat_house/`, on the ladder as `src/ai/cats/registry.py`. Table: `src/table/games/cats.py`.
 
 ## The three places
 
@@ -47,7 +47,14 @@ Where a power says "you may" or "take one", the winner chooses.
 
 A deck is fourteen different cats and a head, whose rule holds all match.
 
-HEADS_TABLE
+| House | Its head | What it wants |
+|---|---|---|
+| **Couch Empire** | Karen the Dignified Calico: Each cat on your couch makes the others 2 better, not 1. | Fill the couch early and win everything after. |
+| **Naptime Tyrants** | Sir Reginald Loafington: Your cats are 2 better when the sunbeam is at stake. | Pile them up in the sunbeam, where nothing can go wrong. |
+| **Snack Rush** | Princess Mayhem the Third: Your bowl holds 6. | Eat more than anybody should. |
+| **Shadow Cats** | Gary the One-Eyed Tabby: All your cats lead under the blanket. | They never see what is coming. |
+| **Greg's Diary** | Greg: After you lose a trick, your next cat is 3 better. | Lose well, then win big. |
+| **Naptime Denial** | The 3 a.m. Zoomies: Nobody naps: their sunbeam is worth 1 a cat. | Their house is the one that suffers. |
 
 ## What the board must show
 

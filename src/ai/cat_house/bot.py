@@ -155,6 +155,15 @@ def one_trick_ahead(h: E.House, me: int, rng: random.Random, deals: int = REGULA
     return max(moves, key=lambda m: totals[m] / deals - _cost(h, m))
 
 
+def play_on(h: E.House, rng: random.Random) -> None:
+    """Both sides play ``h`` to its end in place, each for the best house after this trick. They see everything; a
+    little chance in what they like keeps two runs from being one."""
+    while h.phase is not E.OVER:
+        side, moves = E.to_move(h), E.legal(h)
+        E.play(h, moves[0] if len(moves) == 1 else max(
+            moves, key=lambda m: _to_the_end_of_the_trick(h, side, m) - _cost(h, m) + rng.random()))
+
+
 class Bot:
     """``decide`` for one seat. ``clock``, when the table sets it, holds Hard to ``CEILING_S`` a move."""
 

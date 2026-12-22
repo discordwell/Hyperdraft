@@ -4,14 +4,15 @@ The game is a ``House``. Seats are "p1" and "p2"; a cat's id is ``p1c07`` (its o
 A move that shows its side something it could not see carries ``chance``: the second hand is dealt, a cat led under
 the blanket is uncovered, or Gary Junior lies down and the other hand is open.
 
-There are two ports over the same rules. ``PORT`` is the bots': what it calls a cat led under the blanket is what the
-other side may read ("Someone under the blanket"). ``HAND`` is the person's, who knows which cat it is.
+A move's label is for the side that makes it. ``heard`` is what the other side is told, which leaves a cat led under
+the blanket unnamed; the ids are dealt with the cats (``registry.build_match``) and tell nothing.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import random
+from dataclasses import replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
@@ -50,34 +51,38 @@ def shows_something(h: E.House, move: int) -> bool:
             or any(after.seen[side] >> c & 1 and not h.seen[side] >> c & 1 and c not in in_view for c in after.hand[1 - side]))
 
 
-def action(h: E.House, move: int, open_: bool = False) -> Action:
-    """The move by name; ``open_`` names a cat even when it goes under the blanket."""
+def heard(h: E.House, a: Action) -> str:
+    """What the other side is told of a move taken in ``h``."""
+    if a.kind != "lead":
+        return a.label
+    cat = cat_no(a.source)
+    if not E.unseen(h, cat, h.leader) or h.seen[1 - h.leader] >> cat & 1:
+        return a.label
+    return "Someone under a blanket" + ("" if h.cats[cat].power.hides_place else f", for the {a.placement}")
+
+
+def action(h: E.House, move: int) -> Action:
     phase, chance = h.phase, shows_something(h, move)
     if phase == E.LEAD:
         cat, place = move >> 2, E.PLACES[move & 3]
-        if E.unseen(h, cat, h.leader) and not open_:
-            secret = h.cats[cat].power.hides_place
-            return Action(f"lead:{cat_id(cat)}:{place}", "Someone under the blanket" + ("" if secret else f", for the {place}"),
-                          "lead", placement=None if secret else place, chance=chance)
         return Action(f"lead:{cat_id(cat)}:{place}", f"{h.cats[cat].name} for the {place}", "lead", source=cat_id(cat),
                       placement=place, chance=chance)
     if phase == E.ANSWER:
         cat = move >> 2
-        return Action(f"answer:{cat_id(cat)}", h.cats[cat].name, "answer", source=cat_id(cat), chance=chance)
+        return Action(f"answer:{cat_id(cat)}", f"{h.cats[cat].name} answers", "answer", source=cat_id(cat), chance=chance)
     if phase == E.PLACE:
         place = E.PLACES[move]
-        return Action(f"place:{place}", f"To the {place}", "place", source=cat_id(h.trick.best), placement=place,
-                      chance=chance)
+        return Action(f"place:{place}", f"Both cats to the {place}", "place", placement=place, chance=chance)
     best = h.trick.best
     choice, decline = h.cats[best].power.offers
     if move == E.PASS:
-        return Action("pass", decline, "pass", source=cat_id(best), chance=chance)
+        return Action("pass", decline, "pass", chance=chance)
     cat, to = move >> 2, E.PLACES[move & 3]
     _, place = h.where(cat)
     moves = "{to}" in choice
     label = choice.format(cat=h.cats[cat].name, place=E.PLACES[place], to=to)
-    return Action(f"choose:{cat_id(cat)}" + (f":{to}" if moves else ""), label, "choose", source=cat_id(best),
-                  targets=(cat_id(cat),), placement=to if moves else None, chance=chance)
+    return Action(f"choose:{cat_id(cat)}" + (f":{to}" if moves else ""), label, "choose", source=cat_id(cat),
+                  placement=to if moves else None, chance=chance)
 
 
 def move_of(h: E.House, a: Action) -> Optional[int]:
@@ -94,10 +99,11 @@ def move_of(h: E.House, a: Action) -> Optional[int]:
     return move if wanted == h.phase and move in E.legal(h) else None
 
 
-class CatsPort:
-    def __init__(self, open_: bool = False):
-        self.open = open_
+def _whose(a: Action, side: int) -> str:
+    return "from your deck" if a.source and cat_no(a.source) // E.SIDE == side else "from their deck"
 
+
+class CatsPort:
     def decision(self, game: E.House) -> Optional[Decision]:
         side = E.to_move(game)
         return None if side is None else Decision(SEATS[side], KIND[game.phase])
@@ -106,7 +112,10 @@ class CatsPort:
         side = E.to_move(game)
         if side is None or SEATS[side] != d.seat:
             return []
-        return [action(game, m, self.open) for m in E.legal(game)]
+        moves = [action(game, m) for m in E.legal(game)]
+        if len({m.label for m in moves}) < len(moves):  # the same cat from both decks
+            moves = [replace(m, label=f"{m.label} ({_whose(m, side)})") for m in moves]
+        return moves
 
     def apply(self, game: E.House, a: Action) -> Result:
         move = move_of(game, a)
@@ -153,7 +162,7 @@ class CatsPort:
         return {"p1": self.view(game, "p1").facts, "p2": self.view(game, "p2").facts, "library": game.library}
 
 
-PORT, HAND = CatsPort(), CatsPort(open_=True)
+PORT = CatsPort()
 
 
 def digest(game: E.House) -> str:

@@ -1,10 +1,14 @@
 """Cats on the table: two houses, three places in each, and the two cats on the floor between them."""
 from __future__ import annotations
 
-from typing import Any, Optional
+import random
+import time
+from typing import Any, Iterator, Optional
 
-from src.ai.cat_house import registry
-from src.ai.cat_house.port import HAND, PORT, SEATS, cat_id, covered
+from src.ai.cat_house import bot as bots
+from src.ai.cat_house.port import PORT, SEATS, action, cat_id, covered, heard
+from src.ai.cats import registry
+from src.ai.core.port import Action
 from src.cards.cats.house import BREED_TEXT, DECKS
 from src.engine import cat_house as E
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -14,7 +18,7 @@ WHO = ("you", "foe")
 
 
 class Cats(TableGame):
-    id, name, port, hand = "cats", "Cats", PORT, HAND
+    id, name, port = "cats", "Cats", PORT
 
     def decks(self) -> list[Deck]:
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
@@ -25,7 +29,35 @@ class Cats(TableGame):
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
 
-    def beats(self, before: Any, after: Any, action: Any, seat: str) -> list[dict[str, Any]]:
+    def heard(self, game: E.House, move: Action) -> str:
+        return heard(game, move)
+
+    def library(self, game: E.House, seat: str) -> list[str]:
+        return [game.cats[c].name for c in game.library[SEATS.index(seat)]]
+
+    def unseen(self, game: E.House, seat: str, foe: str) -> dict[str, Any]:
+        """The cats of ``foe`` still to come: in hand, in the deck, and the one under the blanket."""
+        h, me = game, SEATS.index(seat)
+        held = [c for c in h.hand[1 - me] if not h.seen[me] >> c & 1]
+        cats = held + h.library[1 - me] + ([h.trick.lead] if covered(h, me) else [])
+        return {"cards": sorted(h.cats[c].name for c in cats), "held": len(held)}
+
+    def lines(self, game: E.House, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        h, me = game.copy(), SEATS.index(seat)
+        found = bots.search(h, me, bots.LOOKS, random.Random(seed), time.monotonic() + seconds)
+        return [(action(h, move),) for move in sorted(found, key=lambda m: -found[m][0])[:4]]
+
+    def play_out(self, game: E.House, seat: str, seed: int) -> float:
+        """How the match ends for ``seat`` when both sides play on, each looking one trick ahead: 1 won, 0 lost."""
+        me = SEATS.index(seat)
+        bots.play_on(game, random.Random(seed))
+        d = E.score(game, me) - E.score(game, 1 - me)
+        return 1.0 if d > 0 else 0.0 if d < 0 else 0.5
+
+    def tell(self, board: dict[str, Any]) -> str:
+        return "\n".join(_told(board))
+
+    def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
         """What the move did, in order: ``fight``, ``lies``, ``moves``, ``leaves``, ``returns``, ``points``, ``sick``,
         ``well``, ``picks``, ``again``, ``draws``. Sides read "you" and "foe"; a cat led unseen is not named."""
         me, out = SEATS.index(seat), []
@@ -107,6 +139,51 @@ class Cats(TableGame):
             else:
                 marks[cat_id(cat)] = {E.PLACES[p]: E.number(h, cat, me, p, True) for p in range(3)}
         return marks
+
+
+def _told(board: dict[str, Any]) -> Iterator[str]:
+    """The board in words for an AI."""
+    cards, trick, phase = board["cards"], board["trick"], board["phase"]
+
+    def cat(cid: str) -> str:
+        c = cards[cid]
+        return f"[{cid}] {c['name']} ({c['number']}, {c['breed']})"
+
+    def cats(ids: list[str]) -> str:
+        return ", ".join(cat(c) for c in ids) or "nobody"
+
+    yield f"Round {board['turn']} of {board['rounds']}. {'You lead' if board['leader'] == 'you' else 'They lead'} this round."
+    if trick is not None:
+        lead = "a cat under a blanket" if trick["covered"] else f"{cat(trick['lead'])}, worth {trick['number']} here"
+        yield (f"On the floor: {'your' if trick['by'] == 'you' else 'their'} lead, {lead}, "
+               + (f"for the {trick['place']}." if trick["place"] else "for a place they keep secret.")
+               + ("" if trick["covered"] else f" The {'smaller' if trick['smaller_wins'] else 'bigger'} number wins, a tie goes to the lead."))
+        if "answer" in trick:
+            yield (f"The answer: {cat(trick['answer'])}, worth {trick['answer_number']}. "
+                   f"{'You' if trick['winner'] == 'you' else 'They'} won the trick.")
+    if phase == "answer" and board["leader"] == "foe":
+        yield "Your answers now: " + "; ".join(
+            f"{cards[c]['name']} " + ("?" if m["number"] is None else str(m["number"]))
+            + ("" if m["wins"] is None else " wins" if m["wins"] else " loses")
+            + (" by its power" if m["why"] == "power" else "") for c, m in board["marks"].items())
+    elif phase == "lead" and board["leader"] == "you":
+        yield "Your cats if they lead, for couch/sunbeam/bowl: " + "; ".join(
+            f"{cards[c]['name']} {m['couch']}/{m['sunbeam']}/{m['bowl']}" for c, m in board["marks"].items())
+    for who, h in (("You", board["you"]), ("They", board["foe"])):
+        n, p = h["counts"], h["points"]
+        yield (f"{who}: {h['score']} points. Head of the house: {h['head']['name']} ({h['head']['text']}) "
+               f"All cats {h['better']} better" + (f", the next one {h['next']} more" if h["next"] else "") + ".")
+        yield f"  couch, {n['couch']} cats, makes the others {h['couch_better']} better: {cats(h['couch'])}"
+        yield f"  sunbeam, {n['sunbeam']} cats at {h['sun_each']}, {p['sunbeam']} points: {cats(h['sunbeam'])}"
+        yield (f"  bowl, {n['bowl']} cats, holds {h['holds']}{', SICK' if h['sick'] else ''}, {p['bowl']} points: {cats(h['bowl'])}")
+        if p["more"] or p["couch"]:
+            yield f"  points besides: {p['more'] + p['couch']}"
+        unknown = h["hand_size"] - len(h["hand"])
+        yield (f"  hand: {cats(h['hand']) if h['hand'] or not unknown else ''}"
+               + (f"{' and ' if h['hand'] else ''}{unknown} you cannot see" if unknown else "")
+               + f"; {h['library']} more in the deck")
+    if board["gone"]:
+        yield f"Ran off, in no house: {cats(board['gone'])}"
 
 
 GAME = Cats()

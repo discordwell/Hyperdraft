@@ -7,7 +7,8 @@ import pytest
 
 from src.ai.cat_house.bot import Bot
 from src.ai.cat_house.port import PORT, SEATS
-from src.ai.cat_house.registry import build_match, pairings
+from src.ai.cats.registry import build_match, pairings
+from src.ai.core import bench
 from src.engine import cat_house as E
 
 
@@ -28,3 +29,17 @@ def test_a_bot_moves_the_same_whatever_lies_hidden(level, deal):
         moves = [Bot(d.seat, level, random.Random(h.round), looks=60).decide(game, d, PORT).id for game in (h, other)]
         assert moves[0] == moves[1]
         PORT.apply(h, rng.choice(PORT.legal(h, d)))
+
+
+def test_a_cats_id_does_not_say_which_cat_it_is():
+    """The id of a cat led under the blanket is in the move the other side is sent."""
+    a, b = pairings()[1]
+    named = {build_match(seed, a, b, _bots("regular"), _bots("regular")).game.cats[0].name for seed in range(20)}
+    assert len(named) > 5
+
+
+def test_the_ladder_plays_cats_and_the_same_seed_is_the_same_match():
+    registry = bench.load("cats")
+    runs = [bench.run(registry, "regular", "random", 3) for _ in range(2)]
+    assert runs[0]["outcomes"]["error"] == 0, [g["error"] for g in runs[0]["games"] if g["error"]]
+    assert [g["digest"] for g in runs[0]["games"]] == [g["digest"] for g in runs[1]["games"]]

@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from src.ai.cat_house.port import HAND, PORT, cat_id
+from src.ai.cat_house.port import PORT, cat_id, heard
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 
@@ -321,8 +321,9 @@ def test_the_books_agree_with_the_room(seed):
 
 
 def test_a_covered_lead_is_named_to_its_owner_only():
-    t = Table("knives", "sleek:7")
-    d = PORT.decision(t.h)
-    mine, theirs = HAND.legal(t.h, d)[0], PORT.legal(t.h, d)[0]
-    assert "Knives" in mine.label and mine.source == cat_id(0)
-    assert "Knives" not in theirs.label and theirs.source is None
+    h = Table("knives unobserved", "sleek:7 sleek:6").h
+    said = {a.id: (a.label, heard(h, a)) for a in PORT.legal(h, PORT.decision(h))}
+    assert said[f"lead:{cat_id(0)}:bowl"] == ("Knives for the bowl", "Someone under a blanket, for the bowl")
+    assert said[f"lead:{cat_id(1)}:bowl"] == ("The Unobserved for the bowl", "Someone under a blanket")
+    h.seen[1] = 1  # it was woken from a house in plain sight
+    assert heard(h, PORT.legal(h, PORT.decision(h))[0]) == "Knives for the couch"
