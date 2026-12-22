@@ -153,8 +153,8 @@ test('the Winch can pull either of two foes that could come to the same space', 
   for (const k of middle) assert.equal(rules.step(s, k.key).state.pieces.find((p) => name(p) === k.to.of).f, 0)
 })
 
-test('the road has three fights of each trade, all different, and nobody loses a light in the first turn of one', () => {
-  const all = rules.ROAD.fights.trades.flat(); assert.equal(new Set(all).size, 9)
+test('the road has three fights of each trade and four hard ones, all different, and nobody loses a district in the first turn of one', () => {
+  const all = [...rules.ROAD.fights.trades.flat(), ...rules.ROAD.hard.map((h) => h.id)]; assert.equal(new Set(all).size, 13); assert.ok(rules.ROAD.hard.every((h) => rules.ROAD.parts[h.part]))
   for (const id of [...all, ...rules.ROAD.fights.first]) for (let seed = 0; seed < 12; seed++) { const s = rules.start(seed, id, 'hard', { deck: rules.DECKS.first, parts: [], lights: 12, of: 12 }); assert.equal(rules.step(s, 'end').state.hull, 12, `${id} ${seed}`) }
 })
 
