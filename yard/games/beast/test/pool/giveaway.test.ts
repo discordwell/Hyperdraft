@@ -389,7 +389,7 @@ describe("P-giveaway: words and worth", () => {
   it("Empty the Warehouse names the kept cards that stay; Biggest Giveaway Ever says when its Fright lands", () => {
     expect(text("warehouse", 0)).toContain("Use up your hand; Put Up Bars, Duck and Hello, Everybody! stay.");
     // A3 r2 (judge-true-text TT-2): "for each card used up this fight" read as 3 times the count, each time; it pays 3 each time.
-    expect(text("giveaway", 0)).toContain("For the rest of the fight, each time a card is used up, frighten every loose thing 3.");
+    expect(text("giveaway", 0)).toContain("This fight, each time a card is used up, frighten every loose thing 3, and 2 now.");
     expect(text("giveaway", 1)).toContain("each time a card is used up, frighten every loose thing 4");
     expect(text("giveaway", 0)).not.toContain(EACH);
   });

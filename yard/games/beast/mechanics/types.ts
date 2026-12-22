@@ -742,7 +742,7 @@ export type ThingView = {
  * aimed, and `words`, the cage's words on its face, for a word that holds from the card's first act on (`stopAtNerve`:
  * Megaphone's Fright lands before the card's own). Absent: none that do.
  */
-export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true };
+export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true; /** One nobody can play, like Buffering (core `JunkCardDef`). */ readonly junk?: true };
 
 /**
  * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
@@ -779,7 +779,7 @@ export type CagePort = {
   readonly hurt: (n: number) => void;
   /** His health now. */
   readonly health: () => number;
-  /** The run's row the fight is on (a cell's chalk): the rows of the acts before, then the plan's row plus one; 0 off the map. */
+  /** The run's row the fight is on (a cell's chalk): the rows of the acts before, each act's boss on one of its own, then the plan's row plus one; 0 off the map (data.ts `runRow`). */
   readonly row: () => number;
   /** A public event of the cage (`emitMech`, with `about.foe` where one thing is named, and the card where there is one). */
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
@@ -965,8 +965,8 @@ export type FoeSign = {
   /** Who does it. */
   readonly foe: number;
   readonly kind: SignKind;
-  /** What it does it to: a thing or a card by its uid, the cage's bars, or a cell by its place among this fight's. */
-  readonly on: { readonly thing: number } | { readonly card: number } | { readonly bars: number } | { readonly cell: number };
+  /** What it does it to: a thing or a card by its uid, the cards left in his hand (`n` is for each), the cage's bars, or a cell by its place among this fight's. */
+  readonly on: { readonly thing: number } | { readonly card: number } | { readonly cards: readonly number[] } | { readonly bars: number } | { readonly cell: number };
   /** The number that will happen. */
   readonly n?: number;
   /** Whom it reaches, where it is on a card and lands on things: the barking on everything that hears the noise. By uid. */

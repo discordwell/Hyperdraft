@@ -52,7 +52,7 @@ export type BarsAsked = { readonly spare: number } | { readonly wall: number };
 export type Fall = "shut" | "burst" | "out" | "close" | "gone";
 
 /** The cage's own points (ops/family.ts `Points`) a thing may act at: those that change the fight, and those that fold a number. */
-export const RUN_POINTS = ["turnStart", "beforeLoud", "afterNoise", "played", "aim", "again", "frightened", "echoed", "ran", "out", "door", "held", "calmed", "dared", "prized", "hyped"] as const;
+export const RUN_POINTS = ["turnStart", "turnEnd", "beforeLoud", "afterNoise", "played", "aim", "again", "frightened", "echoed", "ran", "out", "door", "held", "calmed", "dared", "prized", "hyped"] as const;
 export const FOLD_POINTS = ["loud", "hush", "hears", "noisePanic", "room", "heads", "barsLeft", "holdPrice", "cut", "hypeRead", "barsPut", "hypeGiven"] as const;
 type RunPoint = (typeof RUN_POINTS)[number];
 type FoldPoint = (typeof FOLD_POINTS)[number];
