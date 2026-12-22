@@ -65,6 +65,10 @@ export interface GameModule<B extends Board = Board> {
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
   DoorTop?: ComponentType;
+  /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
+   * instead of a rematch. */
+  Run?: ComponentType<{ id: string; onIntro: () => void }>;
+  after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
