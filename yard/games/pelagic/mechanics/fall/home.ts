@@ -5,7 +5,7 @@
 // `FallRun.cast` has a row for every such card from the moment it is placed, so one without a row has just been taken.
 
 import type { CardInstance, Game, RunState, SettingOffer } from "../../../../packages/core/src/index.ts";
-import { cardDef, deckCards } from "../../../../packages/core/src/index.ts";
+import { cardDef, deckCards, gainedOnTheWay } from "../../../../packages/core/src/index.ts";
 import type { FallRun } from "../types.ts";
 import { cardOf } from "./data.ts";
 import { fallTuning } from "./tuning.ts";
@@ -48,8 +48,7 @@ export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const least = leastIn(game, run.act);
   const down = (): CardInstance[] => mine.filter((c) => !home.has(c.uid));
   for (const one of taken) {
-    const before = mine.filter((c) => c.uid < one.uid);
-    const fresh = new Set(before.slice(-FRESH));
+    const fresh = new Set(mine.filter((c) => c.uid < one.uid && gainedOnTheWay(c)).slice(-FRESH));
     const out = down()
       .filter((c) => c.uid < one.uid && !fresh.has(c))
       .sort((a, b) => castOf(r, a) - castOf(r, b) || a.uid - b.uid)[0];
