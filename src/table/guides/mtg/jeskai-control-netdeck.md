@@ -23,6 +23,10 @@ Three or four lands with white and blue, and two answers. Stock Up or Consult th
 - Ultima and Day of Judgment take your own Monks.
 - Tapping out for Stock Up on turn three against Simic lets Ouroboroid resolve.
 
+## Against Golgari Midrange
+
+They have three good creatures by turn five. Two lands with Stock Up, Riddler, Ultima and a Revelation lost on turn eight: keep what answers on turns two and three.
+
 ## Against Mono-Red Aggro
 
 Helix the creature, not the player. Four life from the first Revelation is often the game; Sunspine Lynx stops it, so keep an answer for the Lynx.

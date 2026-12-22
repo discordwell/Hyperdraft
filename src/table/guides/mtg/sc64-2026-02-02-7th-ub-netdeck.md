@@ -21,6 +21,7 @@ Three lands or more, a kill spell for one or two mana, and a way to draw. Two la
 
 - Stock Up, Riddler and Insatiable Avarice after the Excruciator bring your own end nearer.
 - Shoot the Sheriff does not kill Rogues, Warlocks, Pirates, Mercenaries and Assassins. Hired Claw is a Mercenary.
+- Two Excruciators in hand and few lands: the second is the card to discard for Bitter Triumph, not the sweeper. Both sat in hand until turn 18 in a match lost on turn 19.
 - Insatiable Avarice can be aimed at them: three cards and 3 life, when three cards are more than their library holds.
 
 ## Against the control decks
