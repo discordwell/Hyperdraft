@@ -1,204 +1,224 @@
-// The Devil's chart on a phone held sideways (the YARD kit, last-train-phone, 2026-12-19): chart.tsx draws it from
-// these measures when the box is a phone's. The chart keeps its picture (the line, the stations, the days ahead, the
-// boss, the engine, today's sidings) on the left; today's ways are pressed in a column at the right, each a row a tap
-// tall with its sign and its words, the way shut washed out under them, and a Berth's cards over them; the column
-// scrolls down by finger. Today's sidings run close on the chart, lit for a way open and washed out with the Devil's
-// disc for one shut. Each station, the engine and the boss is a tap's size and says what it is on a tap; the key folds
-// into one chip that opens it.
+// The run page on a phone held sideways (the YARD kit, last-train-phone, 2026-12-19; on the branching map since
+// 2026-12-21): the act's chart, the desk's map drawn across (ui/RunMap.tsx `direction: "across"`), whole on screen at
+// the shell's smallest phone, so a route can be planned to its end (BRIEF 5.27). Every stop is a tap's size at least; a
+// stop open now goes there on a tap, a stop ahead is marked on the way planned, and each says what it is on a hold.
+//
+// Over the chart one row: the act's name, what the last step set or picked up, and the key, folded into a chip a tap
+// opens. What the stop stood on offers (a drink or the engine shed, The Offer's cards, a Berth's card, any other action)
+// stands in a column at the right that scrolls by finger; with nothing offered the chart takes the column's room.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
-import type { Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
-import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import type { BerthItem, ChartMeasures } from "../chart.tsx";
-import { BerthCard, BerthHead, fittingOf, overlap } from "../chart.tsx";
-import type { BerthSet, GlyphName, StopKind } from "../shape.tsx";
-import { faceOf } from "../shape.tsx";
-import { BAR_H, GAP, PHONE_GRID, SIDE, TAP, lineH } from "./rect.tsx";
+import { RunMap, keyKinds, useKindTerm } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import type { BerthItem, RunParts } from "../chart.tsx";
+import { BerthCard, BerthHead, CAB_WALL, CHART_INKS, ChoiceButton, DEVIL, FITTING_LINE, HERO, INK, Mark, OfferCard, PAPER, chartWords, fittingOf, mapGlyphs, mapOf, marksAhead, pickedWords, runParts, stopWords, troubleOfMark, underOf } from "../chart.tsx";
+import { game } from "../../content/index.ts";
+import type { Model } from "../shape.tsx";
+import { faceOf, pageObs } from "../shape.tsx";
 import { PHONE_FACE } from "./pages.tsx";
+import { BAR_H, FOOT, GAP, SIDE, TAP } from "./rect.tsx";
 
 /** The key's chip: its word and a tap's height. */
 export const KEY_CHIP = { w: 76, h: TAP } as const;
 export const KEY_WORD = "KEY";
+/** The column at the chart's right: a card's least face and a hair. */
+export const COLUMN_W = PHONE_FACE.w + 2;
+/** The chart's sheet keeps less room at the box's left than `SIDE`: its first stops stand a stop's half inside it. */
+const SHEET_SIDE = 4;
+/** The open key's row, and the most columns it stands in. */
+const KEY_ROW = 24;
 
-
-export const PHONE_CHART: ChartMeasures = {
-  form: "phone",
-  pad: 8,
-  station: 32,
-  hit: TAP,
-  // Today's sidings carry no sign on a phone (each way is pressed in the column): they run close, as tracks do, each
-  // kept on the paper by the room of a Devil's disc at its middle.
-  disc: 14,
-  labelW: 0,
-  dayW: 150,
-  labelH: 22,
-  labelDy: -26,
-  dayAt: "right",
-  gap: 0,
-  keyRow: 24,
-  keyW: 172,
-  keyChip: KEY_CHIP,
-  engine: { w: 104, h: TAP },
-  // The act's name at 14 px beside the brand: its box holds the longest act's name in its slip (phone-layout.test).
-  title: { w: 232, h: TAP, brand: { x: 30, y: 36 }, name: { x: 64, y: 9 }, at: "by the key", px: 14 },
-  // The boss's name in two lines at 13 px, its mark beside it: THE HANGMAN / EXPRESS (phone-layout.test).
-  bossName: { px: 13, w: 150, h: 2 * lineH(13) + 2 },
-  spacings: [16, 14, 12, 18, 20],
-  a: { x: 0.94, y: 0.87 },
-  b: { x: 0.3, y: 0.2 },
-  ways: "column",
-  boxes: PHONE_GRID,
-};
-
-/** The column of today's ways at the chart's right: its width, a way's sign and its words beside it. */
-export const WAYS_W = 180;
-
-/** The room the chart keeps at its paper's right for the column of ways. */
-export function phoneChartRight(): number {
-  return WAYS_W + SIDE + GAP - PHONE_CHART.pad;
+/** The run page's parts on a phone: the row over the chart, its key's chip, the chart's sheet, and the offers' column. */
+export function phoneRunLayout(size: Size, column: boolean): { readonly head: Rect; readonly chip: Rect; readonly sheet: Rect; readonly column: Rect | null } {
+  const y = BAR_H + 2;
+  const chip: Rect = { x: size.w - SIDE - KEY_CHIP.w, y, ...KEY_CHIP };
+  const head: Rect = { x: SIDE, y, w: chip.x - GAP - SIDE, h: TAP };
+  const top = y + TAP + 2;
+  const h = size.h - FOOT - top;
+  const col: Rect | null = column ? { x: size.w - SIDE - COLUMN_W, y: top, w: COLUMN_W, h } : null;
+  return { head, chip, sheet: { x: SHEET_SIDE, y: top, w: (col === null ? size.w - SHEET_SIDE : col.x - GAP) - SHEET_SIDE, h }, column: col };
 }
 
-const around = (c: Point, w: number, h: number): Rect => ({ x: c.x - w / 2, y: c.y - h / 2, w, h });
-const add = (a: Point, b: Point, k = 1): Point => ({ x: a.x + b.x * k, y: a.y + b.y * k });
+/** Whether the stop stood on offers anything but a way on, so the column stands. */
+export const offersOf = (p: RunParts): boolean => p.choice.length + p.offer.length + p.berth.length + p.plain.length > 0;
 
-/**
- * Each day's name on a phone: up and to the right of its station (over the line, which climbs to the left), else under
- * and to its left, else over to its left or under to its right; the first inside the paper and clear of every station,
- * the names before it and `taken`.
- */
-export function dayNamesOf(paper: Rect, stations: readonly Point[], days: readonly number[], M: ChartMeasures, taken: readonly Rect[]): { readonly day: number; readonly box: Rect }[] {
-  const hits = stations.map((s) => around(s, M.hit, M.hit));
-  const out: { day: number; box: Rect }[] = [];
-  const off = M.station / 2 + 8;
-  for (const d of days) {
-    const s = stations[d - 1]!;
-    const right = s.x + off;
-    const left = s.x - off - M.dayW;
-    const above = s.y + M.labelDy;
-    const below = s.y + 4;
-    const places: Rect[] = [{ x: right, y: above, w: M.dayW, h: M.labelH }, { x: left, y: below, w: M.dayW, h: M.labelH }, { x: left, y: above, w: M.dayW, h: M.labelH }, { x: right, y: below, w: M.dayW, h: M.labelH }];
-    const clear = (r: Rect): boolean => r.x >= paper.x + 4 && r.y >= paper.y + 4 && r.x + r.w <= paper.x + paper.w - 4 && r.y + r.h <= paper.y + paper.h - 4 && [...hits, ...out.map((o) => o.box), ...taken].every((t) => overlap(r, t) === 0);
-    out.push({ day: d, box: places.find(clear) ?? places[0]! });
-  }
-  return out;
-}
-
-/** Where the engine stands on a phone: the first of its places by today's station inside the paper and clear of `taken`. */
-export function engineOf(paper: Rect, from: Point, u: Point, v: Point, M: ChartMeasures, taken: readonly Rect[]): Rect | null {
-  const { w, h } = M.engine;
-  const back = -(w / 2 + M.hit / 2 + 6);
-  const places = [add(add(from, u, back), v, h / 2 + 14), add(add(from, u, back), v, -(h / 2 + 14)), add(from, { x: 0, y: 1 }, M.hit / 2 + 4 + h / 2), add(from, { x: 0, y: -1 }, M.hit / 2 + 4 + h / 2), add(from, { x: -1, y: 0 }, M.hit / 2 + 4 + w / 2)];
-  for (const c of places) {
-    const r = around(c, w, h);
-    const inPaper = r.x >= paper.x && r.y >= paper.y && r.x + r.w <= paper.x + paper.w && r.y + r.h <= paper.y + paper.h;
-    if (inPaper && taken.every((t) => overlap(r, t) === 0)) return r;
-  }
-  return null;
-}
-
-/** The water tower's note under the bar on a phone: its height. */
-export const PHONE_NOTE_H = 52;
-
-const INK = "var(--game-chart-ink, var(--on-paper))";
-const PAPER = "var(--game-chart-paper, var(--paper))";
-const LAMP = "var(--game-lamp, var(--focus))";
-const SHUT = "var(--game-shut, var(--line))";
-
-/**
- * The chart's key on a phone: one chip, a tap tall, at the paper's bottom left; a tap opens the key over the chart above
- * it and another shuts it (a tap on the open key shuts it too). Each sign on the chart also says what it is on a tap or
- * a hold of its own.
- */
-export function PhoneKey(props: { readonly r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly rows: number; readonly rowH: number; readonly children: ReactNode; readonly style: CSSProperties }) {
-  const [open, setOpen] = useState(false);
-  const h = props.rows * props.rowH + 12;
+/** The run page's body on a phone; `note` stands in the row over the chart in place of the act's name (a drink just taken). */
+export function PhoneRunBody(props: { readonly model: Model; readonly size: Size; readonly note?: ReactNode }) {
+  const m = props.model;
+  const o = pageObs(m)?.inner;
+  if (o === undefined) return null;
+  const map = mapOf(o);
+  const parts = runParts(m);
+  const L = phoneRunLayout(props.size, offersOf(parts));
   return (
     <>
-      <TipButton words={{ title: "The chart's key", line: "What each sign on the chart means." }} data-control="chart-key" aria-expanded={open} onClick={() => setOpen(!open)} style={{ position: "absolute", ...at(props.r), minWidth: 0, minHeight: 0, padding: 0, fontSize: 14 }}>
-        {KEY_WORD}
-      </TipButton>
-      {open && (
-        <button type="button" data-region="chart-key" aria-label="Shut the key" onClick={() => setOpen(false)} style={{ ...props.style, position: "absolute", left: props.r.x, top: props.r.y - GAP - h, height: h, textAlign: "left", cursor: "pointer" }}>
-          {props.children}
-        </button>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, background: CAB_WALL }} />
+      <div data-region="chart-head" style={{ ...at(L.head), display: "flex", alignItems: "center", gap: 16, overflow: "hidden" }}>
+        {props.note ?? (
+          <>
+            <span className="display" style={{ fontSize: 16, whiteSpace: "nowrap", flex: "none" }}>
+              {game.content.acts[o.run.act - 1]?.name ?? ""}
+            </span>
+            {m.picked !== undefined && (
+              <span data-region="picked" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, minWidth: 0 }}>
+                <Glyph name="flatcar" size={24} />
+                <span>
+                  <Words text={pickedWords(m.picked).title} />
+                </span>
+              </span>
+            )}
+            {m.berthed !== undefined && parts.berth.length === 0 && (
+              <span data-region="berth-set" style={{ fontSize: 14, minWidth: 0 }}>
+                <Words text={`${m.berthed.name} rides on flatcar ${m.berthed.flatcar}`} />
+              </span>
+            )}
+          </>
+        )}
+      </div>
+      {map !== null && (
+        <div data-region="chart" style={{ ...at(L.sheet), borderRadius: 6, background: PAPER, color: INK, boxShadow: `inset 0 0 0 1px ${INK}, 0 0 0 2px ${DEVIL}` }}>
+          <RunMap map={chartWords(map)} open={parts.stops} w={L.sheet.w} h={L.sheet.h} glyphs={mapGlyphs()} inks={CHART_INKS} here={HERO} under={underOf(map)} legend={false} direction="across" />
+        </div>
       )}
+      {L.column !== null && <StopColumn r={L.column} parts={parts} o={o} />}
+      {map !== null && <PhoneKey chip={L.chip} map={map} />}
     </>
   );
 }
 
-/** A way open today as the column draws it. */
-export type PhoneWay = { readonly key: string; readonly tip: TipWords; readonly glyph: GlyphName; readonly kind: StopKind; readonly label: ReactNode; readonly name?: string };
+// ---- the key -----------------------------------------------------------------------------------------------------------
 
-/** A row of the column: a way's sign and its words, a tap tall at least. */
-const ROW: CSSProperties = { display: "flex", alignItems: "center", gap: 8, minHeight: TAP + 4, width: "100%", padding: "2px 4px", boxSizing: "border-box", textAlign: "left", textTransform: "none", letterSpacing: 0, fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.2 };
-const SIGN: CSSProperties = { flex: "none", width: TAP, height: TAP, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" };
-
-function WayRow(props: { readonly way: PhoneWay }) {
-  const w = props.way;
-  const tip = useTip(w.tip);
+/** A line of the open key: a sign and its word. */
+function KeyLine(props: { readonly sign: ReactNode; readonly children: ReactNode; readonly wide?: boolean }) {
   return (
-    <ActionButton actionKey={w.key} tip={tip} moveOn={w.kind === "fight" || w.kind === "hard" ? "fight" : w.kind} attrs={{ "data-way": w.kind }} style={{ ...ROW, color: INK, background: PAPER, border: `1px solid ${INK}`, borderRadius: TAP / 2 + 4 }}>
-      <span style={{ ...SIGN, background: LAMP, color: INK, boxShadow: `0 0 0 2px ${INK}` }}>
-        <Glyph name={w.glyph} size={26} />
-      </span>
-      <span style={{ minWidth: 0 }}>{w.label ?? w.name ?? w.tip.title}</span>
-    </ActionButton>
-  );
-}
-
-function ShutRow(props: { readonly shut: { readonly glyphs: readonly GlyphName[]; readonly tip: TipWords; readonly name: string | null } }) {
-  const s = props.shut;
-  const tip = useTip(s.tip);
-  return (
-    <span {...tip} role="img" aria-label={s.tip.title} data-way="shut" style={{ ...ROW, color: SHUT }}>
-      <span style={{ ...SIGN, gap: 2, background: PAPER, border: `2px dashed ${SHUT}`, boxSizing: "border-box", width: s.glyphs.length > 1 ? undefined : TAP, padding: s.glyphs.length > 1 ? "0 6px" : 0, borderRadius: TAP / 2 }}>
-        {s.glyphs.map((g) => (
-          <Glyph key={g} name={g} size={s.glyphs.length > 1 ? 16 : 22} />
-        ))}
-      </span>
-      {/* On the page's own ground, where the ways open have a paper of their own (2026-12-21: ink on it was unread). */}
-      <span style={{ minWidth: 0, color: PAPER, opacity: 0.75 }}>{s.name ?? s.tip.title}</span>
+    <span style={{ display: "flex", alignItems: "center", gap: 8, minHeight: KEY_ROW, ...(props.wide === true ? { gridColumn: "1 / -1" } : {}) }}>
+      <span style={{ display: "inline-flex", width: 20, justifyContent: "center", flex: "none" }}>{props.sign}</span>
+      <span>{props.children}</span>
     </span>
   );
 }
 
 /**
- * Today's ways on a phone, down a column at the chart's right that scrolls by finger: a Berth's cards first (its
- * heading and each card of the deck it can take, whole), then each way open, then each way shut.
+ * A kind of stop's word in the open key. Its term goes on it where the word itself marks none ("Unknown", "End of the
+ * line"), so the key held lists every kind (the desk's key says each as it is pointed at). Regression (the wiki's check,
+ * 2026-12-22): held, the key listed Water, Shop and Pick-up, and nothing for a Fight, a Find, an Unknown or the line's end.
  */
-export function PhoneWays(props: {
-  readonly size: Size;
-  readonly top: number;
-  readonly open: readonly PhoneWay[];
-  readonly shut: readonly { readonly glyphs: readonly GlyphName[]; readonly tip: TipWords; readonly name: string | null }[];
-  readonly berth: readonly BerthItem[];
-  readonly berthed: BerthSet | undefined;
-  readonly o: Observation;
-}) {
-  const { w, h } = props.size;
-  const r = { x: w - SIDE - WAYS_W, y: Math.max(BAR_H, props.top) + GAP, w: WAYS_W, h: h - Math.max(BAR_H, props.top) - GAP - 4 };
-  const first = props.berth[0];
+function KindWord(props: { readonly word: string }) {
   return (
-    <div data-region="ways" style={{ position: "absolute", ...at(r), display: "flex", flexDirection: "column", gap: GAP, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: "pan-y" }}>
-      {first !== undefined && <BerthPick berth={props.berth} first={first} o={props.o} />}
-      {first === undefined && props.berthed !== undefined && (
-        <p data-region="berth-set" style={{ margin: 0, fontSize: 13 }}>
-          {props.berthed.name} rides on flatcar {props.berthed.flatcar}
-        </p>
+    <span data-term={useKindTerm(props.word)?.id}>
+      <Words text={props.word} />
+    </span>
+  );
+}
+
+/** The open key's lines: every kind of stop on the act's chart, where a fight's trouble comes from, and what a fitting is. */
+export function KeyLines(props: { readonly map: MapFacts }) {
+  const { map } = props;
+  const glyphs = mapGlyphs();
+  return (
+    <>
+      {keyKinds(map).map((k) => (
+        <KeyLine key={k} sign={<Glyph name={glyphs[k] ?? k} size={18} />}>
+          <KindWord word={map.kinds[k] ?? k} />
+        </KeyLine>
+      ))}
+      {marksAhead(map).filter((w) => troubleOfMark(w) !== null).map((w) => (
+        <KeyLine key={w} sign={<Mark mark={w} size={18} />}>
+          <Words text={w} />
+        </KeyLine>
+      ))}
+      {map.stops.some((s) => s.been === undefined && s.pays?.relic === true) && (
+        <KeyLine wide sign={<Glyph name="relic" size={18} />}>
+          <Words text={FITTING_LINE} />
+        </KeyLine>
       )}
-      {props.open.map((x) => (
-        <WayRow key={x.key} way={x} />
-      ))}
-      {props.shut.map((x, i) => (
-        <ShutRow key={i} shut={x} />
-      ))}
+    </>
+  );
+}
+
+/** The key's words, shut or open: open and held, it lists each word marked in it, which takes no press inside a control. */
+const KEY_SAID = { title: "The chart's key", line: "What each sign on the chart means." } as const;
+
+/**
+ * The chart's key on a phone: one chip, a tap tall, at the row's right; a tap opens the key under it, over the chart, and
+ * another, or a tap on the open key, shuts it.
+ */
+function PhoneKey(props: { readonly chip: Rect; readonly map: MapFacts }) {
+  const [open, setOpen] = useState(false);
+  const { chip, map } = props;
+  return (
+    <>
+      <TipButton words={KEY_SAID} data-control="chart-key" aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...at(chip), minWidth: 0, minHeight: 0, padding: 0, fontSize: 14 }}>
+        {KEY_WORD}
+      </TipButton>
+      {open && (
+        <TipButton words={KEY_SAID} data-region="chart-key" aria-label="Shut the key" onClick={() => setOpen(false)} style={{ position: "absolute", right: SIDE, top: chip.y + chip.h + GAP, display: "grid", gridTemplateColumns: "auto auto", columnGap: 20, maxWidth: 400, padding: "6px 12px", textAlign: "left", textTransform: "none", letterSpacing: 0, cursor: "pointer", color: INK, background: PAPER, border: `2px solid ${INK}`, borderRadius: 6, fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.25, zIndex: 1 }}>
+          <KeyLines map={map} />
+        </TipButton>
+      )}
+    </>
+  );
+}
+
+// ---- what the stop stood on offers ---------------------------------------------------------------------------------------
+
+/** A control of the column: a tap tall, the column wide. */
+const COLUMN_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: TAP + 4, padding: "4px 8px", justifyContent: "center", fontSize: 14, lineHeight: 1.2, flex: "none" };
+const COLUMN_HEAD: CSSProperties = { fontSize: 14, lineHeight: 1.25 };
+
+/** What the stop stood on offers, down a column that scrolls by finger; a way on over the chart leaves it all where it is. */
+function StopColumn(props: { readonly r: Rect; readonly parts: RunParts; readonly o: Observation }) {
+  const { parts, o } = props;
+  const store = useStore();
+  const { word, says } = stopWords(o);
+  const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
+  return (
+    <div data-region="stop-offers" style={{ ...at(props.r), display: "flex", flexDirection: "column", alignItems: "stretch", gap: GAP, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+      {parts.choice.length > 0 && (
+        <div data-region="stop-choice" style={{ display: "flex", flexDirection: "column", gap: GAP, flex: "none" }}>
+          <span className="display" style={COLUMN_HEAD}>
+            <Words text={word} />
+          </span>
+          {parts.choice.map((c) => (
+            <ChoiceButton key={c.key} item={c} heal={heal} style={COLUMN_BUTTON} />
+          ))}
+        </div>
+      )}
+      {parts.berth.length > 0 && <BerthPick berth={parts.berth} first={parts.berth[0]!} o={o} />}
+      {parts.offer.length > 0 && (
+        <div data-region="offer" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
+          <span data-region="offer-head" style={{ ...COLUMN_HEAD, alignSelf: "stretch" }}>
+            <span className="display">
+              <Words text={word} />
+            </span>
+            {says === "" ? "" : <Words text={`: ${says}`} />}
+          </span>
+          <div data-zone="offer" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
+            {parts.offer.map((x) => {
+              const c = o.run.deck.find((d) => (d.uid as unknown as number) === x.card);
+              return c === undefined ? null : <OfferCard key={x.key} item={x} face={faceOf(c)} size={PHONE_FACE} />;
+            })}
+          </div>
+        </div>
+      )}
+      {parts.plain.length > 0 && (
+        <div data-region="run-plain" style={{ display: "flex", flexDirection: "column", gap: GAP, flex: "none" }}>
+          {parts.plain.map((k) => (
+            <ActionButton key={k} actionKey={k} style={COLUMN_BUTTON}>
+              {store.nameOf(k)}
+            </ActionButton>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -207,9 +227,11 @@ export function PhoneWays(props: {
 function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly first: BerthItem; readonly o: Observation }) {
   const f = fittingOf(props.o, props.first.fitting);
   return (
-    <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP }}>
+    <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <BerthHead fitting={props.first.fitting} title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
-        <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>Pick a card for flatcar {props.first.flatcar}</span>
+        <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>
+          <Words text={`Pick a card for flatcar ${props.first.flatcar}`} />
+        </span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
         {props.berth.map((b) => {
