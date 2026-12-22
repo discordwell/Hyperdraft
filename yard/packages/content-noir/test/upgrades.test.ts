@@ -40,10 +40,16 @@ const unmarked = (x: GameState | null): string =>
         if (card !== undefined) c.run.deck[UID] = { ...card, tier: 0 };
       }));
 
+/** A look keeps all it turns up, so a card that reads the window has one to read; any other choice takes the first way. */
+function answer(s: GameState): Action {
+  const { choice } = enc(s).pending!;
+  return choice.choice === "scryPlace" ? { t: "scryPlace", window: [...enc(s).piles.window, ...choice.revealed] } : firstLegal(s);
+}
+
 /** Answers any choice the same way for both faces; the state then, and after holding the rest of the turn. */
 function settle(s: GameState | null): string {
   let x = s;
-  for (let i = 0; i < 20 && x !== null && x.screen.screen === "encounter" && x.screen.enc.pending !== null; i++) x = go(x, firstLegal(x));
+  for (let i = 0; i < 20 && x !== null && x.screen.screen === "encounter" && x.screen.enc.pending !== null; i++) x = go(x, answer(x));
   const now = unmarked(x);
   if (x !== null && inPlayerTurn(x)) x = go(x, spendAction([]));
   return `${now}\n${unmarked(x)}`;
