@@ -51,7 +51,7 @@
       "board": {
         "frames": [
           {"at":[6,5],"turn":0,"says":"One of them is right behind her."},
-          {"at":[6,6],"turn":0,"says":"A square back. So is he."},
+          {"at":[6,6],"turn":0,"says":"A square back, and it is pushed along."},
           {"at":[6,7],"turn":0,"says":"Her bow still points at the one ahead."},
           {"at":[6,8],"turn":0,"says":"Three turns, three squares, three orders."}
         ],
@@ -138,7 +138,7 @@
       "costs": {"kind":"part","says":"A machine's place. The anchor needs the room, and it stays in the moon until she comes back for it."},
       "why": "Once. Then it is over there, and so is everything it is good for. And there has to be a moon.",
       "first": {"who":"hale","says":"It held. Nine hundred years in the dark, and it held."},
-      "given": ["The anchor. Into that. Tell Fluke to come indoors.",{"who":"wheelhouse","says":"Let go? While she is moving?"}],
+      "given": ["The anchor. Into that. Tell the village on it to come indoors.",{"who":"wheelhouse","says":"Let go? While she is moving?"}],
       "begun": [{"who":"orr","says":"To everyone. In a moment everything will lean to one side. Then the other."},"Chain's running. You can hear it in every room there is."],
       "done": [{"who":"marsh","says":"The chain was a G. The moon was a little under."},{"who":"orr","says":"Fluke has moved to a moon. They say the view is good."}],
       "board": {
@@ -169,7 +169,7 @@
       "why": "It hurts her more than most of them can. It is for the turn when the right side is the wrong side.",
       "first": {"who":"orr","says":"To everyone. The sky is going around. It's meant to."},
       "given": ["To Fifth Water. Come up the hill, please. Bring the bench.",{"who":"hale","says":"Let the lake go. All of it. I know."}],
-      "begun": [{"who":"wheelhouse","says":"What's up? No, which way? Which way is up?"},"Everybody is walking on the wall. It is an inch at a time."],
+      "begun": [{"who":"wheelhouse","says":"Which way is up? It was that way!"},"Everybody is walking on the wall. It is an inch at a time."],
       "done": [{"who":"marsh","says":"They're all still full, and they're all on the other side."},{"who":"hale","says":"She's come right over. The lake has found somewhere to lie down."}],
       "board": {
         "frames": [
@@ -263,7 +263,7 @@
         "frames": [
           {"at":[6,9],"turn":0,"says":"Two of them, both about to cross."},
           {"at":[6,9],"turn":0,"says":"They go. She waits.","flags":true},
-          {"at":[6,7],"turn":0,"says":"Now she goes, and both are beside her pipes."}
+          {"at":[6,7],"turn":0,"says":"Now she goes, and both are beside her guns."}
         ],
         "things": [
           {"is":"foe","n":1,"at":[[1,5],[4,5],[4,5]],"ends":"ahead"},
@@ -281,11 +281,11 @@
       "turns": 1,
       "does": "She leaves her last mile behind her, standing across the road. Nothing gets past it or shoots through it. She is lighter, and quicker by a square, from now on.",
       "how": "Six hundred bolts, each as thick as a house. There is one wrench.",
-      "lives": "It is Old Bakery and half of West Ferry. They have a day to move, and they take their front doors.",
+      "lives": "It is West Ferry, the Observatory and Old Bakery. They have an hour to move, and they take their front doors.",
       "costs": {"kind":"length","says":"Her. She is a row shorter for the rest of the run, and the pipes that were there stay there."},
       "why": "It can be done twice in a life. Then she is not the largest thing ever made, only nearly.",
       "first": {"who":"hale","says":"That was a mile of us."},
-      "given": [{"who":"orr","says":"To Old Bakery. We are moving you forward. Please bring your doors."},"Get the wrench. It takes nine to lift it."],
+      "given": [{"who":"orr","says":"To the last three districts. We are moving you forward. Please bring your doors."},"Get the wrench. It takes nine to lift it."],
       "begun": ["Five hundred and ninety-nine. That's the last one."],
       "done": [{"who":"orr","says":"Everybody who lived there is here. We read the names twice."},{"who":"kit","says":"I can see a gap. You've got an end now. I've seen one end of you."}],
       "board": {
