@@ -18,6 +18,7 @@ import { applyOverrides } from "../src/overrides.ts";
 import { makeBot } from "../src/task.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
+import { signedFlags } from "./signed-table.ts";
 
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
@@ -122,18 +123,26 @@ export async function playerOf(ask: Ask): Promise<Player> {
   const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "draft"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
-  const config = parse(ask.game, flags);
+  let config = parse(ask.game, flags);
   const game = applyOverrides(base, config.overrides);
+  let signed: string[] | null = null;
   const make = async (game: Game, salt: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
-    const { spec } = salt === 0 ? config : parse(ask.game, [...flags, "--salt", String(17 + salt)]);
+    const { spec } = salt === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(17 + salt)]);
     const under = (g: Game): Bot => (Blind === null ? makeBot(g, spec) : new Blind(g));
     let bot = under(game);
     for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under });
     return bot;
   };
   // Made once now, so a player this build cannot make is refused before any run.
-  await make(game, 0);
+  try {
+    await make(game, 0);
+  } catch (e) {
+    signed = e instanceof Error && e.message.includes("is not this game's") ? signedFlags(flags, YARD, join(YARD, "games", ask.game), { id: ask.game, name: base.content.name }) : null;
+    if (signed === null) throw e;
+    config = parse(ask.game, signed);
+    await make(game, 0);
+  }
   const plays = [...(Blind === null ? flags : [name]), ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, l.said?.(laid[l.flag]!) ?? laid[l.flag]!]))].join(" ");
   return {
     plays,
