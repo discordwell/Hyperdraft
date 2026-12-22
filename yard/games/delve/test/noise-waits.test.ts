@@ -100,7 +100,7 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     expect(valueWon(told(enter(7, { act: 1, count: 0 }), 1)) + 0).toBe(0);
   });
 
-  it("one woken between fights waits in the next fight's room: shown from its first turn, in as turn 2 starts, and gone from the run once it is won", () => {
+  it("one woken between fights stands in the next fight from its first turn, strikes from the second, and is gone from the run once it is won", () => {
     const run = cloneState(enter(2, { act: 1, count: 5, waits: wolf(2) })).run;
     const one = { kind: actSends(game, run), level: 1 };
     expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("A Starving Wolf (16 health) goes to wait in the next fight");
@@ -110,22 +110,20 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     const held = run.mech![NOISE] as unknown as NoiseRun;
     expect(held).toEqual({ act: 1, count: 5, waits: wolf(2), next: wolf(3) });
 
+    // Regression (counted at the doors of whole Hard runs, 2026-12-22): he came in as turn 2 started and struck on turn 3,
+    // so a fight won by then never felt what an event had woken.
     const s = enter(2, held);
-    expect(viewOf(s).told.map((a) => [a.kind, a.level, a.soonest, a.latest, a.waited])).toEqual([[WOLF, 3, 1, 1, "next"]]);
-    const before = kindsOf(s);
-    const then = work(s, "", game).state;
-    expect(kindsOf(then)).toEqual([...before, WOLF]);
-    const es = read(then, game);
+    expect(viewOf(s).told).toEqual([]);
+    expect(kindsOf(s)).toEqual([...kindsOf(enter(2, { act: 1, count: 5 })), WOLF]);
+    const es = read(s, game);
     expect(noise.run!.close!(es, es.enc.mech![NOISE]!, held as unknown as Json)).toMatchObject({ waits: wolf(2) });
     expect(noise.run!.close!(es, es.enc.mech![NOISE]!, held as unknown as Json)).not.toHaveProperty("next");
   });
 
-  it("the next fight won before he is in sends him on to the boss; where it is the boss's own, he joins who waits there", () => {
+  it("where the next fight is the boss's own, he waits there, and who waits there already comes heavier by all of his levels", () => {
     const held: NoiseRun = { act: 1, count: 0, next: wolf(3) };
-    const es = read(enter(2, held), game);
-    expect(noise.run!.close!(es, es.enc.mech![NOISE]!, held as unknown as Json)).toMatchObject({ waits: wolf(3) });
     const at = (run: NoiseRun): unknown => viewOf(enter(7, run)).told.map((a) => [a.level, a.waited]);
-    expect([at(held), at({ ...held, waits: wolf(1) })]).toEqual([[[3, "boss"]], [[2, "boss"]]]);
+    expect([at(held), at({ ...held, waits: wolf(1) })]).toEqual([[[3, "boss"]], [[4, "boss"]]]);
   });
 
   it("each act names the kind most of its plain fights send", () => {

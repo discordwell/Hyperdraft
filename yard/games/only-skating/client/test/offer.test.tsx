@@ -1,6 +1,6 @@
 // The dark gods' offer on the pages between fights (offer.tsx; LN317, LN321, LN597; mechanic synthesis 2.7; T4 r4 unit
 // client, 2026-12-20): wherever the observation lists it, each blessing shown and Walk on are separate controls, in the
-// arm's order of the blessings and never the menu's, each blessing's price said as the engine's step pays it, the gods'
+// their own order and never the menu's, each blessing's price said as the engine's step pays it, the gods'
 // line said over them; the run bar then counts the debt and holds the blessing in its act's place, by its god's mark
 // (LN612, LN624). Each page is drawn from a state the pack itself reaches. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/offer.test.tsx
@@ -12,11 +12,12 @@ import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { renderState } from "../../../../harness/checks/page/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
+import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import { askWords, waysToPay } from "../../mechanics/feats.ts";
-import { BLESSINGS_OF, KINDS } from "../../mechanics/types.ts";
+import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
-import { blessingOf, godName, godsLine, offerParts } from "../offer.tsx";
+import { godName, godsLine, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
@@ -68,11 +69,11 @@ describe("the gods' offer", () => {
     }
   });
 
-  it("stands the blessings in the arm's order of them, never the order the menu lists them in", () => {
+  it("stands the blessings in their own order, never the order the menu lists them in", () => {
     const view = (id: string): HubView => ({ key: `mech:debt:take:${id}`, by: "debt", name: id, price: "a debt", gives: "" }) as unknown as HubView;
     const walk = { key: HUB.walk, by: "debt", name: "Walk on", price: "nothing owed" } as unknown as HubView;
-    const [a, b, c] = [BLESSINGS_OF.session[0], BLESSINGS_OF.session[4], BLESSINGS_OF.session[9]];
-    const parts = offerParts([view(c), walk, view(a), view(b)], "session");
+    const [a, b, c] = [BLESSINGS[0], BLESSINGS[4], BLESSINGS[9]];
+    const parts = offerParts([view(c), walk, view(a), view(b)]);
     expect(parts.blessings.map((g) => g.id)).toEqual([a, b, c]);
     expect(parts.walk).toBe(HUB.walk);
   });
@@ -107,7 +108,7 @@ describe("the gods' offer", () => {
     if (!out.ok) throw new Error("the take was refused");
     const html = renderState(client, out.state, [1024, 768]);
     expect(html).toMatch(/data-value-of="debts"[^>]*>1</);
-    const god = blessingOf((client.engine.observe(out.state) as SkateObs).gods.arm, id as never)!.god;
+    const god = blessingDef(id as never).god;
     // Her board on the bar carries one crack, in the god's sign.
     expect(tagsWith(html, { "data-board": god })).toHaveLength(1);
     // One mark for the god, holding the blessing; one god's mark alone on the bar.
@@ -134,7 +135,7 @@ describe("the gods' offer", () => {
     for (const h of offerOf(o)) {
       const r = readHub(h.key as string);
       if (r?.t !== "take") continue;
-      const def = blessingOf((client.engine.observe(reward) as SkateObs).gods.arm, r.id)!;
+      const def = blessingDef(r.id);
       const tag = tagsWith(html, { "data-control": CLOSER.at(h.key as string), "data-blessing": r.id })[0]!;
       const at = html.indexOf(tag);
       const inner = html.slice(at, html.indexOf("</button>", at));

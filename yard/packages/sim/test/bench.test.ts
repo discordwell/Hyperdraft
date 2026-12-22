@@ -46,7 +46,7 @@ describe("the bench's fights", () => {
     const upgraded: BenchBuild = { deck: noir.content.starterDeck.map((c) => [c, true] as const), relics: [] };
     const value = (b: BenchBuild) => (benchMean(benchBuild(bench, b, g1, 0)) + benchMean(benchBuild(bench, b, g1, 1))) / 2;
     expect(value(upgraded)).toBeGreaterThan(value(starter) + 5);
-  }, 120_000);
+  });
 });
 
 describe("pnpm sim:bench", () => {
@@ -56,5 +56,5 @@ describe("pnpm sim:bench", () => {
     const headings = out.split("\n").filter((l) => l.length > 0 && !l.startsWith("  ") && !l.startsWith("builds") && !l.startsWith("JSON"));
     expect(headings.length).toBeGreaterThan(2);
     for (const h of headings) expect(h).toContain("STAND-IN BENCH");
-  }, 120_000);
+  });
 });

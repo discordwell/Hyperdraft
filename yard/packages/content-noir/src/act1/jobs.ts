@@ -25,4 +25,5 @@ export const act1Jobs: Readonly<Record<string, readonly JobId[]>> = {
   cuffed_to_the_witness: [EVIDENCE, RUSH_JOB],
   nobody_touches_him: [OLD_FILE, LESSON],
   visiting_hours: [WALK_IN, QUIET_JOB, NEIGHBOR],
+  taken_for_a_ride: [WALK_IN, CASH_UP_FRONT, ERRAND],
 };

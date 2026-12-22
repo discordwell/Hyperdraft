@@ -186,6 +186,10 @@ it("lays a reward's cards out whole on every phone 340 high or more", () => {
   }
 });
 
+it("shows a run's deal in the strip over every page, as the desk's bar does", () => {
+  expect(page("fight-deal")).toContain("data-run-deal");
+});
+
 it("reads what is offered before it takes it: a tap on a card or a lantern opens it, and only its own button takes it", () => {
   for (const [id, deed] of [["reward", "takeCard"], ["reward-relic", "takeRelic"]] as const) {
     const html = page(id);

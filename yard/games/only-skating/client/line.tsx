@@ -63,6 +63,8 @@ export const bibleWord = (path: string, fallback: string): string => story.strin
 export const ULTIMATE = bibleWord("feat/four-of-a-kind", "Ultimate");
 /** The Last Park's second control (LN622; bible `fight/redeem`). */
 export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
+/** What the gods say when a feat they have seen lets nothing go (LN569; the bible's `gods/seen`). */
+export const SEEN_LINE = bibleWord("gods/seen", "we've seen that.");
 /** The turn's two ends, as their buttons say them: the line landed on a foe, or her riding on through their turn (bible `fight/end-on-a-foe`, `fight/end-turn`). */
 export const LAND = bibleWord("fight/end-on-a-foe", "Land");
 export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");

@@ -169,6 +169,7 @@ describe("the stage", () => {
       checked++;
       m.run(400);
     }
-    expect(checked).toBeGreaterThan(60);
+    // The rest closed their case, or their hero.
+    expect(checked).toBeGreaterThan(n / 2);
   });
 });
