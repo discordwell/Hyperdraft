@@ -13,6 +13,7 @@
 // graphics loop's photographs) holds every idle and the rain at rest.
 
 import type { View } from "@yard/core";
+import type { Object3D } from "three";
 import { Application, Container, Graphics, ImageSource, Sprite, Texture } from "pixi.js";
 import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
@@ -36,7 +37,9 @@ import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
 import type { Shown } from "./standing.ts";
-import { Foreground, inkOf, loadRelief, Standing } from "./standing.ts";
+import { Foreground, inkOf, loadRelief, Standing, standsAt } from "./standing.ts";
+import { BODIES, bodyState, loadBody } from "./body.ts";
+import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
 
@@ -62,6 +65,8 @@ export type StageDeps = {
 /** What a whole figure is drawn toward in the 3D fight, and how far: paper on a hit, ink out of the light, a reflection's silver. */
 const PAPER = { color: inkOf(skin.color.paper), k: skin.stage.flash };
 const INK = { color: inkOf(skin.color.ink), k: 1 };
+/** How lit the shape is that stands for a fighter until his body has come. */
+const UNLIT = 0.12;
 const RIM = inkOf(skin.stage.rim);
 const shadeOf = (id: string) => (SHADE[id] === undefined ? null : { color: inkOf(SHADE[id].color), k: SHADE[id].k });
 
@@ -552,7 +557,8 @@ export class StageApp {
       // In the 3D fight a fighter is a body and his paintings are never shown, so none is fetched; whoever only stands and
       // waits shows one painting and its relief. Regression (the owner's line, 2026-12-22): the first scene stood empty for
       // 15 seconds behind the 39 paintings and reliefs of three people, two of them never drawn.
-      const needs = !this.cinema ? "all" : r.kind === "fighter" ? "measures" : "one";
+      // A fighter with a body of his own (body.ts) wears his paintings on it, so those are fetched.
+      const needs = !this.cinema || (r.kind === "fighter" && BODIES[artIdOf(r.id)] !== undefined) ? "all" : r.kind === "fighter" ? "measures" : "one";
       const loads = v.load(r.id, r.role, scene.act, needs);
       for (const p of loads) void this.track(p);
       if (loads.length > 0 && needs === "one") void this.track(loadRelief(paintingFile(r.id, r.role, "idle")));
@@ -568,7 +574,8 @@ export class StageApp {
     this.deps.onRowFit?.(end);
     const city = this.cinema;
     const seconds = idles && level !== "off" ? now / 1000 : 0;
-    const stood: { readonly who: Who; readonly depth: number; readonly stance: Stance; readonly shown: Shown }[] = [];
+    // Everyone in the 3D picture, whichever way he is drawn: a body or a painting here, or an actor of the cast's.
+    const stood: { readonly who: Who; readonly depth: number; readonly as: { readonly stance: Stance; readonly shown: Shown } | { readonly actor: Object3D } }[] = [];
     if (city) {
       city.size(1, this.deps.form?.() ?? "desk");
       this.cutFront(city.actors, scene);
@@ -583,30 +590,38 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
+      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing, r.role === "boss" || r.role === "elite");
       const stance = city ? v.stance(r, s) : null;
-      // Whoever fights is a 3D body (noir-cast.ts), never a painting (the owner, 2026-12-12: "Just have one and just have it be
-      // the 3D one"). Someone waiting at a door or a window is still drawn as painted.
-      const painted = stance !== null && stance.art.status === "real" && r.kind !== "fighter";
+      if (city && r.kind === "fighter") v.askBodies((file, feet) => void this.track(Promise.all([loadBody(file, feet), loadRelief(file)])));
+      // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
+      // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone waiting at a door or a window
+      // is still drawn as painted.
+      const real = stance !== null && stance.art.status === "real";
+      const made = real ? bodyState(stance.file) : "none";
+      // Until his body has come he stands in the dark, a shape of the cast's.
+      const coming = made === "coming" || (made === "none" && v.awaiting());
+      const painted = real && (r.kind !== "fighter" || made === "ready");
       if (painted) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth: depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing), stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2) } } });
         v.root.visible = v.floor.visible = false;
-      } else if (city && r.kind === "fighter" && !v.awaiting()) {
+      } else if (city && r.kind === "fighter" && (!v.awaiting() || BODIES[artIdOf(r.id)] !== undefined)) {
         const unit = 5 / scene.height;
         const height = r.height * (inRow(r) ? rowK : 1);
         const left = (s.x - scene.width / 2) * unit;
         const up = (scene.height / 2 - s.y + height * .5) * unit;
         const strength = Math.abs(r.lunge.at(t)) / Math.max(1,height * .45);
         const attack = level === "off" ? 0 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
-        const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, s.value);
+        const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, coming ? UNLIT : s.value);
         actor.rotation.z = -s.rotation - s.skew * .45;
         actor.scale.x *= s.sx;
         actor.scale.y *= s.sy;
+        stood.push({ who: r.who, depth, as: { actor } });
         v.root.visible = false;
       }
       // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter. The
       // one acting passes in front of anyone on its line.
-      v.root.zIndex = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing);
+      v.root.zIndex = depth;
       spots.set(r.who, v.spot(s, r));
     }
     if (city) {
@@ -617,16 +632,21 @@ export class StageApp {
       const upstage = stood.filter((p) => p.depth < scene.floor - 0.5).length;
       this.front?.cut.show(upstage);
       for (const [i, p] of stood.entries()) {
+        const rank = i < upstage ? i : i + 1;
+        if ("actor" in p.as) {
+          p.as.actor.position.z = standsAt(rank);
+          continue;
+        }
         let f = this.standing.get(p.who);
         if (f === undefined) {
           f = new Standing();
           city.actors.add(f.root);
           this.standing.set(p.who, f);
         }
-        f.show(p.stance, p.shown, i < upstage ? i : i + 1, unit, scene.width / 2, scene.height / 2);
+        f.show(p.as.stance, p.as.shown, rank, unit, scene.width / 2, scene.height / 2);
       }
       for (const [who, f] of this.standing) {
-        if (stood.some((p) => p.who === who)) continue;
+        if (stood.some((p) => p.who === who && "stance" in p.as)) continue;
         f.destroy();
         this.standing.delete(who);
       }

@@ -3,7 +3,8 @@
 // floor. Where he stands, which painting shows, and how he leans and breathes are the 2D stage's own (actors.ts `Stance`).
 //
 // The relief is a small picture beside the painting (public/relief, made by tools/relief): the normal's x, its y and the
-// depth, three grey tiles side by side. A painting without one stands flat.
+// depth, three grey tiles side by side. A painting without one stands flat. Where a painting has a body of its own
+// (body.ts), the figure is that body: solid, jointed, turning.
 
 import * as THREE from "three";
 import type { Body } from "./rig.ts";
@@ -11,12 +12,15 @@ import type { PoseArt, Stance } from "./actors.ts";
 import { raster, RIM_PX } from "./actors.ts";
 import { at } from "../shared/assets/carried.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
+import { bodyOf, JOINTS, pose, turnsOf } from "./body.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie.ts";
 
 /** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
 const DEEP = 0.6;
 /** The relief mesh's cells, in the painting's pixels. */
 const CELL = 10;
+/** How far a body's hidden cloth is pushed behind what lies over it, in the painting's pixels. */
+const UNDER = 16;
 /** How far a figure turns with his lean (radians a radian), at most, and how far the breath turns him. */
 const TURN = { lean: 1.1, most: 0.3, idle: 0.045 } as const;
 
@@ -143,7 +147,12 @@ function shapeOf(art: PoseArt, relief: Relief | null, ax: number, ay: number): T
 /** The body's breath and bend (rig.ts `deformAt`), for the mesh and its shadow. `uFigure` is the figure's height in the painting's pixels. */
 const BEND = `
 uniform vec4 uBody;
-uniform float uFigure;
+uniform float uFigure, uSolid, uUnder;
+uniform mat4 uJoints[${JOINTS.length}];
+attribute vec3 bone, weight;
+mat4 carried() {
+  return uSolid < 0.5 ? mat4(1.0) : (uJoints[int(bone.x)] * weight.x + uJoints[int(bone.y)] * weight.y + uJoints[int(bone.z)] * weight.z) / max(0.01, weight.x + weight.y + weight.z);
+}
 vec3 bent(vec3 p) {
   float up = p.y / max(1.0, uFigure);
   float rise = uBody.x * smoothstep(0.0, 0.55, up);
@@ -169,6 +178,12 @@ type Uniforms = {
   /** The opening he is seen through, on the canvas, and how many corners it has (0: none). */
   readonly uClip: { value: THREE.Vector2[] };
   readonly uCorners: { value: number };
+  /** Whether he is a body of his own, its joints, and its sheet of hidden cloth and backs. */
+  readonly uSolid: { value: number };
+  /** How far back the cloth under another part is pushed, in the scene's units. */
+  readonly uUnder: { value: number };
+  readonly uJoints: { value: THREE.Matrix4[] };
+  readonly uSheet: { value: THREE.Texture | null };
 };
 
 /** The most corners an opening has (the manifest's `ways`: a viaduct's arch is the most). */
@@ -179,14 +194,22 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", `#include <common>\n${BEND}varying float vUp;\nvarying vec2 vAt;`)
-      .replace("#include <begin_vertex>", "vec3 transformed = bent(position); vUp = position.y; vAt = (modelMatrix * vec4(transformed, 1.0)).xy;");
+      .replace("#include <common>", `#include <common>\n${BEND}varying float vUp;\nvarying vec2 vAt, vSheetUv, vSide;\nvarying mat3 vCarried;\nattribute vec2 sheetUv, side;`)
+      .replace("#include <beginnormal_vertex>", "vec3 objectNormal = mat3(carried()) * normal;")
+      // Cloth that runs in under another part lies behind it at every turn: the last few pixels of depth are not left to the
+      // shapes, which would bite saw teeth into the upper one's edge.
+      .replace("#include <project_vertex>", `#include <project_vertex>
+        if (uSolid > 0.5) gl_Position.z = (projectionMatrix * (mvPosition + vec4(0.0, 0.0, side.y > 0.5 && side.x < 0.75 ? -uUnder : 0.0, 0.0))).z;`)
+      .replace("#include <begin_vertex>", "mat4 joints = carried(); vCarried = mat3(joints); vSheetUv = sheetUv; vSide = side; vec3 transformed = (joints * vec4(bent(position), 1.0)).xyz; vUp = position.y; vAt = (modelMatrix * vec4(transformed, 1.0)).xy;");
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying float vUp;\nuniform mat3 normalMatrix;\nuniform sampler2D uRelief;\nuniform float uCarved, uKeep, uHue, uFigure, uSelf;
         uniform vec4 uTint, uRim;
         uniform vec2 uRimWide, uClip[${CORNERS}];
         uniform int uCorners;
-        varying vec2 vAt;
+        uniform float uSolid;
+        uniform sampler2D uSheet;
+        varying vec2 vAt, vSheetUv, vSide;
+        varying mat3 vCarried;
         ${TIE_GLSL}
         bool seen() {
           if (uCorners == 0) return true;
@@ -203,6 +226,17 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         "#include <map_fragment>",
         `vec4 paint = texture2D(map, vMapUv);
         if (vUp > uKeep || !seen()) discard;
+        // A body shows the painting where its own paint is in front, and its sheet where another part lay over it or behind.
+        float own = 0.0;
+        if (uSolid > 0.5) {
+          // The painting's edge is the body's, from every side.
+          if (paint.a < 0.3) discard;
+          vec4 sheet = texture2D(uSheet, vSheetUv);
+          // The sheet's alpha says how far inside his own paint a place is, from half up.
+          float edge = max(fwidth(sheet.a), 0.004);
+          own = vSide.x > 0.75 || paint.a < 0.6 ? 0.0 : smoothstep(0.75 - edge, 0.75 + edge, sheet.a);
+          paint = vec4(mix(sheet.rgb, paint.rgb / max(paint.a, 0.6), own), 1.0);
+        }
         float rim = 0.0;
         if (uRim.a > 0.0) for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; rim = max(rim, texture2D(map, vMapUv + vec2(cos(a), sin(a)) * uRimWide).a); }
         rim *= uRim.a * (1.0 - paint.a);
@@ -212,7 +246,9 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
         diffuseColor.rgb *= pow(shown, vec3(2.2));
         diffuseColor.a *= paint.a + rim;`,
       )
-      .replace("#include <normal_fragment_maps>", `vec3 carved = texture2D(uRelief, vMapUv).xyz * 2.0 - 1.0; normal = normalize(normalMatrix * mix(vec3(0.0, 0.0, 1.0), carved, uCarved));`)
+      .replace("#include <normal_fragment_maps>", `vec3 carved = mix(vec3(0.0, 0.0, 1.0), texture2D(uRelief, vMapUv).xyz * 2.0 - 1.0, uCarved);
+        // A body's own shape gives its sides and back; the relief's folds its front.
+        normal = uSolid < 0.5 ? normalize(normalMatrix * carved) : normalize(mix(normalize(vNormal), normalize(normalMatrix * (vCarried * carved)), (1.0 - smoothstep(0.1, 0.45, vSide.x)) * own));`)
       // The painter lit him already: part of the painting shows whatever the scene does, darker toward the floor.
       .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += diffuseColor.rgb * uSelf;`)
       .replace(
@@ -225,18 +261,18 @@ function paintMaterial(u: Uniforms): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** The shadow a figure throws: his own outline laid over the floor away from the key light, softer the further it falls. */
+/** The shadow a figure throws: his painting's outline (a body's too) laid over the floor away from the key light, softer the further it falls. */
 function shadowMaterial(u: Uniforms): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     depthTest: false,
-    uniforms: { ...u, map: { value: null }, uAlpha: { value: 1 } },
+    uniforms: { ...u, uSolid: { value: 0 }, map: { value: null }, uAlpha: { value: 1 } },
     vertexShader: `${BEND}
       varying vec2 vUv; varying float vUp;
       void main() {
         vUv = uv; vUp = position.y / uFigure;
-        vec3 p = bent(position);
+        vec3 p = (carried() * vec4(bent(position), 1.0)).xyz;
         // Laid down: every height goes over and back along the floor.
         gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x + p.y * 0.62, p.y * 0.17, 0.0, 1.0);
       }`,
@@ -288,6 +324,11 @@ export type Shown = {
   readonly side: 1 | -1;
   /** His breath's turn, -1 to 1. */
   readonly sway: number;
+  /** Seconds on the idles' clock and on the stage's, for a body's joints. */
+  readonly now: number;
+  readonly time: number;
+  /** A turn of a body beside what he does himself (the sheets show him from the sides by it), radians. */
+  readonly turn?: number;
 };
 
 /** A colour of the skin's, as the lights mix it. */
@@ -311,7 +352,13 @@ export class Standing {
     uRimWide: { value: new THREE.Vector2() },
     uClip: { value: Array.from({ length: CORNERS }, () => new THREE.Vector2()) },
     uCorners: { value: 0 },
+    uSolid: { value: 0 },
+    uUnder: { value: 0 },
+    uJoints: { value: JOINTS.map(() => new THREE.Matrix4()) },
+    uSheet: { value: null },
   };
+  /** The painting shown and when it was cut to, on the stage's clock. */
+  private shown = { file: "", since: 0 };
   private readonly paint = paintMaterial(this.u);
   private readonly cast = shadowMaterial(this.u);
   private readonly figure = new THREE.Mesh(new THREE.BufferGeometry(), this.paint);
@@ -335,8 +382,13 @@ export class Standing {
    */
   show(s: Stance, o: Shown, rank: number, unit: number, cx: number, cy: number): void {
     const relief = read.get(s.file) ?? null;
-    const geometry = shapeOf(s.art, relief, s.ax, s.ay);
-    this.figure.geometry = this.shadow.geometry = geometry;
+    const body = bodyOf(s.file);
+    if (this.shown.file !== s.file) this.shown = { file: s.file, since: this.shown.file === "" ? o.time - 10 : o.time };
+    if (body !== null) pose(body, turnsOf({ file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, turn: o.turn ?? 0 }), this.u.uJoints.value);
+    this.u.uSolid.value = body === null ? 0 : 1;
+    this.u.uSheet.value = body?.sheet ?? null;
+    this.shadow.geometry = shapeOf(s.art, relief, s.ax, s.ay);
+    this.figure.geometry = body?.geometry ?? this.shadow.geometry;
     const map = paintingOf(s.art);
     if (this.paint.map !== map) {
       if (this.paint.map === null) this.paint.needsUpdate = true;
@@ -365,13 +417,14 @@ export class Standing {
     this.paint.opacity = o.alpha;
     this.cast.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain);
     const x = (s.x - cx) * unit;
-    const z = rank * DEPTH_STEP - 6;
+    const z = standsAt(rank);
     // The lean is a skew about the feet, as the 2D stage draws it; the turn is a real one, about his own height.
-    const yaw = Math.max(-TURN.most, Math.min(TURN.most, s.lean * TURN.lean + o.sway * TURN.idle));
+    const yaw = body !== null ? 0 : Math.max(-TURN.most, Math.min(TURN.most, s.lean * TURN.lean + o.sway * TURN.idle));
     const c = Math.cos(yaw);
     const n = Math.sin(yaw);
     const kx = s.sx * unit;
     const ky = s.sy * unit;
+    this.u.uUnder.value = UNDER * ky;
     const over = Math.sin(s.lean + s.turn) * ky;
     const up = Math.cos(s.lean + s.turn) * ky;
     const ct = Math.cos(s.turn) * kx;
@@ -417,7 +470,7 @@ export class Foreground {
   }
   /** Stands it `rank` places forward, as a figure is. */
   show(rank: number): void {
-    this.mesh.position.z = rank * DEPTH_STEP - 6;
+    this.mesh.position.z = standsAt(rank);
     this.mesh.renderOrder = 10 + rank;
   }
   destroy(): void {
@@ -429,3 +482,5 @@ export class Foreground {
 
 /** How far apart in depth neighbours stand, so no one's front reaches through the one before him. */
 const DEPTH_STEP = 1.5;
+/** Where in depth whoever stands `rank` places forward of the furthest back is. */
+export const standsAt = (rank: number): number => rank * DEPTH_STEP - 6;

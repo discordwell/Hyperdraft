@@ -18,4 +18,5 @@ export const retired: readonly RetiredTuning[] = [
   // 2026-12-19, the owner: "I'd like you to try doubling the number of cards!" His hosted run is carried onto the new pool.
   { name: null, contentHash: "4212ffca37cc7226" },
   { name: null, contentHash: "20155c758bc85603" },
+  { name: null, contentHash: "98a3cefde202af9e" },
 ];

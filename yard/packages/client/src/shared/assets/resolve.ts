@@ -16,7 +16,7 @@ import { hubSvg } from "./draw/hub.ts";
 import { stagePropSvg } from "./draw/stage-props.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
-import { ALT_FIGURES, DRAWN_AS_ENEMY, FIGURES } from "../../assets/cast.ts";
+import { ALT_FIGURES, DRAWN_AS_ENEMY, FIGURES, WEARS } from "../../assets/cast.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
@@ -104,7 +104,7 @@ const NO_HUB: HubManifest = { map: null, office: null, shops: {} };
 
 /** A bystander's figure in the manifest (rule 184), placed and sized by its own entry. */
 export function personEntry(who: string): ManifestPerson | undefined {
-  return manifest?.people[who];
+  return manifest?.people[who] ?? manifest?.people[WEARS[who] ?? ""];
 }
 
 /**
