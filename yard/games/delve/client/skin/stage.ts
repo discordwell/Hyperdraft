@@ -1,0 +1,188 @@
+// The fight's stage without its page: the shell's director (packages/shell/src/stage) moves the figures by the replay's
+// beats, and Wren's cards are played by her own acts (actor.ts) in its stead. theatre.tsx draws it with WebGL; a tool or
+// a test can draw it with any stamp.
+
+import type { Clock, Replayer, StageCue, StageProbe, StageScene, StageTable } from "../../../../packages/shell/src/game.ts";
+import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
+import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
+import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
+import { planOf, spotsOf } from "../plan.ts";
+import { HERO } from "../shape.tsx";
+import { Actor, type Foe, type Ground } from "./actor.ts";
+import type { Stamp } from "./batch.ts";
+import { figure, figureAspect, modelOf } from "./cast.ts";
+import { contact, drawFigure, shadow, surface } from "./paint.ts";
+import { drawPieces, type View } from "./pieces.ts";
+import { room, unitOf } from "./rooms.ts";
+import { Model, cached } from "./voxels.ts";
+import { wren } from "./wren.ts";
+
+/** How the page has the stage drawn: its motion setting's level, and whether idles run. */
+export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
+
+/** Where Wren's own place lies in her idle picture (cast.ts), which is stood by its middle and its foot. */
+const anchors = cached(6, key => {
+  const k = Number(key), s = modelOf("hero", "idle").stand(true, k);
+  return { x: s.x-5*k+3.5*k*.625-s.raster.w/2, up: s.y+5*k*.25+3.5*k*.5 };
+});
+
+export class FightStage {
+  readonly driver: StageDriver;
+  readonly actor: Actor;
+  private scene: StageScene;
+  private background: HTMLCanvasElement | null = null;
+  private behind = "";
+  private renders = 0;
+  private level: MotionLevel = "light";
+
+  constructor(clock: Clock, replay: Pick<Replayer<never>, "progress">, table: Pick<StageTable, "poses" | "looks">, scene: StageScene) {
+    this.driver = new StageDriver(clock, replay, { poses: table.poses, looks: table.looks, pictured: () => true });
+    this.driver.director.enters = true;
+    this.scene = scene;
+    this.actor = new Actor(this.ground());
+  }
+
+  private hero(): Rig | undefined { return this.driver.director.rigs.get(HERO); }
+
+  /** Where everything stands, as an act asks it. */
+  private ground(): Ground {
+    const hero = this.hero(), unit = unitOf(this.scene.rect), height = hero?.height ?? 300, { rigs } = this.driver.director;
+    const standing = (r: Rig): Foe => {
+      const x = r.slot.final(), wide = r.height*figureAspect(r.art);
+      return { x, near: x-wide*.34, tall: r.height, wide };
+    };
+    return {
+      home: hero?.slot.final() ?? 0,
+      tall: height,
+      cell: unit*this.scale(height),
+      spots: spotsOf(this.scene),
+      foe: id => {
+        const r = rigs.get(id);
+        return r === undefined || r.leaveAt !== null ? null : standing(r);
+      },
+      foes: () => [...rigs.values()].filter(r => r !== hero && r.leaveAt === null && r.kind === "fighter").map(standing),
+    };
+  }
+  /** Her model's cells, in the stage's own. */
+  private scale(height: number): number { return Math.max(1, Math.round(height/unitOf(this.scene.rect)))/figure("hero").h; }
+
+  place(scene: StageScene, level: MotionLevel, playing: boolean, snap: boolean) {
+    this.scene = scene;
+    this.level = level;
+    const { director, time } = this.driver;
+    this.driver.place(scene, level === "off", playing);
+    this.actor.ground = this.ground();
+    if (level === "off" || snap) this.actor.clear();
+    else if (!playing) this.actor.rest(time.now());
+    if (snap) director.snap();
+  }
+
+  /** A cue of the replay: the director's figures take its beats, and Wren her acts. */
+  cue(d: StageCue) {
+    const { driver, actor } = this, hero = this.hero();
+    if (d.snap || this.level === "off") {
+      actor.clear();
+      driver.onCue(d);
+      return;
+    }
+    const { t, dur } = driver.time.of(d);
+    actor.ground = this.ground();
+    const struck = d.beats.some(b => b.beat === "attack" && b.who === HERO && b.hits > 0);
+    let acts = false;
+    for (const b of d.beats) {
+      const plan = planOf(b);
+      if (b.beat !== "pose" || plan === null) continue;
+      actor.begin(b.pose, plan, t, struck ? t+dur : null);
+      acts = true;
+    }
+    const out = hero !== undefined && actor.busy(t);
+    // A foe that strikes at her strikes where she is.
+    const home = hero?.slot.final() ?? 0, away = out && d.beats.some(b => b.beat === "attack" && b.who !== HERO);
+    if (away) hero!.slot.place(actor.x(t));
+    driver.onCue(d);
+    if (away) hero!.slot.place(home);
+    if (!out || hero === undefined) return;
+    for (const b of d.beats) {
+      if (b.beat !== "hit") continue;
+      if (b.who === HERO) actor.struck(t, !b.blocked && b.amount > 5);
+      else if (!acts) actor.landed(t, dur);
+    }
+    // Her body is the act's: what the director had her do besides is put by.
+    for (const c of [hero.lunge, hero.knock, hero.lift, hero.squash, hero.tilt, hero.spin]) c.reset();
+    hero.walk = null;
+    hero.pose.place(hero.rest);
+  }
+
+  /** Whether anything on the stage moves, or may still. */
+  moving(): boolean {
+    const t = this.driver.time.now();
+    return this.driver.director.moving(t) || this.actor.moving(t);
+  }
+  /** Whether every figure stands in its own place. */
+  placed(): boolean {
+    const t = this.driver.time.now();
+    return this.driver.director.placed(t) && !this.actor.busy(t);
+  }
+
+  draw(stamp: Stamp, show: Showing): { readonly facts: StageProbe; readonly ids: ReturnType<StageDriver["director"]["present"]> } {
+    const { director, time } = this.driver, { actor, scene } = this;
+    const reduced = show.level === "off", now = time.now(), { w, h } = scene.rect, unit = unitOf(scene.rect);
+    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene;
+    if (this.background === null || this.behind !== backdrop || this.background.width !== rw || this.background.height !== rh) {
+      const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell";
+      this.background = surface(room(place, rw, rh));
+      this.behind = backdrop;
+    }
+    stamp(this.background, 0, h-rh*unit, rw*unit, rh*unit);
+    director.level = reduced ? "light" : show.level;
+    director.prune(now);
+    const hero = this.hero(), acting = !reduced && hero !== undefined && hero.kind !== "down" && actor.busy(now);
+    const lively = !reduced && hero !== undefined && actor.moving(now);
+    const view: View = { stamp, w, h, unit, k: this.scale(hero?.height ?? 300), floor: hero?.feetY ?? h, t: now };
+    if (lively) drawPieces(view, actor, "back");
+    const drawn = (rig: Rig): StageProbe["figures"][number] => {
+      if (Number.isNaN(rig.born)) rig.born = now;
+      const s = director.sampleOf(rig, now, { now, reduced, idles: !show.frozen && !reduced, level: show.level, scale: w/1440 });
+      const rise = (s.body?.rise ?? 0)*rig.height;
+      const pose = rig.kind === "down" ? "defeat" : s.pose;
+      const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now);
+      const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4);
+      const light = s.flash ? "flash" : s.stone ? "stone" : Math.max(-8,shade);
+      if (acting && rig === hero) {
+        const at = actor.x(now)+x-rig.slot.final(), act = actor.act(now);
+        const box = this.act(stamp, at, y, view, light, s.alpha, s.ground, now);
+        return { id: rig.who, pose: act === null || act.at === 1 ? "idle" : act.at < .5 ? "attack" : "contact", x: at, y, skew: 0, rotation: 0, rise: 0, flash: s.flash, alpha: s.alpha, box };
+      }
+      const box = drawFigure(stamp, rig.art, pose, x, y, rig.height, unit, light, s.alpha, rise, s.ground);
+      // Poses move the joints on the model lattice. The canvas itself
+      // remains upright through a strike or recoil.
+      return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
+    };
+    // Wren in an act is among the foes: she is drawn over them.
+    const order = [...director.rigs.values()], last = acting ? [...order.filter(r => r !== hero), hero!] : order;
+    const by = new Map(last.map(rig => [rig.who, drawn(rig)]));
+    const figures = order.map(r => by.get(r.who)!);
+    if (!reduced) {
+      if (lively) drawPieces(view, actor, "front");
+      contact(stamp, figures, acting ? director.fx.filter(f => f.kind !== "throw") : director.fx, now);
+      if (lively) drawPieces(view, actor, "over");
+    }
+    return {
+      facts: { t: now, acting: director.lit(), figures, moving: director.moving(now) || lively, renders: ++this.renders },
+      ids: director.present(now),
+    };
+  }
+
+  /** Wren in the pose of her act, stood by her own place, which her idle picture shares. */
+  private act(stamp: Stamp, x: number, y: number, v: View, light: Parameters<typeof surface>[1], alpha: number, ground: number, now: number) {
+    const { unit, k } = v, model = new Model(), a = anchors(String(k));
+    wren(model, this.actor.body(now), this.actor.hands(now));
+    const s = model.stand(true, k), { w: wide, h: high } = s.raster;
+    const px = x/unit+a.x-(s.x-5*k+3.5*k*.625), py = y/unit-a.up+(s.y+5*k*.25+3.5*k*.5);
+    const box = { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit };
+    const floor = shadow(String(Math.round(figure("hero").w*k*.64)));
+    stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
+    stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
+    return box;
+  }
+}

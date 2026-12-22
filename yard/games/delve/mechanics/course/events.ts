@@ -14,6 +14,7 @@ import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTie
 import type { Change, EventChoice, EventDef, Outcome } from "../../content/events.ts";
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
+import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
 import { forgeApply, forgeMenu, oreOf, withFree } from "./forge.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
@@ -353,13 +354,17 @@ export function saidAt(here: EventHere): string | null {
 
 /**
  * The course's acts between fights: the event the run stands at, while it waits on a choice or a Go on, else Keld's
- * forge (forge.ts), so the forge is open again once the event is done.
+ * forge (forge.ts), so the forge is open again once the event is done; and before the forge's raises, the bunk's nights
+ * while it waits on one (bunk.ts).
  */
 export const courseHub: HubActs = {
   menu: (game, run, r, at) => {
     const given = eventMenu(game, run, r, at);
-    return given.length > 0 ? given : forgeMenu(game, run, r);
+    return given.length > 0 ? given : [...bunkMenu(game, run), ...forgeMenu(game, run, r)];
   },
-  apply: (sim, r, payload) => (payload.startsWith("event:") ? eventApply(sim, r, payload) : forgeApply(sim, r, payload)),
+  apply: (sim, r, payload) => {
+    if (payload.startsWith("event:")) return eventApply(sim, r, payload);
+    return NIGHT_ACT.test(payload) ? bunkApply(sim, r, payload) : forgeApply(sim, r, payload);
+  },
   trap: (_game, payload) => isTrap(payload),
 };

@@ -20,6 +20,7 @@ import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { foeNames, namesIn } from "../mechanics/course/names.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -224,8 +225,12 @@ function innerName(o: Observation, key: ActionKey): string {
     }
     case "mech": {
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;
-      return offer === undefined ? plain(named.name) : `${plain(offer.name)}, for ${offer.price}`;
+      if (offer === undefined) return plain(named.name);
+      // A night at the bunk costs the night alone, whatever it goes on.
+      return offer.instead === true ? plain(offer.name) : `${plain(offer.name)}, for ${offer.price}`;
     }
+    case "offDuty":
+      return a.what !== "rest" ? plain(named.name) : screen.view === "board" && screen.restHeals > 0 ? `Sleep, and get back ${screen.restHeals} health` : "Sleep";
     default:
       return plain(named.name);
   }
@@ -284,8 +289,8 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
   // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
-  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss and
-  // a rest that would mend nothing, which wait on the run page (ADDENDUM 10 item 7; content/map.ts `waits`), so the
+  // by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss, which waits on the run
+  // page (ADDENDUM 10 item 7; content/map.ts `waits`), and the bunk, whose night is his to spend (2026-12-22), so the
   // client takes no step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it
   // stepped past, is gone with the board). No reward's choice opens the act's boss now.
   const r = step(g, state, choice.action);
@@ -421,8 +426,8 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * test/fixtures/hosted-9f7b3f97c.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40"]],
 ];
 
 /**
@@ -560,7 +565,7 @@ export const engine: Engine<Shape> = {
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
-    if (e.e === "mech" && e.by === COURSE && e.ev === "fired") return { ...v, fired: v.fired + 1 };
+    if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) return { ...v, fired: v.fired + 1 };
     return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
   },
   // Every field of the view: the replay keeps the folded view when this finds nothing.

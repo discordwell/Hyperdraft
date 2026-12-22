@@ -59,12 +59,12 @@ function rowsWith(hand: readonly { readonly uid: number; readonly card: string }
  * Brace, with ore in the pack (Pay Dirt spends it), for eight turns, any row of up to three hand cards with it laid
  * deals a hit from it in the preview (the fight's own turn end, LN446). Each turn the longest such row the pack takes
  * is worked, so what it counts can stand. A card that strikes the foes that arrived (Ambush) goes with loud cards, so
- * the noise brings some in.
+ * the noise brings some in: Keld's Marks, which ring at every Work and hurt nobody (Feather and Plug fells the room now).
  */
 function hitsWhenLaid(k: KindKey, i: number): boolean {
   const arch = (KINDS[k].course as CourseCardData).arch;
   const partners = kinds.filter((x) => x !== k && arch !== undefined && (KINDS[x].course as CourseCardData).arch === arch);
-  const loud: readonly KindKey[] = JSON.stringify(KINDS[k].course).includes('"arrived"') ? ["featherplug", "featherplug", "cavein"] : [];
+  const loud: readonly KindKey[] = JSON.stringify(KINDS[k].course).includes('"arrived"') ? ["mark", "mark", "cavein"] : [];
   for (const act of [1, 2, 3]) {
     const cases = Object.values(game.content.cases).filter((c) => c.act === act);
     const deck = [k, k, ...loud, ...partners.slice(0, 4), "pick", "brace"].map((x) => ({ card: kindId(x as KindKey) as never, upgraded: true, tier: 2 }));

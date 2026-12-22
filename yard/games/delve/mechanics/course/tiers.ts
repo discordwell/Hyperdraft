@@ -60,9 +60,9 @@ export function idleAt(op: CourseOp, own: Tier): boolean {
 export const LIFT: Steps = [0, 0, 1, 2, 3];
 export const LIFT_NEXT = { op: "tier", at: "next", n: LIFT } as const;
 
-/** A Size at the tier the card fires at: `m` times M, plus `plus` (Mattock 2M+2). */
+/** A Size at the tier the card fires at: `m` times M, plus `plus` (Mattock 2M+2), and `d` times D (Drill the Line). */
 export function sizeAt(t: CourseTuning, size: Size, tier: Tier): number {
-  return size.m * magnitudeAt(t, tier) + size.plus;
+  return size.m * magnitudeAt(t, tier) + size.plus + (size.d === undefined ? 0 : size.d * digAt(t, tier));
 }
 
 /** Either kind of number on a card whose own metal is `own`, firing at `tier`: a Size grows with the row's lift, a count does not. */
