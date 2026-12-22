@@ -4,7 +4,7 @@
 //
 // A4 r2 (2026-12-18; LN445, LN449, LN450, LN451, LN456): no card marks an edge any more. The smith's cards count and lift
 // what stands on the row, each in a way the forecast shows, since the forecast is the Work itself (forecast.ts):
-//   - Temper, Edge on Edge, Drill the Line and Bellows Chain count the edges laid (`countedEdges`: as `temperBar` decides);
+//   - Temper, Drill the Line and Bellows Chain count the edges laid (`countedEdges`: as `temperBar` decides);
 //   - the Anvil lifts the edges to its right for as long as it stands (`liftEdges`);
 //   - Hone and Keld's Heirloom give tiers kept for the rest of the fight (`tierKeep`), Keld's Mark every edge's (`edgesKeep`).
 // 2026-12-22: Draw the Edge makes the next card an edge for one Work, read from the row as laid (`edgesOn`), so nothing
@@ -14,12 +14,12 @@
 // This file imports nothing that reads the pack (data.ts, words.ts, scales.ts, ops/index.ts): work.ts imports it first,
 // and a cycle through the registry would read this family before it is defined.
 
-import type { Count, CourseCardData, CourseTuning, Tier } from "../../types.ts";
+import type { CourseCardData, CourseTuning, Tier } from "../../types.ts";
 import { FROM_HAND, TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import { stepsAt } from "../tiers.ts";
 import { counted } from "../standing.ts";
-import { countWords } from "./counts.ts";
+import { leftInHand } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
@@ -79,7 +79,14 @@ export function countEdges(slots: readonly (EdgeSlot | null | undefined)[], afte
   return edgesOn(slots).reduce((n, edges, b) => (b > after && edges > 0 && counted({ kind: "edge", tier: slots[b]!.tier }, t, starterTier, seamMetal) ? n + edges : n), 0);
 }
 
-/** `countEdges` of the course as this Work laid it (Temper's, Edge on Edge's, Drill the Line's and Bellows Chain's count). */
+/** The edges in the unbroken row just past block `end`, and its last block: a card that is none, a thing that stands or an empty block ends it. A Sledge is two, as everywhere. */
+function edgesTouching(x: WorkCtx, end: number): { readonly n: number; readonly last: number } {
+  let n = 0, next = end + 1;
+  for (; (x.edges[next] ?? 0) > 0; next += x.slots[next]!.width) n += x.edges[next]!;
+  return { n, last: next - 1 };
+}
+
+/** `countEdges` of the course as this Work laid it (Temper's, Drill the Line's and Bellows Chain's count). */
 export const countedEdges = (x: WorkCtx, after = -1): number => countEdges(x.slots, after, x.r.t, x.r.starterTier, x.c.seam.metal);
 
 /**
@@ -122,7 +129,6 @@ const barWords = (t: CourseTuning, starter: Tier): string =>
 const EDGES_SCALE: ScaleWord = "course:edges laid this Work";
 
 /** What a count an op of this family reads grows with: the edges, the one count its cards read. */
-const scaleOf = (count: Count): readonly ScaleWord[] => (count === "edges" ? [EDGES_SCALE] : []);
 
 const SMALL = ["no", "one", "two", "three", "four", "five", "six"] as const;
 const numberWord = (n: number): string => SMALL[n] ?? String(n);
@@ -137,7 +143,7 @@ export function edgeBarWords(t: CourseTuning, starter: Tier): string | null {
   return t.temperBar === "every" ? null : `Temper counts only the edges ${barWords(t, starter)}`;
 }
 
-export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer" | "asEdge"> = {
+export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "edgesFromHand" | "asEdge"> = {
   // The Anvil (A4 r2, LN456: a plain act in place of working an edge): while it stands, every edge to its right fires
   // `n` tiers higher. A stone lifts every card; the Anvil lifts only edges, and more.
   liftEdges: {
@@ -195,20 +201,26 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer
     worth: (op, _n, thing, r) => (rightAtLeaf(thing.at, thing.width, r.c.len) === 0 ? 0 : FOE_HP * stepsAt(op.n, thing.tier) * r.b.step * EDGE_SHARE * r.c.len),
     scales: () => [],
   },
-  // Edge on Edge (S15): the next card, if an edge, fires once more for each of `count` laid this Work (the edges).
-  timesPer: {
+  // Edge on Edge (2026-12-22, from the boards of forced edge decks: from turn three a row holds two things and two edges,
+  // and ten cards go back unlaid). They lacked room, not force, so the edges laid side by side bring as many out of the
+  // hand: each fires at its own tier, at the foe the last block of that row finds, and is not laid. It was the next
+  // edge's fires, one more for each edge laid (S15).
+  edgesFromHand: {
     part: "P-edge",
-    fields: { at: is.word("next"), count: is.counted },
-    fire: (op, x) => {
-      for (const b of x.reach(op.at, x.end)) {
-        if (x.edges[b] === 0) continue;
-        x.w.extra[b]! += x.count(op.count, { built: x.self, end: x.end });
-      }
+    fields: {},
+    fire: (_op, x) => {
+      const { n, last } = edgesTouching(x, x.end);
+      x.later(() => {
+        const held = leftInHand(x).filter((h) => !h.junk && x.r.data(h.card).kind === "edge");
+        for (const h of held.sort((a, b) => b.width - a.width).slice(0, n)) {
+          if (x.port.over()) return;
+          x.fireFromHand(h, 0, last);
+        }
+      });
     },
-    words: (op) => `the next card, if it is an edge, fires once more for each ${countWords(op.count)}`,
-    // One more fire of the block it reaches, as `twice` is priced at the leaf.
-    worth: (_op, _n, thing, r) => FOE_HP * r.b.m * nextAtLeaf(thing.at, thing.width, r.c.len),
-    scales: (op) => scaleOf(op.count),
+    words: () => "after this Work, edges left in your hand fire, the widest first, one for each edge in an unbroken row just right of this card",
+    worth: () => 0,
+    scales: () => [EDGES_SCALE],
   },
   // Draw the Edge (2026-12-22; it doubled an edge): whatever the next card is, it is an edge this Work (`edgesOn`), so what
   // counts edges counts a Drive Home, and what lifts them lifts it.

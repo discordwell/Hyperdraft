@@ -4,7 +4,7 @@
 // Them Back, the Dark God's Wheels, Cracked Deck), for the foes that read them (the Lantern Men, the Oathless) and for the
 // counter's words (`featsInput`). In a fight the fight's copy counts, as it changes; between fights the run's.
 
-import type { EncSim, Game, RunState } from "../../../packages/core/src/index.ts";
+import type { CardFace, EncSim, Game, RunState } from "../../../packages/core/src/index.ts";
 import type { SettleIn } from "./feats.ts";
 import { debtTuning } from "./debt/tuning.ts";
 import type { Arm, BailiffOn, BarRead, Blessing, BlessingId, Debt, DebtRun, DebtState, LineRun, LineState, Notches, Seen } from "./types.ts";
@@ -18,6 +18,9 @@ export const lineRunOf = (run: RunState): LineRun | null => (run.mech?.[LINE] as
 
 /** The points each card of the run has for good (`Notches`): the fight's own count in one, the run's off it. */
 export const notchesOf = (run: RunState, fight: EncSim | null = null): Notches => (fight === null ? null : lineOf(fight))?.notches ?? lineRunOf(run)?.notches ?? {};
+
+/** How many Bailiffs a card walks in with when it is played. */
+export const bailiffsCalled = (face: Pick<CardFace, "effect">): number => face.effect.reduce((n, o) => n + (o.op === "mech" && o.id === DEBT && o.ev === "call" && typeof o.n === "number" ? o.n : 0), 0);
 
 /** The debt's state in this fight, or null before its `init`. */
 export const debtOf = (es: EncSim): DebtState | null => (es.enc.mech?.[DEBT] as unknown as DebtState | undefined) ?? null;

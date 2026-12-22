@@ -17,9 +17,10 @@ export const defeatStep: RunExample = {
   // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart and the yard bull waits on the wall;
   // Which cart asks 5, so the Typewriter lets three cards be spent.
   setup: inCase("the_ragmans_cart_act1", {
-    relics: [relicId("typewriter")],
-    // An upgraded Haymaker (20) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05) down in one hit.
-    deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("CaseFileB", "case_file")],
+    // Haymaker (15, and 3 for each of Brass Knuckles' 2 Grit) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05)
+    // down in one hit, so the Typewriter still lets a third card be spent.
+    relics: [relicId("typewriter"), relicId("brass_knuckles")],
+    deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("CaseFileB", "case_file")],
     shuffles: [["Haymaker", "CaseFile", "Snoop", "Duck", "CaseFileB"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
@@ -322,8 +323,9 @@ export const passedByFighting: RunExample = {
 
 /**
  * A cleared room brings the first wave still to come, and an elite's last wave comes back each time its room is cleared,
- * so Big Sal's ledger still has to be read. Upgraded Blackjacks side by side are all Paired: 5 four times each,
- * each hit with Brass Knuckles' 2 Grit. Since tune-fights (2026-12-06) one boy keeps Sal's door.
+ * so Big Sal's ledger still has to be read. Upgraded Blackjacks side by side are all Paired: 7 three times each,
+ * each hit with Brass Knuckles' 2 Grit. Since tune-fights (2026-12-06) one boy keeps Sal's door. A hit that is left when
+ * its target falls goes on to whoever comes in, so the last blow on a room is the one that clears it exactly.
  */
 export const eliteWaveAgain: RunExample = {
   kind: "run",
@@ -334,24 +336,25 @@ export const eliteWaveAgain: RunExample = {
     day: 9,
     flags: [flagId("ragman_paying")],
     relics: [relicId("brass_knuckles")],
-    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("BJ4", "blackjack", true)],
+    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("Spit", "spit_on_your_hands")],
     shuffles: [
-      ["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"],
-      ["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"],
+      ["Bourbon", "BJ1", "BJ2", "BJ3", "Spit"],
+      ["Bourbon", "BJ1", "BJ2", "BJ3", "Spit"],
     ],
     enemies: { Goon: 1, Sal: 2, Collector: 3, Mugger: 4, AgainGoon: 5, AgainMugger: 6 },
   }),
   script: [
     play("Bourbon"),
-    // His boy down: the room is cleared, and the first wave still to come, Big Sal, comes in at once (rule 180).
+    // His boy down at the second hit: the room is cleared, and the first wave still to come, Big Sal, comes in at once
+    // (rule 180) and takes the third.
     play("BJ1", "Goon"),
     expect({ check: "enemies", are: ["Sal"] }),
     play("BJ2", "Sal"),
     play("BJ3", "Sal"),
-    // Sal down (72 HP, three Paired Blackjacks of 7 four times): "Talk terms, or put Sal down" fills as he falls, and its call brings the
-    // next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens
-    // (rule 35).
-    play("BJ4", "Sal"),
+    // Sal down (72 HP: seven hits of 9, and Spit on Your Hands' 9): "Talk terms, or put Sal down" fills as he falls, and its
+    // call brings the next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his
+    // beat opens (rule 35).
+    play("Spit", "Sal"),
     expect({ check: "enemies", are: ["Collector", "Mugger"] }),
     endTurn(),
     play("Bourbon"),
@@ -442,7 +445,7 @@ const FIVE_EXHIBITS = ["letter_found", "sorkin_tickets", "survey_read", "plates_
 const ballDeck = { deck: [card("JabA", "jab"), card("JabB", "jab"), card("DuckA", "duck"), card("DuckB", "duck"), card("CaseFile", "case_file")], shuffles: [["JabA", "JabB", "DuckA", "DuckB", "CaseFile"]] };
 
 /**
- * A step's start from flags (Her Mark 4c, R5): Serve the papers asks 6 and starts with 1 for each exhibit you hold, no
+ * A step's start from flags (Her Mark 4c, R5): Serve the papers asks 5 and starts with 1 for each exhibit you hold, no
  * more than 3 from them, and 1 more with the lapel lamp. Five exhibits and the lamp start it at 4.
  */
 export const startFromFlags: RunExample = {
@@ -461,7 +464,7 @@ export const hardLargestStep: RunExample = {
   title: "A case of the last act on Hard",
   teaches: [136],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3, difficulty: "hard" }),
-  script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 3]] })],
+  script: [expect({ check: "case", steps: [[4, 6], [0, 3], [0, 2]] })],
 };
 
 export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, hitsMoveOn, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves, startFromFlags, hardLargestStep];

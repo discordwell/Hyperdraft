@@ -128,9 +128,9 @@ describe("the pool", () => {
     }
   });
 
-  it("holds ten readers, the cards that count the bar without their own print", () => {
+  it("holds nine readers, the cards that count the bar without their own print", () => {
     const readers = CARD_KEYS.filter((key) => POOL[key].reader !== undefined).sort();
-    expect(readers).toEqual(["carve", "darkslide", "dig_in", "hold_tight", "late_grab", "lean_on_it", "long_way_round", "owe_it", "pay_them_back", "showboat"]);
+    expect(readers).toEqual(["carve", "darkslide", "dig_in", "hold_tight", "late_grab", "lean_on_it", "owe_it", "pay_them_back", "showboat"]);
   });
 });
 
@@ -165,10 +165,10 @@ describe("a fix (promise 36)", () => {
       planted("carve", (f) => f, (d) => perFix(d, 5)),
       planted("rail_ride", (f) => withOp(f, (op) => (op.op === "block" ? { ...op, amount: 7 } : op))),
       planted("dig_in", (f) => f, (d) => perFix(d, 4)),
-      planted("darkslide", (f) => f, (d) => perFix(d, 6)),
-      planted("hold_tight", (f) => f, (d) => perFix(d, 6)),
-      planted("late_grab", (f) => f, (d) => perFix(d, 3)),
-      planted("showboat", (f) => f, (d) => perFix(d, 8)),
+      planted("darkslide", (f) => f, (d) => perFix(d, 8)),
+      planted("hold_tight", (f) => f, (d) => perFix(d, 9)),
+      planted("late_grab", (f) => f, (d) => perFix(d, 6)),
+      planted("showboat", (f) => f, (d) => perFix(d, 11)),
     ];
     expect(numberAloneFixes(sixThree)).toEqual(sixThree.map((d) => d.id));
     for (const d of sixThree) expect([d.id, [...fixOf(d)]]).toEqual([d.id, ["number"]]);

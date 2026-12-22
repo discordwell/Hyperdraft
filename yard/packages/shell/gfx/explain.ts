@@ -60,7 +60,7 @@ export const spotKey = (s: Pick<ExplainSpot, "kind" | "name" | "page" | "upgrade
 export const GFX_HOLD_KEY = "Shift+F10";
 
 /** What a press acts in (ui/Tip.tsx `ACTING`, held equal to it by test/explain.test.ts). */
-export const GFX_ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
+export const GFX_ACTING = "button, a[href], [data-control]:not([role=group]), [role=button], [data-action-key], input, select, textarea, summary";
 
 /** How long the walk waits for a hover's explanation (ui/Tip.tsx `TIP_HOVER_MS`, 250) and a word's (ui/explain.ts `IN_HOVER_MS`, 180), with room. */
 const HOVER_WAIT = 450;
@@ -421,7 +421,7 @@ export async function keysHold(page: Page): Promise<ExplainFault[]> {
     const at = await page.evaluate(() => {
       const a = document.activeElement;
       const root = document.querySelector('[data-explain="1"]');
-      return { inside: a !== null && root !== null && root.contains(a), onWord: a?.hasAttribute("data-in-word") === true, words: root?.querySelector("[data-in-word]") != null };
+      return { inside: a !== null && root !== null && root.contains(a), onWord: a?.hasAttribute("data-in-word") === true, words: root !== null && [...root.querySelectorAll("[data-in-word]")].some((x) => x.getClientRects().length > 0) };
     });
     if (!at.inside) faults.push({ rule: 3, at: `the focused "${name}"`, what: "Tab after the hold key did not go into the held explanation" });
     else if (at.words && !at.onWord) faults.push({ rule: 3, at: `the focused "${name}"`, what: "Tab after the hold key went into the held explanation but not to its first word" });
@@ -449,8 +449,9 @@ export async function nestedToWiki(page: Page, opts: ExplainOpts = {}): Promise<
   const view = page.viewportSize() ?? { width: 1e6, height: 1e6 };
   const wordIn = (depth: number) =>
     page.evaluate((d) => {
-      const w = document.querySelector<HTMLElement>(`[data-explain="${d}"] [data-in-word]`);
-      if (w === null) return null;
+      // The first in sight: a game may leave the card's own sentence out beside its better face, the card itself saying it.
+      const w = [...document.querySelectorAll<HTMLElement>(`[data-explain="${d}"] [data-in-word]`)].find((x) => x.getClientRects().length > 0);
+      if (w === undefined) return null;
       const r = w.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, page: w.getAttribute("data-in-page"), name: w.textContent ?? "" };
     }, depth);

@@ -1,39 +1,50 @@
 // "try <a command>": what an action would do, said as the step would say it, changing nothing. The engine's own step runs
-// on a state drawn from what the player can see (core `publicSample`), and its events are told up to the first card that
-// nobody has seen, or the next turn's start: what comes after them cannot be known, but for what a module says is sure
-// whatever the cards are (core `MechAbout.sure`).
+// on copies drawn from what the player can see (core `publicSample`), up to the next turn's start: one for each kind of
+// card that could lie on top of those nobody has seen (core `redrawOtherwise`), a look at the deck answered in each. What
+// is said is what comes the same in all of them, so it hangs on no card and no roll that nobody knows; where one of them
+// does more, that is said too. A foe whose move is hidden makes none here: what it does comes on top.
 
-import type { EventBlock, Game, GameEvent, GameState, LogEntry } from "@yard/core";
-import { SCREEN_SEED, observe, publicSample, step } from "@yard/core";
+import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
+import { SCREEN_SEED, inCommon, legalActions, observe, publicSample, redrawOtherwise, step, waysUnseen } from "@yard/core";
 import { actionNames, nameActions, parseCommand } from "./names.ts";
 import { narrate } from "./narrate.ts";
 
-type Cut = "draw" | "turn" | null;
-
-/** The events before the first that no player could know: a card off the unseen pile, or a new turn. `sure`: what a module still says for certain past the card. */
-function known(blocks: readonly EventBlock[]): { readonly blocks: readonly EventBlock[]; readonly cut: Cut; readonly sure: readonly string[] } {
-  let cut: Cut = null;
+/** The events short of a new turn. */
+function thisTurn(blocks: readonly EventBlock[]): readonly EventBlock[] {
   let over = false;
-  const sure: string[] = [];
-  const at = (e: GameEvent): Cut => (e.e === "cardMoved" && e.from === "unseen" ? "draw" : e.e === "turnStarted" ? "turn" : null);
-  const keep = (xs: readonly LogEntry[]): LogEntry[] => {
-    const out: LogEntry[] = [];
-    for (const x of xs) {
-      if (cut === "turn") break;
-      if ("children" in x) {
-        const past = cut !== null;
-        const children = keep(x.children);
-        if (!past) out.push({ ...x, children });
-      } else if (cut === null) {
-        if ((cut = at(x)) === null) out.push(x);
-      } else {
-        over ||= at(x) === "turn";
-        if (!over && x.e === "mech" && x.about?.sure === true && x.told !== undefined) sure.push(x.told);
-      }
-    }
-    return out;
-  };
-  return { blocks: keep(blocks) as EventBlock[], cut, sure };
+  const keep = (xs: readonly LogEntry[]): LogEntry[] =>
+    xs.flatMap((x): LogEntry[] => {
+      if (over) return [];
+      if ("children" in x) return [{ ...x, children: keep(x.children) }];
+      over = (x as GameEvent).e === "turnStarted";
+      return over ? [] : [x];
+    });
+  return keep(blocks) as EventBlock[];
+}
+
+/** The cards of a pile shuffled in a step: nobody knows any more how they lie. */
+const shuffledIn = (xs: readonly LogEntry[]): readonly number[] => xs.flatMap((x): readonly number[] => ("children" in x ? shuffledIn(x.children) : x.e === "shuffled" ? x.order : []));
+
+/** The lines of one way it could go, no card named that nobody has seen; or why the engine refuses it. */
+function linesOf(game: Game, state: GameState, obs: Observation, action: Action, way: number): readonly string[] | { readonly refused: string } {
+  const unseen = state.screen.screen === "encounter" ? new Set(state.screen.enc.piles.unseen.map(Number)) : new Set<number>();
+  const hidden = new Set(obs.screen.view === "encounter" ? obs.screen.enemies.filter((e) => e.intentHidden === true).map((e) => e.uid) : []);
+  const sample = publicSample(game, state, SCREEN_SEED);
+  redrawOtherwise(sample, way);
+  const out: string[] = [];
+  let [at, before, next]: [GameState, Observation, Action | undefined] = [sample, obs, action];
+  while (next !== undefined) {
+    const r = step(game, at, next, { events: true, betweenTurns: (es) => es.enc.enemies.forEach((e) => hidden.has(e.uid) && (e.intent = null)) });
+    if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? "illegal") : r.rejected.reason };
+    const after = observe(game, r.state);
+    out.push(...narrate(thisTurn(r.events), before, after, { unseen }));
+    for (const uid of shuffledIn(r.events)) unseen.add(uid);
+    [at, before] = [r.state, after];
+    // A look at the deck is hers to answer: another card in each way.
+    const looks = at.screen.screen === "encounter" && at.screen.enc.pending?.choice.choice === "scryPlace" ? legalActions(game, at) : [];
+    next = looks[way % Math.max(1, looks.length)]?.action;
+  }
+  return out;
 }
 
 export function aheadText(game: Game, state: GameState, typed: string): string[] {
@@ -41,14 +52,19 @@ export function aheadText(game: Game, state: GameState, typed: string): string[]
   if (obs.screen.view !== "encounter") return ["There is no fight on the screen to try it in."];
   const parsed = parseCommand(typed, actionNames(obs), obs, game);
   if (!parsed.ok) return [parsed.error];
-  const r = step(game, publicSample(game, state, SCREEN_SEED), parsed.legal.action);
-  if (!r.ok) return [`rejected: ${r.rejected.reason === "illegal" ? (r.rejected.why ?? "illegal") : r.rejected.reason}`];
-  const { blocks, cut, sure } = known(r.events);
+  const { action } = parsed.legal;
+  const ways: (readonly string[])[] = [];
+  for (let way = 0; way < waysUnseen(state); way++) {
+    const lines = linesOf(game, state, obs, action, way);
+    if ("refused" in lines) return [`rejected: ${lines.refused}`];
+    ways.push(lines);
+  }
+  const sure = inCommon(ways);
   const name = nameActions(game, state, [parsed.legal])[0]?.name ?? typed;
   return [
     `It would go so (nothing has changed): ${name}`,
-    ...narrate(blocks, obs, observe(game, r.state)).map((l) => `  ${l}`),
-    ...(parsed.legal.action.t === "endTurn" && obs.screen.enemies.some((e) => e.intentHidden === true) ? ["  A foe whose intent is hidden is guessed at here."] : []),
-    ...(cut === "draw" ? ["  Then you see new cards, and what follows may turn on them.", ...sure.map((l) => `  Whatever they are: ${l.charAt(0).toLowerCase()}${l.slice(1)}`)] : []),
+    ...(sure.length === 0 ? [ways.every((w) => w.length === 0) ? "Nothing would change." : "All of it turns on cards you have not seen."] : sure).map((l) => `  ${l}`),
+    ...(sure.length > 0 && ways.some((w) => w.length > sure.length) ? ["  What else comes turns on cards you have not seen."] : []),
+    ...(action.t === "endTurn" && obs.screen.enemies.some((e) => e.intentHidden === true) ? ["  A foe whose intent is hidden acts too, and what it does is not told here."] : []),
   ];
 }

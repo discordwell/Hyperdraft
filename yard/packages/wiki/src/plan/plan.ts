@@ -59,6 +59,11 @@ export type Held = {
   readonly id: string;
   readonly weight?: number;
   readonly acts?: readonly number[];
+  /**
+   * In the run's last act, what must still lie ahead of him for it to be in the pool: rows of kinds of stop, each to come
+   * in its order, any one of them enough. A game that offers nothing he could not use any more. Absent: nothing need.
+   */
+  readonly atLast?: readonly (readonly StopId[])[];
   /** Its weight once he has taken anything of a set (`RunPlan.sets`): a game that deals by what the deck can pay for. */
   readonly leans?: { readonly once: string; readonly weight: number };
 };
@@ -235,6 +240,7 @@ export function planFaults(plan: RunPlan): string[] {
     for (const h of p.holds) {
       if (!things.has(h.id)) out.push(`the pool ${id} holds ${h.id}, which is no thing of the plan`);
       if (h.weight !== undefined && !(h.weight >= 0)) out.push(`${h.id} weighs ${h.weight} in the pool ${id}`);
+      for (const stop of new Set((h.atLast ?? []).flat())) if (!stops.has(stop)) out.push(`${h.id} waits in the pool ${id} for a ${stop}, which is no stop of the plan`);
       if (h.leans === undefined) continue;
       if (plan.sets?.[h.leans.once] === undefined) out.push(`${h.id} leans on ${h.leans.once} in the pool ${id}, which is no set of the plan`);
       if (!(h.leans.weight >= 0)) out.push(`${h.id} comes to weigh ${h.leans.weight} in the pool ${id}`);
