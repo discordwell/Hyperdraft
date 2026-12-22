@@ -5,7 +5,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { INK as I } from "../skin.tsx";
 import type { Piece } from "./acts.ts";
-import { LINGER, TAIL, type Actor, type Running } from "./actor.ts";
+import { SINK, TAIL, goneAt, type Actor, type Running } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { held, type Item } from "./held.ts";
 import { solid, surface } from "./paint.ts";
@@ -116,7 +116,7 @@ export type View = {
 
 export function drawPieces(v: View, actor: Actor, layer: Layer) {
   for (const r of actor.played) {
-    if (v.t < r.began || v.t > r.contacts.at(-1)!+LINGER) continue;
+    if (v.t < r.began || v.t > goneAt(r)) continue;
     const newer = actor.played.some(p => p.began > r.began);
     if (layer === "back" && r.move.stand === "face") face(v, r, actor);
     if (layer === "over" && !newer) trail(v, r, actor);
@@ -138,7 +138,7 @@ function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1
   if (alpha > 0) v.stamp(solid(ink), snap(v, x), snap(v, y), cells*v.unit, cells*v.unit, alpha);
 }
 /** Going down into the floor again at the end of its time, 0 to 1. */
-const sunk = (v: View, r: Running) => both(clamp((v.t-(r.contacts.at(-1)!+LINGER-230))/220));
+const sunk = (v: View, r: Running) => both(clamp((v.t-(goneAt(r)-SINK))/SINK));
 /** Drawn as far as the floor, the rest of it gone under. */
 function sinking(v: View, s: Sprite, at: readonly [number, number], gone: number) {
   if (gone >= 1) return;
@@ -320,7 +320,7 @@ function ore(v: View, r: Running, actor: Actor, p: Of<"ore">, since: number) {
     const s = since/1000, out = -(6+a*22), up0 = 10+b*13, rise = 14+a*26, g = 190;
     const fall = (rise+Math.sqrt(rise*rise+2*g*up0))/g, bounce = Math.max(0, s-fall), second = rise*.7;
     const up = s < fall ? up0+rise*s-g*s*s/2 : Math.max(0, second*bounce-g*bounce*bounce/2);
-    const x = -3+out*Math.min(s, fall+.2), gone = clamp((since-LINGER+300)/200);
+    const x = -3+out*Math.min(s, fall+.2), gone = clamp((v.t-(goneAt(r)-300))/200);
     if (lump) put(v, thing({ kind: "ore", size: .55+.3*b, ink }, s < fall ? Math.floor(since/50)*30 : 0, v.k), point(v, from, x, up+2, a*12-4), 1-gone);
     else if (since < 360) chip(v, i%2 ? I.slateLight : I.lamp, point(v, from, x*1.5, up+4, a*8), i%3 ? 1 : 2, 1-since/360);
   }
