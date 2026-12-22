@@ -67,7 +67,9 @@ export function done(game: Game, before: GameState, payload: string) {
     }
   }
   const after = encOf(r.state);
-  return { events: r.events, state: r.state, hp, felled, came, daisy, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: end >= 0 && r.state.screen.screen !== "over" };
+  const ended = all[end];
+  const result = ended?.e === "encounterEnded" ? ended.result : null;
+  return { events: r.events, state: r.state, hp, felled, came, daisy, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -87,7 +89,7 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.map((x) => [x.foe, x.hp]))}`);
   if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}`).toBe(`${where}: Daisy ${a.daisy.n}`);
   else expect(d.daisy, `${where}: Daisy at most ${a.daisy.n}`).toBeLessThanOrEqual(a.daisy.n);
-  expect(`${where}: falls ${d.state.screen.screen === "over"}`).toBe(`${where}: falls ${a.daisy.sure ? a.daisy.falls : d.state.screen.screen === "over"}`);
+  expect(`${where}: falls ${d.falls}`).toBe(`${where}: falls ${a.daisy.sure ? a.daisy.falls : d.falls}`);
   if (a.daisy.sure) expect(`${where}: won ${d.won}`).toBe(`${where}: won ${a.won || (d.won && !sure)}`);
   if (d.heat !== null && !d.won) {
     if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
@@ -100,14 +102,15 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
 /** Holds what a reading says of the fires to this end and, the fight still on, to the next one with nothing done in it. Returns how many carriages it saw burn up as the next turn ended. */
 export function holdFire(game: Game, where: string, a: TurnAhead, before: GameState, d: ReturnType<typeof done>): number {
   const at = (when: "this" | "next") => (a.fire?.gone ?? []).filter((g) => g.at === when);
-  expect(burnsOf(before, d.events).gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
+  if (at("this").every((g) => g.sure)) expect(burnsOf(before, d.events).gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
   if (encOf(d.state) === null || encOf(d.state)!.pending !== null) return 0;
   const r = step(game, d.state, { t: "endTurn", payload: "" });
   if (!r.ok) throw new Error(`${where}: the engine refuses the plain end after it`);
   // The Boiler can fell Daisy before the fires count.
   if (r.state.screen.screen === "over" && !r.events.some((b) => b.block === "enemyTurn")) return 0;
   const { gone, hp } = burnsOf(d.state, r.events);
-  if (!a.daisy.unseen) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
+  // A card off the draw pile may set one alight, or put one out.
+  if (!a.daisy.unseen && a.fromPile.length === 0) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
   if (at("next").every((g) => g.sure)) for (const g of at("next")) expect(gone.find((o) => o.card === g.card)?.fells.filter((uid) => a.fire!.foes![String(uid)]?.sure), `${where}: fells`).toEqual(g.fells);
   for (const [uid, f] of Object.entries(a.fire?.foes ?? {})) {
     const n = hp.get(Number(uid)) ?? 0;
