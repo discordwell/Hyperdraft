@@ -26,6 +26,10 @@ export type FoeCtx = PointCtx &
     readonly nth: number;
     /** Says what it does, once. */
     readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+    /** It takes cards of his hand, by uid: in no pile of his, on its line in the page (`me.holds`), and his again as it is shut in or gets out. */
+    readonly take: (cards: readonly number[]) => void;
+    /** It gives back what it holds, or those named: to his hand, and past a full hand to his discard pile. */
+    readonly giveBack: (cards?: readonly number[]) => void;
     /** It hits him now, a hit as its moves land one: Block stops it. */
     readonly strike: (amount: number) => void;
     /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
@@ -40,6 +44,9 @@ export type DoorAt = { readonly bars: number; readonly push: number; readonly he
  * thing itself, by uid: its act, its hits, what its aim set off and its noise together (types.ts `CageState.whole`).
  */
 export type CardDone = NonNullable<CageState["whole"]> & { readonly card: CardInfo | null; readonly landed: number; /** The name of the card he played before it this turn; null for his first. */ readonly before: string | null };
+
+/** What a thing asks of the bars at a door (`Foe.bars`). */
+export type BarsAsked = { readonly spare: number } | { readonly wall: number };
 
 /** Why a thing loses what it holds: it was shut in, it got out by a burst or by a thing's rule (`out`; it stays, and its rule goes on), the fight closed, or it went some other way. */
 export type Fall = "shut" | "burst" | "out" | "close" | "gone";
@@ -70,7 +77,7 @@ export type Foe = {
   // ---- as it stands on the board ----
   /** It is on the board: as the fight opens, as it comes in, or as the turn starts in a fight saved before it had a rule. */
   readonly enters?: (x: FoeCtx) => void;
-  /** Its rule ends, or it got out of the cage: what it held comes back. What it had gathered is gone by itself. */
+  /** Its rule ends, or it got out of the cage. The cards it held come back, and what it had gathered goes, by themselves after this. */
   readonly falls?: (x: FoeCtx, how: Fall) => void;
   /** What its company adds to its own push now, loose or in the cage (rules.ts `pushOf`). What it gathers is `me.gathered`. */
   readonly pushes?: (x: FoeFold) => number;
@@ -80,6 +87,8 @@ export type Foe = {
   // ---- his turn ----
   /** His turn's cards have been dealt. */
   readonly starts?: (x: FoeCtx) => void;
+  /** Cards have come to his hand after the deal: he drew, or a thing gave some back. */
+  readonly drew?: (x: FoeCtx) => void;
   /** Why this card of his hand cannot be played now, in words after "cannot play:"; null where it can. */
   readonly shuts?: (x: FoeCtx, card: CardInfo) => string | null;
   /** Where a card aimed at a thing lands, by uid: on others, on more, or on none; null where it is meant to. Read once a card, as it is aimed. */
@@ -101,6 +110,8 @@ export type Foe = {
   readonly walks?: (x: FoeCtx) => void;
   /** Who is taken back out (`x.kit.getOut`). */
   readonly pulls?: (x: FoeCtx) => void;
+  /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */
+  readonly bars?: (hard: boolean) => BarsAsked;
   /** How it gets out as a door shuts on the cage it is in, in the turn or at its end; null, and it is shut in. All are judged on the same bars, before any gets out. */
   readonly slips?: (x: FoeCtx, door: DoorAt) => OutKind | null;
   /** A door has shut without it, and it is still on the board. */

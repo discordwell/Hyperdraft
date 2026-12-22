@@ -6,14 +6,18 @@
 import type { CagePort, CageState, CardInfo, Cell, FoeState, OutKind, RuleCtx, ThingView } from "../../types.ts";
 import type { Family, FoldCtx, PointCtx, Points } from "../ops/family.ts";
 import { stubFamily } from "../ops/family.ts";
-import type { CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
+import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
+import { crawler } from "./crawler.ts";
+import { fenceWalker } from "./fence_walker.ts";
 import { specimen } from "./specimen.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
   specimen,
+  crawler,
+  fence_walker: fenceWalker,
   clerk,
 };
 
@@ -22,6 +26,9 @@ export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, 
 
 /** What a kind asks, as every screen says it; null for one that asks nothing. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** What a kind asks of the bars at a door, or null. */
+export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
 
 /** What a kind asks, for its wiki page: on Regular and on Hard where the two differ, then the rest of its rule. */
 export function ruleOf(enemy: string): readonly string[] {
@@ -73,6 +80,19 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       return asking(s).filter((a) => a.me.ask === me.ask && a.uid < uid).length;
     },
     sign: (kind, on, n) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }) }),
+    take: (cards) => {
+      if (cards.length === 0) return;
+      for (const card of cards) port.take(card);
+      me.holds = [...(me.holds ?? []), ...cards];
+    },
+    giveBack: (cards = me.holds ?? []) => {
+      if (cards.length === 0) return;
+      const left = (me.holds ?? []).filter((card) => !cards.includes(card));
+      if (left.length > 0) me.holds = left;
+      else delete me.holds;
+      port.give(cards);
+      foesDrew(p);
+    },
     strike: (amount) => port.strike(uid, amount),
     blowOf: (amount) => port.blowOf(uid, amount),
   };
@@ -106,17 +126,23 @@ export function foesEnter(p: PointCtx): void {
 export function foeFalls(p: PointCtx, uid: number, how: Fall): void {
   const a = asking(p.s).find((x) => x.uid === uid);
   if (a === undefined) return;
-  a.foe.falls?.(ctxOf(p, a), how);
+  const x = ctxOf(p, a);
+  a.foe.falls?.(x, how);
+  // A fight that closes leaves the deck whole, wherever its cards lie.
+  if (how !== "close") x.giveBack();
   if (how === "burst" || how === "out") delete a.me.gathered;
   else delete p.s.foes![uid];
 }
 
-/** The fight has closed: every thing still on the board gives back what it holds. */
+/** The fight has closed: the rule of every thing still on the board ends. */
 export function foesClose(p: PointCtx): void {
   for (const a of asking(p.s)) foeFalls(p, a.uid, "close");
 }
 
 // ---- his turn --------------------------------------------------------------------------------------------------------------
+
+/** Cards have come to his hand after the deal. */
+export const foesDrew = (p: PointCtx): void => each(p, "drew", (hook, x) => hook(x));
 
 /** Why no thing lets this card be played now, the first that says so; null where it can be. */
 export function foesShut(p: PointCtx, card: CardInfo): string | null {

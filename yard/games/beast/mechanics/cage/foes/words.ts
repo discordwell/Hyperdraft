@@ -1,20 +1,32 @@
-// The line each sign of a thing's own rule says (2026-12-22): in the log and the text game as it happens, and on the
-// page's marks before it does.
+// What the things' own rules say (2026-12-22): the line of each sign, in the log and the text game as it happens and on
+// the page's marks before it does, and the sentences more than one thing's rule needs.
 
-import type { FoeSign } from "../../types.ts";
+import type { FoeSign, SignKind } from "../../types.ts";
 
 /** The cage's event that carries a sign. */
 export const SIGN = "sign";
 
+/** Each kind of sign in words, one a line: who does it, what it does it to, and its number. */
+const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: string; readonly n: number }) => string>> = {
+  slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
+  stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
+  cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} is out of order.`,
+};
+
 /** A sign in words: `thing` and `card` name one by its uid. */
 export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid: number) => string): string {
   const on = "thing" in s.on ? thing(s.on.thing) : "card" in s.on ? card(s.on.card) : "";
-  switch (s.kind) {
-    case "cuts":
-      return `${thing(s.foe)} cuts you for ${s.n ?? 0}: ${on} is out of order.`;
-    case "slips":
-      return `${on} slips out between the bars as the door shuts.`;
-    case "stepsOver":
-      return `${on} steps over the bars as the door shuts.`;
-  }
+  return WORDS[s.kind]({ who: thing(s.foe), on, n: s.n ?? 0 });
 }
+
+/** Said of a thing that has got out as often as it can (rules.ts `wornOut`). */
+const WORN = "It has got out twice and it's worn out, so it stays in.";
+
+/** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, and that it is worn out. */
+export const asksText = (x: { readonly foe?: { readonly says: string }; readonly worn?: true }): readonly string[] => [...(x.foe === undefined ? [] : [x.foe.says]), ...(x.worn === true ? [WORN] : [])];
+
+/** For the wiki page of a thing that gets out by its rule: how it stands once it is out. */
+export const GETS_OUT: readonly string[] = [
+  "It gets out at half its nerve, or the Fright it had if that is less, with no panic, and makes its move that turn. The door uses up the bars as any door does.",
+  "It gets out twice in a fight at most. After that it is worn out and stays in.",
+];
