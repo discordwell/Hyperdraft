@@ -48,6 +48,7 @@ def _unknown(c: Card) -> bool:
 def veiled(g: Game, eyes: int) -> tuple[Game, tuple[Traps, Traps]]:
     """``g`` as ``eyes`` sees it, with blanks for the rest, and which traps are among those of either side."""
     w = g.clone()
+    w.rng = 1  # how the dice will fall is hidden too
     traps: list[Traps] = []
     for seat in (0, 1):
         s = w.sides[seat]
@@ -224,7 +225,7 @@ class Search:
                 s.hearth[i] = Stone(_blank(x.card.id), True)
         sets: set[Traps] = {tuple(sorted(left))} if told else set(may)
         for _ in range(0 if told else len(may[0]) + fresh - _hidden(s)):  # so many are gone, unseen
-            sets = {some[:i] + some[i + 1:] for some in sets for i in range(len(some))}
+            sets = {some[:i] + some[i + 1:] for some in sets for i in range(len(some))} or sets
         for _ in range(fresh):
             sets = {tuple(sorted((*some, k))) for some in sets for k in set(traps) if some.count(k) < traps.count(k)} or sets
         return sets
@@ -364,7 +365,7 @@ def _tell(s: Side, traps: Traps) -> None:
     """The hidden stones are these."""
     i = 0
     for at, x in enumerate(s.hearth):
-        if x.down and _unknown(x.card):
+        if i < len(traps) and x.down and _unknown(x.card):
             s.hearth[at] = Stone(Card(x.card.id, traps[i], 0, 0, HEAVY), True)  # the mark by which it is known again
             i += 1
 
@@ -403,7 +404,10 @@ def ways(g: Game) -> list[Move]:
             same[c.id] = (c.key, c.less, c.atk, c.hp)
             if _unknown(c):
                 blank.add(c.id)
-    asks = "" if g.ask is None else g.ask.source
+    asks = ""
+    if g.ask is not None:
+        asks = g.ask.source
+        blank.update([c.id for c in g.ask.cards if _unknown(c)])
     key = {c.id: c.key for c in g.sides[g.active].hand}
     out: list[Move] = []
     met = set()
@@ -471,12 +475,7 @@ class Eyes:
             if n.over:
                 return n.winner == self.me
             g = n
-        while g.ask is not None:
-            g = g.clone()
-            g.do(g.legal()[0])
-            if g.over:
-                return g.winner == self.me
-        return not self.dies(g, nodes) or not ended and bool(self.ways_out(g, nodes, 1))
+        return g.ask is None and not self.dies(g, nodes) or not ended and bool(self.ways_out(g, nodes, 1))
 
     def ways_out(self, start: Game, nodes: int, most: int) -> list[Line]:
         """Up to ``most`` ways to end the turn from ``start`` so that the other side has no such win; the least danger is looked at first."""

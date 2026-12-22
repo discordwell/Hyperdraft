@@ -23,6 +23,7 @@ END = Move("end")
 OPEN = 0.12  # what mana still unspent after a surprise is worth, each, up to three
 ENOUGH = 0.01  # a move has to better the position by this much
 ALIKE = 2  # of the lines tried out, how many may use the same cards
+MORE = 3  # so many times the plans tried out are looked through for those that do not lose at once
 FEW = 3  # with fewer plans than this that do not lose at once, more are looked for
 A_TRY = 75  # so many positions looked at for a win take as long as playing one world on
 
@@ -237,10 +238,17 @@ def turns(world: Game, me: int, weigh: Judge, most: int, width: int, nodes: int,
     return out
 
 
-def standing(eyes: Eyes, lines: list[tuple[Move, ...]], nodes: int) -> list[tuple[Move, ...]]:
-    """The ``lines`` after which the other side has no win in sight, and others like that where they are few."""
-    held = [line for line in lines if eyes.holds(line, nodes // 4)]
-    return held if len(held) >= min(FEW, len(lines)) else held + eyes.ways_out(eyes.world, nodes, FEW)
+def standing(eyes: Eyes, lines: list[tuple[Move, ...]], most: int, nodes: int) -> list[tuple[Move, ...]]:
+    """The first ``most`` of the ``lines`` after which the other side has no win in sight, and others like that where they are few."""
+    held, until = [], eyes.looked + 2 * nodes
+    for line in lines:
+        if eyes.holds(line, nodes // 4):
+            held.append(line)
+        if len(held) == most or eyes.looked > until:
+            break
+    if len(held) < min(FEW, len(lines)):
+        held += [line for line in eyes.ways_out(eyes.world, nodes, FEW) if line not in held]
+    return held
 
 
 def keeps(game: Game, me: int) -> list[tuple[Move, ...]]:
@@ -352,11 +360,12 @@ class Bot:
             return won
         world = game.clone()
         redeal(world, me, self.rng)
-        lines = keeps(game, me) if game.phase == "mulligan" else turns(world, me, self.weigh, e.lines, e.width, e.nodes, late)
+        most = e.lines if eyes is None else MORE * e.lines
+        lines = keeps(game, me) if game.phase == "mulligan" else turns(world, me, self.weigh, most, e.width, e.nodes, late)
         tries = e.tries
         if eyes is not None:
-            held = standing(eyes, lines, e.sure)
-            self.sound, lines = bool(held), held or lines
+            held = standing(eyes, lines, e.lines, e.sure)
+            self.sound, lines = bool(held), held or lines[:e.lines]
             tries = max(tries // 3, tries - eyes.looked // A_TRY)
         if len(lines) < 2 or not tries:
             return lines[0] if lines else ()

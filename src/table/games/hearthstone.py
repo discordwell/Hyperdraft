@@ -11,7 +11,7 @@ from typing import Any, Optional, Sequence
 from src.ai.core.port import Action, Result
 from src.ai.hearthstone import registry
 from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.bot import carried_on, keeps, standing, tried, turns
+from src.ai.hearthstone.bot import MORE, carried_on, keeps, standing, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
 from src.ai.hearthstone.win import Eyes
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
@@ -330,9 +330,9 @@ class Hearthstone(TableGame):
         dealt = self._dealt(game, seat, seed)
         if game.core.phase == "mulligan":
             return [self._said(dealt, moves) for moves in keeps(game.core, me)]
-        found = turns(dealt.core, me, judge(), LINES, WIDTH, NODES, lambda: time.monotonic() >= now + seconds / 2)
+        found = turns(dealt.core, me, judge(), MORE * LINES, WIDTH, NODES, lambda: time.monotonic() >= now + seconds / 2)
         eyes = Eyes(game.core, lambda: time.monotonic() >= now + seconds)
-        return [self._said(dealt, moves) for moves in standing(eyes, found, SURE) or found]
+        return [self._said(dealt, moves) for moves in standing(eyes, found, LINES, SURE) or found[:LINES]]
 
     @staticmethod
     def _dealt(game: Hearth, seat: str, seed: int) -> Hearth:
