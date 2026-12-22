@@ -12,12 +12,13 @@ import check, { contractFaults } from "../../../harness/checks/mechanic/contract
 import type { Ctx } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
 import type { NoiseFight, NoiseView } from "../mechanics/noise/index.ts";
-import { CRACKS, LEAF_PRICES, RISE, arrivalCost, arrivalLevel, arrivedOf, marksOf, noise, noiseOre, oneOf, sparedWords, weightOf, workNoise } from "../mechanics/noise/index.ts";
+import { CRACKS, LEAF_PRICES, RISE, arrivalCost, arrivalLevel, arrivedOf, marksOf, noise, noiseOre, oneOf, stirWords, weightOf, workNoise } from "../mechanics/noise/index.ts";
 import type { NoiseKeepsake } from "../mechanics/noise/keepsakes.ts";
 import { NOISE_KEEPSAKES, keepsakeId, noiseKeepsake } from "../mechanics/noise/keepsakes.ts";
 import { noisePort } from "../mechanics/course/ops/noise.ts";
 import { KEEPSAKE_POOL } from "../content/pool/skeleton.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import { preview } from "../mechanics/course/forecast.ts";
 import type { NoiseRun, NoiseState } from "../mechanics/types.ts";
 import { NOISE } from "../mechanics/types.ts";
 import { game as pack } from "../content/index.ts";
@@ -462,13 +463,17 @@ describe("noise.one-a-work: while only the foes the noise woke stand, a mark wak
 
   // Regression (the A3 r1 fixer, 2026-12-12): priced only at the mark, a ring cost nothing until it passed one and then a
   // whole arrival, so with the noise one short of a mark the searching player laid no edge for 60 Works at the Great Tor.
-  it("at the search's leaf, the noise heard toward the next mark costs its share of what that mark would wake, and nothing once the fight's own foes are down", () => {
+  it("at the search's leaf, the noise heard costs its share of what it wakes at the mark that wakes, and nothing once the fight's own foes are down", () => {
     const s = work(fight("first"), "dug:2").state;
     const es = read(s);
     const n = noiseOf(s) as NoiseFight;
     const next = arrivalCost(fixture, s.run, n.sends, arrivalLevel(fixture, s.run, n.level0 + n.marks + 1));
     expect([n.marks, n.told.length, n.owed]).toEqual([0, 0, null]);
     expect(noise.value!(es, es.enc.mech!["noise"]!, 1)).toBeCloseTo(-(2 / 3) * next, 6);
+    // In the third act 3 of the 9 it takes are a third of him, come at the level the third mark brings.
+    const deep = work(inAct(3), "dug:3").state;
+    const at = read(deep);
+    expect(noise.value!(at, at.enc.mech!["noise"]!, 1)).toBeCloseTo(-(1 / 3) * arrivalCost(fixture, deep.run, n.sends, arrivalLevel(fixture, deep.run, 3)), 6);
     const down = edit(s, (x) => void (x.enc.enemies = []));
     const ed = read(down);
     expect(noise.value!(ed, ed.enc.mech!["noise"]!, 1)).toBeCloseTo(0, 6);
@@ -854,6 +859,63 @@ describe("A3 r1 S44 and the port: each arrival is recorded, and the course reads
   });
 });
 
+/** A fight of the fixture, as one of act `act`. */
+const inAct = (act: number): GameState => edit(fight("first"), (es) => void Object.assign(es.run, { act }));
+
+// 2026-12-22 (what sleeps in the rock is a choice): the first mark woke him in every act, and the later metals dig two and
+// three times as much, so the first ordinary Work of Acts 2 and 3 woke him and nobody weighed it.
+describe("the mark that wakes who sleeps by the seam, act by act", () => {
+  const tolds = (events: readonly LogEntry[]) => flat(events).flatMap((e) => (e.e === "mech" && e.ev === "marked" && "told" in e ? [e.told] : []));
+  const viewOf = (s: GameState): NoiseView => {
+    const v = observe(fixture, s).screen;
+    if (v.view !== "encounter") throw new Error("not a fight");
+    return v.mech?.["noise"] as unknown as NoiseView;
+  };
+  for (const [act, at] of NOISE_TUNING.wakesAt.entries())
+    it(`act ${act + 1}: mark ${at} wakes him, at the level all of them reach, and each before it stirs him`, () => {
+      let s = inAct(act + 1);
+      const weight = viewOf(s).next;
+      expect([viewOf(s).wakesAt, weight?.level]).toEqual([at, at]);
+      for (let mark = 1; mark < at; mark++) {
+        const r = work(s, "dug:3");
+        expect(stirrers(r.events)).toHaveLength(0);
+        expect(tolds(r.events)).toEqual([stirWords(1, at - mark)]);
+        expect([viewOf(r.state).marks, viewOf(r.state).next]).toEqual([mark, weight]);
+        s = r.state;
+      }
+      const up = work(s, "dug:3");
+      expect(stirrers(up.events)).toHaveLength(1);
+      expect([(noiseOf(up.state) as NoiseFight).came!.map((c) => c.level), viewOf(up.state).next]).toEqual([[at], null]);
+      // One loud Work passes them all at once, and he comes the same.
+      expect((noiseOf(work(inAct(act + 1), `dug:${3 * at}`).state) as NoiseFight).came!.map((c) => c.level)).toEqual([at]);
+    });
+
+  it("the preview is the fight, for a Work that leaves him asleep, one that stirs him and one that wakes him", () => {
+    // Act 2 of the pack, one mark passed: a bluesilver Pick digs 3 ore on the seam, one mark; a bluesilver Mattock 6, two.
+    const deck = (["pick", "mattock", "brace", "brace", "brace", "brace", "brace"] as const).map((k) => ({ card: kindId(k), upgraded: true, tier: 2 }));
+    const s = encounterState(pack, { caseId: fightId(11), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 7);
+    s.run.act = 2;
+    if (s.screen.screen !== "encounter") throw new Error("not a fight");
+    Object.assign(s.screen.enc.mech!["noise"]!, { heard: 30, marks: 1 });
+    const seen = (at: GameState) => {
+      const n = noiseOf(at, pack) as NoiseFight;
+      return { marks: n.marks, heard: n.heard, woke: n.woke ?? null, came: (n.came ?? []).map((c) => c.level) };
+    };
+    const rows = observe(pack, s).legal.flatMap((l) => (l.action.t === "endTurn" ? [l.action.payload] : []));
+    const by = { sleeps: 0, stirs: 0, wakes: 0 };
+    for (const row of rows) {
+      const p = preview(pack, s, row)!;
+      const r = step(pack, s, { t: "endTurn", payload: row });
+      if (!r.ok) throw new Error(row);
+      expect(seen(p.after), row).toEqual(seen(r.state));
+      const { marks, came } = seen(p.after);
+      by[came.length > 0 ? "wakes" : marks > 1 ? "stirs" : "sleeps"]++;
+      expect(came.length > 0, row).toBe(marks >= 3);
+    }
+    expect(Math.min(by.sleeps, by.stirs, by.wakes), JSON.stringify(by)).toBeGreaterThan(0);
+  });
+});
+
 describe("A3 r1: the noise keepsakes, each at its point", () => {
   it("each is written as the skeleton says, with no passives and its words from the number the noise reads (T10)", () => {
     const mine = Object.entries(KEEPSAKE_POOL).filter(([, k]) => k.part === "P-noise");
@@ -866,10 +928,10 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     expect(says("toll")).toContain(`${NOISE_TUNING.tollGold} gold`);
   });
 
-  it("Felt Boots (noise@mark): the fight's first mark wakes nothing and says so; the next one wakes as ever", () => {
+  it("Felt Boots (noise@mark): it takes one mark more to wake what sleeps here, and the one before stirs it", () => {
     const r = work(holding(["feltboots"]), "dug:3", kept);
     expect([fightOf(r.state).marks, woken(r.state)]).toEqual([1, []]);
-    expect(flat(r.events).some((e) => e.e === "mech" && e.ev === "marked" && "told" in e && e.told === sparedWords(1))).toBe(true);
+    expect(flat(r.events).some((e) => e.e === "mech" && e.ev === "marked" && "told" in e && e.told === stirWords(1, 1))).toBe(true);
     const again = work(r.state, "dug:3", kept).state;
     expect([fightOf(again).marks, woken(again)]).toEqual([2, [2]]);
     // Without the boots the first mark wakes one.

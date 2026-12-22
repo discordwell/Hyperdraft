@@ -17,6 +17,8 @@ import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading, Side, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
 import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
+import { wakingWords } from "../mechanics/noise/index.ts";
+import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
@@ -907,9 +909,10 @@ export const terms: GameTerms = {
       name: "the dark hears you",
       kind: "term",
       forms: ["marks?", "[Tt]he dark (?:hears|has heard|heard)(?: you)?"],
-      short: "Each time the fight's noise comes to a multiple of 3, the dark hears you. The first time wakes what sleeps by the seam.",
+      short: "Each time the fight's noise comes to a multiple of 3, the dark hears you. It stirs what sleeps by the seam, or wakes it.",
       page: [
-        "Each multiple of 3 is a mark. The waves between the seam and the one asleep beside it count the noise toward the next.",
+        `Each multiple of 3 is a mark. One mark of a fight wakes what sleeps there: ${wakingWords(NOISE_TUNING.wakesAt)}. Each before it stirs it.`,
+        "Between the seam and the one asleep stands a wave for each mark it takes, and the noise fills them.",
         "One Work wakes one thing, however many times the dark heard you in it.",
         "Once it is up, a mark wakes nothing more in that fight.",
       ],
@@ -920,7 +923,7 @@ export const terms: GameTerms = {
       name: "arrival",
       kind: "term",
       forms: ["arrivals?", "came in"],
-      short: "A foe the noise woke. It steps in front of the others as the Work that woke it ends.",
+      short: "A foe the noise woke. It steps in front of the others as the Work that woke it ends. A Crawler hangs over the last block instead.",
       page: [
         "One sleeps in the rock beside each fight's seam. It first acts in the foes' turn of the turn after the Work that woke it.",
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",

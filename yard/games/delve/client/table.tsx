@@ -521,7 +521,8 @@ function sameFight(a: Observation, b: Observation): boolean {
 
 /**
  * The fight's foes a page lays out: the presented page's, and while a step plays, each foe the newest page of the same
- * fight holds that the presented one does not (an arrival the noise told, a wave), in the order they came. So a foe
+ * fight holds that the presented one does not (an arrival the noise told, a wave), in the order they came, any that hang
+ * over the course last (`lineFirst`). So a foe
  * that comes in during a Work has its place and its figure while the Work plays, and walks in on its `arrive` beat
  * (T7 r3 fixer, 2026-12-09, looker-screen 1: laid out from the page the Work started on, an arrival was no foe of the
  * page until the replay was over, then stood there at once, and the foes standing jumped to make room for it).
@@ -531,9 +532,19 @@ export function rosterOf(m: Pick<Model, "obs" | "shown">): readonly EnemyView[] 
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const newest = m.shown === null || m.obs === null || !sameFight(o.inner, m.obs.inner) ? null : encounterOf(m.obs.inner);
-  if (newest === null) return enc.enemies;
   const here = new Set(enc.enemies.map((e) => e.uid));
-  return [...enc.enemies, ...newest.enemies.filter((e) => !here.has(e.uid)).sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number))];
+  return lineFirst(m, [...enc.enemies, ...(newest?.enemies ?? []).filter((e) => !here.has(e.uid)).sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number))]);
+}
+
+/**
+ * Foes with those that stand in the line before those that hang over the course and stand in none, so that who stands in
+ * front on the page is who her blows strike first (mechanics/course/data.ts `frontOf`). Regression (2026-12-22, a player
+ * of 1fd26270f): the Crawler the noise woke stood in front of the Foreman, and his were the flag and every hit.
+ */
+function lineFirst<T extends { readonly uid: unknown }>(m: Pick<Model, "obs" | "shown">, foes: readonly T[]): readonly T[] {
+  const hung = new Set([pageObs(m), m.obs].flatMap((o) => (courseOf(o)?.foes ?? []).filter((f) => f.hangs === true).map((f) => f.uid)));
+  const hangs = (f: T): boolean => hung.has(f.uid as number);
+  return [...foes.filter((f) => !hangs(f)), ...foes.filter(hangs)];
 }
 
 /** A kind of foe's name by its key in the pack, or null for one it lacks. */
@@ -584,7 +595,7 @@ export function lying(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[
 }
 
 /**
- * The foes a page lays out, from the front back: the page's own, each that came in during the step in the place the fight
+ * The foes a page lays out, from the front back, any that hang over the course last (`lineFirst`): the page's own, each that came in during the step in the place the fight
  * gives it once it is in and last until then, and one that lies fallen in the place it had: before the first that came
  * in after it. Regression (2026-12-22, seen in the Horn-blower's film): the King's Miner he calls stood behind him while
  * the Work played, though he stands in front and takes her blows, and the two changed places at each press of Work.
@@ -608,7 +619,7 @@ function placedFoes(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[] 
     const at = line.findIndex((e) => e.uid > f.uid);
     line.splice(at === -1 ? line.length : at, 0, f);
   }
-  return line;
+  return lineFirst(m, line);
 }
 
 /** A figure waiting past the light: a foe of a wave the fight's tell says comes in, or an arrival the noise has told. */
@@ -763,7 +774,7 @@ function comesInFront(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<num
   const uids = (e: EncounterView | null): readonly number[] => (e?.enemies ?? []).map((x) => x.uid as unknown as number);
   const held = new Set(uids(encounterOf(pageObs(m)?.inner ?? null)));
   const inView = new Set((m.view?.inner.encounter?.enemies ?? []).map((x) => x.uid as unknown as number));
-  const line = rosterOf(m).length === held.size ? [] : uids(encounterOf(m.obs?.inner ?? null));
+  const line = rosterOf(m).length === held.size ? [] : lineFirst(m, encounterOf(m.obs?.inner ?? null)?.enemies ?? []).map((x) => x.uid as unknown as number);
   return new Set(line.filter((uid, i) => !held.has(uid) && !inView.has(uid) && line.slice(i + 1).some((x) => held.has(x))));
 }
 
@@ -823,7 +834,7 @@ export function stonedNow(m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet
 
 /**
  * What the stage stands now (Views.stage): Wren, each foe the replay has brought in (dark while it stands unlit on the
- * Fell, until a light the Work fires reaches it), and each arrival the noise has told, waiting dark past the light. Null
+ * Fell, until a light the Work fires reaches it, or while the Work as laid would leave it in the dark), and each arrival the noise has told, waiting dark past the light. Null
  * off a fight.
  */
 export function sceneOf(m: Model, box: DesignBox): StageScene | null {
@@ -836,7 +847,8 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
   const lamp = lightFired(m);
-  const unlitOnFell = (uid: number) => place === "fell" && !lamp && course?.foes.find((f) => f.uid === uid)?.lit === false;
+  // And who stands in Wren's lamplight now and won't, with who this Work wakes in front of him (`dims`).
+  const unlitOnFell = (uid: number) => place === "fell" && !lamp && (course?.foes.find((f) => f.uid === uid)?.lit === false || o.turn?.after.foes.find((f) => f.uid === uid)?.dims === true);
   const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe") };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
@@ -2437,11 +2449,13 @@ export function wakesOf(after: Pick<Outcome, "won" | "noise"> | null | undefined
   return { ...woke, ahead: after!.won ? n.ahead : null, held: !after!.won && n.owed !== null };
 }
 
-/** What the Work as laid wakes, in words, over who is waking. */
-export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "held">): { readonly title: string; readonly line: string } => ({
+const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six"];
+/** What the Work as laid wakes, in words, over who is waking. `waves`: those it fills, and `more`: the health they give him past the one that wakes him. */
+export const wakeWords = (w: Pick<Wakes, "name" | "hp" | "ahead" | "held">, { waves, more }: { readonly waves: number; readonly more: number } = { waves: 1, more: 0 }): { readonly title: string; readonly line: string } => ({
   title: "This Work wakes it",
   // "One of the King's Folk", never "a King's Folk" (noise/index.ts `oneOf`; ask T4-pack-names).
-  line: `${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead and waits with ${w.ahead}.` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
+  // 2026-12-22 (a first player dug six ore in one Work, his number went from 16 to 21, and nothing on the page said why).
+  line: `${more > 0 ? `${COUNTS[waves] ?? waves} waves at once: it wakes with ${more} more health. ` : ""}${oneOf(w.name).replace(/^./, (c) => c.toUpperCase())} (${w.hp} health) ${w.ahead !== null ? `is awake as the fight is won, so it goes on ahead and waits with ${w.ahead}.` : w.held ? "is awake, and your door holds it until next turn. It strikes the turn after." : "comes in as the Work ends, and strikes next turn."}`,
 });
 
 /** The card laid on the seam's face that will stand there and cover it, or null (synthesis 2.9, promise 19). */

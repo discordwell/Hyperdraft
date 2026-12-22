@@ -345,7 +345,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stop-what-comes",
       q: "Can I stop what the noise wakes?",
-      a: "Yes, before it wakes: a Hush in the same Work can hold the noise under the mark, and it sleeps on. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
+      a: "Yes, before it wakes. Dig less, or lay a Hush in the same Work, so that the noise stays under the last wave by the seam, and it sleeps on. Before each Work its hollow says whether it sleeps, stirs or wakes. Once it is up, a Hush is too late. Brace the Door in that Work puts its first blow off a turn. What the winning Work wakes waits with the act's boss.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",
@@ -353,6 +353,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Can I cancel an arrival?",
         "What if I win before it gets here?",
         "Can I keep it asleep?",
+        "What does it mean that it stirs?",
+        "What are the waves by the seam?",
       ],
     },
   ],

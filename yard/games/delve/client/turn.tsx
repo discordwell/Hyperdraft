@@ -193,6 +193,11 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   const countsRow = new Set((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.foes.filter((x) => x.counts === true).map((x) => x.uid));
   // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees).
   const ran = fledIn(f);
+  // Whom who the Work wakes takes the lamplight from: he steps in front, and no light stands (2026-12-22, a first player:
+  // it was understood only afterwards).
+  const seen0 = before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined, seen1 = enc?.mech?.[COURSE] as CourseView | undefined;
+  const woke = seen0?.place === "fell" && seen1?.lit === false && (enc?.mech?.[NOISE] as NoiseView | undefined)?.woke != null && !(after.screen.screen === "encounter" && after.screen.enc.outcome !== null);
+  const dims = new Set(woke ? seen0!.foes.filter((x) => x.lit).map((x) => x.uid) : []);
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
@@ -202,7 +207,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number);
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
