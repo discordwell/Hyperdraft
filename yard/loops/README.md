@@ -288,6 +288,12 @@ expert's choices (in the slow tier).
    --game <id> --check <check>`. They hold no stage and open no fix round, and nothing that fails in the pass fails this
    step. Cached whole by the build, the walker and the frames.
 
+   `pnpm gfx:hand --game <id>` (`loops/hand-facts.ts`) walks the hand of every scripted fight, by the mouse at 1440 by
+   900 and by a finger in WebKit at 750 by 340: each card pressed twice in one place, lifted and let go over the hand and
+   where nothing takes it, and still in the hand each time; then each card played by a drag and by a press on it and on
+   its place. One to five minutes a game after `pnpm client:build --game <id>`; it writes `facts/hand.json`, which
+   `screen.a-click-keeps-the-card` reads. That check advises.
+
 ### How the frames pass works
 
 `packages/client/gfx/run.ts` serves `dist/` on port 4831 and opens four pages in Playwright's Chromium in its new

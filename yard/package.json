@@ -12,6 +12,7 @@
     "game:frames": "node loops/frames.ts",
     "gfx": "node loops/gfx.ts",
     "gfx:facts": "node loops/facts.ts",
+    "gfx:hand": "node loops/hand-facts.ts",
     "gfx:input": "node loops/gfx-input.ts",
     "gfx:resize": "node loops/resize.ts",
     "gfx:pictures": "node loops/picture-diff.ts",
