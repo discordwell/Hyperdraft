@@ -114,15 +114,28 @@ export const WALL_OPS: Family<"mendWalls" | "guardFrom" | "unbatter" | "hitBack"
     worth: (op, _n, thing, r) => (wallsRight(thing, r).length === 0 ? 0 : FOE_HP_AT_LEAF * sizeAt(r.t, op.size, thing.tier) * r.b.foes),
     scales: () => [],
   },
-  // Rebuild (2026-12-22): its fire does nothing; `falls` reads it as a wall or a Cairn leaves the course.
+  // Rebuild (2026-12-22): it throws the wall that ends in the block before it, so it is worth its block in a turn no foe
+  // breaks a wall; `falls` reads it as a wall or a Cairn leaves the course, that one too.
   rebuild: {
     part: "P-mason",
     fields: { n: is.whole },
-    fire: () => undefined,
-    // "Breaks" is the walls' own word for it: a Turf Wall at 0 health lies flat, and stays (2026-12-22).
-    words: (op, s) => `a wall or Cairn that breaks or is thrown down comes back to your hand next turn, ${s.n(op.n) === 1 ? "a tier" : `${s.n(op.n)} tiers`} higher for the rest of the fight`,
-    // A wall that breaks is a card more in the next hand: about a card's work, for a wall that a turn's hits bring down.
-    worth: (_op, _n, _thing, r) => FOE_HP_AT_LEAF * r.b.m * Math.min(1, r.c.built.filter((w) => stands(w, r.data) && w.health <= r.b.threat).length),
+    fire: (_op, x) => {
+      const w = x.c.built.find((b) => stands(b, x.r.data) && b.at + b.width === x.b);
+      if (w === undefined) return;
+      x.c.built.splice(x.c.built.indexOf(w), 1);
+      falls(x.c, x.r.data, x.port, w);
+      x.port.emit("toppled", 1, { card: x.s.uid, block: x.b });
+      x.hit(x.foes("front"), () => w.health);
+    },
+    // "Broken" is the walls' own word for it: a Turf Wall at 0 health lies flat, and stays (2026-12-22).
+    words: (op, s) => `each Work it throws the wall just left of it at the front foe, for its health. Walls and Cairns thrown or broken are back in hand next turn, ${s.n(op.n) === 1 ? "a tier" : `${s.n(op.n)} tiers`} higher this fight`,
+    // At each Work the wall before it, or about a wall's first two gains once one has come back to be laid there; and a
+    // wall that a turn's hits bring down is a card more in the next hand: about a card's work.
+    worth: (_op, _n, thing, r) => {
+      const next = r.c.built.find((w) => stands(w, r.data) && w.at + w.width === thing.at);
+      const thrown = next !== undefined ? next.health + sizeAt(r.t, r.data(next.card).wall!.mend, next.tier) : r.c.raised !== undefined ? 2 * r.b.m : 0;
+      return FOE_HP_AT_LEAF * (thrown + r.b.m * Math.min(1, r.c.built.filter((w) => w !== next && stands(w, r.data) && w.health <= r.b.threat).length));
+    },
     scales: () => [],
   },
   // Staggered Stones (2026-12-22): each wall reads the one before it as it stands then, so what the first passes on is

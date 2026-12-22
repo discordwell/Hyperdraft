@@ -144,6 +144,8 @@ export type ForecastOpts = {
   readonly payload?: string;
   /** Each event of the copy, with whether the enemy turn has begun. */
   readonly listen?: (e: GameEvent, enemyTurn: boolean) => void;
+  /** The copy once its enemy turn has run, the encounter going on: for what a module does as the next turn starts (delve's Get Behind the Wall, 2026-12-22). Nothing of the forecast is read after it. */
+  readonly after?: (es: EncSim) => void;
 };
 
 /** Rule 48: whether the move an enemy showed last was picked at random (not an opener's, not a cycle's). */
@@ -299,6 +301,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
       const next = sim.enc.player.drunk;
       // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
       drunk = { next, then: next > 0 ? dryTurnDrunk(sim) : 0 };
+      opts.after?.(sim);
     }
   }
 
