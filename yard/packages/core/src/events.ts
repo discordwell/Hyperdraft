@@ -84,7 +84,7 @@ export type GameEvent =
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
    * the room's own spot for one the Scene brings (SceneDef.at), or null for the right edge. `at`: its place in the row
-   * from 0, for a fallen one that got up where it lay (engine/encounter.ts `standUp`); absent, the right end.
+   * from 0, for a fallen one that got up where it lay (engine/encounter.ts `standUp`) and one called to stand in front of its caller (SummonOp `before`); absent, the right end.
    */
   | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number }
   /**

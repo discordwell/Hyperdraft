@@ -70,7 +70,7 @@ describe("The Mason", () => {
     const him = read(first.next, game).enc.enemies[0]!;
     expect([first.lost, him.block, him.hp]).toEqual([12, 16, 431]);
     const call: FoePut = { key: "maren", move: "Call the Watch" };
-    expect(read(asShown(foeFight([call], [], HARD)).next, game).enc.enemies.map((e) => e.enemy)).toEqual(["delve_maren", "delve_watch"]);
+    expect(read(asShown(foeFight([call], [], HARD)).next, game).enc.enemies.map((e) => e.enemy)).toEqual(["delve_watch", "delve_maren"]);
     expect(read(asShown(foeFight([call, { key: "watch" }], [], HARD)).next, game).enc.enemies).toHaveLength(2);
   });
 });

@@ -219,9 +219,10 @@ export type MechOp = { readonly op: "mech"; readonly id: string; readonly ev: st
 /**
  * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`
  * names each arrival (rule 146 as Act 1 needs it: the Nightbird's Mack shown
- * as Leon Hatch, the Ragman's Debtors wearing faces the run met).
+ * as Leon Hatch, the Ragman's Debtors wearing faces the run met). `before`: an enemy's call, which stands right in front
+ * of the one that called it and not at the row's end (delve, 2026-12-22).
  */
-export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef };
+export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef; readonly before?: true };
 /** Rule 58: a fleeing enemy is defeated. */
 export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "named" | "allEnemies"> };
 /** Rule 63. */

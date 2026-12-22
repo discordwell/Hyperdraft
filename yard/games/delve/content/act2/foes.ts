@@ -32,7 +32,7 @@ type Part =
   /** Guard for every foe of one kind in the room (the hod-carrier shoring up the watch beside him). */
   | { readonly k: "shore"; readonly foe: Called; readonly n: Num }
   | { readonly k: "rise"; readonly n: Num }
-  /** One foe called in, up to `upTo` of its kind standing (null: no top); never two at once (B5.13-summons). */
+  /** One foe called in, right in front of its caller, up to `upTo` of its kind standing (null: no top); never two at once (B5.13-summons). */
   | { readonly k: "call"; readonly foe: Called; readonly upTo: number | null };
 
 const hit = (n: Num, times = 1, ...flags: HitFlag[]): Part => ({ k: "hit", n, times, flags });
@@ -61,7 +61,7 @@ export type ActTwoFoe = {
   readonly weights?: readonly number[];
   /** A move made once, before the cycle starts. */
   readonly opener?: Move;
-  /** The cycle's order by the moves' places in `moves`, where it is not their listed order (the moves keep their ids). */
+  /** The cycle's order by the moves' places in `moves`, where it is not their listed order (the moves keep their ids). A move it leaves out is one the foe's own rule makes (mechanics/course/foes). */
   readonly order?: readonly number[];
 };
 
@@ -108,7 +108,9 @@ export const FOES_TWO = {
   hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [1, 0] },
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
-  climber: { name: "Ravine Climber", hp: 26, night: true, role: "regular", moves: [move("Grab", "reach", reach(6)), move("Claw", "bite", hit(5, 2))] },
+  // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
+  // (course/foes/climber.ts).
+  climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12]))], order: [0] },
   // New, 2026-12-18 (A4, story 7.2, The Mason's Foreman: "with a hammer as big as you are"). The act's second harder
   // fight (story 12: its pool fights are A4's to build). He hefts his hammer first (Guard and a raise that lands on the
   // next blow), drives it into a wall, sweeps it twice, and bellows for the watch.
@@ -168,7 +170,7 @@ function ops(parts: readonly Part[], size: Scale, on: Difficulty): Op[] {
         // A Rise of nothing is no part: a hold that raises on Hard alone.
         return onEither(p.n, on) === 0 ? [] : [{ op: "applyStatus", status: RISE, stacks: onEither(p.n, on), target: { sel: "self" } }];
       case "call":
-        return [{ op: "summon", enemy: foeIdTwo(p.foe), count: 1, upTo: p.upTo }];
+        return [{ op: "summon", enemy: foeIdTwo(p.foe), count: 1, upTo: p.upTo, before: true }];
     }
   });
 }
