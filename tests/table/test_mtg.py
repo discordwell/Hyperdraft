@@ -45,6 +45,18 @@ def test_you_are_asked_when_you_could_answer_and_only_then():
     assert ("foe", "cast") in story(could_not)
 
 
+def test_one_of_several_cards_is_chosen_by_a_click_and_let_go_by_another():
+    """A card of the hand was lifted by it, as if to be played, and nothing showed what was chosen (2026-12-22)."""
+    match = table({"board": ["Mountain"] * 3, "hand": ["Tersa Lightshatter", "Shock", "Nova Hellkite"]}, {})
+    do(match, "Cast Tersa")
+    shock = next(m for m in match.legal() if "Shock" in m.label)
+    assert (shock.kind, shock.source) == ("mark", None), "the page makes a move of this kind at the click on its target"
+    assert match.act(shock.id) is None
+    assert match.board()["ask"]["picked"] == list(shock.targets)
+    do(match, "Do not choose")
+    assert match.board()["ask"]["picked"] == []
+
+
 def test_your_turn_ends_when_you_say_so():
     """With the last mana spent after the fight, or nothing left to play, the other side's turn began at once and what had
     been done could not be taken back (2026-12-22)."""
