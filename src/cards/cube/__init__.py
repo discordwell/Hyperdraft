@@ -137,7 +137,10 @@ def build(printed: dict) -> Card:
     if "This creature attacks each combat if able." in plain:
         kw.add("must attack")
     on: dict[str, tuple[Trigger, ...]] = {}
-    for trig in [*rules.pop("on", ()), *(WORD_TRIGGERS[w] for w in WORDS if w in kw and w in WORD_TRIGGERS)]:
+    words = [WORD_TRIGGERS[w] for w in WORDS if w in kw and w in WORD_TRIGGERS]
+    own = rules.pop("on", ())
+    # The later one resolves first: whoever plays Hero of Bladehold has her Soldiers there before the battle cry.
+    for trig in [*words, *own] if "battle cry" in kw else [*own, *words]:
         on[trig.event] = on.get(trig.event, ()) + (trig,)
     acts = list(rules.pop("acts", ()))
     for word, make in (("Equip", _equip), ("Ninjutsu", _ninjutsu), ("Outlast", _outlast), ("Scavenge", _scavenge)):
@@ -146,7 +149,7 @@ def build(printed: dict) -> Card:
             acts.append(make(found.group(1)))
     found = re.search(r"^Cycling ((?:\{[^}]+\})+)", plain, re.M)
     if found:
-        acts.append(Act(found.group(1), _cycle, zone="hand", pay=discard_self, label="Cycle"))
+        acts.append(Act(found.group(1), _cycle, zone="hand", pay=discard_self, label="Cycle", stops="end"))
     crew = re.search(r"^Crew (\d+)", plain, re.M)
     if crew:
         acts.append(_crew(int(crew.group(1))))
