@@ -102,7 +102,8 @@ function start(root: HTMLElement): void {
         const b = document.createElement("b");
         b.textContent = said(seen ? end.seen : end.free);
         const name = document.createElement("span");
-        name.textContent = plan.acts[act]!.name;
+        // A short act's column has room for its number alone.
+        name.textContent = w.length < 4 ? plan.acts[act]!.name.split(":")[0]! : plan.acts[act]!.name;
         head.title = plan.acts[act]!.name;
         head.append(name, b);
         const ol = document.createElement("ol");

@@ -174,7 +174,7 @@ function says(game: Game, act: ActNo, runs: readonly RunState[]): string[] {
   const sour = [...def.pool, ...def.elites, ...def.street].some((l) => game.content.leads[l]!.cold.cold === "sour");
   return [
     `Up to ${numberWord(eco.leadCap)} ${w.fight}s to choose from at once.${least > last ? "" : ` One you leave is gone after ${least === most ? least : `${least} to ${most}`} stops.${sour ? " Some go sour first: harder, and no page of cards for it." : ""}`}`,
-    ...(elites === 0 ? [] : [elites === 1 ? `The hard ${w.fight} comes ${span(0)}.` : `One hard ${w.fight} comes ${span(0)}, another ${span(1)}.`]),
+    ...(elites === 0 ? [] : [elites === 1 ? `The hard ${w.fight} joins them ${span(0)}.` : `One hard ${w.fight} joins them ${span(0)}, another ${span(1)}.`]),
     `One ${w.fight} comes at stop ${MIDPOINT_DAY} that you must take by stop ${last}.`,
     `${off}: ${numberWord(eco.offDutyPerAct)} an act in all${eco.offDutyWhen === "afterLead" ? `, never two running, the first once you have chosen a ${w.fight}` : ""}.`,
   ];
