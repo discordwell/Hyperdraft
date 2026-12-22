@@ -8,11 +8,13 @@
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
 import { addBlock, emitMech } from "../../../../packages/core/src/index.ts";
-import type { PartKey } from "../../content/keys.ts";
+import type { CardKey, PartKey } from "../../content/keys.ts";
 import { PART_KEYS, part } from "../../content/keys.ts";
 import type { Clause, Kind, LineTuning } from "../types.ts";
 import { KINDS, LINE, LINE_EV } from "../types.ts";
+import type { PoolCard } from "./cards.ts";
 import { clauseWords, countSaid, shareOf } from "./effects.ts";
+import { bleeds, burnsBar, falls, fightsCrowds, holdsHand, isOf, isPlainCard, isStyle, isTrick, landsAgain, mixes, repeats, rides, speaksOfBefore } from "./kinds-of.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -43,16 +45,26 @@ export type UsualFight = {
   readonly symbol: (k: Kind) => number;
 };
 
+/** A card of a deck as a part reads it, its costs by its tier. */
+export type HeldCard = { readonly key: CardKey; readonly card: PoolCard; readonly tier: 0 | 1 };
+/** A deck and what else of the run a part may be for: its cards, how many in all, the kinds by how many cards each has, most first, her coin, and what she owes and was blessed with. */
+export type Held = { readonly cards: readonly HeldCard[]; readonly size: number; readonly kinds: readonly Kind[]; readonly coin: number; readonly debts: number; readonly blessings: number };
+
 export type PartRow = {
   readonly says: (p: LineTuning["parts"], t: LineTuning) => string;
   /** What stands beside its name as it acts, `n` what it did: "+12", "3 Block". */
   readonly did: (n: number) => string;
   readonly worth: (w: UsualFight, p: LineTuning["parts"], t: LineTuning) => number;
+  /** The cards of a deck it works with, for a part that is for a kind of card or of trick. */
+  readonly works?: (c: HeldCard, h: Held) => boolean;
+  /** What it would do for her run as it stands, as `did` counts it, for a part that goes by something beside the cards; 0, nothing yet. */
+  readonly now?: (h: Held, p: LineTuning["parts"]) => number;
   readonly makes?: readonly string[];
   readonly reads?: readonly string[];
   readonly fx?: readonly Clause[];
 };
 
+const costOf = (c: HeldCard): number => c.card.cost[c.tier];
 const plus = (n: number): string => `+${n}`;
 const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
@@ -81,6 +93,7 @@ const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: KINDS.map((kind) => ({ 
 
 export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   bell_metal_bearings: {
+    works: (c, h) => isOf(h.kinds[0]!)(c.card),
     says: (p) => `The second trick of a kind you play in a turn puts ${p.bellMetal === 1 ? "one more symbol" : `${numberWord(p.bellMetal)} more symbols`} of that kind on the bar.`,
     did: (n) => some(n, "symbol"),
     // LN663: on about two turns in five, a symbol of the kinds' mean worth, landed in a landing's share of them.
@@ -89,18 +102,21 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["trick"],
   },
   folded_deck: {
+    works: (c) => rides(c.card),
     says: () => "When you ride on, nothing comes off the bar.",
     did: () => "All still there",
     worth: (w) => w.rides * 1.5 * w.symbol("spin"),
     reads: ["bar", "decay"],
   },
   slate_tape: {
+    works: (c) => isOf("hands")(c.card),
     says: (p) => `Start each fight with ${p.slateTape} Grip.`,
     did: (n) => `+${n} Grip`,
     worth: (w, p) => p.slateTape * w.grip,
     makes: ["grip"],
   },
   organ_trucks: {
+    works: (c) => isOf("grind")(c.card),
     says: (p) => `Gain ${p.organTrucks} Block for each grind you put on the bar.`,
     did: blockUp,
     worth: (w, p) => w.grindsPlayed * p.organTrucks * w.block,
@@ -108,12 +124,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["grind"],
   },
   gods_wheels: {
+    now: (h) => h.blessings,
     says: (p, t) => (t.bargain === "codex" ? `Gain ${p.codexWheels} more energy on each fight's first turn.` : `Every landing deals ${shareWord(p.wheelsShare)} more ${countSaid("blessings", t.bargain)}.`),
     did: plus,
     worth: (w, p, t) => (t.bargain === "codex" ? p.codexWheels * w.energy : w.landings * w.line * w.times * p.wheelsShare * w.blessings * w.foe),
     reads: ["land", "blessing", "awake"],
   },
   cracked_deck: {
+    now: (h, p) => h.blessings * p.crackedDeck,
     says: (p, t) => `Every trick adds ${p.crackedDeck} more to the line ${countSaid("blessings", t.bargain)}.`,
     did: plus,
     worth: (w, p) => w.turns * w.tricks * p.crackedDeck * w.blessings * w.times * w.foe,
@@ -127,6 +145,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     makes: ["block"],
   },
   shrine_nose: {
+    works: (c) => isTrick(c.card) && costOf(c) >= 2,
     says: (p) => `Your first trick each turn adds ${p.shrineNose} more to the line.`,
     did: plus,
     worth: (w, p) => w.turns * p.shrineNose * w.times * w.foe,
@@ -134,6 +153,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["trick"],
   },
   brass_kicktail: {
+    works: (c) => isOf("spin")(c.card),
     says: (p) => `Gain ${p.brassKicktail} Block for each spin you put on the bar.`,
     did: blockUp,
     worth: (w, p) => w.spinsPlayed * p.brassKicktail * w.block,
@@ -147,12 +167,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     makes: ["block"],
   },
   night_wheels: {
+    works: (c) => rides(c.card),
     says: (p) => `After you ride on, draw ${p.nightWheels === 1 ? "1 more card" : `${p.nightWheels} more cards`} next turn.`,
     did: (n) => some(n, "card"),
     worth: (w, p) => w.rides * p.nightWheels * w.card,
     reads: ["ride"],
   },
   marble_bearings: {
+    works: (c, h) => isOf(h.kinds[0]!)(c.card),
     says: (p) => `Gain ${p.marbleBearings} Block for each Ultimate you land.`,
     did: blockUp,
     worth: (w, p) => w.ultimates * p.marbleBearings * w.block,
@@ -160,6 +182,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["ultimate"],
   },
   patchwork_deck: {
+    works: (c, h) => isTrick(c.card) && !isOf(h.kinds[0]!)(c.card),
     says: (p) => `Gain ${p.patchworkDeck} Block when you land three kinds or more.`,
     did: blockUp,
     worth: (w, p) => w.threeKinds * p.patchworkDeck * w.block,
@@ -167,6 +190,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "bar"],
   },
   trench_wheels: {
+    works: (c) => rides(c.card),
     // The codex arm's doubles the length rule's pay for the turns the line rode (synthesis 3).
     says: (p, t) => (t.bargain === "codex" ? "Your longest kind adds twice as much for each turn the line rode." : `Every landing deals ${p.trenchWheels} more ${countSaid("ridden", t.bargain)}.`),
     did: plus,
@@ -176,6 +200,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
 
   // ---- the eight a player notices most ------------------------------------------------------------------------------------
   flat_bar: {
+    works: (c) => costOf(c) >= 2,
     says: (p) => `Every card costs ${p.flatCost}.`,
     did: (n) => `Costs ${n}`,
     // A hand of dear cards all played: about an energy a turn once she drafts for it.
@@ -183,12 +208,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["energy"],
   },
   razor_tail: {
+    works: (c) => isPlainCard(c.card),
     says: () => "Your plain cards cost 0 and Snap.",
     did: () => "Free, and Snap",
     // The starter's plain cards, free once a fight and then out of the way of the rest.
     worth: (w) => 2 * w.energy + 2 * w.card,
   },
   strongbox: {
+    now: (h, p) => p.strongbox * Math.floor(h.coin / p.strongboxPer),
     says: (p) => `Every landing deals ${p.strongbox} more for each ${p.strongboxPer} coin you hold.`,
     did: plus,
     // About ninety coin in her pocket between shops.
@@ -196,12 +223,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land", "coin"],
   },
   wood_chipper: {
+    works: (c) => c.card.rarity === "starter",
     says: () => "The first card you play each fight leaves your deck for good.",
     did: () => "Gone for good",
     // A weak card fewer after each fight, over the ten or so fights still to come.
     worth: (w) => 3 * w.card,
   },
   provosts_whistle: {
+    works: (c) => rides(c.card),
     says: (_p, t) => fxSays(WHISTLE, t),
     did: () => "They lose their turn",
     worth: (w) => 0.8 * w.hits,
@@ -220,6 +249,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["coin"],
   },
   stencil: {
+    works: (c, h) => c.tier === 0 && h.cards.some((o) => o !== c && o.key === c.key),
     says: () => "When you fix a card, every copy of it is fixed.",
     did: (n) => `${n} fixed`,
     worth: (w) => 0.8 * w.card,
@@ -227,6 +257,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
 
   // ---- ways to play the turn ----------------------------------------------------------------------------------------------
   locals_only: {
+    works: (c) => isPlainCard(c.card),
     says: () => "Your plain cards are tricks of this spot's kind.",
     did: (n) => `Now a ${KIND_WORD[KINDS[n - 1] ?? "spin"].one}`,
     // Two plain cards a landing: each one more on the multiplier's count, and its points under it.
@@ -234,28 +265,33 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["trick", "spot"],
   },
   long_ride_home: {
+    works: (c) => mixes(c.card),
     says: () => "The bar you win a fight with starts the next one.",
     did: (n) => `${n} on the bar`,
     worth: (w) => 4 * w.symbol("spin"),
     reads: ["bar"],
   },
   cargo_shorts: {
+    works: (c) => holdsHand(c.card),
     says: (p) => `The cards left in your hand stay there. Draw ${p.cargoFewer} fewer each turn.`,
     did: (n) => `${n} kept`,
     worth: (w) => 0.3 * w.turns * w.card,
   },
   blood_tape: {
+    works: (c) => costOf(c) >= 2 || bleeds(c.card),
     says: (p) => `Out of energy, you can still play cards, for ${p.bloodPer} health for each energy you are short.`,
     did: (n) => `\u2212${n} health`,
     worth: (w, p) => w.turns * Math.max(0, 1.2 * w.energy - 0.5 * p.bloodPer),
     reads: ["energy"],
   },
   dumpster_key: {
+    works: (c) => c.card.rarity === "starter",
     says: () => "When you skip a card, throw one of yours away.",
     did: () => "Thrown away",
     worth: (w) => 2 * w.card,
   },
   sponsors_sticker: {
+    works: (c) => costOf(c) >= 2,
     says: (p) => `Each fight takes ${p.stickerCoin} coin from you and gives ${p.stickerEnergy} more energy every turn.`,
     did: (n) => `\u2212${n} coin`,
     worth: (w, p) => w.turns * p.stickerEnergy * w.energy,
@@ -263,6 +299,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["coin"],
   },
   knee_pads: {
+    works: (c) => bleeds(c.card),
     says: (_p, t) => fxSays(KNEE_PADS, t),
     did: blockUp,
     worth: (w) => 0.5 * w.hits * w.block,
@@ -270,6 +307,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     fx: KNEE_PADS,
   },
   double_set: {
+    works: (c) => landsAgain(c.card) || (isTrick(c.card) && costOf(c) === 0),
     says: () => "Your first landing each turn does not end it.",
     did: () => "Your turn goes on",
     // A turn's energy goes into two landings where it went into one: the second one's Block, Grip and fells come sooner.
@@ -277,12 +315,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["land"],
   },
   bolts: {
+    works: (c) => repeats(c.card) || (isTrick(c.card) && costOf(c) >= 2),
     says: () => "When you land, your last trick stays in the line.",
     did: () => "Still in the line",
     worth: (w) => Math.max(0, w.landings - 1) * (6 * w.foe + w.symbol("spin")),
     reads: ["land", "trick"],
   },
   training_wheels: {
+    works: (c) => rides(c.card),
     says: (p) => `You can't wipe out. Your multiplier stops at ${p.timesMost}.`,
     did: (n) => (n > 1 ? `Stops at \u00d7${n}` : "Still up"),
     worth: (w) => 0.7 * w.rides,
@@ -291,12 +331,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
 
   // ---- ways to build the deck ---------------------------------------------------------------------------------------------
   cleaver: {
+    works: (c) => landsAgain(c.card),
     says: (p) => `Each landing in a fight deals ${p.cleaver} more than the one before it.`,
     did: plus,
     worth: (w, p) => ((p.cleaver * w.landings * (w.landings + 1)) / 2) * w.foe,
     reads: ["land"],
   },
   grip_tape_halo: {
+    works: (c) => mixes(c.card),
     says: (p) => `Each kind on the bar counts as ${p.halo === 1 ? "one" : numberWord(p.halo)} more than you have.`,
     did: (n) => some(n, "symbol"),
     // On a bar of two kinds, two more tricks and half the time one more spin.
@@ -304,12 +346,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["bar", "land"],
   },
   thin_soles: {
+    works: (c) => costOf(c) === 0,
     says: (p) => `Draw ${p.thinDraw} more cards every turn. Lose ${p.thinHealth} of your most health.`,
     did: (n) => some(n, "card"),
     // Its health is spread over the fights that are left.
     worth: (w, p) => w.turns * p.thinDraw * w.card - p.thinHealth / 15,
   },
   bald_grip_tape: {
+    works: (c) => isOf("hands")(c.card),
     says: (_p, t) => `Every ride takes a Grip, hurt or not. ${fxSays(BALD, t)}`,
     did: (n) => some(n, "card"),
     worth: (w) => w.rides * (w.card - 0.3 * w.grip),
@@ -317,12 +361,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     fx: BALD,
   },
   best_trick_medal: {
+    works: (c) => speaksOfBefore(c.card),
     says: () => "“The trick before it” means the biggest trick in the line.",
     did: (n) => `The one with ${n}`,
     worth: () => 2,
     reads: ["trick", "line"],
   },
   pit_pass: {
+    works: (c) => rides(c.card),
     says: (p) => `When they close in, every foe takes ${p.pitTimes === 2 ? "twice" : `${numberWord(p.pitTimes)} times`} the hit.`,
     did: (n) => `${n} to every foe`,
     // Two foes and a first hit or two.
@@ -330,6 +376,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["closing-in", "ride"],
   },
   swellbow: {
+    works: (c) => falls(c.card),
     says: (_p, t) => fxSays(SWELLBOW, t),
     did: blockUp,
     worth: (w) => w.wipeOuts * 10 * w.block,
@@ -338,17 +385,20 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     fx: SWELLBOW,
   },
   no_skating_sign: {
+    works: (c, h) => isOf(h.kinds[0]!)(c.card),
     says: () => "You are never offered the kind you hold fewest of.",
     did: () => "None of those",
     worth: (w) => 0.8 * w.card,
   },
   heavy_wheels: {
+    works: (c) => isTrick(c.card) && costOf(c) <= 1,
     says: (p) => `Your tricks have ${p.heavyPoints} more points. Draw ${p.heavyFewer} fewer card${p.heavyFewer === 1 ? "" : "s"} each turn.`,
     did: plus,
     worth: (w, p) => w.turns * (w.tricks * p.heavyPoints * w.times * w.foe - 0.6 * p.heavyFewer * w.card),
     reads: ["trick"],
   },
   kicker: {
+    works: (c) => fightsCrowds(c.card),
     says: (p) => `What carries on past a foe you fell is ${p.kicker === 2 ? "doubled" : `multiplied by ${p.kicker}`}.`,
     did: plus,
     worth: (w) => 0.4 * w.landings * 8 * w.foe,
@@ -356,6 +406,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
 
   sawdust: {
+    works: (c) => burnsBar(c.card) || rides(c.card),
     says: (_p, t) => fxSays(SAWDUST, t),
     did: (n) => `+${n} to the line`,
     // A symbol goes on most rides, and more where cards sell the bar.
@@ -367,6 +418,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
 
   // ---- ways to change the whole run ---------------------------------------------------------------------------------------
   loose_trucks: {
+    works: (c) => falls(c.card) || costOf(c) >= 2,
     says: (p) => `${p.looseEnergy} more energy every turn. Each fight starts with a wipe-out.`,
     did: (n) => `+${n} energy`,
     // The first turn's goes on the fall, with its health.
@@ -374,6 +426,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     makes: ["energy", "wipe-out"],
   },
   twin_tail: {
+    works: (c) => isTrick(c.card) && costOf(c) <= 1,
     says: (_p, t) => fxSays(TWIN_TAIL, t),
     did: () => "Twice",
     // A third trick on two turns in five, more once she drafts for it.
@@ -382,11 +435,13 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     fx: TWIN_TAIL,
   },
   pro_model: {
+    works: (c) => isStyle(c.card),
     says: () => "Each fight starts with one of your Styles in play.",
     did: () => "Out already",
     worth: (w) => w.energy + w.card,
   },
   crossed_ledger: {
+    now: (h) => h.debts,
     says: () => "Your Bailiffs hit the other foes, not you, while any stand.",
     did: (n) => `${n} to them`,
     worth: (w) => 0.4 * w.hits,
@@ -401,6 +456,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     fx: WORN_IN,
   },
   two_tone_deck: {
+    works: (c, h) => h.kinds.slice(0, 2).some((k) => isOf(k)(c.card)),
     says: (p, t) => `A bar of exactly two kinds adds ${figure(t.adds.kinds[2] + p.twoTone)} to the multiplier, not ${figure(t.adds.kinds[2])}.`,
     did: (n) => `+${figure(n)} to the multiplier`,
     worth: (w, p) => 0.5 * w.landings * w.line * p.twoTone * w.foe,
@@ -420,6 +476,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     reads: ["coin", "land"],
   },
   unbending_plate: {
+    works: (c) => c.card.block !== undefined,
     says: (p) => `At the start of your turn you lose only ${shareOf(1 - p.plateKeeps, "your Block")}.`,
     did: (n) => `${n} Block stays`,
     worth: (w, p) => (w.turns - 1) * 4 * p.plateKeeps * w.block,
@@ -431,6 +488,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     worth: (w) => 0.7 * w.card,
   },
   all_nighter: {
+    works: (c) => c.tier === 0,
     says: (p) => `At a Rest you fix ${numberWord(p.allNighter)} card${p.allNighter === 1 ? "" : "s"}. You can't sleep there any more.`,
     did: (n) => `${n} fixed`,
     worth: (w) => 0.4 * w.card,

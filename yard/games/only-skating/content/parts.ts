@@ -7,11 +7,11 @@
 // game's own tuning, so the words follow an arm that changes a part's number or its rule (synthesis 3).
 //
 // Where a part comes from is half of what it does (docs/yard/only-skating/pool.md, "The parts"):
-// - `run`: the first stash draws its three from these, and every later stash has one of them among its two;
+// - `run`: the first stash draws its three from these; later they are found as any other part is;
 // - `shop`: one of a shop's three is always one of these, and nothing else gives them (core's rarity `fence`);
 // - a fight: a hard foe's or a boss's own part is always one of those he offers, and nobody else has it (`too`: anybody);
 // - `gone`: nothing gives it any more;
-// - none of these: any stash, shop or hard fight, or any boss for a boss's.
+// - none of these: any shop or hard fight, or any boss for a boss's.
 
 import type { EconomyField, RelicDef, RelicPlace, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { PartKey } from "./keys.ts";
@@ -90,8 +90,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
 
 /** Where a part comes from, as core reads it; undefined for one dealt anywhere, and for a shop's, whose rarity says it. */
 function placeOf(from: PartFrom | undefined): RelicPlace | undefined {
-  if (from === undefined || from === "shop") return undefined;
-  if (from === "run") return { at: "prize" };
+  if (from === undefined || from === "shop" || from === "run") return undefined;
   if (from === "gone") return { at: "none" };
   return { at: "case", cases: [fight(from.fight)], ...(from.too === true ? { too: true as const } : {}) };
 }

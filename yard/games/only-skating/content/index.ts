@@ -88,7 +88,8 @@ const economy: Economy = {
   // Passing a card pays nothing, so no `passPays` (the owner, 2026-12-22, BRIEF 5.101: "Skip is already a meaningful choice
   // in a normal deck builder because adding a card that's kind of mid is a cost.").
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
-  relicPrice: { common: 150, uncommon: 250, rare: 300 },
+  // A part is dear: she finds about eight a run, and a run saves for the one its deck wants.
+  relicPrice: { common: 200, uncommon: 300, rare: 400 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
   // LN538 (2026-12-19): the cart holds more than a fight's three, and other things: ten cards at a hard fight's odds, five
@@ -100,8 +101,8 @@ const economy: Economy = {
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 0, 0],
   offerSize: 3,
-  // LN325: a hard fight's part is one of two shown.
-  eliteRelicOffer: 2,
+  // A hard fight's part is one of three shown, its own among them.
+  eliteRelicOffer: 3,
   // The lead board's numbers: a run on the map reads none of them (core run/map.ts).
   daysPerAct: 6,
   offDutyPerAct: 2,
