@@ -34,7 +34,7 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * 178 : ((i + 1) % 3) * 178 + 40), y: y(i < 3 ? 604 : 494) }));
   const feeding = Math.min(3, eats.length);
-  const near = deep ? m.front + 300 : n > 0 ? m.front + 150 : m.front - 110;
+  const near = deep ? m.front + (m.phone ? 336 : 300) : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
   const rows = [
     { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near },
@@ -257,9 +257,10 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
 export function hunterTag(b: Pick<Board, "hunter">, m: Measure): number {
-  if (b.hunter === null) return 46;
+  const first = m.phone ? 84 : 46;
+  if (b.hunter === null) return first;
   const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) });
-  return 46 + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - lifeLeft(m, m.hunterBar.x, box, false)) / m.k;
+  return first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - lifeLeft(m, m.hunterBar.x, box, false)) / m.k;
 }
 
 /** How many statuses stand on a life. */
@@ -268,7 +269,7 @@ export const statusesOn = (e: { readonly statuses: object }): number => Object.v
 /** Where the `j`th of `n` guards stands in a lane, the first to be met nearest the foe. */
 export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { readonly s: number; readonly rot: number } {
   const first = Math.min(l.gx + (n - 1) * 64, l.way.pts[0]!.x - 150);
-  const step = n < 2 ? 0 : Math.min(174, (first - m.maren.x - 160) / (n - 1));
+  const step = n < 2 ? 0 : Math.min(174, (first - m.maren.x - (m.phone ? 230 : 160)) / (n - 1));
   const s = reachX(l.way, first - j * step);
   const q = along(l.way, s);
   // A long row of them stands in two ranks, so each one's numbers are its own.
