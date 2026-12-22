@@ -18,7 +18,8 @@ in it). Work from `packages/client`.
    and beside it the parts in colour with the joints drawn on. What has no colour is `body`. The grid is in the painting's
    pixels, which are the numbers the file uses.
 3. **Mend the file.** Usually this is a sleeve cut short, a leg with a bite in it, a weapon to add, or the order of the parts.
-   Look at the cuts again. A cut takes seconds and a bake takes ten, so get the cuts right first.
+   Look at the cuts again. The first cut of a painting takes a minute, and every later one takes seconds: what the model sees
+   in it is kept in `WORKSHOP/models/seen`. So get the cuts right before you bake.
 4. **Bake.** `tools/relief/person.sh bake goon` writes `public/bodies/char.goon.<pose>.bin` and `.webp`. The build finds
    them; there is no list to add him to.
 5. **Draw his sheets.** `node packages/client/scripts/person-sheet.ts <out folder> goon`, from `yard/`, after one
@@ -59,7 +60,8 @@ under the ones before it. What comes after `body` hangs behind him.
 | `propA`, `propB` | What that hand holds. It never bends |
 | `coatA`, `coatB` | Halves of a coat that hangs loose from the shoulders |
 | `legA`, `legB` | In `idle` only: he walks in no other pose |
-| `body` | Always `{}`: what is left |
+| `pack` | What he carries on his back and what trails from it (Penhallow's desk, the diver's hose). Name it after `body` |
+| `body` | What is left. Usually `{}`; it may take `in` and `unlike`, below |
 
 **How a part is cut.** Use whichever is quickest:
 
@@ -70,6 +72,11 @@ under the ones before it. What comes after `body` hangs behind him.
 | `within` | An outline: this piece counts only inside it. The cure for a sleeve that takes the coat with it |
 | `polys` | Outlines drawn by hand and added whole. The cure for a sleeve or leg that comes out short |
 | `near` | How far from the limb's line of joints it may reach, in pixels. It trims `polys` too, so raise it for a wide leg |
+| `unlike` | Outlines whose pixels the hidden cloth is not made from: a belt, a strap, a corselet that would smear down a leg |
+
+With `"in": []` and `polys`, a part is what you draw and nothing else: the cure for a thin pole, or a sleeve the clicks never
+find. `"body": {"in": [[x, y]]}` keeps the small loose piece under each click on him (a coat's tail between his legs, a collar
+beside his arm), where it would else go with the nearest limb.
 
 **Joints.** `A` and `B` are shoulder, elbow, wrist, fingertips. `legA` and `legB` are hip, knee, ankle. `coatA` and `coatB`
 are where that half hangs from. Naming a part here hangs it whole on another joint: `"propB": "chest"` is a book under his
@@ -89,7 +96,13 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **Legs meet at the crotch.** Any trouser left on `body` stays behind as a wedge or a thread when he walks. Give one leg a
   `polys` across the gap; the other leg, named first, keeps its own (Big Sal, the Goon).
 - **Clicks on a robe take the whole robe.** Click the hand, and hold the sleeve with `within` (the chorister).
-- **Put a thing he holds before the arm that holds it.** Behind it, the stick breaks off at the hand (Vail's baton).
+- **Put a thing he holds before the arm that holds it.** Behind it, the stick breaks off at the hand (Vail's baton). A long
+  pole goes on straight behind the hands by itself (the lamplighter).
+- **Put an arm that hangs in front of a leg before that leg.** Else the leg takes the hand.
+- **A long coat walks with him** when both legs are cut, however little of them shows: each side of the skirt goes with its
+  own leg (the usher, Hale).
+- **One who lies or crawls bends along his spine.** Put `hip` and `chest` where they are in the painting, and the tool sees
+  that he lies (the pale crawler).
 - **A thing in both hands needs `clasp`**, or it leaves one of them on the way home (the chorister's book).
 - **Do not cut what never moves.** A long gown has no legs. A hidden arm is no part, and stays still.
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
@@ -99,7 +112,7 @@ people, mend `tools/relief/bodies.py` and rebake everyone it touches; do not wor
 
 ## Who is done, and the order for the rest
 
-Done: `augie`, `big_sal`, `ragman`, `vail`, `chorister`, `goon`, and of those who stand by, `tuesday` and `dot_cage`.
+Done: whoever has a file here.
 
 Each list starts with whoever a player meets first or most often. Take a list from the top and land every few people. The
 last line of each is those who only stand by.

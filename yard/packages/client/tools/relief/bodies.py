@@ -40,6 +40,7 @@ BONE = {n: i for i, n in enumerate(BONES)}
 SHAPE = {
     "head": (1.05, 75, 26), "armA": (1.0, 60, 34), "armB": (1.0, 60, 34), "handA": (1.0, 40, 16), "handB": (1.0, 40, 16),
     "propA": (0.9, 14, 40), "propB": (0.9, 14, 40), "coatA": (0.35, 30, 26), "coatB": (0.35, 30, 26), "legA": (1.0, 60, 90), "legB": (1.0, 60, 90), "body": (0.72, 125, 34),
+    "pack": (0.6, 90, 40),
 }
 # A head or a hand is no deeper than this share of its width, however far the reading has a finger come forward.
 FLAT = (("head", 0.42), ("handA", 0.34), ("handB", 0.34))
@@ -70,26 +71,41 @@ class Cutter:
     """SAM's mask for a few clicks on a painting."""
 
     def __init__(self, art, models):
-        self.art, self.models, self.seen, self.net = art, models, {}, None
+        self.art, self.models, self.seen, self.nets = art, models, {}, {}
 
     def look(self, name):
+        """What SAM sees in a painting. That is nearly all the time a cut takes, so it is kept beside the models, by the painting's own bytes."""
         if name not in self.seen:
-            if self.net is None:
-                o = ort.SessionOptions()
-                o.intra_op_num_threads = 6
-                self.net = [ort.InferenceSession(os.path.join(self.models, f), o) for f in ("vision_encoder.onnx", "prompt_encoder_mask_decoder.onnx")]
-            im = np.asarray(Image.open(os.path.join(self.art, name + ".webp")).convert("RGBA")).astype(np.float32) / 255
+            file = os.path.join(self.art, name + ".webp")
+            with open(file, "rb") as f:
+                kept = os.path.join(self.models, "seen", f"{name}.{zlib.crc32(f.read()):08x}.npz")
+            if os.path.exists(kept):
+                with np.load(kept) as q:
+                    self.seen[name] = [q[k].astype(np.float32) for k in "abc"]
+                return self.seen[name]
+            im = np.asarray(Image.open(file).convert("RGBA")).astype(np.float32) / 255
             rgb = cv2.resize(im[..., :3] * im[..., 3:] + 0.5 * (1 - im[..., 3:]), (1024, 1024), interpolation=cv2.INTER_AREA)
             x = ((rgb - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None].astype(np.float32)
-            self.seen[name] = self.net[0].run(None, {"pixel_values": x})
+            self.seen[name] = self.run("vision_encoder.onnx", None, {"pixel_values": x})
+            os.makedirs(os.path.dirname(kept), exist_ok=True)
+            half = f"{kept}.{os.getpid()}.npz"
+            np.savez(half, **{k: v.astype(np.float16) for k, v in zip("abc", self.seen[name])})
+            os.replace(half, kept)
         return self.seen[name]
+
+    def run(self, net, *what):
+        if net not in self.nets:
+            o = ort.SessionOptions()
+            o.intra_op_num_threads = 4
+            self.nets[net] = ort.InferenceSession(os.path.join(self.models, net), o)
+        return self.nets[net].run(*what)
 
     def mask(self, name, size, inside, outside):
         W, H = size
         e = self.look(name)
         points = np.array(list(inside) + list(outside), np.float32).reshape(-1, 2) * np.array([1024 / W, 1024 / H], np.float32)
         labels = np.array([1] * len(inside) + [0] * len(outside), np.int64)
-        iou, m, _ = self.net[1].run(None, {
+        iou, m, _ = self.run("prompt_encoder_mask_decoder.onnx", None, {
             "input_points": points[None, None], "input_labels": labels[None, None], "input_boxes": np.zeros((1, 0, 4), np.float32),
             "image_embeddings.0": e[0], "image_embeddings.1": e[1], "image_embeddings.2": e[2],
         })
@@ -218,7 +234,7 @@ def cut(cutter, name, spec):
     n, lab, st, _ = cv2.connectedComponentsWithStats(rest.astype(np.uint8))
     big = 1 + int(np.argmax(st[1:, 4])) if n > 1 else 0
     for i in range(1, n):
-        if i == big or st[i, 4] > 4000:
+        if i == big or st[i, 4] > 4000 or any(lab[y, x] == i for x, y in spec["parts"].get("body", {}).get("in", [])):
             continue
         piece = lab == i
         ring = cv2.dilate(piece.astype(np.uint8), np.ones((7, 7))) > 0
@@ -375,25 +391,36 @@ def along(P, chain):
 
 def weigh(part, P, j, tall, foot):
     """How much each joint carries each point of a part."""
+    hip, chest = np.array(j["hip"], float), np.array(j["chest"], float)
+    # One whose back runs more across than up (a beast, a man on his hands) is bent along it.
+    lies = abs(chest - hip)[0] > abs(chest - hip)[1]
 
     def trunk():
         o = np.zeros((len(P), len(BONES)))
-        t = ramp(0, 1, (P[:, 1] - j["hip"][1]) / (j["chest"][1] - j["hip"][1]))
+        t = ramp(0, 1, (P - hip) @ (chest - hip) / ((chest - hip) @ (chest - hip)) if lies else (P[:, 1] - hip[1]) / (chest[1] - hip[1]))
         leg = ramp(foot - 0.03 * tall, j["hip"][1], P[:, 1])
         o[:, BONE["chest"]], o[:, BONE["hips"]], o[:, BONE["root"]] = t, (1 - t) * leg, (1 - t) * (1 - leg)
+        if "legA" in j and "legB" in j:
+            # A long coat's skirt goes some way with the legs that walk in it, each side with its own.
+            k = 0.6 * ramp(j["hip"][1], j["hip"][1] + 0.2 * tall, P[:, 1])
+            b = ramp(j["legA"][0][0], j["legB"][0][0], P[:, 0]) if j["legA"][0][0] < j["legB"][0][0] else ramp(j["legB"][0][0], j["legA"][0][0], P[:, 0])
+            o *= 1 - k[:, None]
+            o[:, BONE["legA"]], o[:, BONE["legB"]] = k * (1 - b), k * b
         return o
 
     w = np.zeros((len(P), len(BONES)))
     if isinstance(j.get(part), str):
         w[:, BONE[j[part]]] = 1
         return w
-    if part[:4] == "prop":
-        w[:, BONE["hand" + part[-1]]] = 1
+    if part[:4] == "prop" or part == "pack":
+        w[:, BONE["chest" if part == "pack" else "hand" + part[-1]]] = 1
         return w
     if part == "body":
         return trunk()
     if part == "head":
         t = ramp(j["neck"][1] + 0.012 * tall, j["neck"][1] - 0.03 * tall, P[:, 1])
+        if lies:
+            t = ramp(-0.012 * tall, 0.03 * tall, (P - j["neck"]) @ (j["neck"] - chest) / np.hypot(*(j["neck"] - chest)))
         w = trunk() * (1 - t[:, None])
         w[:, BONE["head"]] += t
         return w
@@ -481,6 +508,8 @@ def reaches(part, parts, m, z, over, j, tall):
         _, _, far = reach_of(j[part], H, W)
         low = far[m & (yy > j[part][1][1])]
         under = (under | (grown & cloth & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
+        # Not at the coat's very edge, or it looks out beside the coat as he walks.
+        under &= shrink(solid, 14)
     if part[:3] == "arm" and m.any():
         # An arm runs in no thicker than it shows: the bend of an elbow is not webbed with skin.
         _, _, far = reach_of(chain_of(part, j), H, W)
@@ -490,12 +519,36 @@ def reaches(part, parts, m, z, over, j, tall):
         under |= reach & (np.hypot(yy - j["neck"][1], xx - j["neck"][0]) < 0.06 * tall)
     if part[:4] == "prop":
         under |= shut & solid & ~m & over
+        rod = rod_of(m) if m.any() else None
+        if rod is not None:
+            # A pole goes on straight behind the hands and sleeves on it, and nowhere else.
+            off, on, half = rod
+            arms = sum((q for p, q in parts.items() if p[:3] == "arm" or p[:4] == "hand"), np.zeros((H, W), bool)) > 0
+            under = on & (off < half + 1) & arms & ~m
     if part == "head":
         # The neck goes on down inside the collar, no wider than it shows.
         q = np.where((m & (yy > j["neck"][1] - 0.05 * tall)).any(0))[0]
         if len(q) > 8:
             under |= grown & solid & (yy > j["neck"][1] - 0.02 * tall) & (xx > q[0] + 3) & (xx < q[-1] - 3)
     return under
+
+
+def rod_of(m):
+    """How far each pixel lies from the line of a staff or a pole, how far along it, and half how thick it is; None for anything broader."""
+    ys, xs = np.where(m)
+    P = np.c_[xs, ys].astype(float)
+    ok = np.ones(len(P), bool)
+    for _ in range(4):
+        mid = P[ok].mean(0)
+        ax = np.linalg.svd(P[ok][:: max(1, ok.sum() // 4000)] - mid, full_matrices=False)[2][0]
+        off = np.abs((P - mid) @ [-ax[1], ax[0]])
+        ok = off <= np.percentile(off, 75)
+    half, t = off[ok].max(), (P - mid) @ ax
+    if np.ptp(t) < 14 * half:
+        return None
+    yy, xx = np.mgrid[: m.shape[0], : m.shape[1]]
+    along_ = (xx - mid[0]) * ax[0] + (yy - mid[1]) * ax[1]
+    return np.abs((yy - mid[1]) * ax[0] - (xx - mid[0]) * ax[1]), (along_ > t.min()) & (along_ < t.max()), half
 
 
 def inside(mask):
@@ -528,8 +581,8 @@ def stiff(front, m, full):
     return plane + 5 * np.tanh((front - plane) / 5)
 
 
-def solid_part(part, full, m, z, low, rgb, whole):
-    """One part's depth in front, behind and along its outline over its box, and its colours in front and behind."""
+def solid_part(part, full, m, z, low, rgb, whole, unlike):
+    """One part's depth in front, behind and along its outline over its box, and its colours in front and behind. No hidden cloth is made like what is `unlike` it."""
     rnd, most, _ = SHAPE[part]
     core = shrink(m, 3)
     core = core if core.sum() > 40 else m
@@ -555,6 +608,7 @@ def solid_part(part, full, m, z, low, rgb, whole):
     own = own if own.sum() > 40 else m
     ink = shrink(own, 2)
     ink = ink if ink.sum() > 40 else own
+    ink = ink & ~unlike if (ink & ~unlike).sum() > 400 else ink
     ground = np.ones(m.shape, bool)
     soft = fill(np.where(ink[..., None], rgb, 0), ink, ground)
     near = ndi.distance_transform_edt(~own, return_distances=False, return_indices=True)
@@ -653,11 +707,15 @@ def build(name, spec, cutter, readings, out):
         full = m | (cv2.morphologyEx((m | under).astype(np.uint8), cv2.MORPH_OPEN, disc(9 if part == "body" else 3)) > 0)
         # Nor has it rags: where a sleeve swings out from behind him, its hidden edge is a hem.
         full = m | (cv2.GaussianBlur(full.astype(np.float32), (0, 0), 5) > 0.5)
+        # Nor does any of it stand alone: cloth that joins nothing that shows would float when the arm over it lifts.
+        _, lab = cv2.connectedComponents(full.astype(np.uint8))
+        full &= np.isin(lab, np.unique(lab[m]))
         ys, xs = np.where(full)
         y0, y1, x0, x1 = max(0, ys.min() - 6), min(H, ys.max() + 7), max(0, xs.min() - 6), min(W, xs.max() + 7)
         c = (slice(y0, y1), slice(x0, x1))
         full, m = full[c], m[c]
-        front, back, edge, paint, hind = solid_part(part, full, m, z[c], low[c], rgb[c], whole[c])
+        unlike = sum((drawn(q, H, W) for q in spec["parts"].get(part, {}).get("unlike", [])), np.zeros((H, W), bool)) > 0
+        front, back, edge, paint, hind = solid_part(part, full, m, z[c], low[c], rgb[c], whole[c], unlike[c])
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)
@@ -793,7 +851,7 @@ def lay(tiles, shadow):
 
 def show_cuts(folder, cutter, specs, names):
     """Each painting beside itself with its parts tinted and its joints drawn, on a grid of hundreds: <folder>/<name>.png."""
-    tints = {"head": (255, 90, 90), "armA": (90, 255, 90), "armB": (90, 150, 255), "handA": (30, 200, 30), "handB": (40, 90, 255), "propA": (255, 230, 60), "propB": (255, 160, 40), "coatA": (255, 90, 255), "coatB": (90, 255, 255), "legA": (160, 255, 200), "legB": (170, 170, 255)}
+    tints = {"head": (255, 90, 90), "armA": (90, 255, 90), "armB": (90, 150, 255), "handA": (30, 200, 30), "handB": (40, 90, 255), "propA": (255, 230, 60), "propB": (255, 160, 40), "coatA": (255, 90, 255), "coatB": (90, 255, 255), "legA": (160, 255, 200), "legB": (170, 170, 255), "pack": (255, 200, 200)}
     os.makedirs(folder, exist_ok=True)
     for name in names:
         im = np.asarray(Image.open(os.path.join(cutter.art, name + ".webp")).convert("RGBA"))
