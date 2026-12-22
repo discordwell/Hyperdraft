@@ -222,6 +222,10 @@ const CSS = `
 .ph-last > * { flex: none; }
 .ph-last header { display: flex; align-items: center; gap: 20px; min-height: 45%; ${RIM} }
 .ph-last header > div:first-child { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: 15px; }
+/* With deals offered, their words stand in sight at once. */
+.ph-last:has(> [data-region="deals"]) header { min-height: 0; }
+/* Who ended it stands under the Rules button of the page's corner. */
+.ph-last header > :nth-child(2) { align-self: end; margin-top: 54px; }
 .ph-last header p { margin: 0; font-size: 15px; line-height: 1.3; text-wrap: balance; }
 .shore .ph-last h1 { font-size: 34px; line-height: 1.05; }
 .ph-lost-to { display: grid; justify-items: center; gap: 2px; font-size: 16px; }
@@ -257,6 +261,8 @@ const CSS = `
 
 /* The title, and what the shell stands in its corner, outside the box that says --k. */
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
+/* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
+[data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
 [data-form="phone"] [data-region="page-rules"] button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
 
 /* The shell's own layers, out to the window's edges */
