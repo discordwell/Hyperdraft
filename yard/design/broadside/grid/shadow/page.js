@@ -11,6 +11,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 const root = document.getElementById('table'), { cards, kinds } = WORDS
 const DARK = '#000106', EDGE = '#eaf3ff', THEN = '#ffb35c', GOLD = '#ffe39a', FOE = '#5f9dff'
 const same = (a, b) => String(a) === String(b), short = (id) => cards[id].short ?? cards[id].name, has = (cells, c) => cells.some((q) => same(q, c))
+let foes = new Map(), broke = [] // who stood on the board when the turn ended, and where she has come down on somebody since
 let was = null // what stood there when the turn ended, for as long as it plays: { me, then, chips }
 
 /** A place in cells from her middle: t ahead, o to starboard. */
@@ -36,6 +37,12 @@ function ice(t, me, after) {
   if (then.length) t.outline(low, then, THEN, 0.75, { w: 2.4, dash: 11, y: 0.5 })
   for (const c of dark) low.poly(t.scene.poly(c), DARK, 0.93, 0.35)
   if (dark.length) t.outline(low, dark, EDGE, 0.95, { w: 3.2, y: 0.6 })
+  for (const b of broke) cracks(t, b.cells)
+}
+/** The ice where she came down on somebody: broken outward from the middle, the same way each time it is drawn. */
+function cracks(t, cells) {
+  const { S, low } = t.scene, pts = cells.map((c) => t.scene.flat(c)), x = pts.reduce((a, q) => a + q[0], 0) / pts.length, z = pts.reduce((a, q) => a + q[1], 0) / pts.length, r = (n) => { const v = Math.sin(x * 1.3 + z * 2.7 + n * 74.7) * 43758.5; return v - Math.floor(v) }
+  for (let i = 0; i < 13; i++) { let a = (i + r(i)) / 13 * 6.283, p = [x, z]; for (let k = 0; k < 4; k++) { const d = S * (0.35 + 0.55 * r(i * 7 + k)), q = [p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d]; low.line([p, q], 4.2 - k, '#eaf6ff', 0.95 - 0.2 * k, { y: 0.9 }); p = q; a += (r(i * 5 + k + 30) - 0.5) * 1.3 } }
 }
 /** Open water with what is left of the ice: broken the same way each time it is drawn. */
 function floes(t, [x, y]) {
@@ -48,6 +55,7 @@ function floes(t, [x, y]) {
 function marks(t, future) {
   const sc = t.scene, v = t.seen
   if (!future?.turns.length) { if (was && t.busy) { ice(t, was.me, was.then); for (const c of was.chips) bay(t, was.me, c, v) } return }
+  if (!t.busy) broke = []; if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.hull }]))
   const next = future.turns[0], now = t.over ? future.seen : v // with a card over a bay: as it would be
   const hits = next.shots.flatMap((s) => s.hits).concat(next.bumps).filter((h) => h.to === 'me' && h.card)
   for (const c of now.me.bays) bay(t, now.me, c, v, hits.filter((h) => h.bay === c.bay || h.side?.includes(c.bay)))
@@ -105,7 +113,7 @@ function land(what, d, t) {
     return true
   }
   if (what === 'hit' && d.to !== 'me' && d.size) { t.fly(d.cell, d.took >= d.size ? `${d.took}` : `${d.took} of ${d.size}`, d.took >= d.size ? 'good' : 'weak'); return true }
-  if (what === 'gone' && d.why === 'crushed') { t.fly(d.at, 'crushed', 'crush'); return true }
+  if (what === 'gone' && d.why === 'crushed') { const q = foes.get(d.id); broke.push({ cells: q?.cells ?? [d.at] }); t.scene.jolt(q?.size > 3 ? 1 : 0.7); t.scene.sound('deep'); t.fly(d.at, `crushed<i>${q ? kinds[q.kind].name : ''}</i>`, 'crush'); t.draw(); return true }
   return false
 }
 

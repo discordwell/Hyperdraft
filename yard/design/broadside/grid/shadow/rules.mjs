@@ -1,20 +1,20 @@
 // Her Shadow on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md.
 import { FIGHTS, NOTES, WORDS } from './words.mjs'
-import { B, CARDS, FOES, H, ROWS, RULES, W, asNow, bodyOf, canFire, canLay, cell, cellsOf, clone, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, newFight, shuffle, smallOf, tugOf, wheel } from './core.mjs'
+import { B, CARDS, FOES, H, ROWS, RULES, W, asNow, bodyOf, canFire, canLay, cell, cellsOf, clone, count, course, end, fid, fire, fullSide, grid, inWake, lay, lineOf, listen, marksOf, newFight, shuffle, smallOf, tugOf, wheel } from './core.mjs'
 
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
 export const FOES_OF = {
   morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 12, 8, 2], [2, 'chaser', 6, 0, 1], [3, 'toll', W - 1, 6, 2]],
   ferries: [[0, 'ferry', W - 3, 3, 2], [0, 'chaser', 8, 0, 1], [0, 'freighter', 9, H - 3, 3], [3, 'ferry', 5, H - 2, 3], [3, 'toll', W - 1, 6, 2], [4, 'toll', 0, 2, 0]],
-  depot: [[0, 'depot', W - 4, 1, 2], [0, 'toll', 9, 2, 1], [0, 'freighter', 11, H - 4, 2], [2, 'toll', W - 1, 6, 2], [3, 'chaser', 6, 0, 1], [4, 'freighter', 1, H - 3, 0]],
+  depot: [[0, 'depot', W - 4, 1, 2], [0, 'freighter', 11, H - 4, 2], [2, 'toll', W - 1, 6, 2], [3, 'chaser', 6, 0, 1], [4, 'freighter', 1, H - 3, 0]],
 }
 export const LINEUPS = Object.keys(FIGHTS).map((id) => ({ id, name: FIGHTS[id].name, about: FIGHTS[id].asks }))
 export const DECKS = {
-  first: [...n(5, 'charge'), 'double', 'shutter', 'shutter', 'gust', 'hook', 'tug', 'fighters'],
+  first: [...n(4, 'charge'), 'double', 'shutter', 'shutter', 'gust', 'hook', 'tug', 'fighters', 'torpedo'],
   side: [...n(2, 'charge'), ...n(3, 'double'), ...n(2, 'breath'), 'hands', 'echo', 'shutter', 'tug'],
-  under: [...n(2, 'charge'), ...n(2, 'double'), ...n(3, 'gust'), ...n(2, 'hook'), 'shutter', 'tug'],
-  boats: [...n(2, 'charge'), ...n(2, 'double'), ...n(2, 'fighters'), ...n(3, 'bombers'), 'torpedo', 'tug'],
+  under: [...n(3, 'double'), ...n(4, 'hook'), ...n(2, 'gust'), 'shutter', 'tug'],
+  weight: [...n(2, 'anchor'), ...n(4, 'winch'), ...n(2, 'shutter'), 'fighters', ...n(2, 'bombers')],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const LIGHTS = { hard: RULES.lights, regular: 18 }, BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
@@ -33,15 +33,15 @@ export function legal(s) {
   const g = grid(s)
   for (const c of s.hand) {
     const id = asNow(s, c.id), add = (k, to, where) => keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[id], card: c.uid, to, undo: `${NAMES[c.id]}${id === c.id ? '' : ' as a Tug'}, ${where}` })
-    if (id === 'fighters') { for (const f of s.foes) if (FOES[f.kind].size === 1) add(fid(f), { id: fid(f) }, WORDS.kinds[f.kind].name); for (const p of s.torps) if (!p.mine) add(`s${p.id}`, { id: `s${p.id}` }, 'their torpedo') }
-    else for (let b = 0; b < 6; b++) if (canLay(s, c.id, b, g)) add(b, { own: outer(s, b) }, BAYS[b])
+    for (const at of marksOf(s, c.id)) at[0] === 'w' ? add(at, { own: [0, 1, 2].flatMap((i) => outer(s, i + (at === 'w1' ? 3 : 0))) }, at === 'w1' ? 'to starboard' : 'to port') : add(at, { id: at }, at[0] === 's' ? 'their torpedo' : WORDS.kinds[s.foes.find((f) => fid(f) === at).kind].name)
+    for (let b = 0; b < 6; b++) if (canLay(s, c.id, b, g)) add(b, { own: outer(s, b) }, BAYS[b])
   }
   return keys
 }
 export function step(from, key) {
   const s = clone(from), events = [], [what, a, b] = key.split(':'), i = what === 'card' ? s.hand.findIndex((c) => c.uid === a) : -1
   listen(events)
-  const done = what === 'end' ? end(s) : what === 'fire' ? fire(s) : what === 'wheel' ? wheel(s, Number(a)) : i >= 0 && (/^[fs]/.test(b) ? lay(s, i, 0, b) : lay(s, i, Number(b)))
+  const done = what === 'end' ? end(s) : what === 'fire' ? fire(s) : what === 'wheel' ? wheel(s, Number(a)) : i >= 0 && (/^[fsw]/.test(b) ? lay(s, i, 0, b) : lay(s, i, Number(b)))
   listen(null)
   if (!done) throw new Error(`cannot ${key}`)
   return { state: s, events }
@@ -61,7 +61,7 @@ export function see(s) {
       bays: s.bays.map((c, b) => ({ bay: b, side: b < 3 ? 'port' : 'starboard', cells: outer(s, b), at: cell(s, ROWS[b % 3].reduce((x, y) => x + y) / ROWS[b % 3].length, b < 3 ? -1 : 1), id: c?.card ?? null, n: c && CARDS[c.card].count ? count(s, b) : null, takes: c?.takes ?? 0, tug: s.tugs[b]?.holds ?? 0 })),
       guns: { port: [0, 1, 2].map((b) => look(s, b)), starboard: [3, 4, 5].map((b) => look(s, b)) },
     },
-    foes: s.foes.map((f) => ({ ...bodyOf(f), aims: !!f.aims, held: f.held, wake: inWake(s, f), line: lineOf(f, g).map((l) => l.cells), fires: FOES[f.kind].every === 1 ? 1 : ((1 - f.count + FOES[f.kind].every) % (FOES[f.kind].sends ? 2 : FOES[f.kind].every)) + 1 })),
+    foes: s.foes.map((f) => ({ ...bodyOf(f), aims: !!f.aims, held: f.held || f.pulled, wake: inWake(s, f), line: lineOf(f, g).map((l) => l.cells), fires: FOES[f.kind].every === 1 ? 1 : ((1 - f.count + FOES[f.kind].every) % (FOES[f.kind].sends ? 2 : FOES[f.kind].every)) + 1 })),
     small: [...s.boats.map(smallOf), ...s.torps.map(smallOf), ...s.tugs.map((q, b) => q && tugOf(s, b)).filter(Boolean)],
     comes: s.late.map((q) => ({ kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
   }
