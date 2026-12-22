@@ -35,6 +35,10 @@ class Clankers(TableGame):
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
 
+    def heard(self, game: ClankersGame, action: Action) -> str:
+        """The other side does not hear which card of the opening hand goes back."""
+        return "Puts a card back under the deck" if action.kind == "back under" else action.label
+
     def library(self, game: ClankersGame, seat: str) -> list[str]:
         s = game.state
         return [s.names[x].name for x in s.seats[SEATS.index(seat)].lib]

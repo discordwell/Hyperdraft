@@ -1,29 +1,17 @@
-import type { Beat } from '../../types';
 import { defineGame } from '../../module';
+import { slug } from '../../kit/Inspect';
 import { magic, type MagicBoard } from '../../magic';
-import type { Hit } from './Blow';
 import { Table } from './Board';
 import { Face } from './Face';
 import { Door, FightScene, LandScene } from './Scenes';
 import './cord.css';
 import './tapestry.css';
 
-/** A blow as the frame shows it: what it leaves of whom it hits stands on the board from then on. */
-function blow(raw: Record<string, unknown>, board: MagicBoard): Beat {
-  const set: Record<string, unknown> = {}, now = (path: string, from: number) => (set[path] as number | undefined) ?? from;
-  for (const [, to, n] of (raw.blows as Hit[] | undefined) ?? []) {
-    const who = (['you', 'foe'] as const).find((side) => board[side].id === to), card = board.cards[to];
-    if (who) set[`${who}.life`] = now(`${who}.life`, board[who].life) - n;
-    else if (typeof card?.loyalty === 'number') set[`${to}.loyalty`] = now(`${to}.loyalty`, card.loyalty) - n;
-    else if (card) set[`${to}.damage`] = now(`${to}.damage`, card.damage ?? 0) + n;
-  }
-  return { ...(raw as Beat), set };
-}
-
 export default defineGame<MagicBoard>({
   ...magic,
   id: 'mtg',
   name: 'Magic',
+  wiki: true,
   line: 'Twenty life each, and eight decks that have won tournaments.',
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   theme: {
@@ -32,9 +20,9 @@ export default defineGame<MagicBoard>({
   },
   // The attackers stand on their banners: the button need not count them.
   endWord: (move, board) => (move.kind === 'attack' && move.attackers.length ? 'Attack' : magic.endWord!(move, board)),
+  about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: card.token ? undefined : `card-src-cards-${slug(card.name)}` }),
   Board: Table,
   Face,
-  beat: (raw, board) => (raw.kind === 'blow' ? blow(raw, board) : (raw as Beat)),
   Picture: Door,
   intro: [
     { title: 'Your lands are your mana', text: 'Lay one a turn. A blossom closes when it pays for a card, and opens again on your next turn. Paying goes by itself.', picture: <LandScene /> },

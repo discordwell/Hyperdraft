@@ -5,7 +5,7 @@
  * game's one-page rules reference slides in from the right. Esc or
  * click-outside to close. The game is the one the page names with
  * `usePageRulesSheet` (the Draft page, its wiki and the SCP board do), else
- * the one in the path (`/deckbuilder/<game>`, `/game/:id/<suffix>`, `/cats`), else
+ * the one in the path (`/deckbuilder/<game>`, `/game/:id/<suffix>`), else
  * MTG. App mounts the sheet outside `<Routes>`, so it reads the path itself:
  * route params are always empty here.
  *
@@ -113,9 +113,6 @@ const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
   [/\/game\/[^/]+\/mc(?:\/|$)/, 'minecraft'],
   [/\/game\/[^/]+\/depths(?:\/|$)/, 'depths'],
   [/\/game\/[^/]+\/scp(?:\/|$)/, 'scp'],
-  // Cats lives on /cats and /game/:matchId/cats.
-  [/\/game\/[^/]+\/cats(?:\/|$)/, 'cats'],
-  [/^\/cats(?:\/|$)/, 'cats'],
   // /deckbuilder/<game> names its game in a segment, read by resolveEngine.
 ];
 
@@ -143,7 +140,7 @@ function resolveEngine(override: string | undefined, pageSheet: GameModeId | nul
     const hit = getLabEngine(deckbuilderGame);
     if (hit) return hit;
   }
-  // 4. URL suffix patterns (/game/:id/hs, /cats, …)
+  // 4. URL suffix patterns (/game/:id/hs, …)
   const fromPath = engineFromPath(pathname);
   if (fromPath) {
     const hit = getLabEngine(fromPath);

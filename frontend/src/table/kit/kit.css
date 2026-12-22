@@ -74,6 +74,7 @@
 .t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
 .t-choice-one .t-face { width: var(--t-card-w); }
 .t-choice-one:has([data-look]) { padding: 7px; border-radius: 12px; }
+.t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
 .t-choice-number { min-width: 1.4em; font: 800 22px/1 var(--t-display); text-align: center; }
 .t-choice[data-at] { padding: 8px; border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
@@ -109,6 +110,7 @@
 .t-inspect[data-pinned] { pointer-events: auto !important; }
 .t-inspect-face { flex: none; width: 290px; padding: 10px; }
 .t-inspect-words { display: grid; align-content: start; gap: 10px; width: 300px; padding: 16px 40px 16px 8px; font-size: 16px; line-height: 1.45; }
+.t-inspect-words > p, .t-announce-words { white-space: pre-line; }
 .t-inspect-name { font: 700 21px/1.1 var(--t-display); }
 .t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
 .t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }

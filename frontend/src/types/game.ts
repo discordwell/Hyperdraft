@@ -475,7 +475,7 @@ export interface GameState {
   finance_turn_data?: Record<string, unknown>;
   finance_stack?: FinanceStackItem[];
   finance_pending_response?: FinancePendingResponse | null;
-  // Cats engine — nested payload; useCatsGame.ts projects it into CatsState
+  // Cats engine — nested payload; games/catsView.ts projects it into CatsState
   cats?: unknown;
   // Per-game fields added from here on, set by the active server mode's
   // client_fields (src/server/modes). Empty until a game uses it.

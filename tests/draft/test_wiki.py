@@ -89,6 +89,15 @@ def test_the_three_matches_as_the_wiki_tells_it(drafted):
     assert run.phase == "build" and len(run.pool) == PACKS * SIZE
 
 
+def test_a_card_won_as_the_wiki_tells_it():
+    g = D.new_game((listed("WU"), listed("BR")), 3, ("Thragtusk", None))
+    prize = g.prize[0]
+    assert [len(h) for h in g.hand] == [D.HAND_SIZE + 1, D.HAND_SIZE] and g.obj[prize].card.name == "Thragtusk"
+    assert all(prize in known for known in g.known)
+    D.apply(g, ("mulligan",))
+    assert prize in g.hand[0]
+
+
 def test_the_start_as_the_wiki_tells_it():
     g = D.new_game((listed("WU"), listed("BR")), 3)
     assert g.life == [D.START_LIFE] * 2 and [len(h) for h in g.hand] == [D.HAND_SIZE] * 2

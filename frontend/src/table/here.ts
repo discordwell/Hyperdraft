@@ -52,6 +52,8 @@ export interface Play<B extends Board = Board> {
   ways: Move[] | null;
   /** Things to do with it beside aiming it at what is lit. */
   beside: Move[] | null;
+  /** Pointed out as the answer to what is asked, and not given yet: the same again, or the big button, does it. */
+  marked: Move | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;

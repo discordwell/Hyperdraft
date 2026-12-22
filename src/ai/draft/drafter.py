@@ -45,10 +45,15 @@ class Eye:
     worth: Mapping[str, float]
     bond: float
     taste: float
+    late: float = 0.0       # what a card held from the first turn on loses for each mana above three
+
+    def at_once(self, name: str) -> float:
+        """What a card is worth to somebody who begins with it in hand."""
+        return self.worth[name] - self.late * max(0, CARDS[name].mv - 3)
 
 
 #: Measured, 1040 matches each, against ``bond`` 1 and ``taste`` .35: ``bond`` 0 wins 54 of 100, ``bond`` 2 wins 45, ``taste`` 0 wins 54.
-EYES = {"hard": Eye(RATINGS, 0.3, 0.1), "regular": Eye({n: _looks(n) for n in CUBE}, 1.0, 0.35)}
+EYES = {"hard": Eye(RATINGS, 0.3, 0.1, 0.5), "regular": Eye({n: _looks(n) for n in CUBE}, 1.0, 0.35)}
 HARD = EYES["hard"]
 
 

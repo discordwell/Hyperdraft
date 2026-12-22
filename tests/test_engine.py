@@ -16,10 +16,7 @@ from src.engine import (
     Game, Event, EventType, ZoneType, CardType,
     get_power, get_toughness
 )
-from src.cards.test_cards import (
-    LIGHTNING_BOLT, SOUL_WARDEN, GLORIOUS_ANTHEM,
-    RHOX_FAITHMENDER, FOG_BANK
-)
+from mtg_small_cards import FOG_BANK, GLORIOUS_ANTHEM, LIGHTNING_BOLT, RHOX_FAITHMENDER, SOUL_WARDEN
 
 
 def test_basic_damage():
