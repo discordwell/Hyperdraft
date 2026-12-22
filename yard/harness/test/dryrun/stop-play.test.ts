@@ -2,14 +2,14 @@
 // 2026-12-11, ask T8-play-sparse). The scratch repository's trunk checkout is sparse as the trunk's was (`yard/` and
 // `docs/yard/` only), the probe game's client imports a picture of its art run, and the lanes' build is a stub that
 // takes that picture as a client's build does. The slice's end builds the stop's play copy in its graphics lane, the run
-// folder records it, the page names the command and its address, and `pnpm yard play` serves it from the trunk's
+// folder records it, the page names the command and its address, and `pnpm yard stage-play` serves it from the trunk's
 // checkout, which could not build the client.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildRefusal } from "../../cmd/play.ts";
+import { buildRefusal } from "../../cmd/stage-play.ts";
 import { readCopy } from "../../run/play-copy.ts";
 import { CONFIG_DIR, run as git, write } from "../stage/scratch.ts";
 import { YARD } from "../toy.ts";
@@ -65,13 +65,13 @@ describe("the first stop, played from the trunk's checkout", () => {
   it("the page's first screen names the command that serves it and the address", () => {
     const html = readFileSync(join(run.dir, "stops", "1", "index.html"), "utf8");
     const first = html.slice(html.indexOf('<section id="first">'), html.indexOf("</section>", html.indexOf('<section id="first">')));
-    expect(first).toContain("<code>pnpm yard play --game probe</code>");
+    expect(first).toContain("<code>pnpm yard stage-play --game probe</code>");
     expect(first).toContain("<code>http://127.0.0.1:4840/</code>");
     expect(first).toContain("Built from the slice as it passed on");
   });
 
-  it("`pnpm yard play` serves the copy from the trunk's checkout, from outside every checkout", async () => {
-    const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "play", "--game", "probe", "--runs", run.runs, "--repo", run.lanes.repo, "--port", "0", "--logs", join(run.root, "logs")], { cwd: YARD, encoding: "utf8", timeout: 120_000 });
+  it("`pnpm yard stage-play` serves the copy from the trunk's checkout, from outside every checkout", async () => {
+    const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "stage-play", "--game", "probe", "--runs", run.runs, "--repo", run.lanes.repo, "--port", "0", "--logs", join(run.root, "logs")], { cwd: YARD, encoding: "utf8", timeout: 120_000 });
     expect(r.status, r.stderr).toBe(0);
     const url = / at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(r.stdout)![1]!;
     const pid = Number(/`kill (\d+)` stops it/.exec(r.stdout)![1]);

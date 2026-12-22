@@ -14,6 +14,7 @@ import { ManifestError, readManifest } from "../../packages/core/node/manifest.t
 import { MACHINE_EXIT } from "../../loops/steps.ts";
 import { UNPLAYABLE } from "../checks/types.ts";
 import { playable, writePlayable } from "../run/playable.ts";
+import { ownAdvice } from "../run/own.ts";
 import { commitOf } from "../run/verdict.ts";
 import { YARD } from "../../loops/steps.ts";
 
@@ -38,6 +39,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   if (values.out !== undefined) writePlayable(values.out, p);
   for (const f of p.findings) console.log(`  ${UNPLAYABLE[f.kind]}: ${f.where}: ${f.what}\n    see it: ${f.again}`);
   for (const a of p.advice) console.log(`  advice: ${a.path}: ${a.message}`);
+  const own = ownAdvice(p.game);
+  if (own !== null) console.log(`  advice: ${own}`);
   const verdict = p.findings.length > 0 ? "NOT PLAYABLE" : p.machine !== null ? `not answered (${p.machine})` : "playable";
   console.log(`${verdict}: ${p.game} at ${p.commit} in ${p.seconds} s: ${p.said}`);
   return p.findings.length > 0 ? 1 : p.machine !== null ? MACHINE_EXIT : 0;

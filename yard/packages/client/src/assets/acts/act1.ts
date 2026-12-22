@@ -67,6 +67,7 @@ export const act1Look: ActLook = {
   },
   paintedAs: {},
   standsAs: {},
+  wears: {},
   facesAs: {},
   voices: [],
 };

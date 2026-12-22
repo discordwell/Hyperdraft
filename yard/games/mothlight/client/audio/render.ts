@@ -105,7 +105,7 @@ export async function loop(id: string): Promise<AudioBuffer> {
   const b = BEDS[id]!;
   const rate = b.rate ?? RATE;
   const ctx = new OfflineAudioContext(2, Math.ceil((b.seconds + (b.tail ?? 0)) * rate), rate);
-  b.draw(ctx as unknown as BaseAudioContext);
+  await b.draw(ctx as unknown as BaseAudioContext);
   const drawn = (await ctx.startRendering()) as unknown as AudioBuffer;
   return foldTail(drawn, b.seconds, (c, l, r) => new OfflineAudioContext(c, l, r).createBuffer(c, l, r) as unknown as AudioBuffer);
 }

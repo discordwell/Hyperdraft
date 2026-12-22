@@ -47,7 +47,7 @@
 //   --runlog DIR                write each run's log to DIR/<run id>.jsonl (BRIEF 5.13; read with pnpm sim:runlog)
 
 import type { Difficulty, Game, Manifest } from "@yard/core";
-import { DEFAULT_GAME, ManifestError, packUrl, readManifest } from "../../core/node/manifest.ts";
+import { DEFAULT_GAME, ManifestError, onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { BotKind, BotSpec, GameRef } from "./task.ts";
 import { isArchetype } from "./task.ts";
 import type { Override, Overrides } from "./overrides.ts";
@@ -122,7 +122,7 @@ export function manifestOf(id: string): Manifest {
 }
 
 /** Where a task's worker finds the game the manifest names. */
-export const gameRefOf = (m: Manifest): GameRef => ({ module: packUrl(m), export: m.pack.export });
+export const gameRefOf = (m: Manifest): GameRef => ({ module: packUrl(onCore(m)), export: m.pack.export });
 
 /** Parses the flags. Unknown flags are an error, so a typo never runs the default by accident. */
 export function parseFlags(argv0: readonly string[]): RunFlags {
