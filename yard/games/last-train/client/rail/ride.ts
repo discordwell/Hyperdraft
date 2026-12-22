@@ -28,6 +28,11 @@ const GAITS: Readonly<Record<string, Gait>> = {
   yard_bull: "trolley", rail_gang: "trolley", tie_burner: "trolley", brand_hand: "trolley", brand_inspector: "trolley", committee_man: "trolley",
 };
 export const gaitOf = (art: string): Gait | null => GAITS[art.replace(/^enemy\//, "")] ?? null;
+/**
+ * How far a runner's stretched drawing stands from its gathered one, as a share of its height: the two are painted on
+ * one sheet with their feet at different places, and this lays their bodies over each other (measured off the finals).
+ */
+const STRETCH: Readonly<Record<string, number>> = { heeler: -1.2, hound: -1.2, coyote: -0.5 };
 /** How high a trolley's deck stands over its rail, in stage px. */
 export const TROLLEY_DECK = 11;
 
@@ -112,8 +117,12 @@ export class Ride {
     const still = { breathes: false, value: 1 } as const;
     switch (gait) {
       case "paws": {
-        const p = beat(400) * Math.PI * 2;
-        return { dx: drift, dy: -Math.max(0, Math.sin(p)) * 0.09 * height, turn: Math.cos(p) * 4.5 * DEG, ...still };
+        // Two drawings make the gallop: gathered under itself (its rest) and stretched out (its leap at a car), a bound to
+        // each, so its legs are seen to go.
+        const u = frac(beat(430));
+        const stretched = u >= 0.5;
+        const b = Math.sin(((u * 2) % 1) * Math.PI);
+        return { dx: drift + (stretched ? (STRETCH[art.replace(/^enemy\//, "")] ?? 0) - 0.05 * b : 0.05 * b) * height, dy: -b * (stretched ? 0.1 : 0.05) * height, turn: Math.cos(u * Math.PI * 2) * 3.4 * DEG, ...(stretched ? { pose: "attack", under: -(STRETCH[art.replace(/^enemy\//, "")] ?? 0) * height } : {}), ...still };
       }
       case "hooves": {
         const p = beat(470) * Math.PI * 2;

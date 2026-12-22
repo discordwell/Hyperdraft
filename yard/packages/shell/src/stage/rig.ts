@@ -177,6 +177,8 @@ export type Sample = {
   readonly rim: number;
   /** How much of it shows, 0 to 1. */
   readonly alpha: number;
+  /** Px from its feet's middle to where its shadow lies: none, unless the scenery draws it in another pose (scenery.ts `Carry.pose`). */
+  readonly under?: number;
 };
 
 export type SampleOpts = {

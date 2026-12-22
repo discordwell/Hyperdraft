@@ -366,7 +366,7 @@ export class ActorView {
     const lean = Math.max(-1, Math.min(1, -this.root.skew.x / SHADOW_LEAN));
     const widen = 1 + SHADOW_WIDEN * Math.abs(lean);
     this.shadow.alpha = 1 - s.drain * 0.5;
-    this.shadow.position.set(s.x + Math.sign(lean) * shadowW * (widen - 1), s.ground);
+    this.shadow.position.set(s.x + (s.under ?? 0) + Math.sign(lean) * shadowW * (widen - 1), s.ground);
     this.shadow.scale.set((shadowW * widen) / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     this.drawPool(pool, s, shadowW, r.height);
   }

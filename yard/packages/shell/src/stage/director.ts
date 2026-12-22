@@ -739,7 +739,8 @@ export class Director {
       s = sample(r, t, { ...opts, carry: { dx: on.x - c.slot.final() + ox * (g + cos) - oy * sin, dy: on.y - c.feetY + oy * (g + cos) + ox * sin } });
       s = { ...s, rotation: s.rotation + on.rotation };
     }
-    return sway === null ? s : { ...s, x: s.x + sway.dx, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
+    const pose = sway?.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose) ? sway.pose : s.pose;
+    return sway === null ? s : { ...s, pose, ...(sway.under === undefined ? {} : { under: sway.under }), x: s.x + sway.dx, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
   }
 
   /**
@@ -1758,16 +1759,22 @@ export class Director {
       r.leaveAt = t + beat.walk;
       return;
     }
-    if (r.looks.defeat === "slides") {
+    if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") {
       // Left behind: off the stage's right edge in the pose it was in, as a train runs on past it. A killing blow's
       // knock lands first and holds where it took it, so the slide never stutters back.
       const k = r.took;
       const t0 = k !== null && Math.abs(k.t - t) < 1 && !k.blocked ? t + k.hs + KILL_GAP : t;
       const ms = this.behindMs(r);
       r.knock.set(t0, r.knock.at(t0));
-      // It falters, leans back as the ground takes it, and goes at the ground's pace.
+      // It falters, leans back as the ground takes it, and goes at the ground's pace, in its hit pose where it has one.
+      if (this.has(r, "hit")) r.pose.cut(t0, "hit");
       r.slot.to(t0, ms, this.width + this.bleed.right + r.height * 0.6, ease.falls);
-      r.tilt.to(t0, 200, -this.lv(7 * DEG), ease.out);
+      if (r.looks.defeat === "tumbles") {
+        // Head over, the way the ground goes, and flat on its back as it lands.
+        r.lift.to(t0, 240, -0.36 * r.height, ease.out).to(t0 + 240, 300, 0.3 * r.height, ease.in);
+        r.spin.to(t0, 540, r.side * 82 * DEG, ease.inOut);
+        this.dust(r, t0 + 540, 1);
+      } else r.tilt.to(t0, 200, -this.lv(7 * DEG), ease.out);
       if (r.rides !== null) {
         // Off the figure it stood on, down to that one's ground.
         const c = this.rigs.get(r.rides);
@@ -1864,7 +1871,7 @@ export class Director {
     if (r === undefined || r.leaveAt !== null) return 0;
     if (this.reduced) return beat.reducedHold;
     if (how === "flee") return beat.walk;
-    if (r.looks.defeat === "slides") return (kill === null ? 0 : kill + KILL_GAP) + this.behindMs(r);
+    if (r.looks.defeat === "slides" || r.looks.defeat === "tumbles") return (kill === null ? 0 : kill + KILL_GAP) + this.behindMs(r);
     // A figure that stays down holds the cut only until it lies still.
     if (r.looks.defeat === "stays") return (kill === null ? 0 : kill + KILL_GAP) + staysMs(this.has(r, "defeat"), r.weight === "boss");
     return (kill === null ? 0 : kill + KILL_GAP) + fallTimes(this.has(r, "defeat"), r.weight === "boss").gone;

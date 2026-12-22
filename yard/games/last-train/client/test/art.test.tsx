@@ -211,10 +211,11 @@ describe("the figures", () => {
   it("names no renderer, flashes a struck figure toward white fire, leaves the beaten behind, stands each place as a picture on its rail", () => {
     expect("renderer" in stage).toBe(false);
     expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "slides", enters: "slides" });
+    expect(stage.looks("enemy/yard_bull")).toMatchObject({ defeat: "tumbles" });
     // The train is there already, running, and the shell draws no oval under it.
     for (const id of ["engine", "car_steam_hammer", "car_caboose", "player"]) expect(stage.looks(id)).toMatchObject({ enters: "stands", floor: false });
     expect(stage.backdrop("bg/steerworks/flats")).toEqual({ picture: "bg/steerworks/flats", holds: 0.39 });
-    expect(stage.pool).toBe("glow");
+    expect(stage.pool).toBeNull();
     expect(redOrOrange(nightLine.tokens.stage.flash)).toBe(false);
   });
 });

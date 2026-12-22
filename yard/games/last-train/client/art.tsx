@@ -27,6 +27,7 @@ import type { CardData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
+import { gaitOf } from "./rail/ride.ts";
 import { SIZES } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
 import { DRAW, NIGHT, PAINT } from "./skin.tsx";
@@ -462,8 +463,8 @@ export const stage: StageTable = {
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
   poses: (key) => (paintedId(key) === ART.flat ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
   // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
-  // never walks; a foe draws up beside it, and beaten it is left behind (the owner's pitch, BRIEF 5.37).
-  looks: (key) => ({ hit: "flash", defeat: "slides", ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
+  // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet (the owner's pitch, BRIEF 5.37).
+  looks: (key) => ({ hit: "flash", defeat: gaitOf(key) === "trolley" ? "tumbles" : "slides", ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
   // The act's place, read through the art table by its key (its stand-in included), its rail on the stage's rail.
   backdrop: (key) => ({ picture: key, holds: RAIL_ROW }),
   // The land going by, the wheels and rods, the smoke and the sway (rail/scenery.ts), drawn out to the window's sides,
@@ -472,7 +473,8 @@ export const stage: StageTable = {
   scenery: () => import("./rail/scenery.ts").then((m) => m.makeScenery),
   bleeds: true,
   pages: ["title", "newRun", "run", "fight", "reward", "rest", "service", "ending"],
-  pool: "glow",
+  // No light under a foe: a flat oval on ground that goes by read as a sticker on it.
+  pool: null,
 };
 
 /** The bare flatcar's alpha box (gear/flatcar.webp). */

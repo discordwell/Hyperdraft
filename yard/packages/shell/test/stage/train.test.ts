@@ -135,4 +135,18 @@ describe("the train's stage", () => {
     expect(at(1100).x).toBeGreaterThan(600);
     expect([at(3000).x, at(3000).y]).toEqual([600, 300]);
   });
+
+  it("throws a foe that tumbles off its feet and leaves it behind on the ground nearer the eye, gone when the cut comes", () => {
+    const d = new Director({ poses: () => ["idle", "hit"], looks: () => ({ hit: "flash", defeat: "tumbles", enters: "slides" }), pictured: () => true });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [{ id: "foe", art: "blob", faces: "right", feet: { x: 200, y: 350 }, height: 200, weight: "medium", kind: "fighter", dark: false }] }, 0);
+    const gone = d.goingMs("foe", "fall", null);
+    d.beat({ beat: "defeat", who: "foe", how: "fall", weight: "medium" }, 1000, 0);
+    const at = (ms: number) => d.sampleOf(d.rigs.get("foe")!, 1000 + ms, { now: 0, reduced: false, scale: 1, idles: false, level: "light" });
+    expect(at(200).y, "up").toBeLessThan(330);
+    expect(at(gone - 1).y, "and down nearer the eye").toBeGreaterThan(400);
+    expect(at(gone - 1).rotation, "on its back").toBeGreaterThan(1.3);
+    expect(at(gone).x).toBeGreaterThan(1440);
+    d.prune(1000 + gone);
+    expect(d.rigs.has("foe")).toBe(false);
+  });
 });

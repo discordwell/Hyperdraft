@@ -652,9 +652,10 @@ export type HitLook = "flash" | "none";
  * none, it crumples in its hit pose) and stays on the stage in it, in colour, for the rest of the fight, and the scene
  * names it from then on as `down`. `slides`: it is left behind, sliding off the stage's right edge in the pose it was in,
  * as a train runs on past a beaten foe or an uncoupled car (ask last-train T6-train-stage); the row closes up as the
- * scene lays it again.
+ * scene lays it again. `tumbles`: the same, thrown off its feet first, over in an arc and down on the ground nearer the
+ * eye, as an engine throws off what stands on its line.
  */
-export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides";
+export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides" | "tumbles";
 
 /**
  * How a figure comes into the fight: walking in strides, or `slides`, on from its side's edge with no step (a car
