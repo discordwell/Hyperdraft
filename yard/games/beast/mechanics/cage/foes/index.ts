@@ -338,6 +338,12 @@ export function foesWalk(p: PointCtx): void {
   }
 }
 
+/** And then what each thing still loose does to him before the door is judged, front first. */
+export const foesLast = (p: PointCtx): void =>
+  each(p, "last", (hook, x) => {
+    if (!x.inside) hook(x);
+  });
+
 /** Each thing on the board that says which bars count at its door, by uid, with how many of those up now do. */
 export const foesCount = (s: CageState): readonly { readonly uid: number; readonly bars: number }[] =>
   asking(s).flatMap((a) => (a.foe.counts === undefined ? [] : [{ uid: a.uid, bars: Math.min(s.bars, a.foe.counts(selfOf(s, a))) }]));

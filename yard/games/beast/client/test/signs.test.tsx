@@ -15,7 +15,8 @@ import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
-import { act } from "../../test/helpers/cage-fixture.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { act, cageIn, edit, putIn, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
@@ -42,6 +43,9 @@ function storeOf(f: FoeFight, clock = new ManualClock()): Store<Shape> {
   store.settleNow();
   return store;
 }
+
+/** A fight of the pack's own as the helpers take one. */
+const asFight = (s: FoeFight["s"]): FoeFight => ({ game: pack, s, things: read(s, pack).enc.enemies.map((e) => e.uid as number), hand: read(s, pack).enc.piles.hand.map((h) => h.uid) });
 
 /** The fight's page, with a card of the hand held (its place in it as it was given) or none. */
 function page(f: FoeFight, held: number | null = null, w = 1728, h = 934): string {
@@ -349,9 +353,11 @@ describe("what the Clerk cuts for", () => {
     for (const [w, h] of [[1728, 934], [844, 390]] as const) expect(stamped(f, page(f, null, w, h)), `${w}`).toEqual([[0, 2], [1, 2], [2, 2], [3, 2]]);
     expect(stamped(f, page(f, 2))).toEqual([[0, 2], [1, 2], [3, 2]]);
     expect(stamped(f, page(playIn(f, 2)))).toEqual([[0, 2], [1, 2], [3, 2]]);
-    // Two Clerks, one of them in the cage: one stamp, both cuts.
-    const two = foeFight([{ key: "clerk", in: true }, "clerk"], ["put_up_bars"], { bars: 8, hard: true });
+    // Two Clerks: one stamp, both cuts, and one cut with the other in the cage.
+    const two = foeFight(["clerk", "clerk"], ["put_up_bars"], { bars: 8, hard: true });
     expect(stamped(two, page(two))).toEqual([[0, 4]]);
+    const one = foeFight([{ key: "clerk", in: true }, "clerk"], ["put_up_bars"], { bars: 8, hard: true });
+    expect(stamped(one, page(one))).toEqual([[0, 2]]);
     expect(stamped(f, page(foeFight(["kennel_dog"], ["surprise"], { bars: 8 })))).toEqual([]);
   });
 
@@ -369,6 +375,63 @@ describe("what the Clerk cuts for", () => {
     store.settleNow();
     expect(seen).toContain(JSON.stringify([[0, 2], [1, 2], [3, 2]]));
     expect(stamped(g, drawnOf(store), "data-was-cut")).toEqual([]);
+  });
+
+  // The coordinator, 2026-12-22: "the tickets go pale as he goes in".
+  it("goes pale, at 0, with every Clerk in the cage, and as the card held would put the last of them there", () => {
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
+      const near = foeFight([{ key: "clerk", fright: 8 }, "kennel_dog"], ["surprise", "duck", "duck"], { bars: 30, hard: true });
+      expect(stamped(near, page(near, null, w, h)), `${w}`).toEqual([[0, 2], [1, 2], [2, 2]]);
+      expect(stamped(near, page(playIn(near, 0, 0), null, w, h)), `${w}`).toEqual([[1, 0], [2, 0]]);
+      const typed = playIn(foeFight(["typewriter", { key: "clerk", fright: 7 }], ["encore", "duck"], { hard: true, bars: 40 }), 0);
+      expect(new Set(stamped(typed, page(typed, null, w, h)).map(([, n]) => n)), `${w}`).toEqual(new Set([0]));
+    }
+    const alone = foeFight([{ key: "clerk", fright: 8 }], ["hello", "duck"], { bars: 30, hard: true });
+    const plays = playIn(alone, 0);
+    expect(stamped(alone, page(alone, 0))).toEqual(stamped(plays, page(plays)));
+  });
+});
+
+// Regression (a fresh player, 2026-12-22): Act 2, the room with two Clerks. The last of them was in the cage, bars enough were
+// up and two cards were left: each said 2, END TURN showed the shut door and no hit, and 4 health went.
+describe("END TURN, the slips and the turn's end say one number for a Clerk", () => {
+  const CLERK = "beast_a2_clerk";
+  const rooms = Object.values(pack.content.cases).filter((c) => JSON.stringify(c).includes(CLERK)).map((c) => c.id);
+  const deck = pack.content.starterDeck.map((card) => ({ card, upgraded: false }));
+
+  it("knows the rooms he is in", () => {
+    expect(rooms.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it.each(rooms)("%s: with none, one or all of them in the cage, few bars or enough, over its first three turns", (caseId) => {
+    let clerks = 0;
+    for (const hard of [false, true]) {
+      let s = encounterState(pack, { caseId, difficulty: hard ? "hard" : "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 5);
+      for (let turn = 1; turn <= 3 && s.screen.screen === "encounter" && s.screen.enc.outcome === null; turn++) {
+        const uids = read(s, pack).enc.enemies.filter((e) => e.enemy === CLERK && !cageIn(s, pack).inCage.includes(e.uid)).map((e) => e.uid);
+        clerks += uids.length;
+        for (const n of new Set([0, Math.min(1, uids.length), uids.length])) {
+          for (const bars of n === 0 ? [0] : [0, 60]) {
+            const f = asFight(edit(s, (es, c) => {
+              es.run.hp = 70;
+              c.bars = bars;
+              for (const uid of uids.slice(0, n)) putIn(es, c, uid);
+            }, pack));
+            const drawn = page(f);
+            const at = `turn ${turn}, ${hard ? "hard" : "regular"}, ${n} of ${uids.length} in, ${bars} bars`;
+            const said = /data-hits-after="press".*?data-value-of="hits-past">(\d+)<\/span>(<span[^>]*>\+\?)?/.exec(drawn);
+            const end = press(f);
+            const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
+            // In the dark rooms END TURN says the part he can know, "+?" after it: the cuts.
+            expect(said?.[2] === undefined ? end.lost : cuts, `${at}: END TURN`).toBe(Number(said?.[1] ?? 0));
+            const slips = tagged(drawn, "data-cut").reduce((sum, x) => sum + Number(x.v), 0);
+            expect(cuts, `${at}: the slips`).toBe(slips);
+          }
+        }
+        s = act(edit(s, (es) => void (es.run.hp = 70), pack), "endTurn:press", pack).state;
+      }
+    }
+    expect(clerks).toBeGreaterThan(0);
   });
 });
 
