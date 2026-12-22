@@ -56,8 +56,17 @@ function bomberWorm({ body: j, moves }: Rig) {
     for (const s of [-1, 1]) {
       const sac = j.joint()
       sac.oval(p.mat, 0, 0, 0, 6, 5.6, 5.6, .2, 1)
-      sac.oval(p.light, .4, .5, 2, 5.2, 4.8, 4.2, .2, 1)
-      sac.oval(p.core, 1, 1.4, 4.8, 2.8, 2.3, 1.6, .2, 1)
+      sac.oval(p.light, .5, .6, 4.1, 4.5, 4.1, 2.4, .2, 1)
+      sac.oval(p.core, 1.1, 1.5, 6, 2.4, 1.9, 1.2, .2, 1)
+      if (i === spots.length - 1) {
+        // The foremost sac bursts into light where it lands.
+        const burst = sac.joint()
+        for (let k = 0; k < 9; k++) {
+          const a = k * PI * 2 / 9 + .2, r = k % 2 ? 15 : 11
+          burst.tube(k % 2 ? p.glow : p.light, [[cos(a) * 5, sin(a) * 5, 0, 1.6], [cos(a) * r, sin(a) * r, 0, .1]], 1, undefined, 1)
+        }
+        moves.push(({ strike: a }) => burst.scale.setScalar(max(.001, ease(a, .45, .9))))
+      }
       moves.push(({ t, breath: b, strike: a, coil: c, recoil: h, sink }) => {
         const go = ease(a, .05 * i, .75 + .05 * i)
         sac.position.set(x + go * (43 + 8 * i) - 5 * c - 3 * h, s * (y + .8 * sin(t * 2 + i) + go * (3 - 5 * (i % 2)) - 3 * c + 2 * h) - 8 * sink, 5 + 4 * go)
@@ -65,17 +74,7 @@ function bomberWorm({ body: j, moves }: Rig) {
       })
     }
   })
-  // The foremost sacs burst into light where they land.
-  const burst = j.joint()
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 9; i++) {
-      const a = i * PI * 2 / 9 + .2, r = i % 2 ? 19 : 14
-      burst.tube(i % 2 ? p.glow : p.light, [[cos(a) * 7, s * 22 + sin(a) * 7, 0, 1.9], [cos(a) * r, s * 22 + sin(a) * r, 0, .1]], 1, undefined, 1)
-    }
-  }
   moves.push(({ strike: a, recoil: h }) => {
-    burst.position.set(102 * ease(a, .3, 1), 0, 0)
-    burst.scale.setScalar(max(.001, ease(a, .5, 1)))
     // It throws and backs away in one stroke.
     j.position.x -= 26 * a
     j.rotation.z += .1 + .1 * a - .24 * h
@@ -268,7 +267,7 @@ function veil(j: Joint, angles: readonly number[], at: (angle: number) => readon
 
 function swimmingCucumber({ body: j, moves }: Rig) {
   const wine = blend(p.red, p.wine, .45), dark = blend(p.red, p.wine, .8), pale = blend(wine, p.pink, .16)
-  j.tube(wine, [[-37, 0, 0, 3], [-34, 0, 0, 8], [-25, 0, 0, 14], [-10, 0, 0, 18], [4, 0, 0, 17.5], [16, 0, 0, 14], [25, 0, 0, 10.5], [31, 0, 0, 7]], 0, pale)
+  j.tube(wine, [[-43, 0, 0, 3], [-40, 0, 0, 8], [-29, 0, 0, 14.5], [-10, 0, 0, 18], [4, 0, 0, 17.5], [16, 0, 0, 14], [25, 0, 0, 10.5], [31, 0, 0, 7]], 0, pale)
   // Its gut shows through its side.
   j.tube(blend(wine, p.pink, .45), [[23, 1, 10, .5], [12, 7, 14, 2.6], [-8, 9, 15.6, 3.2], [-23, 5, 14, 3], [-25, -2, 14, 3], [-12, -3, 17.2, 3.2], [4, -3, 16.8, 2.8], [12, -6, 13, .4]], 0, undefined, 6)
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
@@ -283,7 +282,7 @@ function swimmingCucumber({ body: j, moves }: Rig) {
     lips.oval(p.cream, 11, y * 11.4, z * 11.4, 2.7)
   }
   const colors = { web: wine, lining: blend(wine, p.pink, .1), rib: blend(p.red, p.pink, .3) }
-  const front = j.joint(17, 0, 0), rear = j.joint(-22, 0, 0)
+  const front = j.joint(17, 0, 0), rear = j.joint(-27, 0, 0)
   veil(front, Array.from({ length: 9 }, (_, i) => (i - 4) * .56), a => [25, 46 - 9 * (1 - cos(a))], 11, colors)
   veil(rear, Array.from({ length: 6 }, (_, i) => PI + (i - 2.5) * .5), () => [-17, 29], 11, { ...colors, web: dark })
   moves.push(({ t, breath: b, strike: a, coil: c, recoil: h, sink }) => {
@@ -296,7 +295,7 @@ function swimmingCucumber({ body: j, moves }: Rig) {
     lips.scale.x = 1 + .1 * sin(t * 3) + .8 * a - .7 * h
     lips.scale.y = lips.scale.z = 1 + .06 * b + .2 * a - .3 * h
     j.position.y += 2 * sin(t * 2.2 - .8) * (1 - sink)
-    j.rotation.set(.1, -.56 + .04 * b + .16 * a, .34 + .04 * b - .2 * a + .2 * c + .3 * h - 1.2 * sink)
+    j.rotation.set(.1, -.84 + .04 * b + .42 * a, .34 + .04 * b - .2 * a + .2 * c + .3 * h - 1.2 * sink)
   })
 }
 
@@ -336,7 +335,7 @@ function splittingStar({ body: j, moves }: Rig) {
       arm.tube(color, [[-3, 0, 0, w, 6], [len * .5, 0, 0, w * .9, 6], [len, 0, 0, w * .74, 5]], 0, long ? p.wine : p.lilac)
       const tip = arm.joint(len, 0, 0)
       tip.oval(color, 0, 0, 0, w * .74, w * .74, 5, 0, 0, long ? p.wine : p.lilac)
-      tip.tube(color, [[0, 0, 0, w * .74, 5], [len * .55, 0, 0, w * .52, 4], [len, 0, 0, w * .26, 2]], 0, long ? p.wine : p.lilac)
+      tip.tube(color, [[0, 0, 0, w * .74, 5], [len * .55, 0, 0, w * .52, 4], [len * .96, 0, 0, w * .3, 2], [len * 1.06, 0, 0, .1]], 0, long ? p.wine : p.lilac)
       const beads = long ? 5 : 2
       for (let k = 0; k < beads; k++) {
         const u = (k + .6) / beads
