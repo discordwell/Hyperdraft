@@ -25,7 +25,7 @@ import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
-import { DROVE, TOWN, actOf, c, can, canLayOver, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layOver, many, now, play, seen } from "../helpers/proof.ts";
+import { DROVE, TOWN, actOf, c, can, canLayOver, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layOver, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 import {
@@ -53,6 +53,8 @@ const BRACE = actOf("brace", "played", "block").n;
 const BRACE_CAR = actOf("brace", "coupled", "block").n;
 const COW = actOf("cowcatcher", "played", "block").n;
 const COW_BETTER = actOf("cowcatcher", "played", "block", 1).n;
+/** An Armour Plate's Block, played before a foe names a carriage of yours. */
+const PLATE = actOf("armour_plate", "played", "block").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
 const TRIPLE = actOf("runaway_boiler", "played", "doubleHeat", 1).by ?? 2;
 const COW_CAR = actOf("cowcatcher", "coupled", "block").n;
@@ -298,7 +300,7 @@ export const PROOFS: Proofs = {
         script: [
           end("{Hopper}@1"),
           // The first two on the Town as it couples; the third, drawn as turn 2 starts, on the model ahead.
-          now(ashEvents(), hp(HP), cindersAre(1), foeHp("Town", healthOf("company_town") - 2 * HOPPER), foeHp("Model1", FIRST_MODEL - HOPPER)),
+          now(ashEvents(), hp(HP), cindersAre(1), foeHp("Town", townAfter(1) - 2 * HOPPER), foeHp("Model1", FIRST_MODEL - HOPPER)),
           // Mail Car draws the fourth, and the Highball burns it on the model, which falls.
           play("Mail"),
           now(cindersAre(1)),
@@ -478,10 +480,10 @@ export const PROOFS: Proofs = {
   // ---- Block and a hit on a carriage ---------------------------------------------------------------------------------------
   "block-carriages": {
     says: "yes",
-    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. ${COW_BETTER} Block stops all of it and the carriage stays, and what is left meets the other man's hit. ${COW} lets 1 past, and it is destroyed.`,
+    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. ${COW} Block stops all of it and the carriage stays, and what is left meets the other man's hit. ${PLATE} lets 1 past, and it is destroyed.`,
     plays: [true, false].map((whole): Play => ({
-      setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", whole), ...spare(8)]),
-      script: [play("Cow"), end("{Head}@1"), after(hp(HP - MAN_YOU + (whole ? COW_BETTER - MAN_FRONT : 0)), block(0)), now(car(1, whole ? "headbutt" : null))],
+      setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Block", whole ? "cowcatcher" : "armour_plate"), ...spare(8)]),
+      script: [play("Block"), end("{Head}@1"), after(hp(HP - MAN_YOU + (whole ? COW - MAN_FRONT : 0)), block(0)), now(car(1, whole ? "headbutt" : null))],
     })),
   },
   "block-dodge": {
@@ -591,17 +593,17 @@ export const PROOFS: Proofs = {
   },
   "loose-foes": {
     says: "yes",
-    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. With ${COW_BETTER} Block it stays. With ${COW}, 1 gets past and it is destroyed. Its card is in the discard pile, is drawn again and is laid again.`,
+    shows: `A Committee Man hits the front carriage for ${MAN_FRONT}. With ${COW} Block it stays. With ${PLATE}, 1 gets past and it is destroyed. Its card is in the discard pile, is drawn again and is laid again.`,
     plays: [
-      { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", true), ...spare(8)]), script: [play("Cow"), end("{Head}@1"), now(car(1, "headbutt"))] },
+      { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher"), ...spare(8)]), script: [play("Cow"), end("{Head}@1"), now(car(1, "headbutt"))] },
       {
         // Five cards, so turn 2 draws the discard pile whole.
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher"), ...spare(3)]),
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Plate", "armour_plate"), ...spare(3)]),
         script: [
-          play("Cow"),
+          play("Plate"),
           now(block(MAN_FRONT - 1)),
           end("{Head}@1"),
-          after(hp(HP - MAN_YOU), pile("discard", "Cow", "Spare1", "Spare2", "Spare3", "Head")),
+          after(hp(HP - MAN_YOU), pile("discard", "Plate", "Spare1", "Spare2", "Spare3", "Head")),
           now(car(1, null), can("{Head}@1", true)),
           end("{Head}@1"),
           now(events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0")),
@@ -644,11 +646,11 @@ export const PROOFS: Proofs = {
   },
   "loose-any": {
     says: "no",
-    shows: `A hit of ${MAN_FRONT} on the front carriage against ${COW} Block: 1 gets past, and the carriage is destroyed.`,
+    shows: `A hit of ${MAN_FRONT} on the front carriage against ${PLATE} Block: 1 gets past, and the carriage is destroyed.`,
     plays: [
       {
-        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher"), ...spare(8)]),
-        script: [play("Cow"), now(block(MAN_FRONT - 1)), end("{Head}@1"), after(hp(HP - MAN_YOU), block(0)), now(car(1, null), events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0"))],
+        setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Plate", "armour_plate"), ...spare(8)]),
+        script: [play("Plate"), now(block(MAN_FRONT - 1)), end("{Head}@1"), after(hp(HP - MAN_YOU), block(0)), now(car(1, null), events(couples("Head", 1), ...fires("Head", 1, [], BUTT), loose("Head", 1), "run:0"))],
       },
     ],
   },
@@ -676,7 +678,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
-        script: [end("{Head}@1"), play("Cut"), now(car(1, null), energy(eco.energy + CUT_ENERGY)), play("Head", "Town"), now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT), energy(eco.energy + CUT_ENERGY - KINDS.headbutt.cost[0]))],
+        script: [end("{Head}@1"), play("Cut"), now(car(1, null), energy(eco.energy + CUT_ENERGY)), play("Head", "Town"), now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT), energy(eco.energy + CUT_ENERGY - KINDS.headbutt.cost[0]))],
       },
       {
         setup: fightOf("a2_town", TOWN, [c("Head", "headbutt"), ...spare(4), c("Cut", "cut_loose"), ...spare(9, 5)]),
@@ -717,9 +719,9 @@ export const PROOFS: Proofs = {
           end("{Head}@1"),
           now(canPlay("Head", false)),
           layOver("Rivet", 1),
-          now(car(1, "rivet_gun"), canPlay("Head", true), foeHp("Town", healthOf("company_town") - BUTT)),
+          now(car(1, "rivet_gun"), canPlay("Head", true), foeHp("Town", townAfter(1) - BUTT)),
           ...(played
-            ? [play("Head", "Town"), now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT)), end(), now(events(...fires("Rivet", 1, [], RIVET), "build:2", ...fires("Rivet", 1, [], RIVET), "run:1"))]
+            ? [play("Head", "Town"), now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT)), end(), now(events(...fires("Rivet", 1, [], RIVET), "build:2", ...fires("Rivet", 1, [], RIVET), "run:1"))]
             : [end("{Head}@2"), now(car(1, "rivet_gun"), car(2, "headbutt"))]),
         ],
       })),
@@ -994,11 +996,11 @@ export const PROOFS: Proofs = {
         setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), ...spare(4), c("Card1", "headbutt"), c("Card2", "headbutt"), ...spare(8, 5)]),
         script: [
           end("{Head}@1"),
-          now(foeHp("Town", healthOf("company_town") - BUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
           play("Card1", "Town"),
-          now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
           play("Card2", "Model1"),
-          now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT), foesAre("Town", "Model1"), foeHp("Model1", FIRST_MODEL - BUTT - HEADBUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT), foesAre("Town", "Model1"), foeHp("Model1", FIRST_MODEL - BUTT - HEADBUTT)),
         ],
       },
       { setup: fightOf("a1_heelers", HEELERS, [c("Card", "headbutt"), ...spare(9)]), script: [play("Card", "HeelerB"), now(foeHp("HeelerA", healthOf("heeler")), foeHp("HeelerB", healthOf("heeler") - HEADBUTT))] },
@@ -1131,11 +1133,11 @@ export const PROOFS: Proofs = {
         setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), ...spare(4), c("Card", "headbutt"), c("Powder", "powder_car"), ...spare(8, 5)]),
         script: [
           end("{Head}@1"),
-          now(foeHp("Town", healthOf("company_town") - BUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
           play("Card", "Town"),
-          now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
+          now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT), foeHp("Model1", FIRST_MODEL - BUTT)),
           play("Powder"),
-          now(foeHp("Town", healthOf("company_town") - BUTT - HEADBUTT - POWDER), foeHp("Model1", FIRST_MODEL - BUTT - POWDER)),
+          now(foeHp("Town", townAfter(1) - BUTT - HEADBUTT - POWDER), foeHp("Model1", FIRST_MODEL - BUTT - POWDER)),
         ],
       },
     ],
