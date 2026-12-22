@@ -5,7 +5,6 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
 import { action, always, apply, attack, cycle, player, says, step, symbols, together, wave } from "../../dsl.ts";
 import { BOUNCER, PRECINCT_DICK, TORPEDO } from "../enemies.ts";
-import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../fight.ts";
 
 const GOING_UP = caseId("going_up");
@@ -26,7 +25,7 @@ const slot = (enemy: EnemyId, own: EnemySlot["ownStep"] = null): EnemySlot => ({
 
 export const goingUp: Fight = {
   kase: {
-    id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false, grows: GROWS,
+    id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false,
     mech: says("The car holds three. Drop a man, and the doors open for the next one.", "One off, one on"),
     place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
     opening: { who: { by: "person", person: CLEO }, says: "Step in or step off." },

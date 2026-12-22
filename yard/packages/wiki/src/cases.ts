@@ -13,6 +13,7 @@ import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./glossary.ts";
 import { flagsSaid } from "./flag-words.ts";
+import type { WikiOwn } from "./own.ts";
 
 export type StepFacts = {
   readonly key: StepKey;
@@ -217,8 +218,10 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
   const callers = caseSteps(c).filter((s) => opsIn(s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`);
   const called = callers.length === 0 ? "" : ` or a step calls the next wave (${andList(callers)}, rule 176)`;
   return c.waves.map((w, i) => {
+    // Content `WaveDef.afterTurnEnd`.
+    const after = w.afterTurnEnd === true ? ", after the turn that cleared it is played out, so nothing in it strikes them" : "";
     const own = w.turn === null ? null : typeof w.turn === "number" ? `Turn ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
-    const when = own === null ? `When the room is cleared (rule 180)${called}` : `${own}, or sooner if the room is cleared (rule 180)${called}`;
+    const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
@@ -506,9 +509,19 @@ function finishing(game: Game): string {
   return /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v) ? `${v}${v.at(-1)}ing` : `${v}ing`;
 }
 
-export function flagFacts(game: Game): FlagFacts[] {
+/**
+ * The thing a flag says you hold, as a sentence names it: "the King's horn" of "You have the King's horn."; null for a
+ * flag that records no held thing. A move's words name it ("unless you have the King's horn"), so it links to the
+ * flags page with its tooltip (W1 r1 p1, looker-screen 6: the King's moves named his keepers' items as plain text).
+ */
+export function heldThing(meaning: string): string | null {
+  return /^You have (.+?)(?:, and .*)?\.$/.exec(meaning)?.[1] ?? null;
+}
+
+export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFacts[] {
   const content = game.content;
   return Object.values(content.flags).map((f): FlagFacts => {
+    const held = heldThing(f.meaning);
     const setBy: string[] = [];
     const changes: string[] = [];
     const acts = new Set<ActNo>();
@@ -552,6 +565,12 @@ export function flagFacts(game: Game): FlagFacts[] {
       const reads = e.pattern.actions.filter((a) => readsIn(a.effect).includes(f.id)).map((a) => `“${a.name}”`);
       if (reads.length > 0) {
         changes.push(`what ${enemySaid(game, e.id)} does in ${andList(reads)}, as its page says`);
+        for (const a of e.acts) acts.add(a);
+      }
+      // A foe's own rule, which its game's module plays and no move's effect holds, that names the thing you hold
+      // (2026-12-22: the King's call for one more miner went from his move into his rule, and the horn changed nothing).
+      else if (held !== null && (own?.enemyParts?.(e.id) ?? []).some((p) => p.lines.some((l) => l.includes(held)))) {
+        changes.push(`what ${enemySaid(game, e.id)} does in a fight, as its page says`);
         for (const a of e.acts) acts.add(a);
       }
       for (const sw of e.pattern.swaps) {
@@ -612,6 +631,11 @@ export function paysText(game: Game, c: CaseDef): string {
     return lo === hi ? lo : { min: lo, max: hi };
   };
   const n = eco.offerSize;
+  // A game whose module counts a fight's cards by how it was fought says the least and the most, and its rule (core `Mechanic.offer`).
+  const earned = game.rules.mechanics.defining.offer;
+  const span = earned?.span(game, c.tier);
+  const some = span === undefined || span.least === span.most ? `${span?.least ?? n}` : `${span.least} to ${span.most}`;
+  const rule = earned === undefined || span === undefined || span.least === span.most ? "" : ` (${earned.says.replace(/\.$/, "").replace(/^A/, "a")})`;
   const skip = `or skip${eco.passPays === undefined ? "" : ` for up to ${passSaid(eco.passPays, w)}`}`;
   if (c.tier === "boss") {
     const missing = eco.bossHealMissing;
@@ -639,7 +663,7 @@ export function paysText(game: Game, c: CaseDef): string {
     return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), ${skip}`].join("; ")}${more} (rules 96 and 100)`;
   }
   const take = takes.map((t) => `; its take, 1 of ${n} cards (${t === "power" ? `a power and ${n - 1} rares` : `${n} rares`})`).join("");
-  return `${[...head, `1 of ${n} cards, ${skip}`].join("; ")}${take} (rules 96 and 100)`;
+  return `${[...head, `1 of ${some} cards${rule}, ${skip}`].join("; ")}${take} (rules 96 and 100)`;
 }
 
 /**

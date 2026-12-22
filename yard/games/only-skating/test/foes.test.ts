@@ -216,7 +216,7 @@ describe("each word does what its clause says", () => {
   });
 
   it("break: polish on a line that did not ride, caught by polish's example", () => {
-    const takesAny: Mechanic<LineState> = {
+    const takesAny: typeof line = {
       ...line,
       enemyOp: { ...line.enemyOp!, apply: (es, s, ev, n, by) => (ev === "polish" ? void s.cards.splice(-n) : line.enemyOp!.apply(es, s, ev, n, by)) },
     };
@@ -335,6 +335,17 @@ describe("each word does what its clause says", () => {
     expect(landsOn(s, framer)).toBeGreaterThan(PLAIN_POINTS);
     const fell = edit(G, s, (x) => void (x.enc.enemies.find((e) => (e.uid as number) === framer)!.hp = 0));
     expect(landsOn(fell, other)).toBeGreaterThan(PLAIN_POINTS);
+  });
+
+  it("an aim: enough of its health taken in her turn and it loses its move; less, or none, and it strikes", () => {
+    const hurt = (n: number): GameState => edit(G, start("aim"), (es) => void (es.enc.enemies[0]!.hp -= n));
+    const lost = (s: GameState): number => s.run.hp - endTurn(G, s, "ride").state.run.hp;
+    const closing = lost(hurt(15));
+    expect(lost(start("aim")) - closing).toBe(9);
+    expect(lost(hurt(14)) - closing).toBe(9);
+    // It is broken for the turn only: the next is its own.
+    const next = endTurn(G, hurt(15), "ride").state;
+    expect(next.screen.screen === "encounter" && next.screen.enc.enemies[0]!.intent?.hesitate).toBe(false);
   });
 
   it("LN651: the Teeming eat the spot's bonus by a move their intent shows, and no turn count eats it", () => {
@@ -547,7 +558,7 @@ describe("promise 39: no fight is left that she can neither win nor lose", () =>
     const pay = line.endTurn!;
     const grabbed = (es: EncSim): boolean => (lineOf(es)?.grabbedBy ?? null) !== null;
     const noLand = (ps: readonly string[]): string[] => ps.filter((p) => !p.startsWith("land:"));
-    const forbids: Mechanic<LineState> = {
+    const forbids: typeof line = {
       ...line,
       endTurn: {
         ...pay,
@@ -631,7 +642,7 @@ describe("what an intent shows is what lands", () => {
 
   it("break: a size that grows each turn with no words (an oath stack more every turn), caught by the example", () => {
     const turnStart = line.hooks.turnStart!;
-    const ramps: Mechanic<LineState> = {
+    const ramps: typeof line = {
       ...line,
       hooks: {
         ...line.hooks,

@@ -271,8 +271,10 @@ export type PlayerCombat = {
 
 /** Where a pattern is. Rule 56: a changed intent does not move it. */
 export type PatternCursor = {
-  /** Actions the pattern has chosen so far, opener included. */
+  /** Actions the pattern has chosen so far, opener included, and those it was past as it came in (`from`). */
   taken: number;
+  /** The place in its order it opened on, from 0 (content `EnemySlot.opensOn`); absent, the first. */
+  from?: number;
   /** The previous random pick, for "never twice in a row". */
   lastPick: ActionId | null;
   /** The pick before `lastPick`, so the shown intent can be rolled again as it was (publicSample under hideIntents). */
@@ -299,7 +301,8 @@ export type EnemyState = {
   /** Rule 142. */
   readonly ownStep: StepKey | null;
   hp: number;
-  readonly maxHp: number;
+  /** Changed only as somebody he lives on leaves him (engine/lives.ts). */
+  maxHp: number;
   block: number;
   statuses: Statuses;
   cursor: PatternCursor;
@@ -339,7 +342,10 @@ export type StepState = {
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
+  /** Nothing more is asked of it: it is filled, or lost. */
   filled: boolean;
+  /** Somebody's life (StepDef `life`) that his health fell past before their step was filled; absent otherwise. */
+  lost?: true;
   /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
   readonly startedBy?: readonly StartSource[];
 };
@@ -658,8 +664,11 @@ export type RewardChoice =
  * card offers after it (V32), and is never offered again.
  */
 export type RewardRoll =
-  /** `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots). */
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number }
+  /**
+   * `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots).
+   * `cards`: how many the defining module gave the fight's own card reward (mechanic.ts `Mechanic.offer`), before relics.
+   */
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number }
   /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }

@@ -105,6 +105,10 @@ export const SCRIPT: Readonly<Record<number, readonly ScriptLine[]>> = {
 /** The script's last turn, the free one (LN711): the spiders still out show Derealizing, and vanish as it ends. */
 export const LAST_TURN = 8;
 
+/** What the terminal shows on that turn, which a player can see coming, and the words that open the spider's move on it wherever its moves are given in order (packages/wiki `foeOrder`). */
+export const LAST_TURN_SHOWN = "Requesting Permission";
+export const ON_LAST_TURN = `On the turn the terminal shows ${LAST_TURN_SHOWN}, instead: `;
+
 /**
  * The script's numbers, each a five where the fight allows (LN723, LN724: SCP-3125's theme of five): five spiders, one at
  * the start of each fight turn.

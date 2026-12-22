@@ -332,9 +332,18 @@ export type StepDef = {
    * of them lies beaten. While one lies there a symbol counts as `down` of them. Absent: a plain step.
    */
   readonly payroll?: Payroll;
+  /** The step is somebody's life, and some of the enemy's health is theirs (`Life`). Absent: a plain step. */
+  readonly life?: Life;
   /** Rules 141, 193: more start progress, after startProgress's; the step's whole start stays capped at its size. Absent: none. */
   readonly startFrom?: readonly StartFrom[];
 };
+
+/**
+ * Somebody he lives on (StepDef `life`): `each` of this enemy's full health is theirs, on top of his own, and what you deal
+ * him comes out of theirs first, one of them after another in the case's order. Fill the step and they go home with their
+ * `each`; let his health fall past it first and the step is lost: it asks nothing more, and they get up as `rises`.
+ */
+export type Life = { readonly enemy: EnemyId; readonly each: number; readonly rises: EnemyId };
 
 /** Whom a step pays off (StepDef `payroll`), what one costs, and what a symbol is worth while one of them lies beaten. */
 export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly down: number };
@@ -544,6 +553,10 @@ export type EnemySlot = {
   readonly ifFlag?: FlagId;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
+  /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
+  readonly opensOn?: ActionId;
+  /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
+  readonly skip?: number;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -572,6 +585,13 @@ export type WaveDef = {
    * number alone." Its tell and the cleared room's preview say it.
    */
   readonly onIn?: Effect;
+  /**
+   * Rule 180, for a room cleared inside the defining module's turn end (delve's Work, 2026-12-22, as asked: "what comes in
+   * must not be struck by the rest of the row that felled the first"): it comes in once that turn end is done, before the
+   * enemies act, and sits their turn out as any arrival does. Absent, it comes in at once and what is left of the turn end
+   * strikes it.
+   */
+  readonly afterTurnEnd?: true;
 };
 
 /**
@@ -635,6 +655,8 @@ export type CaseDef = {
   readonly pays?: NonEmpty<PayWay>;
   /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */
   readonly onClose: Effect;
+  /** The lit windows somebody here lives on, one for each of these steps, which goes dark as it fills: what the `litWindows` count reads, and what stands lit in the picture. */
+  readonly windows?: NonEmpty<StepKey>;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -849,8 +871,8 @@ export type FenceDef = {
   readonly fixed?: number;
   readonly fixedMarkup?: Bps;
   /**
-   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (a
-   * player's run of a game, 2026-12-22: his first two shops sold no card that hits).
+   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (Last Train, a
+   * player's run, 2026-12-22: his first two shops sold no card that hits).
    */
   readonly attacks?: number;
   /**
@@ -946,10 +968,11 @@ export type Economy = {
  * `hi`, where the game states neither. The fight draws its gold with run/rewards.ts `caseGold`, and a screen that says a
  * fight's pay before the fight says this range. An act that states its own (`ActDef.gold`) pays that. Throws for a
  * spread that is not a whole number from 0 to the tier's gold, which would pay a fraction or take gold, and for a tier
- * that states a range both ways. `times` is the case's own (`CaseDef.goldTimes`).
+ * that states a range both ways. `times` is the case's own (`CaseDef.goldTimes`); `stop`: a map stop's own gold, paid in
+ * the place of the tier's and the act's (`StopPay`).
  */
-export function goldRange(eco: Economy, tier: CaseTier, times = 1, act?: Pick<ActDef, "gold">): { readonly lo: number; readonly hi: number } {
-  const once = tierGold(eco, tier, act?.gold?.[tier]);
+export function goldRange(eco: Economy, tier: CaseTier, times = 1, act?: Pick<ActDef, "gold">, stop?: Gold): { readonly lo: number; readonly hi: number } {
+  const once = stop === undefined ? tierGold(eco, tier, act?.gold?.[tier]) : typeof stop === "number" ? { lo: stop, hi: stop } : { lo: stop.min, hi: stop.max };
   return { lo: once.lo * times, hi: once.hi * times };
 }
 
@@ -1100,7 +1123,7 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * its own word and its own pay for each, so a new kind needs no change in the core.
  * - `fight`: a case of the act of this tier, drawn as the map is made (each case once an act while any of its pool is
  *   left); `cases`, the kind's own pool instead (a game's scenes), which no other kind then draws. It pays what the
- *   game's economy pays the case's tier (rule 100).
+ *   game's economy pays the case's tier (rule 100), but for what `pays` says of the kind's own stops (`StopPay`).
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
@@ -1112,7 +1135,7 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  *   is what the map's tooltip says of it.
  */
 export type StopDoes =
-  | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
+  | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[]; readonly pays?: StopPay }
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
@@ -1137,6 +1160,12 @@ export type StopDoes =
    * or none). One act is taken at a stop (`MapState.acted`), and the run goes on.
    */
   | { readonly does: "mech"; readonly id: MechanicId; readonly act: string };
+
+/**
+ * What a won fight pays at a kind's own stops in place of what its case's tier pays (rule 100): its gold, and the odds
+ * its card reward is rolled at. A part left out is the tier's (Mothlight's ambush: an ordinary fight, paid better).
+ */
+export type StopPay = { readonly gold?: Gold; readonly card?: "normal" | "elite" };
 
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
@@ -1245,10 +1274,12 @@ export type MapRules = {
    * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
    * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
+   * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
+   * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle" | "rooms")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms" | "acted")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
@@ -1393,7 +1424,8 @@ export type Content = {
    * A run on a map goes on by its own rule (run/map.ts). The same holds after a step between fights that leaves one way
    * on (asks delve A1-fence-one-choice, G2-fence-one-way, G2-fence-buy): a buy or a removal at the Fence that leaves
    * nothing to pay for leaves it (run/fence.ts), on a map always and on the lead board where this says "on". A
-   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise).
+   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise), unless the map's
+   * `waits` says "acted".
    */
   readonly oneWay?: "on";
   /**

@@ -1,0 +1,66 @@
+// The log's line for each thing a foe does to something of Wren's (types.ts `FoeSign`): one line a kind.
+
+import type { FoeSign } from "../../types.ts";
+
+/** What a sign says as it happens. `foe` is who does it; `thing` and `other` name a card or light and another foe. */
+export function signText(s: FoeSign, foe: string, thing: (uid: number) => string, other: (uid: number) => string): string {
+  const on = s.on;
+  const at =
+    "block" in on
+      ? on.to === undefined || on.to === on.block
+        ? `block ${on.block + 1}`
+        : `blocks ${on.block + 1} to ${on.to + 1}`
+      : "card" in on
+        ? thing(on.card)
+        : "light" in on
+          ? thing(on.light)
+          : other(on.foe);
+  const n = s.n ?? 1;
+  const for_ = s.n === undefined ? "" : ` for ${s.n}`;
+  switch (s.kind) {
+    case "frost":
+      return `${foe} freezes ${at}.`;
+    case "stone":
+      return `${foe} leaves a stone on ${at}.`;
+    case "breaks":
+      return "card" in on ? `${at} is spent on the stone and does not fire.` : `The stone on ${at} breaks.`;
+    case "lamp":
+      return `${foe}'s lamp moves to ${at}.`;
+    case "spear":
+      return `${foe}'s spear answers ${at}${for_}.`;
+    case "bite":
+      return `${foe} bites at ${at}${for_}.`;
+    case "pick":
+      return `${foe}'s pick fires on ${at}${for_}.`;
+    case "stops":
+      return `${foe} stops ${at}.`;
+    case "cap":
+      return `${at} takes ${n} from ${foe} and no more. The coil ends there.`;
+    case "sticks":
+      return `${at} sticks in ${foe}.`;
+    case "throws":
+      return `${foe} throws down ${at}.`;
+    case "pushes":
+      return `${foe} pushes ${at}.`;
+    case "takes":
+      return `${foe} takes ${at}.`;
+    case "eats":
+      return `${foe} eats ${at}'s light.`;
+    case "stretch":
+      return `${foe}'s shock runs ${at}${for_}.`;
+    case "calls":
+      return "foe" in on && on.foe === s.foe ? `${foe} calls another in.` : `${foe} calls ${at}.`;
+    case "raises":
+      return `${foe} gets ${at} up.`;
+    case "comes":
+      return `${foe} comes to ${at}.`;
+    case "shakes":
+      return `${at} shakes a light out of ${foe}'s sack.`;
+    case "turns":
+      return `${foe} turns his shield to ${at}.`;
+    case "hands":
+      return `${foe} hands what he held to ${at}.`;
+    case "gives":
+      return "block" in on ? `${foe} gives back ${at}.` : "foe" in on ? `The block ${foe} carried is yours again next turn.` : "light" in on ? `${at} is yours again, lit.` : `${foe} drops ${at}. It is in your hand next turn.`;
+  }
+}

@@ -126,7 +126,7 @@ function run(cmd: string, args: readonly string[], cwd: string): void {
 function wikiInto(id: string, yard: string, dir: string): void {
   const own = tempDir("yard-shelf-wiki-");
   try {
-    run("pnpm", ["-s", "wiki:build", "--game", id, "--out", join(own, "wiki")], yard);
+    run("pnpm", ["-s", "wiki:build", "--game", id, "--out", join(own, "wiki"), "--advise"], yard);
     cpSync(join(own, "wiki"), dir, { recursive: true });
   } finally {
     removeDir(own);
@@ -142,7 +142,7 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   needPart(m, "client", "the site's shelf");
   const c = clientOf(m)!;
   const yard = join(m.root, "yard");
-  if (m.wiki !== undefined && c.kind === "app") run("pnpm", ["-s", "wiki:build", "--game", id], yard);
+  if (m.wiki !== undefined && c.kind === "app") run("pnpm", ["-s", "wiki:build", "--game", id, "--advise"], yard);
   // The first game's client makes its beds in its own build; a game the shell draws has them made here.
   const audio = await loadAudio(m);
   const unmade = audio === null || c.kind === "app" ? new Map<string, string>() : await makeBeds(audio, yard, audioCache(yard));

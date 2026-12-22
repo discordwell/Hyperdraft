@@ -70,8 +70,11 @@ function seen(g: Game, tier: number): WordsSeen[] {
 /** Whether a card says itself where a landing sends it ("Land: put this on top of your draw pile", "This stays in the line when you land"): the look-alike reading plays each card alone and lands it, so it finds that card elsewhere than another flip. */
 const saysWhere = (c: CardDef): boolean => (cardFxOf(c)?.fx ?? []).flat().some((x) => x.do.some((d) => d.act === "top" || d.act === "hand" || d.act === "redeal" || d.act === "stays"));
 
-/** Whether a pair of the reading names such a card. */
-const goes = (g: Game, pair: string): boolean => Object.values(g.content.cards).some((c) => saysWhere(c) && pair.includes(c.name));
+/**
+ * Whether the pack is not asked about a pair: it names such a card, or it is found by a word alone ("for each foe
+ * standing", "discard your hand"), which in this pool is said of the foes and the hand and not of the card.
+ */
+const goes = (g: Game, pair: string): boolean => pair.includes("only later do their words differ") || Object.values(g.content.cards).some((c) => saysWhere(c) && pair.includes(c.name));
 
 /** Every card's words at every tier of a game. */
 const allWords = (g: Game): { readonly name: string; readonly tier: number; readonly text: string }[] =>
@@ -167,7 +170,7 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+3 to the line. A hand trick and a grind. Gain 2 Block for each other hand trick on the bar you hold a Grip for.",
   ],
   mix_reader: ["+2 to the line, plus 3 for each kind on the bar. A flip.", "+2 to the line, plus 3 for each kind on the bar. A flip and a spin."],
-  ride_reader: ["+2 to the line, plus 8 for each ride you already paid for on this line.", "Pocket. +2 to the line, plus 8 for each ride you already paid for on this line. A hand trick."],
+  ride_reader: ["+2 to the line, plus 8 for each ride on this line.", "Pocket. +2 to the line, plus 8 for each ride on this line. A hand trick."],
   block_reader: ["Add half the Block of your grind tricks to the line.", "Add half the Block of your grind tricks to the line."],
   god_reader: ["+3 to the line, plus 3 for each blessing awake.", "+3 to the line, plus 3 for each blessing awake. Draw 1 card."],
   debt_reader: ["+4 to the line, plus 6 for each debt let go this run.", "+4 to the line, plus 6 for each debt let go this run."],
@@ -357,7 +360,7 @@ describe("the parts' words", () => {
       "After you ride on, draw 1 more card next turn.",
       "Gain 7 Block for each Ultimate you land.",
       "Gain 10 Block when you land three kinds or more.",
-      "Every landing deals 3 more for each ride you already paid for on this line.",
+      "Every landing deals 3 more for each ride on this line.",
     ]);
     const codex = at("codex");
     expect([codex[4], codex[5], codex[13]]).toEqual([
@@ -379,7 +382,7 @@ describe("the parts' words", () => {
       "Each flip saves two more symbols from decay.",
       "Every landing deals a fifth more for each blessing awake.",
       "Gain 3 Block for each grind you put on the bar.",
-      "Every landing deals 5 more for each ride you already paid for on this line.",
+      "Every landing deals 5 more for each ride on this line.",
     ]);
   });
 
