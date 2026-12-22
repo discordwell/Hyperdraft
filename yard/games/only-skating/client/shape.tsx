@@ -35,6 +35,7 @@ import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
 import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, SpotShape } from "../mechanics/types.ts";
+import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Best, Left } from "./end.tsx";
 import type { PartyId } from "../bible/story.ts";
@@ -153,8 +154,8 @@ export type Seized = { readonly by: number; readonly card: string };
 /** Somebody of the undercity who turns up again on this page (trace.tsx); `card`: a card of hers it has, where it has one. */
 export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
 
-/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, and who has turned up again. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly trace?: Trace };
+/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, what a part offered reads of her run, and who has turned up again. */
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly held: Held; readonly trace?: Trace };
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };

@@ -13,10 +13,10 @@ import { lineWonValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { kindOf, lineOffersRelic, mostKind } from "../mechanics/line/data.ts";
-import { fitOf, heldBy, lineSuits } from "../mechanics/line/fit.ts";
+import { fitOf, heldBy, heldOf, lineSuits } from "../mechanics/line/fit.ts";
 import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
-import type { DebtRun, Landing, LineState, LineView } from "../mechanics/types.ts";
+import type { DebtRun, Landing, LineRun, LineState, LineView } from "../mechanics/types.ts";
 import { barSize } from "../mechanics/types.ts";
 import { godOf } from "../mechanics/debt/bailiff.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
@@ -396,9 +396,33 @@ describe("the parts at work", () => {
       const s = fightOf(game, fight(RAIL), deck, { parts: [k] });
       const now = fitOf(part(k), heldBy(s.run), lineTuning(game))!.now!;
       const { player } = read(game, s).enc;
-      expect(k === "toe_caps" ? `+${player.block} Block` : `+${lineIn(game, s).grip} Grip`).toBe(now);
+      expect(k === "toe_caps" ? `Now: +${player.block} Block` : `Now: +${lineIn(game, s).grip} Grip`).toBe(now);
       expect(k === "toe_caps" ? player.block : lineIn(game, s).grip).toBe(k === "toe_caps" ? P.toeCaps - deck.length : 1);
     }
+  });
+
+  it("an offer counts only the cards a part's own words name, and says what it is worth as she stands", () => {
+    const fit = (k: PartKey, held: Parameters<typeof heldOf>[1] = {}, deck: readonly string[] = DECK) => fitOf(part(k), heldOf(deck.map((card) => ({ card, upgraded: false })), held), lineTuning(game));
+    // A part that asks nothing of any one card counts none: "1 of 15" would say it does nothing for the rest.
+    for (const k of ["double_set", "wire_pads", "two_tone_deck", "long_ride_home", "best_trick_medal", "provosts_whistle", "thin_soles", "kicker"] as const) expect(fit(k), k).toBeNull();
+    const tricks = ["fifty_fifty", "fifty_fifty", "five_forty", "blur"];
+    expect(fit("shrine_nose", {}, [...tricks, "brace"])!.lit).toBe(3);
+    // What she holds already changes what a part would do.
+    expect(fit("twin_tail", {}, tricks)!.lit).toBe(1);
+    expect(fit("twin_tail", { blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(3);
+    expect(fit("bell_metal_bearings", { parts: ["locals_only"] }, ["ollie", "ollie", "fifty_fifty"])!.lit).toBe(3);
+    // A share is said as a share, and nothing as nothing.
+    expect(fit("gods_wheels", { blessings: ["edge", "again"] })!.now).toBe(`Now: +${200 * P.wheelsShare}%`);
+    expect(fit("toe_caps", {}, Array.from({ length: 30 }, () => "ollie"))!.now).toBe("Now: nothing");
+    // Neither suits somebody whose board or bar has made it idle.
+    const suits = (parts: readonly PartKey[], more: Partial<LineRun>, deck: readonly string[], of: PartKey): boolean => {
+      const { run } = at(parts, [], {}, RAIL, deck);
+      return lineSuits(game, { ...run, mech: { ...run.mech, line: { bar: null, notches: {}, ...more } as never } })(part(of));
+    };
+    const noBlock = Array.from({ length: 10 }, () => "ollie");
+    expect([suits([], {}, noBlock, "wire_pads"), suits(["unbending_plate"], {}, noBlock, "wire_pads")]).toEqual([true, false]);
+    const twoKinds = [...Array.from({ length: 5 }, () => "fifty_fifty"), ...Array.from({ length: 5 }, () => "five_forty")];
+    expect([suits([], {}, twoKinds, "two_tone_deck"), suits([], { bar: { spin: 2, grind: 2, flip: 2, hands: 2 } }, twoKinds, "two_tone_deck")]).toEqual([true, false]);
   });
 
   it("Pit Pass: every foe takes four times the hit they close in with, and none where nobody closes in", () => {
@@ -569,24 +593,37 @@ describe("the parts at work", () => {
     expect(text(next)).not.toBe(before);
   });
 
-  it("Hat on the Ground: a fight pays no coin of its own, and the winning landing a coin for every 2 it had to spare", () => {
-    const won = (parts: readonly PartKey[]): readonly [GameState, readonly (readonly [string, number])[], number] => {
-      let s = edit(game, at(parts, ["ollie", "ollie"], { gold: 0 }), (es) => {
+  it("Hat on the Ground: a fight pays no coin of its own, and the winning landing pays by how many times it could have won the whole fight", () => {
+    // Two foes of 20 came. One has fallen, the other has 1 left: what is left to take off him is not what the landing is measured by.
+    const won = (parts: readonly PartKey[], times: number) => {
+      let s = edit(game, at(parts, ["ollie"], { gold: 0 }), (es) => es.enc.enemies.splice(2));
+      const whole = read(game, s).enc.enemies.reduce((n, e) => n + e.maxHp, 0);
+      s = edit(game, s, (es) => {
         es.enc.enemies.splice(1);
+        es.enc.arrived.splice(2);
         es.enc.enemies[0]!.hp = 1;
         es.enc.enemies[0]!.block = 0;
       });
-      for (let i = 0; i < 2; i++) s = play(game, s, one(s, "ollie")).state;
-      const { deals } = landing(s);
+      s = play(game, s, one(s, "ollie")).state;
+      s = edit(game, s, (es) => void ((lineOf(es)!.plainPoints = 0), (lineOf(es)!.trickPoints = 0), (lineOf(es)!.plainPoints = Math.ceil(times * whole))));
+      expect(Math.floor(landing(s).deals / whole)).toBe(Math.floor(times));
       const r = endTurn(game, s, `land:${firstFoe(s)}`);
-      return [r.state, seen(r.events), deals];
+      return { run: r.state.run, fired: seen(r.events), words: lineView(s).lands[0]!.words };
     };
-    const [hat, fired, deals] = won(["hat_on_the_ground"]);
-    const coin = Math.floor((deals - 1) / 2);
-    expect(coin).toBeGreaterThan(0);
-    expect(fired).toContainEqual(["hat_on_the_ground", coin]);
-    expect(hat.run.gold).toBe(coin);
-    expect(won([])[0].run.gold).toBeGreaterThan(0);
+    for (const [times, over] of [[0.4, 0], [1, 1], [25.5, 25]] as const) {
+      const { run, fired, words } = won(["hat_on_the_ground"], times);
+      const coin = P.hatPer * (1 + over);
+      expect(run.gold, `${times} times`).toBe(coin);
+      expect(fired).toContainEqual(["hat_on_the_ground", coin]);
+      expect(words).toContain(`${coin} coin in the hat.`);
+    }
+    // Without it the fight pays, and an offer of it says what that landing would have been worth.
+    const { run } = won([], 25.5);
+    expect(run.gold).toBeGreaterThan(0);
+    expect(run.gold).toBeLessThan(P.hatPer * 26);
+    const says = (of: typeof run) => fitOf(part("hat_on_the_ground"), heldBy(of), lineTuning(game))!.now;
+    expect(says(run)).toBe(`Last fight: +${P.hatPer * 26} coin`);
+    expect(says(at([], []).run)).toBeNull();
   });
 
   it("Unbending Plate: all the Block they left her is there at the start of her next turn", () => {

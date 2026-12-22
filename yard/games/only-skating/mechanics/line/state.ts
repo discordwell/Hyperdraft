@@ -2,7 +2,7 @@
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import type { CaseLine, LineRun, LineState } from "../types.ts";
+import type { Bar, CaseLine, LineRun, LineState } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
@@ -11,14 +11,20 @@ import { lineTuning } from "./tuning.ts";
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
 const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
+/** The bar a fight starts with: what the worms have eaten, and the one the last fight was won with where the run kept it. */
+export function fightStarts(kept: LineRun | null): Bar {
+  const bar = lineStarts(kept?.company ?? NO_COMPANY);
+  for (const k of KINDS) bar[k] += kept?.bar?.[k] ?? 0;
+  return bar;
+}
+
 /** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and what the worms have eaten (`lineStarts`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
   const ultimate = kase.ultimate === "always";
   const company = kept?.company ?? NO_COMPANY;
-  const bar = lineStarts(company);
-  for (const k of KINDS) bar[k] += kept?.bar?.[k] ?? 0;
+  const bar = fightStarts(kept);
   return {
     cards: [],
     trickPoints: 0,
@@ -73,18 +79,20 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     bailed: false,
     sponsored: false,
     wonWith: null,
+    over: null,
     notches: kept?.notches ?? {},
     company,
   };
 }
 
-/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; and what whoever came with her has done. Null for nothing. */
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; what whoever came with her has done; and how many times over the last landing that won a fight could have won it all. Null for nothing. */
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
   // A copy the Wood Chipper made has its card's points, and is gone with the fight.
   const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
   const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
   const company = { ...(s?.company ?? before?.company ?? NO_COMPANY), free: [] };
-  return bar === null && Object.keys(notches).length === 0 && noCompany(company) ? null : { bar, notches, company };
+  const over = s?.over ?? before?.over ?? null;
+  return bar === null && Object.keys(notches).length === 0 && noCompany(company) && over === null ? null : { bar, notches, company, over };
 }
 
 /**

@@ -22,12 +22,12 @@ import { crowdAsks, crowdCount, crowdPicks } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
-import { habitsAtTurnEnd } from "./habits.ts";
+import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor } from "./hand.ts";
 import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
 import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
-import { partBlock, partDid } from "./parts.ts";
+import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -224,8 +224,8 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
 /** Whether a landing now leaves her turn going on: the first of a turn, under Double Set. */
 export const landsFree = (es: EncSim, s: LineState): boolean => s.landedOn.length === 0 && holds(es, "double_set");
 
-/** The coin a landing would have thrown in the Hat on the Ground: one for every so much it has to spare as it wins the fight. */
-export const hatCoin = (es: EncSim, landing: Landing): number => (holds(es, "hat_on_the_ground") ? Math.floor(landing.spare / lineTuning(es.game).parts.hatPer) : 0);
+/** The coin a landing would have thrown in the Hat on the Ground: nothing unless it wins the fight. */
+export const hatCoin = (es: EncSim, landing: Landing): number => (landing.endsFight && holds(es, "hat_on_the_ground") ? hatPays(Math.floor(landing.deals / wholeFight(es)), lineTuning(es.game).parts) : 0);
 
 /** The Notched Deck: a landing has felled a foe, and its last trick has a point more for good, now too if it stays in the line. A card that is hers for this fight alone takes none. */
 function notchLast(es: EncSim, s: LineState): void {
@@ -258,6 +258,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   stood(es, s, "styleTimes");
   emitLanded(es, s, foe, bar, mid === undefined ? undefined : { all: mid.all, landing: landingOf(es, s, foe) });
   if (before !== null && holds8x4(bar)) s.doubled = true;
+  const whole = wholeFight(es);
   const landing: Landing = mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
@@ -267,11 +268,14 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (twoToned(es, bar)) partDid(es, "two_tone_deck", t.adds.kinds[2] + t.parts.twoTone);
   if (landing.fells.length > 0) notchLast(es, s);
   stamps(es, s, landing.deals);
-  const thrown = hatCoin(es, landing);
-  if (thrown > 0 && es.enc.outcome === "victory") {
-    gainGold(es, thrown);
-    s.paid -= thrown;
-    partDid(es, "hat_on_the_ground", thrown);
+  if (es.enc.outcome === "victory") {
+    s.over = Math.floor(landing.deals / whole);
+    if (holds(es, "hat_on_the_ground")) {
+      const thrown = hatPays(s.over, t.parts);
+      gainGold(es, thrown);
+      s.paid -= thrown;
+      partDid(es, "hat_on_the_ground", thrown);
+    }
   }
   // The golden hand answers the blow itself, before anything the landing sets off.
   if (hand !== null) giveHand(es, hand);

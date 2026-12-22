@@ -382,14 +382,16 @@ export type LineState = {
   sponsored: boolean;
   /** The bar the landing that won the fight had, which Long Ride Home keeps; null until then. */
   wonWith: Bar | null;
+  /** How many times over the landing that won the fight could have won all of it, from the health they came with (`habits.ts` `wholeFight`); null until one has. */
+  over: number | null;
   /** The points the Notched Deck has given each card for good (`LineRun`). */
   notches: Notches;
   /** Whoever came up out of the undercity with her (`LineRun`). */
   company: Company;
 };
 
-/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, and what whoever came up out of the undercity with her has done. */
-export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company };
+/** What the line keeps in the run between fights: the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, what whoever came up out of the undercity with her has done, and how many times over the last landing that won a fight could have won all of it. */
+export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly over?: number | null };
 /**
  * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the symbols the worms
  * have eaten; her best landing since the Inspector came, and the cards it has stamped, free for good; the cards Lost
@@ -427,8 +429,8 @@ export type Landing = {
   readonly deals: number;
   readonly trickPoints: number;
   readonly plainPoints: number;
-  /** What it has left once the last foe of the fight falls (Hat on the Ground's coin); 0 for one that leaves the fight on. */
-  readonly spare: number;
+  /** Whether it wins the fight: every foe falls for good, and none is still to come. */
+  readonly endsFight: boolean;
   /** The multiplier on trick points: spin's figure and the additions for each trick and for the kinds (LN665, LN666). */
   readonly times: number;
   /** What `times` is made of, beside the 1 it starts at. */
@@ -810,7 +812,7 @@ export type LineTuning = {
     readonly twoTone: number;
     /** Notched Deck: the points a landing that fells a foe gives its last trick, for good. */
     readonly notch: number;
-    /** Hat on the Ground: how much of what a winning landing had to spare makes one coin. */
+    /** Hat on the Ground: the coin for a landing that wins a fight, and as much again for each time it could have won the whole of it. */
     readonly hatPer: number;
     /** Wood Chipper: the copies that come out for the card that goes in. */
     readonly chips: number;
