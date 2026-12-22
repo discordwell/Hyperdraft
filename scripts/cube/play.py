@@ -62,8 +62,8 @@ class Quick:
         return quick.move(g, self.dice)
 
 
-def match(lists, seed: int, levels, positions: bool = False, sure=((), ())) -> dict:
-    g = D.new_game(lists, seed, sure)
+def match(lists, seed: int, levels, positions: bool = False, prizes=(None, None)) -> dict:
+    g = D.new_game(lists, seed, prizes)
     players = [Quick(seed * 2 + s) if levels[s] == "quick" else
                Player(s, level_of(levels[s]), random.Random(seed * 2 + s), time.process_time) for s in (0, 1)]
     held, cast, spent, worst, moves, places, turn = (set(), set()), ([], []), [0.0, 0.0], 0.0, 0, [], 0
