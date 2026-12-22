@@ -1,18 +1,18 @@
-"""The bot's search over ``finance_core``: a plan for a whole turn, then what the other seat would answer.
+"""The bot's search over ``finance_core``: a plan for a whole turn, and how a position goes on from there.
 
 ``plan(floor, seat, ...)`` looks through the turn's lines with a beam. A line is a list of moves; an attack is one
-step (who goes, and the blocks ``best_blocks`` expects). A line's worth is the position after its turn has ended; at
-the higher levels the best few are looked at again after the other seat's own best turn.
+step (who goes, and the blocks ``best_blocks`` expects). A line's worth is what the judge says of the position after its
+turn has ended. ``carry_on`` plays a dealt world on with a quick player on both sides for a few turns, and asks the judge.
 """
 from __future__ import annotations
 
 import itertools
-import math
 import random
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from src.ai.finance.worth import WEIGHTS, Weights, capital_worth, exposure, piece_worth, worth
+from src.ai.finance.judge import Judge, chance
+from src.ai.finance.worth import WEIGHTS, Weights, capital_worth, piece_worth
 from src.engine import finance_core as C
 from src.engine.finance_core import HIDDEN, Floor, Move, Piece
 
@@ -20,16 +20,15 @@ from src.engine.finance_core import HIDDEN, Floor, Move, Piece
 @dataclass(frozen=True)
 class Level:
     width: int          # lines kept at each step of the turn
-    nodes: int          # positions looked at in one plan
-    answers: int        # lines looked at again after the other seat's turn (0: none)
-    answer_nodes: int   # positions looked at in that turn
-    worlds: int         # deals of the hidden cards the answers are read in
-    finals: int = 0     # the best lines that are then played on to the end of the match (0: none) ...
-    matches: int = 0    # ... and how often each of the last two is
-    turns: int = 24     # ... for so many turns
+    nodes: int          # positions looked at in one turn
+    lines: int = 0      # the best of them that are then played on (0: the best is taken as it is) ...
+    tries: int = 0      # ... so many times in all
+    ahead: int = 4      # ... for so many turns of either side, and judged there
+    worlds: int = 1     # deals of the hidden cards the lines are looked for in, where an order lies face down
 
 
-STEP = 0.04             # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
+STEP = 0.004            # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
+OPEN = 0.02             # what a Cash still in hand is worth while the turn goes on
 
 
 # ---------------------------------------------------------------- blocks
@@ -146,13 +145,13 @@ def steps(f: Floor, seat: int, no_debt: bool = False, repaid: frozenset = frozen
     return out
 
 
-def take(f: Floor, moves: tuple[Move, ...], w: Weights = WEIGHTS) -> bool:
+def take(f: Floor, moves: tuple[Move, ...]) -> bool:
     """Make a step on ``f``, the other seat blocking as it should; False when it is refused."""
     for move in moves:
         if C.apply(f, move) is not None:
             return False
     if f.phase == "block":
-        answer_block(f, w)
+        answer_block(f)
     while f.ask is not None:
         f_ask = f.ask
         best = max(range(len(f_ask.options)), key=lambda i: f_ask.options[i][1].cost)
@@ -165,101 +164,124 @@ class Line:
     moves: tuple[tuple[Move, ...], ...]
     floor: Floor        # before the turn's end
     value: float
-    safe: bool = False  # looked at because it leaves the least open to the other side's next attack
+    cut: int = 0        # how many of the moves it takes until one turns something up, after which it may go another way (0: none does)
 
 
-def plan(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS, rng: Optional[random.Random] = None,
-         no_debt: bool = False, clock: Optional[Callable[[], bool]] = None) -> list[Line]:
+def ended(f: Floor, seat: int, j: Judge) -> float:
+    """What ``f`` is worth to ``seat`` once this turn has ended."""
+    g = f.copy()
+    if g.winner is None:
+        C.apply(g, ("end",))
+    return j.value(g, seat)
+
+
+def plan(f: Floor, seat: int, level: Level, j: Judge, no_debt: bool = False,
+         clock: Optional[Callable[[], bool]] = None) -> list[Line]:
     """The best lines for the rest of ``seat``'s turn from ``f``, best first (each the moves to make, "end" left out)."""
     start = f.copy()
-    lines: list[Line] = []
+    beam = [Line((), start, ended(start, seat, j))]
+    lines = list(beam)
     seen = {start.key()}
-    beam = [Line((), start, 0.0)]
     left = level.nodes
-    ended = _ended(start, seat, w)
-    lines.append(Line((), start, ended))
     while beam and left > 0:
-        grown: list[Line] = []
+        grown: list[tuple[float, Line]] = []
         for line in beam:
-            repaid = frozenset(step[0][1] for step in line.moves if step[0][0] == "repay")
+            repaid = frozenset([step[0][1] for step in line.moves if step[0][0] == "repay"])
             for step in steps(line.floor, seat, no_debt, repaid):
                 if left <= 0:
                     break
                 child = line.floor.copy()
                 left -= 1
-                if not take(child, step, w):
+                if not take(child, step):
                     continue
                 key = child.key()
                 if key in seen:
                     continue
                 seen.add(key)
                 moves = line.moves + (step,)
+                cut = line.cut
+                if not cut and (C.may_spring(line.floor, step[-1]) or C.drew(line.floor, child)):
+                    cut = len(moves)
+                next_ = Line(moves, child, ended(child, seat, j) - STEP * len(moves), cut)
                 if child.winner is not None:
                     if child.winner == seat:
-                        return [Line(moves, child, worth(child, seat, w))]
+                        return [next_]
                     continue
-                value = worth(child, seat, w)
-                grown.append(Line(moves, child, value + 0.12 * min(child.seats[seat].cash, 6)))
-                lines.append(Line(moves, child, value))
+                lines.append(next_)
+                grown.append((next_.value + OPEN * min(child.seats[seat].cash, 6), next_))
             if clock is not None and clock():
                 left = 0
-        grown.sort(key=lambda x: -x.value)
-        beam = grown[:level.width]
+        grown.sort(key=lambda x: -x[0])
+        beam = [x[1] for x in grown[:level.width]]
     lines.sort(key=lambda x: -x.value)
-    top = lines[:max(8, level.answers * 2)]
-    if level.answers and exposure(top[0].floor, seat) > 0.6:
-        for line in sorted(lines, key=lambda x: (exposure(x.floor, seat), -x.value))[:level.answers]:
-            line.safe = True
-            if not any(line is x for x in top):
-                top.append(line)
-    for line in top:                                   # the turn's end itself: what the cards do then, and the Rate
-        line.value = _ended(line.floor, seat, w) - STEP * len(line.moves)
-    top.sort(key=lambda x: -x.value)
-    return top
+    return lines
 
 
-def _ended(f: Floor, seat: int, w: Weights) -> float:
-    g = f.copy()
-    C.apply(g, ("end",))
-    v = worth(g, seat, w)
-    return v if g.winner is not None else v - w.danger * min(1.0, max(0.0, 2 * exposure(g, seat) - 1))
+ENOUGH = 0.01           # a step of the quick player has to better the position by this much
+NEXT = 6                # ... and so many of the steps looked at together are tried one after the other
+PATIENCE = 2            # of its steps in a row that did not, after which it stops
 
 
-def answered(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS) -> float:
-    """What ``f`` is worth to ``seat`` once it has ended its turn and the other seat has had its best."""
-    g = f.copy()
-    C.apply(g, ("end",))
-    if g.winner is None:
-        quick = Level(width=3, nodes=level.answer_nodes, answers=0, answer_nodes=0, worlds=1)
-        g = plan(g, 1 - seat, quick, w)[0].floor.copy()
-        if g.winner is None:
-            C.apply(g, ("end",))
-    return worth(g, seat, w)
+def quick_turn(f: Floor, j: Judge, no_debt: bool = False) -> Floor:
+    """The active seat plays its turn, always taking the step that leaves it best, up to where it would end the turn. Of
+    the steps looked at together it goes on to the next best at once, while that one still betters the position."""
+    seat = f.active
+    top = ended(f, seat, j)
+    best, waits = f, 0
+    while waits < PATIENCE:
+        found: list[tuple[float, int, tuple[Move, ...], Floor]] = []
+        for step in steps(f, seat, no_debt):
+            child = f.copy()
+            if not take(child, step):
+                continue
+            v = ended(child, seat, j) + OPEN * min(child.seats[seat].cash, 6)
+            if child.winner is not None:
+                if child.winner == seat:
+                    return child
+                continue
+            found.append((-v, len(found), step, child))
+        if not found:
+            break
+        found.sort()
+        f = found[0][3]
+        v = ended(f, seat, j)
+        if v <= top + ENOUGH:
+            waits += 1
+            continue
+        best, top, waits = f, v, 0
+        for _, _, step, _ in found[1:NEXT]:
+            child = f.copy()
+            if not take(child, step):
+                continue
+            if child.winner is not None:
+                if child.winner == seat:
+                    return child
+                continue
+            v = ended(child, seat, j)
+            if v > top + ENOUGH:
+                best = f = child
+                top = v
+    return best
 
 
-PASSING = Level(width=1, nodes=90, answers=0, answer_nodes=0, worlds=1)      # enough for each step of a whole turn
-
-
-def play_out(f: Floor, seat: int, turns: int = 24, w: Weights = WEIGHTS) -> float:
-    """Play on from ``f``, both sides taking the first good line they see: 1.0 when ``seat`` wins, 0.0 when it loses,
-    and a guess at its chance when nobody has after ``turns`` turns. Some fifty milliseconds a match."""
-    last = f.turn + turns
-    while f.winner is None and f.turn < last:
+def carry_on(f: Floor, seat: int, turns: int, j: Judge) -> float:
+    """``seat``'s chance when both sides play ``turns`` more turns, the one running included, each taking the first good
+    line it sees. Uses ``f`` up."""
+    while f.winner is None and turns > 0:
         if f.ask is not None:
             C.apply(f, ("pick", max(range(len(f.ask.options)), key=lambda i: f.ask.options[i][1].cost)))
         elif f.phase == "deal":
             C.apply(f, ("keep",))
         elif f.phase == "block":
-            answer_block(f, w)
+            answer_block(f)
         else:
             for cid in list(f.sent):
                 C.apply(f, ("back", cid))
-            f = plan(f, f.active, PASSING, w)[0].floor
+            f = quick_turn(f, j)
             if f.winner is None:
                 C.apply(f, ("end",))
-    if f.winner is not None:
-        return float(f.winner == seat)
-    return 1 / (1 + math.exp(-worth(f, seat, w) / 12))
+                turns -= 1
+    return chance(j.value(f, seat))
 
 
 def redeal(f: Floor, seat: int, rng: random.Random) -> None:

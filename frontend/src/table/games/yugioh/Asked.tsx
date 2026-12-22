@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Controls, MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Face } from './Face';
+import { NOBODY } from './Field';
+import { flat } from './layout';
 import { useCourt } from './Slab';
 import { Sign } from './signs';
 import type { DuelBoard, Moment } from './types';
@@ -76,6 +78,7 @@ const WHAT: Record<string, string> = {
 /** Cards that lie nowhere on the table, held out to be picked from: out of a deck, a graveyard, the extra deck. */
 export function Tray() {
   const { board, table, asked, hold, sent, card, ways } = usePlay<DuelBoard>();
+  const court = useCourt(), river = flat(court, court.back('you', 0, NOBODY, true))[0][1];
   const [aside, setAside] = useState(false);
   const { moves } = table;
   const shown = (id: string) => (['you', 'foe'] as const).some((s) => board[s].monsters.includes(id) || board[s].backs.includes(id) || board[s].hand.includes(id));
@@ -92,9 +95,9 @@ export function Tray() {
     <>
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
       {wanted.length > 0 && (
-        <div className="yg-tray" data-aside={aside ? '' : undefined}>
+        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} style={{ '--yg-river': `${river}px` } as CSSProperties}>
           <div className="yg-tray-head">
-            <strong>{by?.name}</strong><span>{asks ? WHAT[asks.what] ?? '' : 'Choose a card'}</span>
+            <strong>{by?.name}</strong>{asks && <span>{WHAT[asks.what] ?? ''}</span>}
             <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
           </div>
           <div className="yg-tray-cards">
