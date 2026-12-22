@@ -1280,6 +1280,24 @@
     0.0937
    ]
   },
+  "jimmy_zelenko": {
+   "height": 0.3189,
+   "canvas": [
+    630,
+    664
+   ],
+   "baseline": 660,
+   "anchor": 330,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4127,
+    0.246,
+    0.0912
+   ]
+  },
   "judge_amory": {
    "height": 0.4537,
    "canvas": [
@@ -2538,9 +2556,9 @@
     "idle"
    ],
    "head": [
-    0.5434,
-    0.1848,
-    0.087
+    0.5507,
+    0.1856,
+    0.0885
    ]
   },
   "stitch": {
