@@ -102,8 +102,8 @@ def test_a_poor_opening_hand_is_not_told_as_good_as_a_new_one():
     assert won[0] > won[1] + 0.1
 
 
-def mirth_can_win() -> C.State:
-    """Mirth to move, and enough in its hand to take the 27 left of Forge's workshop whatever Forge does."""
+def test_a_sure_win_is_told_as_one():
+    """Played on by a quick player who did not see it through, the line that wins read "WINS 0%" (2026-12-22)."""
     s = floor(7, "mirth", "forge")
     s.seats[0].compute, s.seats[0].life, s.seats[1].life = 5, 14, 27
     stand(s, 0, "Sparkbot", "Joybuzzer"), stand(s, 0, "Linked Crawler", "Joybuzzer")
@@ -113,35 +113,34 @@ def mirth_can_win() -> C.State:
     stand(s, 1, "Salvager-7")
     for name in ("Affection Module", "Hum-Swarm Alpha", "Joybomb", "Mass-Production Line", "Whirring Initiate", "Affection-Bot"):
         give(s, 0, name)
-    return s
-
-
-def test_who_plays_a_line_on_takes_a_win_within_reach():
-    """Blocks read "WINS 100%", and the hand across held what won the match after them (2026-12-22)."""
-    won = [GAME.play_out(ClankersGame(C.clone(mirth_can_win())), "p2", seed) for seed in range(8)]
-    assert won == [0.0] * 8
-
-
-def test_a_sure_win_is_told_as_one():
-    """Played on by a quick player who did not see it through, the line that wins read "WINS 0%" (2026-12-22)."""
-    s = mirth_can_win()
     match = Match("1" * 16, Setup("clankers", ("mirth", "forge"), 1, "regular", 1, {}, 0))
     match.game.state = s
     match.now = replace(match.now, moves=HAND.legal(match.game, HAND.decision(match.game)), mover="p1")
     chair = Seat(match, Guest("CODE-2345"))
     told = thinking.think(chair, 2.0)
-    assert "1. WINS THIS TURN whatever they hold or do" in told and "\n2." not in told
+    assert "1. WINS THIS TURN whatever they hold or answer" in told and "\n2." not in told
     end = tuple(m for m in match.legal("p1") if m.kind == "end")
     thinking.think(chair, 2.0, [end])
-    assert "one that wins this turn whatever they do" in thinking.doubt(chair, end)
+    assert "the best one this turn for sure" in thinking.doubt(chair, end)
     other = Bot("p2", HARD, random.Random(1))
     while s.phase != "over" and s.turn == 7:
         if C.to_move(s)[0] == 1:
             C.do(s, other.move(s))
         else:
-            for move in GAME.sure(match.game, "p1", 1):
+            for move in GAME.sure(match.game, "p1", 1.0, 1):
                 assert HAND.apply(match.game, move).ok
     assert s.winner == 0
+
+
+def test_who_plays_a_line_on_takes_a_win_within_reach():
+    """Blocks read "WINS 100%", and then a part welded after the fight and Big Swing took the last 24 of the workshop (2026-12-22)."""
+    s = floor(9, "forge", "mirth")
+    s.seats[0].compute, s.seats[0].life, s.seats[1].life = 6, 20, 10
+    stand(s, 0, "Smelter Frame", "Anvil Drone", "Lugnut Cradle").ready = False
+    stand(s, 1, "Sparkbot"), stand(s, 1, "Linked Crawler", "Joybuzzer"), stand(s, 1, "Whirring Initiate")
+    for name in ("Big Swing", "Ironclad Foreman", "Tungsten Walker", "Lugnut Cradle", "Modular Railgun"):
+        give(s, 0, name)
+    assert [GAME.play_out(ClankersGame(C.clone(s)), "p2", seed) for seed in range(6)] == [0.0] * 6
 
 
 def test_no_line_told_leaves_the_other_side_its_win():

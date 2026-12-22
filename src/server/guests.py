@@ -211,7 +211,7 @@ async def _their_turn(seated: At, chair: Place, until: float) -> str:
             played, stopped = await asyncio.to_thread(chair.answered)
             await seated.save()
             await seated.go_on()
-        said += [_made(played, stopped)] if played or stopped else []
+        said += [_made(played, stopped)] if played else [f"Stopped: {stopped}."] if stopped else []
 
 
 @server.tool(annotations=READS, structured_output=False, meta=READY)

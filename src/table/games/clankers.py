@@ -24,7 +24,7 @@ UNSAID = frozenset({
     "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
 #: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
-PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=12.0), replace(QUICKEST, sure=600, near=12.0)
+PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -198,9 +198,9 @@ class Clankers(TableGame):
         world, bot = self._advised(game, seat, seed)
         return list(dict.fromkeys(line for x in bot.lines(world.state, 6) if (line := self._spelled(world, seat, x))))
 
-    def sure(self, game: ClankersGame, seat: str, seed: int) -> Optional[tuple[Action, ...]]:
+    def sure(self, game: ClankersGame, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
         world, bot = self._advised(game, seat, seed)
-        return self._spelled(world, seat, bot.sure(world.state)) or None
+        return self._spelled(world, seat, bot.sure(world.state))
 
     def _advised(self, game: ClankersGame, seat: str, seed: int) -> tuple[ClankersGame, Bot]:
         """A deal of what ``seat`` cannot see, and the bot that looks at it, for no longer than Hard would."""
