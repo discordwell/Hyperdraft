@@ -8,10 +8,9 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 import socketio
 
 from .routes import (
@@ -21,7 +20,7 @@ from .routes import (
 )
 from .routes.wiki import router as wiki_router
 from . import auto_repair, spectator, strategy_doc
-from .cache_headers import NO_CACHE, HashedFiles
+from .client_pages import add_client_pages
 from .ask import AskSettings
 from .roguelike import mount_roguelikes
 
@@ -334,30 +333,7 @@ async def health_check_legacy():
 
 # Serve frontend if built
 if FRONTEND_DIR.exists():
-    # Mount frontend assets
-    app.mount("/assets", HashedFiles(directory=str(FRONTEND_DIR / "assets")), name="frontend-assets")
-
-    @app.get("/")
-    async def serve_spa_root():
-        """Serve the SPA index.html for root."""
-        return FileResponse(FRONTEND_DIR / "index.html", headers=NO_CACHE)
-
-    @app.get("/{full_path:path}")
-    async def serve_spa(request: Request, full_path: str):
-        """Serve the SPA for all non-API routes."""
-        # Never mask API / Socket.IO paths with a 200 SPA response.
-        if full_path == "api" or full_path.startswith("api/"):
-            raise HTTPException(status_code=404, detail="Not found")
-        if full_path == "socket.io" or full_path.startswith("socket.io/"):
-            raise HTTPException(status_code=404, detail="Not found")
-
-        # Check if it's a static file
-        static_file = FRONTEND_DIR / full_path
-        if static_file.exists() and static_file.is_file():
-            return FileResponse(static_file, headers=NO_CACHE if static_file.suffix == ".html" else None)
-
-        # Return index.html for SPA routing
-        return FileResponse(FRONTEND_DIR / "index.html", headers=NO_CACHE)
+    add_client_pages(app, FRONTEND_DIR)
 else:
     @app.get("/")
     async def root():
