@@ -115,9 +115,9 @@ export const OWNS: Readonly<Record<string, Own>> = {
   moth_wall: {
     gift(c, ms) {
       const p = ms / 900, x = c.pip.x + c.pip.size * 0.62, g = c.spots.ground;
-      for (let i = 0; i < 4; i++) { const up = out((p - i * 0.05) * 4), h = 1.75 - 0.22 * i; pane(c, x + 0.06 + i * 0.3, g - 0.15 + h * 0.5 * up - 0.3 * (1 - up), h, -0.04 * i, 0.95 * up * fade(max(0, p - 0.35) / 0.65), clamp(p * 1.8 - i * 0.12)); }
+      for (let i = 0; i < 4; i++) { const up = out((p - i * 0.05) * 4), h = 1.75 - 0.22 * i; pane(c, x + 0.06 + i * 0.3, g - 0.15 + h * 0.5 * up - 0.3 * (1 - up), h, -0.04 * i, 0.72 * up * fade(max(0, p - 0.35) / 0.65), clamp(p * 1.8 - i * 0.12)); }
       for (let i = 0; i < 3; i++) splash({ ...c, k: i }, x + i * 0.35, ms - i * 45, 0.55, C.sea);
-      shine(c, [x, 0], 2.2, 0.9 * fade(p), C.glass);
+      shine(c, [x, 0], 2.2, 0.55 * fade(p), C.glass);
     },
     again: {
       come(c, u) {
