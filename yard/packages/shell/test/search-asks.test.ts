@@ -38,6 +38,12 @@ describe("a question in a player's own words", () => {
       expect(ask(q).pages[0], q).toBe(page);
   });
 
+  it("takes the rest of a thing for what is left of it, and no page called Rest", () => {
+    const file = { ...FILE, pages: [...FILE.pages, { id: "u:rest", kind: "rule" as const, title: "Rest", text: "Sleep and heal.", links: [] }] };
+    expect(answerLocal("rest", file, null).pages[0]).toBe("u:rest");
+    expect(answerLocal("What happens to the rest of my hand?", file, null).pages[0]).toBe("u:hand");
+  });
+
   it("reads a phrase of them as naming its page, and a single word under any name the question says", () => {
     expect(ask("why does it hit harder now that it got out of the cage").pages[0]).toBe("t:cornered");
     expect(ask("does armor work in the cage").pages[0]).toBe("t:cage");

@@ -20,6 +20,7 @@ import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../conte
 import { cardData } from "../mechanics/course/data.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
 import { QUESTIONS } from "./questions.ts";
+import { RUN_PAGES } from "./run.ts";
 
 const GAME = "delve";
 
@@ -428,7 +429,6 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
   [`t:${T.cracks}`]: ["poison", "bleed", "bleeding", "damage over time"],
   [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
-  [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
   [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
   [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.gold}`]: ["money", "coins", "cash"],
@@ -465,6 +465,7 @@ export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
   asks: ASKS,
+  pages: RUN_PAGES,
   questions: QUESTIONS,
   terms: [
     row({
