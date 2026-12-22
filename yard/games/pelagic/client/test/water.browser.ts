@@ -147,6 +147,13 @@ const SCENES: Readonly<Record<string, () => Promise<void>>> = {
       if (uid === undefined) continue;
       await carry(await middle(`[data-zone="hand"] [data-card-uid="${uid}"]`), await middle('[data-drop="place:s"]'));
       await see(`full-3-holds-${card}`);
+      const whole = page.locator('[data-drop="way:whole"]').first();
+      const w = await whole.count() > 0 ? await whole.boundingBox() : null;
+      if (w !== null) {
+        // The smallest of the seven makes room.
+        await page.mouse.move(w.x + w.width / 2, w.y + w.height / 2, { steps: 8 });
+        await see(`full-4-room-${card}`);
+      }
       await page.keyboard.press("Escape");
       await page.mouse.up();
       await still(page);

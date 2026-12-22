@@ -59,6 +59,8 @@ export const marks = {
   act: fill('M13 1L3.5 13.5H10L7.5 23L18.5 9H12Z' + bead(20, 16.5, 2.4) + bead(16, 21, 1.5)),
   // It goes back to her hand: the card with the fish in it.
   rise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M12 5Q16.4 9.5 13.4 14L16 18H8L10.6 14Q7.6 9.5 12 5Z'),
+  // A card made better: the card, and the plus its face carries after.
+  practise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M10.6 7H13.4V10.6H17V13.4H13.4V17H10.6V13.4H7V10.6H10.6Z'),
   // A wait is a closed eye (synthesis 3.1), not the pause bars it was (the slice's p1 fixer, 2026-12-20).
   wait: line('M2 11Q12 20 22 11', 3.2) + line('M6 15L4 19M12 17V21M18 15L20 19', 2.4),
   fall: fill(bead(13, 4, 2) + bead(6, 10, 3) + bead(17, 13, 3.5)) + line('M3 18Q11 23 21 19'),

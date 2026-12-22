@@ -3,7 +3,7 @@
 // becomes, the pair the button that pays for it, and BACK, which pays nothing (`Local.removal`, as the clean-out's list).
 
 import type { HubView } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -12,8 +12,8 @@ import { TERM } from "../content/term-ids.ts";
 import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
-import type { StepCard, StopLayout } from "./stops.tsx";
-import { StepPairs, StopPage, Title, stopLayout } from "./stops.tsx";
+import type { StepCard } from "./stops.tsx";
+import { StepPairs, StopPage, Title, facesFor, stopLayout } from "./stops.tsx";
 
 export const PRACTISE_WORDS = {
   practise: "PRACTISE",
@@ -81,29 +81,6 @@ export function PractiseButton(props: ViewProps<Shape>) {
   );
 }
 
-/** A pair's own edge about its two cards, and what stands between them (stops.tsx `StepPairs`). */
-const PAIR = { w: 38, h: 12 } as const;
-
-/** The title's two lines under it: the price, and that the visit ends. */
-const SAID = 60;
-
-/**
- * The cards' size on the practice: the largest at which every pair stands in sight, down to four fifths of an offered
- * card's; where none does, the largest with four pairs to a line. A phone keeps its one size and scrolls.
- */
-export function pairSize(box: DesignBox, l: StopLayout, pairs: number): Size {
-  if (box.form === "phone") return l.card;
-  const wide = l.body.w - 2 * l.pad;
-  const high = l.body.h - 2 * l.pad - l.head - SAID - l.gap;
-  const sizes = [1, 0.95, 0.9, 0.85, 0.8].map((k): Size => ({ w: Math.round(l.card.w * k), h: Math.round(l.card.h * k) }));
-  const across = (s: Size): number => Math.floor((wide + l.gap) / (2 * s.w + PAIR.w + l.gap));
-  const whole = (s: Size): boolean => {
-    const lines = Math.ceil(pairs / Math.max(1, across(s)));
-    return lines * (s.h + PAIR.h + l.gap) - l.gap <= high;
-  };
-  return sizes.find(whole) ?? sizes.find((s) => across(s) >= 4) ?? l.card;
-}
-
 /** The practice, open. */
 export function Practise(props: ViewProps<Shape>) {
   const o = pageObs(props.model)!;
@@ -138,7 +115,7 @@ export function Practise(props: ViewProps<Shape>) {
   );
   return (
     <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head}>
-      <StepPairs cards={cards} size={pairSize(props.box, l, cards.length)} gap={l.gap} />
+      <StepPairs cards={cards} size={facesFor(props.box, l, cards.length, { under: 48, pair: true })} gap={l.gap} />
     </StopPage>
   );
 }

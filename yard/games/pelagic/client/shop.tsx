@@ -24,7 +24,7 @@ import { TERM } from "../content/term-ids.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
-import { Foot, Offered, StopPage, Title, keyWhere, othersOf, stopLayout } from "./stops.tsx";
+import { Foot, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -106,6 +106,9 @@ export function Shop(props: Props) {
 type Removal = { readonly key: ActionKey; readonly uid: number };
 type Page = Props & { readonly f: FenceView; readonly removes: readonly Removal[]; readonly ends: boolean };
 
+/** What stands under the cleaners' cards on a desk: the shrimp's line, a row of keepsakes and the clean-out. */
+const REST = 240;
+
 /** The stock: the cards and keepsakes for sale, each with its price, the clean-out, and LEAVE. */
 function Stock(props: Page) {
   const m = props.model;
@@ -119,9 +122,10 @@ function Stock(props: Page) {
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, leave !== null || others.length > 0);
   const phone = props.box.form === "phone";
-  // Every card offered whole at the stop's card size (the slice's fixer, 2026-12-20: at 96 by 134 names and words were
-  // cut on a phone and on the clean-out); the body scrolls where a row runs past it.
-  const size: Size = l.card;
+  // Every card offered whole, as large as leaves the keepsakes and the clean-out in sight under them (`REST`; the slice's
+  // fixer, 2026-12-20: at 96 by 134 names and words were cut on a phone and on the clean-out); the body scrolls where a
+  // row runs past it.
+  const size: Size = facesFor(props.box, l, f.cards.length, { under: REST, each: 28 });
   const foot = leave === null && others.length === 0 ? null : (
     <Foot box={props.box} others={others}>
       {leave !== null && <Leave k={leave} box={props.box} />}
@@ -167,7 +171,7 @@ function Leave(props: { readonly k: ActionKey; readonly box: DesignBox }) {
 }
 
 /** A keepsake's tile's width: three in a row in the desk's narrowest body, two or three in a phone's. */
-const TILE = { desk: 280, phone: 232 } as const;
+const TILE = { desk: 280, phone: 232, wide: 380 } as const;
 
 /**
  * A keepsake for sale: its picture, its name and price, and what it does in its own words, seen without a pointer
@@ -177,25 +181,26 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
   const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic) });
   const phone = props.box.form === "phone";
-  const pic = phone ? 40 : 48;
+  const wide = isWide(props.box);
+  const pic = phone ? 40 : wide ? 72 : 48;
   return (
-    <span style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : TILE.desk}px`, minWidth: 0 }}>
+    <span style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0 }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
         <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none" }}>
             <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
           </span>
           <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
-            <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.1 }}>
+            <span className="display" style={{ fontSize: wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.1 }}>
               {props.name}
             </span>
             {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
             <Price n={props.price} on={props.k === null ? [] : [props.k]} sold={props.sold} />
           </span>
         </span>{" "}
-        <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+        <span data-words="rules" style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>
           {/* On a phone a tap on the tile opens the tile's words, never a keyword's inside it (a tap on Pumice opened "Vent"). */}
-          <RulesText text={props.text} size={phone ? PHONE.rules : 13} tips={!phone} />
+          <RulesText text={props.text} size={phone ? PHONE.rules : wide ? 16 : 13} tips={!phone} />
         </span>
       </ActionButton>
     </span>
@@ -212,7 +217,7 @@ function CleanOutButton(props: { readonly f: FenceView; readonly removes: readon
   const ends = can && props.ends;
   const tip = useTip(SHOP_WORDS.cleanOutTip(f.removalPrice, can, ends), { page: THING.term(TERM.cleaners) });
   const tap = props.box.form === "phone" ? PHONE.tap : 40;
-  if (f.removalUsed) return null;
+  if (f.removalUsed || f.noRemoval === true) return null;
   return (
     <div data-region="removal" className="col" style={{ alignItems: "center", gap: 2 }}>
       <UiButton control={CONTROL.removal} tip={tip} label={SHOP_WORDS.cleanOutTitle} disabled={!can} onClick={() => props.send(CLEAN_OUT.open)} style={{ minHeight: tap, display: "inline-flex", alignItems: "center", gap: 10 }}>
@@ -247,7 +252,7 @@ function CleanOut(props: Page) {
   );
   return (
     <StopPage m={m} box={props.box} send={props.send} region="clean-out" foot={foot} head={<CleanOutTitle n={f.removalPrice} on={props.removes.map((r) => r.key)} ends={props.ends} kept={f.kept ?? []} box={props.box} />}>
-      <Offered zone="remove" size={l.card} gap={l.gap} cards={cards} />
+      <Offered zone="remove" size={facesFor(props.box, l, cards.length, { under: 48 })} gap={l.gap} cards={cards} />
     </StopPage>
   );
 }

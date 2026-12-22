@@ -6,7 +6,7 @@
 // The run page is the slope drawn as a thing of the sea (B5.27): the act's map going down toward the whale, over the
 // picture of the slope (`map/act<n>`), with the way taken, the ways open now and the ways shut, every stop's kind ahead
 // by its mark and word, and each harder fight's pay in its tooltip (the shell's RunMap; LN22, B5.24-harder-shown). A key
-// to the marks stands beside it, and the Gang strip (the basic sources and the button, ask T4-settings-client) under it.
+// to the marks stands beside it.
 // On a phone the map scrolls down in its own box, the key at its foot, so every stop stays a finger's size.
 
 import type { CSSProperties, ReactNode } from "react";

@@ -456,6 +456,19 @@ export const ART = {
 /** The story's three depths, one an act (skin/palette.ts `Act`): The Blue, The Sparks, The Bottom. */
 export type Depth = "blue" | "sparks" | "bottom";
 export const DEPTH_OF_ACT: Readonly<Record<number, Depth>> = { 1: "blue", 2: "sparks", 3: "bottom" };
+export const depthOf = (o: Observation): Depth => DEPTH_OF_ACT[o.run.act] ?? "blue";
+
+/** The bible's turn on the Bottom: from its map row on, a fight there stands among the whale's ribs (skin/places.ts `bottomPlate`). */
+function pastTheTurn(o: Observation): boolean {
+  const map = o.run.map;
+  const at = map?.at ?? null;
+  const row = map?.stops.find((s) => s.id === at)?.row ?? 0;
+  const rows = map === undefined ? 0 : Math.max(0, ...map.stops.map((s) => s.row ?? 0));
+  return rows > 0 && row >= Math.ceil(rows / 2);
+}
+
+/** The water the run stands in, as its backdrop's key: the act's, or the whale's ribs on the Bottom's lower half. A boss's fight has its own (table.tsx). */
+export const placeOf = (o: Observation): string => ART.backdrop(depthOf(o), depthOf(o) === "bottom" && pastTheTurn(o) ? "ribs" : "fight");
 
 /**
  * `data-thing` on each thing with a meaning the client draws (LN496, LN2064a): a card, a keepsake, a foe, an intent, a
@@ -568,8 +581,8 @@ export const GLYPHS = [
   "call", "grow", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
-  // the map's stops
-  ...STOP_KINDS.map((k) => `stop-${k}` as const),
+  // the map's stops, and a Rest's practice
+  ...STOP_KINDS.map((k) => `stop-${k}` as const), "practise",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 

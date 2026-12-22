@@ -64,3 +64,12 @@ export function playsToTry(e: Engine, s: PgState, h: HandView, playKey: (held: H
   ];
   return [...new Set(all)].filter((k) => e.step(s, k as never).ok);
 }
+
+/** The turn with `inks` inks behind it this fight and none this turn: the next takes one card more than that. */
+export function afterInks(s: PgState, inks: number): PgState {
+  const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { ledger: { turn: { inked: number }; fight: { inks: number } } } } } } };
+  const { ledger } = inner.screen.enc.mech.fall;
+  ledger.fight.inks = inks;
+  ledger.turn.inked = 0;
+  return { ...s, inner: inner as unknown as PgState["inner"] };
+}
