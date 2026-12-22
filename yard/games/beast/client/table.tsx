@@ -22,7 +22,7 @@ import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
-import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
+import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
 import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
@@ -52,6 +52,8 @@ import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
+import { wrap } from "./phone/rect.tsx";
+import { firstSentence } from "./plate-signs.ts";
 
 export { HERO };
 /** A thing's figure id: the template's name for `thingFigure`, kept for the files that read it (beats, facts, views). */
@@ -1578,6 +1580,42 @@ export function traitsLine(enemy: string, g: Game = game): string | null {
   const traits = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy]?.traits ?? [];
   if (traits.length === 0) return null;
   return traits.map((t, i) => `${t.name}: ${t.says}${i < traits.length - 1 && !/[.!?]"?$/.test(t.says) ? "." : ""}`).join(" ");
+}
+
+/** The most lines a thing's hover holds at 1728 (the coordinator, 2026-12-22): its name, these, and the line that keeps it open. */
+export const HOVER_LINES = 10;
+/** The words' width and size in a hover on a desk (the shell's Tip.tsx: 312 wide, its edges off). */
+const HOVER = { w: 286, px: 14 } as const;
+/** Whether a thing's words stand in its hover's lines. */
+export const hoverHolds = (words: string): boolean => wrap(words, HOVER.px, HOVER.w).lines <= HOVER_LINES - 2;
+
+/**
+ * What a thing's hover says of it, in the lines it has (`HOVER_LINES`): what its kind does, first; where it stands (`stands`,
+ * fight.tsx `figureLine`, which opens with what it asks of him); its moves in order, or where they don't fit the next
+ * three; then as many of its other traits as fit. The rest is on its wiki page, a press away, and each sign says its own.
+ * Regression (two first-time players at the front gate, 2026-12-22): pointing at the Doorman opened some 24 lines, the
+ * owner's oldest complaint ("Too many words"). `asks`: whether `stands` opens with a rule of its own. `next`: its view, for its next move.
+ */
+export function hoverSays(t: { readonly enemy: string; readonly stands: string; readonly asks: boolean; readonly next: Pick<EnemyView, "intent" | "intentHidden">; readonly also?: string }, g: Game = game): string {
+  const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[t.enemy];
+  const whole = (parts: readonly (string | null)[]): string => parts.filter((p) => p !== null && p !== "").join(" ");
+  if (def === undefined) return whole([t.also ?? null, t.stands]);
+  const said = (def.traits ?? []).map((x) => ({ name: x.name, says: /[.!?]["”]?$/.test(x.says) ? x.says : `${x.says}.` }));
+  const first = t.asks ? undefined : said[0];
+  // A move it hides is not told here.
+  const next = t.next.intentHidden === true ? null : t.next.intent;
+  const moves = movesLine(t.enemy, g, next?.action ?? null);
+  const ahead = next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  const rule = first === undefined ? null : `${first.name}: ${first.says}`;
+  const short = first === undefined ? null : `${first.name}: ${firstSentence(first.says)}`;
+  const ways = [[rule, moves], [rule, ahead], [short, ahead], [short, null]].map(([r, m]) => whole([t.also ?? null, r ?? null, t.stands, m ?? null]));
+  let words = ways.find(hoverHolds) ?? ways.at(-1)!;
+  for (const x of t.asks ? said : said.slice(1)) {
+    const more = `${words} ${x.name}: ${x.says}`;
+    if (!hoverHolds(more)) break;
+    words = more;
+  }
+  return words;
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */

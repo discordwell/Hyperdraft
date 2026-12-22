@@ -124,9 +124,10 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe"> | null): LostBy {
 }
 /**
  * The marks a thing's plate draws: all but the one its sign says with its number (it waits behind another). Five spiders
- * stand side by side in SCP-3125's room, and on a phone the chips under one covered the next (2026-12-22).
+ * stand side by side in SCP-3125's room, and on a phone the chips under one covered the next (2026-12-22). `onBody`: those
+ * its figure wears as it is drawn now (the Doorman's keys on his belt), which need no second sign.
  */
-export const plateMarks = (x: Pick<CageThing, "marks">): readonly ThingMark[] => x.marks.filter((m) => m.id !== "behind");
+export const plateMarks = (x: Pick<CageThing, "marks">, onBody: readonly ThingMark["id"][] = []): readonly ThingMark[] => x.marks.filter((m) => m.id !== "behind" && !onBody.includes(m.id));
 
 /** One thing after a play: its numbers, and how many of each stacking mark it then holds, by the mark's id (none of a mark left out). `waits`: it has its hand up (`handUp`). `due`: when it runs in by its own rule (`dueOf`). `leans`: it pushes on the bars from outside (`CageThing.leans`). `atLeast`: the card also gives it all its move would hit for, and that move is hidden, so the rest is the known part. `move`: its next move as its sign would then say it, only where the card changes it (a prize, a look at SCP-173 or SCP-096) and only where the sign shows it now. */
 export type ThingAfter = { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly marks?: Readonly<Record<string, number>>; readonly waits?: true; readonly due?: "tomorrow" | "next"; readonly leans?: true; readonly atLeast?: true; readonly move?: { readonly intent: EnemyView["intent"]; readonly statuses: EnemyView["statuses"]; readonly lost: LostBy } };
@@ -806,6 +807,10 @@ export type ThingLineProps = {
   /** A calm on the cage shows every remaining amount, including a thing already at zero. */
   readonly calming?: boolean;
   readonly pick: CardPick | null;
+  /** The marks its figure wears itself (`plateMarks`). */
+  readonly onBody?: readonly ThingMark["id"][] | undefined;
+  /** The turn it stands in: which of its signs are up is settled once a turn (plate-signs.ts `plateUp`). */
+  readonly turn?: number;
   /** What the things' own rules will do to it (cage.tsx `signMarks`). */
   readonly signs?: readonly SignMark[];
   /**
