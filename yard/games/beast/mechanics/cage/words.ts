@@ -28,7 +28,7 @@ import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
-import { cageOps, trophiesOf } from "./data.ts";
+import { cageOps, queueOf, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP, asFright } from "./ops/dread.ts";
@@ -840,14 +840,18 @@ export const MARKS: Readonly<Record<"spooked" | "prize" | "hiding" | "hidingCage
 
 /**
  * What waits behind the Doorman's doors, on his plate in both his forms (the Hard tuning, 2026-12-22): the things of the
- * Hard rooms the run walked past, then the yard's own, in line, so a player sees them before he is let into his second form.
+ * Hard rooms the run walked past (the first `walked` of the line), then the yard's own, in line, so a player sees them
+ * before he is let into his second form.
  */
-export const doorsMark = (waiting: readonly string[]): ThingMark => ({
+export const doorsMark = (waiting: readonly string[], walked: number): ThingMark => ({
   id: "doors",
   name: "Behind his doors",
-  tip: `Once he is unlocked he lets in, one at a time, ${nameList(waiting)}.`,
+  tip: `Once he is unlocked he lets in, one at a time, ${walked === 0 ? nameList(waiting) : `${nameList(waiting.slice(0, walked))}, ${HALF_FRIGHTENED}${walked < waiting.length ? `, then ${nameList(waiting.slice(walked))}` : ""}`}.`,
   n: waiting.length,
 });
+
+/** What waiting did to a thing the run walked past, in the coordinator's words (2026-12-22; types.ts `CaseData.waited`). */
+export const HALF_FRIGHTENED = "half frightened already";
 
 /** A nerve in parts (cage/parts.ts): what your cards can still take of it this turn. */
 export const partsMark = (parts: number, left: number): ThingMark => ({
@@ -986,6 +990,7 @@ export function cageView(
   forgets: ReadonlyMap<number, number> = new Map(),
   waiting: readonly string[] = [],
   doorman: number | null = null,
+  walked = 0,
 ): CageView {
   const lines = things.map((th): CageThing => {
     const marks: ThingMark[] = [];
@@ -997,7 +1002,7 @@ export function cageView(
     const hiding = forgot > 0 ? { ...MARKS.hiding, tip: `${MARKS.hiding.tip} On a turn you aim no card at it, it forgets you at its move: ${forgot} of its Fright is gone.` } : MARKS.hiding;
     if (th.hides && !s.found.includes(th.uid)) marks.push(inCage(s, th.uid) ? MARKS.hidingCaged : hiding);
     if (th.parts !== undefined && !inCage(s, th.uid)) marks.push(partsMark(th.parts, partLeft(s, th)));
-    if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting));
+    if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting, walked));
     return {
       uid: th.uid,
       name: names.get(th.uid) ?? `thing ${th.uid}`,
@@ -1076,8 +1081,10 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const port = cagePort(es, null);
   const things = port.things();
   const names = new Map(things.map((th) => [th.uid, thingName(es, th.uid)]));
-  const waiting = (s.waiting ?? []).map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
-  return cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, es.enc.piles.hand.map((h) => h.uid)), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things)) as unknown as Json;
+  const line = s.waiting ?? [];
+  const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
+  const past = queueOf(es.game, es.run.flags);
+  return cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, es.enc.piles.hand.map((h) => h.uid)), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), line.filter((e) => past.includes(e)).length) as unknown as Json;
 }
 
 /**

@@ -125,12 +125,13 @@ export type GateState = { stage: GateStage; since: number };
  *
  * `queue` (A4, the act-three author, 2026-12-19; story 6.2, synthesis 12.4): the room is the front gate, where every Hard
  * room the run walked past sends its thing. As the fight starts the cage reads the run's walked-past flags (content
- * `MapRules.passed`), in the order they were set, and each flag's room's first thing waits its turn at the gate, at its
- * own act's size (`CageState.waiting`). The gate's After you (`open`, the Doorman's second form's) lets the next one
+ * `MapRules.passed`), the last set first, and each flag's room's first thing waits its turn at the gate, at its own
+ * act's size (`CageState.waiting`). The gate's After you (`open`, the Doorman's second form's) lets the next one
  * through, and a cleared room brings the rest (`cleared`), so every one is fought and none is lost. The room's `calls`
- * stand at the end of the line. Each is `written` from the start.
+ * stand at the end of the line. Each is `written` from the start. `waited` (the Hard tuning, 2026-12-22): the percent of
+ * its nerve a thing the run walked past has lost by the time it comes in, for having waited (index.ts `letThrough`).
  */
-export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly step?: CageStep; readonly gate?: GateData };
+export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly waited?: number; readonly step?: CageStep; readonly gate?: GateData };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
