@@ -1014,7 +1014,7 @@ export const terms: GameTerms = {
       // W1 r1, looker-rules F7: the bare word "count" is Hype's and head's too, so only a thing's own count links here.
       forms: ["Counted", "(?<=thing that )counts", "(?<=It )counts", "(?<=its )count"],
       short: "A thing that counts raises its count after each of its moves. Each of its hits lands harder by its count.",
-      page: ["A thing that counts raises its count after each of its moves, even one it loses to a prize.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
+      page: ["A thing that counts raises its count after each of its moves, even one it loses to a prize.", "O-5 counts only the moves that get past your Block.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
       rules: ["cage.count"],
     }),
     row({

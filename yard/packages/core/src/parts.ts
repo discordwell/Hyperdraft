@@ -19,7 +19,7 @@ import { statusKit, statusTableOf } from "./statuses.ts";
 import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
-import { foeDeals, mechEnemyOpText } from "./mechanic.ts";
+import { foeDeals, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
 import { waveSlots } from "./engine/waves.ts";
@@ -286,7 +286,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "heal":
       return { part: "heal", amount: Math.max(0, evalAmount(es, op.amount, ctx)) };
     case "mech":
-      return { part: "mech", by: op.id, ev: op.ev, n: evalAmount(es, op.n, ctx), text: mechEnemyOpText(es.game, op) };
+      return { part: "mech", by: op.id, ev: op.ev, n: mechEnemyOpNow(es.game, op, at), text: mechEnemyOpText(es.game, op, at) };
     default:
       // A card's or a passive's operation: no intent or case effect holds one (ops.ts OPS_ALLOWED_IN).
       return null;

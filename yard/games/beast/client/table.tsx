@@ -27,7 +27,7 @@ import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
-import { keyOf } from "../mechanics/cage/foes/index.ts";
+import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -1312,15 +1312,15 @@ export function statusChips(s: Statuses): StatusChip[] {
 }
 
 /**
- * What raises a thing's Counted, for the chip and the hit it is part of: his looks (SCP-096, `ThingData.shy`) or its own
- * moves (the Grey Man, `counts`); null for a thing whose kind says neither. Regression (the first player's order,
+ * What raises a thing's Counted, for the chip and the hit it is part of: his looks (SCP-096, `ThingData.shy`), its own
+ * moves (the Grey Man, `counts`) or its rule (O-5, cage/foes `raises`); null for a thing whose kind says neither. Regression (the first player's order,
  * 2026-12-22): SCP-096's hits grew by 2 a card aimed at it, and its chip said "every hit lands harder by the count".
  */
 export function countedWhy(enemy: string | undefined, g: Game = game): string | null {
   const data = enemy === undefined ? null : thingDataOf(g, enemy);
   if ((data?.shy ?? 0) > 0) return `Each card you aim at it adds ${data!.shy}.`;
   if ((data?.counts ?? 0) > 0) return `Each move it makes or loses adds ${data!.counts}.`;
-  return null;
+  return enemy === undefined ? null : (FOES[keyOf(enemy)]?.raises ?? null);
 }
 
 /**

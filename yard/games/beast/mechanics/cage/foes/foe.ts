@@ -75,6 +75,8 @@ export type Foe = {
   readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
   readonly more?: readonly string[];
+  /** What raises its Counted, where its rule does (`x.port.count`): said on the chip and on the hit. */
+  readonly raises?: string;
 
   // ---- as it stands on the board ----
   /** It is on the board: as the fight opens, as it comes in, or as the turn starts in a fight saved before it had a rule. */

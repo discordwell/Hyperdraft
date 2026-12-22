@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, showMove, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -72,6 +72,22 @@ function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined): numbe
     sum += computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
   }
   return sum;
+}
+
+/**
+ * What a thing that winds up will hit for as the fight stands: the move its order comes to in `turns` turns, its count,
+ * Cornered and Starstruck in it; `n`, as its wind-up is written, where that move hits nobody. Regression (2026-12-22): O-5
+ * wound up for 17 with a count of 4 on her, and hit for 21.
+ */
+export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): number {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e === undefined) return n;
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  if (pattern.then.kind !== "cycle") return n;
+  const cursor = structuredClone(e.cursor);
+  let id: ActionId | null = null;
+  for (let t = 1; t <= turns; t++) id = nextAction(es, { actor: "enemy", uid }, pattern, cursor, es.enc.turn + t);
+  return blowOf(es, e, pattern.actions.find((a) => a.id === id)) || n;
 }
 
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */

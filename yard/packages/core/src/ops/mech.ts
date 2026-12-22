@@ -22,7 +22,7 @@ export const mech: OpModule<"mech"> = {
   text(op, tc) {
     const own = mechOwnOpText(tc.game, op);
     if (own !== null) return own;
-    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op);
+    if (voiceOf(tc) === "it" || !takesCards(tc.game, op.id)) return mechEnemyOpText(tc.game, op, tc.combat);
     return mechCardOpText(tc.game, op, (noun) => quantity(tc, op.n, noun), tc.relics ?? tc.combat?.es.run.relics);
   },
 };
