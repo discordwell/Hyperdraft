@@ -14,7 +14,7 @@ import type { Cause, Colour, FallState, FightDeed, Follower, Gives, How, Keyword
 import { fallRunOf } from "../state.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { cardByUid, faceAt, idOf } from "./data.ts";
-import { borrowed, byId, foodNeeded, has, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
+import { borrowed, byId, foodNeeded, has, hunterOf, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -421,6 +421,16 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
+    case FALL_EV.sword:
+      return `his sword breaks off in ${who}, who keeps it: +${n} power${now === null ? "" : `, ${now}`}`;
+    case FALL_EV.mouth:
+      return t.who !== undefined && "c" in t.who ? `${hunterName(es)} has ${cardName(es, t.who.c)} in her mouth` : `${hunterName(es)} closes her mouth on ${who}`;
+    case FALL_EV.lightOut:
+      return `her light goes out${n === 0 ? "" : `, and ${n === 1 ? "one of yours swims" : `${numberWord(n)} of yours swim`} out of her mouth`}`;
+    case FALL_EV.meal: {
+      const more = `+${n} on each of his strikes this turn`;
+      return who === "" ? `what ${hunterName(es)} ate as he fell is ${more}` : `${hunterName(es)} eats ${who}${t.was === undefined ? "" : `, ${t.was.power}/${t.was.toughness}`}: ${more}`;
+    }
     case FALL_EV.stage:
       return `the hunter ${STAGE_WORD[n] ?? "goes on"}`;
     case FALL_EV.arrives:
@@ -435,6 +445,12 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return deed === undefined ? "" : `${deedSaid(es.game, deed)}: ${fallTuning(es.game).deedPays} catch more`;
     }
   }
+}
+
+/** The hunter by its own name, for a boss's own rule. */
+function hunterName(es: EncSim): string {
+  const e = hunterOf(es);
+  return e === null ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
 }
 
 /** What a card has grown for the rest of the run, and the body it joins with from now on. */

@@ -27,7 +27,7 @@ export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "scrap-of-glims-light",
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 
 /** The kinds of kin. */
-export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet", "kin-cookie", "kin-barrel"] as const;
+export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet", "kin-cookie", "kin-barrel", "kin-pack"] as const;
 
 /**
  * The fights, by act and tier: an act's plain ones, its hard ones, and the three bosses. A fight's key is the story's page key (bible/story.ts

@@ -17,6 +17,7 @@ import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from 
 import { anyStatic, byId, foeMark, gulpOf, keepsakeStatic, kinPower, leftOf, stands, staticOf, strikesOf, theHunter, topOf } from "./floor.ts";
 import { spendExtra } from "./hand.ts";
 import { loseMana } from "./mana.ts";
+import { ownHears } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, atOnce, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
@@ -116,7 +117,9 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
       blocks(es, s, kin, f);
     }
   }
-  return lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  const lost = lands(es, s, f, cause, { kin, ...(o.unhurt === undefined ? {} : { unhurt: o.unhurt }) });
+  ownHears(es, s, "struck", f, lost);
+  return lost;
 }
 
 // ---- the round ---------------------------------------------------------------------------------------------------------------
@@ -152,11 +155,13 @@ function strikes(es: EncSim, s: FallState, out: ReadonlySet<string>, before: Rea
     const one = bearerId(s, f);
     done.add(one);
     const times = strikesOf(es, s, f);
+    let lost = 0;
     for (let i = 0; i < times && fit(es, s, f); i++) {
       if ((i > 0 || !out.has(one)) && !setsOut(es, s, f, STRIKE)) break;
-      lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
+      lost += lands(es, s, f, STRIKE, { kin: before.get(one) ?? null });
     }
     f.tapped = true;
+    ownHears(es, s, "struck", f, lost);
   }
 }
 
