@@ -33,7 +33,6 @@ const floorOf = (s: FallState): readonly Follower[] => [...s.followers].sort(byJ
 /** Whether this follower can rise: it has Rise and a card to go back to. */
 const canRise = (es: EncSim, s: FallState, f: Follower): boolean => f.card !== null && has(es, s, f, "rise");
 
-
 /** Why this order cannot be taken now, or null. */
 function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownStrike[]): string | null {
   const f = s.followers.find((x) => x.id === o.follower);
@@ -233,7 +232,14 @@ function growOf(es: EncSim, payload: string): readonly string[] {
 
 // ---- its words, and reading them ------------------------------------------------------------------------------------------------------
 
-const VERB: Readonly<Record<OrderKind, string>> = { s: "strikes", g: "guards", e: "eats", r: "rises", w: "waits" };
+/** What one does, and what several do. */
+const VERB: Readonly<Record<OrderKind, readonly [one: string, several: string]>> = {
+  s: ["strikes", "strike"],
+  g: ["guards", "guard"],
+  e: ["eats", "eat"],
+  r: ["rises", "rise"],
+  w: ["waits", "wait"],
+};
 const NTH = ["", "second ", "third ", "fourth ", "fifth ", "sixth "] as const;
 
 /** A strike of the hunt's in words: "the hunter's strike", "the hunter's second strike", "Squid 3's strike". */
@@ -251,9 +257,18 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
     const f = s === null ? null : byId(s, id);
     return f === null || fight === undefined ? `follower ${id}` : `${followerName(fight.game, f)} ${id}`;
   };
-  const orders = [...p.orders]
-    .sort((a, b) => a.follower - b.follower)
-    .map((o) => `${who(o.follower)} ${VERB[o.kind]}${o.guards === undefined ? "" : `${o.kind === "g" ? "" : " and guards"} ${strikeName(o.guards, fight)}`}`);
+  // Those that do the same are said together: "Salp 6, Salp 7 and Moray 9 guard the hunter's strike".
+  const same = new Map<string, { readonly o: Order; readonly who: string[] }>();
+  for (const o of [...p.orders].sort((a, b) => a.follower - b.follower)) {
+    const key = `${o.kind}>${o.guards ?? ""}`;
+    if (!same.has(key)) same.set(key, { o, who: [] });
+    same.get(key)!.who.push(who(o.follower));
+  }
+  const orders = [...same.values()].map(({ o, who: all }) => {
+    const n = all.length > 1 ? 1 : 0;
+    const guards = o.guards === undefined ? "" : `${o.kind === "g" ? "" : ` and ${VERB.g[n]}`} ${strikeName(o.guards, fight)}`;
+    return `${n === 0 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`} ${VERB[o.kind][n]}${guards}`;
+  });
   const parts = [orders.length === 0 ? "all wait" : orders.join(", ")];
   if (p.spend.length > 0) parts.push(`give up ${p.spend.map((u) => card(u as CardUid)).join(", ")}`);
   return `End turn: ${parts.join("; ")}`;
@@ -273,14 +288,20 @@ function readNamed(text: string, card: (named: string) => CardUid | null): FallP
   if (m === null) return null;
   const [head = "", ...rest] = m[1]!.split(";").map((x) => x.trim());
   const orders: Order[] = [];
-  for (const part of /^all wait$/i.test(head) ? [] : head.split(",").map((x) => x.trim())) {
-    const o = /^(?:.+ )?(\d+) (strikes|guards|eats|rises|waits)(?: (?:and guards )?(.+))?$/i.exec(part);
+  // Those named so far whose order comes with the last of them.
+  let named: number[] = [];
+  for (const part of /^all wait$/i.test(head) ? [] : head.split(/,| and (?!guards? )/i).map((x) => x.trim())) {
+    const o = /^(?:.+ )?(\d+)(?: (strike|guard|eat|rise|wait)s?(?: (?:and guards? )?(.+))?)?$/i.exec(part);
     if (o === null) return null;
-    const kind = (Object.keys(VERB) as OrderKind[]).find((k) => VERB[k] === o[2]!.toLowerCase())!;
+    named.push(Number(o[1]));
+    if (o[2] === undefined) continue;
+    const kind = (Object.keys(VERB) as OrderKind[]).find((k) => VERB[k][1] === o[2]!.toLowerCase())!;
     const guards = o[3] === undefined ? undefined : readStrike(o[3]);
     if (guards === null) return null;
-    orders.push({ follower: Number(o[1]), kind, ...(guards === undefined ? {} : { guards }) });
+    orders.push(...named.map((follower) => ({ follower, kind, ...(guards === undefined ? {} : { guards }) })));
+    named = [];
   }
+  if (named.length > 0) return null;
   const spend: number[] = [];
   for (const part of rest) {
     const sp = /^give up (.+)$/i.exec(part);

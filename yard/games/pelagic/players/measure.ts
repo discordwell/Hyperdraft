@@ -21,6 +21,8 @@ import { flagsOf, searcher } from "./search.ts";
 type Job = Omit<FightSetup, "deck"> & { readonly deck: string };
 export type Row = FightRecord & { readonly deck: string };
 
+/** What a process is sent when no fight is left. */
+const DONE = "done";
 const flags = flagsOf(process.argv.slice(2));
 
 async function main(): Promise<void> {
@@ -42,7 +44,7 @@ async function main(): Promise<void> {
   await Promise.all(
     Array.from({ length: Math.min(flags.number("procs", 4), jobs.length) }, () => new Promise<void>((done, fail) => {
       const child = fork(fileURLToPath(import.meta.url), [...process.argv.slice(2), "--child"]);
-      const give = (): void => void child.send(jobs[next++] ?? null);
+      const give = (): void => void child.send(jobs[next++] ?? DONE);
       child.on("message", (row: Row) => {
         rows.push(row);
         give();
@@ -76,8 +78,8 @@ export function table(rows: readonly Row[]): readonly string[] {
 
 if (process.send !== undefined && flags.has("child")) {
   const bot = searcher(game, flags);
-  process.on("message", (job: Job | null) => {
-    if (job === null) process.exit(0);
+  process.on("message", (job: Job | typeof DONE) => {
+    if (job === DONE) process.exit(0);
     process.send!({ deck: job.deck, ...playFight(game, bot, { ...job, deck: DECKS[job.deck]! }) } satisfies Row);
   });
 } else await main();

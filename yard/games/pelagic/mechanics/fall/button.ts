@@ -7,12 +7,10 @@ import { BASIC } from "../../content/keys.ts";
 import type { Colour, Pips } from "../types.ts";
 import { COLOURS, COLOUR_WORD } from "../types.ts";
 import { cardOf, idOf } from "./data.ts";
+import { fallTuning } from "./tuning.ts";
 
 type Held = Pick<CardInstance, "card" | "tier">;
 export type Sources = Readonly<Record<Colour, number>>;
-
-/** How many sources a deck holds, and how many cards beside them make it a bigger one. */
-export const SOURCES = { few: 6, more: 7, from: 12 } as const;
 
 const none = (): Record<Colour, number> => ({ glow: 0, drift: 0, heat: 0 });
 const total = (n: Sources): number => COLOURS.reduce((sum, c) => sum + n[c], 0);
@@ -61,7 +59,8 @@ export function plainSources(game: Game, deck: readonly Held[]): Sources {
       }
     }
   }
-  const count = cards >= SOURCES.from ? SOURCES.more : SOURCES.few;
+  const { few, more, from } = fallTuning(game).sources;
+  const count = cards >= from ? more : few;
   const out = shared(count, total(asked) > 0 ? asked : total(held) > 0 ? held : { glow: 1, drift: 1, heat: 1 });
   const over = (c: Colour): number => out[c] - dearest[c];
   for (const c of COLOURS)

@@ -10,7 +10,7 @@ import { cardOf, faceAt, keepsakeOf } from "./data.ts";
 import { sourcesOf } from "./floor.ts";
 import { fallTuning } from "./tuning.ts";
 
-const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
 /** A small count of things in words ("two"), a larger one in digits. An amount (damage, food, health) stays in digits. */
 export const numberWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
@@ -99,8 +99,8 @@ export const fallRelicText = (game: Game, relic: RelicDef): string | null => kee
 /** What a follower's Act does in a word or two, for the button that does it: "sink another". Null for a face with no Act. */
 export const actWord = (face: Face): string | null => face.act ?? null;
 
-/** A card's tier: "plain", then "practised". */
-export const fallTierWord = (tier: number): string => (tier <= 0 ? "plain" : "practised");
+/** A card's tier: null for the plain one, which its name alone says. */
+export const fallTierWord = (tier: number): string | null => (tier <= 0 ? null : "practised");
 
 // ---- lines that stand in more than one place --------------------------------------------------------------------------------
 
@@ -203,7 +203,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("gape", "What a Gape strike sinks leaves no food."),
     rule("beckon", "A Beckon strike pulls your smallest untapped follower in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
     rule("rake", "When a foe Rakes N, every follower takes N."),
-    rule("threads", "What a kin with Threads hits, or what hits it, is Stung 2."),
+    rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
     rule("dark", "The numbers of a dark hunter show only while the floor glows. It glows while a follower with Glow among its colours stands on it."),
     rule("deeds", `A fight has aims of its own beside the win. Each of these deeds pays ${t.deedPays} catch when you win.`),
@@ -215,7 +215,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
           rule("pass", `Pass a page of cards, and you heal ${t.pass.heal} and get ${t.pass.catch} catch.`),
         ]
       : []),
-    rule("sources-follow", "Your plain sources follow your deck: six of them, seven from twelve cards on, in its colours. A special source takes a plain one's place."),
+    rule("sources-follow", `Your plain sources follow your deck: ${numberWord(t.sources.few)} of them, ${numberWord(t.sources.more)} from ${numberWord(t.sources.from)} cards on, in its colours. A special source takes a plain one's place.`),
     // Where a card can stay at home none need be taken out, and the cleaners sell practice in that one's place.
     t.collection
       ? rule("practice", `The cleaners practise a card for ${t.practice.price} catch, and ${t.practice.more} more each time.`)

@@ -10,10 +10,13 @@ export const FALL_TUNING: FallTuning = {
   hand: { limit: 8, late: 7, lateAct: 3, opening: 6 },
   // Two a turn after it, and two or three sources among the first six.
   draw: { perTurn: 2, sources: [2, 3] },
+  // Six, and seven from the twelfth card on.
+  sources: { few: 6, more: 7, from: 12 },
   eat: 2,
   deathMost: 3,
   vent: 3,
   through: [1, 2, 3],
+  threads: 2,
   guests: 2,
   young: 1,
   ink: { ghost: 3, kin: 3, hunter: 1 },

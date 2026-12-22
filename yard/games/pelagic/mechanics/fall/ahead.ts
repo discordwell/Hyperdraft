@@ -11,21 +11,11 @@
 import type { Action, EncSim, EnemyUid, EventLog, Game, GameState } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawPiles, scryAnswerProblem, settle, showEnemyIntent, startPlayerTurn } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, FallEv, FallState, Told, ToldOf } from "../types.ts";
+import type { Ahead, FallEv, FallState, StingAhead, Told, ToldOf } from "../types.ts";
 import { FALL, FALL_EV } from "../types.ts";
 import { allMine } from "./floor.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallPlays } from "./play.ts";
-
-/** One of hers that will take its Sting as her next turn starts, and whether it sinks of it. */
-export type StingAhead = { readonly follower: number; readonly n: number; readonly sinks: boolean };
-
-/**
- * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it. For END
- * TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the fight is
- * over before it; and `stings`: what comes just past `after`, before she can do anything about it.
- */
-export type AheadSeen = Ahead<GameState> & { readonly blind: readonly number[]; readonly hunt: number | null; readonly stings: readonly StingAhead[] };
 
 /** Why the action is not legal in her turn, or null; undefined for an action that is no fight's. */
 function problemOf(es: EncSim, s: FallState, a: Action): string | null | undefined {
@@ -92,7 +82,7 @@ function stingsAfter(game: Game, after: GameState): readonly StingAhead[] {
 }
 
 /** Null where the action is not legal. For END TURN, `after` is the state as the hunt's turn has ended and before the next draw. */
-export function ahead(game: Game, state: GameState, action: Action): AheadSeen | null {
+export function ahead(game: Game, state: GameState, action: Action): Ahead<GameState> | null {
   if (state.screen.screen !== "encounter") return null;
   const now = encSim({ game, state, log: createLog(false) });
   const s = fallOf(now);

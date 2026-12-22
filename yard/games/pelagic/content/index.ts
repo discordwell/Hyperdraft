@@ -1,19 +1,6 @@
-// Pelagic's pack (T4 unit pack, round 1, 2026-12-19): the probe pack the mechanic stage's plan counts
-// (docs/yard/pelagic/mechanic/synthesis.md 14.5), with its two modules, the fall and the ink. It replaces the
-// scaffold's stand-in: nothing here is marked as the scaffold's (harness/scaffold/mark.ts), and every key is the
-// contract's (content/keys.ts) through `idOf`.
-//
-// - Cards: the slice's 56, the starter's five kinds and the three basic sources (content/cards.ts, content/pool.ts),
-//   each built by `cardDefOf`, so no card is built by hand; the kit's pieces, content cards never in a deck; and Hard's
-//   junk. Keepsakes: the slice's twenty and the bosses' two (content/keepsakes.ts), each a relic whose `mech` is its
-//   rule. Foes, fights and the kit: the hunts (content/foes.ts, content/fights.ts, content/kit.ts).
-// - The run is travelled on the slope's map (content/map.ts), three acts, each opening on one of its three plain
-//   fights and ending on its boss.
-// - Every number of the economy is a draft's: 12's, 11.5's middles while catch is flat (LN2068a), and the
-//   simulation's. The modules' numbers are their tunings', stated in full under `tuning.mech`, so a fork's arm reaches
-//   each by path (bible/forks.json).
-//
-// It imports the engine by path, not by package name, as the scaffold's pack does.
+// Pelagic's pack: the cards, keepsakes, foes and fights as core reads them, the run's economy and map, and the game's
+// words. Every key is content/keys.ts's, through `idOf`; every number of the fall is mechanics/fall/tuning.ts's, stated
+// under `tuning.mech.fall`, so an override reaches each by path. It imports the engine by path, not by package name.
 
 import type { ActDef, CardDef, CaseId, Content, Economy, Game, IntroLine, IntroScreen, Json, JunkCardDef, LeadDef, LeadKind, Mechanic, RelicDef, Words } from "../../../packages/core/src/index.ts";
 import { CHASSIS_WORDS, cardId, indexById, leadId, relicId } from "../../../packages/core/src/index.ts";
@@ -40,15 +27,14 @@ export const PELAGIC = "pelagic";
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
 
-/** Every card a deck can hold: the slice with its practised forms, the starter's kinds and the basic sources. */
+/** Every card a deck can hold: those offered so far, the starter's kinds and the plain sources, each with its practised form. */
 export const DECK_CARDS: Readonly<Record<string, NamedCard>> = sliceCards(NAMED_CARDS);
 
 const BASIC_KEYS: ReadonlySet<string> = new Set(Object.values(BASIC));
 
 /**
- * A card of the deck as core holds it. A basic source is marked `basic` (core content.ts; ask T3-settings, LN2030):
- * added and taken out free on the Gang page, never in the cleaners' paid clean-out or a practice. Every other source is
- * marked `oneForm`: a source has no practised form (11.6), so no Rest offers to practise it.
+ * A card of the deck as core holds it. A plain source is `basic`: it follows the deck by itself, and no shop takes it out.
+ * Every other source is `oneForm`: no Rest offers to practise it.
  */
 function deckCard(key: string, card: NamedCard): CardDef {
   const def = cardDefOf(key, card);
@@ -57,17 +43,14 @@ function deckCard(key: string, card: NamedCard): CardDef {
   return card.data.kind === "source" ? { ...def, oneForm: true } : def;
 }
 
-/**
- * Hard's junk (core `hardJunk`, rule 135): a hard run's deck starts with it. It carries no fall data and no `pocket`,
- * so the fall neither words nor plays it, and it leaves the hand as a turn ends: a draw that does nothing.
- */
+/** Hard's junk: a hard run's deck starts with it. It carries no fall data, so nothing plays it; Maren can still ink it. */
 export const JUNK: JunkCardDef = { type: "junk", id: cardId("silt"), name: "Silt", rarity: "special", leaves: "never" };
 
 const CARDS: readonly CardDef[] = [...Object.entries(DECK_CARDS).map(([k, c]) => deckCard(k, c)), ...KIT_DEFS, JUNK];
 
 // ---- keepsakes ---------------------------------------------------------------------------------------------------
 
-/** A keepsake as a relic: its rule as `mech`, and no passives (the modules read it by its id, and word it). */
+/** A keepsake as a relic: its lines as `mech`, and no passives. */
 const RELICS: readonly RelicDef[] = Object.entries(SLICE_KEEPSAKES).map(([k, r]) => ({
   id: relicId(idOf(k)),
   name: r.name,
@@ -81,19 +64,17 @@ const RELICS: readonly RelicDef[] = Object.entries(SLICE_KEEPSAKES).map(([k, r])
 // ---- the economy ---------------------------------------------------------------------------------------------------
 
 /**
- * Between fights (synthesis 12, 11.5; draft-2 11.1). Maren has 80 health and the run starts with 60 catch (LN2084).
- * Catch is flat by the fall's tuning until the trunk's ranges land (LN2068a); prices are 11.5's middles. A fight heals
- * nothing; a Rest heals three tenths or practises one card; at each act's seam she heals nine tenths of what she has
- * lost, so she starts the next act at nine tenths or more.
+ * Between fights. A fight heals nothing; a Rest heals three tenths or practises one card; between acts she heals nine
+ * tenths of what she has lost.
  */
 const economy: Economy = {
   maxHp: 80,
   startGold: 60,
   // The fall pays the mana; core spends no energy (types.ts `PLAY`).
   energy: 0,
-  // Promise 3: a draw draws nothing while ten cards are in the hand.
-  handCap: 10,
-  playsPerTurn: { limit: 30, shownFrom: 20 },
+  // The rules know no such limits: a hand is cut only as a turn ends, and a chain ends by itself. Core's two stand out of reach.
+  handCap: 99,
+  playsPerTurn: { limit: 999, shownFrom: 999 },
   healAfterCase: { regular: 0, hard: 0 },
   bossHealMissing: { regular: 9000, hard: 9000 },
   restHeal: 3000,
@@ -118,15 +99,13 @@ const economy: Economy = {
   offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
-  // A Rest's practice improves one card (draft-2 11.1).
   studyUpgrades: 1,
   hard: { leadLifespan: 0, eliteBossHp: 10000, elites: 1, firstEliteBy: 6, largestStepExtra: 0, waveEarlier: 0 },
 };
 
 /**
- * The chassis's tuning at its off values, and the modules' own in full under `mech` (14.3: every fork's built arm),
- * so an override or a fork's arm reaches each number by path (`tuning.mech.fall.vent`). Core's draw is the fall's
- * (`draw`). The four marks among the statuses do nothing in core's hit (content/statuses.ts): their factors are 1.
+ * The chassis's tuning at its off values, and the fall's own in full under `mech`. Core's draw is the fall's (`draw`).
+ * The marks among the statuses do nothing in core's hit (content/statuses.ts): their factors are 1.
  */
 const tuning: PelagicTuning = {
   spendLimit: 0,
@@ -149,7 +128,7 @@ const tuning: PelagicTuning = {
 
 // ---- the acts ------------------------------------------------------------------------------------------------------
 
-/** The act names, as the story calls them (docs/yard/pelagic/story/synthesis.md 7; its act cards). */
+/** The act names, as the story calls them (docs/yard/pelagic/story/synthesis.md). */
 const ACT_NAMES = { 1: "The Blue", 2: "The Sparks", 3: "The Bottom" } as const;
 
 /**
@@ -180,7 +159,7 @@ const ACTS = ([1, 2, 3] as const).map(actOf);
 // ---- the intro ---------------------------------------------------------------------------------------------------------
 
 /**
- * The run's introduction, the story's first scene (bible/story.ts `a1-intro`, story 8.1: three pictures): each of its
+ * The run's introduction, the story's first scene (bible/story.ts `a1-intro`): each of its
  * pictures is a screen, its lines under it by who says them, so the text game prints it before the first screen and the
  * shell draws it over a new run's first page. A picture is `panel/intro_<n>`, painted by the art run.
  */
@@ -222,9 +201,8 @@ const content: Content = {
 // ---- the words -----------------------------------------------------------------------------------------------------
 
 /**
- * The chassis's sentences in Pelagic's words (synthesis 13; the story's): Maren is the hero, the run's money is catch
- * and a relic a keepsake; the Rest's practice and the cleaners name the chassis's acts between fights. A fight is won
- * only by felling its hunter (the fall's `secondWay` is false), so its goal is one line.
+ * The chassis's sentences in Pelagic's words: Maren is the hero, the run's money is catch and a relic a keepsake; the
+ * Rest's practice and the cleaners name the chassis's acts between fights. A fight is won only by felling its hunter.
  */
 const words: Partial<Words> = {
   ...CHASSIS_WORDS,
@@ -240,7 +218,7 @@ const words: Partial<Words> = {
   hits: "reached",
   // "Lancetfish hits for 8: 8 stopped on your floor, and you take nothing": guards meet a strike before anything of hers.
   takenBeforeBlock: "stopped on your floor",
-  // A kin's health rising: its damage worn off as her turn starts, or a bite's +1 toughness (promise 8: nothing heals).
+  // A kin's health rising: its damage worn off as her turn starts, or what it ate.
   foeRecovers: "gains",
   dayOffName: { rest: "Rest", study: "Practise", fence: "The cleaners" },
   dayOffAction: { rest: "rest", study: "practise a card", fence: "shop" },

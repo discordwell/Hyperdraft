@@ -23,9 +23,6 @@ import { draw } from "./verbs/card.ts";
 import { sting, weakBy } from "./verbs/mark.ts";
 import { hit, pump } from "./verbs/strike.ts";
 
-/** What a strike with Threads leaves on the one it hits. */
-const THREADS = 2;
-
 /** What a Through strike loses more at its `i`th guard, from 0. */
 export const throughLoss = (t: FallTuning, i: number): number => t.through[Math.min(i, t.through.length - 1)] ?? 0;
 
@@ -324,8 +321,8 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     return { pass: 0, block: true };
   }
   const word = (w: string): boolean => hit.flags.includes(w);
-  const threads = foeData(es, e)?.threads ?? (word("sting") ? THREADS : 0);
   const tuning = fallTuning(es.game);
+  const threads = foeData(es, e)?.threads ?? (word("sting") ? tuning.threads : 0);
   let met = 0;
   for (const { id } of word("beckon") ? beckoned(es, s, ref) : guardsOn(es, s, ref)) {
     // What the guard before it set off may have taken it off the floor.

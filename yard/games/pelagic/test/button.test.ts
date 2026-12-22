@@ -6,7 +6,8 @@ import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { deckCards, legalActions, step } from "../../../packages/core/src/index.ts";
 import { DECK_CARDS, game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
-import { SOURCES, plainSources, sourcesLine } from "../mechanics/fall/button.ts";
+import { plainSources, sourcesLine } from "../mechanics/fall/button.ts";
+import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { COLOURS } from "../mechanics/types.ts";
 import { collecting, fresh, id, plain, taking } from "./helpers/run.ts";
@@ -23,9 +24,9 @@ describe("how many sources, and of which colours", () => {
   });
 
   it("is seven from twelve cards on", () => {
-    const eleven = Array.from({ length: SOURCES.from - 1 }, () => "rockfish");
-    expect(total(plainSources(game, deck(...eleven, "goatfish")))).toBe(SOURCES.more);
-    expect(total(plainSources(game, deck(...eleven)))).toBe(SOURCES.few);
+    const eleven = Array.from({ length: FALL_TUNING.sources.from - 1 }, () => "rockfish");
+    expect(total(plainSources(game, deck(...eleven, "goatfish")))).toBe(FALL_TUNING.sources.more);
+    expect(total(plainSources(game, deck(...eleven)))).toBe(FALL_TUNING.sources.few);
   });
 
   it("gives a colour no fewer than its dearest card asks for, however few of them there are", () => {
@@ -44,14 +45,14 @@ describe("how many sources, and of which colours", () => {
     const bare = plainSources(game, deck(...STARTER));
     for (const [key, card] of special) {
       const with1 = plainSources(game, deck(...STARTER, key));
-      expect(total(with1), key).toBe(SOURCES.few - 1);
+      expect(total(with1), key).toBe(FALL_TUNING.sources.few - 1);
       const mine = card.data.colours.filter((c) => bare[c] > 0);
       if (mine.length > 0) expect(mine.some((c) => with1[c] === bare[c] - 1), key).toBe(true);
     }
   });
 
   it("keeps the colours a deck holds when none of its cards asks for one", () => {
-    expect(plainSources(game, deck("rockfish", "wreckfish", "nip", "source-heat", "source-heat"))).toEqual({ glow: 0, drift: 0, heat: SOURCES.few });
+    expect(plainSources(game, deck("rockfish", "wreckfish", "nip", "source-heat", "source-heat"))).toEqual({ glow: 0, drift: 0, heat: FALL_TUNING.sources.few });
   });
 });
 
@@ -63,7 +64,7 @@ describe("her sources in a run", () => {
     expect(plain(start)).toEqual({ glow: 3, drift: 3, heat: 0 });
     const s = taking(collecting(false), start, [heat!, heat!]);
     expect(plain(s).heat).toBeGreaterThan(0);
-    expect(total(plain(s))).toBe(SOURCES.more);
+    expect(total(plain(s))).toBe(FALL_TUNING.sources.more);
   });
 
   it("are right on every page of a run and in every fight, whatever she takes", () => {

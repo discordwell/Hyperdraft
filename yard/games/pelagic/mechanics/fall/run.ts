@@ -10,6 +10,7 @@ import { FALL } from "../types.ts";
 import { followDeck } from "./button.ts";
 import { caseOf, idOf } from "./data.ts";
 import { firstRows, placed, tellHome } from "./home.ts";
+import { wonGrowth } from "./state.ts";
 import { fallTuning } from "./tuning.ts";
 
 // ---- who comes to the whale --------------------------------------------------------------------------------------------
@@ -76,9 +77,11 @@ export function fallRunInit(game: Game, run: RunState): FallRun {
   return { kit: [], home: [], cast: firstRows(game, run), fed: [], practised: 0, passed: 0 };
 }
 
-/** As a fight closes: each deed done pays, and the kit gains what the fight brings. Nothing else of the fight is kept. */
-export function fallRunClose(es: EncSim, s: FallState | null, r: FallRun): FallRun {
-  if (es.enc.outcome !== "victory") return r;
+/** As a fight is won: her cards keep what they say they keep, each deed done pays, and the kit gains what the fight brings. */
+export function fallRunClose(es: EncSim, s: FallState | null, before: FallRun): FallRun {
+  if (es.enc.outcome !== "victory") return before;
+  const { grown: _grown, next: _next, ...rest } = before;
+  const r: FallRun = s === null ? before : { ...rest, ...wonGrowth(es, s, before) };
   const done = s === null ? [] : (caseOf(es.game, es.enc.caseId).deeds ?? []).filter((d) => deedDone(s, d));
   if (done.length > 0) gainGold(es, done.length * fallTuning(es.game).deedPays);
   const first = es.run.act >= KIT_ACT ? withPiece(r, KIT_FIXED) : r;

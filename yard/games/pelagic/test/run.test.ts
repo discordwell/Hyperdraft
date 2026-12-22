@@ -11,7 +11,9 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import type { FallRun, FallState, Follower } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
+import { packWith } from "./helpers/fight.ts";
 import { fresh, uidOf } from "./helpers/run.ts";
+import { Water } from "./helpers/water.ts";
 
 /** A fight of the pack, just opened in this act, with this kit. */
 function fight(key: string, act: 1 | 2 | 3 = 1, kit: readonly string[] = []): EncSim {
@@ -89,6 +91,31 @@ describe("what a fight tells the run", () => {
     const { run } = won(es);
     expect(run.cast[nip]).toBe(2);
     expect(run.fed).toEqual(["krill>lanternfish"]);
+  });
+});
+
+describe("what a card has grown", () => {
+  const close = (w: Water, r: FallRun = fallRunOf(w.es.run)): FallRun => {
+    w.es.enc.outcome = "victory";
+    return fallRunClose(w.es, fallOf(w.es)!, r);
+  };
+
+  it("lasts the run on Greenland Shark, one more for each fight it wins", () => {
+    const w = new Water({ floor: ["greenland-shark"] }, packWith());
+    const card = w.follower("greenland-shark").card!;
+    const once = close(w);
+    expect(once.grown).toEqual({ [card]: 1 });
+    expect(close(w, once).grown).toEqual({ [card]: 2 });
+  });
+
+  it("is kept by Whale Tooth for the next fight the card joins, and is gone after that one", () => {
+    const w = new Water({ floor: ["moray^4"], keepsakes: ["whale-tooth"] }, packWith());
+    const card = w.follower("moray").card!;
+    const kept = close(w);
+    expect(kept.next).toEqual({ [card]: 2 });
+    const later = new Water({}, packWith());
+    fallOf(later.es)!.ledger.timesjoined[card] = 1;
+    expect(close(later, kept).next).toBeUndefined();
   });
 });
 
