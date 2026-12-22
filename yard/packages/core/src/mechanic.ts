@@ -374,8 +374,10 @@ export type HubActs<R extends Json = Json> = {
   readonly trap?: (game: Game, payload: string) => boolean;
   /**
    * What stands at an event stop of the map (content `StopDoes` event), for the map's page: its name and what it does,
-   * in place of its kind's own words; or of a fight there, what the module adds to it, said after what it pays. Asked
-   * only of a stop the player may know. Null for a stop that is not the module's. Absent: the kind's words.
+   * in place of its kind's own words; or of a fight there or the act's last, a name of the module's own (who waits in it,
+   * and who comes after them) and what the module adds to it, said after what it pays. Asked of a stop whose kind the
+   * player knows: whether they know the fight too is the module's to tell. Null for a stop that is not the module's.
+   * Absent: the kind's words.
    */
   readonly stands?: (game: Game, run: RunState, r: R | null, stop: MapStop) => { readonly name?: string; readonly says: string } | null;
 };

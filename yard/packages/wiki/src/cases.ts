@@ -593,6 +593,8 @@ export function flagFacts(game: Game, own?: Pick<WikiOwn, "enemyParts">): FlagFa
     }
     // An exhibit a kind of lead turns up, in whatever case comes as that kind.
     for (const k of Object.values(content.jobs?.kinds ?? {})) if (k.inKind?.some((g) => g.grant === "exhibit" && g.flag === f.id) === true) say(setBy, null, `closing a case whose lead came as ${k.name}`);
+    // Or one of the things a case pays, if you pick it.
+    for (const c of Object.values(content.cases)) if (c.pays?.some((w) => w.gives?.some((g) => g.grant === "oneOf" && g.of.some((t) => t.gives === "exhibit" && t.flag === f.id))) === true) say(setBy, c.act, `taking it from what ${c.name} pays`);
     for (const c of content.callers?.list ?? []) if (c.ways.some((w) => w.gets.some((g) => "exhibit" in g && g.exhibit === f.id))) say(setBy, c.act, `an answer to ${c.name}, who calls at the office in Act ${c.act}`);
     for (const lead of Object.values(content.leads)) {
       if (lead.cold.cold === "consequence" && lead.cold.flag === f.id) say(setBy, lead.act, `the lead “${lead.title}” going cold`);

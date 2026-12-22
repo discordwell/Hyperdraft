@@ -54,3 +54,24 @@ export function moduleGraph(root: string, entries: readonly string[]): { readonl
   const all = [...outside].sort();
   return { files: seen, outside: all.filter((f) => !all.some((o) => o !== f && f.startsWith(`${o}/`))) };
 }
+
+/** Of `changed` and `all`, the files that change with one of `changed`: itself, and what imports it, straight or through others. A file that is gone counts, for whoever still names it. */
+export function reached(root: string, all: readonly string[], changed: readonly string[]): ReadonlySet<string> {
+  const by = new Map<string, string[]>();
+  for (const file of all)
+    for (const re of SPECIFIERS)
+      for (const m of readFileSync(join(root, file), "utf8").matchAll(re)) {
+        const target = normalize(join(dirname(file), m[1]!.split("?")[0]!));
+        const of = by.get(target);
+        if (of === undefined) by.set(target, [file]);
+        else of.push(file);
+      }
+  const seen = new Set(changed);
+  const queue = [...changed];
+  for (let f = queue.pop(); f !== undefined; f = queue.pop())
+    for (const x of EXTENSIONS) {
+      if (!f.endsWith(x)) continue;
+      for (const importer of by.get(f.slice(0, f.length - x.length)) ?? []) if (!seen.has(importer)) seen.add(importer), queue.push(importer);
+    }
+  return seen;
+}

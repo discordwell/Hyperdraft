@@ -9,6 +9,7 @@ import { SCHEMA, contentHash, gainGold, goldRange, initialRun, legalActions, new
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { FIRST_PARTS, SHOP_ONLY, game } from "../content/index.ts";
 import { STARTER, card, fight } from "../content/keys.ts";
+import { lineRunOf } from "../mechanics/state.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE, emptyBar } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, read } from "./helpers/fight.ts";
@@ -189,7 +190,7 @@ function payOf(g: Game, rides: number, n = 400): { readonly gold: number; readon
     gold: s.run.gold - before.run.gold,
     choices: [...screen.queue.map((q) => q.choice), ...screen.later.map((q) => q.choice)],
     turn,
-    lineAfter: (s.run.mech?.[LINE] ?? null) !== null,
+    lineAfter: (lineRunOf(s.run)?.bar ?? null) !== null,
   };
 }
 

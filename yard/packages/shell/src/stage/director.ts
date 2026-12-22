@@ -403,7 +403,8 @@ export type Rig = {
  * front `high` of its height up, `size` its radius at 1440 wide; a killing blow's throws flecks; `by`: the striker
  * whose pose's far end marks the spot. `guard`: a blow Block stopped, an arc at the contact point. `muzzle`: a shot's
  * star at the shooter's front. `throw`: a thing thrown, in flight from `who` to `to`; `tracer`: a shot's line at
- * lively. `dust`: at the feet, for a landing, a footfall, a fall, the floor under a heavy blow.
+ * lively. `dust`: at the feet, for a landing, a footfall, a fall, the floor under a heavy blow. `jolt`: nothing on the
+ * figure: the whole stage lit and pushed in, `force` 0 to 1.
  */
 export type Fx =
   | { readonly kind: "smear"; readonly who: FigureId; readonly t0: number; readonly t1: number }
@@ -412,7 +413,8 @@ export type Fx =
   | { readonly kind: "muzzle"; readonly who: FigureId; readonly t0: number; readonly t1: number }
   | { readonly kind: "throw"; readonly who: FigureId; readonly to: FigureId; readonly t0: number; readonly t1: number }
   | { readonly kind: "tracer"; readonly who: FigureId; readonly to: FigureId; readonly t0: number; readonly t1: number }
-  | { readonly kind: "dust"; readonly who: FigureId; readonly t0: number; readonly t1: number; readonly size: number };
+  | { readonly kind: "dust"; readonly who: FigureId; readonly t0: number; readonly t1: number; readonly size: number }
+  | { readonly kind: "jolt"; readonly who: FigureId; readonly t0: number; readonly t1: number; readonly force: number };
 
 /** What the director reads from the game's stage table, and from the figures as the stage has drawn them. */
 export type DirectorEnv = {
@@ -1113,6 +1115,7 @@ export class Director {
         return;
       case "defeat":
         this.defeat(b.who, b.how, t);
+        this.jolt(b.who, t, b.force ?? 0);
         return;
       case "pose":
         this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);
@@ -2123,6 +2126,13 @@ export class Director {
       if (t < Math.max(r.slot.endsAt(), r.alpha.endsAt()) + ARRIVE_FADE_MS) return false;
     }
     return true;
+  }
+
+  /** What goes with a fall the whole stage feels (game.ts Beat "defeat" `force`). */
+  private jolt(who: FigureId, t: number, force: number): void {
+    if (this.reduced || force <= 0) return;
+    this.fx.push({ kind: "jolt", who, t0: t, t1: t + 200 + 240 * force, force });
+    this.punch(t, 1, 0, 12 * force);
   }
 
   /**

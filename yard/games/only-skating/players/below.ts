@@ -1,11 +1,11 @@
 // What the undercity is worth, by whole runs on Hard: the same player over the same seeds, sent down the hole, kept in the
 // street, sent up the ladder before Old No, or left to choose (`free`).
 //
-//   node games/only-skating/players/below.ts --road free,down,street --row careful --runs 40 [--from 0] --out below.jsonl
+//   node games/only-skating/players/below.ts --road free,down,street --row careful --runs 40 [--from 0] [--holds can_of_worms] --out below.jsonl
 //   node games/only-skating/players/below.ts --read below.jsonl [more.jsonl]
 //   node games/only-skating/players/below.ts --choice --row careful --runs 100 [--from 0]
 //
-// `--choice` plays each run only as far as its own choice (the hole, and the ladder for whoever went down) and counts them.
+// `--holds`: only the runs whose undercity holds that one, of the seeds asked for. `--choice` plays each run only as far as its own choice (the hole, and the ladder for whoever went down) and counts them.
 //
 // A run is a line of the file as soon as it ends (rows.ts's own, with the road she took and what she brought up), and a run
 // the file already holds is not played again. The page says, for each road she was sent and for each she took: runs won,
@@ -14,7 +14,10 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import type { LegalAction, Observation } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
+import { initialRun, makeMap, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/index.ts";
+import { game } from "../content/index.ts";
+import { part } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
 import type { Run } from "./rows.ts";
 import { playRow, playerOf } from "./rows.ts";
@@ -123,7 +126,9 @@ if (process.argv.includes("--read")) {
   const done = new Set(existsSync(out) ? readFileSync(out, "utf8").split("\n").filter((l) => l !== "").map((l) => JSON.parse(l) as Row).map((r) => `${r.road} ${r.row} ${r.seed}`) : []);
   const roads = (flag("road") ?? "free").split(",") as Road[];
   const bots = roads.map((r) => [r, sent(r, playerOf(row))] as const);
-  for (const s of seedsOf("dev", Number(flag("runs") ?? 40), Number(flag("from") ?? 0))) {
+  const holds = flag("holds");
+  const waits = (s: number): boolean => holds === undefined || makeMap(game, initialRun(game, { seed: seed(s), difficulty: "hard" }), 1).stops.some((x) => x.holds === part(holds as keyof typeof PARTS));
+  for (const s of seedsOf("dev", Number(flag("runs") ?? 40), Number(flag("from") ?? 0)).filter(waits)) {
     for (const [r, bot] of bots) {
       if (done.has(`${r} ${row} ${s}`)) continue;
       const run = playRow(row, s, bot);

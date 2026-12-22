@@ -536,7 +536,8 @@ export type Replayer<G extends GameShape> = {
   /** A new session: presented is this view, nothing plays. */
   reset(view: ViewOf<G>): void;
   setSpeed(speed: Speed): void;
-  subscribe(fn: (d: Delivered<EventOf<G>>) => void): () => void;
+  /** `after`: once the cues that land together have all been told, which on a skip is every one left. A stage draws there. */
+  subscribe(fn: (d: Delivered<EventOf<G>>) => void, after?: () => void): () => void;
   onSettle(fn: (s: Settled) => void): () => void;
   /** The playing replay's clock, or null with none playing: the stage times its moves by it, so a skip carries the stage. */
   progress(): ReplayProgress | null;
@@ -614,8 +615,8 @@ export type Beat =
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
-  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight }
+  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's. */
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -890,9 +891,9 @@ export type StageProps = {
   readonly clock: Clock;
   /**
    * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
-   * says how far a blow must travel.
+   * says how far a blow must travel. A picture is drawn in `subscribe`'s `after`, never for each cue.
    */
-  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
+  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void, after?: () => void): () => void };
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;
@@ -1174,6 +1175,19 @@ export type IntroScreen = {
   readonly aspect?: number;
 };
 
+/** What a game that draws its introduction's screens itself (`Intro.draw`) is handed: the screen, and the controls, each to be stood whole. */
+export type IntroDrawn = {
+  readonly screen: IntroScreen;
+  readonly box: DesignBox;
+  readonly level: MotionLevel;
+  /** SKIP, with the Rules control beside it in a game that gives its terms. */
+  readonly skip: ReactNode;
+  /** Which of the screens this is, as a row of dots. */
+  readonly dots: ReactNode;
+  /** CONTINUE, which holds the focus. */
+  readonly go: ReactNode;
+};
+
 /**
  * A run's introduction (L109, the owner 2026-12-06: "The game needs an intro"; "The player needs to understand"),
  * which the shell draws over the run's first page when a new run starts. Either one page of words (`lines`), pressed
@@ -1194,6 +1208,11 @@ export type Intro = {
   readonly phoneBar?: number;
   /** The same on the desk (app/Intro.tsx `introLayout`): the height in design px of the bar the game draws over the introduction. Absent: none. */
   readonly bar?: number;
+  /**
+   * The game's own drawing of a pictured screen, over the whole box, with the shell's controls stood where it likes
+   * (`IntroDrawn`). A press anywhere, the keys and the focus go on as ever. Absent: the shell's page.
+   */
+  readonly draw?: (drawn: IntroDrawn) => ReactNode;
 } & (
   | {
       /** The page's words, a short paragraph each. */

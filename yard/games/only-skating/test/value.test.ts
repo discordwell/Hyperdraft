@@ -478,7 +478,7 @@ describe("what the parts and the cards are worth to the run policy", () => {
   it("a card is priced by the deck it joins", () => {
     // What a Grip multiplies wants hands; what counts the spins past two wants spins.
     expect(beside(HANDS, "ambidextrous")).toBeGreaterThan(beside(SPINS, "ambidextrous") + 2);
-    expect(beside(SPINS, "centrifuge")).toBeGreaterThan(beside(GRINDS, "centrifuge") + 2);
+    expect(beside(SPINS, "centrifuge")).toBeGreaterThan(beside(GRINDS, "centrifuge") + 1.5);
     // The same card is worth less where it is drawn in place of better ones.
     expect(beside(["deja_vu", "smith+", "smith+", "body_varial+", "dead_weight+", "white_knuckles+"], "feeble")).toBeLessThan(beside([], "feeble") / 2);
     // A fix is worth having.

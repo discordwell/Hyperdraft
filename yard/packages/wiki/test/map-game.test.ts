@@ -342,7 +342,8 @@ describe("a map's stops", () => {
       expect(tips, id).toContain(`"s:${id}":{"n":`);
     }
     expect(shown(glossary)).toContain("Stores Map stop It holds no fight: it offers a choice of 2 trophies, and you take one or leave both.");
-    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it, and holds a fight.");
+    // What it holds is the game's to say, and it has said it in three ways so far.
+    expect(shown(glossary)).toContain("Unknown Map stop It shows as Unknown until you reach it");
   });
 });
 

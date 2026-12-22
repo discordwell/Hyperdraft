@@ -38,14 +38,14 @@ export const NONE: Cards = {
     name: "Grab", rarity: "common", step: 3, builds: ["gulp", "ink"],
     cost: cost(1),
     plain: {
-      text: "Hold a kin still: your biggest follower strikes it and is not struck back.",
-      rule: ["cast: fight(big,aim)"],
-      ask: one("kin"),
+      text: "Hold a foe still: your biggest follower strikes it and is not struck back.",
+      rule: ["cast: answer(big,aim)"],
+      ask: one("foe"),
     },
     practised: {
-      text: "Hold a kin still: your biggest follower and each that has grown strike it, and none is struck back.",
-      rule: ["cast: fight_grown(aim)"],
-      ask: one("kin"),
+      text: "Hold a foe still: your biggest follower strikes it and is not struck back. Draw a card.",
+      rule: ["cast: answer(big,aim); draw(1)"],
+      ask: one("foe"),
     },
   }),
 

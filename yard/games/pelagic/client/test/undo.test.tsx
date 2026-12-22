@@ -228,13 +228,13 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
       const face = undoFace(c.key, name);
       const fish = mechOf(engine.observe(two))!.fall.followers.find((f) => f.id === id)!.name;
       expect(face.who).toBe(fish);
-      expect(face.did).toBe({ s: "strike", g: "guard", e: "eat", r: "rise", w: "wait" }[c.order.kind]);
+      expect(face.did).toBe({ s: "strike", g: "guard", e: "eat", w: "wait" }[c.order.kind]);
       did.add(face.did!);
     }
     expect(did.size).toBeGreaterThan(1);
   });
 
-  it("names a play, an Act and an ink by the cards and the fish alone, whatever they name", () => {
+  it("names a play, an Act, a rise and an ink by the cards and the fish alone, whatever they name", () => {
     // Regression (step 0, 2026-12-22): an ink's name lists its three cards, and ran out over the button and END TURN. And
     // (2026-12-22) one that named several things was in no menu, so UNDO said its key: "play:5>f1.f3".
     const met = new Set<string>();
@@ -246,11 +246,11 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
       const uid = /^play:(\d+)/.exec(key)?.[1];
       const [, act, fish] = /^mech:fall:(\w+):f?(\d+)?/.exec(key) ?? [];
       if (uid !== undefined) expect(face, name).toEqual({ who: mechOf(o)!.fall.hand.find((h) => h.card === Number(uid))!.name, did: null });
-      else if (act === "act") expect(face, name).toEqual({ who: mechOf(o)!.fall.followers.find((f) => f.id === Number(fish))!.name, did: "act" });
+      else if (act === "act" || act === "rise") expect(face, name).toEqual({ who: mechOf(o)!.fall.followers.find((f) => f.id === Number(fish))!.name, did: act });
       else expect(face, name).toEqual({ who: act === "ink" ? "Ink" : "Stones", did: null });
       met.add(act ?? (key.includes(">young") ? "young" : key.includes(".") ? "several" : key.includes(":e") ? "foe" : "play"));
     }
-    expect([...met].sort()).toEqual(["act", "foe", "ink", "play", "several", "stones", "young"]);
+    expect([...met].sort()).toEqual(["act", "foe", "ink", "play", "rise", "several", "stones", "young"]);
   });
 
   it("names what it takes back as the page it was taken on named it: a card by its name, never a key", () => {

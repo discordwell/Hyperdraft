@@ -118,11 +118,8 @@ export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Mea
   return new Map(b.ghosts.map((g) => [g.id, g.goes ? edgeAt(m, gone++) : berth(six.get(g.id), m)]));
 }
 
-/** Where a fish told to rise hangs: at the water's foot, over the empty place in the hand that waits for it. */
-export function hangAt(b: Pick<Board, "fish">, id: number, m: Measure): Pt {
-  const i = b.fish.filter((f) => f.order.kind === "r").findIndex((f) => f.id === id);
-  return { x: m.slots[Math.max(0, i)] ?? Math.min(m.food.x + 330 + Math.max(0, i) * 130, m.W - 60), y: m.H - 62 };
-}
+/** Where a fish held over the hand hangs: at the water's foot, over the empty place there that waits for it. */
+export const hangAt = (m: Measure): Pt => ({ x: m.slot ?? Math.min(m.food.x + 330, m.W - 60), y: m.H - 62 });
 
 /** The seabed's two green buttons (the owner, 2026-12-21: "you see two green buttons"): where each stands when it is up. */
 export const buttonAt = (m: Measure, which: "eat" | "act"): Pt & { readonly r: number } => {
@@ -366,7 +363,6 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
     if (f.dies === "now" && f.room) p = edgeAt(m, gone++);
     else if (b.acting === f.id) p = actsAt(m);
     else if (f.order.kind === "w") p = f.pulled === null ? berth(six.get(f.id), m) : guarding(b, ways, f.id, m) ?? m.wait;
-    else if (f.order.kind === "r") p = hangAt(b, f.id, m);
     else if (f.order.kind === "s") p = packed.get(f.id) ?? { x: m.zone.cx, y: m.zone.cy };
     else if (f.order.kind === "g") p = guarding(b, ways, f.id, m) ?? m.wait;
     else p = table.get(f.id) ?? m.food;
