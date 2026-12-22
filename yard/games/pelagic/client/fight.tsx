@@ -303,7 +303,7 @@ function MathToggle(props: { /** Null: in a phone's bar, among its marks. */ rea
 /** What this turn comes to, where it ends the fight: said large, before END TURN is pressed. */
 const VERDICT = {
   dies: { words: "YOU DIE", line: "If you end the turn now, the hunt's strikes take the last of your health.", look: PLATE.dying },
-  wins: { words: "YOU WIN", line: "If you end the turn now, the hunter falls.", look: { background: "var(--game-glow)", color: "var(--ink)", borderColor: "var(--paper)" } },
+  wins: { words: "YOU WIN", line: "If you end the turn now, you win the fight.", look: { background: "var(--game-glow)", color: "var(--ink)", borderColor: "var(--paper)" } },
 } as const;
 
 function Verdict(props: { readonly verdict: Board["verdict"]; readonly doubt: boolean; readonly rect: Rect }) {

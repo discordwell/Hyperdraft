@@ -417,6 +417,14 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return ownAway(es, n);
     case FALL_EV.swallowed:
       return `${foeOfTold(es, t, "")} swallows ${who}`;
+    case FALL_EV.smells:
+      return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
+    case FALL_EV.arms:
+      return `${n === 1 ? "one of yours" : `${numberWord(n)} of yours`} struck, and the hunter strikes ${n === 1 ? "once" : `${numberWord(n)} times`} more`;
+    case FALL_EV.unfound:
+      return `${who} strikes, and does not find ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
+    case FALL_EV.air:
+      return "the hunter is out of breath, and goes up for air";
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.wakes:

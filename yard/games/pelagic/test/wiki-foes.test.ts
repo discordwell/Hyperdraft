@@ -2,14 +2,16 @@
 // Maren loses on each turn is the sum of the strikes its page gives for it. Who comes and what is eaten are watched too.
 
 import { describe, expect, it } from "vitest";
+import { HUNTER_SPECS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, hunterOf } from "../content/keys.ts";
+import { strikesOn } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { enemyParts } from "../wiki/foes.ts";
 import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
 
-const NUMBER: Readonly<Record<string, number>> = { a: 1, two: 2, three: 3, four: 4 };
+const NUMBER: Readonly<Record<string, number>> = { a: 1, one: 1, two: 2, three: 3, four: 4 };
 /** How often a strike is made that is made once for so much health: here nobody takes any off it. */
 const times = (fight: string, text: string): number => {
   const each = /for every (\d+) health it has left/.exec(text);
@@ -27,7 +29,7 @@ function told(fight: string, turn: number): number {
   const frenzy = lines.find((l) => l.includes("frenzies"))!;
   const from = Number(/From turn (\d+)/.exec(frenzy)![1]);
   const grows = Number(/(\d+) stronger/.exec(frenzy)![1]);
-  const two = /Turn \d+ is (.*), turn \d+ is (.*), and so on/.exec(frenzy);
+  const two = /Turn \d+ is (.*), turn \d+ is (.*), (?:and so on|\d+ stronger)/.exec(frenzy);
   const each = two === null ? [frenzy] : [two[1]!, two[2]!];
   const step = (turn - from) % each.length;
   const strikes = [...each[step]!.matchAll(/(a|two|three|four) (?:light|heavy) strikes?/gi)].reduce((n, [, many]) => n + NUMBER[many!.toLowerCase()]!, 0);
@@ -59,13 +61,16 @@ describe("a hunter's page", () => {
       w.s.fall = 0;
       const lost: number[] = [];
       const says: number[] = [];
-      for (let turn = 2; turn <= 10; turn++) {
+      const { own } = HUNTER_SPECS[key]!;
+      const last = own?.word === "breath" ? own.at : 10;
+      for (let turn = 2; turn <= last; turn++) {
         w.end();
         lost.push(w.hurt);
         says.push(told(key, turn));
-        w.clear();
+        if (w.state.screen.screen === "encounter") w.clear();
       }
       expect(lost).toEqual(says);
+      expect(w.state.screen.screen).toBe(last === 10 ? "encounter" : "reward");
     });
 
   it("gives Hard's strikes as so much stronger", () => {
@@ -133,6 +138,32 @@ describe("a hunter's page", () => {
     expect(w.state.screen.screen).toBe("reward");
   });
 
+  it("of one no striker finds says that guards hit it back, and they do, for what they are worth", () => {
+    expect(linesOf("a3-lizardfish", "Its own rule")[0]).toBe("Your strikers cannot find it, but your guards hit it back.");
+    const w = new Water({ hunt: "a3-lizardfish", floor: ["grouper", "rockfish"] });
+    w.end([["grouper", "s"], ["rockfish", "g>h"]]);
+    expect(w.dealt).toBe(3);
+    const last = new Water({ hunt: "a3-lizardfish", floor: ["rockfish"], health: 3 });
+    expect(last.end([["rockfish", "g>h"]]).state.screen.screen).toBe("reward");
+  });
+
+  // The strikes she is shown before END TURN are the ones that come, whatever her orders make of them.
+  it("of one whose strikes hang on her orders shows them as they will come", () => {
+    const shown = (w: Water, orders: readonly (readonly [string, string])[]): readonly number[] => {
+      const did = orders.map(([k, o]) => ({ follower: w.follower(k).id, kind: o as "s" | "e" }));
+      return strikesOn(w.es, w.s, did).map((x) => x.amount);
+    };
+    const tails = new Water({ hunt: "a3-rattails", floor: ["grouper", "rockfish"], food: 7 });
+    const [first, second] = shown(tails, []);
+    expect(shown(tails, [["grouper", "e"], ["rockfish", "e"]])).toEqual([first! - 4, second! - 4]);
+    expect(tails.end([["grouper", "e"], ["rockfish", "e"]]).hurt).toBe(first! + second! - 8);
+    const arms = new Water({ hunt: "a3-brisinga", floor: ["grouper", "rockfish"] });
+    const alone = shown(arms, []);
+    const both = shown(arms, [["grouper", "s"], ["rockfish", "s"]]);
+    expect([alone.length, both.length, both.slice(0, 2)]).toEqual([2, 4, alone]);
+    expect(arms.end([["grouper", "s"], ["rockfish", "s"]]).hurt).toBe(both.reduce((a, b) => a + b, 0));
+  });
+
   it("gives who comes, and on which turns", () => {
     for (const { key } of FIGHTS) {
       const w = new Water({ hunt: key, first: "set" });
@@ -141,11 +172,14 @@ describe("a hunter's page", () => {
         w.state.run.hp = w.state.run.maxHp;
         const before = w.kin.length;
         w.end();
+        if (w.state.screen.screen !== "encounter") break;
         come.push(...(Array(w.kin.length - before).fill(turn) as number[]));
       }
       const said = linesOf(key, "Who comes").join(" ");
-      const first = /^(Two|Three|Four) /.exec(said);
-      const turns = [...Array.from({ length: first === null ? 0 : NUMBER[first[1]!.toLowerCase()]! - 1 }, () => Number(/on turn (\d+)/.exec(said)?.[1] ?? 1)), ...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))];
+      const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))].flatMap((turn) => {
+        const [, first, more] = /^(A|Two|Three|Four) .*?(?:(one|two) more|\.)/.exec(said) ?? [];
+        return Array(NUMBER[(turn === come[0] ? first : more)!.toLowerCase()] ?? 0).fill(turn) as number[];
+      });
       expect([key, ...turns]).toEqual([key, ...come]);
     }
   });
@@ -155,14 +189,14 @@ describe("a kin's page", () => {
   /** The moves a kin's page gives it, from the turn it comes. */
   const roundOf = (id: string): string[] => {
     const [round] = enemyParts(id).find((p) => p.title === "Turn by turn")!.lines;
-    return [...round!.matchAll(/\bit (strike|wait|eat)s?|^It (strike)s/gi)].map(([, a, b]) => (a ?? b)!);
+    return [...round!.matchAll(/\bit (strike|wait|eat|grow)s?|^It (strike)s/gi)].map(([, a, b]) => (a ?? b)!.toLowerCase());
   };
 
   it("gives what it does each turn from the one it comes, with nothing to eat", () => {
     for (const { key } of FIGHTS) {
       const w = new Water({ hunt: key, first: "set" });
       const came = new Map<number, number>();
-      for (let turn = 1; turn <= 8; turn++) {
+      for (let turn = 1; turn <= 8 && w.state.screen.screen === "encounter"; turn++) {
         w.s.fall = 0;
         for (const e of w.es.enc.enemies.filter((x) => !x.enemy.startsWith("hunter"))) {
           // What is there on turn 1 waits, and begins on turn 2.
