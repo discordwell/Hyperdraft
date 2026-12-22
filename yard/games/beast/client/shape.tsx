@@ -455,6 +455,8 @@ export const VALUE = {
   /** The coming hits after the press: all of it, and what gets past his Block. */
   hits: "hits",
   hitsPast: "hits-past",
+  /** The cards in his hand he can play now, each free (`FreeCards`). */
+  free: "free",
   /** Heads in his cells (`BeastObs.inCells`): the dress's bell, the subscribed. */
   inCells: "in-cells",
   /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it, and for its tier. */
@@ -687,7 +689,7 @@ export type ThingLineProps = {
  * its offer's `name`, its label chip "End turn"; while the pack offers `hold`, a second control beside it
  * (`CONTROL.holdDoor`) with its own name and price. Each anchors a tooltip; the hits after each are under it.
  */
-export type EndsProps = { readonly ends: readonly EndOffer[]; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
+export type EndsProps = { readonly ends: readonly EndOffer[]; readonly free: number; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the big noise on the speaker, the Stick of Chalk. */
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };

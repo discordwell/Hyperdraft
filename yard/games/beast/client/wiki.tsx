@@ -11,7 +11,8 @@ import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { DRESS_TIPS } from "./dress.tsx";
 import { TAKES_THING } from "./shape.tsx";
-import { encounterOf, faceOf, presentedHand } from "./table.tsx";
+import { freeNow } from "./cage.tsx";
+import { cageOf, encounterOf, faceOf, loudNumber, pageObs, presentedHand } from "./table.tsx";
 
 /** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
 function faceAt(def: CardDef, tier: number): CardFaceView {
@@ -74,26 +75,85 @@ const FIGHT = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of],
 const CAGE = "[data-open-cage]";
 
 /**
- * The first fight's guide (the YARD kit's design 2.2): two steps, each done by the player's own act, never a Next.
+ * A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
+ * opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand with no
+ * such card shows no ring, and its first play ends the step.
+ */
+const AIMED_CARD = `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`;
+
+/** The Loud of the card picked up, else of the last Loud card out this turn; null for neither. */
+function loudInPlay(m: Model): number | null {
+  const h = presentedHand(m);
+  if (h === null) return null;
+  const held = m.aim === null ? undefined : h.hand.find((c) => c.uid === m.aim);
+  const n = held === undefined ? null : loudNumber(pageObs(m), held);
+  return n ?? h.out.reduce<number | null>((last, c) => loudNumber(pageObs(m), c) ?? last, null);
+}
+
+/** A card has been played after a Loud one this turn: what the noise did has been on the page for a whole card. */
+const pastNoise = (m: Model): boolean => {
+  const out = presentedHand(m)?.out ?? [];
+  const first = out.findIndex((c) => loudNumber(pageObs(m), c) !== null);
+  return first >= 0 && first < out.length - 1;
+};
+
+const cageSeen = (m: Model) => cageOf(pageObs(m));
+/** A door has shut on something, or something got out. */
+const doorDone = (m: Model): boolean => {
+  const c = cageSeen(m);
+  return c !== null && (c.cells > 0 || c.things.some((x) => x.out > 0));
+};
+
+/**
+ * The first fight's guide (the YARD kit's design 2.2): each step done by the player's own act, never a Next.
  * The shell keeps it to the first fight, lets it be skipped and never shows it again unasked.
+ *
+ * 2026-12-22 (the owner, BRIEF 5.99): "the odd rule is said at the start, with its number, before the first choice it
+ * touches"; "every card is free, you may play the whole hand; noise frightens everything loose; what is in the cage
+ * pushes on the door when you end the turn". One short line each, as it first matters.
  */
 export const tutorial: readonly TutorialStep<Shape>[] = [
   {
-    id: "frighten",
-    says: (s) => by(s, { touch: "Tap a card, then tap a thing to frighten it.", mouse: "Click a card, then click a thing to frighten it.", keys: "Pick a card, then a thing to frighten it." }),
-    // A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
-    // opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand
-    // with no such card shows no ring, and its first play ends the step.
-    at: `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`,
+    id: "free",
+    says: (s) => {
+      const n = freeNow(presentedHand(s.model)?.hand ?? []);
+      return `All ${n} cards are free to play. ${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} one, then the thing to frighten.`;
+    },
+    at: AIMED_CARD,
     clear: FIGHT,
-    done: (s) => s.step?.action.t === "play",
+    done: (s) => s.model.aim !== null || s.step?.action.t === "play" || s.step?.action.t === "endTurn",
+  },
+  {
+    // As a Loud card is picked up, beside the marks it puts on every loose thing; and after one was dragged out.
+    id: "noise",
+    says: (s) => {
+      const n = loudInPlay(s.model) ?? 0;
+      return `Loud ${n}: the noise frightens every loose thing by ${n} as well.`;
+    },
+    at: AIMED_CARD,
+    clear: FIGHT,
+    when: (s) => loudInPlay(s.model) !== null,
+    done: (s) => s.step?.action.t === "endTurn" || pastNoise(s.model),
+  },
+  {
+    id: "run",
+    says: () => "Fill a thing's bar, and it runs into your cage.",
+    at: CAGE,
+    clear: FIGHT,
+    done: (s) => doorDone(s.model) || (cageSeen(s.model)?.door.heads ?? 0) > 0,
   },
   {
     id: "door",
-    says: (s) => by(s, { touch: "Frighten one into the cage, then tap the disc to end your turn.", mouse: "Frighten one into the cage, then click the disc to end your turn.", keys: "Frighten one into the cage, then end your turn." }),
+    says: (s) => {
+      const c = cageSeen(s.model)!;
+      const push = `When you end the turn, what is in the cage pushes ${c.push}.`;
+      const n = c.door.short;
+      return n > 0 ? `${push} Put up ${n} ${c.bars > 0 ? "more " : ""}${n === 1 ? "bar" : "bars"} to shut it in.` : `${push} Your ${c.bars} bars hold, and the door shuts.`;
+    },
     at: '[data-control="end-turn"]',
     clear: `${FIGHT}, ${CAGE}`,
-    done: (s) => s.step?.action.t === "endTurn",
+    when: (s) => (cageSeen(s.model)?.door.heads ?? 0) > 0,
+    done: (s) => doorDone(s.model),
   },
 ];
 

@@ -549,7 +549,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
-    ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: bandH - 42 },
+    ends: { x: endsX, y: bandTop + 34, w: END_COLUMN - 8 - UNDO_W, h: bandH - 42 },
     undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     done: { x: endsX + 24, y: bandTop + 96, w: END_COLUMN - 48 - UNDO_W, h: 64 },

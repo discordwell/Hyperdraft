@@ -19,4 +19,17 @@ describe("a tooltip's place", () => {
     expect(covers).toBe(false);
     expect(at).not.toEqual({ x: 430, y: 532 });
   });
+
+  // Regression (the Beast's first player, shot 0100, 2026-12-22): the plates' row over the hand was kept clear, the box ends
+  // under the hand, and the tooltip that says how to play a card stood on that card's words.
+  it("stands over what is kept clear rather than on its own anchor or on the cards beside it", () => {
+    const room = { w: 1728, h: 934 };
+    const tip = { w: 310, h: 98 };
+    const plates = [115, 452, 788, 1110, 1433].map((x) => ({ x, y: 603, w: 230, h: 60 }));
+    const cards = [290, 475, 660, 845, 1030].map((x) => ({ x, y: 693, w: 169, h: 202 }));
+    for (const card of cards) {
+      const at = placeTip(card, tip, room, plates);
+      for (const c of [...cards, ...plates]) expect(at.x < c.x + c.w && c.x < at.x + tip.w && at.y < c.y + c.h && c.y < at.y + tip.h, `the card at ${card.x}, over ${JSON.stringify(c)}`).toBe(false);
+    }
+  });
 });

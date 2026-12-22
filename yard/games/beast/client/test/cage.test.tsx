@@ -124,7 +124,7 @@ function parts(state: GameState, opts: { readonly card?: string | null; readonly
     null,
     createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
     ...t.cage.things.map((x) => createElement(ThingLine, { key: x.uid, thing: x, enemy: es.find((e) => e.uid === x.uid) ?? null, box: BOX, preview: null, pick: thingPick(t.cage, card, x.uid) })),
-    createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }),
+    createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }),
     createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null }),
     createElement(DareChips, { dare: t.dare, owed: opts.owed ?? [], box: BOX }),
   );
@@ -265,6 +265,9 @@ describe("the cage's parts on a fight", () => {
     const rows = walk(short.markup).elements.filter((a) => a["data-end-under"] !== undefined);
     expect(rows.map((a) => a["data-end-under"])).toEqual(["press", "hold"]);
     for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/border:[^;]*solid/);
+    // Regression (the first player, shot 0102, 2026-12-22): END TURN's row ran out of its column, and its "2 get out" stood
+    // under HOLD DOOR. A long row breaks in two inside its own column.
+    for (const r of rows) expect(r["style"], `${r["data-end-under"]}'s row`).toMatch(/flex-wrap:wrap.*max-width:100%/);
     // The held door's price stands in the hold's row, the burst in the press's.
     const holdRow = short.markup.split('data-end-under="hold"')[1]!.split("data-end-under")[0]!;
     expect(holdRow).toContain('data-door-does="hold"');
@@ -620,7 +623,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     expect(line).not.toContain("every bar is gone");
     expect(line).toContain("its hits break 6 bars first");
     expect(line).toContain("the bars take 6");
-    expect(render(createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
+    expect(render(createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }))).toContain('data-door-breaks="6"');
     const hp = s.run.hp;
     const after = stepped(s, { t: "endTurn", payload: "press" } as Action);
     expect(cageOf(after).bars).toBe(press.barsLeft);
@@ -711,7 +714,7 @@ describe("a hold not offered", () => {
       st.setSettings({ speed: "instant" });
       st.loadFixture(state as Shape["state"]);
       st.settleNow();
-      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, box: ENDS_BOX, send, disabled: false })));
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, free: 0, box: ENDS_BOX, send, disabled: false })));
     };
     const said = heldOffLine(price).replace(/'/g, "&#x27;");
     expect(draw(s, t.ends)).toContain(said);
@@ -745,7 +748,7 @@ describe("the counts with no figure of their own", () => {
         PresenceContext.Provider,
         { value: present as never },
         createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
-        createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }),
+        createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }),
         createElement(CageCounts, { cage: { ...t.cage, hype: t.cage.hype ?? 1 }, chalk: 0, box: BOX, preview: null }),
       );
     const before = render(el(new Set()));
