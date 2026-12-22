@@ -591,9 +591,16 @@ export function LandMark(props: { readonly end: End; readonly rect: Rect; readon
           {deals}
         </span>
       </span>
-      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1 }}>
-        <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
-        {props.foeHp} → {leavesAt(e, props.foeHp)}
+      {/* On Velvet at 1 no health moves: what the landing does is let the Receiver out of her. */}
+      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1, whiteSpace: "nowrap" }}>
+        {e.brings ? (
+          "Lets it out"
+        ) : (
+          <>
+            <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
+            {props.foeHp} → {leavesAt(e, props.foeHp)}
+          </>
+        )}
       </span>
       {e.letsGo > 0 && (
         <span aria-hidden="true" data-lets-go="" style={{ position: "absolute", right: -crack / 2, top: -crack / 2, display: "inline-flex", color: "var(--game-uv)" }}>
