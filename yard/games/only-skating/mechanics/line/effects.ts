@@ -161,7 +161,7 @@ export const COUNTS: Readonly<Record<CountKey, CountRow>> = {
   landings: { said: "for each landing this fight", scale: "landings this fight", usual: 1.2, terms: ["land"], read: (at) => at.s.landings },
   onBar: { said: "for each symbol on the bar", scale: "symbols on the bar", usual: 3.5, terms: ["bar"], read: (at) => barSize(at.bar) },
   // How many is the purse's to say (`PURSES`), and so are the terms.
-  spent: { said: "for each one", scale: "what it spends", usual: 3, terms: [], read: (at) => at.spent },
+  spent: { said: "for each", scale: "what it spends", usual: 3, terms: [], read: (at) => at.spent },
   inHand: { said: "for each card left in hand", scale: "cards left in hand", usual: 2.5, terms: [], read: (at) => at.es.enc.piles.hand.filter((h) => h.uid !== at.by).length },
   foes: { said: "for each foe standing", scale: "foes standing", usual: 1.8, terms: [], read: (at) => foesStanding(at.es) },
   moreFoes: { said: "for each foe past the first", scale: "foes standing past the first", usual: 0.8, terms: [], read: (at) => Math.max(0, foesStanding(at.es) - 1) },
@@ -180,7 +180,7 @@ const THAT_MUCH = "that much";
 export const perSaid = (d: Pick<Do, "act" | "n" | "per" | "every">, arm: Arm, purse: Purse = "grip"): string => {
   if (d.every !== undefined) return `for every ${COUNTS[d.per!].many === undefined ? figure(d.every) : `${figure(d.every)} ${COUNTS[d.per!].many}`}`;
   if (d.per !== "spent") return countSaid(d.per!, arm);
-  return d.act === "draw" && d.n === 1 ? THAT_MANY : `for each ${PURSES[purse].one}`;
+  return d.act === "draw" && d.n === 1 ? THAT_MANY : `for each${PURSES[purse].one}`;
 };
 
 // ---- what a clause is paid in --------------------------------------------------------------------------------------------------
@@ -189,12 +189,12 @@ export const perSaid = (d: Pick<Do, "act" | "n" | "per" | "every">, arm: Arm, pu
 type PurseRow = { readonly held: (es: EncSim, s: LineState, by: By) => number; readonly pay: (es: EncSim, s: LineState, n: number, by: By, now: boolean) => void; readonly one: string; readonly some: (n: number) => string; readonly all: string; readonly none: string; readonly terms: readonly string[]; readonly worth: (p: Prices) => number; readonly usual: number };
 
 export const PURSES: Readonly<Record<Purse, PurseRow>> = {
-  grip: { held: (_es, s) => s.grip, pay: (es, s, n, _by, now) => spendGrip(es, s, n, now), one: "one", some: (n) => `spend ${n} Grip to `, all: "spend all your Grip", none: "Grip", terms: ["grip"], worth: (p) => p.grip, usual: 3 },
-  coin: { held: (es) => es.run.gold, pay: (es, s, n) => (gainGold(es, -n), void (s.paid += n)), one: "one", some: (n) => `pay ${n} coin to `, all: "pay all your coin", none: "coin", terms: [], worth: (p) => p.coin, usual: 45 },
+  grip: { held: (_es, s) => s.grip, pay: (es, s, n, _by, now) => spendGrip(es, s, n, now), one: "", some: (n) => `spend ${n} Grip to `, all: "spend all your Grip", none: "Grip", terms: ["grip"], worth: (p) => p.grip, usual: 3 },
+  coin: { held: (es) => es.run.gold, pay: (es, s, n) => (gainGold(es, -n), void (s.paid += n)), one: "", some: (n) => `pay ${n} coin to `, all: "pay all your coin", none: "coin", terms: [], worth: (p) => p.coin, usual: 45 },
   // The cards in her hand beside the one that asks.
-  hand: { held: (es, _s, by) => handBut(es, by).length, pay: (es, _s, _n, by) => handBut(es, by).forEach((uid) => toDiscard(es, uid)), one: "card", some: (n) => `discard ${n} cards to `, all: "discard your hand", none: "other cards", terms: [], worth: (p) => 0.4 * p.draw, usual: 2.5 },
-  energy: { held: (es) => es.enc.player.energy, pay: (es, _s, n) => spendEnergy(es, n), one: "one", some: (n) => `spend ${n} energy to `, all: "spend all your energy", none: "energy", terms: ["energy"], worth: (p) => p.energy, usual: 1.5 },
-  block: { held: (es) => es.enc.player.block, pay: (es, _s, n) => void loseBlock(es, PLAYER, n), one: "one", some: (n) => `spend ${n} Block to `, all: "spend all your Block", none: "Block", terms: ["block"], worth: (p) => p.block, usual: 10 },
+  hand: { held: (es, _s, by) => handBut(es, by).length, pay: (es, _s, _n, by) => handBut(es, by).forEach((uid) => toDiscard(es, uid)), one: " card", some: (n) => `discard ${n} cards to `, all: "discard your hand", none: "other cards", terms: [], worth: (p) => 0.4 * p.draw, usual: 2.5 },
+  energy: { held: (es) => es.enc.player.energy, pay: (es, _s, n) => spendEnergy(es, n), one: "", some: (n) => `spend ${n} energy to `, all: "spend all your energy", none: "energy", terms: ["energy"], worth: (p) => p.energy, usual: 1.5 },
+  block: { held: (es) => es.enc.player.block, pay: (es, _s, n) => void loseBlock(es, PLAYER, n), one: "", some: (n) => `spend ${n} Block to `, all: "spend all your Block", none: "Block", terms: ["block"], worth: (p) => p.block, usual: 10 },
 };
 
 /** Energy spent by a card's words, or got by them where `n` is under 0. */
@@ -722,7 +722,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   scabOver: {
     apply: (at) => ((at.s.keepBlock = true), true),
     // The words of Last Rail's own rule (words.ts `rulesAt`), so one thing is said one way.
-    say: () => "your Block lasts through your next turn",
+    say: () => "your Block lasts another turn",
     worth: (_n, p) => p.blockHeld,
     terms: ["block"],
   },
@@ -1017,7 +1017,7 @@ function doneWords(c: Clause, arm: Arm, does: boolean): string {
     } else said.push(i > 0 && alone.act === "points" ? doWords(alone, c, arm).replace(/^\+(\d+) /, "add $1 ") : doWords(alone, c, arm));
   }
   // What is paid counts for everything it buys: "draw 1 more card and gain 1 more energy next turn for each card".
-  const countOf = (d: Do): string => (one && d.per === "spent" && d.every === undefined ? `for each ${purseOf(c).one}` : perSaid(d, arm, c.purse));
+  const countOf = (d: Do): string => (one && d.per === "spent" && d.every === undefined ? `for each${purseOf(c).one}` : perSaid(d, arm, c.purse));
   const by = one ? ` ${countOf(first)}` : "";
   const all = `${andList(does ? said.map((x) => x.replace(" ", "s ")) : said)}${by}`;
   // Next turn is said before what is counted: "gain 1 energy next turn for each ride on this line".

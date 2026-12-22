@@ -138,7 +138,7 @@ describe("the pool's words", () => {
         ],
         [
           "A hand trick. Discard your hand to gain 6 Block for each card.",
-          "A hand trick. Discard your hand to gain 6 Block for each card. Your Block lasts through your next turn.",
+          "A hand trick. Discard your hand to gain 6 Block for each card. Your Block lasts another turn.",
         ],
         [
           "Style. When you wipe out, the foe on least health takes 8 for each trick in the line.",
@@ -166,7 +166,7 @@ describe("the pool's words", () => {
         ],
         [
           "+3 to the line. A flip. Spend 1 Grip to gain 1 energy.",
-          "+3 to the line. A flip. Spend all your Grip to gain 1 energy for each one.",
+          "+3 to the line. A flip. Spend all your Grip to gain 1 energy for each.",
         ],
         [
           "+5 to the line. A flip. In the line: every third trick in a turn puts two spins on the bar.",
@@ -202,11 +202,11 @@ describe("the pool's words", () => {
         ],
         [
           "+2 to the line. A grind. Gain 3 Block. Double your Block.",
-          "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block lasts through your next turn.",
+          "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block lasts another turn.",
         ],
         [
-          "A hand trick. Spend all your Grip to put a spin on the bar for each one.",
-          "A hand trick. Spend all your Grip to put a spin on the bar and add 3 to the line for each one.",
+          "A hand trick. Spend all your Grip to put a spin on the bar for each.",
+          "A hand trick. Spend all your Grip to put a spin on the bar and add 3 to the line for each.",
         ],
         [
           "A hand trick. Lose 3 health. Add 1 to the multiplier for each hand trick on the bar.",
@@ -269,8 +269,8 @@ describe("the pool's words", () => {
           "+3 to the line. A hand trick. Ride or land: gain 1 energy next turn for each card left in hand.",
         ],
         [
-          "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each one.",
-          "Pocket. A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each one.",
+          "A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each.",
+          "Pocket. A spin. Spend all your energy to put a spin on the bar and add 6 to the line for each.",
         ],
         [
           "Style. When you lose health, put two spins on the bar.",
@@ -337,8 +337,8 @@ describe("the pool's words", () => {
           "+3 to the line. A spin. This stays in the line when you land. Land: triple this trick's points.",
         ],
         [
-          "+2 to the line. A grind. Gain 4 Block. Turn the whole bar into grinds and add 1 to the multiplier for each.",
-          "+2 to the line. A grind. Gain 4 Block. Turn the whole bar into grinds and add 1 to the multiplier for each.",
+          "A grind. Gain 6 Block. Turn the whole bar into grinds and add 1 to the multiplier for each.",
+          "A grind. Gain 6 Block. Turn the whole bar into grinds and add 1 to the multiplier for each.",
         ],
         [
           "+4 to the line. A hand trick. In the line: when you lose health, draw 2 more cards next turn.",
@@ -389,8 +389,8 @@ describe("the pool's words", () => {
           "Put up to two cards from your hand on top of your draw pile to gain 2 energy for each.",
         ],
         [
-          "+4 to the line. Gain 5 Block. Add 2 to the multiplier for each ride on this line.",
-          "Pocket. +4 to the line. Gain 5 Block. Add 2 to the multiplier for each ride on this line.",
+          "Gain 7 Block. Add 2 to the multiplier for each ride on this line.",
+          "Pocket. Gain 7 Block. Add 2 to the multiplier for each ride on this line.",
         ],
       ]
     `);

@@ -100,7 +100,7 @@ const LINE_SENTENCE: readonly RegExp[] = [
   new RegExp(String.raw`^Gain [\d.]+ Block ${COUNT}\.$`),
   new RegExp(String.raw`^Gain \d+ Block, plus [\d.]+ ${COUNT}\.$`),
   /^Your next spin trick this turn puts (?:one more spin|\w+ more spins) on the bar\.$/,
-  /^Your Block lasts through your next turn\.$/,
+  /^Your Block lasts another turn\.$/,
   /^Your first wipe-out this fight costs nothing\.$/,
   /^Snap (?:a card|up to \w+ cards) from your hand\.$/,
   /^(?:One|Two) of each kind\.$/,
@@ -160,7 +160,7 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+3 to the line. A spin. Your next spin trick this turn puts one more spin on the bar.",
     "+3 to the line. A spin. Your next spin trick this turn puts two more spins on the bar.",
   ],
-  crust: ["Two grinds. Gain 6 Block. Your Block lasts through your next turn.", "Two grinds. Gain 6 Block. Your Block lasts through your next turn."],
+  crust: ["Two grinds. Gain 6 Block. Your Block lasts another turn.", "Two grinds. Gain 6 Block. Your Block lasts another turn."],
   hang: ["+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing.", "+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing."],
   spin_reader: ["+3 to the line, plus 3 for each other spin on the bar. A spin.", "+3 to the line, plus 3 for each other spin on the bar. A spin."],
   grind_wall: ["A grind. Gain 3 Block for each other grind on the bar.", "Two grinds. Gain 3 Block for each other grind on the bar."],
@@ -222,10 +222,10 @@ describe("a card's words, from its line data and its face", () => {
     const said = (n: number) => (noun: (k: number) => string) => `${n}${noun(n) === "" ? "" : ` ${noun(n)}`}`;
     expect(trickOpWords("trick", 9, said(9))).toBe("+9 to the line");
     expect(trickOpWords("windUp", 1, said(1))).toBe("your next spin trick this turn puts one more spin on the bar");
-    expect(trickOpWords("scabOver", 1, said(1))).toBe("your Block lasts through your next turn");
+    expect(trickOpWords("scabOver", 1, said(1))).toBe("your Block lasts another turn");
     expect(trickOpWords("deathGrip", 1, said(1))).toBe("your first wipe-out this fight costs nothing");
     // The same clauses, as sentences, are the card's own words.
-    expect(BENCH_WORDS["crust"]![0]).toContain("Your Block lasts through your next turn.");
+    expect(BENCH_WORDS["crust"]![0]).toContain("Your Block lasts another turn.");
   });
 
   it("the line words the cards that carry its data; a card of no kind it plays (junk) is the chassis's", () => {

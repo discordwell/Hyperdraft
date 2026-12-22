@@ -88,7 +88,7 @@ export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "ki
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
   const { plus, fx } = plusOf(d.fx?.[at(tier)] ?? [], pointsOf(face) ?? 0);
-  // A card act is said after the face's other operations ("Gain 6 Block. Your Block lasts through your next turn."): it acts on a
+  // A card act is said after the face's other operations ("Gain 6 Block. Your Block lasts another turn."): it acts on a
   // later moment of the turn, and none reads what the others did.
   const acts: string[] = [];
   // A reader's Block and the card's own are one sentence.
@@ -187,7 +187,7 @@ function godTrickRules(): MechRule[] {
   const n = GOD_TRICK_NAME;
   return [
     { id: "line.lead", text: "A kind leads the bar with four symbols or more, and more than any other kind. A ride gets the god trick of the kind that leads, and no other." },
-    { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block lasts through your next turn.` },
+    { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block lasts another turn.` },
     {
       id: "line.dead-hang",
       text: `${n.deadHang}: ride with hand tricks leading. The closing-in hit hangs over you, not taken, and keeps doubling. All that is hanging lands on you when you ride without hand tricks leading, or land with a foe still standing. A landing that wins the fight pays none of it.`,

@@ -25,8 +25,11 @@ export function HandFace(props: CardProps) {
     });
     return () => void (here = false);
   }, [id, words, fonts, props.face.text, props.spine]);
+  // A title is set tight here, a long single word tighter: a word too wide for its line is broken at a syllable
+  // ("HURRI-CANE") and a second line of title is a line off the picture.
+  const track = props.face.title.length >= 9 && !props.face.title.includes(" ") ? "-0.04em" : "0em";
   return (
-    <div ref={box} style={{ display: "contents" }}>
+    <div ref={box} style={{ display: "contents", ["--track-display" as string]: track }}>
       <Card {...props} textLeast={words} />
     </div>
   );
