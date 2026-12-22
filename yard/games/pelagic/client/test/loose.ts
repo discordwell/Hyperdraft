@@ -136,13 +136,17 @@ export function* loose(seed: number, turns: number): Generator<PgState> {
   }
 }
 
-/** Anything the engine takes: two or three plays and inks a turn, an Act wherever one can, then an order for each of hers, then the turn's end. */
+/**
+ * Anything the page lists, for a mouse makes a listed action (sets it leaves out are made by loose()): two or three plays
+ * and inks a turn, an Act wherever one can, then an order for each of hers, then the turn's end.
+ */
 export function anyhow(seed: number): (s: PgState) => readonly ActionKey[] {
   const r = dice(seed);
   let plays = 3;
   return (s) => {
     const o = engine.observe(s);
-    const sent = looseKeys(r, o).filter((k) => engine.step(s, k).ok);
+    const listed = new Set(engine.legal(o).map((l) => l.key));
+    const sent = looseKeys(r, o).filter((k) => listed.has(k) && engine.step(s, k).ok);
     if (sent.length > 0 && (plays > 0 || o.turn === null || o.turn.end.why !== null)) {
       plays--;
       const acts = sent.filter((k) => k.startsWith("mech:fall:act"));
