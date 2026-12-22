@@ -7,7 +7,7 @@ import { ice, ICE } from './around.js'
 import { Fx, RUN, Track } from './fx.js'
 import { without } from '../board/without.js'
 import { weather } from './weather.js'
-import { late } from './weight.js'
+import { calm, late } from './weight.js'
 export { dawn, eyes, folk, near } from './dawn.js'
 /** the ice of the fights, for the first look */
 export const ground = () => below
@@ -90,7 +90,7 @@ function follow(p, dt) {
   const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n; for (let i = 0; i < n; i++) { p.heelV += (-1.9 * p.heel - 0.95 * p.heelV) * h; p.heel += p.heelV * h; p.shoveV += (-2.4 * p.shove - 1.5 * p.shoveV) * h; p.shove += p.shoveV * h }
   const x = p.position.x, z = p.position.z, a = -p.rotation.y, o = p.old ?? { x, z, a }, c = Math.cos(a), s = Math.sin(a), vx = ((x - o.x) * c + (z - o.z) * s) / Math.max(dt, 1e-3), w = wrap(a - o.a) / Math.max(dt, 1e-3), jump = Math.hypot(x - o.x, z - o.z) > 60 || Math.abs(wrap(a - o.a)) > 0.5, soft = 1 - Math.exp(-dt * 1.4); p.old = { x, z, a }
   if (!jump) { p.swing += (w - p.swing) * soft; p.drive += (vx - p.drive) * soft } else p.swing = p.drive = 0
-  p.sway.rotation.x = p.heel + clamp(-p.swing * 0.14, -0.10, 0.10) + 0.0016 * Math.sin(clock * 0.31); p.sway.position.z = p.shove; U.uLag.value.set(clamp(p.swing * 0.5, -0.3, 0.3), clamp(p.drive * 14, -500, 500))
+  p.sway.rotation.x = calm ? 0 : p.heel + clamp(-p.swing * 0.14, -0.10, 0.10) + 0.0016 * Math.sin(clock * 0.31); p.sway.position.z = calm ? 0 : p.shove; U.uLag.value.set(clamp(p.swing * 0.5, -0.3, 0.3), clamp(p.drive * 14, -500, 500))
   if (!jump && (Math.abs(vx) > 1 || Math.abs(w) > 0.01)) { const at = (u, v) => [x + u * c - v * s, z + u * s + v * c]; for (let i = -2; i <= 2; i++) track.stamp(...at(-168, i * 26), 30, 0.95, 0.15); for (const k of [-1, 1]) { track.stamp(...at(-152, k * 62), 22, 0.9, 0); track.stamp(...at(-152, k * 62), 38, 0, 0.8); track.stamp(...at(152, k * 34), 16, 0.7, 0); track.stamp(...at(152, k * 34), 28, 0, 0.6) } }
   const L = p.leans ?? 0, push = U.uPush.value, ease = (v, to, k = 5) => v + (to - v) * (1 - Math.exp(-dt * k)); push.set(ease(push.x, Math.max(0, L)), ease(push.y, Math.max(0, -L)), ease(push.z, Math.max(0, -L)), ease(push.w, Math.max(0, L))); U.uDrive.value = ease(U.uDrive.value, p.goes ?? 0, 2.2)
   p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = p.dawn ? g.say : !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0]; // what has fired is dark at once: a gun that glowed on looked like a loaded one

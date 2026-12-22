@@ -1,5 +1,7 @@
 // weight.js: what both ships have in common when they come round. The table says where she lies; so much of her is there later: she starts late, is behind all the way, goes a little past it and comes back.
-const PULL = 9, HOLD = 3.6, calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+/** whoever has asked for less motion: she does not lean and is not pushed, and what a side leaves lies there at once */
+export const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const PULL = 9, HOLD = 3.6
 /** the seconds she is behind while she swings: what the ice does because of her waits as long (../board/sea.js) */
 export const LAG = calm ? 0 : HOLD / PULL
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))

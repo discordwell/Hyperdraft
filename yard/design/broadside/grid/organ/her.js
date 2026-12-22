@@ -7,7 +7,7 @@ import { gallery } from './morning.js'
 import { curtains, splinters } from './stops.js'
 import { tune, voice } from './voice.js'
 import { weather } from './weather.js'
-import { late } from '../her/weight.js'
+import { calm, late } from '../her/weight.js'
 import { without } from '../board/without.js'
 export { folk } from './morning.js'
 export { hear } from './voice.js'
@@ -57,7 +57,7 @@ export function make(kind, { side = 'you', square = S } = {}) {
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); return put(p) }
 export function drop(p) { if (she === p) she = null; p.removeFromParent() }
-function put(p, o = {}) { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.sway.position.set(0, 0, o.kick ?? 0); p.sway.rotation.set(o.roll ?? 0, 0, 0); p.run = o.run ?? 0; p.dim = o.dim ?? 1; p.dims = o.dims; p.hush = o.hush ?? 0; p.fill = o.fill; p.look = o.look ?? 0.10 * Math.sin(clock * 0.21); return p }
+function put(p, o = {}) { const a = p.at0; p.position.set(o.x ?? a.x, 0, o.z ?? a.z); p.rotation.y = -(o.turn ?? a.turn); p.sway.position.set(0, 0, calm ? 0 : o.kick ?? 0); p.sway.rotation.set(o.roll ?? 0, 0, 0); p.run = o.run ?? 0; p.dim = o.dim ?? 1; p.dims = o.dims; p.hush = o.hush ?? 0; p.fill = o.fill; p.look = o.look ?? 0.10 * Math.sin(clock * 0.21); return p }
 const world = (p, x, z) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn); return [p.at0.x + (x * c - z * n) * p.u, p.at0.z + (x * n + z * c) * p.u] }
 const own = (p, [X, Z]) => { const c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), x = X - p.at0.x, z = Z - p.at0.z; return [(x * c + z * n) / p.u, (-x * n + z * c) / p.u] }
 
@@ -159,7 +159,7 @@ function live(p, dt) {
 function sway(p, rate, dt) {
   p.spin += (rate - p.spin) * (1 - Math.exp(-dt * 3)); const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n, to = clamp(-p.spin * 0.14, -0.12, 0.12)
   for (let i = 0; i < n; i++) { p.heelV += (-3.2 * (p.heel - to) - 1.5 * p.heelV) * h; p.heel += p.heelV * h; p.gazeV += (15 * (p.look - p.gaze) - 4.2 * p.gazeV) * h; p.gaze += p.gazeV * h }
-  p.sway.rotation.x += p.heel;
+  if (!calm) p.sway.rotation.x += p.heel
 }
 /** While she swings her lamps draw lines: each as long as the way it has come in a third of a second */
 function trail(p, x, y, z, w, k) { if (Math.abs(p.spin) < 0.10 || p.dawn || phone) return; const a = -p.spin * 0.34, c = Math.cos(a), n = Math.sin(a), at = (u, v) => p.sway.localToWorld(V(u, y, v)); light.streak(at(x * c - z * n, x * n + z * c), at(x, z), w, WARM, k * clamp(Math.abs(p.spin)), 1) }

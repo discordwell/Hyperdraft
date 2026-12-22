@@ -5,6 +5,7 @@ import { Light } from './light.js'
 import { sound } from './sound.js'
 import { Plumes, STANDS } from './plume.js'
 import { BOATS, body, chips, clamp, COLD, CRACK, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, smooth, sunAt, WAKE, WARM } from './hulls.js'
+import { calm } from '../her/weight.js'
 
 /** what the rules of the toys call them -> which ship that is */
 export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', laden: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
@@ -86,15 +87,15 @@ function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const
 /** plates that drift off from her, and the lamps of two lifeboats: they are picked up when it is over */
 function remain(p, x, z, ux, uz, warm, much = 0) {
   const big = p.it.long, n = Math.round(4 + big / 2.4), people = !p.it.still && p.kind !== 'torpedo'
-  left.push({ x, z, t0: clock, warm, much, high: people ? (34 + big * 1.35) * p.k * (0.55 + 0.75 * much) * (shine > 1 ? 0.7 : 1) : 0, floe: big * 0.62 * p.k, seed: p.seed, plates: Array.from({ length: n }, (_, i) => { const a = Math.atan2(uz, ux) + (rnd(i, p.seed) - 0.5) * 3.4, v = 8 + 26 * rnd(i, p.seed + 3) ** 1.6; return { x: (rnd(i, 1) - 0.5) * big * 0.5, z: (rnd(i, 2) - 0.5) * big * 0.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, s: (2 + 3.2 * rnd(i, 5) ** 2) * p.k, r: rnd(i, 6) * 6 } }), boats: people ? [0, 1].map((i) => ({ vx: ux * (12 + 7 * i) - uz * (i ? 9 : -9), vz: uz * (12 + 7 * i) + ux * (i ? 9 : -9) })) : [] })
+  left.push({ x, z, t0: clock, warm, much, high: people && !calm ? (34 + big * 1.35) * p.k * (0.55 + 0.75 * much) * (shine > 1 ? 0.7 : 1) : 0, floe: big * 0.62 * p.k, seed: p.seed, plates: Array.from({ length: n }, (_, i) => { const a = Math.atan2(uz, ux) + (rnd(i, p.seed) - 0.5) * 3.4, v = 8 + 26 * rnd(i, p.seed + 3) ** 1.6; return { x: (rnd(i, 1) - 0.5) * big * 0.5, z: (rnd(i, 2) - 0.5) * big * 0.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, s: (2 + 3.2 * rnd(i, 5) ** 2) * p.k, r: rnd(i, 6) * 6 } }), boats: people ? [0, 1].map((i) => ({ vx: ux * (12 + 7 * i) - uz * (i ? 9 : -9), vz: uz * (12 + 7 * i) + ux * (i ? 9 : -9) })) : [] })
 }
 const KEEP = 11, chip = new T.Object3D(), ink = new T.Color(), plate = (x, y, z, r, s, tilt, c) => { if (bits.count >= 400) return; chip.position.set(x, y, z); chip.rotation.set(tilt, r, tilt * 0.7); chip.scale.setScalar(s); chip.updateMatrix(); bits.setMatrixAt(bits.count, chip.matrix); bits.setColorAt(bits.count++, c) }
 function drift(e) {
   const t = clock - e.t0; if (t > KEEP) return false; for (const p of all) if (!p.act && p.visible && !p.over && Math.hypot(p.position.x - e.x, p.position.z - e.z) < 24) return false // taken back: it stands there again
-  const f = (1 - Math.exp(-t * 1.6)) / 1.6 + t * 0.2, k = 1 - smooth(KEEP - 3, KEEP, t), heat = e.warm ? Math.exp(-t * 2.2) : Math.exp(-t * 6); mark(e.x, e.z, e.floe * (0.7 + 0.5 * quick(t)), e.floe * (0.6 + 0.45 * quick(t)), e.seed, FLOE, 0, e.seed, '#a9c4e6', 0.7 * k * smooth(0, 0.3, t))
+  const go = calm ? 4 : t, f = (1 - Math.exp(-go * 1.6)) / 1.6 + go * 0.2, k = (1 - smooth(KEEP - 3, KEEP, t)) * (calm ? smooth(0, 0.6, t) : 1), heat = e.warm ? Math.exp(-t * 2.2) : Math.exp(-t * 6); mark(e.x, e.z, e.floe * (0.7 + 0.5 * quick(t)), e.floe * (0.6 + 0.45 * quick(t)), e.seed, FLOE, 0, e.seed, '#a9c4e6', 0.7 * k * smooth(0, 0.3, t))
   if (e.high && t < STANDS(e.much)) plumes.stand([e.x, 0, e.z], e.high, t + 0.06, e.much, e.seed, e.warm)
   if (e.high && e.much > 0.5) mark(e.x, e.z, e.high * 0.85, e.high * 0.85, e.seed, CRACK, t / KEEP, e.seed, '#a9c4e6', 0.9)
-  const up = 0.8 + 1.0 * e.much, lift = 7 + 30 * e.much; for (const q of e.plates) plate(e.x + q.x + q.vx * f, 0.6 + lift * Math.sin(Math.min(1, t / up) * Math.PI) * (q.s / 4), e.z + q.z + q.vz * f, q.r + t * 0.35, q.s * k, 0.25 * Math.sin(t + q.r) + 5 * Math.exp(-t * 2.5), ink.setRGB(0.42 + 3.2 * heat, 0.50 + 1.9 * heat, 0.62 + 0.7 * heat))
+  const up = 0.8 + 1.0 * e.much, lift = 7 + 30 * e.much; for (const q of e.plates) plate(e.x + q.x + q.vx * f, 0.6 + lift * Math.sin(Math.min(1, go / up) * Math.PI) * (q.s / 4), e.z + q.z + q.vz * f, q.r + go * 0.35, q.s * k, 0.25 * Math.sin(go + q.r) + 5 * Math.exp(-go * 2.5), ink.setRGB(0.42 + 3.2 * heat, 0.50 + 1.9 * heat, 0.62 + 0.7 * heat))
   for (const [i, q] of e.boats.entries()) { const w = V(e.x + q.vx * (f + 0.25), 2, e.z + q.vz * (f + 0.25)), on = smooth(0.5, 0.9, t) * k * (0.85 + 0.15 * Math.sin(t * 3 + i * 2)); mark(w.x, w.z, 8 * size, 7 * size, 0, POOL, 0, 0, COLD.ice, 0.45 * on); light.glow(w, 2.4 * size, COLD.lamp, on) }
   return true
 }
