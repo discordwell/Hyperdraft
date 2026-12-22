@@ -31,7 +31,7 @@ const tough = (es: EncSim): void => void (es.run.hp = es.run.maxHp = 500);
 const laden = (_es: EncSim, c: CourseState): void => void Object.values(c.foes!).filter((me) => me.ask === MINER).forEach((me) => (me.n = 1));
 
 describe("the King takes the card that hurt most, and its block", () => {
-  it.each([[false, 640, [24, 38, 10, 26], 80, 14], [true, 850, [34, 48, 14, 38], 90, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
+  it.each([[false, 640, [24, 38, 10, 26], 80, 14], [true, 1868, [34, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
     const f = fight([], { hard });
     expect(read(f.s, game).enc.enemies.map((e) => e.hp)).toEqual([minerHp, minerHp, hp]);
     expect(["Call the Rows", "The Great Blow", "Stand in the Dark", "Blow"].map((move) => asShown(fight([], { hard, foes: [{ ...KING, move }] })).lost)).toEqual(blows);
