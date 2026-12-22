@@ -454,7 +454,7 @@ function ink(es: EncSim, s: FallState, a: InkAct): void {
   oneThing(es, s, () => {
     for (let i = 0; i < times; i++)
       for (const { card, colours } of clouds) {
-        const cause: Cause = { by: "card", key: cardByUid(es, card)?.key ?? "", id: card };
+        const cause: Cause = { by: "card", key: es.run.deck[card as CardUid]!.card, id: card };
         tell(es, s, FALL_EV.cloud, card, { who: { c: card }, cause });
         for (const c of colours) if (es.enc.outcome === null) cloud(es, s, c, cause);
       }
