@@ -178,13 +178,15 @@ function hers(s, T, out) {
   const m = firing(s); T.went |= m
   const all = SIDES.map((_, i) => m >> i & 1 && tally(s, i, T)); all.forEach((counted, i) => { if (counted) volley(s, i, T, out, counted) })
 }
-/** Her hull comes to a new place. What lies there is a wreck and costs her its size. She does not slow down. */
+/** What running over it does to the side it meets: its size less one, so of the smallest she notices nothing. */
+const bump = (f) => KINDS[f.kind].crash ?? KINDS[f.kind].size - 1
+/** Her hull comes to a new place. What lies there is a wreck, and hits her for its size less one. She does not slow down. */
 function goes(s, q, r, h, out, eased = false) {
   const side = (x) => { const m = lanes(s, x.q, x.r); for (const k of [0, 1, 5, 2, 4, 3]) if (m >> k & 1) return k; return 0 }
   const run = s.foes.filter((f) => !body(s, f.q, f.r) && covers(q, r, h, f.q, f.r)).map((f) => [f, side(f)]), met = s.torps.filter((x) => !x.mine && covers(q, r, h, x.q, x.r)).map((x) => [x, side(x)])
   const by = mod(h - s.h); s.q = q; s.r = r; s.h = h
   out.push(by ? { t: 'turn', id: 'me', at: [q, r], face: mod(6 - h), by: by === 1 ? -1 : 1, pivot: 0 } : { t: 'go', id: 'me', at: [q, r] })
-  for (const [f, i] of run) { if (eased || s.parts.includes('ironBow')) out.push({ t: 'use', id: eased ? 'safeSwing' : 'ironBow' }); else hurt(s, i, KINDS[f.kind].crash ?? KINDS[f.kind].size, f.id, [f.q, f.r], out, f.kind); out.push({ t: 'hit', by: 'hull', to: f.id, dmg: KINDS[f.kind].size, stopped: 0, cell: [f.q, f.r] }); wreck(s, f, 'crushed', out) }
+  for (const [f, i] of run) { if (eased || s.parts.includes('ironBow')) out.push({ t: 'use', id: eased ? 'safeSwing' : 'ironBow' }); else if (bump(f)) hurt(s, i, bump(f), f.id, [f.q, f.r], out, f.kind); out.push({ t: 'hit', by: 'hull', to: f.id, dmg: KINDS[f.kind].size, stopped: 0, cell: [f.q, f.r] }); wreck(s, f, 'crushed', out) }
   for (const [x, i] of met) { hurt(s, i, TORPEDO, x.id, [x.q, x.r], out, 'torpedo'); s.torps.splice(s.torps.indexOf(x), 1); out.push({ t: 'gone', id: x.id, at: [x.q, x.r], why: 'spent' }) }
 }
 function torpedoes(s, T, out) {

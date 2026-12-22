@@ -10,7 +10,7 @@
     "Then fire any sides you like. It costs no order. Add up what the ready cards on a side count: that much hits every ship in its lane, the spaces in front of it, yours too. Then those cards are gone from the side.",
     "Three cards that fire are a full side, and a full side counts double.",
     "Every foe has a size. Bring that much in one turn and it is wrecked. Less does nothing, and next turn it is whole again.",
-    "What she runs over is wrecked, and costs you as many lights as its size.",
+    "What she runs over is wrecked, and hits her for its size less one. Of a Toll Boat she notices nothing.",
     "She has 12 lights. At none, the fight is lost. You have one watch, ten turns, to wreck them all. After that they go home, and there is no reward."
   ],
   "words": [
@@ -87,7 +87,7 @@
     { "was": "The crowd", "name": "The Crowd", "text": "Swing right through them. Safe Swing, Beacon, Scattershot." }
   ],
   "lessons": [
-    { "over": "She answers late. Choose the future.", "asks": "Two hulks are in her way. Each row on the left is a future. Point at it or tap it, and you see it whole. Then put your card to the one you want.", "answer": "She went straight on for one more turn, and then she swung. You never steer this turn, you choose the turn after next.", "wrong": "The other hulk lies there. It costs 6 lights, and its row said so.", "late": "Now the card came a turn too late. She can't swing before the hulk, and it costs 6 lights.", "wait": "No card this turn" },
+    { "over": "She answers late. Choose the future.", "asks": "Two hulks are in her way. Each row on the left is a future. Point at it or tap it, and you see it whole. Then put your card to the one you want.", "answer": "She went straight on for one more turn, and then she swung. You never steer this turn, you choose the turn after next.", "wrong": "The other hulk lies there. It costs 4 lights, and its row said so.", "late": "Now the card came a turn too late. She can't swing before the hulk, and it costs 4 lights.", "wait": "No card this turn" },
     { "over": "Cards are for next turn. Where does it go?", "asks": "Next turn a Freighter of size 5 stands before one of her sides, and the top row says which. Each flank has 2 cards. Where does the third go?", "answer": "On port bow. Three ready cards are a full side and count double: 6, and the Freighter is wrecked.", "wrong": "Two cards bring 2, and it needs 5. Less than its size does nothing." },
     { "over": "It hits for 1. Where does the new card go?", "asks": "A Toll Boat hits port stern, where one card is ready to fire. Where do you lay the new one?", "answer": "On port stern too. The newest card takes the hit, and the ready one fires.", "wrong": "The hit knocked out the card that was ready, and nothing fired." },
     { "over": "It points at one side. Which side fires?", "asks": "Both port sides are full, and the Icebreaker points at port stern. Press the side that fires.", "answer": "Port bow. The side it points at takes the hit, and the one beside it gives it back.", "wrong": "The side it points at cannot hurt it." },
