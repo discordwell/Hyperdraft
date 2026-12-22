@@ -23,7 +23,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
   grouper: {
     // When you play a trick, he has +1 power this turn.
     plain: [[{ floor: ["grouper"], hand: ["scraps"] }, (w) => w.cast("scraps"), { floor: ["grouper 3/3"] }]],
-    // When you play a trick, he has +1 power this turn, and can strike and still guard. (The hunter strikes for 3.)
+    // When you play a trick, he has +1 power this turn, and can strike and still guard. (The hunter strikes for 4 with Through, and 1 is lost at a guard.)
     practised: [[{ floor: ["grouper+"], hand: ["scraps"] }, (w) => w.cast("scraps").end([["grouper+", "s>h"]]), { dealt: 3, hurt: 0 }]],
   },
   goatfish: {
