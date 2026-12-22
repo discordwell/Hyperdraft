@@ -15,7 +15,7 @@
     "Three cards on one side are a full side. Each counts double, and goes through everything in its way.",
     "Every foe has a size. What reaches it in one turn is added up. As much as its size, and it is wrecked. Less does nothing.",
     "The turn after she fires is steam. No bay takes a card, but every card that is not a small ship can go out as a Tug.",
-    "She has 12 lights. At none, the fight is lost. Nobody fires on turn one. Wreck them all to win."
+    "She has 12 lights. At none, the fight is lost. Nobody fires on turn one. When the last big ship is gone, the small ones break off a turn later, and you have won."
   ],
   "words": [
     { "was": "her shadow", "name": "shadow", "means": "Every space she will cover this turn. What is still there when she comes is crushed." },
@@ -85,7 +85,7 @@
   "decks": [
     { "id": "first", "name": "First Watch", "text": "A little of everything." },
     { "id": "side", "name": "One Long Breath", "text": "Fill a side, let it wait, then say Fire." },
-    { "id": "under", "name": "Under Her", "text": "Hook them where she is about to be, then swing. With a Deep Note one crushing holds the next." },
+    { "id": "under", "name": "Under Her", "text": "Hook them where she is about to be, then swing. With a Deep Note one crushing holds all the others." },
     { "id": "weight", "name": "Dead Weight", "text": "No guns at all. Winch them into her shadow, or drop the Anchor and come round on top of them. Each Anchor falls once." }
   ],
   "lessons": [
