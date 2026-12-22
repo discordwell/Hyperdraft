@@ -15,10 +15,15 @@ body h1, body h2, body h3, body .display, body button { text-transform: none; le
 body .kw { font-variant-caps: normal; letter-spacing: 0; font-weight: 700; border-bottom: 1px dotted currentColor; }
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
-body .card-text { text-wrap: pretty; }
+body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
 body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 10.5px; letter-spacing: 0.01em; padding: 0 7px; background: var(--kind, var(--card)); color: var(--card); }
 body .card-kind::first-letter { text-transform: uppercase; }
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); }
+/* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
+body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 14px; }
+body .tip .display { text-transform: none !important; letter-spacing: 0 !important; font-size: 21px !important; line-height: 1.2 !important; }
+body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 700; }
+body .tip:has([data-upgrade]) [data-explain-words] { display: none; }
 .gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
 .gem svg { display: block; overflow: visible; }
 .card { --kind: #44607c; }
@@ -82,6 +87,7 @@ ${fireInks}
 .stand-words { min-height: max(62px, ${u(118)}); padding-top: ${u(12, 4)}; display: flex; flex-direction: column; align-items: center; gap: ${u(3)}; line-height: 1.2; }
 .stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(27, 15)}; }
 .stand-words span { font-size: ${u(18, 12)}; color: var(--line); max-width: ${u(250, 118)}; }
+.stand-words :is(b, span) { text-wrap: balance; }
 .stand-words .lit { color: rgb(${LAMP}); }
 @keyframes flicker { 0%, 100% { opacity: 0.9; } 38% { opacity: 1; } 52% { opacity: 0.82; } 70% { opacity: 0.97; } }
 .moth { position: absolute; left: 50%; top: 40%; width: 0; height: 0; animation: moth-x var(--t) ease-in-out var(--lag) infinite alternate; }

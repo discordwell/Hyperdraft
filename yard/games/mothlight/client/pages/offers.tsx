@@ -2,6 +2,8 @@
 // offered is the page, as large as the window lets it be; what it means stands beside it in a few words.
 
 import type { ReactNode } from "react";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { ActionKey, CardFace, Legal } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -12,7 +14,7 @@ import { ASKS, LanternStand } from "../lantern.tsx";
 import { lanternFire } from "../relic-art/lanterns.ts";
 import type { ShoreProps } from "../shore.tsx";
 import { Shore, unitOf } from "../shore.tsx";
-import { BAR_H, faceOf } from "../table.tsx";
+import { BAR_H, faceOf, upgradesOf } from "../table.tsx";
 
 type Box = ShoreProps["box"];
 /** What a page of a run is given: the shell's props and the run bar over it. */
@@ -76,9 +78,7 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
     <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 16 : 1) }}>
       {props.cards.map((c) => (
         <div key={c.face.uid}>
-          <ActionButton actionKey={c.k} className="deal-card" style={{ display: "block", width: w, height: face.h * size }}>
-            <Face face={c.face} at={face} size={size} zone={props.zone} />
-          </ActionButton>
+          <DealCard {...c} at={face} size={size} zone={props.zone} />
           {c.under}
         </div>
       ))}
@@ -86,8 +86,23 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   );
 }
 
+type FaceAt = { readonly face: CardFace; readonly at: Fit["face"]; readonly size: number; readonly zone: string };
+
+/** One of them: its tooltip says how to see it upgraded, where it can be. */
+function DealCard({ k, ...f }: FaceAt & { readonly k: ActionKey | null }) {
+  const store = useStore();
+  const better = (upgradesOf(f.face)?.length ?? 0) > 0;
+  const touch = useInputKind() === "touch";
+  const tip = useTip({ title: (k === null ? undefined : store.nameOf(k)) ?? f.face.title, line: "Right-click it to see it upgraded.", held: "" });
+  return (
+    <ActionButton actionKey={k} className="deal-card" tip={better && !touch ? tip : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }}>
+      <Face {...f} />
+    </ActionButton>
+  );
+}
+
 /** A card drawn larger than it is laid out: its words fitted once, then all of it scaled. */
-export function Face(props: { readonly face: CardFace; readonly at: { readonly w: number; readonly h: number }; readonly size: number; readonly zone: string }) {
+export function Face(props: FaceAt) {
   return (
     <div className="deal-face" style={{ width: props.at.w, height: props.at.h, transform: `scale(${props.size})` }}>
       <Card face={props.face} w={props.at.w} h={props.at.h} zone={props.zone} tips />

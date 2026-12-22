@@ -62,7 +62,7 @@ export const plain: Skin = {
     card: { fill: INK.card, text: INK.ink, frame: INK.stone, back: { fill: INK.stone, text: INK.paper }, rarity: { starter: INK.stone, common: INK.stone, uncommon: INK.blue, rare: INK.gold, special: INK.stone } },
     stage: { keyline: INK.night, flash: INK.paper, pool: INK.lamp, dark: INK.night, rim: INK.mist, shade: INK.night },
   },
-  card: { rarity: (face) => <Gem face={face} />, rarityRoom: () => 0 },
+  card: { rarity: (face) => <Gem face={face} />, rarityRoom: () => 0, upgrade: { w: 200, h: 279 } },
   fonts: {
     faces: { display: '"Gabriela", "Iowan Old Style", Georgia, serif', body: '"Cabin", "Gill Sans", "Segoe UI", sans-serif', mono: "Menlo, Consolas, monospace" },
     load: (fonts) => {
