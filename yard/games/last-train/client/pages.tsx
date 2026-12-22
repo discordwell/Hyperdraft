@@ -582,7 +582,9 @@ export function Shop(props: Props) {
         })}
       </div>
       {/* A card taken off Daisy's hands: one control with its price (LN539), which opens her deck. */}
-      {removal !== null && <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} />}
+      <div style={{ height: REMOVE_H, display: "flex", flex: "none" }}>
+        {removal !== null ? <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} /> : s.removalUsed ? <RemovalDone /> : <RemovalDim price={s.removalPrice} gold={o.run.gold} />}
+      </div>
       {pitch && (
         <div data-region="shop-pitch" aria-hidden="true" style={{ position: "relative", alignSelf: "stretch", flex: "1 1 0", minHeight: 0, marginTop: 2, marginBottom: -12, marginLeft: -16 - (props.box.bleed?.left ?? 0), marginRight: -16 - (props.box.bleed?.right ?? 0), borderTop: "var(--stroke-hair) solid var(--line)" }}>
           <Front s={shopStaging(backdropOf(o.run.act), trainNow(pageObs(m)))} />
@@ -697,6 +699,30 @@ export function RemoveCard(props: { readonly price: number; readonly on: readonl
       </span>
     </TipButton>
   );
+}
+
+/** The removal's row on a desk. It keeps its place whether she takes a card or not. Regression (a player's look, 2026-12-22): it went once the scrip ran short, and the land, the train and the shopkeeper under it jumped up 58 px. */
+const REMOVE_H = 44;
+/** The removal's words and price, in the control's own shape. */
+const REMOVAL_SHAPE: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, flex: "none", boxSizing: "border-box", padding: "0 14px", borderRadius: "var(--radius)" };
+
+/** The removal while the scrip does not reach, or nothing in the deck can go: dim, no control, as what else she sells is. */
+export function RemovalDim(props: { readonly price: number; readonly gold: number; readonly style?: CSSProperties }) {
+  const short = props.gold < props.price;
+  const tip = useTip({ title: `Removing a card costs ${props.price}`, line: short ? `You have ${props.gold}.` : "Nothing in your deck can go." });
+  return (
+    <span {...tip} role="img" aria-label={`Removing a card costs ${props.price}`} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", ...props.style }}>
+      <Glyph name="junk" size={20} />
+      <span>REMOVE A CARD</span>
+      <Scrip n={props.price} />
+    </span>
+  );
+}
+
+/** The removal once she has taken a card: its place, empty, as a card's already sold is. */
+function RemovalDone() {
+  const tip = useTip({ title: "Card removed", line: "She takes one off your hands a visit." });
+  return <span {...tip} role="img" aria-label="Card removed" style={{ ...REMOVAL_SHAPE, width: 280, border: "2px dashed var(--line)", opacity: 0.5 }} />;
 }
 
 /** A place on her crate already sold: an empty outline, no control. */

@@ -41,8 +41,8 @@ export const GOES_DOWN = { fall: 320, lies: 300 } as const;
 /** One that fell getting up where it lies, ending in the stamp of its feet. */
 export const GETS_UP_MS = 640;
 
-/** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. */
-export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180 } as const;
+/** A status's stamp: it slams on in 120, holds 220 and drops to the plate in 120; the next cue may start after 180. `off`: one that goes down, which has no stamp. */
+export const STAMP = { land: 120, hold: 220, drop: 120, gap: 180, off: 80 } as const;
 
 type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
 
@@ -84,7 +84,8 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   hit: (b, c) => fixed(c.level === "off" ? readMs(b.blocked ? 0 : b.amount) : 220 + windowPause(b.amount, b.by, b.force)),
   guard: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 180),
   heal: (b, c) => fixed(c.level === "off" ? readMs(b.amount) : 300),
-  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
+  // One that goes down or off stamps nothing: its plate changes and the turn goes on.
+  status: (b, c) => (c.level === "off" ? fixed(readMs(b.delta)) : b.delta <= 0 ? fixed(STAMP.off) : { dur: STAMP.land + STAMP.hold + STAMP.drop, gap: STAMP.gap }),
   arrive: (b, c) => fixed(c.level === "off" ? READ_MS : b.from === "floor" ? GETS_UP_MS : 350),
   defeat: (b, c) => fixed(b.how === "down" ? (c.level === "off" ? READ_MS : GOES_DOWN.fall + GOES_DOWN.lies) : c.level === "off" ? 0 : defeatMs(b.how, b.weight)),
   // A pose shows at least half a second, unless its own move is shorter; what it does may start as it comes on.

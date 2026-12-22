@@ -188,13 +188,15 @@ const MODELS = trainTuning(game).townModels;
 
 /**
  * The fight's foes with the places kept for those still to come on the line ahead, each `gone` until it comes: the Company
- * Town builds its models there, and nothing moves when one comes on.
+ * Town builds its models there, and nothing moves when one comes on. They come on from the left, so the first
+ * has the place furthest in and the next none to go through.
  */
 export function withComing(foes: LayoutInput["foes"]): LayoutInput["foes"] {
   const model = foes.map((f) => foeData(f.kind)?.town?.model as string | undefined).find((m) => m !== undefined);
   if (model === undefined) return foes;
-  const missing = Math.max(0, MODELS - foes.filter((f) => f.place.at === "ahead").length);
-  return [...foes, ...Array.from({ length: missing }, (_, i) => ({ uid: -1 - i, kind: model, place: { at: "ahead" } as const, gone: true as const }))];
+  const built = foes.filter((f) => f.place.at === "ahead").reverse();
+  const missing = Math.max(0, MODELS - built.length);
+  return [...Array.from({ length: missing }, (_, i) => ({ uid: -1 - i, kind: model, place: { at: "ahead" } as const, gone: true as const })), ...built, ...foes.filter((f) => f.place.at !== "ahead")];
 }
 
 const bottomOf = (r: Rect): number => r.y + r.h;
@@ -274,7 +276,11 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   const { H } = o;
   const tall = o.tall * FOE * H;
   const row = o.bandTop - FEET_OVER_BAND;
-  const over = INTENT.rail + INTENT.h + INTENT.gap;
+  // Two of them stand either side of Daisy's plate, and reach under it. Regression (a player's look, 2026-12-22): it lay over
+  // the models' arms and a ladle's handle.
+  const under = o.line.length < 2 ? 0 : PLATE.gap + PLATE.h;
+  const meant = INTENT.rail + INTENT.h + INTENT.gap;
+  const over = Math.max(meant, under);
   // With one aboard the track stays: he needs all of the sky over it.
   const least = o.aboard ? RAIL * H : BAR_H + NEAR.sky * H + o.engine.h;
   const rail = Math.round(Math.min(RAIL * H, Math.max(least, row - over - tall)));
@@ -289,7 +295,7 @@ function nearLine(o: { readonly H: number; readonly line: readonly string[]; rea
   const to = centres.at(-1)! + ws.at(-1)! / 2;
   const alongs = o.beside.map(width).reduce((n, w, i) => n + w * (i === 0 ? 1 : ALONG_SEEN), 0);
   const end = o.HI - (alongs === 0 ? 0 : alongs + NEAR.gap);
-  const fits = to <= end && (o.tall <= 1 || rail + over + tall <= row + NEAR.sunk);
+  const fits = to <= end && (o.tall <= 1 || (rail + meant + tall <= row + NEAR.sunk && rail + under + tall <= row));
   if (to <= end || ws.length === 1) return { tall, rail, centres, heroFrom, to: Math.min(to, end), fits };
   const last = Math.max(first + NEAR.step * (ws.length - 1), end - ws.at(-1)! / 2);
   const k = (last - first) / (centres.at(-1)! - first);
@@ -563,6 +569,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
 
 /** The room the line said as a fight opens takes: its least and most width, its gap to everything round it. */
 export const CAPTION = { least: 300, most: 560, high: 64, gap: 12 } as const;
+/** How far past its box a foe ahead holds what it swings at the train (a torch, a hammer), of its width: a figure stands by its feet, and its arms are all on one side of them. */
+const HOLDS = 0.13;
 
 /**
  * Where the line said as a fight opens stands (said.ts): in the open ground under the row of plates and over the hand's
@@ -581,7 +589,7 @@ export function captionRoom(l: TrainLayout, more: readonly Rect[] = []): Rect | 
     l.engine.box,
     l.caboose.box,
     leverRim(leverPlace(l.stage)),
-    ...l.foes.flatMap((f) => [f.plate, f.box, intentRect(f.intent)]),
+    ...l.foes.flatMap((f) => [f.plate, f.place.at === "ahead" ? { ...f.box, w: f.box.w * (1 + HOLDS) } : f.box, intentRect(f.intent)]),
     ...l.cars.flatMap((c) => [chipBox(c.chip), c.box]),
   ];
   const ground = Math.max(l.rail + PLATE.gap + PLATE.h, ...l.foes.filter((f) => f.place.at === "aboard").map((f) => bottomOf(f.plate))) + CAPTION.gap;

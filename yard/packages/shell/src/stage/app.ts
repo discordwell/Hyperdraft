@@ -481,7 +481,7 @@ export class StageApp {
     this.wantBackdrop(t);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      for (const p of v.load(this.deps.art, r.art, r.poses)) void this.track(p);
+      for (const p of v.load(this.deps.art, r.art, r.poses, r.side === 1 ? "right" : "left")) void this.track(p);
       if (!v.seen) v.awaited = true;
       else if (v.awaited) {
         v.awaited = false;

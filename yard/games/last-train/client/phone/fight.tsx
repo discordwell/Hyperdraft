@@ -20,6 +20,7 @@
 // (title.tsx `PLACE_PX`), so the rect is as tall as puts that row on the layout's rail; the app clips what falls under
 // the box. Pure: no React, no DOM.
 
+import type { CSSProperties } from "react";
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import type { LeverPlace } from "../layout.tsx";
@@ -42,6 +43,11 @@ export const PILE = { w: 56, h: TAP, gap: 4 } as const;
 export const PLATE_H = TAP;
 /** A plate as tall as it is drawn with its second line: what the turn leaves it, or its statuses. */
 export const PLATE_FULL_H = 55;
+/**
+ * A plate that stands on the hand's edge takes its second line upward, over its foe's feet. Regression (a player's look,
+ * 2026-12-22): with Block up the Hangman's Strength wrapped under the hand, which hid half of it.
+ */
+export const plateGrows = (plate: Rect, band: Rect): CSSProperties => (plate.y + PLATE_FULL_H > band.y ? { transform: `translateY(calc(${plate.h}px - 100%))` } : {});
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
 /** Between two plates of one row, and between a plate and the feet or rail over it. */
@@ -550,7 +556,7 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
  * stretch clear of every figure, plate, intent and count reaching into it; first down to the band (beside the piles),
  * else above the piles; PHONE_CAPTION.most wide, else the whole stretch; its words at 14 px, else 12; the first that
  * holds every breath of `lines` (`captionNeed`), else one bubble a speaker. Where none does (two foes alongside take the
- * ground), that stands on the bar between the day and UNDO (`fittings` held stand there too), else over the engine, under the bar.
+ * ground), that stands on the bar between the day and the deck (`fittings` held stand there too), else over the engine, under the bar.
  * Regression (a player's run, 2026-12-22): where the ground had no room the line was not said at all, and the first
  * fight's is the one that says which carriage the dogs go for. And (played, 2026-12-22) under the plates by their first
  * line alone, the line said lay over the foot of Daisy's once the turn's own number stood in her second.

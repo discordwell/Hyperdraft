@@ -24,7 +24,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateGrows, sheetHolds, stageHigh } from "../phone/fight.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { mapGeometry } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -212,6 +212,22 @@ describe("the fight on a phone", () => {
     const step = l.cars[1]!.chip.x - l.cars[0]!.chip.x;
     expect(step).toBeGreaterThanOrEqual(TAP);
     expect(CAR + COUPLING).toBeGreaterThan(0);
+  });
+});
+
+// Regression (a player's look, 2026-12-22): with Block up the Hangman's Strength wrapped under the hand, which hid half of it.
+describe("a foe's plate on a phone with its second line up", () => {
+  it("stands clear of the hand", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        for (const f of l.foes) {
+          const foot = plateGrows(f.plate, l.phone.band).transform === undefined ? f.plate.y + PLATE_FULL_H : f.plate.y + f.plate.h;
+          if (foot > l.phone.band.y) faults.push(`${size.w}x${size.h} ${name}: ${f.id}`);
+        }
+      }
+    expect(faults.slice(0, 20)).toEqual([]);
   });
 });
 

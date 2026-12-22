@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { NOT_GIVEN, RELICS } from "../../content/fittings.ts";
 import { fitting } from "../../content/keys.ts";
-import { findLayout, ticketOf } from "../find.tsx";
+import { findLayout, fittingH, ticketOf } from "../find.tsx";
+import { aspectDrawn } from "../staged.tsx";
 import { FIND_ASIDE, FIND_HEAD } from "../pages.tsx";
 import { phoneFrame } from "../phone/pages.tsx";
 import { BAR_H, GAP, lineH, wrap } from "../phone/rect.tsx";
@@ -56,5 +57,20 @@ describe("where fittings are found", () => {
           }
         });
       }
+  });
+
+  // Regression (a player's look, 2026-12-22): an Ash Pan stood nearly three times as wide as the Spark Arrestor beside it.
+  it("draws every fitting at about one size, whatever its shape", () => {
+    for (const c of cases) {
+      const l = findLayout({ ...c.area, n: 2, head: c.head, aside: c.aside, phone: c.phone });
+      const sizes = offered.map((r) => {
+        const aspect = aspectDrawn(`relic/${r.id}`);
+        const h = fittingH(l, l.things[0]!.w, aspect);
+        return { id: r.id, side: Math.sqrt(h * h * aspect), h };
+      });
+      const most = Math.max(...sizes.map((x) => x.side));
+      for (const x of sizes) expect(x.side, `${x.id} of ${Math.round(most)} at ${c.at}`).toBeGreaterThan(0.6 * most);
+      for (const x of sizes) expect(x.h, `${x.id} at ${c.at}`).toBeLessThanOrEqual(l.stand);
+    }
   });
 });
