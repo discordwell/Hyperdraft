@@ -4,7 +4,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
+import { makeMap, newRun, seed } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -13,6 +14,7 @@ import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
+import { phoneSpots } from "../phone/chart.tsx";
 import { makeCalm } from "../phone/calm.ts";
 import { halved } from "../phone/hand.tsx";
 import { phoneFight } from "../phone/layout.ts";
@@ -49,6 +51,22 @@ describe("the fight on a phone", () => {
       for (const [i, s] of slots.entries()) if (i > 0) expect((s.x - slots[i - 1]!.x) * box.scale).toBeGreaterThanOrEqual(44);
     });
   }
+});
+
+describe("the chart on a phone", () => {
+  for (const [w, h] of PHONES) it(`${w} by ${h}: every stop is a finger's width from the next, over the foot and under the strip`, () => {
+    const box = phoneBox(w, h);
+    for (let n = 1; n <= 20; n++) for (const act of [1, 2, 3] as ActNo[]) {
+      const { run, ...state } = newRun(game, { seed: seed(n), difficulty: "hard" });
+      const { map } = client.engine.observe({ ...state, screen: { screen: "board" }, run: { ...run, act, map: makeMap(game, run, act) } } as GameState).run;
+      const spots = Object.entries(phoneSpots(map!, box));
+      for (const [i, [id, p]] of spots.entries()) {
+        expect.soft(p.y * box.scale, `${id} under the strip`).toBeGreaterThan(44 + 20);
+        expect.soft((box.size.h - p.y) * box.scale, `${id} over the foot`).toBeGreaterThan(60 + 20);
+        for (const [other, q] of spots.slice(i + 1)) expect.soft(Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) * box.scale, `run ${n}, act ${act}: ${id} by ${other}`).toBeGreaterThanOrEqual(43);
+      }
+    }
+  });
 });
 
 describe("a card at rest in a phone's hand", () => {

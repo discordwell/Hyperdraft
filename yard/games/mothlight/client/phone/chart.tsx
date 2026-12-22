@@ -48,7 +48,7 @@ export function phoneSpots(map: MapView, box: DesignBox): Spots {
       // A row is set a little out of line, as far as it has room to be.
       const free = Math.max(0, (bottom - top - span) / 2), swing = Math.max(-free, Math.min(free, Math.sin(s.row * 0.9 + (seed % 7)) * 16));
       const bend = Math.min(5, Math.max(0, (gap - tap) / 2));
-      return [s.id, { x: from + (s.row * (to - from)) / Math.max(1, map.rows - 1) + (roll % 13) - 6, y: (top + bottom) / 2 + swing + (s.col - (n - 1) / 2) * gap + (((roll >> 8) % 101) / 50 - 1) * Math.min(bend, free) }];
+      return [s.id, { x: from + (s.row * (to - from)) / Math.max(1, map.rows - 1) + (roll % 13) - 6, y: Math.max(top, Math.min(bottom, (top + bottom) / 2 + swing + (s.col - (n - 1) / 2) * gap + (((roll >>> 8) % 101) / 50 - 1) * bend)) }];
     }),
   );
 }
