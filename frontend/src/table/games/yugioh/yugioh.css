@@ -413,6 +413,7 @@
 
 /* ---- a phone */
 .yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
+.yg[data-phone] .yg-stops { font-size: 13px; }
 .yg[data-phone] .yg-question .yg-says { max-width: 100%; text-align: center; }
 .yg[data-phone] .yg-answers { gap: 12px; max-width: 100%; }
 .yg[data-phone] .yg-answer { width: 104px; }
