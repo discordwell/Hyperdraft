@@ -513,6 +513,9 @@ export function closeCase(es: EncSim): void {
   if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act), of: def.id });
   if (!soured && !joined && way?.card !== false) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: stop?.card ?? def.tier, ...counted, ...(more("picks") > 0 ? { picks: 1 + more("picks") } : {}) });
   choices.push(...bonus);
+  // The end of a side road gives what the road holds, last of all.
+  const held = run.map?.stops.find((s) => s.id === run.map!.at)?.holds;
+  if (held !== undefined && !run.relics.includes(held)) choices.push({ choice: "roadRelic", relic: held });
   // The run's own first choice, where the game gives it after the first fight (content `FirstChoice` at "firstFight").
   if (firstWon && game.content.firstChoice?.at === "firstFight") choices.push(...openingRolls(game));
   es.log.close();
@@ -610,6 +613,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
   }
   if (roll.choice === "thing") return { choice: "thing", options: rollThings(game, run, roll) };
+  if (roll.choice === "roadRelic") return { choice: "prizeRelic", options: [roll.relic] };
   if (roll.choice === "relicOf") return { choice: "eliteRelic", options: roll.relics.filter((r) => !run.relics.includes(r)) };
   const dealt = relicPool(game, run, roll.choice === "bossRelic" ? ["boss"] : ORDINARY);
   // One of a stash's comes from its own list; a fight's own is always there.

@@ -214,6 +214,8 @@ export type MapStop = {
   readonly to: readonly StopId[];
   /** It stands on a side road (content `MapRules.detours`), right of its row's other stops. */
   readonly detour?: true;
+  /** What the side road holds, at its last stop (content `Detour.holds`): winning there pays it too. */
+  readonly holds?: RelicId;
 };
 
 export type MapState = {
@@ -750,6 +752,8 @@ export type RewardRoll =
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }
   /** `of`: these and no others, the ones held already left out. */
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number; readonly of?: readonly RelicId[] }
+  /** What the side road held (`MapStop.holds`): this one, to take or leave. */
+  | { readonly choice: "roadRelic"; readonly relic: RelicId }
   | { readonly choice: "thing"; readonly key: RngKey; readonly shows: number; readonly of: readonly PrizeThing[] }
   /** One of these by name (`RewardGrant` relicOf), those he holds by then left out: no roll. */
   | { readonly choice: "relicOf"; readonly relics: readonly RelicId[] }

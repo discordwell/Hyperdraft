@@ -133,6 +133,59 @@
    "prompt": "Pose: swinging the bare pale wooden stick down overhand at someone at screen-left, his eyes half shut, his plaid jacket bursting its button, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a special policeman sworn in at noon, a big ordinary man.\nA big, soft, nervous man in his thirties with a double chin, a sunburnt nose and a new haircut, a flat straw-coloured cap. His own Sunday jacket of tan-and-brown plaid pulled tight over a pullover of bright orange-red, with a large, new, plain tin star pinned on it crooked and a white cotton band round his sleeve. Grey-green trousers, brown town shoes. A pale new axe handle in his right hand: a bare, smooth, slightly curved hickory stick as long as his arm, a little thicker at the grip end, with nothing on either end. It is only the wooden handle: no axe head, no blade, no metal on it. Pushed out in front, uncertain behind: a man in a crowd who has been handed a stick."
   },
   {
+   "key": "char.gray_spats.towel",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.judge_amory.towel",
+   "reference_says": "The reference image is another man in the same barber's shop. Paint the very same chair, tipped back at the same angle and seen from the same side, the same bone-white sheet and the same white towel wound round the head, at the same size. The man under them is another man: change only what is described below. This is a new image, not an edit of the reference.",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 862,
+   "for": "Five Chairs (fight 51, Act 3)",
+   "prompt": "Pose: lying back in the barber's chair under the sheet, his face hidden, quite still: both feet side by side on the footrest, toes together, in pearl grey spats buttoned over black patent leather shoes; both hands out from under the sheet and folded on top of it over his stomach, long, white, thin-fingered and bare. No steam: the towel is cold. No raised finger, no ring, no mirror, nothing in his hands. Three-quarter view facing screen-left, his foot toward screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a rich and very quiet old man at his club's barber.\nA long, thin man, taller than the chair was made for. Dark charcoal trousers with a sharp crease, pearl grey spats, black patent shoes, a white cuff at each wrist. A figure on a tomb, waiting."
+  },
+  {
+   "key": "char.the_numbers_man.idle",
+   "kind": "char",
+   "style": "figure",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 806,
+   "for": "The Numbers Man (Act 2)",
+   "prompt": "Pose: standing with his feet apart and his stomach out, one hand holding a thin red betting book open against his chest, the other hand held out palm up for your nickel, his pockets bulging and pulled down with coins, one nickel just falling from the corner of his coat pocket, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the numbers man, who takes bets of a nickel on a street of shops, a man.\nA very round, short-necked, rosy man in his fifties with three chins, a small pleased mouth and a clean shave. A long pale camel overcoat hanging open, its big patch pockets sagging with nickels, over a burgundy three-piece suit stretched tight, a gold watch chain across it, a royal blue tie. A pearl grey homburg with a black band. Black shoes polished like mirrors. A piggy bank that says good evening."
+  },
+  {
+   "key": "char.man_with_a_bag.idle",
+   "kind": "char",
+   "style": "figure",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Bag Man (Act 2)",
+   "prompt": "Pose: walking off slowly with a full black leather doctor's bag hugged against his side under one arm and his other hand flat on its clasp, looking back over his shoulder at screen-left to see who follows, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a man with a bag, one of three who are dressed the same so that nobody knows which one has the money, a man.\nA lean, forgettable man in his thirties with a long upper lip, a blue chin and worried round eyes. A plain, close-buttoned suit of clear bottle green, a white shirt, a mustard yellow tie, a brown bowler hat pushed down to his ears. Brown shoes. A bulging black leather bag with a brass clasp, much too heavy for how lightly he pretends to carry it. Everything about him says: not me."
+  },
+  {
+   "key": "char.the_bailiffs_mover.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 838,
+   "for": "The Bailiff Calls (Act 3)",
+   "prompt": "Pose: standing with bent knees and a straight back, as a man stands who is about to lift something heavy, both big hands open and held out low before him to take hold of you like a wardrobe, a coil of webbing strap over one shoulder, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a mover who works for the bailiff and carries away whatever has a tag on it, a man.\nA huge, square, sloping man in his forties with a shaved head, no neck, small patient eyes and cauliflower ears. A long leather apron of deep oxblood over a collarless shirt of pale mint green, the sleeves rolled over forearms like table legs. Thick canvas trousers of dull violet with leather knee pads, heavy boots. A thick bunch of small blank paper tags on strings hangs from his belt. Strong, slow and polite: a crane in an apron."
+  },
+  {
    "key": "bg.case.the_pot",
    "kind": "bgCase",
    "style": "room",
@@ -194,6 +247,18 @@
    ],
    "for": "Captain Royce (fight 3, Act 1), Friday Money, The Company Doctor's Tonic: a dead card, read out at the last case",
    "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: one stiff white sheet of paper lies tilted toward us in its turned-back cover of bright cobalt-blue legal paper, empty but for a single wet, looping stroke of blue-black ink along its foot, a flourish that spells nothing. A man's thumb with an inky tip still presses the bottom corner, just too late to take it back, the cuff behind it of ochre-tan coat cloth. The ground behind is a deep crimson red. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature."
+  },
+  {
+   "key": "card.torn_page",
+   "kind": "card",
+   "style": "card",
+   "reference": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "for": "Four Pieces of a Letter (fight 13, Act 1)",
+   "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: one torn quarter of a letter, very large and near, held up by a bare thumb and two fingers that come in from the lower right. The cream paper is thick and soft, folded once, with two straight edges and two ragged torn ones, and across it run a few slanting strokes of blue ink that stop dead at the tear, a loose hand's scrawl that is no letter and no word. One corner is scorched brown and black with a thin bright orange line of fire still creeping along it, and a single curl of pale smoke rises from it. The ground behind is a strong crimson red. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature."
   },
   {
    "key": "relic.the_first_call",

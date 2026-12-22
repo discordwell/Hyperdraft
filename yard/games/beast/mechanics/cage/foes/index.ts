@@ -14,6 +14,7 @@ import { bigMoth } from "./big_moth.ts";
 import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
+import { director } from "./director.ts";
 import { extraDog } from "./extra_dog.ts";
 import { scp096 } from "./famous.ts";
 import { fenceWalker } from "./fence_walker.ts";
@@ -59,6 +60,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   gold,
   big_moth: bigMoth,
   copy,
+  director,
   extra_dog: extraDog,
   head,
   patient,

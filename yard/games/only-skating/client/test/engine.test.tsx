@@ -51,7 +51,7 @@ function forewarnedAfterARide(): { readonly fresh: GameState; readonly ridden: G
   return { fresh, ridden };
 }
 
-/** The troopers' fight while she owes a debt of the Carver's: his Bailiff walks in on the first turn (the session arm). */
+/** The troopers' fight while she owes a debt of the Carver's: his Bailiff walks in on the first turn. */
 const owingTheCarver = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { debt: (r) => owing(r, [blessingOfGod("spin")]) });
 
 // ---- what a step does ------------------------------------------------------------------------------------------------------

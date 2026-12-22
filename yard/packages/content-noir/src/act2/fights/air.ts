@@ -31,17 +31,16 @@ export const air: Fight = {
   kase: {
     id: AIR, name: "Air", act: 2, tier: "normal", street: false,
     mech: says(`${TANK} energy, and it doesn't refill. Spending cards needs no air.`, `${TANK} energy for the whole dive`, { rule: { id: "tank", energy: TANK, up: FIRST_DECK } }),
-    // Until the wreck is painted: the pier's own water, from the other side.
-    place: { plate: "bg/case/a_truck_off_pier_nine_act1", mirror: true, ways: [] },
+    place: { plate: "bg/case/air", mirror: false, ways: [] },
     opening: { who: { by: "person", person: HOSE_MAN }, says: "Can you hear me, Sloane? Don't answer. It's air." },
     people: [],
     enemies: [slot(PIER_DIVER)],
     waves: [wave([slot(PIER_DIVER)], 3), wave([slot(PIER_DIVER)], 4)],
     scene: { name: "Under Pier Six", pattern: null },
     beats: inOrder(
-      step(FIRST_DECK, "The first deck", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.3, pose: "look" }),
-      step(HOLD, "The hold", [symbols(4, "key", "boot")], { at: 0.34, pose: "key" }),
-      step(TRUNK, "What the divers came for", [symbols(5, "lens", "key")], { at: 0.4, pose: "lens" }),
+      step(FIRST_DECK, "The first deck", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.24, pose: "look", subject: { thing: "the wheelhouse", at: 0.42 } }),
+      step(HOLD, "The hold", [symbols(4, "key", "boot")], { at: 0.34, pose: "key", subject: { thing: "the hatch", at: 0.46 } }),
+      step(TRUNK, "What the divers came for", [symbols(5, "lens", "key")], { at: 0.36, pose: "lens", subject: { thing: "the hatch", at: 0.46 } }),
     ),
     // Open once the first deck is done (mechanics case/rooms/act2/tank.ts).
     optional: { key: stepKey("blow_the_tanks"), name: "Blow the tanks", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you come up with what you have" },

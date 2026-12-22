@@ -117,18 +117,29 @@ function Pay(props: { readonly pay: PayingView; readonly size: number }) {
 }
 
 /** Whether every way the case can pay stands in a list under it: where there is more than one, and the picture has the room. */
-const listed = (m: EncounterModel): boolean => m.layout.phone !== true && (m.enc.paying?.ways.length ?? 0) > 1;
+const listed = (m: EncounterModel): boolean => m.layout.phone !== true && (m.enc.paying?.ways.length ?? 0) > 1 && thingsOf(m) === null;
+
+/** The things a case pays with while they are still in the room (a room rule's `things`, mechanics case/rooms). */
+type Thing = { readonly name: string; readonly says: string; readonly inside: boolean };
+const thingsOf = (m: EncounterModel): readonly Thing[] | null => ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly things?: readonly Thing[] } | null | undefined)?.things ?? null;
 
 /** Every way the case can pay, under its steps, the one it would pay as the room stands lit; none is where what closes it decides. */
 export function PaysList(props: { readonly m: EncounterModel; readonly under: boolean }) {
   const { m } = props;
   const paying = listed(m) ? m.enc.paying : undefined;
   const lesson = m.layout.phone === true ? undefined : m.enc.job?.says;
-  if (paying === undefined && lesson === undefined) return null;
+  const things = m.layout.phone === true ? null : thingsOf(m);
+  if (paying === undefined && lesson === undefined && things === null) return null;
   const u = m.layout.u;
   return (
     <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ top: `calc(100% + ${(props.under ? 34 : 8) * u}px)`, fontSize: Math.max(13, 16 * u) }}>
       {lesson !== undefined && <span className="enc-pays" data-pays="open">{lesson}</span>}
+      {things?.map((t) => (
+        <span key={t.name} className="enc-pays" data-pays={t.inside ? "now" : "not"} aria-label={`${t.name}: ${t.says}, ${t.inside ? "still inside" : "carried out"}.`} style={t.inside ? undefined : { textDecoration: "line-through" }}>
+          <span className="enc-pays-way">{t.name}</span>
+          <span className="pay-owes">{t.says}</span>
+        </span>
+      ))}
       {paying?.ways.map((w) => (
         <span key={w.says} className="enc-pays" data-pays={paying.byDeed === true ? "open" : w === paying.now || w.says === paying.now.says ? "now" : "not"} aria-label={`${w.says}: ${w.text}.`}>
           <span className="enc-pays-way">{w.says}</span>
