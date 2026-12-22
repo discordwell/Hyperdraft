@@ -67,6 +67,47 @@ describe("the Barracudinas", () => {
   });
 });
 
+describe("the Lancetfish", () => {
+  const inside = (w: Water): readonly string[] => fallView(w.es, w.s).mouth.map((m) => m.name);
+
+  it("swallows whole what it sinks, and lets the biggest go for every 6 damage it takes while it holds one", () => {
+    const w = new Water({ hunt: "a1-first-fangs", health: 200, floor: ["krill", "grouper", "sperm-whale^12"] }).end();
+    const [small, big] = [w.follower("krill").id, w.follower("grouper").id];
+    expect(own(w).count).toBeNull();
+    w.end([["krill", "g>h"]]);
+    w.end([["grouper", "g>h"]]);
+    // Whoever is inside has left no food and lies in no pile.
+    expect([inside(w).length, w.food, w.spent]).toEqual([2, 0, []]);
+    expect(own(w)).toMatchObject({ count: { n: 0, of: 6, what: "damage" }, inside: 2, now: "The biggest comes out first." });
+    expect(endAhead(w.es, `${w.follower("sperm-whale").id}:s`)).toMatchObject({ frees: [big, small], swallows: [] });
+    w.end([["sperm-whale", "s"]]);
+    expect([inside(w), own(w).count, w.floor.slice(1, 3).map((f) => f.split(" ")[0])]).toEqual([[], null, ["grouper", "krill"]]);
+  });
+
+  it("counts what is left over only while it still holds one, and one it lets go in her turn may guard in it", () => {
+    const w = new Water({ hunt: "a1-first-fangs", health: 200, floor: ["krill"], hand: ["nip", "nip", "nip", "nip"] }).end();
+    w.cast("nip", { at: "hunter" });
+    w.end([["krill", "g>h"]]);
+    for (let i = 0; i < 3; i++) w.cast("nip", { at: "hunter" });
+    expect([inside(w), own(w).count, w.floor]).toEqual([[], null, ["krill 1/1"]]);
+    w.end([["krill", "g>h"]]);
+    expect([inside(w).length, own(w).count!.n]).toEqual([1, 0]);
+  });
+});
+
+describe("the Thresher", () => {
+  it("stuns with its tail whoever struck: that one stays tapped through her next turn, and no longer", () => {
+    const w = new Water({ hunt: "a1-thresher", health: 200, floor: ["grouper", "krill"] }).end();
+    const grouper = w.follower("grouper").id;
+    const heard = saidAs(w, () => w.end([["grouper", "s"]]));
+    expect(heard.filter((x) => x.includes("tail stuns"))).toHaveLength(1);
+    const tapped = (): readonly boolean[] => fallView(w.es, w.s).followers.map((f) => f.tapped);
+    expect([tapped(), fallEndTurn.menu(w.es).some((o) => o.includes(`${grouper}:`))]).toEqual([[true, false], false]);
+    w.end();
+    expect(tapped()).toEqual([false, false]);
+  });
+});
+
 describe("the Hooded Seal", () => {
   // With no kin beside it, so that nothing blocks a strike at it and all that lands is its own.
   const asleep = (): Water => alone(new Water({ hunt: "a2-seal", floor: ["grouper", "rockfish"] }));
