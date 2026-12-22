@@ -59,8 +59,12 @@ type Node = {
 /** A line that ends in a draw: the outcome it comes to on the searched sample, and what the turn is worth ended before the draw. */
 type DrawLine = { readonly plays: readonly Action[]; readonly key: string; readonly at: number };
 
-/** A line, and where it ends in a draw its mean over the samples before its error is taken off. */
-type Weighed = Plan & { readonly mean?: number };
+/**
+ * A line, and where it ends in a draw what may come of it beyond its worth: its mean over the samples before the error is
+ * taken off. A draw that saves the hero on one sample of three is worth no more than the sure loss beside it, and has more
+ * hope. One that loses on every sample, with a search among them cut, has the most: there is nothing to keep.
+ */
+type Weighed = Plan & { readonly hope?: number };
 
 /** `move` with the card it plays, or another copy of it where the hand has that one and not this. */
 function held(es: EncSim, move: Action): Action {
@@ -269,9 +273,8 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
 
   const plans: Weighed[] = [...levels.flat().map((n) => endPlan(n.plays, n.leaf)), ...lines];
   if (draws.length > 0) plans.push(...weighDraws(Math.max(...plans.map((p) => p.value))));
-  // Of equals the one with the better mean: a draw that may save the hero, once its error is taken off, is worth no more
-  // than the sure loss beside it. Then the sure one, then the shorter.
-  plans.sort((a, b) => b.value - a.value || (b.mean ?? b.value) - (a.mean ?? a.value) || Number(a.chance) - Number(b.chance) || a.plays.length - b.plays.length);
+  // Of equals the one with more hope, then the one that draws nothing, then the shorter.
+  plans.sort((a, b) => b.value - a.value || (b.hope ?? b.value) - (a.hope ?? a.value) || Number(a.chance) - Number(b.chance) || a.plays.length - b.plays.length);
   let at = levels[0]![0]!;
   let greedy = at.leaf.value;
   while (at.bestChildValue > greedy) {
@@ -362,7 +365,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
 
     const weighed = [...found.values()]
       .slice(0, Math.max(always, Math.floor((left() * FIRST_SHARE) / (samples * REST_STEPS))))
-      .map((line) => ({ ...line, got: [] as { readonly value: number; readonly kind: string; readonly cut: boolean }[], value: -Infinity, mean: -Infinity, high: Infinity }));
+      .map((line) => ({ ...line, got: [] as { readonly value: number; readonly kind: string; readonly cut: boolean }[], value: -Infinity, high: Infinity, hope: -Infinity }));
     /** Weighs `lines` on samples 1 to `n`, the same for every line; one whose search was cut is searched again with `steps`. */
     const weigh = (lines: readonly (typeof weighed)[number][], n: number, steps: number): void => {
       for (let k = 0; k < n; k++)
@@ -379,10 +382,13 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
       for (const x of lines) {
         const values = x.got.map((g) => g.value);
         if (values.length === 0) continue;
-        x.mean = values.reduce((a, v) => a + v, 0) / values.length;
-        const error = values.length < 2 ? 0 : Math.sqrt(values.reduce((a, v) => a + (v - x.mean) ** 2, 0) / (values.length - 1) / values.length);
-        x.value = Math.max(Math.min(...values), x.mean - params.chanceShrink * error);
-        x.high = x.got.some((g) => g.cut) ? Infinity : x.mean + error;
+        const mean = values.reduce((a, v) => a + v, 0) / values.length;
+        const error = values.length < 2 ? 0 : Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / (values.length - 1) / values.length);
+        const cut = x.got.some((g) => g.cut);
+        x.value = Math.max(Math.min(...values), mean - params.chanceShrink * error);
+        const lost = x.value < w.loss / 2;
+        x.high = cut || lost ? Infinity : mean + error;
+        x.hope = cut && lost ? Infinity : mean;
       }
     };
     let field = weighed;
@@ -398,7 +404,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
       steps = (left() * FIRST_SHARE) / (field.length * n * 2);
     }
     done &&= others.size <= DRAW_LINES && weighed.length === found.size && weighed.every((x) => x.got.length > 0 && x.got.every((g) => !g.cut));
-    return weighed.filter((x) => x.got.length > 0).map((x) => ({ plays: x.plays, end: null, value: x.value, mean: x.mean, chance: true, kind: `chance|${x.got.map((g) => g.kind).join("~")}` }));
+    return weighed.filter((x) => x.got.length > 0).map((x) => ({ plays: x.plays, end: null, value: x.value, hope: x.hope, chance: true, kind: `chance|${x.got.map((g) => g.kind).join("~")}` }));
   }
 
   /** The place of the first of `plays` that meets hidden information on `sample`, or null. */
