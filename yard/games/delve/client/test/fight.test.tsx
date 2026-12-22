@@ -271,7 +271,7 @@ describe("a drop on a block", () => {
 });
 
 describe("the gesture table", () => {
-  const obs = null as unknown as DelveObs;
+  const obs = { turn: turnOf() } as unknown as DelveObs;
   const legal: Legal<Shape>[] = [
     { key: KEY.lay(7, 0), action: { t: "lay", card: 7, at: 0 } },
     { key: KEY.lay(7, 2), action: { t: "lay", card: 7, at: 2 } },
@@ -284,7 +284,8 @@ describe("the gesture table", () => {
     const t = turnOf();
     for (const l of legal) {
       if (l.action.t !== "lay") continue;
-      expect(gestures(l, obs)).toEqual({ kind: "drag", from: handCard(l.action.card), to: sel.drop(DROP.block(l.action.at)) });
+      const width = obs.turn?.widths[l.action.card] ?? 1;
+      expect(gestures(l, obs)).toEqual({ kind: "drag", from: handCard(l.action.card), to: sel.drop(DROP.block(l.action.at + Math.floor((width - 1) / 2))) });
       // The drop the gesture makes resolves to the same lay (for a card the turn above holds).
       if (t.spots[l.action.card] !== undefined) expect(layFor(t, l.action.card, l.action.at)).toEqual({ key: l.key });
     }
@@ -1116,7 +1117,7 @@ describe("a drop and a key", () => {
     const acted: string[] = [];
     const said: [string, number][] = [];
     const drop = dropper(() => turnOf() as CourseTurn, (k) => acted.push(k), (why, at) => said.push([why, at]));
-    const held = (over: string | null) => ({ uid: 1, over, grab: { x: 10 }, w: 100 });
+    const held = (over: string | null) => ({ uid: 1, over, x: 10, grab: { x: 10 }, w: 100 });
     expect(drop(held("block:1"))).toBe("taken");
     expect(acted).toEqual([KEY.lay(1, 1)]);
     expect(drop(held("block:2"))).toBe("none");
