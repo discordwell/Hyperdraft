@@ -17,6 +17,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, CardLanding, Landing, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { barLanded, blessingSize } from "./bar.ts";
+import { ANSWER_FIRST, crowdAsks } from "./crowd.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, lastTrick, spinsCounted, standing as standing_, staysNow, stood, twoToned } from "./effects.ts";
 import { breakAims } from "./foes.ts";
@@ -60,6 +61,7 @@ export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
 
 /** Why she may not ride now (whistled, or grabbed, with a card in the line), or null. With an empty line she can always stay on. */
 export function rideRefusal(es: EncSim, s: LineState): string | null {
+  if (crowdAsks(es, s)) return ANSWER_FIRST;
   if (!holdsCard(s)) return null;
   const g = grabber(es, s);
   if (g !== null) return `${foeLabel(es, g)} has you Grabbed: you cannot ride on. Land on ${foeLabel(es, g)}.`;
@@ -115,6 +117,7 @@ function problemOf(es: EncSim, payload: string): string | null {
   if (p === null) return `"${payload}" does not end the turn: land the line on a foe, or ride on.`;
   const s = lineOfFight(es);
   if (s === null) return p.t === "ride" ? null : "There is no line to land.";
+  if (crowdAsks(es, s)) return ANSWER_FIRST;
   switch (p.t) {
     case "ride":
       return rideRefusal(es, s);

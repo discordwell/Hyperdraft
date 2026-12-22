@@ -89,7 +89,7 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
     const last = i === s.cards.length - 1;
     const read = barLanded(es, bar);
     const spins = spinsCounted(es, s, read);
-    const parts = last ? whole : timesParts(t, t.bargain, read, spins, spot, timesMore(es, s, read, spins));
+    const parts = last ? whole : timesParts(t, t.bargain, read, spins, spot, timesMore(es, s, read, spins, s.cards.slice(0, i + 1)));
     return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? s.plainPoints : plain };
   });
 }

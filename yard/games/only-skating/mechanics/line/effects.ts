@@ -17,6 +17,7 @@ import type { ActKey, Arm, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard,
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, holds, spotPays, symbolBlock, symbolParts, timesOf, timesParts } from "./bar.ts";
 import { POOL } from "./cards.ts";
+import { crowdPart } from "./crowd.ts";
 import { cardFxOf } from "./data.ts";
 import { doAgain } from "./cardop.ts";
 import { FOE_STATUS, setStacks } from "./foes.ts";
@@ -926,7 +927,7 @@ export function spinsCounted(es: EncSim, s: LineState, bar: BarRead): number {
 export const twoToned = (es: EncSim, bar: BarRead): boolean => holds(es, "two_tone_deck") && kindsOn(bar).length === 2;
 
 /** What cards in the line and in play, and her parts, add to the multiplier with this bar, each as its own part of the sum (`bar.ts` `timesParts`). */
-export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number): readonly TimesPart[] {
+export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number, cards: readonly LineCard[] = s.cards): readonly TimesPart[] {
   const more: readonly TimesPart[] = [
     { what: "spin", n: spins, adds: standing(es, s, "pastTwo") * Math.max(0, spins - 2) },
     { what: "grip", n: s.grip, adds: standing(es, s, "gripTimes") * s.grip },
@@ -934,6 +935,7 @@ export function timesMore(es: EncSim, s: LineState, bar: BarRead, spins: number)
     { what: "cards", n: s.mult, adds: s.mult },
     // Two-Tone Deck's goes with what the kinds add for anybody.
     { what: "kinds", n: 2, adds: twoToned(es, bar) ? lineTuning(es.game).parts.twoTone : 0 },
+    ...crowdPart(lineTuning(es.game), s, cards),
   ];
   // Training Wheels' limit is on the whole of it, so it comes last.
   const t = lineTuning(es.game);

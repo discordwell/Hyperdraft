@@ -19,6 +19,7 @@ import type { At } from "./effects.ts";
 import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, blockOf, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
+import { ANSWER_FIRST, crowdAsks } from "./crowd.ts";
 import { cardLineOf, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign } from "./habits.ts";
 import { partDid } from "./parts.ts";
@@ -212,6 +213,7 @@ const STAGE_HOLDS = 6;
 
 /** Why a card cannot be played now: a grind trick on a roped turn, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
+  if (crowdAsks(es, s)) return ANSWER_FIRST;
   if (es.enc.enemies.length >= STAGE_HOLDS && face.effect.some((op) => op.op === "mech" && op.id === DEBT && op.ev === "call")) return "There is no room for one more.";
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);

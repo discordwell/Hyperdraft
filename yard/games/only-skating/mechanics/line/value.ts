@@ -25,6 +25,7 @@ import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packag
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
+import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { lineOf } from "../state.ts";
 import type { Prices } from "./effects.ts";
@@ -106,9 +107,9 @@ function inVelvet(es: EncSim): number {
 const toCome = (es: EncSim): number =>
   inVelvet(es) + es.enc.waves.reduce((n, w, i) => n + (w.came > 0 ? 0 : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).reduce((a, x) => a + enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)), 0)), 0);
 
-/** What a line of these points and this bar takes off the foes, landed on the best one she may land on. */
-function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead): number {
-  const line: LineState = { ...s, trickPoints: tricks, plainPoints: plain, bar: { ...bar } };
+/** What a line of these points and this bar takes off the foes, landed on the best one she may land on; `mult`, what the cards still to come add to its multiplier. */
+function landsFor(es: EncSim, s: LineState, tricks: number, plain: number, bar: BarRead, mult: number): number {
+  const line: LineState = { ...s, trickPoints: tricks, plainPoints: plain, bar: { ...bar }, mult: s.mult + mult };
   let best = 0;
   for (const foe of landable(es, s)) best = Math.max(best, landingOf(es, line, foe as EnemyUid as number).takes);
   return best;
@@ -125,8 +126,31 @@ function landsNext(es: EncSim, s: LineState, tricks: number, plain: number, bar:
   const share = bar.spin + next.bar.spin - lo.spin;
   const t = tricks + next.tricks;
   const p = plain + next.plain;
-  const at = landsFor(es, s, t, p, lo);
-  return share <= 1e-9 ? at : (1 - share) * at + share * landsFor(es, s, t, p, { ...lo, spin: lo.spin + 1 });
+  const mult = crowdNext(es, s);
+  const at = landsFor(es, s, t, p, lo, mult);
+  return share <= 1e-9 ? at : (1 - share) * at + share * landsFor(es, s, t, p, { ...lo, spin: lo.spin + 1 }, mult);
+}
+
+/** Tricks of the called kind among the cards she plays in a turn, likely: her deck's share of them. */
+function callsATurn(es: EncSim, s: LineState): number {
+  if (s.called == null) return 0;
+  const cards = Object.values(es.run.deck).filter((c) => c.lifetime === "run").length;
+  return (deckTricks(es)[s.called] / Math.max(1, cards)) * Math.min(es.game.content.tuning.draw, es.game.content.economy.energy);
+}
+
+/** What the crowd likely adds to this line's multiplier for the next hand's tricks of the called kind, on top of those in it. */
+function crowdNext(es: EncSim, s: LineState): number {
+  if (s.called == null) return 0;
+  const t = lineTuning(es.game);
+  const n = s.cards.filter((c) => ofTheCall(s, c)).length;
+  return crowdAdds(t, n + callsATurn(es, s)) - crowdAdds(t, n);
+}
+
+/** Two rides' cards in one line, over the few landings the last fight takes: what her call is worth before any trick of it is played, in health, so that the kind her deck is made of is called and not the hand's. */
+const CALL_LANDINGS = 3;
+function callWorth(es: EncSim, s: LineState, hand: NextHand): number {
+  if (s.called == null) return 0;
+  return FOE_HP * CALL_LANDINGS * 2 * hand.tricks * crowdAdds(lineTuning(es.game), 2 * callsATurn(es, s));
 }
 
 /** The bar as her next turn opens: decay off it after a ride (`bar.ts` `decayOf`, the function her turn's start applies). */
@@ -185,6 +209,7 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);
+  v += callWorth(es, s, handFresh);
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
   return Number.isFinite(v) ? v : 0;

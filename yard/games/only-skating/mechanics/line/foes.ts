@@ -32,6 +32,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
 import type { Bar, HitFlag, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
+import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { collect } from "./park.ts";
 
@@ -73,6 +74,7 @@ export const FOE_STATUSES: StatusTable = [
  */
 const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>> = {
   polish: ["keepers"],
+  pocket: ["collectors"],
   rope: ["keepers"],
   sand: ["keepers"],
   grab: ["brutes"],
@@ -162,7 +164,8 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
     const k = Math.max(0, n);
     switch (ev) {
       case "polish":
-        polish(es, s, k, by);
+      case "pocket":
+        lift(es, s, k, by);
         return;
       case "rope":
         s.roped = true;
@@ -231,6 +234,8 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
     switch (ev) {
       case "polish":
         return n === 1 ? "takes your last trick if you ride" : `takes your last ${n} tricks if you ride`;
+      case "pocket":
+        return n === 1 ? "takes a trick if you ride: one the crowd didn't call, while you have one" : `takes ${n} tricks if you ride: ones the crowd didn't call first`;
       case "rope":
         return "stops you playing grinds next turn";
       case "grab":
@@ -443,18 +448,18 @@ export function foesCheck(game: Game): readonly MechFault[] {
 // ---- the words, one at a time --------------------------------------------------------------------------------------------
 
 /**
- * Polish: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
- * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. Under Four Under nothing comes
- * off the bar that turn (promise 15).
+ * Polish and the Receiver's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
+ * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
+ * only once no other is left. Under Four Under nothing comes off the bar that turn (promise 15).
  */
-function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void {
+function lift(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void {
   if (!riding(s) || k === 0 || s.riding === "fourUnder") return;
   const taken: LineCard[] = [];
-  for (let i = s.cards.length - 1; i >= 0 && taken.length < k; i--) {
-    const c = s.cards[i]!;
-    if (c.plain) continue;
+  while (taken.length < k) {
+    const c = s.cards.findLast((x) => !x.plain && !ofTheCall(s, x)) ?? s.cards.findLast((x) => !x.plain);
+    if (c === undefined) break;
     taken.push(c);
-    s.cards.splice(i, 1);
+    s.cards.splice(s.cards.indexOf(c), 1);
   }
   if (taken.length === 0) return;
   for (const c of taken) {

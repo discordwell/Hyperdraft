@@ -292,7 +292,7 @@ describe("flip", () => {
   });
   it("Quick Feet has an end: the ninth trick of a turn draws 2, the twelfth nothing, so no small deck plays its turn for ever", () => {
     const drew = (tricks: number): number => {
-      const s = edit(game, playAll(at(["quick_feet", "kickflip"]), ["quick_feet"]), (es) => void (lineOf(es).tricksThisTurn = tricks - 1));
+      const s = edit(game, playAll(at(["quick_feet", "kickflip"]), ["quick_feet"]), (es) => void (lineOf(es)!.tricksThisTurn = tricks - 1));
       return read(game, playAll(s, ["kickflip"])).enc.piles.hand.length;
     };
     expect([drew(3), drew(9), drew(12)]).toEqual([2, 2, 0]);

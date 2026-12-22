@@ -57,7 +57,7 @@ const receiver = (at: ParkLevel): Foe => ({
   hp: at.hp,
   habit: INTEREST,
   traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears." }],
-  cycle: [move("Reach", "reach", hit(at.reach), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect"))],
+  cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect"))],
 });
 
 /** One foe from the two settings': Regular's numbers on its face, Hard's beside them. */

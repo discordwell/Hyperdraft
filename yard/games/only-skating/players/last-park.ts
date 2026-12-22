@@ -23,6 +23,7 @@ import type { Bot } from "../../../packages/sim/src/index.ts";
 import { makeBot, mix, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { game as shipped } from "../content/index.ts";
 import { INTEREST, PARK_LEVEL, type ParkLevel, act4 } from "../content/park.ts";
+import type { LineView } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
 import { QUICK } from "./rows.ts";
 
@@ -62,9 +63,15 @@ export type ParkRow = {
   readonly left: number | null;
   /** Turns that ended with Velvet held up and nothing landed on her. */
   readonly hung: number;
+  /** What she told the crowd, and her biggest landing. */
+  readonly called: string | null;
+  readonly most: number;
   readonly cards: number;
   readonly secs: number;
 };
+
+/** What her line deals on a foe as it stands. */
+const landsFor = (g: Game, s: GameState, foe: number): number => (observe(g, s).screen as unknown as { mech: { line: LineView } }).mech.line.lands.find((l) => l.foe === foe)?.landing.deals ?? 0;
 
 /** One step of the run by its player. */
 function on(g: Game, state: GameState, bot: Bot): readonly [state: GameState, key: string, took: CardId | null, others: readonly string[]] {
@@ -118,7 +125,7 @@ export function fromGate(g: Game, gate: Gate, arm: ParkArm, shuffle: number, set
     else if (arm === "swapped" && p.others.length > 0) state.run.deck[p.uid]!.card = p.others[mix(gate.seed, 1000 * shuffle + i) % p.others.length] as CardId;
   });
   bot.reset();
-  const out = { hpIn: 0, turns: 0, rose: null as number | null, roseHp: null as number | null, left: null as number | null, hung: 0 };
+  const out = { hpIn: 0, turns: 0, rose: null as number | null, roseHp: null as number | null, left: null as number | null, hung: 0, called: null as string | null, most: 0 };
   let s: GameState = state;
   for (let i = 0; i < 20_000 && s.screen.screen !== "over"; i++) {
     if (s.screen.screen === "encounter") {
@@ -133,6 +140,8 @@ export function fromGate(g: Game, gate: Gate, arm: ParkArm, shuffle: number, set
     }
     const was = s;
     const [next, key] = on(g, s, bot);
+    if (key.startsWith("mech:line:call:")) out.called = key.slice(15);
+    if (key.startsWith("endTurn:land:")) out.most = Math.max(out.most, was.screen.screen === "encounter" ? landsFor(g, was, Number(key.slice(13))) : 0);
     if (was.screen.screen === "encounter" && key.startsWith("endTurn") && was.screen.enc.enemies.some((x) => (x.enemy as string) === "velvet" && x.hp === 1) && next.screen.screen === "encounter" && next.screen.enc.enemies.some((x) => (x.enemy as string) === "velvet")) out.hung++;
     s = next;
   }
@@ -154,7 +163,7 @@ export function pageOf(rows: readonly ParkRow[]): string {
       const nums = (f: (r: ParkRow) => number | null, xs = rs): string => mid(xs.flatMap((r) => (f(r) === null ? [] : [f(r)!])));
       return [
         `${k.replaceAll("|", " ")}: won ${of(rs)}; of those at 50 health or more ${of(well)}`,
-        `    in at ${nums((r) => r.hpIn)}, takes ${nums((r) => r.hpIn - r.hpOut)}, ${nums((r) => r.turns)} turns; it stands up on turn ${nums((r) => r.rose)} (${rs.filter((r) => r.rose !== null).length} of ${rs.length}) with her at ${nums((r) => r.roseHp)}; turns hung at Velvet's 1: ${nums((r) => r.hung)}; won with ${nums((r) => r.hpOut, rs.filter((r) => r.won))} left, lost with ${nums((r) => r.left, rs.filter((r) => !r.won))} on it; ${nums((r) => r.secs)} s each`,
+        `    in at ${nums((r) => r.hpIn)}, takes ${nums((r) => r.hpIn - r.hpOut)}, ${nums((r) => r.turns)} turns; it stands up on turn ${nums((r) => r.rose)} (${rs.filter((r) => r.rose !== null).length} of ${rs.length}) with her at ${nums((r) => r.roseHp)}; turns hung at Velvet's 1: ${nums((r) => r.hung)}; won with ${nums((r) => r.hpOut, rs.filter((r) => r.won))} left, lost with ${nums((r) => r.left, rs.filter((r) => !r.won))} on it; biggest landing ${nums((r) => r.most)}; called ${["spin", "grind", "hands", "flip", null].map((k) => `${k ?? "nothing"} ${rs.filter((r) => (r.called ?? null) === k).length}`).join(", ")}; ${nums((r) => r.secs)} s each`,
       ].join("\n");
     })
     .join("\n");
