@@ -1,5 +1,5 @@
 // The Doorman's look into the bag, on every page a card is taken or lost on (2026-12-22; the rule: mechanics/cage/bag.ts,
-// its one number content/act3/things.ts `FREE_CARDS`). The first reward and the first map say it in his words; from then
+// its one number bag-words.ts `FREE_CARDS`). The first reward and the first map say it in his words; from then
 // on it is a figure: the deck's count of the free ones, and what one card more or less makes of his hits.
 
 import type { CSSProperties } from "react";
@@ -92,5 +92,5 @@ export function BagLine(props: { readonly o: RunSeen; readonly by: 1 | -1; reado
 /** The same in the button that takes the card on a phone, whose sheet covers the page. */
 export function BagInButton(props: { readonly o: RunSeen }) {
   const b = bagOf(props.o);
-  return b === null ? null : <span data-bag-line="" style={{ fontSize: 12, lineHeight: 1.2, textTransform: "none", whiteSpace: "nowrap" }}>{bagStep(b, 1)}</span>;
+  return b === null ? null : <span data-bag-line="" style={{ fontSize: 12, lineHeight: 1.2, letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" }}>{bagStep(b, 1)}</span>;
 }

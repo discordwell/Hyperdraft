@@ -63,7 +63,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
-import { bagTrait } from "../../mechanics/cage/bag-words.ts";
+import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { PORTAL_SAYS, SPINNER } from "./script.ts";
 
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
@@ -148,12 +148,6 @@ export const DOOR_SWINGS = 45;
 export const ALL_ONE = 75;
 /** His second form's nerve in three: "Past, present, future, all are one in me" (LN696). */
 const DOORMAN_PARTS = 3;
-/**
- * The Doorman checks the bag (2026-12-22, mechanics/cage/bag.ts): the cards he lets in free. His
- * hits are 3 lower than they were, so a deck of 28, the median the strongest player brings on Hard (60 boards, 26 to 33),
- * meets the hits it met before.
- */
-export const FREE_CARDS = 25;
 /** The first in his line comes in, while fewer than three things are out (the row a fight's screen lays). */
 const LETS_IN: Move["cage"] = { ev: "open", n: 3 };
 const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 2, 3);

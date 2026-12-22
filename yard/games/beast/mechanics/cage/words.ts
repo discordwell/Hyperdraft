@@ -46,6 +46,8 @@ import type { AmountNow } from "./now.ts";
 import { amountsNow } from "./now.ts";
 import { cagePort } from "./port.ts";
 import { partLeft } from "./parts.ts";
+import { freeCards } from "./bag.ts";
+import { FREE_CARDS, bagRule } from "./bag-words.ts";
 import { TALLY_NAME, tallySays } from "./tally-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
@@ -688,6 +690,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms." },
   // The owner, 2026-12-11: "some sort of a time eater or enemy mechanic that explicitly penalizes you for card play" (rules.ts `tallied`).
   { id: "cage.tally", text: "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off." },
+  // The owner, 2026-12-22: "adding a card that's kind of mid is a cost" (bag.ts).
+  { id: "cage.bag", text: bagRule(FREE_CARDS) },
   { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn." },
   // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
   { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
@@ -746,6 +750,8 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
   if (!firstBlockIsQuiet(game)) said.set("cage.first-hand", "The first hand of a fight holds a Block card when your deck has one.");
   const keeps = keptByDuck(game.content.cards[kindId("duck")]!);
   if (keeps !== keptByDuck(cardDefOf("duck"))) said.set("cage.panic", CAGE_RULES.find((r) => r.id === "cage.panic")!.text.replace("half its panic", shareOf(keeps, "its panic")));
+  const free = freeCards(game);
+  if (free !== FREE_CARDS) said.set("cage.bag", free === null ? null : bagRule(free));
   if (said.size === 0) return CAGE_RULES;
   return CAGE_RULES.flatMap((r) => {
     const text = said.get(r.id);

@@ -14,7 +14,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { FREE_CARDS } from "../../content/act3/things.ts";
+import { FREE_CARDS } from "../../mechanics/cage/bag-words.ts";
 import { game } from "../../content/index.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { bagCount, bagOf, bagStep, bagStepLong } from "../bag.tsx";

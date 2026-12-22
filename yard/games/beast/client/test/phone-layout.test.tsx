@@ -25,6 +25,7 @@ import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, HUDDLE, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
+import { bagStep } from "../bag.tsx";
 import { bagTrait } from "../../mechanics/cage/bag-words.ts";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -290,7 +291,10 @@ describe("the fight on a phone", () => {
         for (const free of [false, true]) expect(bandHolds(phoneReadBand(l.phone.band, free).words, f.name, f.text), `${at(s)}: the band${free ? " with PLAY" : ""}, ${f.name}: ${f.text}`).not.toBeNull();
         for (const act of [false, true]) expect(sheetHolds(phoneCardSheet(box, act).words, f.name, f.text), `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).not.toBeNull();
       }
-      keep({ size: s, parts: sheetParts(phoneCardSheet(box, true), 0) }, "a card's sheet");
+      const sheet = phoneCardSheet(box, true);
+      keep({ size: s, parts: sheetParts(sheet, 0) }, "a card's sheet");
+      // Under TAKE and BUY stands what the card does to the bag (bag.tsx), on one line: seen over the button's edges at 132 (2026-12-22).
+      for (const cards of [22, 28, 37]) expect(wrap(bagStep({ cards, free: 25, over: Math.max(0, cards - 25) }, 1), 12, sheet.act!.w - 8).lines, `${at(s)}: the bag under TAKE, ${cards} cards`).toBe(1);
     }
   });
 

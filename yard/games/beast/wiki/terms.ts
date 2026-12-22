@@ -20,7 +20,7 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { FIELD_NAME } from "../mechanics/cage/field-words.ts";
 import { statusNames } from "../mechanics/cage/rules.ts";
 import type { CageCardEv, TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossHeals, bossPays, bossesBefore, cage, cellOf, dare, dareSizes, doorPrice, hardCard, hardNerve, hardPays, listedAnd, numberWord, readMakes, restHeals, storesOffer } from "./pack.ts";
 import { QUESTIONS } from "./questions.ts";
 
 const GAME = "beast";
@@ -64,6 +64,7 @@ export const T = {
   cornered: "cornered",
   starstruck: "starstruck",
   counted: "grit",
+  bag: "bag",
   rest: "rest",
   read: "read",
   shop: "shop",
@@ -539,6 +540,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.fright}`]: ["scare", "scared", "fear", "damage", "attack", "hurt"],
   [`t:${T.starstruck}`]: ["weak", "weaker", "softer"],
   [`t:${T.spooked}`]: ["vulnerable"],
+  [`t:${T.bag}`]: ["deck size", "too many cards", "big deck", "cards in my deck", "bag"],
   [`t:${T.push}`]: ["how strong", "strength"],
   [`t:${T.hold}`]: ["pay health"],
   [`t:${T.loud}`]: ["noise", "noisy"],
@@ -1018,6 +1020,20 @@ export const terms: GameTerms = {
       short: "A thing that counts raises its count after each of its moves. Each of its hits lands harder by its count.",
       page: ["A thing that counts raises its count after each of its moves, even one it loses to a prize.", "Each of its hits lands harder by its count.", ...madeLines("Counted", T.counted)],
       rules: ["cage.count"],
+    }),
+    row({
+      id: T.bag,
+      name: "Your bag",
+      kind: "status",
+      forms: ["Your bag", "Bag Check"],
+      short: `The last boss counts your deck as it comes in. For each card over ${bagFree}, each of its hits lands 1 harder.`,
+      page: [
+        `The last boss counts the cards in your deck each time it comes in. ${bagFree} are free.`,
+        "For each card over that, each of its hits lands 1 harder until it is shut in. No card takes that off it.",
+        `The deck at the top of the screen keeps the count between fights: 22/${bagFree} is 22 cards, and ${bagFree + 3} +3 is ${bagFree + 3} cards, for which each hit lands 3 harder.`,
+        "The Shop takes a card out for prize money, and the count comes down with it.",
+      ],
+      rules: ["cage.bag"],
     }),
     row({
       id: T.rest,
