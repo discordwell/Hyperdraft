@@ -102,7 +102,7 @@ class Build(BaseModel):
     lands: dict[str, int]
 
 
-@router.post("")
+@router.post("", dependencies=table.BY_HAND)
 async def begin(ask: Begin) -> dict[str, Any]:
     seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
     drafting = await asyncio.to_thread(Drafting, Run(uuid.uuid4().hex[:16], seed, ask.level))
@@ -125,7 +125,7 @@ async def look(run_id: str) -> dict[str, Any]:
         return await _page(await asyncio.to_thread(_load, run_id))
 
 
-@router.post("/{run_id}/pick")
+@router.post("/{run_id}/pick", dependencies=table.BY_HAND)
 async def pick(run_id: str, ask: Pick) -> dict[str, Any]:
     async with _lock(run_id):
         drafting = await asyncio.to_thread(_load, run_id)
@@ -134,7 +134,7 @@ async def pick(run_id: str, ask: Pick) -> dict[str, Any]:
         return await _page(drafting)
 
 
-@router.post("/{run_id}/take")
+@router.post("/{run_id}/take", dependencies=table.BY_HAND)
 async def take(run_id: str, ask: Take) -> dict[str, Any]:
     """After a match won: one card of the deck that lost it."""
     async with _lock(run_id):
@@ -144,7 +144,7 @@ async def take(run_id: str, ask: Take) -> dict[str, Any]:
         return await _page(drafting)
 
 
-@router.post("/{run_id}/deck")
+@router.post("/{run_id}/deck", dependencies=table.BY_HAND)
 async def build(run_id: str, ask: Build) -> dict[str, Any]:
     async with _lock(run_id):
         drafting = await asyncio.to_thread(_load, run_id)
@@ -152,7 +152,7 @@ async def build(run_id: str, ask: Build) -> dict[str, Any]:
         return await _page(drafting)
 
 
-@router.post("/{run_id}/play")
+@router.post("/{run_id}/play", dependencies=table.BY_HAND)
 async def play(run_id: str) -> dict[str, Any]:
     """Deal the next match, or give the one that is on: ``match`` is its id at ``/api/table``."""
     async with _lock(run_id):
