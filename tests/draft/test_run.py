@@ -59,12 +59,16 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
     for n, won in enumerate((True, False, True)):
         page = client.post(f"{run}/play").json()
         assert page["phase"] == "play" and client.post(f"{run}/play").json()["match"] == page["match"]
+        dealt = client.portal.call(table._at, page["match"]).match.setup
         restart()
+        # Its prizes came back from the disk as a list, and the compiled rules would not deal with that (2026-12-22).
+        assert store.setup_of(page["match"]) == dealt
         match = client.get(f"/api/table/{page['match']}").json()
         assert match["run"] == page["id"] and match["level"] == "regular"
         seated = client.portal.call(table._at, page["match"])
         begins_with_its_prize(seated.match, page)
         seated.match.concede(next(s for s in seated.match.seats if (s != seated.match.you) == won))
+        client.portal.call(seated.save)
         page = client.get(run).json()
         if n == 0:      # a card of the deck that lost, once
             assert page["phase"] == "spoils" and client.post(f"{run}/play").status_code == 409
@@ -109,3 +113,40 @@ def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
     restart()
     assert client.get(f"/api/table/{match}").status_code == 410
     assert client.get(run).status_code == 410
+
+
+@pytest.mark.parametrize("change", ["the cube", "how the others choose", "what a run keeps"])
+def test_a_draft_goes_on_from_the_same_pack_after_a_deploy(client, change, monkeypatch):
+    """The packs and what the others took were worked out from the seed at every start: with one card more in the cube the
+    draft was over, and with another rating a pack came round without cards the person had seen in it (2026-12-22)."""
+    from src.ai.draft import run as runs
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["picks"]["made"] < 9:
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    if change == "the cube":
+        monkeypatch.setattr(runs, "CUBE", (*runs.CUBE[3:], BENCH[0]))
+    elif change == "how the others choose":
+        monkeypatch.setitem(runs.EYES, "regular", runs.EYES["hard"])
+    else:
+        path = draft._folder() / f"{page['id']}.json"
+        path.write_text(path.read_text().replace('{"id"', '{"a_field_of_another_build": 1, "id"'))
+    restart()
+    assert client.get(run).json() == page
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    assert len(page["pool"]) == 42 and client.post(f"{run}/play").status_code == 200
+
+
+def test_a_draft_match_that_broke_is_not_a_loss(client):
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    match = client.post(f"{run}/play").json()["match"]
+    seated = client.portal.call(table._at, match)
+    seated.match.break_off()
+    client.portal.call(seated.save)
+    page = client.get(run).json()
+    assert page["phase"] == "build" and page["record"] == [0, 0]
+    assert client.post(f"{run}/play").json()["match"] != match

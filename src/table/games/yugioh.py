@@ -26,12 +26,16 @@ def picture(card: Card) -> str:
 
 class Yugioh(TableGame):
     id, name, port, hand = "yugioh", "Yu-Gi-Oh!", PORT, HAND
+    passing = {"Duel.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(CARDS[d.face])) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
         return "warrior", "goat"
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         dealt = deal_from(registry, setup)

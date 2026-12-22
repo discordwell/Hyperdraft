@@ -9,6 +9,7 @@ import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
 import { Arrow, Choice, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { fatesOf } from '../../kit/compare';
+import { still } from '../../kit/motion';
 import { Asked, Buried, Uses, drawn, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { Blow, type Hit } from './Blow';
 import { doesOf } from './blows';
@@ -139,10 +140,10 @@ function useStands(l: Layout, fight: Combat | null, mode: 'calm' | 'short' | 'fu
     const placed = rows(home, mode === 'short' && who === 'you' ? { ...row, k: row.k * 0.78 } : row, mode === 'full' ? 0 : l.phone ? 2 : 5), many = new Map(home.map((b) => [b.ids[b.ids.length - 1], b.ids.length]));
     for (const [id, spot] of placed) stands.push({ id, who, ghost: false, spot, count: many.get(id) ?? 0, fights: false });
     // What a card in the hand would bring stands at the end of the row, and nothing moves for it yet.
-    const half = (id: string, k: number) => (sizeOf(card(id)).w * k) / 2, side = home.length % 2 ? 1 : -1, k = Math.min(row.k, placed[0]?.[1].k ?? 1);
-    let end = placed.reduce((far, [id, s]) => Math.max(far, side * (s.x - (row.x0 + row.x1) / 2) + half(id, s.k) * 0.9), placed.length ? 0 : -1);
+    const half = (id: string, k: number) => (sizeOf(card(id)).w * k) / 2, mid = (row.x0 + row.x1) / 2, k = Math.min(row.k, placed[0]?.[1].k ?? 1);
+    let end = placed.reduce((far, [id, s]) => Math.max(far, s.x - mid + half(id, s.k) * 0.9), placed.length ? 0 : -1);
     for (const c of all.filter((g) => g.ghost)) {
-      const wide = half(c.id, k) * 0.9, x = (row.x0 + row.x1) / 2 + (end < 0 ? 0 : side * (end + wide));
+      const wide = half(c.id, k) * 0.9, x = mid + (end < 0 ? 0 : end + wide);
       end = Math.max(end, 0) + wide * 2;
       stands.push({ id: c.id, who, ghost: true, spot: { x: Math.min(row.x1, Math.max(row.x0, x)), y: row.y, k, z: 30 }, count: 1, fights: false });
     }
@@ -157,6 +158,33 @@ function useStands(l: Layout, fight: Combat | null, mode: 'calm' | 'short' | 'fu
     for (const [id, spot] of line(bodies(board, lane.blockers, l, !foeUp).map((body) => ({ ...body, tag: lanes.length > 1 ? (l.phone ? 40 : 60) : body.tag })), row, 24, 4).spots) stands.push({ id, who: foeUp ? 'you' : 'foe', ghost: false, count: 1, fights: true, spot });
   });
   return stands;
+}
+
+interface Scene {
+  stands: Stand[];
+  fight: Combat | null;
+  mode: 'calm' | 'short' | 'full';
+}
+const UNRAVELS = 600; // ms: as long as the frame shows what has died
+
+/** How everybody stands. When something has fallen they stay where they were until it has come unwoven, and only then close the
+ *  row or leave the fight. */
+function useScene(board: MagicBoard, now: Scene): Scene {
+  const [was, setWas] = useState<{ board: MagicBoard; now: Scene; held: Scene | null }>({ board, now, held: null });
+  const there = new Set(SIDES.flatMap((who) => [...board[who].creatures, ...board[who].others]));
+  let { held } = was;
+  if (was.board !== board) {
+    held ??= !still() && was.now.stands.some((s) => !s.ghost && !there.has(s.id)) ? was.now : null;
+    setWas({ board, now, held });
+  }
+  useEffect(() => {
+    if (!was.held) return;
+    const timer = setTimeout(() => setWas((w) => ({ ...w, held: null })), UNRAVELS);
+    return () => clearTimeout(timer);
+  }, [was.held]);
+  if (!held) return now;
+  const stay = held.stands.filter((s) => !s.ghost && there.has(s.id)), known = new Set(stay.map((s) => s.id));
+  return { ...held, stands: [...stay, ...now.stands.filter((s) => !known.has(s.id))] };
 }
 
 // ------------------------------------------------------------------------------------------------ the parts of the cloth
@@ -176,7 +204,8 @@ function Lands({ who, l, dyes }: { who: Who; l: Layout; dyes: Dye[] }) {
   }
   const spots = new Map<string, [number, number]>();
   if (l.phone) {
-    const bed = l.beds[who], all = hung.flat(), shields = who === 'you' ? shieldsOf(play, who).length : 0, from = shields * shieldStep(shields), step = Math.min(30, (bed.w - from) / Math.max(1, all.length));
+    const bed = l.beds[who], all = hung.flat(), shields = who === 'you' ? shieldsOf(play, who).length : 0, from = shields * shieldStep(shields);
+    const wide = bed.w - (who === 'you' && play.board.you.exile.length ? 36 : 3), step = Math.min(30, (wide - from) / Math.max(1, all.length - 1)); // the piles begin there
     all.forEach((land, i) => spots.set(land.id, [bed.x + from + i * step, bed.y + (i % 2 ? 5 : -5)]));
   } else {
     hung.forEach((some, i) => {
@@ -399,8 +428,8 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const { preview, hold, card, game, asked } = usePlay<MagicBoard>();
   const own = useRef<HTMLDivElement>(null), l = useLayout(own), page = table.page!, soon = useSoon();
   const then = (preview ? (preview.board as MagicBoard) : soon) ?? null, fight = open(board.combat), shown = open(then?.combat) ?? (then ? null : fight);
-  const mode = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
-  const stands = useStands(l, fight, mode), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), falls = fallsOf(board, then, shown, struck, game.dies!);
+  const now = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
+  const { stands, mode, fight: flown } = useScene(board, { stands: useStands(l, fight, now), fight, mode: now }), struck = table.beats.flatMap((b) => (b.kind === 'blow' ? (b.blows as Hit[]) : [])), falls = fallsOf(board, then, shown, struck, game.dies!);
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);
   const after = (who: Who) => (shown?.result ? shown.result[who] : lifeAt(then, who));
   const attacking = hold?.source && !hold.picked.length && has(board.cards[hold.source], 'Creature') ? hold.source : null;
@@ -420,8 +449,8 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
           <Place name="front" className="ty-front" style={{ top: 0, height: u(l.lane.short[1]) }} />
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
-          {fight && <Banners l={l} fight={fight} shown={shown ?? fight} short={mode === 'short'} />}
-          <Life who="foe" l={l} name={foeName} after={after('foe')} unsure={mode === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />
+          {flown && <Banners l={l} fight={flown} shown={(fight && shown) ?? flown} short={mode === 'short'} />}
+          <Life who="foe" l={l} name={foeName} after={after('foe')} unsure={now === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />
           <Life who="you" l={l} name={page.watch ? page.guest?.name ?? 'Your AI' : 'You'} after={after('you')} />
           {SIDES.map((who) => <Shields key={who} who={who} l={l} />)}
           {stands.map((s) => (
