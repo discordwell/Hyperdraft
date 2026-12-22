@@ -20,12 +20,13 @@ import { ahead as runAhead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, shownStrikes, strikesAhead } from "../mechanics/fall/block.ts";
 import { sourcesLine } from "../mechanics/fall/button.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
-import { fallView } from "../mechanics/fall/observe.ts";
+import type { FallView } from "../mechanics/fall/observe.ts";
+import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
 import { mustSpend } from "../mechanics/fall/payload.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { Follower, KinBlock, Order, StrikeRef, Told, Who } from "../mechanics/types.ts";
 import { FALL_EV, payloadText } from "../mechanics/types.ts";
-import type { After, Ahead, Body, FallPayload, FoeAfter, FollowerAfter, GangView, Held, HuntStrike, Now, OrderChoice, Outcome, PgObs, PgState, StrikeAhead, StrikerAhead, TurnView, Way } from "./shape.tsx";
+import type { After, Ahead, Body, FallPayload, FoeAfter, FoeNow, FollowerAfter, GangView, Held, HerNow, HuntStrike, Now, OrderChoice, Outcome, PgObs, PgState, StrikeAhead, StrikerAhead, TurnView, Way } from "./shape.tsx";
 import { KEY } from "./shape.tsx";
 
 /** The pack as this run plays it (its tuning). */
@@ -207,7 +208,7 @@ export function ahead(t: TurnView, held: Held): Ahead | null {
 
 function orderAhead(inner: GameState, draft: FallPayload): Ahead | null {
   const outcome = outcomeOf(inner, draft);
-  return outcome === null ? null : { draft, blocks: blocksOf(inner, draft), outcome, now: null };
+  return outcome === null ? null : { draft, blocks: blocksOf(inner, draft), outcome, now: null, doubt: false, verdict: verdictOf(outcome, theHunter(quiet(inner))) };
 }
 
 function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey): Ahead | null {
@@ -215,11 +216,90 @@ function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey): Ahead |
   const action = legalAction(g, inner, key)?.action;
   const a = action === undefined || action.t === "endTurn" ? null : runAhead(g, inner, action);
   if (a === null || a.after.screen.screen !== "encounter") return null;
-  const es = quiet(a.after);
-  const foes: Now["foes"] = Object.fromEntries(es.enc.enemies.map((e) => [e.uid as number, { hp: e.hp, max: e.maxHp }]));
-  const now: Now = { told: a.told, fall: fallView(es, fallOf(es)!), hp: a.after.run.hp, foes, unknown: a.unknown, won: es.enc.outcome === "victory" };
+  const now = nowOf(inner, a, action?.t === "play" ? (action.card as number) : null);
   const next = redraft(draft, a.after);
-  return next === null ? { draft, blocks: [], outcome: null, now } : { draft: next, blocks: blocksOf(a.after, next), outcome: outcomeOf(a.after, next), now };
+  const outcome = next === null ? null : outcomeOf(a.after, next);
+  // Nothing of the turn is known for sure past a card nobody has seen, where it does something as it comes or is still to be picked.
+  const doubt = now.fall.look !== null || (now.unknown.from !== null && now.unknown.from < now.told.length);
+  const verdict = now.won ? "wins" : verdictOf(outcome, theHunter(quiet(a.after)));
+  return next === null ? { draft, blocks: [], outcome: null, now, doubt, verdict } : { draft: next, blocks: blocksOf(a.after, next), outcome, now, doubt, verdict };
+}
+
+/** What the turn comes to, where it ends the fight. */
+export function verdictOf(o: Outcome | null, hunter: number | null): "wins" | "dies" | null {
+  if (o === null) return null;
+  if (o.after.hp === 0) return "dies";
+  return hunter !== null && o.after.foes[hunter]?.dies != null ? "wins" : null;
+}
+
+/** What a key has done at once, figure by figure, read from what the run told and the two states (shape.tsx `Now`). */
+function nowOf(inner: GameState, a: { readonly told: readonly Told[]; readonly after: GameState; readonly unknown: Now["unknown"] }, card: number | null): Now {
+  const was = quiet(inner);
+  const es = quiet(a.after);
+  const [s0, s1] = [fallOf(was)!, fallOf(es)!];
+  const { told } = a;
+  const about = (who: (x: Who) => number | null, id: number, ev: Told["ev"]): readonly Told[] => told.filter((t) => t.ev === ev && t.who !== undefined && who(t.who) === id);
+  const mine = (w: Who): number | null => ("f" in w ? w.f : null);
+  const theirs = (w: Who): number | null => ("e" in w ? w.e : null);
+
+  const before = new Map(s0.followers.map((f) => [f.id, f]));
+  const comes = told.flatMap((t) => (t.ev === FALL_EV.join && t.who !== undefined && "f" in t.who && !before.has(t.who.f) ? [t.who.f] : []));
+  const hers: Record<number, HerNow> = {};
+  for (const id of new Set([...before.keys(), ...comes])) {
+    const at = s1.followers.find((f) => f.id === id);
+    const f0 = before.get(id);
+    const [sunk] = about(mine, id, FALL_EV.sink);
+    const [left] = about(mine, id, FALL_EV.leave);
+    // Aboard another it is no body of its own: its host says it.
+    if (at === undefined && f0 === undefined && sunk === undefined && left === undefined) continue;
+    const last = sunk?.was ?? left?.was ?? about(mine, id, FALL_EV.join)[0]?.was;
+    const body: Body = at !== undefined ? { power: powerOf(es, s1, at), toughness: toughnessOf(es, s1, at) - at.damage } : last !== undefined ? { power: last.power, toughness: last.toughness } : f0 !== undefined ? { power: powerOf(was, s0, f0), toughness: toughnessOf(was, s0, f0) - f0.damage } : { power: 0, toughness: 0 };
+    hers[id] = {
+      id,
+      fate: at !== undefined ? (f0 === undefined ? "joins" : "stays") : sunk !== undefined ? "sinks" : "leaves",
+      fresh: f0 === undefined,
+      room: about(mine, id, FALL_EV.room).length > 0,
+      kind: at?.key ?? f0?.key ?? last?.key ?? "",
+      body,
+      grows: about(mine, id, FALL_EV.grow).reduce((n, t) => n + t.n, 0),
+    };
+  }
+
+  const foes: Record<number, FoeNow> = {};
+  for (const e of was.enc.enemies) {
+    const uid = e.uid as number;
+    const then = es.enc.enemies.find((x) => x.uid === e.uid);
+    const [m0, m1] = [s0.foes[String(uid)], s1.foes[String(uid)]];
+    foes[uid] = {
+      hp: then?.hp ?? 0,
+      max: then?.maxHp ?? e.maxHp,
+      loses: about(theirs, uid, FALL_EV.second).length > 0 ? e.hp : Math.max(0, e.hp - (then?.hp ?? 0)),
+      sinks: about(theirs, uid, FALL_EV.sink).length > 0,
+      gone: then === undefined,
+      marks: { stung: Math.max(0, (m1?.stung ?? 0) - (m0?.stung ?? 0)), dazzled: (m1?.dazzled ?? 0) > (m0?.dazzled ?? 0) },
+    };
+  }
+
+  const [h0, h1] = [was.enc.piles.hand.map((h) => h.uid as number), es.enc.piles.hand.map((h) => h.uid as number)];
+  const known = seenBefore(was.enc.piles, a.unknown.draws);
+  const view = fallView(es, s1);
+  const fall: FallView = { ...view, hand: view.hand.filter((h) => known(h.card)) };
+  return {
+    told,
+    fall,
+    hp: a.after.run.hp,
+    hers,
+    foes,
+    hand: { in: h1.filter((c) => !h0.includes(c) && known(c)), out: h0.filter((c) => !h1.includes(c) && c !== card) },
+    unknown: a.unknown,
+    won: es.enc.outcome === "victory",
+  };
+}
+
+/** Whether a card in her hand after `draws` cards came off the deck is one she can know: not one that lay unseen, nor one of the spent pile where the draw had to shuffle it in. */
+function seenBefore(piles: EncSim["enc"]["piles"], draws: number): (card: number) => boolean {
+  const hidden = new Set([...piles.unseen, ...(draws > piles.unseen.length ? piles.discard : [])].map(Number));
+  return (card) => !hidden.has(card);
 }
 
 // ---- the draft across a step of the pack's --------------------------------------------------------------------------
@@ -256,6 +336,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
   const read = afterOf(es, a, strikers);
   // A dark strike is all the hunt can hide, and a fight won before its turn has none.
   const hidden = a.blind.length > 0 && a.hunt !== null;
+  const end = endRead(es, a);
   const late = a.hunt === null ? [] : a.told.slice(a.hunt);
   return {
     told: a.told,
@@ -268,6 +349,8 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     }),
     strikers,
     stings: a.stings,
+    eats: end?.eats ?? [],
+    reaches: a.told.reduce((n, t) => n + (t.ev === FALL_EV.reaches ? t.n : 0), 0),
     after: withDoubt(read, hidden, draft, new Set(shownStrikes(es).filter((x) => a.blind.includes(x.foe)).map((x) => x.ref))),
   };
 }
@@ -311,14 +394,23 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const sunk = sinks(its);
     const at = s.followers.find((x) => x.id === id);
     const met = run.told.find((t) => its(t) && t.ev === FALL_EV.block && t.foe !== undefined);
-    const lands = run.told.find((t) => its(t) && t.ev === FALL_EV.strike);
-    const throws = strikers[id]?.parts.reduce((n, p) => n + p.n, 0) ?? 0;
+    const throws = strikers[id]?.parts.reduce((n, p) => n + p.n, 0) ?? null;
+    // Each blow on a kin, and each strike on the hunter that is not the rest of one, is a strike of its own.
+    const lands = run.told.reduce<{ n: number; at: number | "h"; past: number }[]>((all, t) => {
+      if (!its(t) || (t.ev !== FALL_EV.blow && t.ev !== FALL_EV.strike)) return all;
+      const last = all.at(-1);
+      if (t.past === true && last !== undefined) last.past += t.n;
+      else all.push({ n: t.n, at: t.ev === FALL_EV.blow ? foeOf(t.foe)! : "h", past: 0 });
+      return all;
+    }, []);
+    const first = lands[0];
     // On a kin it is all it throws at it; on the hunter, what it takes, but for the blow that fells it, which is thrown whole.
-    const strike: FollowerAfter["strike"] = met !== undefined ? { n: throws, at: foeOf(met.foe)! } : lands === undefined ? null : { n: won ? throws : lands.n, at: "h" };
+    const strike: FollowerAfter["strike"] = met !== undefined ? { n: throws ?? first?.n ?? 0, at: foeOf(met.foe)! } : first === undefined ? null : { n: won ? (throws ?? first.n) : first.n, at: first.at };
     followers[id] = {
       body: at !== undefined ? { power: powerOf(then, s, at), toughness: toughnessOf(then, s, at) } : sunk?.at === "hunt" && sunk.body !== null ? { power: sunk.body.power, toughness: sunk.body.toughness } : null,
-      past: met === undefined ? 0 : sum(its, FALL_EV.strike),
+      past: lands.reduce((n, x) => n + x.past, 0),
       strike,
+      lands,
       eats: sum(its, FALL_EV.eat, FALL_EV.gulp),
       takes: sum(its, FALL_EV.guard, FALL_EV.hurt),
       dies: sunk?.at ?? null,
