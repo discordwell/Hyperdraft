@@ -104,6 +104,10 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight(["big_moth", { key: "clerk", in: true }], ["duck"]))).toEqual(["leans", null]);
     expect(stance(foeFight(["head", "clerk"], ["duck"]))).toEqual(["waits", null]);
     expect(stance(foeFight(["head"], ["duck"]))).toEqual([null]);
+    expect(stance(foeFight(["hands", "clerk"], ["duck"]))).toEqual(["holds", null]);
+    expect(stance(foeFight(["clerk", "hands"], ["duck"]))).toEqual([null, null]);
+    expect(stance(foeFight([{ key: "bear", in: true }, { key: "clerk", in: true }], ["duck"]))).toEqual(["hugs", null]);
+    expect(stance(foeFight([{ key: "bear", in: true }, "clerk"], ["duck"]))).toEqual([null, null]);
   });
 
   it("is as big as the push its rule has given it", () => {
@@ -192,6 +196,14 @@ describe("the rules as they are played", () => {
     expect(acts(laid, "burns")).toEqual([{ who: thingFigure(f.things[0]!), at: [cell], answers: [cell], waits: true }]);
     const at = (test: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.findIndex((c) => c.beats.some(test));
     expect(at((b) => b.beat === "arrive")).toBeGreaterThan(at((b) => b.beat === "pose" && b.pose === "burns"));
+  });
+
+  it("send the Night Guard to the cage as something runs in, and the Rat Swarm in there swells with it", () => {
+    const f = foeFight([{ key: "clerk", fright: 9 }, "guard", { key: "rats", in: true }], ["jump_scare"], { bars: 24 });
+    const laid = cuesOf(f, playKey(f, 0, 0));
+    const [ran, guard, rats] = f.things.map(thingFigure);
+    expect(acts(laid, "cutsBars")).toEqual([{ who: guard, at: [ran], answers: [ran], waits: true }]);
+    expect(acts(laid, "swells")).toEqual([{ who: rats, at: [], answers: [], waits: true }]);
   });
 
   it("have the Gate Guard step before the one he aims at, and everything that hears the Kennel Dog start at its bark", () => {

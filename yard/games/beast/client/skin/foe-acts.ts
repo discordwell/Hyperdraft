@@ -80,8 +80,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   stepsOut: { ms: 640, aim: "none", at: (t) => ({ spin: 2 * PI * ease(t, 0, 520), up: leap(t, 60, 420, 0.1), wide: 1 - 0.55 * swell(t, 0, 240, 520) }) },
   // A Hall Moth lifts off, wings going, and is in behind the other.
   follows: { ms: 640, aim: "none", at: (t) => ({ up: 0.34 * trip(t, 0, 200, 400, 640), tip: 0.2 * sin(t / 24) * trip(t, 0, 160, 440, 640), attack: 0.7 * trip(t, 60, 220, 380, 640) }) },
-  // The Night Guard leans in to the cage and snips twice.
-  cutsBars: { ms: 780, aim: "none", at: (t) => ({ across: -0.7 * trip(t, 0, 200, 500, 780), tip: 0.16 * trip(t, 80, 220, 480, 700), attack: swell(t, 140, 220, L) + swell(t, L, 380, 500) }) },
+  // The Night Guard goes up to the cage and snips twice.
+  cutsBars: { ms: 780, aim: "on", at: (t, to) => ({ across: short(to, 0.8, -0.7) * trip(t, 0, 200, 500, 780), tip: 0.16 * trip(t, 80, 220, 480, 700), attack: swell(t, 140, 220, L) + swell(t, L, 380, 500) }) },
   // Left Shoes jump clear of his card.
   misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
 
@@ -105,7 +105,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // The Quiet Thing swallows the noise: up on its toes, wide with it, and down again.
   eatsOutside: { ms: 700, aim: "none", at: (t) => gulp(t) },
   eatsInside: { ms: 700, aim: "none", at: (t) => gulp(t) },
-  // The One from the Vents takes the scare in and swells with it, past its new size and back to it.
+  // The One from the Vents takes the scare in and swells with it, past its new size and back to it; the Rat Swarm in the cage as one more is in it.
   swells: { ms: 680, aim: "none", at: (t) => ({ wide: 1 + 0.36 * swell(t, 40, L, 480) + 0.1 * swell(t, 440, 540, 680), tall: 1 + 0.24 * swell(t, 40, L, 480) + 0.07 * swell(t, 440, 540, 680), tip: 0.06 * sin(t / 24) * swell(t, 60, L, 420) }) },
   // The Wrong Copy does his scare back at him, from where it stands: up on its toes, arms out, a step at him.
   copies: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 60, L, 460, 720), tall: 1 - 0.14 * swell(t, 0, 110, 210) + 0.26 * trip(t, 170, L, 460, 720), across: -0.32 * trip(t, 140, L, 460, 720), up: leap(t, 130, L + 60, 0.2), tip: 0.12 * trip(t, 170, L, 460, 720) }) },
@@ -156,6 +156,10 @@ export const STANCES = {
   lies: (t: number): FoePose => ({ tip: 1.42 * ease(t, 0, 420), across: 0.5 * ease(t, 0, 420), up: 0.12 * ease(t, 100, 420), tall: 1 + 0.02 * sin(t / 600) }),
   // A Big Moth puts its whole weight against the bars from outside, and shoves.
   leans: (t: number): FoePose => ({ tip: 0.42 * ease(t, 0, 300) + 0.05 * sin(t / 90) * ease(t, 200, 400), across: -0.3 * ease(t, 0, 300), attack: 0.55 * ease(t, 0, 300) + 0.15 * sin(t / 90) * ease(t, 200, 400) }),
+  // Drain Hands turn round and hold on to whoever is behind them.
+  holds: (t: number): FoePose => ({ spin: 2.5 * ease(t, 0, 360), tip: -0.16 * ease(t, 60, 360), attack: 0.55 * ease(t, 100, 420) + 0.08 * sin(t / 260) }),
+  // The Little Bear squeezes the one it hugs, and sways with it.
+  hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
   // The Head of the Table sits up with its gavel in the air until everyone else is in (its arm is act2.ts's).
   waits: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
 } as const;

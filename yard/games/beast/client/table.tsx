@@ -606,9 +606,9 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
   );
 }
 
-/** How much bigger than it was the One from the Vents or a Lab Specimen stands, by the push its rule has given it (2026-12-22). */
+/** How much bigger than it was the One from the Vents, the Rat Swarm or a Lab Specimen stands, by the push its rule has given it (2026-12-22). */
 const grown = (x: CageThing | null, enemy: string, g: Game): number =>
-  x === null || !["vents", "specimen"].includes(keyOf(enemy)) ? 1 : 1 + Math.min(0.28, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
+  x === null || !["vents", "specimen", "rats"].includes(keyOf(enemy)) ? 1 : 1 + Math.min(0.28, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
@@ -677,7 +677,22 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // How a thing stands for as long as its rule holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
-      return x === null ? null : x.leans === true ? "leans" : keyOf(enemy) === "patient" && x.inCage ? "lies" : keyOf(enemy) === "head" && x.waits === true ? "waits" : null;
+      if (x === null) return null;
+      if (x.leans === true) return "leans";
+      const row = (turn?.cage ?? cageOf(o))!.things;
+      switch (keyOf(enemy)) {
+        case "patient":
+          return x.inCage ? "lies" : null;
+        case "head":
+          return x.waits === true ? "waits" : null;
+        // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
+        case "hands":
+          return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
+        case "bear":
+          return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
+        default:
+          return null;
+      }
     };
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
