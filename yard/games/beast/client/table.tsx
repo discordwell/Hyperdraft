@@ -35,8 +35,9 @@ import { DARE } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
+import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -702,6 +703,12 @@ export function sceneWith(dress: Dress | null): SceneOf {
         // One more card, and the bars up are too few for it.
         case "rats":
           return x.inCage && cage.push + SWELL > cage.bars ? "strains" : null;
+        // What he does next, on his body as well as over his head.
+        case "gate_one":
+        case "gate_two": {
+          const next = standing(m).find((e) => (e.uid as unknown as number) === uid)?.intent;
+          return x.inCage || next == null || next.hesitate ? null : (DOORMAN_READY[next.name] ?? null);
+        }
         default:
           return null;
       }
@@ -1359,6 +1366,10 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
+    // Regression (2026-12-22): a move that only mends drew nothing, so SCP-914 stood on 1:1, the turn its rule is about, with no sign over it.
+    case "mend":
+      // The part's number is what it would take off now, so none while no Fright is on it.
+      return [{ glyph: "mend", n: p.amount === 0 ? null : p.amount, times: 1, tip: said(p.amount === 0 ? "it takes Fright off itself, and has none on it now" : `it takes ${p.amount} Fright off itself`) }];
     case "arrives":
     case "call":
       return [{ glyph: "call", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length === 1 ? "one more comes" : `${p.arrivals.length} more come`} in`) }];
@@ -1412,6 +1423,12 @@ export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you e
  * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`); else each part. Null for a thing with none.
  */
 export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
+  const i = intentSays(e, caught, g, waiting, lost);
+  const name = e.enemy === undefined ? "" : g.content.enemies[e.enemy]!.name;
+  return i === null ? null : { ...i, chips: i.chips.map((c) => ({ ...c, tip: asWho(name, c.tip) })) };
+}
+
+function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
   if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
@@ -1429,7 +1446,7 @@ export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial
  */
 export function movesLine(enemy: string, g: Game = game): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : foeOrder(g, def, ON_LAST_TURN, true);
+  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true));
 }
 
 /**

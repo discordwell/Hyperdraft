@@ -96,6 +96,9 @@ export const hitOf = (m: Pick<Move, "hit" | "times">): number => m.hit * m.times
 export const windUpIds = (key: string, long = false): readonly ActionId[] => [...(long ? ["long"] : []), "wind", "blow"].map((x) => actionId(`${PREFIX}${key}_${x}`));
 export const waitIds = (key: string): readonly ActionId[] => [actionId(`${PREFIX}${key}_wait`)];
 
+/** The turn a thing waits out before its own order, `next` said over it. */
+export const waitOf = (key: string, name: string, next: Pick<Move, "hit" | "times">): ActionDef => ({ id: waitIds(key)[0]!, name, effect: [{ op: "mech", id: CAGE, ev: "winds", n: hitOf(next) } as Op] });
+
 /** The moves a kind that winds up has beside its order: none for one that does not. */
 export function windUpOf(key: string, t: Pick<Thing, "winds" | "waits" | "long" | "moves">): readonly ActionDef[] {
   const [first, second] = t.moves;
@@ -103,7 +106,7 @@ export function windUpOf(key: string, t: Pick<Thing, "winds" | "waits" | "long" 
   const [wind, blow] = windUpIds(key);
   const winds = (id: ActionId, n: number, ev: CageEnemyEv = "winds"): ActionDef => ({ id, name: t.winds![0], effect: [{ op: "mech", id: CAGE, ev, n } as Op] });
   const both = hitOf(first) + hitOf(second);
-  return [winds(wind!, both), { id: blow!, name: t.winds[1], effect: [{ op: "attack", amount: both, times: 1 }], how: first.how }, ...(t.waits === true ? [winds(waitIds(key)[0]!, hitOf(first))] : []), ...(t.long === true ? [winds(windUpIds(key, true)[0]!, both, "windsLong")] : [])];
+  return [winds(wind!, both), { id: blow!, name: t.winds[1], effect: [{ op: "attack", amount: both, times: 1 }], how: first.how }, ...(t.waits === true ? [waitOf(key, t.winds[0], first)] : []), ...(t.long === true ? [winds(windUpIds(key, true)[0]!, both, "windsLong")] : [])];
 }
 
 /** A list the table above never leaves empty, as the pattern's type wants it. */
