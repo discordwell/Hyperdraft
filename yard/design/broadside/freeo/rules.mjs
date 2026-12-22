@@ -2,7 +2,8 @@
 export const meta = { id: 'freeo', title: 'Kick', heart: 'Every gun kicks: a shot throws what it hits one way and your own ship the other.' }
 
 // ---------- the board: 7 rows of 11 and 10 hexes, cells are numbers, directions 0 E, 1 SE, 2 SW, 3 W, 4 NW, 5 NE ----------
-export const ROWS = 7, WIDE = 11
+export const ROWS = 7
+export const WIDE = 11
 export const CELLS = []                                   // [{ x, y, col, row }] in hex widths
 const at = []
 for (let r = 0; r < ROWS; r++) { at.push([]); for (let c = 0; c < WIDE - (r & 1); c++) { at[r].push(CELLS.length); CELLS.push({ x: c + (r & 1) / 2, y: r * 0.8660254, col: c, row: r }) } }
@@ -67,9 +68,9 @@ export const FOES = {
   dart: { name: 'Dart', hp: 12, move: 3, how: 'line', dmg: 6, kick: 1, reach: 3, near: 2, spread: 5, weight: 1, follow: 1, wish: 'its gun follows you' },
   gunboat: { name: 'Gunboat', hp: 26, move: 2, how: 'line', wide: 1, dmg: 10, kick: 2, reach: 5, near: 3, spread: 2, weight: 0, wish: 'keeps you at arm\'s length' },
   ram: { name: 'Ram', hp: 32, move: 2, how: 'charge', dmg: 14, kick: 2, reach: 5, near: 3, spread: 2, weight: 0, wish: 'lines up and charges' },
-  mortar: { name: 'Mortar', hp: 18, move: 2, how: 'lob', dmg: 8, kick: 2, reach: 99, near: 6, spread: 0, weight: 0, wish: 'backs away and shells the place where you are' },
+  mortar: { name: 'Mortar', hp: 18, move: 2, how: 'lob', dmg: 8, kick: 2, reach: 99, near: 4, spread: 0, weight: 0, wish: 'stays off your lines and shells where you are' },
   tug: { name: 'Tug', hp: 22, move: 3, how: 'pull', dmg: 5, kick: 2, reach: 6, near: 5, spread: 3, weight: 0, wish: 'drags you to its friends' },
-  nest: { name: 'Nest', hp: 24, move: 2, how: 'launch', dmg: 0, kick: 0, reach: 0, near: 6, spread: 0, weight: 0, wish: 'keeps away and lets torpedoes go' },
+  nest: { name: 'Nest', hp: 24, move: 2, how: 'launch', dmg: 0, kick: 0, reach: 0, near: 5, spread: 0, weight: 0, wish: 'lets torpedoes go' },
   torpedo: { name: 'Torpedo', hp: 4, move: 0, how: 'chase', dmg: 10, kick: 2, reach: 4, near: 0, spread: 0, weight: 1, wish: 'comes after you, four hexes a turn' },
   flag: { name: 'Flagship', hp: 110, move: 2, how: 'line', dmg: 9, kick: 2, reach: 5, near: 3, spread: 0, weight: -1, wish: 'three lines, then one great one, then it launches' },
 }
@@ -78,7 +79,10 @@ export const FIGHTS = [
   { id: 'hard', name: 'The pack', what: 'four now, three on their way', foes: ['ram', 'gunboat', 'nest', 'dart'], later: [[3, 'tug'], [3, 'dart'], [4, 'mortar']], rocks: 5, wrecks: 1 },
   { id: 'boss', name: 'The Flagship', what: 'she launches as she goes', foes: ['flag', 'dart', 'dart'], rocks: 5, wrecks: 2 },
 ]
-export const HAND = 5, ENERGY = 3, HEALTH = 60, CRASH = 2
+export const HAND = 5
+export const ENERGY = 3
+export const HEALTH = 60
+export const CRASH = 2                                   // to both, for every hex a push has left over
 
 // ---------- helpers ----------
 const ROCK = { i: -1, rock: 1 }
@@ -188,7 +192,7 @@ function slide(S, o, d, n, ev, bounced = 0, soft = 0) {
       S.slid++
       if (S.pow.sides) for (let k = 0; k < 6; k++) {
         const w = who(S, NB[t * 6 + k])
-        if (w && w.hp > 0 && w !== S.me) { ev.push({ t: 'slide', i: 0, d, path }); path = []; ev.push({ t: 'side', c: t, i: w.i, d: k }); hurtFoe(S, w, 2 * S.pow.sides, ev) }
+        if (w && w.hp > 0 && w !== S.me) { if (path.length) ev.push({ t: 'slide', i: 0, d, path }); path = []; ev.push({ t: 'side', c: t, i: w.i, d: k }); hurtFoe(S, w, 2 * S.pow.sides, ev) }
       }
     }
   }
@@ -301,39 +305,52 @@ function foeFires(S, f, ev) {
 }
 
 // Where a foe goes and what it aims at: a rule, no dice. It looks only one move ahead.
-const seenAt = new Int8Array(N)
+const seenAt = new Int8Array(N), full = new Uint8Array(N)       // full: 0 open, 1 rock, 2 you, 3 a foe, 4 a wreck
+const LINES = {}                                               // the lines of a gun from every cell in every direction, worked out once
+const linesFrom = (c, h, g) => { const k = g.dirs.join() + (g.wide ? 'w' : ''); return (LINES[k] ??= [])[c * 6 + h] ??= linesOf(c, h, g) }
+function meets(l, reach) {                                     // what a line meets first, by the table
+  let c = l[0], n = 1
+  if (l[2]) { if (full[c]) return full[c] } else n = 0
+  for (; n < reach; n++) { c = NB[c * 6 + l[1]]; if (c < 0) return 1; if (full[c]) return full[c] }
+  return 0
+}
 function foeMoves(S, f, lanes, ev) {
   if (f.k === 'torpedo') { f.spent = 0; return }
-  const k = FOES[f.k], g = gunOf(f), me = S.me.c
-  seenAt.fill(-1); seenAt[f.c] = 0
-  const list = [f.c]
-  for (let q = 0; q < list.length; q++) { const c = list[q]; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && seenAt[t] < 0 && !who(S, t)) { seenAt[t] = seenAt[c] + 1; list.push(t) } } }
-  let best = -1e9, bc = f.c, bh = f.h, bhit = false
-  const home = f.c
+  const k = FOES[f.k], g = gunOf(f), me = S.me.c, home = f.c
+  full.fill(0); for (const c of S.rocks) full[c] = 1; for (const o of S.foes) full[o.c] = 3; for (const o of S.wr) full[o.c] = 4; full[me] = 2; full[home] = 0
+  seenAt.fill(-1); seenAt[home] = 0
+  const list = [home]
+  for (let q = 0; q < list.length; q++) { const c = list[q]; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && seenAt[t] < 0 && !full[t]) { seenAt[t] = seenAt[c] + 1; list.push(t) } } }
+  let best = -1e9, bc = home, bh = f.h, bhit = false
   for (const c of list) {
-    f.c = c
+    const late = seenAt[c] > k.move                            // too far for one move: only if nothing nearer brings its gun to bear
+    if (late && (bhit || g.how === 'lob')) break
     const far = DIST[c * N + me]
     let base = -1.5 * Math.abs(far - k.near) - (c === home ? 2 : 0) - 0.01 * seenAt[c] - ((c * 7919) % 97) * 0.0005
     if (lanes.cells[c]) base -= 5
-    const late = seenAt[c] > k.move               // too far for one move: only if nothing nearer brings its gun to bear
-    if (g.how === 'lob') { let lined = false; for (let d = 0; d < 6 && !lined; d++) lined = trace(S, c, d, 11).hit === S.me; const v = base - (lined ? 3 : 0) - (late ? 99 : 0); if (v > best) { best = v; bc = c; let h = 0, m = 99; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && DIST[t * N + me] < m) { m = DIST[t * N + me]; h = d } } bh = h } continue }
+    if (g.how === 'lob') {
+      let lined = 0; for (let d = 0; d < 6 && !lined; d++) lined = meets([c, d], 11) === 2 ? 1 : 0
+      const v = base - 4 * lined
+      if (v > best) { best = v; bc = c; let m = 99; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && DIST[t * N + me] < m) { m = DIST[t * N + me]; bh = d } } }
+      continue
+    }
     for (let h = 0; h < 6; h++) {
       let v = base, hits = false
-      if (g.dirs.length === 0) { const t = NB[c * 6 + h]; v -= t < 0 ? 9 : DIST[t * N + me] }
-      for (const l of linesOf(c, h, g)) { const r = first(S, l, g.reach); if (r.hit === S.me) { hits = true; v += 20 - (lanes.axis[l[1] % 3] ? k.spread : 0) + (l[2] ? 0 : 2) } else if (r.hit && r.hit.hp > 0) v -= 12 }
-      if (hits && g.kick && g.how === 'line') { const back = trace(S, c, opp(h), g.kick + k.weight); if (back.hit) v -= 7 }
-      if (!hits) { const t = NB[c * 6 + h]; v -= t < 0 ? 9 : 1.5 * DIST[t * N + me] }
+      const ahead = NB[c * 6 + h], turned = ahead < 0 ? 9 : DIST[ahead * N + me]
+      if (!g.dirs.length) v -= turned
+      for (const l of linesFrom(c, h, g)) { const w = meets(l, g.reach); if (w === 2) { hits = true; v += 20 - (lanes.axis[l[1] % 3] ? k.spread : 0) + (l[2] ? 0 : 2) } else if (w === 3) v -= 12 }
+      if (hits && g.kick && g.how === 'line' && meets([c, opp(h)], g.kick + k.weight)) v -= 7                    // it keeps open water behind its gun
+      if (!hits) v -= 1.5 * turned
       if (late) v -= hits ? 15 + 0.5 * seenAt[c] : 99
       if (v > best) { best = v; bc = c; bh = h; bhit = hits }
     }
   }
-  f.c = home
   const cap = seenAt[bc] > k.move ? 2 * k.move : k.move
   while (seenAt[bc] > cap) for (let d = 0; d < 6; d++) { const t = NB[bc * 6 + d]; if (t >= 0 && seenAt[t] === seenAt[bc] - 1) { bc = t; break } }
   if (bc !== home) { const path = [bc]; let c = bc; while (seenAt[c] > 1) { for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && seenAt[t] === seenAt[c] - 1) { c = t; path.unshift(t); break } } } f.c = bc; ev.push({ t: 'sail', i: f.i, path, d: bh }) } else ev.push({ t: 'turn', i: f.i, d: bh })
   f.h = bh; f.spent = 0
   if (g.how === 'lob') { f.a = me; ev.push({ t: 'mark', i: f.i, c: me }) }
-  else for (const l of linesOf(f.c, bh, g)) { const dd = l[1]; let c = l[0]; for (let n = l[2] ? 1 : 0; n < g.reach; n++) { if (n || !l[2]) c = NB[c * 6 + dd]; if (c < 0 || c === me || S.rocks.includes(c)) break; lanes.cells[c] = 1 } if (bhit) lanes.axis[dd % 3] = 1 }
+  else for (const l of linesFrom(f.c, bh, g)) { const dd = l[1]; let c = l[0]; for (let n = l[2] ? 1 : 0; n < g.reach; n++) { if (n || !l[2]) c = NB[c * 6 + dd]; if (c < 0 || c === me || full[c] === 1) break; lanes.cells[c] = 1 } if (bhit) lanes.axis[dd % 3] = 1 }
 }
 function foesMove(S, ev) { const lanes = { cells: new Uint8Array(N), axis: [0, 0, 0] }; for (const f of S.foes.slice()) foeMoves(S, f, lanes, ev) }
 
@@ -345,7 +362,7 @@ function draw(S, n, ev) {
   }
 }
 function finish(S, ev) {
-  if (S.me.hp <= 0) { S.me.hp = 0; S.end = 'lost' } else if (!S.foes.length && !S.later.length) S.end = 'won'
+  if (S.me.hp <= 0) { S.me.hp = 0; S.end = 'lost' } else if (!S.later.length && S.foes.every((f) => f.k === 'torpedo')) S.end = 'won'     // the last ship gone, her torpedoes go dead
   if (S.end) ev.push({ t: 'over', end: S.end })
   return S.end
 }
@@ -380,7 +397,7 @@ export function legal(S) {
     if (C.cost > S.en) continue
     if (C.gun) for (let d = 0; d < 6; d++) {
       const back = C.gun.pull ? d : opp(d)
-      out.push({ key: c + '>' + d, kind: 'card', card: id, c, d, moves: !S.brace && !S.anchor && (open[back] === 1 || has(S, 'fenders')), text: C.name })
+      out.push({ key: c + '>' + d, kind: 'card', card: id, c, d, moves: !S.brace && !S.anchor && (open[back] === 1 || !!C.gun.pull || has(S, 'fenders')), text: C.name })
     } else if (C.aim) { for (let d = 0; d < 6; d++) { const h = trace(S, S.me.c, d, 11).hit; if (h && h.hp > 0 && h !== S.me && !h.spent) out.push({ key: c + '>' + d, kind: 'card', card: id, c, d, moves: aimsAtMe(S, h), text: C.name }) } }
     else out.push({ key: c, kind: 'card', card: id, c, moves: false, text: C.name })
   }

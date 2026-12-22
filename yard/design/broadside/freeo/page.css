@@ -21,12 +21,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #sh{font-size:30px;font-weight:700;width:46px;height:44px;line-height:42px;text-align:center;color:#0d3440;background:#8fe9f2;clip-path:polygon(0 0,50% 8%,100% 0,100% 58%,50% 100%,0 58%);visibility:hidden;pointer-events:auto}
 #sh.on{visibility:visible}
 #pow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;pointer-events:auto}
-#pow .p{position:relative;width:52px;height:44px;border-radius:10px;background:#0b2a36cc;border:2px solid #7bd8d055;display:grid;place-items:center}
+#pow .p{position:relative;width:62px;height:44px;border-radius:10px;background:#0b2a36cc;border:2px solid #7bd8d055;display:grid;place-items:center}
 #pow .p.art{border-color:#f0c96a99;border-radius:22px}
-#pow .p svg{width:46px;height:30px}#pow .p b{position:absolute;right:-6px;top:-8px;background:#ffd257;color:#123;border-radius:9px;font-size:16px;min-width:20px;text-align:center;padding:0 4px}
+#pow .p svg{width:66px;height:40px;margin:0 -4px}#pow .p b{position:absolute;right:-6px;top:-8px;background:#ffd257;color:#123;border-radius:9px;font-size:16px;min-width:20px;text-align:center;padding:0 4px}
 #hand{position:fixed;left:0;right:0;bottom:14px;height:208px;display:flex;justify-content:center;gap:10px;pointer-events:none}
 .card{pointer-events:auto;position:relative;width:158px;height:200px;border-radius:14px;background:linear-gradient(#fbf3df,#eadcc0);color:#1d2c3a;box-shadow:0 6px 0 #0b2a3680,0 14px 24px #0006;transition:transform .13s ease-out,opacity .15s,filter .15s;touch-action:none;cursor:grab;display:flex;flex-direction:column;overflow:visible;flex:none;text-align:left}
-.card .art{height:86px;margin:6px 6px 0;border-radius:9px;background:#1b5563;position:relative;overflow:hidden}
+.card .art{height:98px;margin:6px 6px 0;border-radius:9px;background:#1b5563;position:relative;overflow:hidden}
 .card .art svg{width:100%;height:100%;display:block}
 .card.slide .art{background:#1c6d73}.card.break .art{background:#7c3650}.card.stand .art{background:#4c4488}.card.bridge .art{background:#77682f}.card.starter .art{background:#2b5670}
 .card h3{font-size:22px;font-weight:700;padding:5px 10px 0;line-height:1;white-space:nowrap}
@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .card p b{color:#0d7a74;font-weight:700}
 .card .cost{position:absolute;left:-8px;top:-9px;width:38px;height:42px;display:grid;place-items:center;font-size:25px;font-weight:700;color:#3b2500;background:linear-gradient(#fff3a8,#ffce3d 60%,#f39a3a);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);z-index:2}
 .card .cost.free{background:linear-gradient(#d7fff4,#79e0c8)}
-.card .key{position:absolute;right:8px;bottom:5px;font-size:15px;color:#8a7c66}
+.card .key{position:absolute;left:12px;top:78px;font-size:16px;font-weight:600;color:#ffffff88}
 .card .dmg{position:absolute;right:7px;top:3px;font-size:30px;font-weight:700;color:#fff;text-shadow:0 2px 0 #0008;line-height:1}
 .card .dmg.up{color:#aef7a4}
 .card:hover{transform:translateY(-14px)}
@@ -68,10 +68,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .phone #hpbar{height:8px;margin-top:2px}.phone #why{font-size:14px;padding:5px 9px;min-width:130px}
 .phone #res{margin-top:6px;height:30px;gap:8px}.phone #en{gap:4px}.phone #en i{width:18px;height:22px}
 .phone #sh{width:32px;height:30px;line-height:28px;font-size:20px}
-.phone #pow{margin-top:5px;gap:5px}.phone #pow .p{width:40px;height:32px;border-radius:7px}.phone #pow .p svg{width:34px;height:22px}.phone #pow .p b{font-size:12px;min-width:15px}
+.phone #pow{margin-top:5px;gap:5px}.phone #pow .p{width:42px;height:30px;border-radius:7px}.phone #pow .p svg{width:46px;height:28px;margin:0 -4px}.phone #pow .p b{font-size:12px;min-width:15px}
 .phone #hand{bottom:4px;height:100px;gap:5px;left:52px;right:4px}
 .phone .card{width:var(--cw,132px);height:98px;border-radius:9px;flex:0 1 var(--cw,132px);min-width:0;box-shadow:0 2px 8px #0008}
-.phone .card .art{height:36px;margin:3px 3px 0;border-radius:7px}
+.phone .card .art{height:43px;margin:3px 3px 0;border-radius:7px}
 .phone .card h3{font-size:14px;padding:2px 5px 0 6px;overflow:hidden}
 .phone .card p{font-size:12px;line-height:1.02;padding:1px 4px 0 6px}
 .phone .card .cost{width:23px;height:26px;font-size:16px;left:-3px;top:-5px}.phone .card .dmg{font-size:18px;right:4px;top:2px}.phone .card .key{display:none}

@@ -43,12 +43,12 @@ function sync() {
 }
 
 // ---------- playing events out ----------
-let line = [], clock = 0, rate = 1, busy = false, after = null
+let line = [], clock = 0, rate = 1, busy = false, after = null, theirTurn = false
 const ease = (t) => 1 - Math.pow(1 - t, 3), eio = (t) => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)
 const turnTo = (v, a) => { let d = (a - v.a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d }
 function schedule(ev, next, theirs) {
   let t = 0, end = 0, shotAt = 0, shotBy = -1, kicked = false, sail = null
-  line = []; clock = 0; busy = true; after = next
+  line = []; clock = 0; busy = true; after = next; theirTurn = !!theirs
   const put = (at, dur, f, start, done) => { line.push({ at, dur, f, start, done, on: 0 }); end = Math.max(end, at + dur) }
   const get = (i) => ships.get(i)
   for (const e of ev) {
@@ -61,7 +61,7 @@ function schedule(ev, next, theirs) {
       t += dur * .9
     } else if (e.t === 'hurt') {
       const at = t
-      put(at, .12, () => {}, () => { const v = get(e.i); if (!v) return; v.hp = e.hp; v.flash = 1; if (e.i === 0) { hud.hp = e.hp; hud.sh = Math.max(0, hud.sh - (e.sh || 0)); if (e.n) shake = Math.max(shake, .06 + e.n * .006); paintHud() } if (e.n || e.sh) fx.push({ k: 'num', x: v.x, y: v.y, txt: e.n ? '-' + e.n : 'blocked', col: e.i === 0 ? (e.n ? '#ff7b87' : '#8fe9f2') : e.x > 1 ? '#fff07a' : '#fff', life: 1.1, big: e.i === 0 || e.n > 9, x2: e.x > 1 ? e.x : 0, row: Math.random() * .3 }); sound('hit', .5 + e.n * .03) })
+      put(at, .12, () => {}, () => { const v = get(e.i); if (!v) return; v.hp = e.hp; v.flash = 1; if (e.i === 0) { hud.hp = e.hp; hud.sh = Math.max(0, hud.sh - (e.sh || 0)); if (e.n) shake = Math.max(shake, .06 + e.n * .006); paintHud() } if (e.n || e.sh) fx.push({ k: 'num', x: v.x, y: v.y, txt: e.n ? '-' + e.n : 'blocked', col: e.i === 0 ? (e.n ? '#ff7b87' : '#8fe9f2') : e.x > 1 ? '#fff07a' : '#fff', life: 1.1, big: e.i === 0 || e.n > 9, x2: e.x > 1 ? e.x : 0, of: e.i, up: fx.filter((q) => q.k === 'num' && q.of === e.i && q.life > .35).length }); sound('hit', .5 + e.n * .03) })
       t += .07
     } else if (e.t === 'slide' || e.t === 'sail') {
       const L = e.path.length, dest = cell(e.path[L - 1])
@@ -121,7 +121,9 @@ function tally(ev, S0) {
   for (const f of S0.foes) pos.set(f.i, f.c); for (const w of S0.wr) pos.set(w.i, w.c)
   for (const e of ev) {
     if (e.t === 'mine') break
-    if (e.t === 'slide' || (e.t === 'sail')) { segs.push({ i: e.i, a: pos.get(e.i), b: e.path[e.path.length - 1], path: e.path, d: e.d, sail: e.t === 'sail', fast: e.fast }); pos.set(e.i, e.path[e.path.length - 1]) }
+    const was = segs[segs.length - 1]
+    if (e.t === 'slide' && was && was.i === e.i && was.d === e.d && was.b === pos.get(e.i)) { was.b = e.path[e.path.length - 1]; pos.set(e.i, was.b) }
+    else if (e.t === 'slide' || e.t === 'sail') { segs.push({ i: e.i, a: pos.get(e.i), b: e.path[e.path.length - 1], path: e.path, d: e.d, sail: e.t === 'sail', fast: e.fast }); pos.set(e.i, e.path[e.path.length - 1]) }
     if (e.t === 'make' || e.t === 'launch' || e.t === 'arrive') pos.set(e.i, e.c)
     if (e.t === 'hurt') { const h = hit.get(e.i) ?? { n: 0, sh: 0, x: 1, last: 0 }; h.n += e.n; h.sh += e.sh || 0; h.x = Math.max(h.x, e.x || 1); h.hp = e.hp; hit.set(e.i, h) }
     if (e.t === 'crash') crash.push(e)
@@ -157,12 +159,14 @@ function act(a) {
   back.push(before)
   if (a.kind === 'end' || r.events.some((e) => e.t === 'draw')) back = []
   armed = null; nudge = null; drag = null; S = r.state; stale()
-  paintHand(); paintButtons(true)
-  schedule(r.events, () => { sync(); paintHud(); paintButtons(); if (S.end) finished() }, a.kind === 'end' ? S : null)
+  const theirs = a.kind === 'end'
+  if (theirs && !S.end) { $('#hand').innerHTML = ''; tip.hidden = true } else paintHand()
+  paintButtons(true)
+  schedule(r.events, () => { sync(); if (theirs) { paintHand(); [...$('#hand').children].forEach((el, i) => el.animate([{ transform: 'translateY(120%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, delay: i * 35, easing: 'ease-out', fill: 'backwards' })) } paintHud(); paintButtons(); if (S.end) finished() }, theirs ? S : null)
   paintHud()
 }
 function undo() { if (busy) hurry(); if (!back.length) return; S = back.pop(); stale(); sync(); paintAll(); sound('tick', .8) }
-function endTurn() { if (busy) return hurry(); if (!S.end) act(find('end')) }
+function endTurn() { if (busy) { hurry(); if (theirTurn) return } if (!S.end) act(find('end')) }
 
 addEventListener('pointermove', (e) => {
   mouse = { x: e.clientX, y: e.clientY }
@@ -173,7 +177,7 @@ const meAt = (x, y) => { const [u, v] = cpx(S.me.c); return Math.hypot(x - u, (y
 function foeAt(x, y) { let b = null, m = Math.max(V.s * .55, 22); for (const f of S.foes) { const [u, v] = cpx(f.c), d = Math.hypot(x - u, y - v + V.s * .1); if (d < m) { m = d; b = f.i } } if (b == null) for (const l of S.later) { const [u, v] = cpx(l.c); if (Math.hypot(x - u, y - v) < m) b = l.i } return b }
 cv.addEventListener('pointerdown', (e) => {
   wake(); mouse = { x: e.clientX, y: e.clientY }; $('#panel').hidden = true
-  if (busy) { hurry(); return }
+  if (busy) { const wait = theirTurn; hurry(); if (wait) return }     // my own shot never makes me wait
   if (S.end) return
   if (armed != null) { drag = { x: e.clientX, y: e.clientY, aim: true, moved: true }; return }
   if (meAt(e.clientX, e.clientY) && S.nudge > 0 && !S.anchor) { nudge = true; drag = { x: e.clientX, y: e.clientY }; return }
@@ -322,11 +326,15 @@ function plate(v, now, later, dead) {                                 // the hea
   g.fillStyle = '#fff07a'; g.beginPath(); g.roundRect(X, Y, w * now / v.m, h, 2); g.fill()
   g.fillStyle = HUE[v.k]; g.beginPath(); g.roundRect(X, Y, w * Math.max(0, later) / v.m, h, 2); g.fill()
   const size = Math.max(13, s * .19)
-  if (dead) label('✕', x, Y + h / 2, size * 1.5, '#fff07a'); else label(later < now ? `${now}→${later}` : now, x, Y + h / 2 + 1, size, later < now ? '#fff07a' : '#fff')
+  if (dead) label('✕', x, Y + h / 2, size * 1.5, '#fff07a'); else label(later < now ? (phone ? `→${later}` : `${now}→${later}`) : now, x, Y + h / 2 + 1, size, later < now ? '#fff07a' : '#fff')
 }
-let last = 0, showT = 0, idleKey = null
+let last = 0, showT = 0, step1 = 1 / 60, idleKey = null, awake = 0                 // nobody touching it and nothing playing: twenty pictures a second are enough
+for (const k of ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'resize']) addEventListener(k, () => { awake = performance.now() + 900 }, true)
 function frame(ms) {
-  const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; showT = ms / 1000
+  requestAnimationFrame(frame)
+  if (line.length || fx.length || busy || shake) awake = performance.now() + 900
+  if (performance.now() > awake && ms - last < 48) return
+  const dt = Math.min(.12, (ms - last) / 1000 || 0); last = ms; step1 = dt; showT = ms / 1000
   runLine(dt)
   shake = Math.max(0, shake - dt * .5)
   const sx = shake ? (Math.random() - .5) * shake * V.s : 0, sy = shake ? (Math.random() - .5) * shake * V.s : 0
@@ -336,7 +344,6 @@ function frame(ms) {
   g.save(); V.ox += sx; V.oy += sy
   draw()
   V.ox -= sx; V.oy -= sy; g.restore()
-  requestAnimationFrame(frame)
 }
 function draw() {
   const a = busy ? null : proposed(), p = busy || S.end ? null : look(a), key = p ? pvKey + (armed ?? '') : 'busy'
@@ -380,7 +387,7 @@ function aimLine(p, a) {
   for (const e of p.ev) if (e.t === 'shot' && e.i === 0 && !e.blank) { const A = cell(e.c), D = DV[e.d], B = e.to >= 0 ? cell(e.to) : { x: A.x + D[0] * 9, y: A.y + D[1] * 9 }, [x0, y0] = px(A.x + D[0] * .5, A.y + D[1] * .5), [x1, y1] = px(B.x, B.y); g.strokeStyle = e.hit > 0 ? '#fff' : '#ffffff77'; g.lineWidth = V.s * (e.hit > 0 ? .06 : .035); g.lineCap = 'round'; g.setLineDash([V.s * .14, V.s * .12]); g.lineDashOffset = -showT * V.s * 1.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]) }
 }
 function results(p, a) {
-  const Q = p.S1, s = V.s, kind = (i) => i === 0 ? 'me' : S.foes.find((f) => f.i === i)?.k ?? Q.foes.find((f) => f.i === i)?.k ?? S.wr.find((w) => w.i === i)?.k ?? 'scrap'
+  const Q = p.S1, s = V.s, kind = (i) => i === 0 ? 'me' : S.foes.find((f) => f.i === i)?.k ?? Q.foes.find((f) => f.i === i)?.k ?? S.wr.find((w) => w.i === i)?.k ?? S.later.find((l) => l.i === i)?.k ?? 'scrap'
   if (a) {
     for (const q of p.mine.segs) arrow(cell(q.a), cell(q.b), q.i === 0 ? '#35d6c8' : HUE[kind(q.i)] ?? '#cfd5e4', s * (q.i === 0 ? .13 : .1), .85)
     const moved = new Set(p.mine.segs.map((q) => q.i))
@@ -392,19 +399,20 @@ function results(p, a) {
   const full = hoverEnd || hoverFoe != null
   for (const q of p.theirs.segs) {
     if (q.i === 0) arrow(cell(q.a), cell(q.b), '#ff7b87', s * .07, .8)
-    else if (full && (hoverFoe == null || hoverFoe === q.i)) arrow(cell(q.a), cell(q.b), HUE[kind(q.i)] ?? '#cfd5e4', s * .045, q.sail ? .75 : .45)
+    else if (full && (hoverFoe == null || hoverFoe === q.i) && !S.later.some((l) => l.i === q.i)) arrow(cell(q.a), cell(q.b), HUE[kind(q.i)] ?? '#cfd5e4', s * .045, q.sail ? .75 : .45)
   }
   for (const f of p.fc.foes) if (full && (hoverFoe == null || hoverFoe === f.id)) { const c = T.CELLS.findIndex((z) => z.x === f.x && Math.abs(z.y - f.y) < .01); const k = Q.foes.find((z) => z.i === f.id)?.k; if (k && c >= 0) ghost(k, c, ang(f.heading), .4) }
+  for (const e of p.fc.events) if (e.t === 'launch') { ghost(e.k, e.c, ang(e.d), .35 + .2 * Math.sin(showT * 4)); const [x, y] = cpx(e.c); g.globalAlpha = .7; g.strokeStyle = HUE[e.k]; g.lineWidth = s * .03; g.setLineDash([s * .08, s * .08]); hexPath(g, x, y, .4); g.stroke(); g.setLineDash([]); g.globalAlpha = 1 }
   if (hoverEnd) p.theirs.crash.forEach((e) => { const A = cell(e.c), [x, y] = px(A.x + DV[e.d][0] * .5, A.y + DV[e.d][1] * .5); star(x, y, s * .15, '#ffce3dbb') })
   // numbers: what I do to them (large), what they do to me (red)
   for (const [i, h] of p.mine.hit) { const c = i === 0 ? Q.me.c : (S.foes.find((f) => f.i === i)?.c ?? p.mine.pos.get(i)); if (c == null || c < 0) continue; const [x, y] = cpx(c); label('-' + h.n, x, y - s * .5, s * (h.n > 9 ? .42 : .34), i === 0 ? '#ff7b87' : h.x > 1 ? '#fff07a' : '#fff'); if (h.x > 1) label('×' + h.x, x + s * .42, y - s * .62, s * .24, '#fff07a'); if (i && p.mine.dead.has(i)) { const [u, v] = cpx(S.foes.find((f) => f.i === i).c); g.strokeStyle = '#fff07a'; g.lineWidth = s * .06; g.lineCap = 'round'; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(u - s * .24, v - k * s * .2); g.lineTo(u + s * .24, v + k * s * .2); g.stroke() } } }
   const [mx, my] = cpx(Q.me.c), lost = Q.me.hp - p.fc.health, hm = p.theirs.hit.get(0)
-  if (hm) { if (lost > 0) label('-' + lost, mx, my + s * .06, s * .46, '#ff7b87', { rim: '#3d0a16' }); else { g.fillStyle = '#8fe9f2'; label('0', mx, my + s * .06, s * .4, '#8fe9f2') } }
-  for (const [i, h] of p.theirs.hit) if (i > 0) { const c = Q.foes.find((f) => f.i === i)?.c; if (c == null) continue; const [x, y] = cpx(c); label('-' + h.n, x + s * .3, y - s * .34, s * .22, '#ffd7a0') }
+  if (hm) { if (lost > 0) label('-' + lost, mx, my + s * .47, s * .44, '#ff7b87', { rim: '#3d0a16' }); else label('0', mx, my + s * .47, s * .38, '#8fe9f2') }
+  for (const [i, h] of p.theirs.hit) if (i > 0) { const c = Q.foes.find((f) => f.i === i)?.c; if (c == null) continue; const [x, y] = cpx(c); if (hoverEnd) label('-' + h.n, x + s * .3, y - s * .34, s * .22, '#ffd7a0') }
   if (Q.me.sh > 0) { g.globalAlpha = .55; g.strokeStyle = '#8fe9f2'; g.lineWidth = s * .05; g.beginPath(); g.ellipse(mx, my - s * .08, s * .56, s * .5, 0, 0, TAU); g.stroke(); g.globalAlpha = 1 }
 }
 function effects() {
-  const dt = 1 / 60
+  const dt = step1
   for (const f of fx) {
     f.life -= dt; f.age = (f.age || 0) + dt; f.full ??= f.life + dt; const t = clamp(1 - f.life / f.full, 0, 1), s = V.s
     if (f.k === 'bit') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .95; f.vy *= .95; const [x, y] = px(f.x, f.y); g.globalAlpha = 1 - t; g.fillStyle = f.col; g.fillRect(x - s * .03, y - s * .03 - s * .1, s * .06, s * .06) }
@@ -415,7 +423,7 @@ function effects() {
     else if (f.k === 'ball') { const q = clamp(f.age / f.dur, 0, 1), [x0, y0] = px(f.x + (f.X - f.x) * Math.max(0, q - .35), f.y + (f.Y - f.y) * Math.max(0, q - .35)), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q); g.strokeStyle = f.col; g.lineCap = 'round'; g.lineWidth = s * (f.big ? .2 : .11); g.beginPath(); g.moveTo(x0, y0 - s * .16); g.lineTo(x, y - s * .16); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = s * (f.big ? .1 : .05); g.stroke() }
     else if (f.k === 'hook') { const q = clamp(f.age / f.dur, 0, 1), [x0, y0] = px(f.x, f.y), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q); g.strokeStyle = '#e8f2f4'; g.lineWidth = s * .04; g.beginPath(); g.moveTo(x0, y0 - s * .16); g.lineTo(x, y - s * .16); g.stroke(); g.fillStyle = f.col; g.beginPath(); g.arc(x, y - s * .16, s * .08, 0, TAU); g.fill() }
     else if (f.k === 'shell') { const q = clamp(f.age / f.dur, 0, 1), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q), up = Math.sin(q * Math.PI) * s * 1.6; g.fillStyle = '#0005'; g.beginPath(); g.ellipse(x, y, s * .12, s * .08, 0, 0, TAU); g.fill(); g.fillStyle = f.col; g.beginPath(); g.arc(x, y - up, s * .13, 0, TAU); g.fill() }
-    else if (f.k === 'num') { const [x, y] = px(f.x, f.y); g.globalAlpha = t < .6 ? 1 : 1 - (t - .6) / .4; const q = Math.min(1, f.age * 9); label(f.txt, x + (f.row - .15) * s, y - s * (.45 + ease(t) * .5), s * (f.big ? .46 : .32) * (1.5 - .5 * q), f.col); if (f.x2) label('×' + f.x2, x + (f.row - .15) * s + s * .5, y - s * (.6 + ease(t) * .5), s * .26, '#fff07a') }
+    else if (f.k === 'num') { const [x, y] = px(f.x, f.y); g.globalAlpha = t < .6 ? 1 : 1 - (t - .6) / .4; const q = Math.min(1, f.age * 9); label(f.txt, x, y - s * (.45 + ease(t) * .4 + (f.up || 0) * .4), s * (f.big ? .46 : .32) * (1.5 - .5 * q), f.col); if (f.x2) label('×' + f.x2, x + s * .5, y - s * (.6 + ease(t) * .4 + (f.up || 0) * .4), s * .26, '#fff07a') }
     g.globalAlpha = 1
   }
   fx = fx.filter((f) => f.life > 0)

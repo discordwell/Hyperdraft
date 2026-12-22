@@ -23,12 +23,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #sh{font-size:30px;font-weight:700;width:46px;height:44px;line-height:42px;text-align:center;color:#0d3440;background:#8fe9f2;clip-path:polygon(0 0,50% 8%,100% 0,100% 58%,50% 100%,0 58%);visibility:hidden;pointer-events:auto}
 #sh.on{visibility:visible}
 #pow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;pointer-events:auto}
-#pow .p{position:relative;width:52px;height:44px;border-radius:10px;background:#0b2a36cc;border:2px solid #7bd8d055;display:grid;place-items:center}
+#pow .p{position:relative;width:62px;height:44px;border-radius:10px;background:#0b2a36cc;border:2px solid #7bd8d055;display:grid;place-items:center}
 #pow .p.art{border-color:#f0c96a99;border-radius:22px}
-#pow .p svg{width:46px;height:30px}#pow .p b{position:absolute;right:-6px;top:-8px;background:#ffd257;color:#123;border-radius:9px;font-size:16px;min-width:20px;text-align:center;padding:0 4px}
+#pow .p svg{width:66px;height:40px;margin:0 -4px}#pow .p b{position:absolute;right:-6px;top:-8px;background:#ffd257;color:#123;border-radius:9px;font-size:16px;min-width:20px;text-align:center;padding:0 4px}
 #hand{position:fixed;left:0;right:0;bottom:14px;height:208px;display:flex;justify-content:center;gap:10px;pointer-events:none}
 .card{pointer-events:auto;position:relative;width:158px;height:200px;border-radius:14px;background:linear-gradient(#fbf3df,#eadcc0);color:#1d2c3a;box-shadow:0 6px 0 #0b2a3680,0 14px 24px #0006;transition:transform .13s ease-out,opacity .15s,filter .15s;touch-action:none;cursor:grab;display:flex;flex-direction:column;overflow:visible;flex:none;text-align:left}
-.card .art{height:86px;margin:6px 6px 0;border-radius:9px;background:#1b5563;position:relative;overflow:hidden}
+.card .art{height:98px;margin:6px 6px 0;border-radius:9px;background:#1b5563;position:relative;overflow:hidden}
 .card .art svg{width:100%;height:100%;display:block}
 .card.slide .art{background:#1c6d73}.card.break .art{background:#7c3650}.card.stand .art{background:#4c4488}.card.bridge .art{background:#77682f}.card.starter .art{background:#2b5670}
 .card h3{font-size:22px;font-weight:700;padding:5px 10px 0;line-height:1;white-space:nowrap}
@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .card p b{color:#0d7a74;font-weight:700}
 .card .cost{position:absolute;left:-8px;top:-9px;width:38px;height:42px;display:grid;place-items:center;font-size:25px;font-weight:700;color:#3b2500;background:linear-gradient(#fff3a8,#ffce3d 60%,#f39a3a);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);z-index:2}
 .card .cost.free{background:linear-gradient(#d7fff4,#79e0c8)}
-.card .key{position:absolute;right:8px;bottom:5px;font-size:15px;color:#8a7c66}
+.card .key{position:absolute;left:12px;top:78px;font-size:16px;font-weight:600;color:#ffffff88}
 .card .dmg{position:absolute;right:7px;top:3px;font-size:30px;font-weight:700;color:#fff;text-shadow:0 2px 0 #0008;line-height:1}
 .card .dmg.up{color:#aef7a4}
 .card:hover{transform:translateY(-14px)}
@@ -70,10 +70,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .phone #hpbar{height:8px;margin-top:2px}.phone #why{font-size:14px;padding:5px 9px;min-width:130px}
 .phone #res{margin-top:6px;height:30px;gap:8px}.phone #en{gap:4px}.phone #en i{width:18px;height:22px}
 .phone #sh{width:32px;height:30px;line-height:28px;font-size:20px}
-.phone #pow{margin-top:5px;gap:5px}.phone #pow .p{width:40px;height:32px;border-radius:7px}.phone #pow .p svg{width:34px;height:22px}.phone #pow .p b{font-size:12px;min-width:15px}
+.phone #pow{margin-top:5px;gap:5px}.phone #pow .p{width:42px;height:30px;border-radius:7px}.phone #pow .p svg{width:46px;height:28px;margin:0 -4px}.phone #pow .p b{font-size:12px;min-width:15px}
 .phone #hand{bottom:4px;height:100px;gap:5px;left:52px;right:4px}
 .phone .card{width:var(--cw,132px);height:98px;border-radius:9px;flex:0 1 var(--cw,132px);min-width:0;box-shadow:0 2px 8px #0008}
-.phone .card .art{height:36px;margin:3px 3px 0;border-radius:7px}
+.phone .card .art{height:43px;margin:3px 3px 0;border-radius:7px}
 .phone .card h3{font-size:14px;padding:2px 5px 0 6px;overflow:hidden}
 .phone .card p{font-size:12px;line-height:1.02;padding:1px 4px 0 6px}
 .phone .card .cost{width:23px;height:26px;font-size:16px;left:-3px;top:-5px}.phone .card .dmg{font-size:18px;right:4px;top:2px}.phone .card .key{display:none}
@@ -106,7 +106,8 @@ const T = (() => {
 const meta = { id: 'freeo', title: 'Kick', heart: 'Every gun kicks: a shot throws what it hits one way and your own ship the other.' }
 
 // ---------- the board: 7 rows of 11 and 10 hexes, cells are numbers, directions 0 E, 1 SE, 2 SW, 3 W, 4 NW, 5 NE ----------
-const ROWS = 7, WIDE = 11
+const ROWS = 7
+const WIDE = 11
 const CELLS = []                                   // [{ x, y, col, row }] in hex widths
 const at = []
 for (let r = 0; r < ROWS; r++) { at.push([]); for (let c = 0; c < WIDE - (r & 1); c++) { at[r].push(CELLS.length); CELLS.push({ x: c + (r & 1) / 2, y: r * 0.8660254, col: c, row: r }) } }
@@ -171,9 +172,9 @@ const FOES = {
   dart: { name: 'Dart', hp: 12, move: 3, how: 'line', dmg: 6, kick: 1, reach: 3, near: 2, spread: 5, weight: 1, follow: 1, wish: 'its gun follows you' },
   gunboat: { name: 'Gunboat', hp: 26, move: 2, how: 'line', wide: 1, dmg: 10, kick: 2, reach: 5, near: 3, spread: 2, weight: 0, wish: 'keeps you at arm\'s length' },
   ram: { name: 'Ram', hp: 32, move: 2, how: 'charge', dmg: 14, kick: 2, reach: 5, near: 3, spread: 2, weight: 0, wish: 'lines up and charges' },
-  mortar: { name: 'Mortar', hp: 18, move: 2, how: 'lob', dmg: 8, kick: 2, reach: 99, near: 6, spread: 0, weight: 0, wish: 'backs away and shells the place where you are' },
+  mortar: { name: 'Mortar', hp: 18, move: 2, how: 'lob', dmg: 8, kick: 2, reach: 99, near: 4, spread: 0, weight: 0, wish: 'stays off your lines and shells where you are' },
   tug: { name: 'Tug', hp: 22, move: 3, how: 'pull', dmg: 5, kick: 2, reach: 6, near: 5, spread: 3, weight: 0, wish: 'drags you to its friends' },
-  nest: { name: 'Nest', hp: 24, move: 2, how: 'launch', dmg: 0, kick: 0, reach: 0, near: 6, spread: 0, weight: 0, wish: 'keeps away and lets torpedoes go' },
+  nest: { name: 'Nest', hp: 24, move: 2, how: 'launch', dmg: 0, kick: 0, reach: 0, near: 5, spread: 0, weight: 0, wish: 'lets torpedoes go' },
   torpedo: { name: 'Torpedo', hp: 4, move: 0, how: 'chase', dmg: 10, kick: 2, reach: 4, near: 0, spread: 0, weight: 1, wish: 'comes after you, four hexes a turn' },
   flag: { name: 'Flagship', hp: 110, move: 2, how: 'line', dmg: 9, kick: 2, reach: 5, near: 3, spread: 0, weight: -1, wish: 'three lines, then one great one, then it launches' },
 }
@@ -182,7 +183,10 @@ const FIGHTS = [
   { id: 'hard', name: 'The pack', what: 'four now, three on their way', foes: ['ram', 'gunboat', 'nest', 'dart'], later: [[3, 'tug'], [3, 'dart'], [4, 'mortar']], rocks: 5, wrecks: 1 },
   { id: 'boss', name: 'The Flagship', what: 'she launches as she goes', foes: ['flag', 'dart', 'dart'], rocks: 5, wrecks: 2 },
 ]
-const HAND = 5, ENERGY = 3, HEALTH = 60, CRASH = 2
+const HAND = 5
+const ENERGY = 3
+const HEALTH = 60
+const CRASH = 2                                   // to both, for every hex a push has left over
 
 // ---------- helpers ----------
 const ROCK = { i: -1, rock: 1 }
@@ -292,7 +296,7 @@ function slide(S, o, d, n, ev, bounced = 0, soft = 0) {
       S.slid++
       if (S.pow.sides) for (let k = 0; k < 6; k++) {
         const w = who(S, NB[t * 6 + k])
-        if (w && w.hp > 0 && w !== S.me) { ev.push({ t: 'slide', i: 0, d, path }); path = []; ev.push({ t: 'side', c: t, i: w.i, d: k }); hurtFoe(S, w, 2 * S.pow.sides, ev) }
+        if (w && w.hp > 0 && w !== S.me) { if (path.length) ev.push({ t: 'slide', i: 0, d, path }); path = []; ev.push({ t: 'side', c: t, i: w.i, d: k }); hurtFoe(S, w, 2 * S.pow.sides, ev) }
       }
     }
   }
@@ -405,39 +409,52 @@ function foeFires(S, f, ev) {
 }
 
 // Where a foe goes and what it aims at: a rule, no dice. It looks only one move ahead.
-const seenAt = new Int8Array(N)
+const seenAt = new Int8Array(N), full = new Uint8Array(N)       // full: 0 open, 1 rock, 2 you, 3 a foe, 4 a wreck
+const LINES = {}                                               // the lines of a gun from every cell in every direction, worked out once
+const linesFrom = (c, h, g) => { const k = g.dirs.join() + (g.wide ? 'w' : ''); return (LINES[k] ??= [])[c * 6 + h] ??= linesOf(c, h, g) }
+function meets(l, reach) {                                     // what a line meets first, by the table
+  let c = l[0], n = 1
+  if (l[2]) { if (full[c]) return full[c] } else n = 0
+  for (; n < reach; n++) { c = NB[c * 6 + l[1]]; if (c < 0) return 1; if (full[c]) return full[c] }
+  return 0
+}
 function foeMoves(S, f, lanes, ev) {
   if (f.k === 'torpedo') { f.spent = 0; return }
-  const k = FOES[f.k], g = gunOf(f), me = S.me.c
-  seenAt.fill(-1); seenAt[f.c] = 0
-  const list = [f.c]
-  for (let q = 0; q < list.length; q++) { const c = list[q]; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && seenAt[t] < 0 && !who(S, t)) { seenAt[t] = seenAt[c] + 1; list.push(t) } } }
-  let best = -1e9, bc = f.c, bh = f.h, bhit = false
-  const home = f.c
+  const k = FOES[f.k], g = gunOf(f), me = S.me.c, home = f.c
+  full.fill(0); for (const c of S.rocks) full[c] = 1; for (const o of S.foes) full[o.c] = 3; for (const o of S.wr) full[o.c] = 4; full[me] = 2; full[home] = 0
+  seenAt.fill(-1); seenAt[home] = 0
+  const list = [home]
+  for (let q = 0; q < list.length; q++) { const c = list[q]; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && seenAt[t] < 0 && !full[t]) { seenAt[t] = seenAt[c] + 1; list.push(t) } } }
+  let best = -1e9, bc = home, bh = f.h, bhit = false
   for (const c of list) {
-    f.c = c
+    const late = seenAt[c] > k.move                            // too far for one move: only if nothing nearer brings its gun to bear
+    if (late && (bhit || g.how === 'lob')) break
     const far = DIST[c * N + me]
     let base = -1.5 * Math.abs(far - k.near) - (c === home ? 2 : 0) - 0.01 * seenAt[c] - ((c * 7919) % 97) * 0.0005
     if (lanes.cells[c]) base -= 5
-    const late = seenAt[c] > k.move               // too far for one move: only if nothing nearer brings its gun to bear
-    if (g.how === 'lob') { let lined = false; for (let d = 0; d < 6 && !lined; d++) lined = trace(S, c, d, 11).hit === S.me; const v = base - (lined ? 3 : 0) - (late ? 99 : 0); if (v > best) { best = v; bc = c; let h = 0, m = 99; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && DIST[t * N + me] < m) { m = DIST[t * N + me]; h = d } } bh = h } continue }
+    if (g.how === 'lob') {
+      let lined = 0; for (let d = 0; d < 6 && !lined; d++) lined = meets([c, d], 11) === 2 ? 1 : 0
+      const v = base - 4 * lined
+      if (v > best) { best = v; bc = c; let m = 99; for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && DIST[t * N + me] < m) { m = DIST[t * N + me]; bh = d } } }
+      continue
+    }
     for (let h = 0; h < 6; h++) {
       let v = base, hits = false
-      if (g.dirs.length === 0) { const t = NB[c * 6 + h]; v -= t < 0 ? 9 : DIST[t * N + me] }
-      for (const l of linesOf(c, h, g)) { const r = first(S, l, g.reach); if (r.hit === S.me) { hits = true; v += 20 - (lanes.axis[l[1] % 3] ? k.spread : 0) + (l[2] ? 0 : 2) } else if (r.hit && r.hit.hp > 0) v -= 12 }
-      if (hits && g.kick && g.how === 'line') { const back = trace(S, c, opp(h), g.kick + k.weight); if (back.hit) v -= 7 }
-      if (!hits) { const t = NB[c * 6 + h]; v -= t < 0 ? 9 : 1.5 * DIST[t * N + me] }
+      const ahead = NB[c * 6 + h], turned = ahead < 0 ? 9 : DIST[ahead * N + me]
+      if (!g.dirs.length) v -= turned
+      for (const l of linesFrom(c, h, g)) { const w = meets(l, g.reach); if (w === 2) { hits = true; v += 20 - (lanes.axis[l[1] % 3] ? k.spread : 0) + (l[2] ? 0 : 2) } else if (w === 3) v -= 12 }
+      if (hits && g.kick && g.how === 'line' && meets([c, opp(h)], g.kick + k.weight)) v -= 7                    // it keeps open water behind its gun
+      if (!hits) v -= 1.5 * turned
       if (late) v -= hits ? 15 + 0.5 * seenAt[c] : 99
       if (v > best) { best = v; bc = c; bh = h; bhit = hits }
     }
   }
-  f.c = home
   const cap = seenAt[bc] > k.move ? 2 * k.move : k.move
   while (seenAt[bc] > cap) for (let d = 0; d < 6; d++) { const t = NB[bc * 6 + d]; if (t >= 0 && seenAt[t] === seenAt[bc] - 1) { bc = t; break } }
   if (bc !== home) { const path = [bc]; let c = bc; while (seenAt[c] > 1) { for (let d = 0; d < 6; d++) { const t = NB[c * 6 + d]; if (t >= 0 && seenAt[t] === seenAt[c] - 1) { c = t; path.unshift(t); break } } } f.c = bc; ev.push({ t: 'sail', i: f.i, path, d: bh }) } else ev.push({ t: 'turn', i: f.i, d: bh })
   f.h = bh; f.spent = 0
   if (g.how === 'lob') { f.a = me; ev.push({ t: 'mark', i: f.i, c: me }) }
-  else for (const l of linesOf(f.c, bh, g)) { const dd = l[1]; let c = l[0]; for (let n = l[2] ? 1 : 0; n < g.reach; n++) { if (n || !l[2]) c = NB[c * 6 + dd]; if (c < 0 || c === me || S.rocks.includes(c)) break; lanes.cells[c] = 1 } if (bhit) lanes.axis[dd % 3] = 1 }
+  else for (const l of linesFrom(f.c, bh, g)) { const dd = l[1]; let c = l[0]; for (let n = l[2] ? 1 : 0; n < g.reach; n++) { if (n || !l[2]) c = NB[c * 6 + dd]; if (c < 0 || c === me || full[c] === 1) break; lanes.cells[c] = 1 } if (bhit) lanes.axis[dd % 3] = 1 }
 }
 function foesMove(S, ev) { const lanes = { cells: new Uint8Array(N), axis: [0, 0, 0] }; for (const f of S.foes.slice()) foeMoves(S, f, lanes, ev) }
 
@@ -449,7 +466,7 @@ function draw(S, n, ev) {
   }
 }
 function finish(S, ev) {
-  if (S.me.hp <= 0) { S.me.hp = 0; S.end = 'lost' } else if (!S.foes.length && !S.later.length) S.end = 'won'
+  if (S.me.hp <= 0) { S.me.hp = 0; S.end = 'lost' } else if (!S.later.length && S.foes.every((f) => f.k === 'torpedo')) S.end = 'won'     // the last ship gone, her torpedoes go dead
   if (S.end) ev.push({ t: 'over', end: S.end })
   return S.end
 }
@@ -484,7 +501,7 @@ function legal(S) {
     if (C.cost > S.en) continue
     if (C.gun) for (let d = 0; d < 6; d++) {
       const back = C.gun.pull ? d : opp(d)
-      out.push({ key: c + '>' + d, kind: 'card', card: id, c, d, moves: !S.brace && !S.anchor && (open[back] === 1 || has(S, 'fenders')), text: C.name })
+      out.push({ key: c + '>' + d, kind: 'card', card: id, c, d, moves: !S.brace && !S.anchor && (open[back] === 1 || !!C.gun.pull || has(S, 'fenders')), text: C.name })
     } else if (C.aim) { for (let d = 0; d < 6; d++) { const h = trace(S, S.me.c, d, 11).hit; if (h && h.hp > 0 && h !== S.me && !h.spent) out.push({ key: c + '>' + d, kind: 'card', card: id, c, d, moves: aimsAtMe(S, h), text: C.name }) } }
     else out.push({ key: c, kind: 'card', card: id, c, moves: false, text: C.name })
   }
@@ -587,7 +604,7 @@ function shape(S, line) {
   return where + (hit.size ? ', hit ' + [...hit].sort().join('+') : '') + (dbl ? ' down the barrel' : '') + (how.size ? ', ' + [...how].sort().join(', ') : '') + (sh ? ', shield' : '') + (pow ? ', power' : '')
 }
 
-return { meta, ROWS, CELLS, N, NB, dist, opp, CARDS, ARTIFACTS, DECKS, FOES, FIGHTS, HAND, cardId, cardGrown, gunOf, linesOf, pointsNow, chase, aimsAtMe, start, over, legal, step, forecast, health, value, guess, shape }
+return { meta, ROWS, WIDE, CELLS, N, NB, dist, opp, CARDS, ARTIFACTS, DECKS, FOES, FIGHTS, HAND, ENERGY, HEALTH, CRASH, cardId, cardGrown, gunOf, linesOf, pointsNow, chase, aimsAtMe, start, over, legal, step, forecast, health, value, guess, shape }
 })()
 // ---------- shapes: every ship is a few prisms, each drawn as a stack of slices, so it has volume at any angle ----------
 const TILT = 0.8, TAU = Math.PI * 2
@@ -642,7 +659,7 @@ function rock(g, x, y, s, seed, r = .46, h = .36, D = DPR) {
   g.setTransform(D, 0, 0, D * TILT, D * (x + s * .1), D * (y + s * .18)); g.fillStyle = '#04141d66'; g.beginPath(); g.arc(0, 0, r * s * .95, 0, TAU); g.fill()
   const n = Math.round(h * s / 1.8), base = chunk(seed, 9, r)
   for (let k = 0; k <= n; k++) {
-    const t = k / n, q = Math.sqrt(1 - t * t * .82) * (1 - .1 * t)
+    const t = k / n, q = Math.pow(1 - Math.pow(t, 2.6) * .55, .8)
     g.setTransform(D * s * q, 0, 0, D * s * q * TILT, D * (x - t * s * .03), D * (y - t * h * s))
     g.beginPath(); base.forEach(([u, v], i) => i ? g.lineTo(u, v) : g.moveTo(u, v)); g.closePath()
     g.fillStyle = mixTo('#454a6b', '#d9d3e6', t * .85); g.fill()
@@ -759,12 +776,12 @@ function sync() {
 }
 
 // ---------- playing events out ----------
-let line = [], clock = 0, rate = 1, busy = false, after = null
+let line = [], clock = 0, rate = 1, busy = false, after = null, theirTurn = false
 const ease = (t) => 1 - Math.pow(1 - t, 3), eio = (t) => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)
 const turnTo = (v, a) => { let d = (a - v.a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d }
 function schedule(ev, next, theirs) {
   let t = 0, end = 0, shotAt = 0, shotBy = -1, kicked = false, sail = null
-  line = []; clock = 0; busy = true; after = next
+  line = []; clock = 0; busy = true; after = next; theirTurn = !!theirs
   const put = (at, dur, f, start, done) => { line.push({ at, dur, f, start, done, on: 0 }); end = Math.max(end, at + dur) }
   const get = (i) => ships.get(i)
   for (const e of ev) {
@@ -777,7 +794,7 @@ function schedule(ev, next, theirs) {
       t += dur * .9
     } else if (e.t === 'hurt') {
       const at = t
-      put(at, .12, () => {}, () => { const v = get(e.i); if (!v) return; v.hp = e.hp; v.flash = 1; if (e.i === 0) { hud.hp = e.hp; hud.sh = Math.max(0, hud.sh - (e.sh || 0)); if (e.n) shake = Math.max(shake, .06 + e.n * .006); paintHud() } if (e.n || e.sh) fx.push({ k: 'num', x: v.x, y: v.y, txt: e.n ? '-' + e.n : 'blocked', col: e.i === 0 ? (e.n ? '#ff7b87' : '#8fe9f2') : e.x > 1 ? '#fff07a' : '#fff', life: 1.1, big: e.i === 0 || e.n > 9, x2: e.x > 1 ? e.x : 0, row: Math.random() * .3 }); sound('hit', .5 + e.n * .03) })
+      put(at, .12, () => {}, () => { const v = get(e.i); if (!v) return; v.hp = e.hp; v.flash = 1; if (e.i === 0) { hud.hp = e.hp; hud.sh = Math.max(0, hud.sh - (e.sh || 0)); if (e.n) shake = Math.max(shake, .06 + e.n * .006); paintHud() } if (e.n || e.sh) fx.push({ k: 'num', x: v.x, y: v.y, txt: e.n ? '-' + e.n : 'blocked', col: e.i === 0 ? (e.n ? '#ff7b87' : '#8fe9f2') : e.x > 1 ? '#fff07a' : '#fff', life: 1.1, big: e.i === 0 || e.n > 9, x2: e.x > 1 ? e.x : 0, of: e.i, up: fx.filter((q) => q.k === 'num' && q.of === e.i && q.life > .35).length }); sound('hit', .5 + e.n * .03) })
       t += .07
     } else if (e.t === 'slide' || e.t === 'sail') {
       const L = e.path.length, dest = cell(e.path[L - 1])
@@ -837,7 +854,9 @@ function tally(ev, S0) {
   for (const f of S0.foes) pos.set(f.i, f.c); for (const w of S0.wr) pos.set(w.i, w.c)
   for (const e of ev) {
     if (e.t === 'mine') break
-    if (e.t === 'slide' || (e.t === 'sail')) { segs.push({ i: e.i, a: pos.get(e.i), b: e.path[e.path.length - 1], path: e.path, d: e.d, sail: e.t === 'sail', fast: e.fast }); pos.set(e.i, e.path[e.path.length - 1]) }
+    const was = segs[segs.length - 1]
+    if (e.t === 'slide' && was && was.i === e.i && was.d === e.d && was.b === pos.get(e.i)) { was.b = e.path[e.path.length - 1]; pos.set(e.i, was.b) }
+    else if (e.t === 'slide' || e.t === 'sail') { segs.push({ i: e.i, a: pos.get(e.i), b: e.path[e.path.length - 1], path: e.path, d: e.d, sail: e.t === 'sail', fast: e.fast }); pos.set(e.i, e.path[e.path.length - 1]) }
     if (e.t === 'make' || e.t === 'launch' || e.t === 'arrive') pos.set(e.i, e.c)
     if (e.t === 'hurt') { const h = hit.get(e.i) ?? { n: 0, sh: 0, x: 1, last: 0 }; h.n += e.n; h.sh += e.sh || 0; h.x = Math.max(h.x, e.x || 1); h.hp = e.hp; hit.set(e.i, h) }
     if (e.t === 'crash') crash.push(e)
@@ -873,12 +892,14 @@ function act(a) {
   back.push(before)
   if (a.kind === 'end' || r.events.some((e) => e.t === 'draw')) back = []
   armed = null; nudge = null; drag = null; S = r.state; stale()
-  paintHand(); paintButtons(true)
-  schedule(r.events, () => { sync(); paintHud(); paintButtons(); if (S.end) finished() }, a.kind === 'end' ? S : null)
+  const theirs = a.kind === 'end'
+  if (theirs && !S.end) { $('#hand').innerHTML = ''; tip.hidden = true } else paintHand()
+  paintButtons(true)
+  schedule(r.events, () => { sync(); if (theirs) { paintHand(); [...$('#hand').children].forEach((el, i) => el.animate([{ transform: 'translateY(120%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, delay: i * 35, easing: 'ease-out', fill: 'backwards' })) } paintHud(); paintButtons(); if (S.end) finished() }, theirs ? S : null)
   paintHud()
 }
 function undo() { if (busy) hurry(); if (!back.length) return; S = back.pop(); stale(); sync(); paintAll(); sound('tick', .8) }
-function endTurn() { if (busy) return hurry(); if (!S.end) act(find('end')) }
+function endTurn() { if (busy) { hurry(); if (theirTurn) return } if (!S.end) act(find('end')) }
 
 addEventListener('pointermove', (e) => {
   mouse = { x: e.clientX, y: e.clientY }
@@ -889,7 +910,7 @@ const meAt = (x, y) => { const [u, v] = cpx(S.me.c); return Math.hypot(x - u, (y
 function foeAt(x, y) { let b = null, m = Math.max(V.s * .55, 22); for (const f of S.foes) { const [u, v] = cpx(f.c), d = Math.hypot(x - u, y - v + V.s * .1); if (d < m) { m = d; b = f.i } } if (b == null) for (const l of S.later) { const [u, v] = cpx(l.c); if (Math.hypot(x - u, y - v) < m) b = l.i } return b }
 cv.addEventListener('pointerdown', (e) => {
   wake(); mouse = { x: e.clientX, y: e.clientY }; $('#panel').hidden = true
-  if (busy) { hurry(); return }
+  if (busy) { const wait = theirTurn; hurry(); if (wait) return }     // my own shot never makes me wait
   if (S.end) return
   if (armed != null) { drag = { x: e.clientX, y: e.clientY, aim: true, moved: true }; return }
   if (meAt(e.clientX, e.clientY) && S.nudge > 0 && !S.anchor) { nudge = true; drag = { x: e.clientX, y: e.clientY }; return }
@@ -1038,11 +1059,15 @@ function plate(v, now, later, dead) {                                 // the hea
   g.fillStyle = '#fff07a'; g.beginPath(); g.roundRect(X, Y, w * now / v.m, h, 2); g.fill()
   g.fillStyle = HUE[v.k]; g.beginPath(); g.roundRect(X, Y, w * Math.max(0, later) / v.m, h, 2); g.fill()
   const size = Math.max(13, s * .19)
-  if (dead) label('✕', x, Y + h / 2, size * 1.5, '#fff07a'); else label(later < now ? `${now}→${later}` : now, x, Y + h / 2 + 1, size, later < now ? '#fff07a' : '#fff')
+  if (dead) label('✕', x, Y + h / 2, size * 1.5, '#fff07a'); else label(later < now ? (phone ? `→${later}` : `${now}→${later}`) : now, x, Y + h / 2 + 1, size, later < now ? '#fff07a' : '#fff')
 }
-let last = 0, showT = 0, idleKey = null
+let last = 0, showT = 0, step1 = 1 / 60, idleKey = null, awake = 0                 // nobody touching it and nothing playing: twenty pictures a second are enough
+for (const k of ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'resize']) addEventListener(k, () => { awake = performance.now() + 900 }, true)
 function frame(ms) {
-  const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms; showT = ms / 1000
+  requestAnimationFrame(frame)
+  if (line.length || fx.length || busy || shake) awake = performance.now() + 900
+  if (performance.now() > awake && ms - last < 48) return
+  const dt = Math.min(.12, (ms - last) / 1000 || 0); last = ms; step1 = dt; showT = ms / 1000
   runLine(dt)
   shake = Math.max(0, shake - dt * .5)
   const sx = shake ? (Math.random() - .5) * shake * V.s : 0, sy = shake ? (Math.random() - .5) * shake * V.s : 0
@@ -1052,7 +1077,6 @@ function frame(ms) {
   g.save(); V.ox += sx; V.oy += sy
   draw()
   V.ox -= sx; V.oy -= sy; g.restore()
-  requestAnimationFrame(frame)
 }
 function draw() {
   const a = busy ? null : proposed(), p = busy || S.end ? null : look(a), key = p ? pvKey + (armed ?? '') : 'busy'
@@ -1096,7 +1120,7 @@ function aimLine(p, a) {
   for (const e of p.ev) if (e.t === 'shot' && e.i === 0 && !e.blank) { const A = cell(e.c), D = DV[e.d], B = e.to >= 0 ? cell(e.to) : { x: A.x + D[0] * 9, y: A.y + D[1] * 9 }, [x0, y0] = px(A.x + D[0] * .5, A.y + D[1] * .5), [x1, y1] = px(B.x, B.y); g.strokeStyle = e.hit > 0 ? '#fff' : '#ffffff77'; g.lineWidth = V.s * (e.hit > 0 ? .06 : .035); g.lineCap = 'round'; g.setLineDash([V.s * .14, V.s * .12]); g.lineDashOffset = -showT * V.s * 1.4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]) }
 }
 function results(p, a) {
-  const Q = p.S1, s = V.s, kind = (i) => i === 0 ? 'me' : S.foes.find((f) => f.i === i)?.k ?? Q.foes.find((f) => f.i === i)?.k ?? S.wr.find((w) => w.i === i)?.k ?? 'scrap'
+  const Q = p.S1, s = V.s, kind = (i) => i === 0 ? 'me' : S.foes.find((f) => f.i === i)?.k ?? Q.foes.find((f) => f.i === i)?.k ?? S.wr.find((w) => w.i === i)?.k ?? S.later.find((l) => l.i === i)?.k ?? 'scrap'
   if (a) {
     for (const q of p.mine.segs) arrow(cell(q.a), cell(q.b), q.i === 0 ? '#35d6c8' : HUE[kind(q.i)] ?? '#cfd5e4', s * (q.i === 0 ? .13 : .1), .85)
     const moved = new Set(p.mine.segs.map((q) => q.i))
@@ -1108,19 +1132,20 @@ function results(p, a) {
   const full = hoverEnd || hoverFoe != null
   for (const q of p.theirs.segs) {
     if (q.i === 0) arrow(cell(q.a), cell(q.b), '#ff7b87', s * .07, .8)
-    else if (full && (hoverFoe == null || hoverFoe === q.i)) arrow(cell(q.a), cell(q.b), HUE[kind(q.i)] ?? '#cfd5e4', s * .045, q.sail ? .75 : .45)
+    else if (full && (hoverFoe == null || hoverFoe === q.i) && !S.later.some((l) => l.i === q.i)) arrow(cell(q.a), cell(q.b), HUE[kind(q.i)] ?? '#cfd5e4', s * .045, q.sail ? .75 : .45)
   }
   for (const f of p.fc.foes) if (full && (hoverFoe == null || hoverFoe === f.id)) { const c = T.CELLS.findIndex((z) => z.x === f.x && Math.abs(z.y - f.y) < .01); const k = Q.foes.find((z) => z.i === f.id)?.k; if (k && c >= 0) ghost(k, c, ang(f.heading), .4) }
+  for (const e of p.fc.events) if (e.t === 'launch') { ghost(e.k, e.c, ang(e.d), .35 + .2 * Math.sin(showT * 4)); const [x, y] = cpx(e.c); g.globalAlpha = .7; g.strokeStyle = HUE[e.k]; g.lineWidth = s * .03; g.setLineDash([s * .08, s * .08]); hexPath(g, x, y, .4); g.stroke(); g.setLineDash([]); g.globalAlpha = 1 }
   if (hoverEnd) p.theirs.crash.forEach((e) => { const A = cell(e.c), [x, y] = px(A.x + DV[e.d][0] * .5, A.y + DV[e.d][1] * .5); star(x, y, s * .15, '#ffce3dbb') })
   // numbers: what I do to them (large), what they do to me (red)
   for (const [i, h] of p.mine.hit) { const c = i === 0 ? Q.me.c : (S.foes.find((f) => f.i === i)?.c ?? p.mine.pos.get(i)); if (c == null || c < 0) continue; const [x, y] = cpx(c); label('-' + h.n, x, y - s * .5, s * (h.n > 9 ? .42 : .34), i === 0 ? '#ff7b87' : h.x > 1 ? '#fff07a' : '#fff'); if (h.x > 1) label('×' + h.x, x + s * .42, y - s * .62, s * .24, '#fff07a'); if (i && p.mine.dead.has(i)) { const [u, v] = cpx(S.foes.find((f) => f.i === i).c); g.strokeStyle = '#fff07a'; g.lineWidth = s * .06; g.lineCap = 'round'; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(u - s * .24, v - k * s * .2); g.lineTo(u + s * .24, v + k * s * .2); g.stroke() } } }
   const [mx, my] = cpx(Q.me.c), lost = Q.me.hp - p.fc.health, hm = p.theirs.hit.get(0)
-  if (hm) { if (lost > 0) label('-' + lost, mx, my + s * .06, s * .46, '#ff7b87', { rim: '#3d0a16' }); else { g.fillStyle = '#8fe9f2'; label('0', mx, my + s * .06, s * .4, '#8fe9f2') } }
-  for (const [i, h] of p.theirs.hit) if (i > 0) { const c = Q.foes.find((f) => f.i === i)?.c; if (c == null) continue; const [x, y] = cpx(c); label('-' + h.n, x + s * .3, y - s * .34, s * .22, '#ffd7a0') }
+  if (hm) { if (lost > 0) label('-' + lost, mx, my + s * .47, s * .44, '#ff7b87', { rim: '#3d0a16' }); else label('0', mx, my + s * .47, s * .38, '#8fe9f2') }
+  for (const [i, h] of p.theirs.hit) if (i > 0) { const c = Q.foes.find((f) => f.i === i)?.c; if (c == null) continue; const [x, y] = cpx(c); if (hoverEnd) label('-' + h.n, x + s * .3, y - s * .34, s * .22, '#ffd7a0') }
   if (Q.me.sh > 0) { g.globalAlpha = .55; g.strokeStyle = '#8fe9f2'; g.lineWidth = s * .05; g.beginPath(); g.ellipse(mx, my - s * .08, s * .56, s * .5, 0, 0, TAU); g.stroke(); g.globalAlpha = 1 }
 }
 function effects() {
-  const dt = 1 / 60
+  const dt = step1
   for (const f of fx) {
     f.life -= dt; f.age = (f.age || 0) + dt; f.full ??= f.life + dt; const t = clamp(1 - f.life / f.full, 0, 1), s = V.s
     if (f.k === 'bit') { f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= .95; f.vy *= .95; const [x, y] = px(f.x, f.y); g.globalAlpha = 1 - t; g.fillStyle = f.col; g.fillRect(x - s * .03, y - s * .03 - s * .1, s * .06, s * .06) }
@@ -1131,7 +1156,7 @@ function effects() {
     else if (f.k === 'ball') { const q = clamp(f.age / f.dur, 0, 1), [x0, y0] = px(f.x + (f.X - f.x) * Math.max(0, q - .35), f.y + (f.Y - f.y) * Math.max(0, q - .35)), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q); g.strokeStyle = f.col; g.lineCap = 'round'; g.lineWidth = s * (f.big ? .2 : .11); g.beginPath(); g.moveTo(x0, y0 - s * .16); g.lineTo(x, y - s * .16); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = s * (f.big ? .1 : .05); g.stroke() }
     else if (f.k === 'hook') { const q = clamp(f.age / f.dur, 0, 1), [x0, y0] = px(f.x, f.y), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q); g.strokeStyle = '#e8f2f4'; g.lineWidth = s * .04; g.beginPath(); g.moveTo(x0, y0 - s * .16); g.lineTo(x, y - s * .16); g.stroke(); g.fillStyle = f.col; g.beginPath(); g.arc(x, y - s * .16, s * .08, 0, TAU); g.fill() }
     else if (f.k === 'shell') { const q = clamp(f.age / f.dur, 0, 1), [x, y] = px(f.x + (f.X - f.x) * q, f.y + (f.Y - f.y) * q), up = Math.sin(q * Math.PI) * s * 1.6; g.fillStyle = '#0005'; g.beginPath(); g.ellipse(x, y, s * .12, s * .08, 0, 0, TAU); g.fill(); g.fillStyle = f.col; g.beginPath(); g.arc(x, y - up, s * .13, 0, TAU); g.fill() }
-    else if (f.k === 'num') { const [x, y] = px(f.x, f.y); g.globalAlpha = t < .6 ? 1 : 1 - (t - .6) / .4; const q = Math.min(1, f.age * 9); label(f.txt, x + (f.row - .15) * s, y - s * (.45 + ease(t) * .5), s * (f.big ? .46 : .32) * (1.5 - .5 * q), f.col); if (f.x2) label('×' + f.x2, x + (f.row - .15) * s + s * .5, y - s * (.6 + ease(t) * .5), s * .26, '#fff07a') }
+    else if (f.k === 'num') { const [x, y] = px(f.x, f.y); g.globalAlpha = t < .6 ? 1 : 1 - (t - .6) / .4; const q = Math.min(1, f.age * 9); label(f.txt, x, y - s * (.45 + ease(t) * .4 + (f.up || 0) * .4), s * (f.big ? .46 : .32) * (1.5 - .5 * q), f.col); if (f.x2) label('×' + f.x2, x + s * .5, y - s * (.6 + ease(t) * .4 + (f.up || 0) * .4), s * .26, '#fff07a') }
     g.globalAlpha = 1
   }
   fx = fx.filter((f) => f.life > 0)

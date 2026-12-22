@@ -51,7 +51,7 @@ function rock(g, x, y, s, seed, r = .46, h = .36, D = DPR) {
   g.setTransform(D, 0, 0, D * TILT, D * (x + s * .1), D * (y + s * .18)); g.fillStyle = '#04141d66'; g.beginPath(); g.arc(0, 0, r * s * .95, 0, TAU); g.fill()
   const n = Math.round(h * s / 1.8), base = chunk(seed, 9, r)
   for (let k = 0; k <= n; k++) {
-    const t = k / n, q = Math.sqrt(1 - t * t * .82) * (1 - .1 * t)
+    const t = k / n, q = Math.pow(1 - Math.pow(t, 2.6) * .55, .8)
     g.setTransform(D * s * q, 0, 0, D * s * q * TILT, D * (x - t * s * .03), D * (y - t * h * s))
     g.beginPath(); base.forEach(([u, v], i) => i ? g.lineTo(u, v) : g.moveTo(u, v)); g.closePath()
     g.fillStyle = mixTo('#454a6b', '#d9d3e6', t * .85); g.fill()
