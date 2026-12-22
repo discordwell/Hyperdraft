@@ -30,7 +30,7 @@ Everything in `../players/README.md`, and of that:
 - **The past** (`acts.js`) is the event log cut into acts, played one after another in its order (`scene.js`). The state has moved on by then: orders can be given while it plays.
 
 Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W ahead. Q, E sides. Enter ends the turn. Z undoes. Space shows the end. M sound. Escape menu.
-A click on a card only lifts it. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
+A click or a tap on a card only lifts it; the next one on a lit place lays it there, and anywhere else puts it back. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
 
 `mountTable` returns `{ begin(state, grid), press(key), undo(), skip(), state, busy }`, so that a lesson can set up a position and watch what is done. `options`: `state`, `seed`, `grid`, `refresher(table)`.
 
