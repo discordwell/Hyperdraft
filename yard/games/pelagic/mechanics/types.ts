@@ -332,6 +332,9 @@ export type FallRun = {
   passed: number;
   readonly met?: readonly Met[];
   readonly pending?: Pending;
+  /** What cards have grown in fights won, by their numbers in the deck: `grown` for the rest of the run, `next` for the next fight they join. */
+  readonly grown?: Readonly<Record<string, number>>;
+  readonly next?: Readonly<Record<string, number>>;
 };
 
 // ---- what is told: `emitMech`'s `ev`, for the log, the beats and the forecast -----------------------------------------------
