@@ -76,7 +76,7 @@ const name = (): string => {
 /** Where the page's words stand in the box and where Maren's head is, as parts of the box; `tall`: how much of its height she takes. */
 const PLACES = {
   desk: { words: { left: "62%", right: "2%" }, her: { x: 0.32, y: 0.46, tall: 0.92 } },
-  phone: { words: { left: "41%", right: "0%" }, her: { x: 0.2, y: 0.46, tall: 0.86 } },
+  phone: { words: { left: "41%", right: "0%" }, her: { x: 0.185, y: 0.46, tall: 0.82 } },
 } as const;
 
 /** The inks she turns, one after another, each time NEW RUN is under the pointer. */
@@ -93,6 +93,7 @@ body { background: none; }
 [data-title-words] p { text-wrap: balance; text-shadow: 0 1px 6px ${p.ink}; }
 [data-title-words="phone"] h1 { width: 232px; }
 [data-title-words="phone"] [data-region="title"] { gap: 20px !important; }
+[data-title-words="phone"] [data-region="title"] > :last-child { min-width: 200px !important; }
 [data-title-words] button { background: color-mix(in srgb, var(--ink) 86%, transparent); }
 [data-title-words] [data-control="new-run"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;

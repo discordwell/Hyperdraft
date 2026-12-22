@@ -8,6 +8,7 @@ import * as T from 'three'
 import { p, outline, sequence } from './palette.ts'
 import type { Colour } from '../mechanics/types.ts'
 
+type At = readonly [x: number, y: number]
 type V3 = readonly [x: number, y: number, z: number]
 const { sin, cos, PI, min, max, hypot, floor, exp } = Math
 const TAU = 2 * PI
@@ -30,14 +31,14 @@ const LEAN = new T.Vector3(-.52, .82, -.24).normalize()
  */
 type Arm = { readonly line: readonly V3[]; readonly roll: readonly [length: number, turns: number, way: 1 | -1]; readonly side: 1 | -1; readonly face: number; readonly r: number }
 const ARMS: readonly Arm[] = [
-  { side: 1, face: .55, r: .42, roll: [3.3, 1.5, 1], line: [[.7, -.8, .25], [1.9, -1.5, .55], [3.0, -1.5, .6], [3.75, -.75, .55]] },
-  { side: 1, face: .75, r: .45, roll: [2.7, 1.05, 1], line: [[.5, -1.0, .5], [1.2, -2.25, 1.0], [1.75, -3.15, 1.1], [2.65, -3.65, 1.1]] },
+  { side: 1, face: .55, r: .42, roll: [3.3, 1.5, 1], line: [[.7, -.8, .25], [1.85, -1.5, .55], [2.85, -1.5, .6], [3.5, -.8, .55]] },
+  { side: 1, face: .75, r: .45, roll: [2.7, 1.05, 1], line: [[.5, -1.0, .5], [1.2, -2.25, 1.0], [1.7, -3.2, 1.1], [2.5, -3.75, 1.1]] },
   { side: 1, face: .8, r: .47, roll: [2.7, 1.2, 1], line: [[.1, -1.1, .6], [.2, -2.3, 1.3], [-.15, -3.2, 1.5], [-.05, -3.8, 1.5]] },
   { side: -1, face: .6, r: .45, roll: [3.0, 1.3, -1], line: [[-.3, -1.0, .5], [-1.0, -2.2, 1.0], [-1.9, -3.2, 1.15], [-3.1, -3.75, 1.05]] },
-  { side: 1, face: .4, r: .42, roll: [2.6, .8, 1], line: [[-.55, -.8, .3], [-1.9, -1.5, .6], [-3.3, -1.45, .7], [-4.5, -1.1, .6]] },
+  { side: 1, face: .4, r: .42, roll: [2.7, 1.0, 1], line: [[-.55, -.8, .3], [-1.75, -1.5, .6], [-2.95, -1.5, .7], [-3.95, -1.15, .6]] },
   { side: -1, face: .3, r: .38, roll: [2.9, 1.3, -1], line: [[-.5, -.7, -.1], [-1.9, -.75, -.5], [-3.2, -.1, -.6], [-4.0, .9, -.5]] },
   { side: 1, face: -.3, r: .35, roll: [2.2, 1.1, 1], line: [[0, -.9, -.4], [-.4, -2.2, -1.0], [-1.3, -3.1, -1.3], [-1.7, -4.0, -1.3]] },
-  { side: -1, face: -.1, r: .36, roll: [2.4, .8, -1], line: [[.5, -.8, -.25], [1.7, -1.7, -.9], [2.9, -2.2, -1.2], [4.3, -1.95, -1.2]] },
+  { side: -1, face: -.1, r: .36, roll: [2.4, .8, -1], line: [[.5, -.8, -.25], [1.6, -1.6, -.9], [2.65, -1.95, -1.2], [3.6, -1.7, -1.2]] },
 ]
 
 type Lump = { readonly at: V3; readonly r: V3; readonly turn: T.Matrix3 }
@@ -73,7 +74,7 @@ function flesh() {
     for (const { a, b, r, ll } of roots) {
       q.set(x - a.x, y - a.y, z - a.z)
       const t = min(1, max(0, q.dot(b) / ll))
-      d = melt(d, hypot(q.x - b.x * t, q.y - b.y * t, q.z - b.z * t) - r * mix(1.05, .5, t), .42)
+      d = melt(d, hypot(q.x - b.x * t, q.y - b.y * t, q.z - b.z * t) - r * mix(1.05, .34, t), .42)
     }
     return d
   }
@@ -150,8 +151,11 @@ class Limbs {
       this.#rest.push({ way, curl })
     }
   }
-  /** Bends every arm for this moment. `lag` is how far her body was turned so many seconds ago: her arms follow it late. */
-  swim(t: number, lag: (late: number) => number) {
+  /**
+   * Bends every arm for this moment. `lag` is how much further her body is turned now than so many seconds ago, for her
+   * arms follow it late; `stroke` how far her arms are drawn together, so many seconds ago.
+   */
+  swim(t: number, lag: (late: number) => number, stroke: (late: number) => number) {
     const data = this.rings.image.data as Float32Array, row = (RINGS + 1) * 4
     for (const [i, arm] of ARMS.entries()) {
       const { way, curl } = this.#rest[i]!, length = this.lengths[i]!
@@ -159,11 +163,12 @@ class Limbs {
       let [x, y, z] = arm.line[0]!
       const wind = .17 * sin(.43 * pace * t + own * 1.7) + .1 * sin(.71 * pace * t + own * 2.9)
       const lift = .07 * sin(.5 * pace * t + own)
+      const hang = arm.line.at(-1)![0], inward = -Math.sign(hang) * min(1, Math.abs(hang) / 2.4)
       for (let k = 0; k <= RINGS; k++) {
-        const u = along(k), a = k * 3
-        const bend = lift * u +
-          .17 * u ** 1.2 * sin(TAU * u * .8 - .92 * pace * t + own) +
-          .26 * u ** 2 * sin(TAU * u * 1.5 - 1.37 * pace * t + own * 2.3) +
+        const u = along(k), a = k * 3, pull = stroke(.75 * u)
+        const bend = lift * u + pull * (1.2 * inward * step(.12, .56, u) - (hang > 2 ? 0 : .1) * curl[k]!) +
+          .2 * u ** 1.2 * sin(TAU * u * .8 - .92 * pace * t + own) +
+          .32 * u ** 2 * sin(TAU * u * 1.5 - 1.37 * pace * t + own * 2.3) +
           wind * curl[k]! + 1.5 * u * lag(1.5 * u)
         const tip = .2 * u * sin(TAU * u * .6 - .63 * pace * t + own * 3.1)
         const c = cos(bend), s = sin(bend)
@@ -320,9 +325,9 @@ const bodyVertex = `${shared}
     // Her mantle fills and empties; her head hardly moves.
     vec3 axis = vec3(${LEAN.x},${LEAN.y},${LEAN.z}), mid = vec3(-1.18,1.72,-.5), off = v-mid;
     vec3 long_ = axis*dot(off, axis);
-    v += back*breath*(.055*(off-long_) - .03*long_);
+    v += back*breath*(.07*(off-long_) - .035*long_);
     vec3 world = (modelMatrix*vec4(v, 1.)).xyz;
-    skinAt = position*1.0;
+    skinAt = position;
     colour(length(position-vec3(.6,.5,.8)));
     belly = 0.;
     marked = 1.-smoothstep(-.55, -1.05, position.y);
@@ -592,23 +597,27 @@ const snowFragment = `
     gl_FragColor = vec4(.95,.95,.84, bright*(1.-smoothstep(mix(.35,.0,soft), 1., r)));
   }`
 
-/** The whale's bones, far down: his spine lies along the foot of the page, his ribs stand from it. */
+/** The whale's bones, far down: his spine lies along the foot of the page, his ribs stand from it, and his long jaw rests before them. */
 function bones() {
-  const g: T.BufferGeometry[] = []
-  const rib = (x: number, h: number, lean: number, r: number) => {
-    const line = new T.CatmullRomCurve3([[0, 0], [-.12, .5], [.02, .86], [.3, 1]].map(([a, b]) => new T.Vector3(x + lean * a! * h, b! * h, 0)))
-    g.push(new T.TubeGeometry(line, 18, r, 5))
+  const bone = (line: readonly At[], from: number, to: number) => {
+    const curve = new T.CatmullRomCurve3(line.map(([x, y]) => new T.Vector3(x, y, 0)))
+    const left: T.Vector2[] = [], right: T.Vector2[] = []
+    for (let i = 0; i <= 20; i++) {
+      const at = curve.getPoint(i / 20), way = curve.getTangent(i / 20), r = mix(from, to, i / 20)
+      left.push(new T.Vector2(at.x - way.y * r, at.y + way.x * r))
+      right.push(new T.Vector2(at.x + way.y * r, at.y - way.x * r))
+    }
+    return new T.ShapeGeometry(new T.Shape([...left, ...right.reverse()]))
   }
-  for (let i = 0; i < 11; i++) {
-    const h = 1.5 * sin(.55 + i * .235) ** 1.2
-    rib(i * .52, h, 1.25, .055)
-    rib(i * .52 + .16, h * .9, 1.9, .034)
+  const g = [
+    bone([[-.7, .3], [.6, .42], [2.6, .46], [4.8, .3], [7.4, .02]], .11, .03),
+    bone([[-.7, .32], [-1.5, .62], [-2.6, .52], [-4.4, .1]], .2, .03),
+    bone([[-.8, .16], [-2, .1], [-3.2, .02], [-4.3, .02]], .09, .03),
+  ]
+  for (let i = 0; i < 9; i++) {
+    const h = 1.55 * sin(.62 + i * .24), x = .1 + i * .52
+    g.push(bone([[x, .42], [x - .2 * h, .42 + .36 * h], [x - .13 * h, .42 + .76 * h], [x + .14 * h, .42 + h], [x + .4 * h, .42 + 1.02 * h]], .08, .025))
   }
-  g.push(new T.TubeGeometry(new T.CatmullRomCurve3([[-2.6, .12], [-.6, .1], [2, .14], [5.2, .02], [7.6, -.06]].map(([x, y]) => new T.Vector3(x, y, 0))), 40, .1, 5))
-  const skull = new T.Shape()
-  skull.moveTo(-.9, .02); skull.quadraticCurveTo(-1.3, .72, -2, .6); skull.quadraticCurveTo(-3.4, .62, -4.6, .06)
-  skull.quadraticCurveTo(-3.4, .2, -2.3, .12); skull.quadraticCurveTo(-1.6, -.06, -.9, .02)
-  g.push(new T.ShapeGeometry(skull))
   return g
 }
 
@@ -627,11 +636,17 @@ function moods() {
   }
   const blinks: number[] = []
   for (let b = 5.4; b < t - 3; b += 6.5 + 7 * r()) blinks.push(b)
-  return { looks, blinks, round: t }
+  // Now and then she draws her arms in and lets go, and it lifts her; then she sinks again.
+  const strokes: number[] = []
+  for (let s = 7.6; s < t - 11; s += 12 + 8 * r()) strokes.push(s)
+  return { looks, blinks, strokes, round: t }
 }
 
 /** How shut her lids are, so long after a blink began: down in a sixth of a second, up in twice that. */
 const blinkAt = (s: number) => s < 0 || s > .56 ? 0 : s < .17 ? step(0, .17, s) : 1 - step(.21, .56, s)
+
+const drawnIn = (s: number) => step(0, 1.15, s) * (1 - step(1.15, 3.9, s))
+const lifted = (s: number) => step(.45, 2.3, s) * (1 - step(2.3, 9.5, s))
 
 export type Room = { readonly w: number; readonly h: number; readonly ratio: number; /** Where her head is on the page and how much of it she fills, as parts of it. */ readonly x: number; readonly y: number; readonly tall: number }
 export type Scene = {
@@ -671,7 +686,7 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
     return mesh
   }
   const shape = flesh()
-  limbs.swim(0, () => 0)
+  limbs.swim(0, () => 0, () => 0)
   const body = bodySkin(shape), arms = armSkin(), seams = roots(limbs, shape)
   for (const [g, vertex] of [[body, bodyVertex], [arms, armVertex]] as const) {
     const own = { roots: of(seams) }
@@ -708,7 +723,7 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
   add(page, material(flatVertex, waterFragment, { depthTest: false, depthWrite: false, uniforms: sea }), far).renderOrder = -1
   const wreck = new T.Group()
   far.add(wreck)
-  for (const g of bones()) add(g, new T.MeshBasicMaterial({ color: '#7fae98', transparent: true, opacity: .13, depthTest: false }), wreck)
+  for (const g of bones()) add(g, new T.MeshBasicMaterial({ color: dye('#1f434b'), depthTest: false }), wreck)
   const back = new T.Scene()
   add(page, material(flatVertex, stretchFragment, { depthTest: false, depthWrite: false, uniforms: { small_: of(small.texture) } }), back)
 
@@ -738,8 +753,8 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       sea.her.value.set(x, y)
       wide.right = w / h
       wide.updateProjectionMatrix()
-      wreck.position.set(w / h * .69, .045, 0)
-      wreck.scale.setScalar(.115)
+      wreck.position.set(w / h * .74, .03, 0)
+      wreck.scale.setScalar(.1)
     },
     turn(to, t) {
       if (to === null) {
@@ -761,16 +776,18 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       const dt = min(.1, max(0, t - now))
       now = t
       const swell = (s: number) => .055 * sin(.47 * s) + .03 * sin(.83 * s + 1.1)
-      const breath = sin(1.38 * t - .5 * cos(1.38 * t))
+      const clock = t % life.round
+      const stroke = (late: number) => still ? 0 : life.strokes.reduce((most, s) => max(most, drawnIn(clock - late - s)), 0)
+      const lift = still ? 0 : life.strokes.reduce((most, s) => max(most, lifted(clock - s)), 0)
+      const breath = sin(1.38 * t - .5 * cos(1.38 * t)) * (1 - .6 * stroke(0)) - 1.3 * stroke(0)
       uniforms.time.value = t
       uniforms.breath.value = breath
       if (!still) uniforms.murk.value = 1 - step(.1, 1.5, t)
-      limbs.swim(t, late => swell(t) - swell(t - late))
-      her.position.set(.12 * sin(.31 * t), .1 * sin(.62 * t + .8) - .04 * breath, 0)
+      limbs.swim(t, late => swell(t) - swell(t - late), stroke)
+      her.position.set(.12 * sin(.31 * t), .1 * sin(.62 * t + .8) - .04 * breath + .34 * lift, 0)
       her.rotation.set(0, .07 * sin(.29 * t + 2), swell(t))
 
       // Her eye goes from one thing to the next at once and rests there. While NEW RUN is under his pointer she looks at it.
-      const clock = t % life.round
       let k = life.looks.length - 1
       while (life.looks[k]!.at > clock) k--
       const to = life.looks[k]!, from = life.looks[k === 0 ? life.looks.length - 1 : k - 1]!
