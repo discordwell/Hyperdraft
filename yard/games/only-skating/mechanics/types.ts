@@ -303,7 +303,7 @@ export type TimesPart = { readonly what: "tricks" | "spin" | "kinds"; readonly n
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
  * multiplier so far, the plain points so far. The last is the landing's own, so a landing is played back by these.
  */
-export type TallyStep = { readonly uid: number; readonly key: string; readonly points: number; readonly times: number; readonly plain: number };
+export type TallyStep = { readonly uid: number; readonly key: string; readonly points: number; readonly times: number; readonly parts: readonly TimesPart[]; readonly plain: number };
 
 /** The landing a payload would make (`line/landing.ts` `landingOf`): `observe` shows it and `turnEnd` deals it (promise 3). */
 export type Landing = {

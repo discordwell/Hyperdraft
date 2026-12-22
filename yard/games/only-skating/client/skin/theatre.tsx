@@ -28,7 +28,7 @@ function fightCast(key: string, mode: Step, rank: number) {
 }
 
 /** How much of a trick goes by, and how long she takes after one cut short, before nothing is left of the pose she was in. */
-const INTO = .11, CUT_SHORT = .22;
+const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
 
 /**
  * Scuff on the stage: rolling, or in the middle of the trick a beat named. A trick begins from however she was drawn
@@ -42,8 +42,8 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number): Pick<Cast, 'a
       let stance: Stance | null = null;
       if (act) {
         if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; }
-        const own = stanceOf(trickFor(act.name), act.at);
-        stance = act.at < INTO ? betweenStances(from, own, act.at/INTO) : own;
+        const trick = trickFor(act.name), own = stanceOf(trick, act.at), into = trick.inLine ? INTO_NEXT : INTO;
+        stance = act.at < into ? betweenStances(from, own, act.at/into) : own;
         last = { stance, time };
       } else if (last) {
         const since = (time-last.time)/CUT_SHORT;
