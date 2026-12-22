@@ -461,6 +461,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     handToBox: () => {},
     fromBox: () => {},
     showMove: () => {},
+    showAgain: () => {},
     cardName: () => "",
     hand: () => [],
     take: () => {},

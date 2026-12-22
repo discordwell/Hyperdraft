@@ -82,6 +82,18 @@ help them:
 `pnpm play`, `sim:runs` and `gfx:hand` read core's rules and refuse it by name: it brings players of its own (`games/broadside/players/`).
 `node loops/own-walk.ts --game X` is its sixty runs alone, in half a minute.
 
+## A run that outlives its build
+
+A game is built many times a day while somebody is in the middle of a run. `migrateSave` in `client/engine.tsx`, with `anyBuild: true` on the game
+(`content/index.ts`), opens a run an earlier build saved, under the deal it was taken with. Every new game has both. It is refused whole, and never half
+opened, where a card, a relic or a fight ahead of it is gone, or where one of its legal actions cannot be taken.
+
+- **Keep `schema` as it is.** The page refuses another number before it asks `migrateSave`, so raising it ends every run. A module that keeps something new
+  needs nothing: an older run is given it as the module's `init` starts it. What lies deeper than that is filled in by the game, before it asks core.
+- A foe whose next move is gone makes the one its pattern has at that place.
+- Test it with a run the older build's own code saved; one made up by hand lacks what goes wrong.
+- A game with rules of its own looks up every id the state holds, shows it and tries its legal actions, then gives it back or null.
+
 ## The commands
 
 | Command | What it does |

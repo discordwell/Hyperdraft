@@ -11,7 +11,8 @@ import { CAGE } from "../types.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
 import { pointOf } from "./point.ts";
-import { panicIn, shareFloor } from "./rules.ts";
+import { beforeItsLoud } from "./ops/show.ts";
+import { loudOf, panicIn, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
@@ -39,8 +40,11 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   // What the calm before it on the face took off; none where the calm comes after the card's noise, or took none.
   barsByCalm: (n, { s }) => (s.calming === undefined ? null : shareFloor(s.calming.taken, n)),
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),
-  // The Loud its own count makes (Encore), where that is over the one printed.
-  loud: (n, { s }) => (s.loudAs !== undefined && s.loudAs > n ? s.loudAs : null),
+  // The Loud it would land with: its own count's (Encore) where that is over the one printed, and all that lifts or hushes it.
+  loud: (n, { s, ctx, port }) => {
+    const { loud, silent } = loudOf(beforeItsLoud(s, ctx), ctx, port.card(), Math.max(n, s.loudAs ?? 0));
+    return silent ? 0 : Math.max(0, loud);
+  },
 };
 
 /** The words that say their own floor in one clause ("draw a card, and 1 more for each ..."), and what it is: their number is said only past it. */

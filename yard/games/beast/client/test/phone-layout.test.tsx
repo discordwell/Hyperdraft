@@ -393,6 +393,16 @@ describe("the pages between fights on a phone", () => {
     }
   });
 
+  // Regression (2026-12-22, measured on the page at 712 by 300): under the fullest cell a card is 146 high, and at 136 wide
+  // twenty-two cards lost their last line, Empty the Warehouse and Double Dare+ among them. At 168 every card's words stand whole.
+  it("gives a card offered in width what its words lose in height", () => {
+    for (const cards of [1, 2, 3]) {
+      const { face } = phoneRewardLayout({ w: 712, h: 300 }, { bar: RUN_BAR, cell: true, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
+      expect(face.h, `${cards} cards`).toBeLessThan(face.w * 1.4 - 1);
+      expect(face.w, `${cards} cards`).toBe(168);
+    }
+  });
+
   it("lays Nan's hatch and Ruth's page", () => {
     for (const s of SIZES) {
       for (const story of [null, "Nan Prices have gone up, dear. There's a breach on."]) {

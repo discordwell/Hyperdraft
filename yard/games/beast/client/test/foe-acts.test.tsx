@@ -29,7 +29,7 @@ import client from "../index.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import { paled } from "../skin/kit.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
+import { ANSWERS, DOORMAN_READY, FOE_ACTS, FOE_LEAD, READY, STANCES, foeActOf, isKey, isShut, readyFor, stanced, standing, unstanced } from "../skin/foe-acts.ts";
 import { toldAfter } from "../slice.tsx";
 import { sceneOf } from "../table.tsx";
 
@@ -139,6 +139,9 @@ describe("how a thing stands while its rule holds it so", () => {
     // SCP-096 sits with its back to him until a card is aimed at it.
     const shy = foeFight(["scp_096", "clerk"], ["surprise", "hello"], { bars: 0 });
     expect([shy, playIn(shy, 1), playIn(shy, 0, 1), playIn(shy, 0, 0)].map((g) => stance(g)[0])).toEqual(["sobs", "sobs", "sobs", "seen"]);
+    // The last dog of a pack sits back at its nerve while it waits for tomorrow.
+    const pack = foeFight([{ key: "kennel_dog", fright: 19 }, { key: "kennel_dog", fright: 19 }], ["hello"], { bars: 20 });
+    expect([pack, playIn(pack, 0)].map((g) => stance(g)[1])).toEqual([null, "listens"]);
     // SCP-035 lies there once whoever wore it is in.
     const worn = foeFight(["scp_035", { key: "monitor", fright: lineOf(foeFight(["monitor"]), 0).nerve - 1 }], ["surprise", "duck"], { bars: 0 });
     expect([worn, playIn(worn, 0, 1)].map((g) => stance(g)[0])).toEqual([null, "fell"]);
@@ -283,7 +286,7 @@ describe("how a thing stands while its rule holds it so", () => {
 
   it("starts where the figure stood, and is the figure's own in every other way", () => {
     // One built behind a shut door is down from the first (foe-bodies.test.tsx).
-    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so))) {
+    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so))) {
       const [plain, held] = ["enemy/beast_a2_patient", stanced("enemy/beast_a2_patient", name)].map((key) => makeCast(key));
       expect(held!.root.position.toArray(), name).toEqual(plain!.root.position.toArray());
       held!.animate(8, 0, 0);
@@ -376,14 +379,14 @@ describe("the rules as they are played", () => {
     expect(acts(cuesOf(f, "endTurn:press", "off"), "rams")).toEqual([]);
   });
 
-  it("have the Clerk stamp once for all the cards left in his hand, loose or in the cage, and then he is hit", () => {
-    for (const clerk of ["clerk", { key: "clerk", in: true }] as const) {
-      const f = foeFight([clerk, "monitor"], ["surprise", "duck", "surprise"], { bars: 14, hard: true });
-      const laid = cuesOf(f, "endTurn:press");
-      expect(acts(laid, "cuts")).toEqual([{ who: thingFigure(f.things[0]!), at: [], answers: [], waits: true }]);
-      const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "pose" && b.pose === "cuts"));
-      expect(laid.slice(cut + 1).find((c) => c.beats.some((b) => b.beat === "hit"))?.beats.find((b) => b.beat === "hit")).toMatchObject({ who: HERO, amount: 6 });
-    }
+  it("have the Clerk stamp once for all the cards left in his hand, and then he is hit; in the cage he stamps nothing", () => {
+    const hand = ["surprise", "duck", "surprise"] as const;
+    const f = foeFight(["clerk", "monitor"], hand, { bars: 14, hard: true });
+    const laid = cuesOf(f, "endTurn:press");
+    expect(acts(laid, "cuts")).toEqual([{ who: thingFigure(f.things[0]!), at: [], answers: [], waits: true }]);
+    const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "pose" && b.pose === "cuts"));
+    expect(laid.slice(cut + 1).find((c) => c.beats.some((b) => b.beat === "hit"))?.beats.find((b) => b.beat === "hit")).toMatchObject({ who: HERO, amount: 6 });
+    expect(acts(cuesOf(foeFight([{ key: "clerk", in: true }, "monitor"], hand, { bars: 14, hard: true }), "endTurn:press"), "cuts")).toEqual([]);
     expect(acts(cuesOf(foeFight(["clerk", "monitor"], []), "endTurn:press"), "cuts")).toEqual([]);
   });
 

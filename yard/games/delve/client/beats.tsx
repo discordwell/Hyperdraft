@@ -30,7 +30,7 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, LETS_GO, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, WAKES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_KNEELS, KING_STRIKES } from "./foe-looks.ts";
+import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
 import type { LastBeat } from "./plan.ts";
 import { herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
@@ -97,11 +97,13 @@ const HOLD = {
   topples: 270,
   runsBack: 300,
   runsOver: 70,
-  /** The King strikes from where he stands, out of the dark or down on the whole course (2026-12-22): no longer than his way to her and back would take. */
-  kingStays: 540,
-  /** He goes down on one knee, and the hall's lamps come back on (2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"); his Miners leave in the last of it, and it is never less than `kneelsLeast`. */
-  kneels: 2600,
-  kneelsLeast: 1200,
+  /** A boss strikes from where he stands (The King out of the dark, or down on the whole course; the Great Tor's Hail; 2026-12-22): no longer than his way to her and back would take. */
+  bossStays: 540,
+  /** The Mason has the course in tow: his blow comes as its things lie where he dragged them (2026-12-22). */
+  hauls: 340,
+  /** A boss goes down (2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"); his own leave in the last of it, and it is never less than `bossFallsLeast`. */
+  bossFalls: 2600,
+  bossFallsLeast: 1200,
   leaves: 350,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
   toll: 720,
@@ -261,7 +263,7 @@ const signsOf = (act: Block<DelveEvent>): readonly FoeSign[] => flat(act).flatMa
 /**
  * What a foe's own rule has it do in its act before any blow (2026-12-22): a rock rolls to the block it faces, into what
  * stands there, a Digger digs the seam, a Root Gnawer goes for what has stood longest, the Great Digger comes up through
- * the block it cracked, the Thaw blows cold on the blocks that struck it, and The King takes what hurt him most (he winds up with it in his arm: his blow hung in the air for 0.7 s while it was taken). The sign itself comes as it is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
+ * the block it cracked, the Thaw blows cold on the blocks that struck it, and The King takes what hurt him most (he winds up with it in his arm: his blow hung in the air for 0.7 s while it was taken); and the Mason drags the course to him, whose blow hung so while it slid. The sign itself comes as it is done, so what the page shows of it does too. Null for a foe whose act starts with its blow.
  */
 function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
   if ("level" in at && at.level === "off") return null;
@@ -269,6 +271,7 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
   for (const { kind, foe, on } of signs) {
     const who = foeFigure(foe);
     if (KING_FIRST.has(kind) && actDef(foe, act, at)?.id === VILLAIN) return [];
+    if (kind === "pushes" || (kind === "throws" && actDef(foe, act, at)?.id === MASON)) return [{ beat: "own", move: MASON_HAULS, who, ms: HOLD.hauls }];
     if (kind === "digs" && "block" in on) return [{ beat: "own", move: DIGS_SEAM, who, n: on.block, ms: HOLD.digs }];
     if (kind === "rolls" && "card" in on) return [{ beat: "own", move: ROLLS_INTO, who, n: facedBy(foe, at), ms: HOLD.rolls }];
     if (kind === "bursts" && "block" in on) return [{ beat: "own", move: COMES_UP, who, n: on.block, ms: HOLD.comesUp }];
@@ -280,14 +283,16 @@ function goesFirst(act: Block<DelveEvent>, at: At): readonly Beat[] | null {
 /** What The King does with his hands before he strikes: he opens his fist, and takes a card of hers and its block. */
 const KING_FIRST: ReadonlySet<string> = new Set(["hands", "gives", "takes"]);
 /** The signs a foe's act opens with, after which it strikes; a thing thrown down and a stone left where the Great Digger comes up are among them. */
-const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "throws", "stone", ...KING_FIRST]);
+const OPENS: ReadonlySet<string> = new Set(["digs", "frost", "gnaws", "bursts", "throws", "pushes", "stone", ...KING_FIRST]);
 const opens = (act: Block<DelveEvent>, at: At): boolean => {
   const first = goesFirst(act, at);
   return first !== null && !(first[0]?.beat === "own" && first[0].move === ROLLS_INTO);
 };
 /** Each comes a moment after the one before it, once what goes first is done; the last starts its blow, from where it is by then. */
 function opened(act: Block<DelveEvent>, sign: FoeSign, at: At): readonly Beat[] {
-  if (signsOf(act).findLast((s) => OPENS.has(s.kind)) !== sign) return [{ beat: "hold", ms: HOLD.next }];
+  // The whole course goes with the Mason's one heave, and nothing on it waits for the next.
+  const hauled = goesFirst(act, at)?.[0], all = hauled?.beat === "own" && hauled.move === MASON_HAULS;
+  if (signsOf(act).findLast((s) => OPENS.has(s.kind)) !== sign) return all ? [] : [{ beat: "hold", ms: HOLD.next }];
   // What a Gnawer brings down is all it does, but where it bites as well.
   const blow = sign.kind === "gnaws" && !flat(act).some(isHeroHit) ? [] : strikesIn(act, sign.foe, at);
   return blow.length === 0 ? [{ beat: "hold", ms: HOLD.moves }] : blow;
@@ -311,37 +316,62 @@ function strikesIn(act: Block<DelveEvent>, uid: number, at: At): readonly Beat[]
   const d = actDef(uid, act, at);
   if (hits === 0 && !acts && !(d?.id === VILLAIN && onlyCalls(d, uid, at))) return [];
   const blow = { beat: "attack", who, at: hits > 0 ? [HERO] : [], hits, swing: swingOfDef(d), weight: weightOfDef(d) } as const;
-  if (d?.id !== VILLAIN || ("level" in at && at.level === "off")) return [blow];
-  const move = kingsMove(d, evs, uid, at), stays = hits > 0 && (move === KING_DARKENS || move === KING_CRASHES);
-  return [{ beat: "own", move, who, ms: stays ? HOLD.kingStays : 0 }, stays ? { ...blow, swing: "sweep" } : blow];
+  const move = "level" in at && at.level === "off" ? undefined : bossMove(d, evs, uid, at);
+  if (move === undefined) return [blow];
+  const stays = hits > 0 && FROM_HOME.has(move);
+  return [{ beat: "own", move, who, ms: stays ? HOLD.bossStays : 0 }, stays ? { ...blow, swing: "sweep" } : blow];
 }
 
-/** The King's moves by their names (content/act3/foes.ts). */
-const KINGS: Readonly<Record<string, string>> = { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES };
-/** The move of his the page kept from the turn before, as it is played; undefined where it kept none, or he has lost it. */
-const moveKept = (d: EnemyDef, uid: number, at: At): string | undefined => KINGS[d.pattern.actions.find((a) => a.id === at.view.moves?.[uid])?.name ?? ""];
+const MASON = "delve_maren", TOR = "delve_tor";
+/** Each boss's moves by their names in the rules (content/foes.ts, content/act2/foes.ts, content/act3/foes.ts). */
+const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  [TOR]: { Slam: TOR_SLAMS, Gather: TOR_GATHERS, Batter: TOR_RAMS, Hail: TOR_HAILS },
+  [MASON]: { "First Step": MASON_STEPS, Break: MASON_BREAKS, Spear: MASON_SPEARS, "Call the Watch": MASON_CALLS, "Stand and Jab": MASON_STANDS },
+  [VILLAIN]: { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES },
+};
+/** What a boss does from where he stands: it goes to her by itself. */
+const FROM_HOME: ReadonlySet<string> = new Set([KING_DARKENS, KING_CRASHES, TOR_HAILS]);
+/** What an act did for him who made it, and whether it drove him out of a stand he had taken. */
+type Did = { readonly guard: number; readonly rise: number; readonly hits: number; readonly called: boolean; readonly loosened: boolean; readonly stood: boolean };
+/** Each boss's move by what it did, where the page did not know its name: only a stand gives Guard, and of the rest only a call raises The King or strikes nobody, whose blow out of the dark is the Blow. */
+const BY_DEED: Readonly<Record<string, (d: Did) => string>> = {
+  [TOR]: (d) => (d.guard > 0 ? TOR_GATHERS : d.hits > 1 ? TOR_HAILS : TOR_SLAMS),
+  [MASON]: (d) => (d.guard > 16 ? MASON_STANDS : d.guard > 0 ? MASON_STEPS : d.called ? MASON_CALLS : d.loosened ? MASON_BREAKS : MASON_SPEARS),
+  [VILLAIN]: (d) => (d.guard > 0 ? KING_DARKENS : d.rise > 0 || d.hits === 0 ? KING_CALLS : d.stood ? KING_STRIKES : KING_CRASHES),
+};
+/** A foe as the page had it when Work was pressed. */
+function asShown(uid: number, at: At) {
+  const s = at.before?.inner.screen;
+  return s?.view === "encounter" ? s.enemies.find((e) => (e.uid as unknown as number) === uid) : undefined;
+}
+/** The move of a boss the page kept from the turn before, or showed as Work was pressed; undefined where it knew none, or he has lost it. */
+function moveKept(d: EnemyDef, uid: number, at: At): string | undefined {
+  const shown = asShown(uid, at)?.intent, id = at.view.moves?.[uid] ?? (shown?.hesitate === true ? undefined : shown?.action);
+  return BOSS_MOVES[d.id]?.[d.pattern.actions.find((a) => a.id === id)?.name ?? ""];
+}
 /**
- * Whether an act of his with nothing in its log is his call, which on turn one brings nobody and raises nothing
+ * Whether an act of The King's with nothing in its log is his call, which on turn one brings nobody and raises nothing
  * (content/act3/foes.ts `opener`). Where the page kept no move, it is unless he was seen to have lost his.
  */
 function onlyCalls(d: EnemyDef, uid: number, at: At): boolean {
   if (at.view.moves?.[uid] !== undefined) return moveKept(d, uid, at) === KING_CALLS;
-  const s = at.before?.inner.screen;
-  return s?.view === "encounter" && s.enemies.some((e) => (e.uid as unknown as number) === uid && e.intent?.hesitate !== true);
+  const was = asShown(uid, at);
+  return was !== undefined && was.intent?.hesitate !== true;
 }
 /**
- * Which of his moves The King makes. An act's own move is not in its log, and the page may not say it before he makes it:
- * the view keeps what the turn before ended on (engine.tsx `fold`). On the first turn after a save is opened it is told by
- * what it does: only the dark gives him Guard, of the rest only a call raises him, and the blow out of the dark is the Blow.
+ * Which of his moves a boss makes. An act's own move is not in its log, and the page may not say it before he makes it: the
+ * view keeps what the turn before ended on (engine.tsx `fold`). On the first turn after a save is opened it is what the page
+ * showed as Work was pressed, or, where the dark hid that, told by what it does.
  */
-function kingsMove(d: EnemyDef, evs: readonly DelveEvent[], uid: number, at: At): string {
+function bossMove(d: EnemyDef | undefined, evs: readonly DelveEvent[], uid: number, at: At): string | undefined {
+  if (d === undefined || BOSS_MOVES[d.id] === undefined) return undefined;
   const named = moveKept(d, uid, at);
   if (named !== undefined) return named;
-  const his = (u: UnitRef): boolean => u.unit === "enemy" && (u.uid as unknown as number) === uid;
-  if (evs.some((e) => e.e === "block" && his(e.unit) && e.delta > 0)) return KING_DARKENS;
-  if (!evs.some(isHeroHit) || evs.some((e) => e.e === "status" && his(e.unit) && e.status === RISE && e.delta > 0)) return KING_CALLS;
-  const s = at.before?.inner.screen;
-  return s?.view === "encounter" && s.enemies.some((e) => (e.uid as unknown as number) === uid && e.block > 0) ? KING_STRIKES : KING_CRASHES;
+  const his = (u: UnitRef): boolean => u.unit === "enemy" && (u.uid as unknown as number) === uid, sum = (ns: readonly number[]) => ns.reduce((n, x) => n + Math.max(0, x), 0);
+  return BY_DEED[d.id]!({
+    guard: sum(evs.flatMap((e) => (e.e === "block" && his(e.unit) ? [e.delta] : []))), rise: sum(evs.flatMap((e) => (e.e === "status" && e.status === RISE && his(e.unit) ? [e.delta] : []))),
+    hits: evs.filter(isHeroHit).length, called: evs.some((e) => e.e === "arrived"), loosened: evs.some((e) => e.e === "mech" && signIn(e)?.kind === "loosens"), stood: (asShown(uid, at)?.block ?? 0) > 0,
+  });
 }
 
 /**
@@ -557,7 +587,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       if (hit === undefined) return [];
       const uid = hit.target.uid;
       const d = standing(uid, at);
-      return [{ beat: "attack", who: foeFigure(uid), at: [HERO], hits: 1, swing: d === undefined ? "bite" : swingOfDef(d), weight: weightOf(uid, cue, at) }];
+      const own: readonly Beat[] = d?.id !== TOR || ("level" in at && at.level === "off") ? [] : [{ beat: "own", move: TOR_SNAPS, who: foeFigure(uid), ms: 0 }];
+      return [...own, { beat: "attack", who: foeFigure(uid), at: [HERO], hits: 1, swing: d === undefined ? "bite" : swingOfDef(d), weight: weightOf(uid, cue, at) }];
     }
     case "sign":
       return signBeats(e, cue, at);
@@ -608,15 +639,17 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
       // Who a Work's noise woke sleeps in the rock and comes up at the front; who waited walks in, as a turn starts.
       if (wokenHere(cue)) return [{ beat: "own", move: WAKES_UP, who: foeFigure(e.enemy), ms: HOLD.comesUp }];
-      return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
+      const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
+      const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
+      return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
     case "defeated": {
       const { list, i } = placeOf(cue), last = "level" in at && at.level === "off" ? null : lastActOf(list.slice(i + 1).flatMap(flat), e.enemy as unknown as number);
       if (last !== null) return [lastBeat(last), { beat: "sound", sound: "case.floor" }];
       const falls: Beat = { beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) };
-      const was = at.before?.inner.screen, king = was?.view === "encounter" && was.enemies.some((x) => x.uid === e.enemy && x.enemy === VILLAIN);
-      if (!king || falls.how === "flee" || ("level" in at && at.level === "off")) return [falls];
+      const was = at.before?.inner.screen, boss = was?.view === "encounter" && was.enemies.some((x) => x.uid === e.enemy && BOSS_MOVES[x.enemy] !== undefined);
+      if (!boss || falls.how === "flee" || ("level" in at && at.level === "off")) return [falls];
       const leave = list.slice(i + 1).flatMap(flat).filter((x) => x.e === "defeated" && x.how === "fled").length;
-      return [falls, { beat: "own", move: KING_KNEELS, who: falls.who, ms: 0 }, { beat: "hold", ms: Math.max(HOLD.kneelsLeast, HOLD.kneels - leave * HOLD.leaves), press: "ends" }];
+      return [falls, { beat: "own", move: BOSS_FALLS, who: falls.who, ms: 0 }, { beat: "hold", ms: Math.max(HOLD.bossFallsLeast, HOLD.bossFalls - leave * HOLD.leaves), press: "ends" }];
     }
     case "cardMoved":
       return cardBeats(e, cue, at);

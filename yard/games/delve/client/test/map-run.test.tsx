@@ -454,9 +454,8 @@ describe("uninterrupted play", () => {
     }
   });
 
-  // The content hashes of the saves players hold: the trunk's builds before the join (791f…, 31d4…) and the shelf's
-  // pinned build, 82c364ec4 (5669ff…, 2507…). A content change after the join (A3's pool) moves the head's hash; until
-  // migrateSave reaches it from each of these, every run saved on the shelf would open as another build's and be lost.
+  // The content hashes of the first builds players held saves of: the trunk's before the join (791f…, 31d4…) and the
+  // shelf's pinned build, 82c364ec4 (5669ff…, 2507…).
   const RELEASED: readonly (readonly [string | null, readonly string[]])[] = [
     [null, ["791f722418d71e91", "5669ff00d7cf546b"]],
     ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca"]],

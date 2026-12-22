@@ -211,8 +211,9 @@ export const plan: Plan = {
     // its fifteen), counted here so the plan and the pack agree.
     enemies: 8 + 10 + 16 + 19,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
-    // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, and Room for One More in two acts.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2,
+    // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
+    // Copy Room in one.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

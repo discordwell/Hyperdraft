@@ -1,6 +1,6 @@
 // The choice he gets is the cage he filled (mechanics/cage/pays.ts `cageOffer`; the owner, 2026-12-22): in the fight the
 // fullest cell wears a small fan of cards with their number, those he will choose from once the fight is won, and on the
-// reward page they hang from that cell.
+// reward page they hang from the cells he filled.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -82,14 +82,18 @@ export function OfferFan(props: { readonly offer: CageOffer | undefined; readonl
 
 // ---- the reward's page ------------------------------------------------------------------------------------------------------
 
-/** The things in the fullest cell of the fight just won, by enemy id; empty on any other page. The first shut keeps it, as in the fight. */
-export function fullestOf(o: BeastObs | null): readonly string[] {
-  if (o === null || o.paid === undefined || o.screen.view !== "reward" || o.screen.choice.choice !== "card") return [];
-  return o.block.slice(-o.paid.cells.length).reduce<BeastObs["block"][number] | null>((best, c) => (best === null || c.heads > best.heads ? c : best), null)?.kinds ?? [];
+/**
+ * Everybody shut in during the fight just won, cell by cell as they were shut, by enemy id; empty on any other page.
+ * Regression (a first-time player, 2026-12-22, shot 0060): it was the fullest cell alone, so under "and so is the guard"
+ * stood a moth and no guard. Asked for the same day: everybody who was shut in, or nobody.
+ */
+export function shutInOf(o: BeastObs | null): readonly (readonly string[])[] {
+  if (o === null || o.paid === undefined || o.paid.cells.length === 0 || o.screen.view !== "reward" || o.screen.choice.choice !== "card") return [];
+  return o.block.slice(-o.paid.cells.length).map((c) => c.kinds);
 }
 
 /**
- * How that cell stands, `w` wide: the size its things are drawn at, `tall` at most, and where its bars stand, from the
+ * How a cell stands, `w` wide: the size its things are drawn at, `tall` at most, and where its bars stand, from the
  * left. Each thing stands whole in a gap of its own, so a full cell draws them smaller. Regression (a first-time player,
  * 2026-12-22): the bars stood a third of a thing's room apart and the things were drawn a quarter over the cell's height,
  * so the chairs had no eyes and the guards no caps.
@@ -115,25 +119,37 @@ export function cellRow(n: number, w: number, tall: number, post: number): { rea
   return { size, bars: [...bars, w - post] };
 }
 
-/** That cell over the cards it gave, as wide as their row, each thing he shut in it whole behind the bars. */
-export function CardsCell(props: { readonly kinds: readonly string[]; readonly cards: number; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
+/** Between two of the fight's cells. */
+const CELL_GAP = 6;
+
+/** The fight's cells side by side in `w`, by how many are in each (`cellRow`): the same room for every thing, so one size for them all. */
+export function cellsRow(cells: readonly number[], w: number, tall: number, post: number): readonly { readonly w: number; readonly size: number; readonly bars: readonly number[] }[] {
+  const heads = cells.reduce((a, b) => a + b, 0), room = (w - CELL_GAP * (cells.length - 1) - post * cells.length) / heads;
+  return cells.map((n) => ({ w: post + n * room, ...cellRow(n, post + n * room, tall, post) }));
+}
+
+/** The cells he filled, over the cards they gave and as wide as their row, each thing he shut in whole behind the bars. */
+export function CardsCell(props: { readonly shut: readonly (readonly string[])[]; readonly cards: number; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
   const tip = useTip(offerTip(props.cards), { focusable: false });
   const rail = Math.max(5, Math.round(props.h * 0.1));
   const post = Math.max(4, Math.round(props.h * 0.08));
-  const n = props.kinds.length;
-  const { size, bars } = cellRow(n, props.w, props.h - 2 * rail, post);
+  const cells = cellsRow(props.shut.map((c) => c.length), props.w, props.h - 2 * rail, post);
   const line = `${Math.max(1.5, post * 0.18)}px solid ${PALETTE.ink}`;
   const bar = (style: CSSProperties, key?: number): ReactNode => <span key={key} style={{ position: "absolute", boxSizing: "border-box", border: line, ...style }} />;
   return (
-    <div {...tip} role="img" aria-label={`${offerTip(props.cards).title}. ${offerTip(props.cards).line}`} data-cards-cell={n} style={{ position: "relative", width: props.w, height: props.h, flex: "none", background: PALETTE.night, borderRadius: 3, ...props.style }}>
-      <span style={{ position: "absolute", left: post / 2, right: post / 2, top: rail, bottom: rail, display: "flex", justifyContent: "space-around", alignItems: "flex-end" }}>
-        {props.kinds.map((k, i) => (
-          <ThingPicture key={i} enemy={k} size={size} />
-        ))}
-      </span>
-      {bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: PALETTE.steel }, i))}
-      {bar({ left: 0, right: 0, top: 0, height: rail, background: PALETTE.steel, borderRadius: 3 })}
-      {bar({ left: 0, right: 0, bottom: 0, height: rail, background: PALETTE.steelDark, borderRadius: 3 })}
+    <div {...tip} role="img" aria-label={`${offerTip(props.cards).title}. ${offerTip(props.cards).line}`} data-cards-cell={props.shut.flat().length} style={{ position: "relative", display: "flex", gap: CELL_GAP, width: props.w, height: props.h, flex: "none", ...props.style }}>
+      {cells.map((c, k) => (
+        <span key={k} style={{ position: "relative", display: "block", width: c.w, height: props.h, flex: "none", background: PALETTE.night, borderRadius: 3 }}>
+          <span style={{ position: "absolute", left: post / 2, right: post / 2, top: rail, bottom: rail, display: "flex", justifyContent: "space-around", alignItems: "flex-end" }}>
+            {props.shut[k]!.map((kind, i) => (
+              <ThingPicture key={i} enemy={kind} size={c.size} />
+            ))}
+          </span>
+          {c.bars.map((left, i) => bar({ left, top: rail / 2, bottom: rail / 2, width: post, background: PALETTE.steel }, i))}
+          {bar({ left: 0, right: 0, top: 0, height: rail, background: PALETTE.steel, borderRadius: 3 })}
+          {bar({ left: 0, right: 0, bottom: 0, height: rail, background: PALETTE.steelDark, borderRadius: 3 })}
+        </span>
+      ))}
     </div>
   );
 }
