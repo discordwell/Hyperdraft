@@ -8,15 +8,15 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Game, GameState, LeadId, MapRules, MapState, MapStop, Observation } from "@yard/core";
 import { LAST_STOP, caseDef, leadDef, legalAction, newRun, observe, seed, step } from "@yard/core";
-import type { ActNumbers, Bot, FightsRow, RouteNumbers } from "../src/index.ts";
-import { ENOUGH, HabitBot, PricedRoute, RUN_DEFAULTS, describeSpec, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, readRouteNumbers, routeNumbers, runTaskWith, splitFlags, steerAt } from "../src/index.ts";
+import type { ActNumbers, Bot, FightsRow, RouteName, RouteNumbers } from "../src/index.ts";
+import { ENOUGH, HabitBot, PricedRoute, RESERVE, RUN_DEFAULTS, describeSpec, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, readRouteNumbers, routeNumbers, runTaskWith, splitFlags, steerAt } from "../src/index.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const act = (hard: number | null, plain: number | null, boss: number | null): ActNumbers => ({ hard, plain, boss, from: { hard: 50, plain: 50, boss: 50 } });
-const numbersOf = (a: ActNumbers, game = "stub-map"): RouteNumbers => ({ v: 1, game, commit: "made-up", player: "made-up", difficulty: "hard", runs: 50, acts: { 1: a } });
+const numbersOf = (a: ActNumbers, game = "stub-map"): RouteNumbers => ({ v: 1, game, commit: "made-up", player: "made-up", difficulty: "hard", runs: 50, reserve: RESERVE, acts: { 1: a } });
 const HAND = numbersOf(act(30, 10, 25));
 
 /** A game with these changes to its economy. */
@@ -25,7 +25,7 @@ const NO_HEAL = { healAfterCase: { regular: 0, hard: 0 } };
 const field = withEconomy(stubMap, NO_HEAL);
 
 /** The ways a player under the rule may choose among here. */
-function open(game: Game, state: GameState, numbers = HAND, reserve?: number): string[] {
+function open(game: Game, state: GameState, numbers = HAND, route?: RouteName): string[] {
   let seen: string[] = [];
   const under: Bot = {
     name: "looks",
@@ -35,7 +35,7 @@ function open(game: Game, state: GameState, numbers = HAND, reserve?: number): s
       return { key: obs.legal[0]!.key, steps: 0, search: null };
     },
   };
-  new PricedRoute(game, under, numbers, reserve).decide(observe(game, state), publicModel(game, state));
+  new PricedRoute(game, under, numbers, route).decide(observe(game, state), publicModel(game, state));
   return seen.sort();
 }
 
@@ -80,10 +80,10 @@ describe("at a hard fight's door on a map", () => {
   });
 
   it("keeps the reserve as a share of full health", () => {
-    expect(open(field, onMap(field, near, 40), HAND, 0)).toEqual(["travel:1a"]);
-    expect(open(field, onMap(field, near, 39), HAND, 0)).toEqual(["travel:1b"]);
-    expect(open(field, onMap(field, near, 79), HAND, 0.5)).toEqual(["travel:1b"]);
-    expect(open(field, onMap(field, near, 80), HAND, 0.5)).toEqual(["travel:1a"]);
+    expect(open(field, onMap(field, near, 40), { ...HAND, reserve: 0 })).toEqual(["travel:1a"]);
+    expect(open(field, onMap(field, near, 39), { ...HAND, reserve: 0 })).toEqual(["travel:1b"]);
+    expect(open(field, onMap(field, near, 79), { ...HAND, reserve: 0.5 })).toEqual(["travel:1b"]);
+    expect(open(field, onMap(field, near, 80), { ...HAND, reserve: 0.5 })).toEqual(["travel:1a"]);
   });
 
   it("counts what a game heals after a fight, and holds the reserve before that heal comes", () => {
@@ -156,7 +156,7 @@ describe("between doors on a map", () => {
   });
 });
 
-describe("at a rest", () => {
+describe("at a rest, on the routes that rest", () => {
   // Its Rest stop a choice of a heal or better cards.
   const map = stubMap.content.map!;
   const either = withEconomy({ ...stubMap, content: { ...stubMap.content, map: { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest", "study"] } } } } } }, NO_HEAL);
@@ -168,26 +168,39 @@ describe("at a rest", () => {
     return { ...s, run: { ...s.run, day: 1 } };
   };
 
+  /** Open at the rest by the route that steers the ways too, which rests as the one that only rests does. */
+  const openAt = (state: GameState, numbers = HAND): string[] => {
+    const both = open(either, state, numbers, "priced-rests");
+    expect(open(either, state, numbers, "rests")).toEqual(both);
+    expect(open(either, state, numbers, "priced")).toEqual(BOTH);
+    return both;
+  };
+
   it("rests where the way on, the boss next, costs more than it can pay; else the choice is the player's", () => {
     const bossNext: Drawn = { "1a": ["rest", "end"] };
     // The boss 25 and the reserve 20.
-    expect([44, 45].map((hp) => open(either, resting(bossNext, hp)))).toEqual([["offDuty:rest"], BOTH]);
+    expect([44, 45].map((hp) => openAt(resting(bossNext, hp)))).toEqual([["offDuty:rest"], BOTH]);
     // Two plain fights to the next rest: 20 and 20.
     const twoFights: Drawn = { "1a": ["rest", "2a"], "2a": ["fight", "3a"], "3a": ["fight", "4a"], "4a": ["rest", "end"] };
-    expect([39, 40].map((hp) => open(either, resting(twoFights, hp)))).toEqual([["offDuty:rest"], BOTH]);
+    expect([39, 40].map((hp) => openAt(resting(twoFights, hp)))).toEqual([["offDuty:rest"], BOTH]);
   });
 
   it("does not give up better cards for a heal that is half wasted", () => {
     // Nobody can pay for this boss. With 24 or more missing the rest heals its whole share.
     const dear = numbersOf(act(30, 10, 70));
-    expect([56, 57].map((hp) => open(either, resting({ "1a": ["rest", "end"] }, hp), dear))).toEqual([["offDuty:rest"], BOTH]);
+    expect([56, 57].map((hp) => openAt(resting({ "1a": ["rest", "end"] }, hp), dear))).toEqual([["offDuty:rest"], BOTH]);
   });
 
   it("does so in an act with no price for a hard fight, and leaves the ways there as they are", () => {
     const noHard = numbersOf(act(null, 10, 25));
-    expect([44, 45].map((hp) => open(either, resting({ "1a": ["rest", "end"] }, hp), noHard))).toEqual([["offDuty:rest"], BOTH]);
+    expect([44, 45].map((hp) => openAt(resting({ "1a": ["rest", "end"] }, hp), noHard))).toEqual([["offDuty:rest"], BOTH]);
     const near: Drawn = { "1a": ["elite", "2a"], "1b": ["shop", "2a"], "2a": ["rest", "end"] };
-    for (const hp of [10, 80]) expect(open(either, onMap(either, near, hp), noHard)).toEqual(["travel:1a", "travel:1b"]);
+    for (const hp of [10, 80]) expect(open(either, onMap(either, near, hp), noHard, "priced-rests")).toEqual(["travel:1a", "travel:1b"]);
+  });
+
+  it("steers no way on the route that only rests", () => {
+    const near: Drawn = { "1a": ["elite", "2a"], "1b": ["shop", "2a"], "2a": ["fight", "3a"], "3a": ["rest", "end"] };
+    for (const hp of [10, 59, 60]) expect(open(field, onMap(field, near, hp), HAND, "rests")).toEqual(["travel:1a", "travel:1b"]);
   });
 });
 
@@ -223,9 +236,12 @@ describe("on a lead board", () => {
     expect(open(board, onBoard(49, 2, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
   });
 
-  it("takes the day off to rest once a plain fight, the rest put off a day, would cut into the reserve", () => {
+  it("on the routes that rest, takes the day off once a plain fight, the rest put off a day, would cut into the reserve", () => {
     expect(open(board, onBoard(30, 2, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
-    expect(open(board, onBoard(29, 2, 5), n)).toEqual(["offDuty:rest"]);
+    for (const route of ["priced-rests", "rests"] as const) {
+      expect(open(board, onBoard(30, 2, 5), n, route)).toEqual([...(route === "rests" ? [HARD] : []), PLAIN, ...DAYS_OFF].sort());
+      expect(open(board, onBoard(29, 2, 5), n, route)).toEqual(["offDuty:rest"]);
+    }
   });
 
   it("with no day off left counts every day to the boss, and the boss", () => {
@@ -284,7 +300,7 @@ describe("where the rule has nothing to say, the player's choice stands", () => 
 
   it("in an act whose numbers do not price the way to a rest, or that no run reached: the whole run is the player's", () => {
     for (const n of [numbersOf(act(null, 10, null)), numbersOf(act(30, null, 25)), { ...HAND, acts: {} }])
-      for (const s of [1, 2]) expect(states(stubMap, new PricedRoute(stubMap, greedy(), n), s).map((x) => x.key)).toEqual(states(stubMap, greedy(), s).map((x) => x.key));
+      for (const s of [1, 2]) expect(states(stubMap, new PricedRoute(stubMap, greedy(), n, "priced-rests"), s).map((x) => x.key)).toEqual(states(stubMap, greedy(), s).map((x) => x.key));
   });
 
   it("at every decision that is not a way or a rest", () => {
@@ -322,7 +338,7 @@ describe("the numbers, read from runs", () => {
   it("are what nine in ten hard fights cost at most, the mean of the won plain fights, and the mean of the boss's", () => {
     const n = routeNumbers([rowOf(1, [...costing("elite", upTo(20)), ...costing("normal", [...Array(10).fill(4), ...Array(10).fill(10)]), ...lostFrom("normal", [9])]), rowOf(2, costing("boss", Array(20).fill(22)))]);
     expect(n.acts).toEqual({ 1: { hard: 18, plain: 7, boss: 22, from: { hard: 20, plain: 20, boss: 20 } } });
-    expect(n).toMatchObject({ v: 1, game: "g", commit: "c", player: "p", difficulty: "hard", runs: 2 });
+    expect(n).toMatchObject({ v: 1, game: "g", commit: "c", player: "p", difficulty: "hard", runs: 2, reserve: RESERVE });
   });
 
   it("a lost fight cost at least all it was entered with, and one lost from little health says little", () => {
@@ -360,7 +376,7 @@ describe("--route priced", () => {
   it("lays the rule on the player the other flags name, under any habits, from the file of numbers", () => {
     const f = flagsOf(`--game stub-map --bot greedy --route priced --route-numbers ${file}`);
     const plain = flagsOf("--game stub-map --bot greedy");
-    expect(f.spec).toEqual({ ...plain.spec, priced: HAND });
+    expect(f.spec).toEqual({ ...plain.spec, priced: { route: "priced", numbers: HAND } });
     expect(describeSpec(f)).toBe(`${describeSpec(plain)} route=priced:made-up/50`);
     expect(makeBot(stubMap, f.spec)).toBeInstanceOf(PricedRoute);
     expect(makeBot(stubMap, plain.spec)).not.toBeInstanceOf(PricedRoute);
@@ -371,13 +387,14 @@ describe("--route priced", () => {
   it("needs its numbers, and those of the game it plays", () => {
     expect(() => flagsOf("--game stub-map --route priced")).toThrow(/route-numbers/);
     expect(() => flagsOf(`--game stub-map --route-numbers ${file}`)).toThrow(/route priced/);
+    expect(() => flagsOf(`--game stub-map --route cheap --route-numbers ${file}`)).toThrow(/priced-rests/);
     expect(() => flagsOf(`--game stub --route priced --route-numbers ${file}`)).toThrow(/stub-map/);
     expect(() => readRouteNumbers("{}")).toThrow(/route numbers/);
     rmSync(dir, { recursive: true });
   });
 
   it("plays a seed the same way every time, on a worker's copy of the spec too", () => {
-    const spec = JSON.parse(JSON.stringify({ bot: "greedy", priced: HAND }));
+    const spec = JSON.parse(JSON.stringify({ bot: "greedy", priced: { route: "priced-rests", numbers: HAND } }));
     const task = { game: { module: "", export: "" }, spec, seeds: [5, 6], difficulty: "hard" as const, overrides: { tuning: [], content: [] } };
     const read = () => runTaskWith(stubMap, task).rows.map(({ result, hpCurve, fightHp }) => ({ result, hpCurve, fightHp }));
     expect(read()).toEqual(read());

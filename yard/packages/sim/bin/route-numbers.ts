@@ -1,42 +1,29 @@
-// Reads what a player's fights cost it out of its own runs of a build, and writes the file `--route priced` plays by
-// (src/route-price.ts).
+// Reads what a player's fights cost it out of its own runs of a build, and writes the file a priced route plays by
+// (src/route-price.ts; `--route` of bin/play-build.ts and bin/sim-runs.ts).
 //
-//   node packages/sim/bin/route-numbers.ts ROWS.jsonl [MORE.jsonl ...] --out FILE
+//   node packages/sim/bin/route-numbers.ts ROWS.jsonl [MORE.jsonl ...] --out FILE [--reserve SHARE]
 //
-// ROWS are the lines bin/play-build.ts wrote (src/kit-row.ts), of one player on one build and difficulty. It prints each
+// ROWS are what bin/play-build.ts wrote (src/kit-row.ts), of one player on one build and difficulty. It prints each
 // number with how many fights it was read from and its 95% interval: play more runs while an interval is wider than the
-// reserve can hide (a quarter of full health). A number read from fewer than 20 fights is left out, and in an act with
-// no price for a hard fight the rule leaves the player its own way.
+// reserve can hide. A number read from fewer than 20 fights is left out, and in an act with no price for a hard fight the
+// rule leaves the player its own way. The reserve is the share of full health the route keeps in hand (0.25 unless said).
 
 import { readFileSync, writeFileSync } from "node:fs";
-import type { FightsRow } from "../src/route-price.ts";
+import { parseArgs } from "node:util";
+import { readRows } from "../src/kit-row.ts";
 import { mix, unit } from "../src/model.ts";
 import { actNumbers, fightsOf, routeNumbers } from "../src/route-price.ts";
 
-const argv = process.argv.slice(2);
-const at = argv.indexOf("--out");
-const out = at < 0 ? undefined : argv[at + 1];
-const files = argv.filter((a, i) => at < 0 || (i !== at && i !== at + 1));
-if (out === undefined || files.length === 0 || files.some((f) => f.startsWith("--"))) {
-  console.error("node packages/sim/bin/route-numbers.ts ROWS.jsonl [MORE.jsonl ...] --out FILE");
+const { values, positionals: files } = parseArgs({ options: { out: { type: "string" }, reserve: { type: "string" } }, allowPositionals: true });
+const reserve = values.reserve === undefined ? undefined : Number(values.reserve);
+if (values.out === undefined || files.length === 0 || (reserve !== undefined && !(reserve >= 0 && reserve < 1))) {
+  console.error("node packages/sim/bin/route-numbers.ts ROWS.jsonl [MORE.jsonl ...] --out FILE [--reserve SHARE, from 0 to 1]");
   process.exit(2);
 }
 
-const rows = files.flatMap((f) =>
-  readFileSync(f, "utf8")
-    .split("\n")
-    .flatMap((line): FightsRow[] => {
-      if (line.trim() === "") return [];
-      try {
-        return [JSON.parse(line) as FightsRow];
-      } catch {
-        // The last line of a file still being written.
-        return [];
-      }
-    }),
-);
-const numbers = routeNumbers(rows);
-writeFileSync(out, `${JSON.stringify(numbers, null, 1)}\n`);
+const rows = files.flatMap((f) => readRows(readFileSync(f, "utf8")));
+const numbers = routeNumbers(rows, reserve);
+writeFileSync(values.out, `${JSON.stringify(numbers, null, 1)}\n`);
 
 /** Each number's 95% interval, by drawing as many runs from the runs again and again, the same way every time. */
 const DRAWS = 400;

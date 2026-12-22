@@ -9,22 +9,25 @@
 // What a game heals as a fight is won comes back after each fight, and the reserve holds at the lowest point on the way.
 // Between doors the player goes toward the nearest hard fight whose door would pass with the health it would have
 // there, and keeps to ways with no hard fight when none would. After a hard fight on a map it goes the cheapest way to a
-// rest. Every price counts on that rest, so the player rests where a rest is open, no other way on can be paid for the
-// same way, and the rest heals its whole share: a player that made its cards better there at a third of its health, the
-// boss next, won no more runs by this route than by its own.
+// rest.
+//
+// Every price counts on that rest, and a player may use the stop to make a card better instead. So there is a second rule,
+// asked for by name (`ROUTES`): where a rest is open, no other way on can be paid for, and the rest would heal its whole
+// share, the player rests.
 //
 // On a lead board the harder lead is the door, and a day off is the rest: a door that would pass after a rest has the
 // player rest first. A day off can be taken any day, so nothing there steers the player to one after a hard fight.
 //
-// The rule picks nothing itself. It takes the other ways out of the legal actions and the player under it chooses among
-// those left, so it sits on any player, and it touches nothing that is not a way or a rest. In an act whose numbers do
-// not say what a hard fight costs it leaves the ways as they are.
+// The rules pick nothing themselves. They take the other ways out of the legal actions and the player under them chooses
+// among those left, so they sit on any player, and they touch nothing that is not a way or a rest. In an act whose numbers
+// do not say what a hard fight costs the ways stay as they are.
 //
 // The numbers are the player's own, read from its runs of the build (`routeNumbers`; bin/route-numbers.ts). This file is
 // part of the kit that is copied into other builds: it imports route-chain.ts and types only.
 
 import type { Game, Observation } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
+import type { KitFight, KitRow } from "./kit-row.ts";
 import type { PublicModel } from "./model.ts";
 import type { Choice, Walk, Way } from "./route-chain.ts";
 import { boardWalk, chainEconomy, mapWalk } from "./route-chain.ts";
@@ -44,7 +47,7 @@ export type ActNumbers = {
   readonly from: { readonly hard: number; readonly plain: number; readonly boss: number };
 };
 
-/** One player's numbers on one build, by act. */
+/** One player's numbers on one build, by act, and the reserve to play them by. */
 export type RouteNumbers = {
   readonly v: 1;
   readonly game: string;
@@ -52,20 +55,18 @@ export type RouteNumbers = {
   readonly player: string;
   readonly difficulty: string;
   readonly runs: number;
+  /** The share of full health the rules keep in hand. */
+  readonly reserve: number;
   readonly acts: Readonly<Record<string, ActNumbers>>;
 };
 
-/** What the numbers read of a run's row (kit-row.ts KitRow). */
-export type FightsRow = {
-  readonly game: string;
-  readonly commit: string;
-  readonly player: string;
-  readonly difficulty: string;
-  readonly seed: number;
-  readonly salt: number;
-  readonly start?: string;
-  readonly fights: readonly { readonly act: number; readonly tier: string; readonly hpIn: number; readonly hpOut: number; readonly won: boolean }[];
+/** What the numbers read of a run's row. */
+export type FightsRow = Pick<KitRow, "game" | "commit" | "player" | "difficulty" | "seed" | "salt" | "start"> & {
+  readonly fights: readonly Pick<KitFight, "act" | "tier" | "hpIn" | "hpOut" | "won">[];
 };
+
+/** The reserve unless a file of numbers is written with another: the probe's 20 of 80 health. */
+export const RESERVE = 0.25;
 
 /** Fewer fights than this say nothing: nine in ten of twenty is all but the two worst. */
 export const ENOUGH = 20;
@@ -117,7 +118,7 @@ export function actNumbers({ hard, plain, boss }: ReturnType<typeof fightsOf>): 
 }
 
 /** The numbers of the runs in `rows`, which must be one player's on one build and difficulty, each run once. */
-export function routeNumbers(rows: readonly FightsRow[]): RouteNumbers {
+export function routeNumbers(rows: readonly FightsRow[], reserve = RESERVE): RouteNumbers {
   const first = rows[0];
   if (first === undefined) throw new Error("no runs to read the route's numbers from");
   const seen = new Set<string>();
@@ -130,21 +131,30 @@ export function routeNumbers(rows: readonly FightsRow[]): RouteNumbers {
   }
   const acts: Record<string, ActNumbers> = {};
   for (const act of [...new Set(rows.flatMap((r) => r.fights.map((f) => f.act)))].sort((a, b) => a - b)) acts[act] = actNumbers(fightsOf(rows, act));
-  return { v: 1, game: first.game, commit: first.commit, player: first.player, difficulty: first.difficulty, runs: rows.length, acts };
+  return { v: 1, game: first.game, commit: first.commit, player: first.player, difficulty: first.difficulty, runs: rows.length, reserve, acts };
 }
+
+/** Which numbers, short: the build they were read on, from how many runs, and a reserve that is not the usual one. */
+export const numbersName = (n: RouteNumbers): string => `${n.commit.slice(0, 8)}/${n.runs}${n.reserve === RESERVE ? "" : `, reserve ${n.reserve}`}`;
 
 /** The numbers bin/route-numbers.ts wrote, from the file's text. */
 export function readRouteNumbers(text: string): RouteNumbers {
   const n = JSON.parse(text) as RouteNumbers;
-  if (n.v !== 1 || typeof n.acts !== "object" || n.acts === null) throw new Error("not a file of route numbers: bin/route-numbers.ts writes one");
+  if (n.v !== 1 || typeof n.reserve !== "number" || typeof n.acts !== "object" || n.acts === null) throw new Error("not a file of route numbers: bin/route-numbers.ts writes one");
   return n;
 }
 
 // ---------------------------------------------------------------------------
 // The rule
 
-/** The share of full health the rule keeps in hand (the probe's 20 of 80). */
-export const RESERVE = 0.25;
+/** THE ROUTES by the name `--route` takes: whether the ways are steered by the hard fights' doors, and whether the player rests where no other way on can be paid for. */
+export const ROUTES = {
+  priced: { doors: true, rests: false },
+  "priced-rests": { doors: true, rests: true },
+  rests: { doors: false, rests: true },
+} as const;
+export type RouteName = keyof typeof ROUTES;
+export const isRoute = (name: string): name is RouteName => Object.hasOwn(ROUTES, name);
 
 /** What the act's fights cost, as the rule reads its numbers, and what a won fight and a rest heal. */
 type Costs = { readonly hard: number; readonly plain: number; readonly boss: number; readonly afterFight: number; readonly rest: number; readonly maxHp: number };
@@ -231,7 +241,7 @@ class Prices {
 }
 
 /**
- * What the rule did on a screen: why, and the ways it closed. "rest": no other way on can be paid for. "back": the
+ * What the rules did on a screen: why, and the ways it closed. "rest": no other way on can be paid for. "back": the
  * cheapest way to a rest after a hard fight. "door": toward the nearest hard fight whose door passes. "round": round the
  * hard fights.
  */
@@ -259,13 +269,14 @@ function waysOn(game: Game, obs: Observation): Choice | null {
   return ways.length < 2 ? null : { ...walk, ways };
 }
 
-/** What the rule does on this screen; null where it leaves every way open. */
-export function steerAt(game: Game, obs: Observation, numbers: RouteNumbers, reserve = RESERVE): Steer | null {
+/** What the route's rules do on this screen; null where they leave every way open. */
+export function steerAt(game: Game, obs: Observation, numbers: RouteNumbers, route: RouteName = "priced"): Steer | null {
+  const { doors, rests: mayRest } = ROUTES[route];
   const costs = costsOf(numbers.acts[obs.run.act], game, obs);
   if (costs === null) return null;
   const at = waysOn(game, obs);
   if (at === null) return null;
-  const p = new Prices(costs, reserve);
+  const p = new Prices(costs, numbers.reserve);
   const steer = (why: Steer["why"], open: readonly Way[]): Steer | null => (open.length === at.ways.length ? null : { why, closed: at.ways.filter((w) => !open.includes(w)).map((w) => w.key) });
   const least = (of: (w: Way) => number): readonly Way[] | null => {
     const each = at.ways.map(of);
@@ -274,13 +285,13 @@ export function steerAt(game: Game, obs: Observation, numbers: RouteNumbers, res
   };
   const { hp } = obs.run;
   const travels = obs.legal.some((l) => l.action.t === "travel");
-  if (!travels) {
+  if (mayRest && !travels) {
     const [rests, others] = [at.ways.filter((w) => w.step.t === "rest"), at.ways.filter((w) => w.step.t !== "rest")];
     if (rests.length > 0 && hp + costs.rest <= costs.maxHp && !others.some((w) => p.passes(w, hp))) return steer("rest", rests);
   }
   // On a map, a stop's own choice between a rest and better cards is else the player's; and so is every way past a hard
   // fight with no price.
-  if ((obs.run.map !== undefined && !travels) || costs.hard === Infinity) return null;
+  if (!doors || (obs.run.map !== undefined && !travels) || costs.hard === Infinity) return null;
   if (hurtOnMap(game, obs)) {
     const back = least((w) => (isHard(w) ? Infinity : p.wayCost(w)));
     if (back !== null) return steer("back", back);
@@ -293,21 +304,21 @@ export function steerAt(game: Game, obs: Observation, numbers: RouteNumbers, res
   return notYet.length > 0 ? steer("round", notYet) : null;
 }
 
-/** `inner`, its way to the hard fights chosen by the rule. */
+/** `inner`, its ways steered by the rules of one of the ROUTES. */
 export class PricedRoute implements Bot {
   readonly name: string;
   readonly inner: Bot;
-  /** What the rule did at the last decision; null where it left the player's own choice as it was. */
+  /** What the rules did at the last decision; null where they left the player's own choice as it was. */
   last: Steer | null = null;
   private readonly game: Game;
   private readonly numbers: RouteNumbers;
-  private readonly reserve: number;
-  constructor(game: Game, inner: Bot, numbers: RouteNumbers, reserve = RESERVE) {
+  private readonly route: RouteName;
+  constructor(game: Game, inner: Bot, numbers: RouteNumbers, route: RouteName = "priced") {
     this.game = game;
     this.inner = inner;
     this.numbers = numbers;
-    this.reserve = reserve;
-    this.name = `${inner.name}, priced route`;
+    this.route = route;
+    this.name = `${inner.name}, route ${route}`;
   }
 
   reset(): void {
@@ -316,7 +327,7 @@ export class PricedRoute implements Bot {
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
-    this.last = steerAt(this.game, obs, this.numbers, this.reserve);
+    this.last = steerAt(this.game, obs, this.numbers, this.route);
     const closed = this.last?.closed ?? [];
     return this.inner.decide(closed.length === 0 ? obs : { ...obs, legal: obs.legal.filter((l) => !closed.includes(l.key)) }, model);
   }

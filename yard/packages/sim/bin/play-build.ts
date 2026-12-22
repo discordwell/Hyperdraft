@@ -10,7 +10,8 @@
 //                      strongest with the kit's whole set of habits. Or flags of the build's sim ("--bot t2 --beam 12").
 //                      A name takes more flags after it: "strongest --omit jab"
 //   --habits NAME      lay these habits on the player (src/habits.ts)
-//   --route priced --route-numbers FILE   lay the priced route on the player
+//   --route NAME --route-numbers FILE   lay a route by the price of its fights on the player: priced, rests or priced-rests
+//                      (src/route-price.ts); bin/route-numbers.ts reads FILE from the player's own rows on the build
 //   --draft HOW        who takes a card at a reward, in the player's place: random, random:P, none, first (the sim's own)
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --regular          Regular difficulty (default Hard)
@@ -40,6 +41,7 @@ import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
 import { CannotPlay, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
+import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { seedsOf } from "../src/seeds.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
@@ -167,7 +169,7 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
 function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
   const route = text(a, "route");
   const numbers = text(a, "route-numbers");
-  if (route !== undefined && route !== "priced") throw new Say(`--route takes priced; a route of the sim's own goes with the player: --player "strongest --route ${route}"`);
+  if (route !== undefined && !isRoute(route)) throw new Say(`--route takes ${Object.keys(ROUTES).join(", ")}; a route of the sim's own goes with the player: --player "strongest --route ${route}"`);
   const laid: Laid = {
     ...(a["habits"] === undefined ? {} : { habits: text(a, "habits")! }),
     ...(route === undefined ? {} : { route }),
@@ -175,6 +177,14 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
     ...(a["draft"] === undefined ? {} : { draft: text(a, "draft")! }),
   };
   return { game, pack, player, laid };
+}
+
+/** The numbers a route plays by are the player's own on this build: another game's are refused, another build's said. */
+function checkNumbers(file: string, game: string, commit: string): void {
+  if (!existsSync(file)) throw new Say(`there is no ${file}`);
+  const n = readRouteNumbers(readFileSync(file, "utf8"));
+  if (n.game !== game) throw new Say(`the route's numbers are ${n.game}'s, and the game is ${game}`);
+  if (n.commit !== commit) console.error(`the route's numbers were read on build ${n.commit.slice(0, 9)}, and this is ${commit.slice(0, 9)}`);
 }
 
 /** The player as rows name it: as asked for, with what is laid on it. */
@@ -233,6 +243,7 @@ async function play(a: Args): Promise<void> {
   const build = buildOf(a, game);
   const pack = packOf(build.yard, game);
   const name = nameOf(a, player);
+  if (text(a, "route-numbers") !== undefined) checkNumbers(resolve(text(a, "route-numbers")!), game, build.commit);
   const starts = await startsOf(a, game, build, pack);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });

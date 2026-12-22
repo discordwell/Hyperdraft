@@ -12,7 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync }
 import { join } from "node:path";
 
 /** THE KIT'S FILES. One that lays something on a player also has its entry in kit-play.ts `LAYS`. */
-export const KIT = ["kit-row.ts", "kit-record.ts", "kit-play.ts", "kit-worker.ts", "habits.ts"] as const;
+export const KIT = ["kit-row.ts", "kit-record.ts", "kit-play.ts", "kit-worker.ts", "route-chain.ts", "route-price.ts", "habits.ts"] as const;
 
 const SRC = import.meta.dirname;
 

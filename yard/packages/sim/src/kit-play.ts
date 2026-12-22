@@ -3,7 +3,7 @@
 // A kit file (kit.ts): copied into the build it runs on, where `../src/` is the build's own sim and `@yard/core` its own
 // engine. A name some build lacks is read off a whole module (`import * as`) and looked for before it is used.
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as core from "@yard/core";
@@ -17,11 +17,12 @@ import { applyOverrides } from "../src/overrides.ts";
 import { makeBot } from "../src/task.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
+import type { RouteNumbers } from "./route-price.ts";
 
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
 
-/** What the command lays on a player, by its flag there: `--habits NAME`, `--route priced`, `--route-numbers FILE`, `--draft HOW`. */
+/** What the command lays on a player, by its flag there: `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--draft HOW`. */
 export type Laid = { readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly draft?: string };
 
 /** A player as it is asked for: "strongest", "expert", "habits" or flags of the build's sim, or a name and more flags after it. */
@@ -58,6 +59,8 @@ type Lay = {
   readonly flag: keyof Laid;
   /** `inner` with `value` of the flag on top. `salt` is the run's; the rest of the flags are in `laid`. */
   readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid }) => Promise<Bot>;
+  /** What a row says of it beyond the flag and its value, when that is not all that decides how it plays. */
+  readonly more?: (laid: Laid) => Promise<string>;
 };
 
 /**
@@ -65,6 +68,18 @@ type Lay = {
  * own file as it is asked for, so a build that cannot load one still plays the players that do not need it.
  */
 const LAYS: readonly Lay[] = [
+  {
+    flag: "route",
+    on: async (game, inner, name, { laid }) => {
+      const { PricedRoute, ROUTES, isRoute } = await import("./route-price.ts");
+      if (!isRoute(name)) throw new NoSuchPlayer(`--route takes ${Object.keys(ROUTES).join(", ")}, not ${name}`);
+      return new PricedRoute(game, inner, await numbersOf(laid), name);
+    },
+    more: async (laid) => {
+      const { numbersName } = await import("./route-price.ts");
+      return `by the numbers of ${numbersName(await numbersOf(laid))}`;
+    },
+  },
   {
     flag: "habits",
     on: async (game, inner, name) => {
@@ -74,6 +89,12 @@ const LAYS: readonly Lay[] = [
     },
   },
 ];
+
+async function numbersOf(laid: Laid): Promise<RouteNumbers> {
+  if (laid.routeNumbers === undefined) throw new NoSuchPlayer("--route needs --route-numbers FILE (packages/sim/bin/route-numbers.ts writes it)");
+  const { readRouteNumbers } = await import("./route-price.ts");
+  return readRouteNumbers(readFileSync(laid.routeNumbers, "utf8"));
+}
 
 /** The habits "habits" plays with: the whole set, or the nearest this kit has. */
 async function wholeHabits(): Promise<string> {
@@ -111,13 +132,14 @@ export async function playerOf(ask: Ask): Promise<Player> {
   };
   // Made once now, so a player this build cannot make is refused before any run.
   await make(game, 0);
-  const plays = [...flags, ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, laid[l.flag]!]))].join(" ");
+  const plays = [...flags];
+  for (const l of LAYS) if (laid[l.flag] !== undefined) plays.push(`--${l.flag}`, laid[l.flag]!, ...(l.more === undefined ? [] : [await l.more(laid)]));
   return {
-    plays,
+    plays: plays.join(" "),
     play: async (start, cut) => {
       const tuning = start.log?.tuning;
       const its = tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
-      return playOne(its, await make(its, start.salt), start, plays, config.overrides, cut);
+      return playOne(its, await make(its, start.salt), start, plays.join(" "), config.overrides, cut);
     },
   };
 }

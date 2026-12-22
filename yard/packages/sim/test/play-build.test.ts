@@ -73,6 +73,26 @@ describe("play-build", () => {
     expect(hp(2)).not.toEqual(hp(1));
   }, 120_000);
 
+  it("plays a route by the numbers read from its own rows, as the sim's own command does, and says which numbers", () => {
+    const random = ["--player", "--bot random", "--runs", "150"];
+    expect(play("own.jsonl", ...random).code).toBe(0);
+    const numbers = join(dir, "numbers.json");
+    const read = (...more: string[]) => execFileSync(process.execPath, ["packages/sim/bin/route-numbers.ts", join(dir, "own.jsonl"), "--out", numbers, ...more], { cwd: YARD, encoding: "utf8", env });
+    expect(read()).toMatch(/--bot random on stub-map .*150 runs\nact 1: a bad hard fight/);
+    const route = ["--route", "priced-rests", "--route-numbers", numbers];
+    expect(play("priced.jsonl", ...random, ...route).code).toBe(0);
+    const rows = same(rowsOf("priced.jsonl"));
+    expect(rows[0]).toMatchObject({ player: "--bot random --route priced-rests", plays: expect.stringMatching(/^--bot random --route priced-rests by the numbers of \w{8}\/150$/) as string });
+    expect(rows.map((r) => r.fights)).not.toEqual(same(rowsOf("own.jsonl")).map((r) => r.fights));
+    execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, "--bot", "random", "--hard", "--runs", "150", "--workers", "0", "--out", join(dir, "sim-priced.json"), ...route], { cwd: YARD, stdio: "ignore", env });
+    const sim = (JSON.parse(readFileSync(join(dir, "sim-priced.json"), "utf8")) as { rows: { fightHp: number[] }[] }).rows;
+    expect(rows.map((r) => r.fights.map((f) => f.hpOut))).toEqual(sim.map((r) => r.fightHp));
+    // The same file name by other numbers is another player.
+    read("--reserve", "0.5");
+    expect(play("priced.jsonl", ...random.slice(0, 2), "--runs", "151", ...route).said).toContain("write to a new file");
+    expect(play("none.jsonl", ...random, "--route", "priced").said).toContain("--route-numbers FILE");
+  }, 120_000);
+
   it("refuses a file whose runs under that name were another player's, and flags that are no player's", () => {
     expect(play("e.jsonl", "--player", "strongest", "--runs", "1").code).toBe(0);
     const row = rowsOf("e.jsonl")[0]!;
