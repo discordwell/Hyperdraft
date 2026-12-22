@@ -10,7 +10,7 @@ import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx
 import { faceOf } from "../table.tsx";
 import { PickCard } from "./dark.tsx";
 import { Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
-import { roadStyle, shadowText } from "./skin/look.ts";
+import { night, roadStyle, shadowText } from "./skin/look.ts";
 
 export function Shop(props: { readonly box: DesignBox; readonly act: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
   const { stock, gold } = props;
@@ -39,8 +39,8 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
         </ActionButton>
       ))}
       {!stock.removalUsed && (
-        <TipButton words={{ title: "Burn a card", line: asked && short ? "You cannot pay for it." : "Take one card out of your deck for good." }} className="road-answer" data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={{ position: "absolute", width: 236, left: 1572 * k - 118, top: 640, textAlign: "center" }}>
-          <strong className="display" style={{ display: "block", fontSize: 25, fontWeight: 600 }}>Burn a card</strong>
+        <TipButton words={{ title: "Burn a card", line: asked && short ? "You cannot pay for it." : "Take one card out of your deck for good." }} className="road-answer" data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={{ position: "absolute", width: 236, left: 1572 * k - 118, top: 640, textAlign: "center", ...(asked && short ? { opacity: 1, background: night(0.6) } : {}) }}>
+          <strong className="display" style={{ display: "block", fontSize: 25, fontWeight: 600, opacity: asked && short ? 0.5 : 1 }}>Burn a card</strong>
           {asked && <Price n={stock.removalPrice} short={short} />}
         </TipButton>
       )}
