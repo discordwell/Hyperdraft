@@ -1,17 +1,16 @@
-"""The shelf is built from release pins (scripts/roguelike/build-yard.sh; docs/yard/site/DESIGN.md 3.3).
+"""A roguelike is built from its release pin (scripts/roguelike/build-yard.sh), and so is the run log service from the
+ref a deploy ships (build-runlog.sh).
 
-On a scratch repository holding the real build script and list assembler, and a toy
-yard workspace whose `shelf:build` and `runlog:bundle` stand in for the real ones:
-every game with a pin is built from its pinned commit (and names that commit), a game
-without a pin or a client is left off, the list is in the order the pins were first
-committed, and the build refuses a game whose build wrote no page, two games with one
-save key, an id another game was formerly served under, and a pin naming a commit the
-repository does not hold.
+On a scratch repository holding the real build scripts and a toy yard workspace whose `shelf:build` and
+`runlog:bundle` stand in for the real ones: a game is built from its pinned commit (and names that commit), a build is
+kept and used again, two builds at once do not harm each other, and the build refuses a game without a pin or a client
+and a pin naming a commit the repository does not hold.
 """
 
 import json
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -72,13 +71,14 @@ def pin(repo: Path, gid: str, commit: str, art: str | None = None) -> None:
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
-    for f in ("build-yard.sh", "games-json.mjs", "yard-beds-built.mjs"):
+    for f in ("build-yard.sh", "build-runlog.sh", "yard-beds-built.mjs"):
         put(repo / "scripts" / "roguelike" / f, (ROOT / "scripts" / "roguelike" / f).read_text())
     yard = repo / "yard"
     put(yard / "package.json", json.dumps({"name": "yard", "private": True, "type": "module", "scripts": {"shelf:build": "node shelf.mjs", "runlog:bundle": "node bundle.mjs"}}))
     put(yard / "pnpm-lock.yaml", LOCK)
     put(yard / "shelf.mjs", FAKE_SHELF)
     put(yard / "bundle.mjs", FAKE_BUNDLE)
+    put(yard / "tools" / "play-server" / "hosted.ts", "// one\n")
     put(repo / "docs" / "yard" / "README.md", "docs\n")
     manifest(repo, "alpha", client="yard/games/alpha/client", toySaveKey="yard.alpha.save", toyWiki=True)
     manifest(repo, "beta", client="yard/games/beta/client", formerly=["old-beta"], toySaveKey="yard.beta.save")
@@ -91,12 +91,16 @@ def repo(tmp_path: Path) -> Path:
     return repo
 
 
-def build(repo: Path, out: Path, **more: str) -> subprocess.CompletedProcess:
-    env = {**more, "PATH": subprocess.os.environ["PATH"], "HOME": subprocess.os.environ.get("HOME", "/tmp"), "YARD_AUDIO_CACHE": str(out.parent / "audio-cache")}
-    return subprocess.run(["bash", str(repo / "scripts" / "roguelike" / "build-yard.sh"), "HEAD", str(out)], cwd=repo, env=env, capture_output=True, text=True, timeout=300)
+def run(repo: Path, script: str, *args: str, **more: str) -> subprocess.CompletedProcess:
+    env = {**more, "PATH": subprocess.os.environ["PATH"], "HOME": subprocess.os.environ.get("HOME", "/tmp"), "YARD_AUDIO_CACHE": str(repo.parent / "audio-cache")}
+    return subprocess.run(["bash", str(repo / "scripts" / "roguelike" / script), "HEAD", *args], cwd=repo, env=env, capture_output=True, text=True, timeout=300)
 
 
-def test_every_pinned_game_is_built_from_its_commit_in_the_order_pinned(repo, tmp_path):
+def build(repo: Path, out: Path, *ids: str, **more: str) -> subprocess.CompletedProcess:
+    return run(repo, "build-yard.sh", str(out), *ids, **more)
+
+
+def test_a_game_is_built_from_the_commit_its_pin_names(repo, tmp_path):
     built = git(repo, "rev-parse", "--short=8", "HEAD")
     pin(repo, "beta", built)
     pin(repo, "alpha", built, art="art-runs/yard-alpha/final/A")
@@ -105,98 +109,67 @@ def test_every_pinned_game_is_built_from_its_commit_in_the_order_pinned(repo, tm
     git(repo, "commit", "-qam", "beta's unfinished head")
 
     out = tmp_path / "out"
-    r = build(repo, out)
+    r = build(repo, out, "alpha", "beta")
     assert r.returncode == 0, r.stderr + r.stdout
-    games = json.loads((out / "games.json").read_text())["games"]
-    assert [g["id"] for g in games] == ["beta", "alpha"]
-    beta, alpha = games
-    assert beta["title"] == "Beta" and beta["commit"] == built and beta["formerly"] == ["old-beta"] and beta["note"] == "beta note"
-    assert alpha["art"] == {"folder": "art-runs/yard-alpha/final/A", "style": "B"} and beta["art"] is None
-    assert alpha["saveKey"] == "yard.alpha.save" and alpha["runlogFormat"] == 1 and alpha["date"]
-    # A game may have no rules wiki; the list says which do, and the shelf links only those (site2, 2026-12-08: the
-    # shell's stub had none, and its row's "Rules wiki" opened a 404).
-    assert (alpha["wiki"], beta["wiki"]) == (True, False)
+    assert sorted(p.name for p in out.iterdir()) == ["alpha", "beta"]
     # The client was built with the commit it names in every run, and sends its runs beside the page.
-    assert f"Alpha {built} runlog" in (out / "alpha" / "index.html").read_text()
-    assert not (out / "gamma").exists()
-    assert (out / "_runlog" / "server.mjs").is_file()
+    assert f"Alpha {built} runlog" in (out / "alpha" / "build" / "index.html").read_text()
+    assert f"Beta {built} runlog" in (out / "beta" / "build" / "index.html").read_text()
+    said = json.loads((out / "alpha" / "pin.json").read_text())
+    assert (said["id"], said["commit"], said["art"], said["note"]) == ("alpha", built, "art-runs/yard-alpha/final/A", "alpha note") and said["date"]
 
 
-def test_a_deploy_builds_only_the_games_whose_pins_moved(repo, tmp_path):
+def test_only_a_moved_pin_is_built(repo, tmp_path):
     first = git(repo, "rev-parse", "HEAD")
     pin(repo, "alpha", first)
     pin(repo, "beta", first)
-    made = lambda out, gid: (out / gid / "made.txt").read_text()
+    made = lambda out, gid: (out / gid / "build" / "made.txt").read_text()
     a, b, c, d = (tmp_path / x for x in "abcd")
-    assert build(repo, a).returncode == 0
+    assert build(repo, a, "alpha", "beta").returncode == 0
     manifest(repo, "beta", client="yard/games/beta/client", toySaveKey="yard.beta.save", title="Beta Two")
     git(repo, "commit", "-qam", "beta moves on")
     pin(repo, "beta", git(repo, "rev-parse", "HEAD"))
-    r = build(repo, b)
+    r = build(repo, b, "alpha", "beta")
     assert r.returncode == 0, r.stderr + r.stdout
     assert made(b, "alpha") == made(a, "alpha") and made(b, "beta") != made(a, "beta")
-    assert "Beta Two" in (b / "beta" / "index.html").read_text()
-    games = json.loads((b / "games.json").read_text())["games"]
-    assert [(g["id"], g["title"]) for g in games] == [("alpha", "Alpha"), ("beta", "Beta Two")]
+    assert "Beta Two" in (b / "beta" / "build" / "index.html").read_text()
     # The kept build is the settings' too, and can be set aside.
-    assert build(repo, c, YARD_MUSIC="optional").returncode == 0 and made(c, "alpha") != made(a, "alpha")
-    assert build(repo, d, YARD_SHELF_CACHE="off").returncode == 0 and made(d, "alpha") != made(a, "alpha")
+    assert build(repo, c, "alpha", YARD_MUSIC="optional").returncode == 0 and made(c, "alpha") != made(a, "alpha")
+    assert build(repo, d, "alpha", YARD_SHELF_CACHE="off").returncode == 0 and made(d, "alpha") != made(a, "alpha")
 
 
-def test_no_pin_no_game(repo, tmp_path):
-    out = tmp_path / "out"
-    r = build(repo, out)
-    assert r.returncode == 0, r.stderr + r.stdout
-    assert json.loads((out / "games.json").read_text()) == {"games": []}
+# Two publishes of one new pin build it twice; both named their half of the cache alike, and the second to end moved
+# its build inside the first's.
+def test_two_builds_of_one_game_at_once_keep_one_whole_build(repo, tmp_path):
+    pin(repo, "alpha", git(repo, "rev-parse", "HEAD"))
+    outs = [tmp_path / x for x in "abc"]
+    with ThreadPoolExecutor() as at_once:
+        for r in at_once.map(lambda out: build(repo, out, "alpha", YARD_SHELF_CACHE=str(tmp_path / "kept")), outs):
+            assert r.returncode == 0, r.stderr + r.stdout
+    kept, = (tmp_path / "kept").iterdir()
+    assert sorted(p.name for p in kept.iterdir()) == ["entry.json", "index.html", "made.txt", "wiki"]
+    assert all("Alpha" in (out / "alpha" / "build" / "index.html").read_text() for out in outs)
 
 
-def test_refuses_two_games_with_one_save_key(repo, tmp_path):
-    manifest(repo, "beta", client="yard/games/beta/client", toySaveKey="yard.alpha.save")
-    git(repo, "commit", "-qam", "beta saves where alpha does")
-    head = git(repo, "rev-parse", "HEAD")
-    pin(repo, "alpha", head)
-    pin(repo, "beta", head)
-    r = build(repo, tmp_path / "out")
-    assert r.returncode != 0
-    assert "alpha and beta share one save key (yard.alpha.save)" in r.stderr
-
-
-def test_refuses_an_id_another_game_was_formerly(repo, tmp_path):
-    manifest(repo, "beta", client="yard/games/beta/client", formerly=["alpha"], toySaveKey="yard.beta.save")
-    git(repo, "commit", "-qam", "beta was alpha")
-    head = git(repo, "rev-parse", "HEAD")
-    pin(repo, "alpha", head)
-    pin(repo, "beta", head)
-    r = build(repo, tmp_path / "out")
-    assert r.returncode != 0
-    assert "beta was formerly alpha, which is another game's id" in r.stderr
+def test_no_pin_no_build(repo, tmp_path):
+    pin(repo, "alpha", git(repo, "rev-parse", "HEAD"))
+    for gid in ("beta", "nope", "../alpha", "-x"):
+        r = build(repo, tmp_path / "out", gid)
+        assert r.returncode != 0 and f"{gid} has no release pin at HEAD" in r.stderr, gid
 
 
 def test_refuses_a_pin_whose_commit_is_not_here(repo, tmp_path):
     pin(repo, "alpha", "0123456789abcdef0123456789abcdef01234567")
-    r = build(repo, tmp_path / "out")
+    r = build(repo, tmp_path / "out", "alpha")
     assert r.returncode != 0
     assert "which this repository does not hold (git fetch origin)" in r.stderr
 
 
 def test_a_pinned_game_with_no_client_fails_the_build(repo, tmp_path):
     pin(repo, "gamma", git(repo, "rev-parse", "HEAD"))
-    r = build(repo, tmp_path / "out")
+    r = build(repo, tmp_path / "out", "gamma")
     assert r.returncode != 0
     assert "gamma has no client" in r.stderr
-
-
-# Regression (site check, 2026-12-08): a game whose own shelf:build exited cleanly without its page was listed, and
-# its row's Play opened a blank page. The site's build checks the page itself instead of trusting each game's steps.
-def test_refuses_a_pinned_game_whose_build_wrote_no_page(repo, tmp_path):
-    manifest(repo, "alpha", client="yard/games/alpha/client", toySaveKey="yard.alpha.save", toyNoPage=True)
-    git(repo, "commit", "-qam", "alpha's build writes no page")
-    pin(repo, "alpha", git(repo, "rev-parse", "HEAD"))
-    out = tmp_path / "out"
-    r = build(repo, out)
-    assert r.returncode != 0
-    assert "alpha's build has no page (alpha/index.html)" in r.stderr
-    assert not (out / "games.json").exists()
 
 
 # The second game's client is a module the shell draws (yard/packages/core clientOf), not a folder with its own build.
@@ -211,74 +184,27 @@ def test_a_game_drawn_by_the_shell_is_built_beside_one_with_its_own_client(repo,
     pin(repo, "alpha", head)
     pin(repo, "delta", head)
     out = tmp_path / "out"
-    r = build(repo, out)
+    r = build(repo, out, "alpha", "delta")
     assert r.returncode == 0, r.stderr + r.stdout
-    games = json.loads((out / "games.json").read_text())["games"]
-    assert [(g["id"], g["saveKey"], g["commit"]) for g in games] == [("alpha", "yard.alpha.save", head), ("delta", "yard.delta.save", head)]
-    assert f"Delta {head} runlog" in (out / "delta" / "index.html").read_text()
+    assert f"Delta {head} runlog" in (out / "delta" / "build" / "index.html").read_text()
 
 
-# The first game's path, /roguelike/four-dollars/, shipped on 2026-12-06. Renaming its id must be one data change (the
-# game's folder, its manifest's id and `formerly`, its pin), and the old path must then answer with a redirect to the
-# new one, subpath and query kept, with no code changed and the game still No. 01.
-def test_renaming_a_game_is_one_data_change_and_its_old_path_redirects(repo, tmp_path):
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
-
-    from src.server.roguelike import mount_roguelikes
-
-    pin(repo, "alpha", git(repo, "rev-parse", "HEAD"))
-    pin(repo, "beta", git(repo, "rev-parse", "HEAD"))
-    git(repo, "mv", "yard/games/alpha", "yard/games/alpha-two")
-    manifest(repo, "alpha-two", client="yard/games/alpha-two/client", formerly=["alpha"], toySaveKey="yard.alpha.save")
-    git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "alpha is alpha-two")
-    renamed = git(repo, "rev-parse", "HEAD")
-    pin(repo, "alpha-two", renamed)
-
-    out = tmp_path / "out"
-    r = build(repo, out)
+def test_the_run_log_service_is_bundled_once_and_again_when_it_changed(repo, tmp_path):
+    out = lambda x: str(tmp_path / x)
+    r = run(repo, "build-runlog.sh", out("a"))
     assert r.returncode == 0, r.stderr + r.stdout
-    games = json.loads((out / "games.json").read_text())["games"]
-    assert [(g["id"], g["formerly"]) for g in games] == [("alpha-two", ["alpha"]), ("beta", ["old-beta"])]
-    assert games[0]["saveKey"] == "yard.alpha.save"
-
-    app = FastAPI()
-    assert mount_roguelikes(app, out) == ["alpha-two", "beta"]
-    client = TestClient(app)
-    for old, new in [
-        ("/roguelike/alpha", "/roguelike/alpha-two/"),
-        ("/roguelike/alpha/", "/roguelike/alpha-two/"),
-        ("/roguelike/alpha/wiki/index.html?q=1", "/roguelike/alpha-two/wiki/index.html?q=1"),
-        ("/roguelike/alpha/save-format.json", "/roguelike/alpha-two/save-format.json"),
-    ]:
-        moved = client.get(old, follow_redirects=False)
-        assert (moved.status_code, moved.headers["location"]) == (308, new)
-    assert "Alpha-Two" in client.get("/roguelike/alpha/").text
-
-
-# localStorage is the whole site's: a game keeps its save, settings, player id, runs and queue under one prefix
-# (entry.storage; yard-site2's trunk side, 2026-12-08). Two games that differ only in their save key would still
-# overwrite each other's settings and queue, so the build refuses one prefix twice. A build made before entries named
-# their prefix is read by its save key less the last name.
-def test_refuses_two_games_with_one_storage_prefix(repo, tmp_path):
-    manifest(repo, "beta", client="yard/games/beta/client", toySaveKey="yard.beta.save", toyStorage="yard.alpha.")
-    git(repo, "commit", "-qam", "beta keeps its keys where alpha does")
-    head = git(repo, "rev-parse", "HEAD")
-    pin(repo, "alpha", head)
-    pin(repo, "beta", head)
-    r = build(repo, tmp_path / "out")
-    assert r.returncode != 0
-    assert "alpha and beta share one storage prefix (yard.alpha.)" in r.stderr
-
-
-def test_lists_each_games_storage_prefix(repo, tmp_path):
-    manifest(repo, "beta", client="yard/games/beta/client", toySaveKey="yard.beta.save", toyStorage="yard.beta.")
-    git(repo, "commit", "-qam", "beta names its prefix")
-    head = git(repo, "rev-parse", "HEAD")
-    pin(repo, "alpha", head)
-    pin(repo, "beta", head)
-    out = tmp_path / "out"
-    r = build(repo, out)
-    assert r.returncode == 0, r.stderr + r.stdout
-    assert [(g["id"], g["storage"]) for g in json.loads((out / "games.json").read_text())["games"]] == [("alpha", "yard.alpha."), ("beta", "yard.beta.")]
+    assert json.loads((tmp_path / "a" / "service.json").read_text()) == {"runlogFormat": [1]}
+    kept = lambda: sorted(p.name for p in (repo / ".git" / "yard" / "shelf").iterdir())
+    first = kept()
+    # A deploy that changes nothing of it needs neither pnpm nor a build.
+    put(repo / "yard" / "bundle.mjs", "process.exit(1)")
+    git(repo, "commit", "-qam", "a bundler that fails")
+    assert run(repo, "build-runlog.sh", out("b")).returncode == 0
+    assert (tmp_path / "b" / "server.mjs").read_text() == (tmp_path / "a" / "server.mjs").read_text()
+    put(repo / "yard" / "tools" / "play-server" / "hosted.ts", "// two\n")
+    git(repo, "commit", "-qam", "the service changed")
+    assert run(repo, "build-runlog.sh", out("c")).returncode != 0
+    put(repo / "yard" / "bundle.mjs", FAKE_BUNDLE)
+    git(repo, "commit", "-qam", "a bundler that works")
+    assert run(repo, "build-runlog.sh", out("d")).returncode == 0
+    assert len(kept()) == len(first) + 1
