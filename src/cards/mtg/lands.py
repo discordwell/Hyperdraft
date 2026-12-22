@@ -347,6 +347,8 @@ def multiversal_passage_setup(obj: GameObject, state: GameState) -> list[Interce
             return []
         obj.characteristics.subtypes = set(obj.card_def.characteristics.subtypes) | {_BASIC_LAND_TYPES[index]}
         life = st.players[obj.controller].life
+        if life < 2:  # nobody pays life they do not have (CR 119.4)
+            return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
         return create_choice_and_resolve(
             st, choice_type="shockland", player_id=obj.controller,
             prompt="Pay 2 life to keep Multiversal Passage untapped?",

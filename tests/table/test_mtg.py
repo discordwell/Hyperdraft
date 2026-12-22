@@ -686,6 +686,34 @@ def test_harmonize_may_tap_a_creature_for_its_power():
     assert "Nature's Rhythm" in names(match, "you", "exile")
 
 
+def test_harmonize_without_x_may_tap_a_creature_too():
+    match = table({"board": ["Island"] * 3 + ["Quantum Riddler"], "graveyard": ["Winternight Stories"], "library": ["Negate"] * 9}, {})
+    assert "Cast Winternight Stories (harmonize)" not in moves(match), "five mana, and there are three lands"
+    do(match, "Cast Winternight Stories (harmonize, tapping a creature)")
+    do(match, "Choose your Negate")
+    board = match.board()
+    assert [c["name"] for c in board["cards"].values() if c.get("tapped")].count("Island") == 1, "{4}{U} less the Riddler's 4"
+
+
+def test_insatiable_avarice_draws_the_card_it_put_on_top():
+    match = table({"board": ["Swamp"] * 5, "hand": ["Insatiable Avarice"], "library": ["Negate"] * 9 + ["Ouroboroid"]}, {})
+    do(match, "Cast Insatiable Avarice on you: Search")
+    assert match.board()["you"]["life"] == 20 and not names(match, "you", "hand"), "first the search, then the draw"
+    assert "Choose nothing" not in moves(match), "a search for a card finds one"
+    do(match, "Choose your Ouroboroid")
+    assert match.board()["you"]["life"] == 17 and "Ouroboroid" in names(match, "you", "hand")
+
+
+@pytest.mark.parametrize("land", ["Watery Grave", "Multiversal Passage"])
+def test_nobody_pays_life_they_do_not_have_for_a_land(land):
+    match = table({"hand": [land], "life": 1}, {})
+    do(match, f"Play {land}")
+    if land == "Multiversal Passage":
+        do(match, "Multiversal Passage: Swamp")
+    assert match.board()["ask"]["kind"] == "main" and match.board()["you"]["life"] == 1
+    assert [c["tapped"] for c in match.board()["cards"].values() if c["name"] == land] == [True]
+
+
 BAT = {"board": ["Swamp"] * 2, "hand": ["Deep-Cavern Bat"]}
 
 

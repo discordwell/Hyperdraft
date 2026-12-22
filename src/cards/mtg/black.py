@@ -6,7 +6,7 @@ from src.cards.card_factories import make_artifact_creature, make_instant, make_
 from src.cards.interceptor_helpers import (
     create_target_choice, exile_cards_named, is_door_unlocked, left_battlefield, legal_target_ids, make_cost_reduction,
     make_etb_trigger, make_room_setup, make_spree_resolve, make_spree_setup, make_upkeep_trigger, mana_value,
-    resolving, SpreeMode, target_ids, topmost_spell,
+    open_library_search, resolving, SpreeMode, target_ids, topmost_spell,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
@@ -420,17 +420,11 @@ HARVESTER_OF_MISERY.setup_in_hand = harvester_of_misery_in_hand
 
 
 def _insatiable_avarice_tutor(spell, state: GameState, targets) -> list[Event]:
-    """Mode 0: search your library for a card; shuffle, put on top."""
-    if not spell:
+    """Mode 0: search your library for a card; shuffle, put on top. "A card" is found whenever there is one (CR 701.23d)."""
+    if not spell or not state.zones[f"library_{spell.controller}"].objects:
         return []
-    return [Event(
-        type=EventType.SEARCH_LIBRARY,
-        payload={
-            'player': spell.controller,
-            'destination': 'library_top',
-        },
-        source=spell.id,
-    )]
+    return open_library_search(state, spell.controller, spell.id, min_count=1, optional=False, destination="library_top",
+                               prompt="Insatiable Avarice: search your library for a card, shuffle, then put it on top")
 
 
 def _insatiable_avarice_draw_loss(spell, state: GameState, targets) -> list[Event]:
