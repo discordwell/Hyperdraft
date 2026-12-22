@@ -86,17 +86,17 @@ function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
 
 const FISH = ["grouper", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"];
 const withKin = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly enemy: string }[] }).enemies?.some((e) => !isHunter(e as never)) === true);
+/** Six kin beside whom the hunter opens with. Carmine opens with two of a pack of six, and no more come to him: he has six in all. */
+const kinBeside = (hunt: string, act: number): string[] => Array.from({ length: hunt === "boss-3" ? 4 : 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
 /** Full water: her six fish and six kin beside a hunter of each act. */
-const crowds = [["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]].map(([hunt, act]): PgState => {
-  const kin = Array.from({ length: 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
-  return { inner: new Water({ hunt: hunt as string, floor: FISH, hand: ["nip", "krill"], kin, food: 4 }).state, draft: NO_DRAFT, spending: false };
-});
+const crowds = ([["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]] as const).map(([hunt, act]): PgState =>
+  ({ inner: new Water({ hunt, floor: FISH, hand: ["nip", "krill"], kin: kinBeside(hunt, act), food: 4 }).state, draft: NO_DRAFT, spending: false }));
 
 /** The same water with two guests on each of three of hers, the biggest and the smallest among them. */
 const laden = crowds.map((_, i): PgState => {
   const [hunt, act] = ([["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]] as const)[i]!;
   const guests = ["remora", "tongue-louse", "pilotfish", "fire-urchin", "pearlfish", "cloak-anemone"];
-  const w = new Water({ hunt, floor: FISH, hand: guests, kin: Array.from({ length: 6 }, (_, k) => `kin-${["squid", "thread", "isopod", "light"][k % 4]}-${act}`), food: 4 });
+  const w = new Water({ hunt, floor: FISH, hand: guests, kin: kinBeside(hunt, act), food: 4 });
   for (const [k, g] of guests.entries()) w.board([FISH[0]!, FISH[2]!, FISH[3]!][k % 3]!, g);
   return { inner: w.state, draft: NO_DRAFT, spending: false };
 });

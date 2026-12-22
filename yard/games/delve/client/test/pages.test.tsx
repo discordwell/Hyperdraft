@@ -7,8 +7,8 @@
 // - The page keeps no copy of an engine rule: each claim it draws (a cost mark, a forecast's words, a word on what stays
 //   or leaves; page.ts `Says`) is what the engine's own step does.
 //
-// The client template's test reads them all in one sweep; Delve!'s is that sweep in parts, each with its own time: ten
-// kinds a test, and ten scripted frames a test, made once in a run of the tests (scripted.ts). In one, it ran past ten
+// The client template's test reads them all in one sweep; Delve!'s is that sweep in parts, each with its own time: five
+// kinds a test, and five scripted frames a test, made once in a run of the tests (scripted.ts). In one, it ran past ten
 // minutes on a loaded machine (2026-12-22). From yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/pages.test.tsx
 
@@ -18,9 +18,9 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { script } from "./scripted.ts";
 
-const tens = <T,>(all: readonly T[]): T[][] => Array.from({ length: Math.ceil(all.length / 10) }, (_, i) => all.slice(i * 10, i * 10 + 10));
-const KINDS = tens(Object.values(game.content.cards)).map((of) => ({ of: of.map((c) => c.id as string), from: of[0]!.name, to: of.at(-1)!.name }));
-const FRAMES = tens(script(null).frames).map((of) => ({ of, from: of[0]!.id, to: of.at(-1)!.id }));
+const fives = <T,>(all: readonly T[]): T[][] => Array.from({ length: Math.ceil(all.length / 5) }, (_, i) => all.slice(i * 5, i * 5 + 5));
+const KINDS = fives(Object.values(game.content.cards)).map((of) => ({ of: of.map((c) => c.id as string), from: of[0]!.name, to: of.at(-1)!.name }));
+const FRAMES = fives(script(null).frames).map((of) => ({ of, from: of[0]!.id, to: of.at(-1)!.id }));
 
 /** The sweep over `kinds`, and over `frames` for the scripted ones; what it found wrong. */
 function swept(kinds: readonly string[], frames: ReturnType<typeof client.frames.scripted>): ReturnType<typeof sweep> {

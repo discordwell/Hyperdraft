@@ -449,12 +449,12 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but SCP-096, which runs at you once you aim at it, one of the last act that the fight sets a move for, a Masked Man, whose rule has him burn a cell open once, and SCP-914, which copies you once you aim at it on 1:1.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. A Kennel Dog opens with a nip it never makes again. Every thing of the pack goes round its moves, but SCP-096, which runs at you once you aim at it, one of the last act that the fight sets a move for, a Masked Man, whose rule has him burn a cell open once, and SCP-914, which copies you once you aim at it on 1:1.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
-        setup: fight(room("a2_meeting"), { Head: 1, C: 2 }, some(30, "Quiet", "wait_for_it")),
-        script: [now(intent("Head", "Any Other Business: calls one more in")), end(), now(intent("Head", "Minute That 7")), end(), now(intent("Head", "Table It 11")), end(), now(intent("Head", "Minute That 7"))],
+        setup: fight(room("a3_kennels"), { Dog: 1, D: 2 }, some(30, "Quiet", "wait_for_it")),
+        script: [now(intent("Dog", "Warning Nip 5")), end(), now(intent("Dog", "Snap 5x2")), end(), now(intent("Dog", "Lunge 11")), end(), now(intent("Dog", "Snap 5x2"))],
       },
     ],
     holds: () => {

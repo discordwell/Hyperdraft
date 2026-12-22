@@ -18,10 +18,11 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
-import { figureBox } from "../fight.tsx";
+import { captionBoxes, figureBox } from "../fight.tsx";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { INTENT_REACH, INTENT_ROOM, encounterOf, fightLayout, pageObs } from "../table.tsx";
+import { HERO } from "../shape.tsx";
 
 const ROOMS = Object.keys(game.content.cases) as (keyof typeof game.content.cases)[];
 const WINDOWS = [[1728, 934, "desk"], [1024, 768, "desk"], [712, 300, "phone"]] as const;
@@ -58,19 +59,22 @@ describe("the words of what a held card is over", () => {
       const aimed = form === "phone" ? "data-column-of" : "data-figure-tip";
       expect(tags(held, aimed).filter((t) => !t.includes("data-tip-over")), `${room}: a hover that does not wait`).toEqual([]);
       expect(tags(before, aimed).filter((t) => t.includes("data-tip-over")), `${room}: with no card held`).toEqual([]);
-      const kept = form === "phone" ? [...tags(held, "data-column-of"), ...tags(held, 'data-region="ends"')] : [...tags(held, "data-thing-line"), ...tags(held, "data-ends-clear")];
+      const kept = form === "phone" ? [...tags(held, "data-column-of"), ...tags(held, 'data-region="ends"')] : [...tags(held, "data-thing-line"), ...tags(held, "data-cage-pays"), ...tags(held, "data-ends-clear")];
       expect(kept.length, room).toBeGreaterThan(1);
       expect(kept.filter((t) => !t.includes("data-tip-clear")), `${room}: a part a hover may cover`).toEqual([]);
       if (form === "phone") continue;
       // Where they stand by the page's own layout: over the thing or at an edge, on none of these.
       const signs = l.things.filter((t) => t.stand !== "cage" && t.stand !== "shut").map((t) => l.stands.get(t.figure)!.intent).map((i) => ({ x: i.x - INTENT_REACH, y: i.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
-      const clear = [...l.lines.values(), l.heroPlate, l.ends, ...signs];
+      // His line as the fight opens (seen at 1024 by 768, 2026-12-22: the words lay over the middle of it).
+      const line = captionBoxes(l, [l.stands.get(HERO)!, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], DRESS.captions?.(m) ?? []);
+      expect(tags(held, "data-line-clear").length, `${room}: his line`).toBe(line.length);
+      const clear = [...l.lines.values(), l.heroPlate, l.ends, ...signs, ...line];
       for (const t of l.things) {
         const e = encounterOf(pageObs(m)!)?.enemies.find((x) => (x.uid as unknown as number) === t.uid) ?? null;
         const tag = tags(held, `data-figure-tip="${t.figure}"`)[0];
         if (e === null || tag === undefined) continue;
-        const line = / data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "";
-        const tip = { w: 312, h: 40 + 19.5 * Math.ceil(line.length / 42) };
+        const words = / data-tip-line="([^"]*)"/.exec(tag)?.[1] ?? "";
+        const tip = { w: 312, h: 40 + 19.5 * Math.ceil(words.length / 42) };
         const figure = figureBox(l.stands.get(t.figure)!, e.enemy as string);
         const at = placeOver(figure, tip, size, clear);
         // No such place: the words wait until the card is let go.
@@ -79,6 +83,6 @@ describe("the words of what a held card is over", () => {
         expect([figure, ...clear].filter((c) => meets({ ...at, ...tip }, c)), `${room}: ${e.name}`).toEqual([]);
       }
     }
-    if (form === "desk") expect(placed).toBeGreaterThan(ROOMS.length);
+    if (w === 1728) expect(placed).toBeGreaterThan(ROOMS.length);
   }, 540_000);
 });

@@ -1,11 +1,12 @@
 // The wiki builds, with every check holding, on the content that exists now.
 
 import { describe, expect, it } from "vitest";
+import type { CardDef } from "@yard/core";
 import { isFavorCard } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { loadSource, wikiGame } from "../src/game.ts";
 import { buildWiki, report } from "../src/build.ts";
-import { checkLinks, checkOnFill, collisions } from "../src/checks.ts";
+import { checkLinks, checkOnFill, collisions, effectKey } from "../src/checks.ts";
 import { buildModel } from "../src/model.ts";
 import { loadRules } from "../src/rules.ts";
 import { slugOf } from "../src/glossary.ts";
@@ -114,5 +115,14 @@ describe("text collision check", () => {
       "same text, different effects: “Deal 6 damage.” on A, B / C",
       "same effects, different text: “Gain 5 Block.” (D) vs “Gain 5 Block now.” (E)",
     ]);
+  });
+
+  // Regression (2026-12-22): Closing In comes back to the hand whenever a step fills, and was taken for a card that does
+  // nothing more than Jab.
+  it("reads everything a face does, and not what it costs or shows", () => {
+    const face = { cost: 1, keywords: [], effect: [] };
+    const key = (more: object): string => effectKey({ type: "attack", base: { ...face, ...more }, upgraded: face } as unknown as CardDef, false);
+    for (const more of [{ returns: "stepFilled" }, { held: [] }, { once: true }]) expect(key(more), JSON.stringify(more)).not.toBe(key({}));
+    expect(key({ cost: 2, symbols: ["key"], spent: [] })).toBe(key({}));
   });
 });

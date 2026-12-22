@@ -62,6 +62,8 @@ function outOfOrder(s: GameState, events: readonly GameEvent[], seen: Seen): str
   const wrong: string[] = [];
   let hit: Hit | null = null;
   let tail: GameEvent[] = [];
+  // Whether the hit is a fallen foe's last act (the Lake Eel's shock): there is no one left for a wall to bite.
+  let fallen = false, last = false;
   const close = (): void => {
     const taken = hit !== null && hit.target.unit === "player" ? (hit.taken ?? 0) : 0;
     if (taken === 0) return;
@@ -71,7 +73,7 @@ function outOfOrder(s: GameState, events: readonly GameEvent[], seen: Seen): str
     if (took < taken) wrong.push(`a hit the walls took ${taken} of is followed by walls that took ${took}`);
     for (const w of walls) {
       const bites = cardData(game, s.run.deck[aboutCard(w) as CardUid]?.card ?? "")?.wall?.bites;
-      if (bites === undefined) continue;
+      if (bites === undefined || last) continue;
       seen.bites++;
       if (!tail.some((e) => e.e === "status" && e.unit.unit === "enemy" && e.status === STATUS_ID[bites.status])) wrong.push(`a biting wall struck, and no ${bites.status} on a foe after the hit`);
     }
@@ -85,8 +87,10 @@ function outOfOrder(s: GameState, events: readonly GameEvent[], seen: Seen): str
       close();
       hit = e;
       tail = [];
+      [last, fallen] = [fallen, false];
       continue;
     }
+    if (e.e === "defeated") fallen = true;
     tail.push(e);
     if (!course(e, "walled", "flat", "broke") || e.e !== "mech") continue;
     seen[e.ev as "walled" | "flat" | "broke"]++;
@@ -194,6 +198,13 @@ function rowsLaid(s: GameState, n: number): string[] {
   return [...out];
 }
 
+/** The same turn with every foe at 1 health. */
+function frail(s: GameState): GameState {
+  const f = cloneState(s);
+  if (f.screen.screen === "encounter") for (const e of f.screen.enc.enemies) e.hp = 1;
+  return f;
+}
+
 /** Where a step that ends the fight tells a line the fight's end causes before the event that says why it ended. */
 function overTooSoon(events: readonly GameEvent[]): { readonly result: "victory" | "loss"; readonly over: readonly string[]; readonly wrong: readonly string[] } | null {
   const end = events.findIndex((e) => e.e === "encounterEnded");
@@ -255,6 +266,18 @@ describe("the battle log tells why a fight ended before what its end does (ADDEN
               s = next.state;
             }
           }
+    // A Work that wins the fight and wakes who sleeps by the seam: Burst the Vein hits once the whole row has fired, for the
+    // ore the row dug.
+    for (const c of Object.values(game.content.cases)) {
+      const deck = (["burst", "burst", "mattock", "mattock", "pick"] as const).map((k) => ({ card: kindId(k) as never, upgraded: false, tier: 1 }));
+      const s = frail(encounterState(game, { caseId: c.id as CaseId, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 700));
+      for (const payload of rowsLaid(s, 8)) {
+        const told = overTooSoon(endTurn(s, payload)?.events ?? []);
+        if (told === null) continue;
+        wrong.push(...told.wrong.map((w) => `[${c.id}] row "${payload}": ${w}`));
+        if (told.over.includes(`${NOISE}.waits`)) reached.waits++;
+      }
+    }
     expect(wrong.slice(0, 10), `${wrong.length} out of order`).toEqual([]);
     // The sweep reaches the class: a fight lost and a fight won with cards still to fire, and a won fight's arrivals.
     for (const k of ["lostMidCourse", "wonMidCourse", "waits"] as const) expect(reached[k], k).toBeGreaterThan(0);
