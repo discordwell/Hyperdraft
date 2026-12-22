@@ -8,9 +8,9 @@ import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStat
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import { owe } from "./rival.ts";
-import { roomRules } from "./rooms/index.ts";
-import { roomOf, saysOf } from "./rooms/rule.ts";
-import type { CaseRoom, RoomRule, Says } from "./rooms/rule.ts";
+import { roomRule, ruleOf } from "./rooms/index.ts";
+import { saysOf } from "./rooms/rule.ts";
+import type { CaseRoom, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
@@ -107,14 +107,6 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
   return p === null ? null : { spend: [...p.spend].sort((a, b) => a - b), optionalFirst: p.optionalFirst };
 }
 
-const rules: ReadonlyMap<string, RoomRule> = new Map(roomRules.map((r) => [r.id, r]));
-
-/** The rule this fight is played by, or undefined for a fight like any other. */
-function ruleOf(es: EncSim): RoomRule | undefined {
-  const named = roomOf(es).rule;
-  return named === undefined ? undefined : rules.get(named.id);
-}
-
 /** What the screen reads of a fight's own rules (core EncounterView `mech.case`). */
 export type CaseView = {
   readonly says?: Says;
@@ -143,7 +135,7 @@ function caseLines(view: CaseView, words: Words): string[] {
   return [
     ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}`]),
     ...(view.gold === undefined ? [] : [`Money is a symbol here: ${view.gold.price} gold puts 1 on ${view.gold.steps.map((s) => `"${s.name}"`).join(" or ")}, as often as you like.`]),
-    ...(view.rule === undefined || view.now === undefined ? [] : (rules.get(view.rule)?.narrate?.(view.now, words) ?? [])),
+    ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
 }
 
@@ -160,7 +152,7 @@ export const caseModule: Mechanic = {
   ],
   check: (game) => Object.values(game.content.cases).flatMap((c) => {
     const id = (c.mech?.["case"] as CaseRoom | undefined)?.rule?.id;
-    return id === undefined || rules.has(id) ? [] : [{ code: "case.rule", path: `cases.${c.id}.mech.case.rule`, message: `no room rule is called "${id}"` }];
+    return id === undefined || roomRule(id) !== undefined ? [] : [{ code: "case.rule", path: `cases.${c.id}.mech.case.rule`, message: `no room rule is called "${id}"` }];
   }),
   // What a room rule hears and may say (rooms/rule.ts): each is the fight's own rule's, or as the game plays without one.
   canPlay: (es, s, card, face) => ruleOf(es)?.canPlay?.(es, s, card, face) ?? null,
@@ -169,6 +161,18 @@ export const caseModule: Mechanic = {
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
   foesKeepBlock: (es, s) => ruleOf(es)?.foesKeepBlock?.(es, s) ?? false,
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
+  foes: {
+    came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
+    gone: (es, s, foe) => ruleOf(es)?.foes?.gone?.(es, s, foe),
+    move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
+    attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
+    acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
+    hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
+    takes: (es, s, foe, amount) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount) ?? amount,
+    struck: (es, s, foe) => ruleOf(es)?.foes?.struck?.(es, s, foe),
+    traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
+    acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
+  },
   value: (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0,
   // What it is worth is this fight's, and a win carries none of it out.
   wonValue: () => 0,

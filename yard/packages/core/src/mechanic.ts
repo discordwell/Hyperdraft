@@ -58,6 +58,9 @@ export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
+/** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
+export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string };
+
 /**
  * A module's rules for single foes (delve, 2026-12-22: "a rule for each thing"), each asked for every foe; a module
  * answers for the ones it knows. Defining then risk, the risk module's under the L62 comparison.
@@ -79,6 +82,14 @@ export type FoeRules<S = Json> = {
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
    */
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
+  /** It has lost health and still stands, whatever it lost it to. */
+  readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
+  readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number) => number;
+  /** One of your hits has met it, its Block or its health. */
+  readonly struck?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
+  readonly traits?: (es: EncSim, s: S, foe: EnemyUid) => readonly FoeTrait[];
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
@@ -1309,6 +1320,26 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
   let instead = false;
   foeRule(es, "acts", (rule, s) => void (instead = rule(es, s, foe) || instead));
   return instead;
+}
+
+/** A foe has lost health and still stands (`FoeRules.hurt`). */
+export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => foeRule(es, "hurt", (rule, s) => rule(es, s, foe));
+
+/** What one of your hits comes to on this foe (`FoeRules.takes`), never below 0. */
+export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number): number {
+  let n = amount;
+  foeRule(es, "takes", (rule, s) => void (n = Math.max(0, rule(es, s, foe, n))));
+  return n;
+}
+
+/** One of your hits has met this foe (`FoeRules.struck`). */
+export const runFoeStruck = (es: EncSim, foe: EnemyUid): void => foeRule(es, "struck", (rule, s) => rule(es, s, foe));
+
+/** What stands on this foe by the modules' rules now (`FoeRules.traits`). */
+export function mechFoeTraits(es: EncSim, foe: EnemyUid): readonly FoeTrait[] {
+  const out: FoeTrait[] = [];
+  foeRule(es, "traits", (rule, s) => void out.push(...rule(es, s, foe)));
+  return out;
 }
 
 /** What a foe does after its move (`FoeRules.acted`). */
