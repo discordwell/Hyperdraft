@@ -107,19 +107,29 @@ function shoalEach(es: EncSim, t: FallTuning): number {
   return Math.max(1, ...fallKeepsakes(es.game, es.run).flatMap((k) => (k.k === "shoalMore" ? [k.n] : [])));
 }
 
-/** A striker's power as it strikes: `powerOf` and Shoal's +1 for each other Shoal striker, and Lantern Shark's. */
-export function strikePower(es: EncSim, s: FallState, f: Follower, strikers: readonly Follower[]): number {
+/** A part of a strike and where it comes from: the follower's own power, the other Shoal strikers, a Lantern Shark, a keepsake. */
+export type StrikePart = { readonly by: "power" | "shoal" | "shark" | "keepsake"; readonly n: number };
+
+/**
+ * A striker's power as it strikes, by its parts: `powerOf`, Shoal's +1 for each other Shoal striker, Lantern Shark's, and
+ * a keepsake's for the first striker. The one place the sum is made: the page's working shows the same parts.
+ */
+export function strikeParts(es: EncSim, s: FallState, f: Follower, strikers: readonly Follower[]): readonly StrikePart[] {
   const { game } = es;
-  let p = powerOf(es, s, f);
+  const parts: StrikePart[] = [{ by: "power", n: powerOf(es, s, f) }];
+  const add = (by: StrikePart["by"], n: number): void => void (n !== 0 && parts.push({ by, n }));
   if (hasKeyword(game, f, "shoal")) {
     const others = strikers.filter((o) => o.id !== f.id && hasKeyword(game, o, "shoal")).length;
-    p += others * shoalEach(es, fallTuning(game));
+    add("shoal", others * shoalEach(es, fallTuning(game)));
     // Lantern Shark: Maren's other Shoal strikers get +power while it stands, striking or not.
-    for (const l of s.followers) if (l.id !== f.id) for (const st of staticsOfFollower(game, l)) if (st.st === "shoalStrikers") p += st.power;
+    for (const l of s.followers) if (l.id !== f.id) for (const st of staticsOfFollower(game, l)) if (st.st === "shoalStrikers") add("shark", st.power);
   }
-  if (!s.struckThisFight && firstOf(strikers)?.id === f.id) for (const k of fallKeepsakes(es.game, es.run)) if (k.k === "firstStrikerFight") p += k.power;
-  return p;
+  if (!s.struckThisFight && firstOf(strikers)?.id === f.id) for (const k of fallKeepsakes(es.game, es.run)) if (k.k === "firstStrikerFight") add("keepsake", k.power);
+  return parts;
 }
+
+/** A striker's power as it strikes: the sum of its parts. */
+export const strikePower = (es: EncSim, s: FallState, f: Follower, strikers: readonly Follower[]): number => strikeParts(es, s, f, strikers).reduce((n, x) => n + x.n, 0);
 
 /** Whether a striker carries Through: its keyword, Shark Tooth's first striker each turn, Bill Chip's each fight. */
 export function strikerThrough(es: EncSim, s: FallState, f: Follower, strikers: readonly Follower[]): boolean {
@@ -211,9 +221,24 @@ function saving(es: EncSim, s: FallState, strikers: readonly Follower[], kin: re
 export function kinBlocks(es: EncSim, s: FallState, orders: readonly Order[]): readonly KinBlock[] {
   const strikers = strikersOf(es, s, orders);
   if (strikers.length === 0 || !es.enc.enemies.some((e) => isKin(es, e) && canBlock(s, e))) return [];
+  return asTheyStrike(es, s, orders, (at, copy, on) => blocksNow(at, copy, on)) ?? [];
+}
+
+/** Each striker's strike for these orders, by its parts, with the numbers it lands with (what it eats first is in its power). */
+export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[]): readonly { readonly striker: number; readonly parts: readonly StrikePart[] }[] {
+  if (strikersOf(es, s, orders).length === 0) return [];
+  return asTheyStrike(es, s, orders, (at, copy, on) => on.map((f) => ({ striker: f.id, parts: strikeParts(at, copy, f, on) }))) ?? [];
+}
+
+/**
+ * Reads the fight as the strikers strike, everything of hers that comes before it done (`beforeBlocks`): on the fight
+ * itself where nothing does, else on a copy. Null where the fight ends first.
+ */
+function asTheyStrike<T>(es: EncSim, s: FallState, orders: readonly Order[], read: (es: EncSim, s: FallState, strikers: readonly Follower[]) => T): T | null {
+  const strikers = strikersOf(es, s, orders);
   const stirs = (f: Follower): boolean => (s.fall > 0 && gulpOf(es, f) > 0) || triggersOf(es, f, "strikes").length > 0;
   const first = s.fall > 0 && (orders.some((o) => o.kind === "e") || s.followers.some((f) => ventsFirst(es, f)));
-  if (!first && !strikers.some(stirs)) return blocksNow(es, s, strikers);
+  if (!first && !strikers.some(stirs)) return read(es, s, strikers);
   const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
   const copy = fallOf(at)!;
   const outer = recording;
@@ -223,7 +248,7 @@ export function kinBlocks(es: EncSim, s: FallState, orders: readonly Order[]): r
   } finally {
     recording = outer;
   }
-  return at.enc.outcome === null ? blocksNow(at, copy, strikersOf(at, copy, orders)) : [];
+  return at.enc.outcome === null ? read(at, copy, strikersOf(at, copy, orders)) : null;
 }
 
 // ---- events and triggers -----------------------------------------------------------------------------------------

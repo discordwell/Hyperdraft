@@ -4,7 +4,7 @@
 // and then undo"). Pelagic had the shell's undo, a 40 px arrow with no word at the stage's top left, and he never found
 // it: this one stands by the hand and END TURN (table.tsx `layoutOf`'s `undo`), says its word, and is a finger's size on
 // a phone. It keeps the Beast's rule (engine.tsx `keptBy`): it takes back every step that showed nothing hidden, one a
-// press (a follower's ring opened for an order goes with the order, engine.tsx `undoSpan`), back to the turn's start;
+// press (engine.tsx `undoSpan`), back to the turn's start;
 // a step that drew or showed a card stays, and while nothing is left to take back the control says why in one short
 // line on its face ("CAN'T UNDO / card drawn"), its tooltip the whole of it. Ctrl+Z, or Cmd+Z on a Mac, does the same (the shell's keys).
 
@@ -31,7 +31,7 @@ export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short
 };
 
 /** A press that only shuts a menu standing open: what it does, said as itself, since nothing planned is taken back. */
-const SHUTS: Partial<Readonly<Record<ClientKey["t"], string>>> = { ring: "Shuts the orders you opened.", spendOpen: "Goes back to your turn, with no card spent." };
+const SHUTS: Partial<Readonly<Record<ClientKey["t"], string>>> = { spendOpen: "Goes back to your turn, with no card spent." };
 
 /** What UNDO's tooltip says: what a press takes back (`key` and its name), why nothing can be, or that nothing is yet. */
 export function undoWords(depth: number, key: string | null, name: string | null, kept: Kept | null): string {

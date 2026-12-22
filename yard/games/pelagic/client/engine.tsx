@@ -4,15 +4,16 @@
 //
 // Pelagic's turn ends with a payload of orders (mechanics/types.ts `FallPayload`): each follower's order, the ink, the
 // cards spent at the hand's limit. The page sets it a part at a time, so the payload being set is this
-// engine's state beside the pack's (`PgState.draft`), with the follower whose orders are open (`ring`) and the spend
-// step (`spending`). Every change to it is a key of the client's own (`ring:`, `order:`, `ink:`, `spend:`): a
+// engine's state beside the pack's (`PgState.draft`), with the spend step (`spending`). Every change to it is a key of the
+// client's own (`order:`, `ink:`, `spend:`): a
 // step that changes nothing of the pack's, recorded, replayed and undone as any step. END TURN is the pack's own
 // `endTurn:<payload of the draft>`. The module's `problem` is the one rule for what may be set (B5.29-page-says): a key
 // is offered and taken only when the module takes the draft it makes (turn.tsx `turnKeys`), so `legal` and `step` agree
 // and a recorded run replays through the readers (shell node/replay.ts).
 //
-// A step of the pack's keeps the draft through the turn (`redraft`): each order still standing and still taken stays,
-// and a follower that has none takes the fall's proposal. A new turn starts from the proposal again. A client step's log
+// Each follower stays where the player put it (`redraft`), through the turn's plays and into the next turn, while it still
+// stands and may still act there; where it may not, it waits, and so does one that has just joined. The game gives no
+// order of its own (the owner, 2026-12-21: the game never acts for the player). A client step's log
 // is one empty block labelled with its key: nothing replays (the presented view is the pack's), and the narration says
 // it from the label.
 
@@ -28,7 +29,7 @@ import type { FallPayload, Order, StrikeRef } from "../mechanics/types.ts";
 import { payloadText } from "../mechanics/types.ts";
 import type { ClientKey, Kept, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
-import { NO_DRAFT, drafting, gangOf, newest, onTurn, orderOf, played, problemIn, proposalIn, quiet, sameTurn, turnKeys, turnKeysOf, turnOf, withOrder } from "./turn.tsx";
+import { NO_DRAFT, drafting, gangOf, newest, onTurn, orderOf, planned, played, problemIn, quiet, sameFight, turnKeys, turnKeysOf, turnOf, withOrder } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -45,17 +46,15 @@ const packOf = (a: PgAction): Action | null => (a.t === "pack" ? a.action : null
 
 /**
  * The draft after a step of the pack's, on `inner`: null where no draft lives (off a fight, the hunt's turn). With no
- * draft before (a new turn), the fall's proposal. Else each order of `prev` on a follower that still stands and that the
- * module still takes alone stays; where the food no longer lasts for every eater, the last to join gives up its order
- * first; each follower then left with none takes the proposal's; the ink stays while the module takes it.
- * Nothing is spent: the spend step names that.
+ * draft before (a fight opens), every follower waits. Else each order of `prev` on a follower that still stands and that
+ * the module still takes stays; where the food no longer lasts for every eater, the last to join gives up its order
+ * first; a follower left with none waits; the ink stays while the module takes it. Nothing is spent: the spend step names that.
  */
 export function redraft(prev: FallPayload | null, inner: GameState): FallPayload | null {
   if (!drafting(inner)) return null;
   const es = quiet(inner);
-  const proposed = proposalIn(es);
   const fs = fallOf(es);
-  if (prev === null || fs === null) return proposed;
+  if (prev === null || fs === null) return NO_DRAFT;
   const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
   const joined = new Map(fs.followers.map((f) => [f.id, f.joined]));
   let kept = prev.orders.filter((o) => joined.has(o.follower) && takes([o])).sort((a, b) => joined.get(a.follower)! - joined.get(b.follower)!);
@@ -63,15 +62,12 @@ export function redraft(prev: FallPayload | null, inner: GameState): FallPayload
     const eater = kept.findLastIndex((o) => o.kind === "e" || o.kind === "g");
     kept = kept.filter((_, i) => i !== (eater === -1 ? kept.length - 1 : eater));
   }
-  let orders: readonly Order[] = kept;
-  for (const o of proposed.orders) if (!orders.some((x) => x.follower === o.follower) && takes([...orders, o])) orders = [...orders, o];
-  let d: FallPayload = { ...NO_DRAFT, orders: [...orders].sort((a, b) => a.follower - b.follower) };
-  if (prev.ink && problemIn(es, { ...d, ink: true }) === null) d = { ...d, ink: true };
-  return d;
+  const d: FallPayload = { ...NO_DRAFT, orders: kept.sort((a, b) => a.follower - b.follower) };
+  return prev.ink && problemIn(es, { ...d, ink: true }) === null ? { ...d, ink: true } : d;
 }
 
-/** A state of the pack's as this engine holds it: the draft proposed, no ring open, no spend step. */
-const held = (inner: GameState): PgState => ({ inner, draft: redraft(null, inner), ring: null, spending: false });
+/** A state of the pack's as this engine holds it: every follower waiting, no spend step. */
+const held = (inner: GameState): PgState => ({ inner, draft: redraft(null, inner), spending: false });
 
 // ---- the legal actions ---------------------------------------------------------------------------------------------
 
@@ -129,17 +125,15 @@ function toggled(marked: readonly number[], card: number, extra: number): number
   return next.length > extra ? next.slice(next.length - extra) : next;
 }
 
-/** A client step: what it changes of the draft, the ring or the spend step. The key was checked against `turnKeys`. */
+/** A client step: what it changes of the draft or the spend step. The key was checked against `turnKeys`. */
 function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   switch (k.t) {
-    case "ring":
-      return { ...s, ring: k.follower };
     case "order":
-      return { ...s, draft: withOrder(d, k.follower, k.order), ring: null };
+      return { ...s, draft: withOrder(d, k.follower, k.order) };
     case "ink":
       return { ...s, draft: { ...d, ink: k.on } };
     case "spendOpen":
-      return { ...s, ring: null, spending: true, draft: { ...d, spend: newest(quiet(s.inner), handExtra(quiet(s.inner))) } };
+      return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), handExtra(quiet(s.inner))) } };
     case "spendBack":
       return { ...s, spending: false, draft: { ...d, spend: [] } };
     case "spend":
@@ -147,12 +141,12 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   }
 }
 
-/** A step of the pack's: its state, the draft carried through the turn (a new turn's proposed afresh), no ring, no spend step. */
+/** A step of the pack's: its state, the draft carried on (`redraft`), an ink for its own turn alone, no spend step. */
 function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   const r = step(played(s.inner), s.inner, a);
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
-  const carried = s.draft !== null && sameTurn(s.inner, r.state) ? { ...s.draft, spend: [] } : null;
-  return { ok: true, state: { inner: r.state, draft: redraft(carried, r.state), ring: null, spending: false }, action: { t: "pack", action: a }, log: r.events as unknown as Log<GameEvent> };
+  const carried = s.draft !== null && sameFight(s.inner, r.state) ? { ...s.draft, spend: [], ink: s.draft.ink && a.t !== "endTurn" } : null;
+  return { ok: true, state: { inner: r.state, draft: redraft(carried, r.state), spending: false }, action: { t: "pack", action: a }, log: r.events as unknown as Log<GameEvent> };
 }
 
 /**
@@ -193,8 +187,6 @@ const handName = (o: Observation, uid: number): string => (o.screen.view === "en
 /** A client key's name, in the module's own verbs (mechanics/fall/payload.ts `name`), with no number of the workshop's. */
 function clientName(o: PgObs, k: ClientKey): string {
   switch (k.t) {
-    case "ring":
-      return k.follower === null ? "Close the orders" : `Give ${followerName(o, k.follower)} an order`;
     case "order":
       return `${followerName(o, k.follower)} ${VERB[k.order.kind]}${k.order.kind === "g" && k.order.guards !== undefined ? ` ${strikeName(o, k.order.guards)}` : ""}`;
     case "ink":
@@ -219,11 +211,11 @@ function nameOf(o: PgObs, key: ActionKey): string {
   return spokenName(o, key).replaceAll(` (${fallTierWord(0)})`, "");
 }
 
-/** The lines a client step says: a change of the draft, never a ring or the spend step opened or left. */
+/** The lines a client step says: a change of the draft, never the spend step opened or left. */
 function draftLines(log: Log<GameEvent>, before: PgObs): string[] {
   return draftKeys(log).flatMap((key) => {
     const k = readKey(key);
-    return k === null || k.t === "ring" || k.t === "spendOpen" || k.t === "spendBack" ? [] : [`${clientName(before, k)}.`];
+    return k === null || k.t === "spendOpen" || k.t === "spendBack" ? [] : [`${clientName(before, k)}.`];
   });
 }
 
@@ -231,7 +223,7 @@ function draftLines(log: Log<GameEvent>, before: PgObs): string[] {
 
 /**
  * The client keys that turn the draft into `target` and end the turn on it, each taken by the module when its turn
- * comes: every follower whose order changes, by its ring; where an order is not yet taken (the food goes first to the
+ * comes: every follower whose order changes; where an order is not yet taken (the food goes first to the
  * eaters before it), that follower waits first and takes it once the rest stand; the ink off, then the ink on;
  * the spend step's cards; then END TURN. An order the module would take alike (a follower
  * not named waits) is left as it stands, so the end may name what the target leaves out.
@@ -246,15 +238,7 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
     out.push(key);
     return true;
   };
-  const setOrder = (id: number, kind: Order["kind"], guards?: StrikeRef): boolean => {
-    const before = q;
-    const n = out.length;
-    if (q.ring !== id && !take(KEY.ring(id))) return false;
-    if (take(KEY.order(id, guards === undefined ? { kind } : { kind, guards }))) return true;
-    q = before;
-    out.length = n;
-    return false;
-  };
+  const setOrder = (id: number, kind: Order["kind"], guards?: StrikeRef): boolean => take(KEY.order(id, guards === undefined ? { kind } : { kind, guards }));
   if (q.spending) take(KEY.spendBack);
   const fs = q.inner.screen.screen === "encounter" ? fallOf(quiet(q.inner)) : null;
   const want = (id: number) => orderOf(target, id);
@@ -342,26 +326,18 @@ export function keptBy(a: PgAction, blocks: readonly LogEntry[]): Kept | null {
 }
 
 /**
- * What one press of UNDO takes back (2026-12-21, the owner's undo: one step a press; the undo check). A follower's ring
- * and the spend step are menus: opening or leaving one plans nothing. So a press takes back the step on top with the
- * ring opened for it; goes past a menu opened and left again (a ring shut, the spend step's BACK), which left the turn as
- * it was; and with a menu standing open and nothing set in it yet, shuts that menu alone.
+ * What one press of UNDO takes back (2026-12-21, the owner's undo: one step a press; the undo check). The spend step is a
+ * menu: opening or leaving it plans nothing. So a press goes past one opened and left again (its BACK), which left the
+ * turn as it was; and with it standing open and nothing marked in it yet, shuts it alone.
  */
 export function undoSpan(keys: readonly ActionKey[]): { readonly steps: number; readonly named: number } {
-  const at = (i: number): ClientKey | null => (i < 0 ? null : readKey(keys[i]!));
-  const ring = (i: number): boolean => at(i)?.t === "ring";
+  const at = (i: number): ClientKey["t"] | null => (i < 0 ? null : (readKey(keys[i]!)?.t ?? null));
   let top = keys.length - 1;
-  for (let k = at(top); k?.t === "spendBack" || (k?.t === "ring" && k.follower === null); k = at(top)) {
-    if (k.t === "ring") while (ring(top)) top--;
-    else {
-      while (top >= 0 && at(top)?.t !== "spendOpen") top--;
-      top--;
-    }
+  while (at(top) === "spendBack") {
+    while (top >= 0 && at(top) !== "spendOpen") top--;
+    top--;
   }
-  if (top < 0) return { steps: keys.length, named: keys.length - 1 };
-  let from = top;
-  while (ring(from - 1)) from--;
-  return { steps: keys.length - from, named: top };
+  return top < 0 ? { steps: keys.length, named: keys.length - 1 } : { steps: keys.length - top, named: top };
 }
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
@@ -376,7 +352,8 @@ export const engine: Engine<Shape> = {
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const o = observe(played(s.inner), s.inner);
-    return { ...o, turn: turnOf(s.inner, s), gang: gangOf(o, played(s.inner)) };
+    const turn = turnOf(s.inner, s);
+    return { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o, played(s.inner)) };
   },
   legal: legalOf,
   step: stepOf,
@@ -419,8 +396,8 @@ export const engine: Engine<Shape> = {
     afterRun: (p, s) => profileAfterRun(p, s.inner),
   },
   // A player of the pack reads `inner`. A turn it plays in a fight ends on a payload: here, its plays as the pack's
-  // keys, then each change of the draft by its ring, the ink, the spend step's cards, and END TURN. Every
-  // other key is the pack's own. `enter` holds a pack's state with the draft proposed (the generated sweep's start).
+  // keys, then each change of the draft, the ink, the spend step's cards, and END TURN. Every
+  // other key is the pack's own. `enter` holds a pack's state with every follower waiting (the generated sweep's start).
   pack: {
     state: (s) => s.inner,
     route,

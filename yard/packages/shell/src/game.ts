@@ -550,7 +550,12 @@ export type Beat =
   /** The picture changes: a dip to dark while the stage is set again. */
   | { readonly beat: "cut" }
   /** The game's own moment, with no motion of the shell's: time for its view to show something. */
-  | { readonly beat: "hold"; readonly ms: number };
+  | { readonly beat: "hold"; readonly ms: number }
+  /**
+   * A move only the game's own stage (`StageTable.renderer`) knows, by its name: who makes it, at whom, with what number,
+   * and how long the replay gives it. The shell's stage, its numbers and its sounds do nothing with it.
+   */
+  | { readonly beat: "own"; readonly move: string; readonly who: FigureId; readonly to?: FigureId; readonly n?: number; readonly ms: number };
 
 export type BeatKind = Beat["beat"];
 

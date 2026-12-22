@@ -38,6 +38,6 @@ export function rig(detail: boolean, body = new Joint(detail)) {
     material.uniforms['dim']!.value = s
     moves.forEach(move => move(m))
   }
-  return { root, body, material, moves, pose, animate }
+  return { root, body, material, moves, pose, animate, hold: apply }
 }
 export type Rig = ReturnType<typeof rig>

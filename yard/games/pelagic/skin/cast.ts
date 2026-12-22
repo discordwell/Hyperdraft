@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Act } from './palette.ts'
 import { animals, figure, foes } from './figures.ts'
+import type { Motion } from './poses.ts'
 
 const missing = new Set<string>()
 const aliases: Record<string, string> = {
@@ -53,6 +54,9 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   const color = new T.Color()
   Object.assign(model.material, { color })
   model.material.uniforms['light'] = { value: color }
+  // How pale it has gone: one that will die (the fight's stage).
+  const pale = { value: 0 }
+  model.material.uniforms['pale'] = pale
   model.material.vertexShader = wetVertex
   model.material.fragmentShader = wetFragment
   // The shell sets the outer group's rise every frame. Centre the rig inside it.
@@ -62,7 +66,15 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   model.root.position.copy(bounds.getCenter(new T.Vector3())).negate()
   root.scale.setScalar(1 / (bounds.max.y - bounds.min.y))
   root.add(model.root)
-  return { root, animate: model.animate }
+  return {
+    root, animate: model.animate,
+    // The fight holds a posture of its own making, and tints the whole animal by it.
+    hold(m: Motion, light: number, ghost: number) {
+      model.hold(m)
+      color.setRGB(light, light, light)
+      pale.value = ghost
+    }
+  }
 }
 
 // Move the broad wash, rim and pigment to vertices in Cinema. Keep the narrow crest of
@@ -85,12 +97,14 @@ const wetVertex = `
   }`
 const wetFragment = `
   uniform float time;
+  uniform float pale;
   uniform vec3 light;
   varying vec4 dye;
   varying vec3 pos, N;
+  vec3 wan(vec3 c){ return mix(c*light, vec3(.90,.92,.83)*(.62+.38*dot(c,vec3(.3,.5,.2))), pale); }
   void main(){
     vec3 c = dye.rgb;
-    if (dye.a>.5 && dye.a<1.5) { gl_FragColor = vec4(c*light,1.); return; }
+    if (dye.a>.5 && dye.a<1.5) { gl_FragColor = vec4(wan(c),1.); return; }
     if (dye.a>2.5 && dye.a<4.5) {
       vec2 p = (pos.xy+pos.z*vec2(.42,-.31))*.14;
       vec2 t = fract(p)-.5+.22*sin(floor(p.yx)*3.7+floor(p)*.7);
@@ -108,5 +122,5 @@ const wetFragment = `
     c = mix(c,vec3(.92,.96,.81),rim*rim*.81);
     if (dye.a>1.5 && dye.a<2.5)
       c = mix(vec3(.87,.81,.85),c,.74+.26*cos(time*5.+pos.x*.32));
-    gl_FragColor = vec4(c*light,1.);
+    gl_FragColor = vec4(wan(c),1.);
   }`

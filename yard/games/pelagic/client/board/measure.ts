@@ -1,0 +1,123 @@
+// The measures of the fight's water (the owner, 2026-12-21: "all the kin should be below the hunter, unless they are
+// defending it ... I see a single box, I place my guys in the box"): where Maren, the attack zone, the water behind her,
+// the seabed, the hunter and its kin stand, in units of the stage's own, and the small geometry the rest is built with.
+// One measure for the stage that draws it and the page that stands its numbers on it. Pure.
+
+import type { Rect } from "../../../../packages/shell/src/game.ts";
+
+export type Pt = { readonly x: number; readonly y: number };
+export const TAU = Math.PI * 2;
+export const clamp = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x));
+export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const smooth = (a: number, b: number, x: number): number => {
+  const t = clamp((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+/** The least the stage is laid out for, in its units: one to a pixel in a window 1728 by 934. */
+const LEAST = { w: 1728, h: 694 } as const;
+
+export type Measure = {
+  /** Design pixels to a unit. */
+  readonly k: number;
+  readonly W: number;
+  readonly H: number;
+  readonly phone: boolean;
+  readonly maren: Pt;
+  readonly marenBar: Pt;
+  readonly hunter: Pt;
+  readonly hunterBar: Pt;
+  readonly zone: { readonly l: number; readonly t: number; readonly r: number; readonly b: number; readonly cx: number; readonly cy: number };
+  readonly food: Pt;
+  readonly bed: { readonly t: number; readonly l: number; readonly r: number };
+  readonly wait: Pt & { readonly rx: number; readonly ry: number };
+  /** Where the kin that will strike stand, at the front of their side. */
+  readonly front: number;
+  /** Where a kin that defends stands, before the hunter. */
+  readonly meet: number;
+  /** A height given for the least stage, on this one. */
+  readonly y: (v: number) => number;
+};
+
+export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure {
+  const k = Math.max(0.05, Math.min(stage.w / LEAST.w, stage.h / LEAST.h));
+  const W = stage.w / k;
+  const H = stage.h / k;
+  const y = (v: number): number => (v * H) / LEAST.h;
+  const zone = { l: 186, t: y(24), r: Math.max(846, Math.min(1010, W * 0.485)), b: y(262) };
+  const hunter = { x: W - 236, y: y(158) };
+  return {
+    k, W, H, phone, y,
+    maren: { x: 346, y: y(396) },
+    marenBar: { x: 346, y: y(534) },
+    hunter,
+    hunterBar: { x: W - 200, y: y(292) },
+    zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },
+    food: { x: 614, y: y(650) },
+    bed: { t: y(582), l: 100, r: Math.max(940, W * 0.55) },
+    wait: { x: 112, y: y(408), rx: 108, ry: y(204) },
+    front: W - 498,
+    meet: lerp(zone.r, hunter.x - 190, 0.6),
+  };
+}
+
+/** A size for words and numbers: `u` units, but never under `px` design pixels. */
+export const letter = (m: Measure, u: number, px: number): number => Math.max(u * m.k, px);
+
+/** A place inside the attack zone, from 0 to 1 across and down, and back. */
+export const inZone = (m: Measure, p: Pt): Pt => ({ x: lerp(m.zone.l + 78, m.zone.r - 74, clamp(p.x)), y: lerp(m.zone.t + 50, m.zone.b - 50, clamp(p.y)) });
+export const ofZone = (m: Measure, p: Pt): Pt => ({ x: clamp((p.x - m.zone.l - 78) / (m.zone.r - m.zone.l - 152)), y: clamp((p.y - m.zone.t - 50) / (m.zone.b - m.zone.t - 100)) });
+
+// ---- a way through the water -------------------------------------------------------------------------------------------
+
+/** A point of a way: where it is, which way it goes there, and how far along it is. */
+export type Step = Pt & { readonly dx: number; readonly dy: number; readonly s: number };
+export type Way = { readonly pts: readonly Step[]; readonly len: number };
+
+/** A curve from `S` to `E` by two handles, as points with their direction and their distance along it. */
+export function swimway(S: Pt, a: Pt, b: Pt, E: Pt, n = 34): Way {
+  const at: { x: number; y: number; s: number }[] = [];
+  let s = 0;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const u = 1 - t;
+    const x = u * u * u * S.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t * t * t * E.x;
+    const y = u * u * u * S.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * E.y;
+    if (i > 0) s += Math.hypot(x - at[i - 1]!.x, y - at[i - 1]!.y);
+    at.push({ x, y, s });
+  }
+  const pts = at.map((p, i) => {
+    const q = at[Math.min(n, i + 1)]!;
+    const o = at[Math.max(0, i - 1)]!;
+    const d = Math.hypot(q.x - o.x, q.y - o.y) || 1;
+    return { ...p, dx: (q.x - o.x) / d, dy: (q.y - o.y) / d };
+  });
+  return { pts, len: s };
+}
+
+/** The point `s` along a way. */
+export function along(way: Way, s: number): Step {
+  const { pts, len } = way;
+  const at = clamp(s, 0, len);
+  let i = 1;
+  while (i < pts.length - 1 && pts[i]!.s < at) i++;
+  const a = pts[i - 1]!;
+  const b = pts[i]!;
+  const t = b.s === a.s ? 0 : (at - a.s) / (b.s - a.s);
+  return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), dx: lerp(a.dx, b.dx, t), dy: lerp(a.dy, b.dy, t), s: at };
+}
+
+/** How far along a way that runs across the water `x` is. */
+export function reachX(way: Way, x: number): number {
+  const { pts } = way;
+  const dir = pts[pts.length - 1]!.x < pts[0]!.x ? -1 : 1;
+  for (let i = 1; i < pts.length; i++) {
+    if ((pts[i]!.x - x) * dir < 0) continue;
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    return lerp(a.s, b.s, b.x === a.x ? 0 : clamp((x - a.x) / (b.x - a.x)));
+  }
+  return way.len;
+}
+
+export const nearWay = (way: Way, p: Pt): number => way.pts.reduce((best, q) => Math.min(best, Math.hypot(q.x - p.x, q.y - p.y)), Infinity);

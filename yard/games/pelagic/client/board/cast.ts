@@ -1,0 +1,164 @@
+// The animals of the fight, the game's own 3D ones (skin/cast.ts), drawn on a clear canvas over the painted water: each
+// at its place, turn, size and posture, one over another in the order the scene gives. Where a browser makes no WebGL2
+// they are the same animals' flat drawings, in the same places.
+
+import * as T from "three";
+import type { Act } from "../../skin/palette.ts";
+import { makeCast, subjectOf } from "../../skin/cast.ts";
+import type { Motion } from "../../skin/poses.ts";
+import { portrait, profile } from "../../skin/profile.ts";
+import { svg } from "../../skin/sea.ts";
+import type { Measure } from "./measure.ts";
+
+/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `light` 0 to 1, `pale` 0 to 1. */
+export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly sy: number; readonly motion: Motion; readonly light: number; readonly pale: number };
+
+export type Cast = {
+  size(w: number, h: number, ratio: number): void;
+  draw(list: readonly Figure[], m: Measure): void;
+  destroy(): void;
+};
+
+function release(root: T.Object3D): void {
+  root.traverse((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    node.geometry.dispose();
+    for (const material of [node.material].flat()) material.dispose();
+  });
+  root.removeFromParent();
+}
+
+/** The view is five units high, as every stage of the skin's is: the ink round an animal is measured in it (skin/sculpt.ts `outlineHull`). */
+const HIGH = 5;
+
+export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  renderer.autoClear = false;
+  renderer.setClearColor(0x000000, 0);
+  const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
+  camera.position.z = 10;
+  const made = new Map<string, { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number }>();
+  let W = 0;
+  let H = 0;
+  return {
+    size(w, h, ratio) {
+      const nw = Math.max(1, Math.round(w * ratio));
+      const nh = Math.max(1, Math.round(h * ratio));
+      if (nw === W && nh === H) return;
+      W = nw;
+      H = nh;
+      renderer.setSize(W, H, false);
+      camera.right = ((HIGH / 2) * W) / H;
+      camera.left = -camera.right;
+      camera.updateProjectionMatrix();
+    },
+    draw(list, m) {
+      const seen = new Set(list.map((x) => x.id));
+      for (const [id, x] of made) if (!seen.has(id)) {
+        release(x.group);
+        made.delete(id);
+      }
+      renderer.clear();
+      const unit = HIGH / m.H;
+      for (const x of list) {
+        let a = made.get(x.id);
+        if (a !== undefined && a.art !== x.art) {
+          release(a.group);
+          a = undefined;
+        }
+        if (a === undefined) {
+          const model = makeCast(x.art, act, torn);
+          const group = new T.Group();
+          group.add(model.root);
+          a = { art: x.art, group, model, flip: subjectOf(x.art)?.flip === false ? 1 : -1 };
+          made.set(x.id, a);
+        }
+        const k = x.h * unit;
+        // The model faces as its key says; turning about, it narrows and opens the other way.
+        a.group.position.set((x.x - m.W / 2) * unit, (m.H / 2 - x.y) * unit, 0);
+        a.group.scale.set(k * x.f * a.flip, k * x.sy, k);
+        a.group.rotation.z = -x.rot;
+        a.model.hold(x.motion, x.light, x.pale);
+        // Each over the one before it, whole: no fin of one runs through another.
+        renderer.clearDepth();
+        renderer.render(a.group, camera);
+      }
+    },
+    destroy() {
+      for (const x of made.values()) release(x.group);
+      made.clear();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}
+
+// ---- flat drawings -------------------------------------------------------------------------------------------------------
+
+type Sheet = { readonly img: HTMLImageElement; readonly w: number; readonly h: number; ready: boolean };
+const sheets = new Map<string, Sheet>();
+let landed: () => void = () => {};
+/** Told when a flat drawing has loaded, so a page at rest is drawn again with it. */
+export const onSheet = (fn: () => void): void => void (landed = fn);
+
+/** An animal's flat drawing, or its shape alone in one ink, as a picture made once. */
+function sheet(art: string, act: Act, ink: string | undefined): Sheet | null {
+  const subject = subjectOf(art);
+  if (subject === null) return null;
+  const key = `${subject.id}/${act}/${ink ?? ""}`;
+  let s = sheets.get(key);
+  if (s === undefined) {
+    const d = profile(subject.id, act, true);
+    const h = 220;
+    const w = Math.ceil((h * d.w) / d.h);
+    const img = new Image();
+    s = { img, w, h, ready: false };
+    const at = s;
+    img.onload = () => {
+      at.ready = true;
+      landed();
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg({ w, h }, w, h, portrait(subject.id, act, w / 2, h / 2, w, h, false, 0, ink, true), "xMidYMid meet"))}`;
+    sheets.set(key, s);
+  }
+  return s.ready ? s : null;
+}
+
+/** An animal's flat drawing at a place, in the pen's own units. */
+export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x" | "y" | "h" | "rot" | "f" | "sy">, act: Act, alpha: number, ink?: string): void {
+  const s = sheet(x.art, act, ink);
+  if (s === null || alpha < 0.02) return;
+  const w = (x.h * s.w) / s.h;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(x.x, x.y);
+  g.rotate(x.rot);
+  g.scale(x.f, x.sy);
+  g.drawImage(s.img, -w / 2, -x.h / 2, w, x.h);
+  g.restore();
+}
+
+export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
+  const g = canvas.getContext("2d");
+  return {
+    size(w, h, ratio) {
+      const W = Math.max(1, Math.round(w * ratio));
+      const H = Math.max(1, Math.round(h * ratio));
+      if (canvas.width !== W) canvas.width = W;
+      if (canvas.height !== H) canvas.height = H;
+    },
+    draw(list, m) {
+      if (g === null) return;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      const k = canvas.height / m.H;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      for (const x of list) {
+        drawFlat(g, x, act, 1);
+        if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, "#e2e8d0");
+        if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, "#1b4135");
+      }
+    },
+    destroy() {},
+  };
+}

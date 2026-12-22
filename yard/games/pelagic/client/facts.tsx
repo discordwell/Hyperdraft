@@ -76,19 +76,11 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
 
 /**
- * The outcome strip's numbers (shape.tsx `VALUE.hunterLoses`, `VALUE.marenTakes`): what END TURN will do with the draft,
- * a forecast and not the state, so not in `truth`. Each is drawn under END TURN's own claim (fight.tsx `outcomeSays`,
- * `data-says`), which the sweep holds to END TURN's step. In `truth`, every change of the draft (the ink, an order)
- * changed a number no claim on its control named, and `page.says-true` failed 45 of them on 33 frames.
- */
-export const FORECAST: readonly string[] = [VALUE.hunterLoses, VALUE.marenTakes];
-
-/**
- * The board's numbers before END TURN (after.tsx, shape.tsx `VALUE.strikes` and the rest; the owner, 2026-12-21): each
+ * The board's numbers before END TURN (board/water.tsx, shape.tsx `VALUE.strikes` and the rest; the owner, 2026-12-21): each
  * a forecast of END TURN on the figure it is about, not the state, so not in `truth` either. test/after.test.tsx holds
  * each to the turn the engine plays.
  */
-export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|eats|takes)|e[0-9]+:(loses|eats|after|reaches)|hp:after|fall:after)$/.test(field);
+export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|eats|takes|then:power|then:toughness)|e[0-9]+:(loses|eats|after|reaches)|hp:after|fall:after)$/.test(field);
 
 /** The hero's name as the fight's plate gives it. */
 const HERO_NAME = game.words?.hero ?? "Maren";
@@ -188,7 +180,7 @@ const TOUGH = 999;
 /** The steps a walk may take before it stops, ended or not. */
 const WALK = 4000;
 
-/** A state of the pack's as the client's engine holds it: the draft proposed, no ring open, no spend step. */
+/** A state of the pack's as the client's engine holds it: every follower waiting, no spend step. */
 const enter = (inner: GameState): PgState => engine.pack!.enter!(inner);
 
 /** The state after a key of the client's engine (the pack's, or a change of the draft), or null when it refuses it. */
@@ -420,7 +412,7 @@ const made = new Map<string | null, readonly FrameRecord[]>();
  * screens; a seeded run walked by the fixed policy, Maren tough and drawn at her own health, with the first page of
  * each kind it meets (the board of each act, the Gang and the keepsakes over it, each stop's page, the shop and its
  * clean-out opened, the reward, a keepsake offered and taken, a boss's keepsake, Study; in a fight, its first turn,
- * the map and the Gang over it, a card played, followers on the floor, a follower's orders open, the ink set, a card picked up with its foes ringed, a scry, the turn's strikes held where they land at each motion level),
+ * the map and the Gang over it, a card played, followers on the floor, the fish at work, one picked up, the ink set, a card picked up with its foes ringed, a scry, the turn's strikes held where they land at each motion level),
  * the run won, and the same policy at her own health to its loss; every case's first turn, a blow staged on
  * the first case of each act and each boss's; the composed screens; and fights changed (statuses, fifteen in hand,
  * the spend step). Under a variant (the graphics loop's `--variant`), every state is that variant's.
@@ -480,9 +472,14 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         if (played) push("fight-played", at);
         if (standing(o) >= 2) {
           push("fight-followers", at);
-          // A follower's orders open (its ring), from the first follower the engine lets her open.
-          const ring = (mechOf(o)?.fall.followers ?? []).map((f) => KEY.ring(f.id)).find((k) => legal.some((l) => l.key === k));
-          push("fight-ring", go(at, ring));
+          // The fish at work: each put to the first thing it may do that is not waiting, a different one each where it can.
+          let busy: PgState | null = at;
+          (mechOf(o)?.fall.followers ?? []).forEach((f, i) => {
+            const ways = (engine.observe(busy!).turn?.choices[f.id] ?? []).filter((c) => c.key !== null && c.order.kind !== "w");
+            busy = go(busy!, ways[i % Math.max(1, ways.length)]?.key) ?? busy;
+          });
+          push("fight-orders", busy);
+          push("fight-pick", at, [`pick:${(mechOf(o)?.fall.followers ?? [])[0]!.id}`]);
         }
         if (t.ink.key !== null && !t.ink.on) push("fight-ink", go(at, t.ink.key));
         // A card with more than one foe to go to, picked up (`aim:<uid>`): its foes ringed for a press.
@@ -607,11 +604,13 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `aim:<uid>` picks up that card, waiting for its foe; `scene:<n>` goes on from n pictures of the scenes the run plays;
+  // `aim:<uid>` picks up that card, waiting for its foe; `pick:<id>` that follower, waiting for its place; `scene:<n>` goes on from n pictures of the scenes the run plays;
   // `removal:open` opens the shop's clean-out list, as its click does.
   place: (tags, send) => {
     const aim = tagValue(tags, "aim");
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim) } });
+    const pick = tagValue(tags, "pick");
+    if (pick !== undefined) send({ kind: "local", msg: { t: "pick", follower: Number(pick) } });
     for (let k = Number(tagValue(tags, "scene") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
     if (tagValue(tags, "removal") === "open") send({ kind: "local", msg: { t: "removal", open: true } });
   },

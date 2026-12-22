@@ -7,15 +7,16 @@
 //   removed and nothing paid (LN539, LN2064b). A step closes it.
 // - `kept`: why the newest step of this turn that undo cannot take back was kept, said by UNDO while nothing is left to
 //   take back (undo.tsx; 2026-12-21, the owner's undo). A step undo takes back leaves it as it was; a new turn clears it.
-// The ring of a follower's orders and the spend step are the engine's state, not this (engine.tsx): each change of them
-// is a key the run records. Nothing here outlives a reload.
+// - `pick`: a follower picked up by a tap or a key and waiting for its place. A step lets go of it, and so does Escape.
+// The orders themselves and the spend step are the engine's state, not this (engine.tsx): each change of them is a key the
+// run records. Nothing here outlives a reload.
 
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import type { Slice } from "../../../packages/shell/src/game.ts";
 import { keptBy } from "./engine.tsx";
 import type { Kept, Local, Model, Shape } from "./shape.tsx";
 
-const NONE: Local = { aim: null, scene: 0, removal: false, kept: null };
+const NONE: Local = { aim: null, pick: null, scene: 0, removal: false, kept: null };
 
 /** Why the newest step of this turn undo cannot take back was kept, after a step that showed `shown` (`Local.kept`). */
 export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
@@ -24,7 +25,7 @@ export function keptAfter(was: Kept | null, why: Kept | null): Kept | null {
 }
 
 /** Escape (`Slice.cancel`): the card picked up goes, else the clean-out's list closes; null when nothing is held. */
-export const cancel = (l: Local): Local | null => (l.aim !== null ? { ...l, aim: null } : l.removal ? { ...l, removal: false } : null);
+export const cancel = (l: Local): Local | null => (l.aim !== null || l.pick !== null ? { ...l, aim: null, pick: null } : l.removal ? { ...l, removal: false } : null);
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
@@ -32,9 +33,11 @@ export const slice: Slice<Shape> = {
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
-        return { ...local, aim: msg.card };
+        return { ...local, aim: msg.card, pick: null };
       case "drop":
-        return { ...local, aim: null };
+        return { ...local, aim: null, pick: null };
+      case "pick":
+        return { ...local, aim: null, pick: msg.follower };
       case "scene":
         return { ...local, scene: local.scene + 1 };
       case "removal":

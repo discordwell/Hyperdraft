@@ -240,3 +240,38 @@ export function portrait(id: Animal, act: Act, x: number, y: number, width: numb
   const body = silhouette ? art.shadow(silhouette) : art.body
   return `<g transform="${transform}">${body}</g>`
 }
+
+const eyes = new Map<Animal, { x: number, y: number, r: number } | null>()
+/**
+ * The eye an animal shows at rest: from the middle of its drawing, in its own widths and heights (y down), and its size in
+ * heights. The fight crosses it out on one that will die. Null for an animal with none in sight.
+ */
+export function eyeOf(id: Animal) {
+  const known = eyes.get(id)
+  if (known !== undefined) return known
+  const root = new FlatJoint(false), r = rig(false, root)
+  model(r, id, 'blue', false, undefined, true)
+  r.pose('idle', 0)
+  root.updateMatrixWorld()
+  const box = new T.Box3()
+  const found: { at: T.Vector3, r: number }[] = []
+  root.traverseVisible(j => {
+    if (!(j instanceof FlatJoint)) return
+    // sculpt.ts `eye` lays its ovals in a row: the socket, the iris, the pupil, the glint.
+    j.parts.forEach((part, i) => {
+      for (const v of part.path) box.expandByPoint(v.clone().applyMatrix4(j.matrixWorld))
+      const [iris, pupil, glint] = [j.parts[i+1], j.parts[i+2], j.parts[i+3]]
+      if (!part.oval || part.color !== p.pupil || part.finish || iris?.finish !== 1 ||
+        pupil?.color !== p.pupil || pupil.finish !== 1 || glint?.color !== p.foam) return
+      const ring = new T.Box3().setFromPoints(iris.path.map(v => v.clone().applyMatrix4(j.matrixWorld)))
+      const size = ring.getSize(new T.Vector3())
+      found.push({ at: ring.getCenter(new T.Vector3()), r: Math.max(size.x, size.y) / 2 })
+    })
+  })
+  r.material.dispose()
+  const best = found.sort((a, b) => b.at.z + b.r - a.at.z - a.r)[0]
+  const mid = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3())
+  const eye = best ? { x: (best.at.x - mid.x) / size.x, y: (mid.y - best.at.y) / size.y, r: best.r / size.y } : null
+  eyes.set(id, eye)
+  return eye
+}

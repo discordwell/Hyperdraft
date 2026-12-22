@@ -6,12 +6,9 @@
 //   pack play:<uid>, no target      drag the hand card onto the stage              fight.tsx (or Enter, once focused)
 //   pack play:<uid>:e<uid>          drag the hand card onto the foe                fight.tsx (or press the card, then
 //                                                                                  the foe's plate or figure; LN2061c)
-//   ring:<id>                       press the follower (its anchor)                fight.tsx `FollowerAnchor`
-//   ring:off                        press the floor behind the open ring           fight.tsx `RingOff`
-//   order:<id>:s|e|t|w              press the order in the open ring               fight.tsx `Ring`
-//   order:<id>:g>h, order:<id>:g>N  press the strike's chip over its foe           fight.tsx `GuardChip` (or drag the
-//                                                                                  follower onto it)
-//   ink:on|off                      press the toggle                               fight.tsx `Toggle`
+//   order:<id>:s|e|t|w|g>…         drag the follower to its place in the water    board/water.tsx (or press it, then the
+//                                                                                  place; or its number, then a letter)
+//   ink:on|off                      press the toggle                               fight.tsx `InkButton`
 //   END TURN (the turn's end key)   press END TURN (DONE in the spend step)        fight.tsx `EndTurn`
 //   spend:<uid>, spend:back         press the hand card, or BACK                   fight.tsx `SpendStep`
 //   removeCard (the cleaners)       press the clean-out, then the card             shop.tsx `CleanOut` (LN539, LN2089)
@@ -20,9 +17,6 @@
 //                                                                                  (at the cleaners with the clean-out
 //                                                                                  open: BACK first)
 //
-// A follower dragged onto the fall eats, and onto a shown strike guards it: those drags send an order to a follower
-// whose ring is shut (`order:` keys the engine takes and does not list), so no legal action needs them.
-
 import type { Action } from "../../../packages/core/src/index.ts";
 import type { Gesture, Gestures, Legal } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
@@ -44,15 +38,8 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   const c = readKey(key);
   if (c !== null) {
     switch (c.t) {
-      case "ring":
-        return { kind: "click", at: sel.control(c.follower === null ? CONTROL.ringOff : CONTROL.follower(c.follower)) };
-      case "order": {
-        const guards = c.order.kind === "g" && c.order.guards !== undefined ? c.order.guards : null;
-        // With its ring open, the order is pressed in the ring (a guard on its strike's chip); with every ring shut, the
-        // follower is dragged onto the fall (an Eat) or onto the strike's chip (a guard), the two keys `legal` lists then.
-        if ((obs?.turn?.ring ?? null) === c.follower) return { kind: "click", at: sel.control(guards !== null ? CONTROL.guard(guards) : CONTROL.order(c.order.kind)) };
-        return { kind: "drag", from: sel.control(CONTROL.follower(c.follower)), to: sel.drop(guards !== null ? DROP.guard(guards) : DROP.fall) };
-      }
+      case "order":
+        return { kind: "drag", from: sel.control(CONTROL.follower(c.follower)), to: sel.drop(DROP.place(c.order)) };
       case "ink":
         return { kind: "click", at: sel.control(CONTROL.ink) };
       case "spendOpen":

@@ -111,6 +111,8 @@ const mat: Skin = {
     deep: p.deep, hollow: p.ink, lit: p.light, glow: p.leaf, drift: p.drift, heat: p.heat,
     // A creature's number that is more than the printed one, and one that is less (body.tsx).
     grown: p.leaf, "on-grown": p.ink, hurt: p.red, "on-hurt": p.foam,
+    // Maren's life and the hunter's.
+    hers: DRAW.hero, hunt: DRAW.enemy,
   },
   // The rarity's pearls stand in the top right corner, 9 px wide: the name keeps clear of them by that and no more.
   card: { cost, rarity, rarityRoom: () => 8, band, frame: "game" },

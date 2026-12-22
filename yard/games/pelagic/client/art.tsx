@@ -1,5 +1,5 @@
 import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
-import { Theatre } from "../skin/theatre.ts";
+import { WaterStage } from "./board/stage.tsx";
 import { drawing } from "./flat.tsx";
 import { ART } from "./shape.tsx";
 
@@ -13,7 +13,7 @@ export const art: ArtTable = {
 };
 
 export const stage: StageTable = {
-  renderer: Theatre,
+  renderer: WaterStage,
   poses: () => ["idle", "attack", "hit"],
   looks: () => ({ hit: "flash", defeat: "fade" }),
   backdrop: key => ({ drawn: drawing(key) }),

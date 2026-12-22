@@ -1,0 +1,715 @@
+// What is drawn in the water with a 2D pen, one thing a function and no state (the owner, 2026-12-21: "the green lines
+// don't display well against the background. I'd like that redone so it isn't incredibly jarring"): a strike or a clear
+// run is a current with a body, a bank and darts that fly its way; a kin that defends throws its own arm round its catch;
+// a place a fish may go is a pool of clearer water. Colours are the depth's own (`LOOKS`), each chosen to stand off it.
+
+import type { Act } from "../../skin/palette.ts";
+import { p as C } from "../../skin/palette.ts";
+import type { Pt, Way } from "./measure.ts";
+import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
+
+export type G = CanvasRenderingContext2D;
+
+export type Look = { readonly tail: string; readonly mid: string; readonly head: string; readonly edge: string; readonly dart: string; readonly still: string };
+export type Kind = "strike" | "run" | "dark";
+
+const RUN: Look = { tail: "rgba(166,206,166,.92)", mid: "rgba(38,112,88,.94)", head: "rgba(14,70,60,.95)", edge: "#f8ffe4", dart: "#e4ff9d", still: "rgba(248,255,228,.6)" };
+const DARK: Look = { tail: "rgba(44,34,60,.0)", mid: "rgba(38,28,54,.62)", head: "rgba(24,16,38,.82)", edge: "rgba(214,198,232,.55)", dart: "rgba(214,198,232,.6)", still: "rgba(214,198,232,.4)" };
+const strike = (tail: string, mid: string, head: string): Look => ({ tail, mid, head, edge: "#fdeef6", dart: "#ffdcec", still: "rgba(253,238,246,.62)" });
+
+/** The hunt's currents run from the squids' own lilac to plum over the green shelf, and warmer and redder where the water is purple. */
+export const LOOKS: Readonly<Record<Act, Readonly<Record<Kind, Look>>>> = {
+  blue: { strike: strike("rgba(188,164,206,.94)", "rgba(126,66,122,.95)", "rgba(88,28,80,.96)"), run: RUN, dark: DARK },
+  sparks: { strike: strike("rgba(240,176,204,.94)", "rgba(204,70,122,.95)", "rgba(142,22,74,.97)"), run: { ...RUN, mid: "rgba(46,140,96,.95)", head: "rgba(16,92,68,.96)" }, dark: { ...DARK, mid: "rgba(14,8,26,.66)", head: "rgba(8,4,16,.86)" } },
+  bottom: { strike: strike("rgba(232,170,190,.94)", "rgba(172,46,92,.95)", "rgba(112,14,58,.97)"), run: RUN, dark: DARK },
+};
+
+/** What is lost, and what dies: a colour of their own, never the frames' lime (the undo check, 2026-12-21). */
+export const LOSS = "#f0bcd2";
+export const DOOM = "#7a1c50";
+
+/**
+ * A current from `s0` to `s1` along a way, its darts flying the way it goes. `blunt`: something stands in it. `surge`: how
+ * far along the blow itself has come, while it is struck. `quiet`: how much of its end carries no darts, for a number.
+ */
+export function current(g: G, way: Way, s0: number, s1: number, w0: number, w1: number, L: Look, clock: number, o: { readonly blunt?: boolean; readonly alpha?: number; readonly surge?: number; readonly quiet?: number; readonly pace?: number } = {}): void {
+  const { blunt = false, alpha = 1, surge = -1, quiet = 0, pace = 78 } = o;
+  const len = s1 - s0;
+  if (len < 6 || alpha < 0.02) return;
+  const n = Math.max(8, Math.ceil(len / 11));
+  const tip = blunt ? 0 : Math.min(len * 0.5, w1 * 1.2);
+  const cap = w1 * 0.42;
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const s = s0 + (len * i) / n;
+    const q = along(way, s);
+    let w = lerp(w0, w1, i / n) * smooth(-14, 60, s - s0) * (1 + 0.045 * Math.sin(s / 34 - clock * 5));
+    if (surge >= 0) w *= 1 + 0.55 * Math.exp(-(((s - surge) / 70) ** 2));
+    if (tip > 0 && s > s1 - tip) w *= Math.max(0, (s1 - s) / tip) ** 0.72;
+    if (blunt && s > s1 - cap) w *= Math.sqrt(Math.max(0, 1 - ((s - s1 + cap) / cap) ** 2));
+    left.push({ x: q.x - (q.dy * w) / 2, y: q.y + (q.dx * w) / 2 });
+    right.push({ x: q.x + (q.dy * w) / 2, y: q.y - (q.dx * w) / 2 });
+  }
+  const A = along(way, s0);
+  const B = along(way, s1);
+  g.save();
+  g.globalAlpha *= alpha;
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  const body = new Path2D();
+  left.forEach((q, i) => (i > 0 ? body.lineTo(q.x, q.y) : body.moveTo(q.x, q.y)));
+  for (let i = n; i >= 0; i--) body.lineTo(right[i]!.x, right[i]!.y);
+  body.closePath();
+  const f = g.createLinearGradient(A.x, A.y, B.x, B.y);
+  f.addColorStop(0, L.tail);
+  f.addColorStop(0.42, L.mid);
+  f.addColorStop(0.85, L.head);
+  f.addColorStop(1, L.head);
+  g.fillStyle = f;
+  g.fill(body);
+  g.strokeStyle = "rgba(36,17,44,.30)";
+  g.lineWidth = 5;
+  g.stroke(body);
+  g.strokeStyle = L.edge;
+  g.lineWidth = 2.2;
+  g.stroke(body);
+  // A paler thread along its upper bank gives it a body.
+  g.save();
+  g.globalAlpha *= 0.2;
+  g.fillStyle = "#ffffff";
+  const top = left[n >> 1]!.y < right[n >> 1]!.y ? left : right;
+  const low = top === left ? right : left;
+  g.beginPath();
+  top.forEach((q, i) => (i > 0 ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
+  for (let i = n; i >= 0; i--) g.lineTo(lerp(top[i]!.x, low[i]!.x, 0.2), lerp(top[i]!.y, low[i]!.y, 0.2));
+  g.fill();
+  g.restore();
+  const gap = 44;
+  const from = s0 + 34;
+  const to = s1 - (blunt ? 14 : tip * 0.72) - quiet;
+  g.strokeStyle = L.dart;
+  for (let s = from + ((clock * pace) % gap); s < to; s += gap) {
+    const q = along(way, s);
+    const k = lerp(w0, w1, (s - s0) / len) * 0.2;
+    g.globalAlpha = alpha * smooth(from, from + 80, s) * smooth(to + 4, to - 22, s) * (0.45 + 0.5 * ((s - s0) / len));
+    g.lineWidth = 2 + k * 0.32;
+    g.beginPath();
+    g.moveTo(q.x - (q.dx + q.dy) * k, q.y - (q.dy - q.dx) * k);
+    g.lineTo(q.x + q.dx * k * 0.5, q.y + q.dy * k * 0.5);
+    g.lineTo(q.x - (q.dx - q.dy) * k, q.y - (q.dy + q.dx) * k);
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** Water where nothing moves: the two faint banks of a lane are left. */
+export function stillWater(g: G, way: Way, s0: number, s1: number, w: number, L: Look, alpha: number): void {
+  if (s1 - s0 < 10 || alpha < 0.02) return;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.strokeStyle = L.still;
+  g.lineWidth = 2;
+  g.lineCap = "round";
+  g.setLineDash([1, 9]);
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    for (let s = s0; s <= s1; s += 14) {
+      const q = along(way, s);
+      const x = q.x - (q.dy * w * side) / 2;
+      const y = q.y + (q.dx * w * side) / 2;
+      if (s === s0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** The current breaking on whoever stands in it. */
+export function bowWave(g: G, way: Way, s: number, w: number, L: Look, clock: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  const q = along(way, s);
+  g.save();
+  g.translate(q.x, q.y);
+  g.rotate(Math.atan2(-q.dy, -q.dx));
+  g.strokeStyle = L.edge;
+  g.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const t = (clock * 0.9 + i / 3) % 1;
+    const r = w * (0.6 + t * 0.7);
+    g.globalAlpha = alpha * 0.95 * Math.sin(Math.PI * t);
+    g.lineWidth = 3.8 - 1.8 * t;
+    g.beginPath();
+    g.ellipse(-w * 0.5, 0, r * 0.9, r * 1.1, 0, -1.05, 1.05);
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** Where a blow lands on a life. */
+export function sting(g: G, x: number, y: number, a: number, r: number, col: string, clock: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.strokeStyle = col;
+  g.lineCap = "round";
+  g.globalAlpha *= alpha;
+  const beat = 1 + 0.16 * Math.sin(clock * 5.2);
+  for (const t of [-1.15, -0.58, 0.58, 1.15]) {
+    g.lineWidth = 3.6;
+    g.beginPath();
+    g.moveTo(Math.cos(t) * r * 0.62 * beat, Math.sin(t) * r * 0.62 * beat);
+    g.lineTo(Math.cos(t) * r * 1.1 * beat, Math.sin(t) * r * 1.1 * beat);
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** Maren's ink in the water: a cloud that swallows a strike (`full` 1) or thins it. */
+export function inkCloud(g: G, x: number, y: number, r: number, clock: number, alpha: number, seed: number): void {
+  if (alpha < 0.02) return;
+  g.save();
+  g.translate(x, y);
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4 + seed;
+    const d = r * (0.18 + 0.52 * ((i * 0.618) % 1)) * (1 + 0.06 * Math.sin(clock * 0.9 + i));
+    const q = r * (0.42 + 0.26 * ((i * 0.37) % 1)) * (1 + 0.07 * Math.sin(clock * 1.3 + i * 1.7));
+    const f = g.createRadialGradient(0, 0, q * 0.1, 0, 0, q);
+    f.addColorStop(0, `rgba(38,20,52,${0.62 * alpha})`);
+    f.addColorStop(0.62, `rgba(46,24,62,${0.42 * alpha})`);
+    f.addColorStop(1, "rgba(52,28,70,0)");
+    g.save();
+    g.translate(Math.cos(a + clock * 0.12) * d, Math.sin(a + clock * 0.12) * d * 0.72);
+    g.fillStyle = f;
+    g.beginPath();
+    g.arc(0, 0, q, 0, TAU);
+    g.fill();
+    g.restore();
+  }
+  g.restore();
+}
+
+// ---- a defender's line -------------------------------------------------------------------------------------------------
+
+/** What a kin throws: a squid's arm with its suckers, a jointed feeler, a stinging thread with its lights. */
+export type Arm = "arm" | "feeler" | "thread";
+const ARMS: Readonly<Record<Arm, { readonly skin: string; readonly shade: string; readonly dot: string; readonly thick: number }>> = {
+  arm: { skin: "#f3ebf1", shade: "#cbb9d3", dot: "#c06f9b", thick: 1 },
+  feeler: { skin: "#d5cedd", shade: "#a79fb1", dot: "#8d839c", thick: 0.86 },
+  thread: { skin: "#efe6f2", shade: "#c7b5cf", dot: "#dff09a", thick: 0.66 },
+};
+export const armOf = (art: string): Arm => (/thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
+
+/** The points of a line from `A` to `B`: `sag` lets it hang, `wave` runs along it; `bend` lifts it over, or dips it under, whoever is in its way at `at`. */
+export function strand(A: Pt, B: Pt, o: { readonly sag?: number; readonly wave?: number; readonly phase?: number; readonly loops?: number; readonly bend?: number; readonly at?: number } = {}, n = 40): Pt[] {
+  const { sag = 0, wave = 0, phase = 0, loops = 1.5, bend = 0, at = 0.5 } = o;
+  const dx = B.x - A.x;
+  const dy = B.y - A.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const pts: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const w = wave * Math.sin(Math.PI * u) * Math.sin(u * loops * TAU - phase);
+    const over = u < at ? u / at : (1 - u) / (1 - at);
+    const arch = over * over * (3 - 2 * over);
+    pts.push({ x: A.x + dx * u - (dy / d) * w, y: A.y + dy * u + (dx / d) * w + sag * 4 * u * (1 - u) + bend * arch });
+  }
+  return pts;
+}
+
+/** The line itself, cased in the animals' own ink; what is on it draws apart as it stretches. */
+export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind: Arm, alpha = 1, bright = 0): void {
+  if (alpha < 0.02) return;
+  const K = ARMS[kind];
+  const n = pts.length;
+  const way = pts.map((q, i) => {
+    const a = pts[Math.max(0, i - 1)]!;
+    const b = pts[Math.min(n - 1, i + 1)]!;
+    const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const u = i / (n - 1);
+    return { q, nx: -(b.y - a.y) / d, ny: (b.x - a.x) / d, w: ((lerp(w0, w1, smooth(0, 0.55, u)) + (kind === "feeler" ? 0 : 3.2 * smooth(0.8, 0.97, u))) * K.thick) / 2 };
+  });
+  const body = new Path2D();
+  way.forEach(({ q, nx, ny, w }, i) => (i > 0 ? body.lineTo(q.x + nx * w, q.y + ny * w) : body.moveTo(q.x + nx * w, q.y + ny * w)));
+  for (let i = n - 1; i >= 0; i--) body.lineTo(way[i]!.q.x - way[i]!.nx * way[i]!.w, way[i]!.q.y - way[i]!.ny * way[i]!.w);
+  body.closePath();
+  body.moveTo(pts[0]!.x + way[0]!.w, pts[0]!.y);
+  body.arc(pts[0]!.x, pts[0]!.y, way[0]!.w, 0, TAU);
+  g.save();
+  g.globalAlpha *= alpha;
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  g.strokeStyle = C.ink;
+  g.lineWidth = 5.4;
+  g.stroke(body);
+  g.fillStyle = bright > 0.4 ? "#ffffff" : K.skin;
+  g.fill(body);
+  g.strokeStyle = g.fillStyle;
+  g.lineWidth = 1;
+  g.stroke(body);
+  const low = way[Math.floor(n / 2)]!.ny > 0 ? 1 : -1;
+  g.save();
+  g.strokeStyle = K.shade;
+  g.lineWidth = 2;
+  g.globalAlpha *= 0.9;
+  g.beginPath();
+  way.forEach(({ q, nx, ny, w }, i) => {
+    const x = q.x + nx * w * 0.62 * low;
+    const y = q.y + ny * w * 0.62 * low;
+    if (i > 0) g.lineTo(x, y);
+    else g.moveTo(x, y);
+  });
+  g.stroke();
+  g.restore();
+  const at = (u: number) => {
+    const k = Math.min(n - 2, Math.floor(u * (n - 1)));
+    const t = u * (n - 1) - k;
+    const a = way[k]!;
+    const b = way[k + 1]!;
+    return { x: lerp(a.q.x, b.q.x, t), y: lerp(a.q.y, b.q.y, t), nx: a.nx, ny: a.ny, w: lerp(a.w, b.w, t) };
+  };
+  if (kind === "feeler") {
+    g.strokeStyle = C.ink;
+    g.globalAlpha *= 0.42;
+    g.lineWidth = 1.6;
+    for (let i = 1; i < 15; i++) {
+      const q = at(i / 15);
+      g.beginPath();
+      g.moveTo(q.x + q.nx * q.w, q.y + q.ny * q.w);
+      g.lineTo(q.x - q.nx * q.w, q.y - q.ny * q.w);
+      g.stroke();
+    }
+  } else if (kind === "thread") {
+    for (let i = 1; i < 9; i++) {
+      const q = at(i / 9);
+      g.beginPath();
+      g.arc(q.x, q.y, q.w + 2.6, 0, TAU);
+      g.fillStyle = "#e8f7b8";
+      g.fill();
+      g.strokeStyle = C.ink;
+      g.lineWidth = 1.8;
+      g.stroke();
+    }
+  } else {
+    for (let i = 1; i < 22; i++) {
+      const q = at(0.05 + (0.93 * i) / 22);
+      const r = Math.max(1.7, q.w * 0.62);
+      const x = q.x + q.nx * q.w * 0.34 * low;
+      const y = q.y + q.ny * q.w * 0.34 * low;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.fillStyle = K.dot;
+      g.fill();
+      g.beginPath();
+      g.arc(x, y, r * 0.5, 0, TAU);
+      g.fillStyle = "#f0c4da";
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
+/** The turn of a line round its catch: the half behind the body, or the half before it. `own`: Maren's own arm, a kin she has Grabbed. */
+export function noose(g: G, x: number, y: number, rx: number, ry: number, rot: number, w: number, before: boolean, kind: Arm, alpha = 1, own = false): void {
+  if (alpha < 0.02 || ry < 1) return;
+  const K = own ? { skin: "#a9708f", shade: "#7d4a69", dot: "#e6c3d4", thick: 1.2 } : ARMS[kind];
+  const lw = w * K.thick;
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.globalAlpha *= alpha;
+  g.lineCap = "round";
+  const arc = (): void => {
+    g.beginPath();
+    for (const off of [-0.62, 0.62]) {
+      const from = before ? -Math.PI / 2 : Math.PI / 2;
+      g.moveTo(off * rx, before ? -ry : ry);
+      g.ellipse(off * rx, 0, rx * 0.9, ry, 0, from, from + Math.PI);
+    }
+  };
+  arc();
+  g.strokeStyle = C.ink;
+  g.lineWidth = lw + 5;
+  g.stroke();
+  arc();
+  g.strokeStyle = before ? K.skin : K.shade;
+  g.lineWidth = lw;
+  g.stroke();
+  if (before && kind !== "feeler") {
+    g.fillStyle = K.dot;
+    for (const off of [-0.62, 0.62])
+      for (let i = -2; i <= 2; i++) {
+        g.beginPath();
+        g.arc(off * rx + rx * 0.9 * Math.cos(i * 0.5), ry * Math.sin(i * 0.5), lw * 0.25, 0, TAU);
+        g.fill();
+      }
+  }
+  g.restore();
+}
+
+// ---- a place a fish may go ---------------------------------------------------------------------------------------------
+
+/** The rim of a pool, drawn toward `lean` (the held fish) as if by it. */
+export function rim(cx: number, cy: number, rx: number, ry: number, square: number, clock: number, lean: Pt | null, pull: number): Path2D {
+  const n = 60;
+  const e = 2 / square;
+  const seed = cx * 0.013 + cy * 0.017;
+  const pts: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (TAU * i) / n;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    let x = cx + rx * Math.sign(c) * Math.abs(c) ** e + Math.sin(a * 3 + clock * 0.8 + seed) * rx * 0.012;
+    let y = cy + ry * Math.sign(s) * Math.abs(s) ** e + Math.cos(a * 2 - clock * 0.9 + seed) * ry * 0.03;
+    if (lean !== null && pull > 0) {
+      const dx = lean.x - x;
+      const dy = lean.y - y;
+      const d = Math.hypot(dx, dy) || 1;
+      const f = Math.min(d * 0.45, pull * Math.exp(-((d / 300) ** 2)));
+      x += (dx / d) * f;
+      y += (dy / d) * f;
+    }
+    pts.push({ x, y });
+  }
+  const path = new Path2D();
+  pts.forEach((q, i) => {
+    const r = pts[(i + 1) % n]!;
+    if (i === 0) path.moveTo((q.x + r.x) / 2, (q.y + r.y) / 2);
+    else path.quadraticCurveTo(q.x, q.y, (q.x + r.x) / 2, (q.y + r.y) / 2);
+  });
+  path.quadraticCurveTo(pts[0]!.x, pts[0]!.y, (pts[0]!.x + pts[1]!.x) / 2, (pts[0]!.y + pts[1]!.y) / 2);
+  path.closePath();
+  return path;
+}
+
+/** `lit`: a held fish may go here. `over`: it is here. `rest`: how much shows with nothing held, a shade in the water. `gap`: a hole in a lane's current. */
+export function pool(g: G, path: Path2D, c: Pt, r: number, lit: number, over: number, rest = 0, gap = false): void {
+  const show = Math.max(rest, lit);
+  if (show < 0.02) return;
+  g.save();
+  g.lineJoin = "round";
+  // At rest: a shaded place, found before anything is touched.
+  if (rest > 0.01) {
+    g.fillStyle = `rgba(27,65,53,${0.13 * rest * (1 - 0.7 * lit)})`;
+    g.fill(path);
+  }
+  const light = 0.13 * lit + 0.2 * over;
+  if (gap) {
+    g.globalAlpha = smooth(0.5, 0.64, lit) * (0.86 - 0.86 * over);
+    g.fillStyle = "#c3e670";
+    g.fill(path);
+    g.globalAlpha = 1;
+  }
+  if (light > 0.02) {
+    const f = g.createRadialGradient(c.x, c.y, r * 0.1, c.x, c.y, r);
+    f.addColorStop(0, `rgba(252,255,245,${light * 0.5})`);
+    f.addColorStop(0.75, `rgba(252,255,245,${light})`);
+    f.addColorStop(1, `rgba(252,255,245,${light * 1.5})`);
+    g.fillStyle = f;
+    g.fill(path);
+  }
+  g.globalAlpha = Math.max(0.2 * rest, 0.55 * lit);
+  g.strokeStyle = C.ink;
+  g.lineWidth = 5.5 + 2.5 * lit + 3 * over;
+  g.stroke(path);
+  g.globalAlpha = Math.max(0.5 * rest, 0.95 * lit * (0.72 + 0.28 * over));
+  g.strokeStyle = C.foam;
+  g.lineWidth = 2 + 1.2 * lit + 2 * over;
+  if (lit < 0.05) g.setLineDash([2, 9]);
+  g.lineCap = "round";
+  g.stroke(path);
+  g.restore();
+}
+
+/** Thin threads of water that always run from the attack zone across the open water and gather at the hunter: that way. */
+export function threads(g: G, zone: { readonly l: number; readonly t: number; readonly r: number; readonly b: number; readonly cy: number }, aim: Pt, clock: number, lit: number): void {
+  const span = aim.x - zone.l;
+  g.save();
+  g.lineCap = "round";
+  for (let i = 0; i < 22; i++) {
+    const h = (i * 0.618034) % 1;
+    const speed = 54 + 62 * ((i * 0.37) % 1) + 120 * lit;
+    const x = zone.l + ((i * 171 + clock * speed) % span);
+    const u = (x - zone.l) / span;
+    const long = 40 + 46 * ((i * 0.23) % 1) + 40 * lit;
+    const at = (q: number): number => {
+      const y0 = lerp(zone.t + 16, zone.b - 16, h);
+      return lerp(y0, aim.y + (y0 - zone.cy) * 0.22, smooth(zone.r - 60, aim.x, q)) + 4 * Math.sin(clock * 0.8 + i);
+    };
+    const a = smooth(0, 0.08, u) * smooth(1, 0.82, u) * (x < zone.r ? 1 : 0.8) * (0.34 + 0.5 * lit);
+    const x0 = Math.max(zone.l, x - long);
+    const f = g.createLinearGradient(x0, 0, x, 0);
+    f.addColorStop(0, "rgba(252,255,245,0)");
+    f.addColorStop(1, `rgba(252,255,245,${a})`);
+    g.strokeStyle = f;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(x0, at(x0));
+    g.quadraticCurveTo((x0 + x) / 2, at((x0 + x) / 2), x, at(x));
+    g.stroke();
+  }
+  g.restore();
+}
+
+/** The faint picture of what a place is for: a claw and the way it goes; a shut eye; a mouth and food; a shield. */
+export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard", x: number, y: number, r: number, alpha: number, clock: number): void {
+  if (alpha < 0.02) return;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(x, y);
+  g.scale(r, r);
+  g.fillStyle = C.foam;
+  g.strokeStyle = C.foam;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  if (kind === "attack") {
+    g.beginPath();
+    g.moveTo(-1.5, 0.62); g.quadraticCurveTo(-1.2, -0.5, 0.1, -0.76); g.quadraticCurveTo(-0.55, -0.2, -0.72, 0.62); g.lineTo(-0.98, 0.24); g.closePath();
+    g.moveTo(-0.5, 0.66); g.quadraticCurveTo(-0.24, -0.16, 0.42, -0.36); g.lineTo(0.12, 0.62); g.closePath();
+    g.fill();
+    g.lineWidth = 0.17;
+    for (let i = 0; i < 3; i++) {
+      g.globalAlpha = alpha * (0.45 + 0.55 * Math.max(0, Math.sin(clock * 2.2 - i * 0.8)));
+      g.beginPath();
+      g.moveTo(1 + i * 0.72, -0.42); g.lineTo(1.38 + i * 0.72, 0); g.lineTo(1 + i * 0.72, 0.42);
+      g.stroke();
+    }
+  } else if (kind === "wait") {
+    g.lineWidth = 0.24;
+    g.beginPath();
+    g.moveTo(-0.95, -0.12); g.quadraticCurveTo(0, 0.72, 0.95, -0.12);
+    g.moveTo(-0.56, 0.24); g.lineTo(-0.74, 0.62);
+    g.moveTo(0, 0.38); g.lineTo(0, 0.8);
+    g.moveTo(0.56, 0.24); g.lineTo(0.74, 0.62);
+    g.stroke();
+  } else if (kind === "bed") {
+    const gape = 0.18 + 0.3 * Math.abs(Math.cos(clock * 2));
+    g.beginPath();
+    g.moveTo(-0.3, 0);
+    g.arc(-0.3, 0, 0.82, gape, TAU - gape);
+    g.closePath();
+    g.fill();
+    for (const [q, w] of [[0.55, 0.17], [1.02, 0.2]] as const) {
+      g.beginPath();
+      g.arc(q, 0, w, 0, TAU);
+      g.fill();
+    }
+  } else {
+    g.beginPath();
+    g.moveTo(0, -0.95); g.lineTo(0.86, -0.56); g.quadraticCurveTo(0.86, 0.5, 0, 0.98); g.quadraticCurveTo(-0.86, 0.5, -0.86, -0.56); g.closePath();
+    g.moveTo(0, -0.6); g.lineTo(-0.5, -0.36); g.quadraticCurveTo(-0.5, 0.26, 0, 0.58); g.closePath();
+    g.fill("evenodd");
+  }
+  g.restore();
+}
+
+// ---- food, bubbles, marks ----------------------------------------------------------------------------------------------
+
+export function pearl(g: G, x: number, y: number, r: number, i = 0, alpha = 1, ghost = false): void {
+  if (alpha < 0.02 || r < 0.3) return;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.beginPath();
+  g.ellipse(x, y, r, r * 0.92, 0, 0, TAU);
+  if (ghost) {
+    g.fillStyle = "rgba(252,255,245,.42)";
+    g.fill();
+    g.setLineDash([3, 3.4]);
+    g.strokeStyle = C.ink;
+    g.lineWidth = 2;
+    g.stroke();
+    g.restore();
+    return;
+  }
+  g.fillStyle = i % 2 === 1 ? C.drift : C.pearl;
+  g.fill();
+  g.strokeStyle = C.ink;
+  g.lineWidth = 2.2;
+  g.stroke();
+  g.beginPath();
+  g.ellipse(x - r * 0.28, y - r * 0.32, r * 0.36, r * 0.24, -0.5, 0, TAU);
+  g.fillStyle = C.foam;
+  g.fill();
+  g.restore();
+}
+
+/** A heap of `n`: the place of its `i`th pearl, the base first, so the top ones are taken first. */
+export function heapAt(i: number, n: number, r: number): Pt {
+  let row = Math.max(1, Math.ceil((Math.sqrt(8 * n + 1) - 1) / 2));
+  let left = i;
+  let y = 0;
+  let put = n;
+  while (left >= row && row > 1) {
+    left -= row;
+    put -= row;
+    y++;
+    row--;
+  }
+  const here = Math.min(row, put);
+  return { x: (left - (here - 1) / 2) * r * 2.02, y: -y * r * 1.62 };
+}
+
+/** A fish that came this turn is still in its bubble. */
+export function bubble(g: G, x: number, y: number, r: number, clock: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  g.save();
+  g.translate(x, y);
+  g.rotate(0.05 * Math.sin(clock * 1.3));
+  g.scale(1 + 0.02 * Math.sin(clock * 2.1), 1 - 0.02 * Math.sin(clock * 2.1));
+  g.globalAlpha *= alpha;
+  const f = g.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.2, 0, 0, r);
+  f.addColorStop(0, "rgba(252,255,245,.05)");
+  f.addColorStop(0.8, "rgba(225,255,246,.16)");
+  f.addColorStop(1, "rgba(252,255,245,.55)");
+  g.beginPath();
+  g.arc(0, 0, r, 0, TAU);
+  g.fillStyle = f;
+  g.fill();
+  g.strokeStyle = "rgba(27,65,53,.55)";
+  g.lineWidth = 4;
+  g.stroke();
+  g.strokeStyle = C.foam;
+  g.lineWidth = 2.2;
+  g.stroke();
+  g.lineCap = "round";
+  g.lineWidth = 5;
+  g.beginPath();
+  g.arc(0, 0, r * 0.8, -2.5, -1.95);
+  g.stroke();
+  g.beginPath();
+  g.arc(0, 0, r * 0.8, -1.75, -1.66);
+  g.stroke();
+  g.restore();
+}
+
+/** The crossed eye of one that will die. */
+export function crossed(g: G, x: number, y: number, r: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  const a = r * 0.55;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.beginPath();
+  g.arc(x, y, r, 0, TAU);
+  g.fillStyle = "#fbfdf2";
+  g.fill();
+  g.strokeStyle = C.pupil;
+  g.lineCap = "round";
+  g.lineWidth = 1.6;
+  g.stroke();
+  g.lineWidth = Math.max(2.8, r * 0.36);
+  g.beginPath();
+  g.moveTo(x - a, y - a);
+  g.lineTo(x + a, y + a);
+  g.moveTo(x + a, y - a);
+  g.lineTo(x - a, y + a);
+  g.stroke();
+  g.restore();
+}
+
+/** A shut eye, on one that is tapped. */
+export function shut(g: G, x: number, y: number, r: number, rot: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(x, y);
+  g.rotate(rot);
+  g.beginPath();
+  g.arc(0, 0, r * 1.14, 0, TAU);
+  g.fillStyle = "#c9bfd1";
+  g.fill();
+  g.strokeStyle = C.pupil;
+  g.lineWidth = Math.max(2, r * 0.3);
+  g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(-r * 0.8, 0);
+  g.quadraticCurveTo(0, r * 0.85, r * 0.8, 0);
+  g.stroke();
+  g.restore();
+}
+
+/** Light still swimming before the eyes of one that is Dazzled. */
+export function dazzle(g: G, x: number, y: number, r: number, clock: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  g.save();
+  g.translate(x, y);
+  g.strokeStyle = "#f8ffd0";
+  g.lineCap = "round";
+  for (let i = 0; i < 5; i++) {
+    const a = clock * 1.8 + (TAU * i) / 5;
+    const px = Math.cos(a) * r;
+    const py = Math.sin(a) * r * 0.42;
+    const s = 5.5 + 2.5 * Math.sin(clock * 6 + i * 2);
+    g.globalAlpha = alpha * (0.55 + 0.45 * Math.sin(a));
+    for (const [col, w] of [[C.ink, 5], ["#f8ffd0", 2.6]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(px - s, py); g.lineTo(px + s, py);
+      g.moveTo(px, py - s); g.lineTo(px, py + s);
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
+/**
+ * The green buttons that rise from the seabed for a fish with two things to do there (the owner, 2026-12-21: "when you drag
+ * your fish down you see two green buttons, e.g. one for "eat" and one for the food-creation ability"): jaws that take
+ * food, or food that falls and makes a heap grow. `on`: the fish is over it.
+ */
+export function greenButton(g: G, x: number, y: number, r: number, kind: "eat" | "tend", on: number, clock: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  const k = 1 + 0.14 * on;
+  const t = (clock * 0.62) % 1;
+  const pr = r * 0.17;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(x, y);
+  g.scale(k, k);
+  g.beginPath(); g.arc(0, 6, r + 3, 0, TAU); g.fillStyle = "rgba(27,65,53,.42)"; g.fill();
+  g.beginPath(); g.arc(0, 0, r + 4, 0, TAU); g.fillStyle = C.ink; g.fill();
+  const f = g.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
+  f.addColorStop(0, on > 0.5 ? "#f4ffcf" : "#c8f06c");
+  f.addColorStop(1, on > 0.5 ? "#c9f565" : "#8fc93a");
+  g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fillStyle = f; g.fill();
+  if (on > 0.05) {
+    g.strokeStyle = `rgba(252,255,245,${on})`;
+    g.lineWidth = 5.5;
+    g.beginPath(); g.arc(0, 0, r + 7, 0, TAU); g.stroke();
+  }
+  g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip();
+  if (kind === "eat") {
+    const step = (t * 2) % 1;
+    const gape = 0.12 + 0.62 * Math.abs(Math.cos(Math.PI * step));
+    const hx = -r * 0.2;
+    const R = r * 0.62;
+    for (let i = 0; i < 3; i++) {
+      const px = lerp(r * 0.62, 0, step) + i * r * 0.62 - r * 0.5;
+      if (px > hx + R * 0.05) pearl(g, px, 0, pr, i);
+    }
+    g.fillStyle = C.ink;
+    g.beginPath(); g.moveTo(hx - R * 0.12, 0); g.arc(hx, 0, R, gape, TAU - gape); g.closePath(); g.fill();
+    g.fillStyle = C.paper;
+    g.beginPath(); g.arc(hx + R * 0.02, -R * 0.52, R * 0.15, 0, TAU); g.fill();
+  } else {
+    const heap = [[-0.36, 0], [0, 0], [0.36, 0], [-0.18, -0.3], [0.18, -0.3]] as const;
+    const base = r * 0.46;
+    heap.slice(0, 3).forEach(([hx, hy], i) => pearl(g, r * hx, base + r * hy, pr, i));
+    heap.slice(3).forEach(([hx, hy], i) => {
+      const u = smooth(0.02 + i * 0.22, 0.34 + i * 0.22, t);
+      const py = lerp(-r * 0.86, base + r * hy, u * u);
+      pearl(g, r * hx, py, pr, i + 1, 1 - smooth(0.93, 1, t));
+      if (u <= 0 || u >= 0.98) return;
+      g.strokeStyle = "rgba(27,65,53,.45)";
+      g.lineWidth = 2.4;
+      g.lineCap = "round";
+      g.beginPath(); g.moveTo(r * hx, py - pr - 4); g.lineTo(r * hx, py - pr - 4 - 16 * u); g.stroke();
+    });
+  }
+  g.restore();
+}
+
+export const late = (t: number): number => 1 - (1 - clamp(t)) ** 3;
+export const quick = (t: number): number => t * t;

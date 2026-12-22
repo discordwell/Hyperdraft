@@ -19,11 +19,12 @@ import manifest from "../game.json" with { type: "json" };
 import { terms } from "../wiki/terms.ts";
 import { KEEPSAKE_DRAWER, MAP_DRAWER, SAY } from "./bar.tsx";
 import { KIND_WORD } from "./cards.tsx";
-import { ORDER, TERM } from "./fight.tsx";
+import { ORDER } from "./board/water.tsx";
 import { GANG_DRAWER, GANG_WORDS } from "./gang.tsx";
 import { hardLine, neverCleanedOut } from "./hard.ts";
 import { SHOP_WORDS } from "./shop.tsx";
 import { STOP_WORDS } from "./stops.tsx";
+import { TERM } from "./table.tsx";
 
 // ---- the keywords -----------------------------------------------------------------------------------------------------
 
@@ -131,7 +132,7 @@ export const GAME_WORDS: Pick<GameWords, "drawers" | "keywords" | "kinds" | "har
 export const WORDS = {
   game: GAME_WORDS,
   bar: SAY,
-  orders: Object.fromEntries(Object.entries(ORDER).map(([k, o]) => [k, { word: o.word, line: o.line }])),
+  orders: Object.fromEntries(Object.entries(ORDER).map(([k, o]) => [k, { word: o.word, line: o.line() }])),
   stops: STOP_WORDS,
   gang: GANG_WORDS,
   shop: SHOP_WORDS,

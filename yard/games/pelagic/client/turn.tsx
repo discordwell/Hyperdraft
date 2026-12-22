@@ -3,7 +3,8 @@
 // - the draft's life: `drafting` (Maren's turn in a fight, its end not yet taken) and `onTurn` (that, with no choice
 //   open, so the turn's controls are offered);
 // - `turnOf`: the turn the fight page draws (`TurnView`): each follower's orders with their keys or the module's own
-//   refusal, the ink with its own, the spend step, END TURN's key and name, and the outcome;
+//   refusal, the ink with its own, the spend step, END TURN's key and name, and the outcome; `ahead`, the same turn with
+//   one order changed, for a fish still in the hand;
 // - `turnKeys`: every key of the client's own the page offers now, and `endOf`, END TURN's. The engine's `legal`
 //   and `step` read both, so the page is offered exactly what a step takes;
 // - `outcomeOf`: what ending the turn with a draft does before the hunt acts, read from core's forecast (the copy
@@ -19,13 +20,14 @@ import { shownStrikes } from "../mechanics/fall/block.ts";
 import { answerSentence, buttonAnswer, buttonLine, heldAsAnswered } from "../mechanics/fall/button.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
 import { handExtra } from "../mechanics/fall/hand.ts";
-import { byJoined, keywordN, kinBlocks } from "../mechanics/fall/round.ts";
+import { byJoined, keywordN, kinBlocks, strikesAhead } from "../mechanics/fall/round.ts";
 import { inkGiven, nextCut } from "../mechanics/ink/bill.ts";
 import { survivors } from "../mechanics/fall/turn.ts";
+import { powerOf, toughnessOf } from "../mechanics/fall/floor.ts";
 import { fallOf, inkOf } from "../mechanics/state.ts";
 import type { Follower, KinBlock, Order, StrikeRef } from "../mechanics/types.ts";
-import { COLOURS, FALL, FALL_EV, payloadText } from "../mechanics/types.ts";
-import type { After, FallPayload, FoeAfter, FollowerAfter, GangView, HuntStrike, OrderChoice, Outcome, PgState, RingChoice, TurnView } from "./shape.tsx";
+import { COLOURS, FALL, FALL_EV, INK, INK_EV, payloadText } from "../mechanics/types.ts";
+import type { After, Body, FallPayload, FoeAfter, FollowerAfter, GangView, HuntStrike, OrderChoice, Outcome, PgObs, PgState, StrikeAhead, TurnView, Way } from "./shape.tsx";
 import { KEY, draftOf } from "./shape.tsx";
 
 /** The pack as this run plays it (its tuning). */
@@ -44,10 +46,10 @@ export function drafting(inner: GameState): boolean {
 /** The turn's controls are offered: the draft lives and no choice is open. */
 export const onTurn = (inner: GameState): boolean => drafting(inner) && inner.screen.screen === "encounter" && inner.screen.enc.pending === null;
 
-/** Whether two states stand in the same turn of the same fight: a draft carries across a step only then. */
-export function sameTurn(a: GameState, b: GameState): boolean {
+/** Whether two states stand in the same fight: a draft carries across a step only then. */
+export function sameFight(a: GameState, b: GameState): boolean {
   if (a.screen.screen !== "encounter" || b.screen.screen !== "encounter") return false;
-  return a.screen.enc.key === b.screen.enc.key && a.screen.enc.turn === b.screen.enc.turn;
+  return a.screen.enc.key === b.screen.enc.key;
 }
 
 export const NO_DRAFT: FallPayload = { orders: [], ink: false, spend: [] };
@@ -72,13 +74,6 @@ export function withOrder(d: FallPayload, follower: number, o: OrderChoice): Fal
 /** The module's refusal of a draft on the fight `es` reads, in its words, or null when it takes it. */
 export const problemIn = (es: EncSim, d: FallPayload): string | null => payloadsOf(es.game).problem(es, payloadText(d));
 
-/** The fall's proposal for this turn's end (`FallView.proposed`, the module's menu's first), with nothing spent: the spend step names what is. */
-export function proposalIn(es: EncSim): FallPayload {
-  const p = payloadsOf(es.game);
-  const d = draftOf(p.menu(es)[0] ?? p.none(es));
-  return d === null ? NO_DRAFT : { ...d, orders: byFollower(d.orders), spend: [] };
-}
-
 /** The newest `n` cards of the hand: what the module spends at the limit when none is named (mechanics/fall/hand.ts). */
 export const newest = (es: EncSim, n: number): number[] => (n <= 0 ? [] : es.enc.piles.hand.slice(-n).map((h) => h.uid as number));
 
@@ -90,7 +85,7 @@ function strikeRefs(es: EncSim): StrikeRef[] {
 }
 
 /** What a follower may be ordered: strike, eat, tend (a follower with Tend), guard each shown strike, wait. */
-function choicesFor(es: EncSim, d: FallPayload, f: Follower, refs: readonly StrikeRef[]): RingChoice[] {
+function choicesFor(es: EncSim, d: FallPayload, f: Follower, refs: readonly StrikeRef[]): Way[] {
   const kinds: OrderChoice[] = [{ kind: "s" }, { kind: "e" }, ...(keywordN(es.game, f, "tend") > 0 ? [{ kind: "t" } as const] : []), ...refs.map((guards): OrderChoice => ({ kind: "g", guards })), { kind: "w" }];
   return kinds.map((order) => {
     const why = problemIn(es, withOrder(d, f.id, order));
@@ -107,14 +102,14 @@ export function endOf(extra: number, s: Pick<PgState, "spending">, d: FallPayloa
 }
 
 /** The turn's controls: the turn view without what is read ahead of END TURN (the kin's blocks, the outcome). */
-export type TurnKeys = Omit<TurnView, "outcome" | "blocks" | "blocksIf">;
+export type TurnKeys = Omit<TurnView, "outcome" | "blocks">;
 
 /**
  * The turn as the page sets it, without the outcome (`turnOf` adds it; a step reads this alone, so no forecast runs).
  * Null where no turn is offered: off a fight, in the hunt's turn, with a choice open, or with no draft. In the spend step
  * no follower or ink takes a change: only the hand's cards, the way back and DONE.
  */
-export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" | "spending">): TurnKeys | null {
+export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "spending">): TurnKeys | null {
   const d = s.draft;
   if (d === null || !onTurn(inner)) return null;
   const es = quiet(inner);
@@ -122,7 +117,7 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" |
   const ink = inkOf(es);
   const given = ink !== null && inkGiven(es, ink);
   const extra = handExtra(es);
-  const choices: Record<number, readonly RingChoice[]> = {};
+  const choices: Record<number, readonly Way[]> = {};
   if (!s.spending && fs !== null) {
     const refs = strikeRefs(es);
     for (const f of byJoined(fs.followers)) choices[f.id] = choicesFor(es, d, f, refs);
@@ -132,7 +127,6 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" |
   const inkWhy = s.spending || ink === null || given ? null : problemIn(es, { ...d, ink: !d.ink });
   return {
     draft: d,
-    ring: s.ring,
     choices,
     ink: { on: d.ink || given, key: s.spending || ink === null || given || inkWhy !== null ? null : KEY.ink(!d.ink), why: inkWhy },
     spend: extra > 0 ? { open: s.spending, extra, marked: d.spend } : null,
@@ -143,27 +137,17 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "ring" |
 /**
  * The keys of the client's own the page offers on this turn (`legal` lists them, `step` takes them and no other):
  * - in the spend step, each hand card's mark and the way back;
- * - else each follower's ring that has an order to change to, and the open ring's way off and every order it takes;
- * - for every follower whose ring is shut, an Eat and each guard it may take, which a drag sends (the follower onto the
- *   fall, or onto a shown strike's chip; the architect's gesture table);
+ * - else every order each follower may take that is not the one it has (the owner, 2026-12-21: a fish is put where it is to
+ *   act, so every place it may go is open at once, with no menu before it);
  * - the ink's toggle when the module takes it.
  * END TURN's key is apart (`TurnView.end`): it is the pack's end of the turn, or `spend:open`.
  */
 export function turnKeys(t: TurnKeys, hand: readonly number[]): ActionKey[] {
   if (t.spend?.open === true) return [...hand.map((uid) => KEY.spend(uid)), KEY.spendBack];
   const out: ActionKey[] = [];
-  const current = (id: number) => orderOf(t.draft, id);
-  for (const [id, cs] of Object.entries(t.choices).map(([k, v]) => [Number(k), v] as const)) {
-    const changes = cs.filter((c) => c.key !== null && !sameOrder(c.order, current(id)));
-    if (id !== t.ring && changes.length > 0) out.push(KEY.ring(id));
-  }
-  if (t.ring !== null) {
-    out.push(KEY.ringOff);
-    for (const c of t.choices[t.ring] ?? []) if (c.key !== null) out.push(c.key);
-  }
-  for (const [id, cs] of Object.entries(t.choices).map(([k, v]) => [Number(k), v] as const)) {
-    if (id === t.ring) continue;
-    for (const c of cs) if (c.key !== null && (c.order.kind === "e" || c.order.kind === "g") && !sameOrder(c.order, current(id))) out.push(c.key);
+  for (const [id, ways] of Object.entries(t.choices).map(([k, v]) => [Number(k), v] as const)) {
+    const now = orderOf(t.draft, id);
+    for (const w of ways) if (w.key !== null && !sameOrder(w.order, now)) out.push(w.key);
   }
   if (t.ink.key !== null) out.push(t.ink.key);
   return out;
@@ -176,24 +160,62 @@ export function blocksOf(inner: GameState, draft: FallPayload): readonly KinBloc
   return s === null ? [] : kinBlocks(es, s, draft.orders);
 }
 
-/** The turn the fight page draws: `turnKeysOf`, the kin's answer to the draft and to each follower that might strike too, and the draft's outcome. */
-export function turnOf(inner: GameState, s: Pick<PgState, "draft" | "ring" | "spending">): TurnView | null {
+/** The turn the fight page draws: `turnKeysOf`, the kin's answer to the draft, and the draft's outcome. */
+export function turnOf(inner: GameState, s: Pick<PgState, "draft" | "spending">): TurnView | null {
   const t = turnKeysOf(inner, s);
   if (t === null) return null;
-  const could = Object.entries(t.choices).filter(([, cs]) => cs.some((c) => c.order.kind === "s" && c.key !== null));
-  const blocksIf = Object.fromEntries(could.map(([id]) => [Number(id), blocksOf(inner, withOrder(t.draft, Number(id), { kind: "s" }))]));
-  return { ...t, blocks: blocksOf(inner, t.draft), blocksIf, outcome: outcomeOf(inner, t.draft) };
+  const view: TurnView = { ...t, blocks: blocksOf(inner, t.draft), outcome: outcomeOf(inner, t.draft) };
+  behind.set(view, inner);
+  return view;
+}
+
+/**
+ * The turn as it stands planned, whether or not her controls are offered: the draft, the kin's answer and what END TURN
+ * would do. With a look at the deck waiting (`turnOf` null) the fish stay where she put them.
+ */
+export function planned(inner: GameState, draft: FallPayload | null, t: TurnView | null): PgObs["plan"] {
+  if (t !== null) return { draft: t.draft, blocks: t.blocks, outcome: t.outcome };
+  if (draft === null || !drafting(inner)) return null;
+  return { draft, blocks: blocksOf(inner, draft), outcome: outcomeOf(inner, draft) };
+}
+
+/** The pack's state each turn view was read from: what `ahead` asks, and nothing the page can read. */
+const behind = new WeakMap<TurnView, GameState>();
+
+/** The turn as it would stand with one order changed: the draft, the kin's answer to it and what END TURN would then do. */
+export type Ahead = { readonly draft: FallPayload; readonly blocks: readonly KinBlock[]; readonly outcome: Outcome };
+
+const asked = new WeakMap<TurnView, Map<string, Ahead | null>>();
+
+/**
+ * The turn if this follower took this order (the owner, 2026-12-21: "defenders draw lines to show their interception
+ * intent!"): asked of the engine while the fish is still in the hand, so every line and number under a held fish is the
+ * engine's own. Null where the module refuses the order, or for a view with no state behind it (one read back from a file).
+ */
+export function ahead(t: TurnView, follower: number, order: OrderChoice): Ahead | null {
+  const inner = behind.get(t);
+  if (inner === undefined) return null;
+  let memo = asked.get(t);
+  if (memo === undefined) asked.set(t, (memo = new Map()));
+  const key = KEY.order(follower, order) as string;
+  const was = memo.get(key);
+  if (was !== undefined) return was;
+  const draft = withOrder(t.draft, follower, order);
+  const outcome = outcomeOf(inner, draft);
+  const made = outcome === null ? null : { draft, blocks: blocksOf(inner, draft), outcome };
+  memo.set(key, made);
+  return made;
 }
 
 /**
  * What ending the turn with this draft does before the hunt acts, and what the hunt's turn then lands on Maren: one run
  * of core's forecast on a copy (`forecastTurn`, which `endTurnPlan` reads the same way: the modules' public events of
  * the turn's end in order, the hits before and past the guards, and what cannot be known). What the hunter loses is
- * core's own health events on it in that part, so a Vent, a Squirt or a line of ink counts as a strike does. Null where
- * no turn is offered or the module refuses the draft.
+ * core's own health events on it in that part, so a Vent, a Squirt or a line of ink counts as a strike does. Null off her
+ * turn, or where the module refuses the draft.
  */
 export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null {
-  if (!onTurn(inner)) return null;
+  if (!drafting(inner)) return null;
   const es = quiet(inner);
   if (problemIn(es, draft) !== null) return null;
   const hunter = theHunter(es);
@@ -241,8 +263,19 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     huntEats: both(FALL_EV.huntEats).reduce((n, e) => n + e.n, 0),
     pulled: [...new Set(later.filter((e) => e.by === FALL && e.ev === FALL_EV.guard && e.about?.block !== undefined && !draft.orders.some((o) => o.follower === e.about!.block && o.kind === "g")).map((e) => e.about!.block!))],
     maren: { total: fc.hits, afterBlock: fc.pastBlock, unknown: hidden },
+    strikes: strikesOf(es, read),
+    parts: Object.fromEntries((fallOf(es) === null ? [] : strikesAhead(es, fallOf(es)!, draft.orders)).map((x) => [x.striker, x.parts])),
     after: withDoubt(read, hidden, draft),
   };
+}
+
+/** Every strike the hunt shows, with what becomes of it: whether it comes at all, what is left of it after the ink, who meets it and what reaches her. */
+function strikesOf(es: EncSim, a: Omit<After, "hidden">): StrikeAhead[] {
+  return shownStrikes(es).map((x): StrikeAhead => {
+    const h = a.hunt.find((q) => q.foe === (x.foe as number));
+    const lands = h?.lands ?? 0;
+    return { ref: x.ref, foe: x.foe as number, amount: x.amount, times: x.times, flags: x.flags, comes: h !== undefined && h.hits > 0 && !(x.flags.includes("atGlow") && fallOf(es)?.glowing !== true), lands, reaches: h?.reaches ?? 0, guards: h?.guards ?? [] };
+  });
 }
 
 /** The figures' numbers with the dark strike's doubt on each it may change: a follower left standing that waits is free, so a Beckon may pull it. */
@@ -265,10 +298,10 @@ export type Ears = {
 export type BySource = readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
 
 /** The figures as a moment of the run holds them: each follower's damage and what it has eaten, each foe's health, the fall. */
-type Held = { readonly followers: ReadonlyMap<number, number>; readonly ate: ReadonlyMap<number, number>; readonly foes: ReadonlyMap<number, number>; readonly fall: number };
+type Held = { readonly bodies: ReadonlyMap<number, Body>; readonly followers: ReadonlyMap<number, number>; readonly ate: ReadonlyMap<number, number>; readonly foes: ReadonlyMap<number, number>; readonly fall: number };
 function heldAt(es: EncSim): Held {
   const s = fallOf(es);
-  return { followers: new Map((s?.followers ?? []).map((f) => [f.id, f.damage])), ate: new Map((s?.followers ?? []).map((f) => [f.id, f.bites])), foes: new Map(es.enc.enemies.map((e) => [e.uid as number, e.hp])), fall: s?.fall ?? 0 };
+  return { bodies: new Map((s?.followers ?? []).map((f) => [f.id, { power: powerOf(es, s!, f), toughness: toughnessOf(es, s!, f) }])), followers: new Map((s?.followers ?? []).map((f) => [f.id, f.damage])), ate: new Map((s?.followers ?? []).map((f) => [f.id, f.bites])), foes: new Map(es.enc.enemies.map((e) => [e.uid as number, e.hp])), fall: s?.fall ?? 0 };
 }
 
 /**
@@ -301,6 +334,8 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
   const guards = new Map<number, { readonly follower: number; readonly takes: number }[]>();
   const add = (m: Map<number, number>, k: number, n: number) => m.set(k, (m.get(k) ?? 0) + n);
   let hp = 0;
+  const cut = new Map<number, number>();
+  const past = new Map<number, number>();
   const blockedBy = new Map<number, number>();
   let onHunter: number | null = null;
   const bySource = run({
@@ -316,7 +351,8 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
           strike.set(f, { n: e.amount, at: uid });
           blockedBy.delete(uid);
         } else onHunter = uid === hunter ? e.amount : null;
-      } else if (e.e === "mech" && e.by === FALL) {
+      } else if (e.e === "mech" && e.by === INK && e.ev === INK_EV.halved && enemyTurn && e.about?.foe !== undefined) add(cut, e.about.foe as number, e.n);
+      else if (e.e === "mech" && e.by === FALL) {
         const f = e.about?.block;
         const foe = e.about?.foe as number | undefined;
         if (enemyTurn) {
@@ -326,6 +362,7 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
         else if (e.ev === FALL_EV.block && f !== undefined && foe !== undefined) blockedBy.set(foe, f);
         else if (e.ev === FALL_EV.strike && f !== undefined && onHunter !== null) {
           if (!strike.has(f)) strike.set(f, { n: onHunter, at: "h" });
+          else past.set(f, onHunter);
           onHunter = null;
         }
       }
@@ -347,7 +384,7 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
   for (const [id, damage] of start.followers) {
     const dies = !end.followers.has(id) ? "end" : !last.followers.has(id) ? "hunt" : null;
     const took = last.followers.get(id) ?? end.followers.get(id) ?? damage;
-    followers[id] = { strike: strike.get(id) ?? null, eats: (eats.get(id) ?? 0) + Math.max(0, (then.ate.get(id) ?? 0) - (last.ate.get(id) ?? 0)), takes: Math.max(0, took - damage), dies, doubt: false };
+    followers[id] = { body: end.bodies.get(id) ?? null, past: past.get(id) ?? 0, strike: strike.get(id) ?? null, eats: (eats.get(id) ?? 0) + Math.max(0, (then.ate.get(id) ?? 0) - (last.ate.get(id) ?? 0)), takes: Math.max(0, took - damage), dies, doubt: false };
   }
   const foes: Record<number, FoeAfter> = {};
   for (const uid of start.foes.keys()) {
@@ -355,8 +392,8 @@ export function afterOf(now: EncSim, hpNow: number, run: (ears: Ears) => BySourc
     const fell = vented > 0 && uid === hunter && !then.foes.has(uid) ? "hunt" : null;
     foes[uid] = { loses: (loses.get(uid) ?? 0) + (uid === hunter ? vented : 0), hp: uid === hunter ? (then.foes.get(uid) ?? 0) : (last.foes.get(uid) ?? 0), dies: killed.get(uid) ?? fell, eats: foeEats.get(uid) ?? 0 };
   }
-  const hunt: HuntStrike[] = bySource.flatMap((x) => (x.actor === null ? [] : [{ foe: x.actor as number, hits: x.hits, reaches: x.pastBlock, guards: guards.get(x.actor as number) ?? [] }]));
-  for (const [foe, gs] of guards) if (!hunt.some((x) => x.foe === foe)) hunt.push({ foe, hits: 0, reaches: 0, guards: gs });
+  const hunt: HuntStrike[] = bySource.flatMap((x) => (x.actor === null ? [] : [{ foe: x.actor as number, hits: x.hits, lands: x.hits - (cut.get(x.actor as number) ?? 0), reaches: x.pastBlock, guards: guards.get(x.actor as number) ?? [] }]));
+  for (const [foe, gs] of guards) if (!hunt.some((x) => x.foe === foe)) hunt.push({ foe, hits: 0, lands: 0, reaches: 0, guards: gs });
   const left = Math.max(0, hpNow + hp);
   return { followers, foes, hp: left === 0 ? 0 : Math.max(1, left - owed), fall: then.fall, hunt };
 }

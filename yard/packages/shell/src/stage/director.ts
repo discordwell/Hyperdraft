@@ -871,6 +871,7 @@ export class Director {
       }
       case "card":
       case "hold":
+      case "own":
         return;
     }
   }
