@@ -50,7 +50,7 @@ have never found out what it is. And every child in the harbor has put an ear to
 
 Nobody in this game is wicked, and nobody is a monster. Each road ends with somebody who has a good reason.
 
-- **The Harbor.** Tugs with lines on her, line boats trying to moor her again, fire boats, pilots, a chain across the mouth. She has been their wall, their market and their stove. The spring was enough for the town that was there before her, and it is not enough for this one. *At the chain, the Harbormaster:* "You're taking the heat out of my children's stove." *In the evening, when the first wall is open, from far behind:* "The icebreaker's in. We weren't expecting her for another forty years."
+- **The Harbor.** Tugs with lines on her, line boats trying to moor her again, fire boats, pilots, a chain across the way out. She has been their wall, their market and their stove. The spring was enough for the town that was there before her, and it is not enough for this one. *At the chain, the Harbormaster:* "You're taking the heat out of my children's stove." *In the evening, when the first wall is open, from far behind:* "The icebreaker's in. We weren't expecting her for another forty years."
 - **The Cracks.** The way through is a trade there, and it is learned at home. They plant flags where the ice bears. Since they have heard that she is coming, they plant a few where it doesn't. *At the end is the Press, two floes as large as counties and four hundred tugs drawing them together with her between, and at its head the oldest of the pilots:* "We've spent nine hundred years learning the way through. You're going to make it a straight line." *When he has been down it and back:* "I'd got it down to nine days."
 - **The Punctual.** The seven who swept up behind her. They stayed where the signal reached them, and their children's children still sweep, in ships as old as she is and kept much better. The signal hangs in a frame. *At the end of the road, the captain of the Prompt:* "You said a week." She would hand the length over to anybody who will be there tomorrow as well. That is what the last fight is about.
 
@@ -145,8 +145,6 @@ only by people. A better card is **drilled**, and a useless one is a **petition*
 write. The garage is **the Works**, and those who work there are its **hands**. She has **engines**, one of twelve. The
 roads are **the Harbor, the Cracks, the Last Mile**, and each ends at a **wall**. A mark on the chart that may be a lie is
 a **flag**. One number only ever goes up: **people aboard**.
-
-Two districts still have names from before and are to be called **Haymarket** (was Saltmarket) and **Anchor Hill** (was Lantern Hill).
 
 ## 7. Open, for the owner
 

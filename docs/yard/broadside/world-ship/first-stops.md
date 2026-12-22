@@ -43,8 +43,8 @@ A tug is crossing under the bow with six small ones behind her on a line. The la
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Put the wheel over, and let them cross** | The next fight: she starts with the wheel over, and it cannot be taken back. | A promise, kept on the Last Mile. | Una: "Three thousand on the chain, for a rowing boat. Yes. Go on." |
-| **Take all seven aboard** | A petition. | A Tug comes along. | Sabine: "Seven aboard. The youngest is asleep. Their grandmother has asked us to send them back." |
+| **Put the wheel over, and let them cross** | The next fight: she starts with the wheel over, and it cannot be taken back. | A promise, kept at the first stop on the Last Mile: a Tug comes along, and 3 districts back. | Una: "Three thousand on the chain, for a rowing boat. Yes. Go on." |
+| **Take all seven aboard** | A petition: a card for the deck that does nothing. | A Tug comes along. | Sabine: "Seven aboard. The youngest is asleep. Their grandmother has asked us to send them back." |
 | **Hold her as she goes** | Nothing. | Nothing. | Kit: "They've let go of the line. She's going round picking them up. Four. Five. Six." |
 
 ## 3. The Breaker's Yard
@@ -64,11 +64,11 @@ A yard is cut into the quay, and over it, on four cranes, hangs one of her guns.
 | **Take on the breaker's boy, who flies through it** | The next fight: one more of them, already astern. | Fighters come along. | Kit: "He does it in forty seconds with his eyes shut. His father's coming after us." |
 | **Leave it hanging** | Nothing. | 8 goodwill. | Teo: "Then the swallows can stay." Pipe Street had been afraid you would ask it to pay. |
 
-## 4. Two in the Mouth
+## 4. Two in the Way
 
 *A hail in the Harbor. The chart shows a small ship.*
 
-A grain ship and a ferry lie across the harbor mouth with their bows locked. There is a round hole in each of them, the same size in both. High on your starboard side is a mooring ring of that size, and there is grain in it.
+A grain ship and a ferry lie across the way out with their bows locked. There is a round hole in each of them, the same size in both. High on your starboard side is a mooring ring of that size, and there is grain in it.
 
 > **The grain ship:** "She came out of nowhere!"
 >
@@ -79,7 +79,7 @@ A grain ship and a ferry lie across the harbor mouth with their bows locked. The
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Say it was the grain ship** | The next fight: one more of them, already astern. | 25 goodwill. | The ferry gives three cheers. The grain ship has brothers in the harbor, and they have cast off. |
-| **Say it was us** | A petition. | A small ship comes along. | The ferry wants that in writing. The grain ship's mate rows over. "Nobody up there ever spoke to us before," he says, and asks if there is a place aboard. |
+| **Say it was us** | A petition: a card for the deck that does nothing. | A small ship comes along. | The ferry wants that in writing. The grain ship's mate rows over. "Nobody up there ever spoke to us before," he says, and asks if there is a place aboard. |
 | **Say nothing, and lie still until they are done** | Nothing. | 1 district back. | By evening they have worked loose, and nobody is hurt. Una has used the day. |
 
 ## 5. The Chain
@@ -94,7 +94,7 @@ A chain lies across the way out. There is a house on the middle link, with a fen
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Send them the boilers of two districts** | 2 districts. | A promise, kept in the Cracks. | Sabine: "Kiln End and the Nurseries say they can sit three to a blanket. The boilers are going over now." |
+| **Send them the boilers of two districts** | 2 districts. | A promise, kept at the first stop in the Cracks: Fighters come along, and 20 goodwill. | Sabine: "Kiln End and the Nurseries say they can sit three to a blanket. The boilers are going over now." |
 | **Ask her what she would do** | This fight: they go first. | A rare card. | "I'd have asked us first." Then she tells you what else, and it is good advice. The boats use the time. |
 | **Go on** | Nothing. | Nothing. | At the house, somebody takes in the washing. |
 
@@ -120,7 +120,7 @@ Behind her lies the lane, black and straight and as wide as she is. On both side
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Go slow, so that it stays open** | The next fight: one more of them, already astern. | A promise, kept on the Last Mile. | By evening the one who was rowing has caught up. So has somebody who wasn't rowing. |
+| **Go slow, so that it stays open** | The next fight: one more of them, already astern. | A promise, kept at the first stop on the Last Mile: an old card. | By evening the one who was rowing has caught up. So has somebody who wasn't rowing. |
 | **Give them a line, all thirty** | 1 district. | A rare card. | West Ferry has thirty ropes on its railings and can't open a door. Kit: "They were arguing about which end of you was the front. One of them used to be a pilot." |
 | **Go on as we are** | Nothing. | Nothing. | In the morning the ice is shut behind her. Kit saw them back as far as the harbor, and counted them in. |
 
@@ -156,7 +156,7 @@ A fast boat is alongside before anybody has seen it come. It has its engine off 
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Take it along, shut** | A place in the deck: the crate, which does nothing until it is handed over. | A promise, kept on the Last Mile. | Una: "It's on the main stair. People walk around it." |
+| **Take it along, shut** | A place in the deck: the crate, which does nothing until it is handed over. | A promise, kept at the last stop on the Last Mile: 4 districts back. | Una: "It's on the main stair. People walk around it." |
 | **Open it** | 2 districts. | 25 goodwill. | Ice charges, two hundred years old, packed in straw. An hour later every frozen door aboard is open. So is one side of Cooper's Lock, and one side of Fifth Water. |
 | **Ask the boatman to bring it himself** | The next fight: they go first. | Fighters come along. | He knocks on the ice for his friends. It carries, and everybody else out there can hear it too. |
 | **Hand it back** | Nothing. | Nothing. | "That's all right. We'll ask the next one." |
@@ -187,7 +187,7 @@ The way runs between two floes, each as large as a county, and it is getting nar
 
 **If you let the six cross:** six tugs come up the lane from astern, and none of them is small. The last still has an anchor the size of a coat hook. "You turned for us. It took us all winter to catch you up." *Gives: A Tug comes along. 3 districts back.*
 
-**If you went slow for the thirty:** they are four hundred now. They came by the lane, and they have a school with them. "We found this in the ice. It's addressed to you." *Gives: An old card.*
+**If you went slow for the thirty:** the thirty boats are four hundred now. They came by the lane, and they have a school with them. "We found this in the ice. It's addressed to you." *Gives: An old card.*
 
 There isn't a crumb of ice on the way here. It has been swept into two banks, and they still have the marks of the broom. There is a mooring buoy with fresh paint on it and a line coiled on top. A board beside it says RESERVED, and a date. Under the date somebody has written "not yet", once a year. The board is taller than a house.
 
@@ -200,7 +200,7 @@ There isn't a crumb of ice on the way here. It has been swept into two banks, an
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Tie up for the night** | The next fight: she starts stopped, and the wheel answers a turn later. | 4 districts back. | Una: "The line fits. They kept our measurements." By morning she and the buoy lie side by side, and it is the buoy that has moved. |
-| **Sign for it** | A petition. | 30 goodwill. | Sabine: "I've read out that we were expected. People are standing in the street." The clerk leaves the bill. |
+| **Sign for it** | A petition: a card for the deck that does nothing. | 30 goodwill. | Sabine: "I've read out that we were expected. People are standing in the street." The clerk leaves the bill. |
 | **Go by slowly, so that they can see her** | Nothing. | 10 goodwill. | The clerk stands up in his boat until all of her has gone by. It takes four hours. |
 
 ## 11. Adrift
@@ -213,15 +213,15 @@ An old ship lies across the way with all her flags up and her engines cold. Her 
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
-| **Send hands over in the night, and say nothing** | 2 districts. | A promise, kept on the Last Mile. | Una: "It was a washer. Forty of us went over in our socks. Nobody saw us. They'd left out soup." |
-| **Send a line, and wish them a loud good evening** | A petition. | A Tug comes along. | They protest, in writing. The boat that brings it asks if it can stay. |
+| **Send hands over in the night, and say nothing** | 2 districts. | A promise, kept at the last stop on the Last Mile: one of them fewer in the last fight. | Una: "It was a washer. Forty of us went over in our socks. Nobody saw us. They'd left out soup." |
+| **Send a line, and wish them a loud good evening** | A petition: a card for the deck that does nothing. | A Tug comes along. | They protest, in writing. The boat that brings it asks if it can stay. |
 | **Look the other way** | Nothing. | Nothing. | Kit: "She's moving. They're rowing her. They've got everybody rowing." |
 
 ## 12. The Prompt
 
 *The last stop of the Last Mile, before the last fight.*
 
-**If you have the crate:** the captain of the Prompt signs for it and opens it on the spot. Ice charges, two hundred years old. There is a note, "To save you the sweeping", and under it the names of all who handed it on. She reads every one. Then she sends over whoever can hold a broom. *Gives: 4 districts back.*
+**If you have the crate:** the captain of the Prompt signs for the crate and opens it on the spot. Ice charges, two hundred years old. There is a note, "To save you the sweeping", and under it the names of all who handed it on. She reads every one. Then she sends over whoever can hold a broom. *Gives: 4 districts back.*
 
 **If hands went over in the night:** one of the seven will keep its doors shut. Its captain has been told, and will never say what. *Gives: One of them fewer in the last fight.*
 

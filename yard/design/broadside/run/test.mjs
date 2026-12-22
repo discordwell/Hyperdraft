@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chart, on, ways } from './chart.mjs'
 import * as T from './table.mjs'
+import { WORDS } from './words.mjs'
 import { sail } from './walk.mjs'
 
 const HERE = new URL('.', import.meta.url), DOCS = new URL('../../../../docs/yard/broadside/world-ship/', HERE), read = (at, base = HERE) => readFileSync(new URL(at, base), 'utf8')
@@ -76,6 +77,11 @@ test('every stop has its words, a choice that costs nothing, and its prices as t
   }
   assert.deepEqual(promised.map(([, p]) => p).sort(), Object.keys(T.PROMISES).sort())
   const order = (road, at) => T.ROADS.findIndex((r) => r.id === road) * 3 + ['first', 'hail', 'last'].indexOf(at)
+  for (const [id, stop] of Object.entries(T.STOPS)) { // and what the page says beside the choices is what the document says (the rest of words.mjs: road.test.mjs)
+    const { kept = {}, won } = WORDS[id] ?? assert.fail(`words.mjs has no ${id}`); assert.equal(!!won, stop.at === 'last', `${id}: words for a wall`)
+    for (const text of [...Object.values(kept).map((q) => q.slice(1)), ...(won ? [won.place, ...won.says.map((q) => `"${q[1]}"`)] : [])]) assert.ok(doc.includes(text), `${id}: ${text}`)
+  }
+  for (const [pid, p] of Object.entries(T.PROMISES)) assert.ok(Object.entries(T.STOPS).some(([id, q]) => q.road === p.road && q.at === p.at && WORDS[id].kept?.[pid]), `the page has no words for ${pid}`)
   for (const [stop, id] of promised) {
     const kept = T.PROMISES[id]; assert.ok(order(kept.road, kept.at) > order(stop.road, stop.at), `${id} is kept before it is made`)
     assert.ok(doc.includes(`*Gives: ${T.told([{}, kept.gives]).gives}*`), `${id} is not kept in words`)
