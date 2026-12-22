@@ -44,4 +44,15 @@ describe("a press's own click let go on where it may land", () => {
     expect(click(off), "taken").toBe(true);
     expect(click(off), "only that one").toBe(false);
   });
+
+  it("runs what `pass` answers in its place, once it is taken and the guard is gone", () => {
+    const on = new EventTarget();
+    let seen = 0;
+    swallowReleaseClick(on, () => () => {
+      seen++;
+      expect(click(on), "a click made in its place is not taken").toBe(false);
+    });
+    expect(click(on), "taken").toBe(true);
+    expect(seen).toBe(1);
+  });
 });

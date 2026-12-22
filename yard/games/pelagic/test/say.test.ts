@@ -15,6 +15,7 @@ const view = {
     { id: 9, name: "Fry", guests: [] },
   ],
   sources: [{ card: 20, name: "Warm Stone" }],
+  hand: [{ card: 5, name: "Nip" }, { card: 9, name: "Nip" }, { card: 6, name: "Krill" }],
 } as unknown as Json;
 const at: TypedAt = {
   view,
@@ -60,6 +61,7 @@ describe("a typed act", () => {
     ["ink with Nip #5 and Krill #6", "ink:c5.c6"],
     ["ink Nip, Spawn and Die (heat), Krill", "ink:c5.c7h.c6"],
     ["ink with Nip #5 (Glow)", "ink:c5g"],
+    ["ink with Nip (Heat) and Nip (Drift)", "ink:c5h.c9d"],
     ["stones: Glow and Heat", "stones:glow.heat"],
     ["stones glow glow", "stones:glow.glow"],
     ["stone d", "stones:drift"],

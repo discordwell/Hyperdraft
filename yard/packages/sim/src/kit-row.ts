@@ -71,6 +71,8 @@ export type KitRow = {
   readonly gifts: readonly { readonly act: number; readonly offered: readonly string[]; readonly took: readonly string[]; readonly names: readonly string[] }[];
   /** The deck at the end by card id, "+" after a bettered one. */
   readonly deck: readonly string[];
+  /** The cards owned at the end that sat out the fights, said as `deck` says its own; absent where none did. */
+  readonly home?: readonly string[];
   readonly relics: readonly string[];
   /** What the player was on this build, spelled out: the flags of the build's own sim, and what the kit laid on top. */
   readonly plays: string;

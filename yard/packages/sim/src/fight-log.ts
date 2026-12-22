@@ -44,12 +44,15 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, gainedOnTheWay, legalActions, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, gainedOnTheWay, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { flat } from "./bot.ts";
+import { simIn } from "./model.ts";
+import { listsMoves, turnMoves } from "./moves.ts";
+import { restKey } from "./rest-key.ts";
 import type { Task } from "./task.ts";
 import type { CardPick, FenceVisit, PlayCounts } from "./players.ts";
 import { visitCards } from "./players.ts";
@@ -772,13 +775,17 @@ export function fightLogRuns(game: Game, task: Task): FightRunRow[] {
   return rows;
 }
 
+/** Positions `lethalOnTheLast` looks at in a game whose modules list moves of their own. */
+const LETHAL_POSITIONS = 400;
+
 /**
  * The maintainer's ruling 9 (2026-12-04): whether a turn ending in `state` leaves standing a last enemy the hand could
  * have killed this turn. With exactly one enemy on the board, it tries every order of plays of the cards in hand as
  * the turn ends (each on that enemy when it takes a target), within the energy left, on copies of the state: a play
  * that defeats it, or passes the case by doing so (rule 181), is lethal. Cards a play draws are not played, a play
  * that stops for a choice (a scry) ends that line, and the engine's own rolls are the state's, so this reads what the
- * hand held, as a player at the table would count it.
+ * hand held, as a player at the table would count it. In a game whose modules list moves of their own (moves.ts) every
+ * way of playing them and every act is tried too, the likeliest first, over at most LETHAL_POSITIONS positions: past them it says no.
  */
 export function lethalOnTheLast(game: Game, state: GameState): boolean {
   if (state.screen.screen !== "encounter") return false;
@@ -787,6 +794,7 @@ export function lethalOnTheLast(game: Game, state: GameState): boolean {
   const target = enc.enemies[0]!.uid;
   const held = new Set(enc.piles.hand.map((h) => h.uid));
   const seen = new Set<string>();
+  const own = listsMoves(game);
   const down = (s: GameState): boolean => {
     if (s.screen.screen !== "encounter") return s.run.lastEncounter?.way === "passed";
     // A game that keeps a foe at 0 (core atZero) has it down at 0, before its module takes it off.
@@ -796,12 +804,13 @@ export function lethalOnTheLast(game: Game, state: GameState): boolean {
     if (s.screen.screen !== "encounter" || depth > 8) return false;
     const e = s.screen.enc;
     if (e.pending !== null) return false;
-    const key = JSON.stringify([e.piles.hand.filter((h) => held.has(h.uid)).map((h) => s.run.deck[h.uid]!.card).sort(), e.player.energy, e.enemies.map((x) => [x.hp, x.block, x.statuses])]);
+    const es = simIn(game, s);
+    const key = JSON.stringify([e.piles.hand.filter((h) => held.has(h.uid)).map((h) => s.run.deck[h.uid]!.card).sort(), e.player.energy, e.enemies.map((x) => [x.hp, x.block, x.statuses])]) + (own ? restKey(es, true) : "");
     if (seen.has(key)) return false;
     seen.add(key);
-    for (const l of legalActions(game, s)) {
-      const a = l.action;
-      if (a.t !== "play" || !held.has(a.card) || (a.target !== null && a.target !== target)) continue;
+    if (own && seen.size > LETHAL_POSITIONS) return false;
+    for (const a of turnMoves(es)) {
+      if (a.t === "play" && (!held.has(a.card) || (a.target !== null && a.target !== target))) continue;
       const r = step(game, s, a, { events: false });
       if (!r.ok) continue;
       if (down(r.state) || search(r.state, depth + 1)) return true;

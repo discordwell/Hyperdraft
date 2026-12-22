@@ -1,7 +1,7 @@
 // The orders she gives with END TURN: which are refused and why, what is proposed, and the words for them.
 
 import { describe, expect, it } from "vitest";
-import type { Game, GameState } from "../../../packages/core/src/index.ts";
+import type { Game, GameState, Json } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import { edit, endTurn, fallIn, inHand, read } from "./helpers/fight.ts";
@@ -36,6 +36,17 @@ describe("the orders", () => {
     const kin = foeAt(g, s, 1)!.uid as number;
     expect(["1:g>h", `1:g>${kin}`].map((x) => refused(g, s, x))).toEqual([null, null]);
     expect(["1:g", "1:g>h2", "1:g>99", "1:r"].map((x) => refused(g, s, x) !== null)).toEqual([true, true, true, true]);
+  });
+
+  it("a turn is typed by names alone where one has the name, and a name that is nobody's or two's is answered by it", () => {
+    const shown = { followers: [{ id: 1, name: "Bosun" }, { id: 2, name: "Whisk" }, { id: 4, name: "Fry" }, { id: 5, name: "Fry" }], kin: [{ uid: 3, name: "Squid" }], hunter: { name: "Blue Shark" } } as unknown as Json;
+    const typed = (text: string) => fallEndTurn.read!(`End turn: ${text}`, () => null, shown);
+    expect([typed("Bosun strikes, Whisk and Fry 4 guard the hunter's strike"), typed("whisk guards Squid's strike"), typed("Bosun and Whisk guard Blue Shark's strike")]).toEqual(["1:s,2:g>h,4:g>h", "2:g>3", "1:g>h,2:g>h"]);
+    expect([typed("Fry strikes"), typed("Grouper eats"), typed("Bosun dances")]).toEqual([
+      { refused: "2 called Fry stand on your floor: say which by its number." },
+      { refused: "No Grouper stands on your floor." },
+      { refused: "No Bosun dances stands on your floor." },
+    ]);
   });
 
   it("in the dark the search weighs a guard for each strike the hunter may make, and the menu only for the one she is told of", () => {

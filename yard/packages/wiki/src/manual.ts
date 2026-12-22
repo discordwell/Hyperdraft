@@ -172,7 +172,7 @@ export function packManual(model: Model): Manual {
   for (const n of starter) counts.set(n, (counts.get(n) ?? 0) + 1);
   // Every card with its count and the last after "and", so a name with a comma in it stays one card (W1 r2, looker-rules
   // F10: "2 Duck, Hello, Everybody!." read as two cards).
-  const deckText = andList([...counts].map(([n, k]) => `${k} ${n}`));
+  const deckText = andList([...counts].map(([n, k]) => (k === 1 ? n : `${n} ×${k}`)));
   const hardJunk = model.game.content.cards[model.game.content.hardJunk]?.name;
   const health = healthWord(words);
   const chapters: ManualSection[] = model.book.sections.map((s) => {

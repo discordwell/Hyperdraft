@@ -11,6 +11,9 @@ no state are flagged — these are the "depths trap" interceptors per
 CLAUDE.md (interceptor wired, engine doesn't support effect, effect_fn
 returns []).
 
+Only cards whose ability does something on this small board are here; the others are tested in a real game
+(``tests/cards/mtg``).
+
 Style scaffolding:
   ETB         -> ZONE_CHANGE(to_zone_type=BATTLEFIELD, object_id=card.id)
   Death       -> destroy via game.destroy(card.id) (moves to graveyard first,
@@ -263,22 +266,6 @@ def _assert_emits_extra(events, fire_event_type, card_name: str, state=None):
         f"downstream events and opened no PendingChoice (depths trap?)"
     )
 
-def test_waylaying_pirates():
-    """Waylaying Pirates: ETB trigger. style=etb, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Waylaying Pirates"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Waylaying Pirates", game.state)
-
-def test_forgotten_monument():
-    """Forgotten Monument: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Forgotten Monument"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Forgotten Monument", game.state)
-
 def test_tinker_s_tote():
     """Tinker's Tote: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -287,30 +274,6 @@ def test_tinker_s_tote():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Tinker's Tote", game.state)
 
-def test_deep_cavern_bat():
-    """Deep-Cavern Bat: ETB trigger. style=etb, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Deep-Cavern Bat"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Deep-Cavern Bat", game.state)
-
-def test_ghalta_stampede_tyrant():
-    """Ghalta, Stampede Tyrant: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Ghalta, Stampede Tyrant"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Ghalta, Stampede Tyrant", game.state)
-
-def test_fabrication_foundry():
-    """Fabrication Foundry: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Fabrication Foundry"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Fabrication Foundry", game.state)
-
 def test_ironpaw_aspirant():
     """Ironpaw Aspirant: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -318,14 +281,6 @@ def test_ironpaw_aspirant():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Ironpaw Aspirant", game.state)
-
-def test_quintorius_kand():
-    """Quintorius Kand: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Quintorius Kand"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Quintorius Kand", game.state)
 
 def test_magmatic_galleon():
     """Magmatic Galleon: ETB trigger. style=etb, classification=emits."""
@@ -351,46 +306,6 @@ def test_chupacabra_echo():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Chupacabra Echo", game.state)
 
-def test_sunshot_militia():
-    """Sunshot Militia: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Sunshot Militia"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Sunshot Militia", game.state)
-
-def test_glorifier_of_suffering():
-    """Glorifier of Suffering: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Glorifier of Suffering"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Glorifier of Suffering", game.state)
-
-def test_geological_appraiser():
-    """Geological Appraiser: ETB trigger. style=etb, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Geological Appraiser"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Geological Appraiser", game.state)
-
-def test_kitesail_larcenist():
-    """Kitesail Larcenist: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Kitesail Larcenist"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Kitesail Larcenist", game.state)
-
-def test_dusk_rose_reliquary():
-    """Dusk Rose Reliquary: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Dusk Rose Reliquary"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Dusk Rose Reliquary", game.state)
-
 def test_kutzil_s_flanker():
     """Kutzil's Flanker: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -406,30 +321,6 @@ def test_skullcap_snail():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Skullcap Snail", game.state)
-
-def test_queen_s_bay_paladin():
-    """Queen's Bay Paladin: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Queen's Bay Paladin"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Queen's Bay Paladin", game.state)
-
-def test_guardian_of_the_great_door():
-    """Guardian of the Great Door: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Guardian of the Great Door"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Guardian of the Great Door", game.state)
-
-def test_orazca_puzzle_door():
-    """Orazca Puzzle-Door: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Orazca Puzzle-Door"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Orazca Puzzle-Door", game.state)
 
 def test_cartographer_s_companion():
     """Cartographer's Companion: ETB trigger. style=etb, classification=emits."""
@@ -463,14 +354,6 @@ def test_runaway_boulder():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Runaway Boulder", game.state)
 
-def test_seismic_monstrosaur():
-    """Seismic Monstrosaur: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Seismic Monstrosaur"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Seismic Monstrosaur", game.state)
-
 def test_oltec_cloud_guard():
     """Oltec Cloud Guard: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -478,30 +361,6 @@ def test_oltec_cloud_guard():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Oltec Cloud Guard", game.state)
-
-def test_marauding_brinefang():
-    """Marauding Brinefang: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Marauding Brinefang"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Marauding Brinefang", game.state)
-
-def test_coati_scavenger():
-    """Coati Scavenger: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Coati Scavenger"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Coati Scavenger", game.state)
-
-def test_tendril_of_the_mycotyrant():
-    """Tendril of the Mycotyrant: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Tendril of the Mycotyrant"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Tendril of the Mycotyrant", game.state)
 
 def test_scampering_surveyor():
     """Scampering Surveyor: ETB trigger. style=etb, classification=emits."""
@@ -511,22 +370,6 @@ def test_scampering_surveyor():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Scampering Surveyor", game.state)
 
-def test_captain_storm_cosmium_raider():
-    """Captain Storm, Cosmium Raider: ETB trigger. style=etb, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Captain Storm, Cosmium Raider"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Captain Storm, Cosmium Raider", game.state)
-
-def test_sunfire_torch():
-    """Sunfire Torch: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Sunfire Torch"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Sunfire Torch", game.state)
-
 def test_sentinel_of_the_nameless_city():
     """Sentinel of the Nameless City: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -534,46 +377,6 @@ def test_sentinel_of_the_nameless_city():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Sentinel of the Nameless City", game.state)
-
-def test_pit_of_offerings():
-    """Pit of Offerings: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Pit of Offerings"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Pit of Offerings", game.state)
-
-def test_echoing_deeps():
-    """Echoing Deeps: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Echoing Deeps"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Echoing Deeps", game.state)
-
-def test_thrashing_brontodon():
-    """Thrashing Brontodon: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Thrashing Brontodon"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Thrashing Brontodon", game.state)
-
-def test_envoy_of_okinec_ahau():
-    """Envoy of Okinec Ahau: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Envoy of Okinec Ahau"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Envoy of Okinec Ahau", game.state)
-
-def test_rampaging_ceratops():
-    """Rampaging Ceratops: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Rampaging Ceratops"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Rampaging Ceratops", game.state)
 
 def test_sanguine_evangelist():
     """Sanguine Evangelist: ETB trigger. style=etb, classification=emits."""
@@ -591,14 +394,6 @@ def test_spyglass_siren():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Spyglass Siren", game.state)
 
-def test_uchbenbak_the_great_mistake():
-    """Uchbenbak, the Great Mistake: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Uchbenbak, the Great Mistake"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Uchbenbak, the Great Mistake", game.state)
-
 def test_soaring_sandwing():
     """Soaring Sandwing: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -606,22 +401,6 @@ def test_soaring_sandwing():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Soaring Sandwing", game.state)
-
-def test_panicked_altisaur():
-    """Panicked Altisaur: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Panicked Altisaur"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Panicked Altisaur", game.state)
-
-def test_abuelo_ancestral_echo():
-    """Abuelo, Ancestral Echo: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Abuelo, Ancestral Echo"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Abuelo, Ancestral Echo", game.state)
 
 def test_river_herald_guide():
     """River Herald Guide: ETB trigger. style=etb, classification=emits."""
@@ -631,14 +410,6 @@ def test_river_herald_guide():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "River Herald Guide", game.state)
 
-def test_tishana_s_tidebinder():
-    """Tishana's Tidebinder: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Tishana's Tidebinder"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Tishana's Tidebinder", game.state)
-
 def test_jadelight_spelunker():
     """Jadelight Spelunker: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -647,14 +418,6 @@ def test_jadelight_spelunker():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Jadelight Spelunker", game.state)
 
-def test_council_of_echoes():
-    """Council of Echoes: ETB trigger. style=etb, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Council of Echoes"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Council of Echoes", game.state)
-
 def test_mischievous_pup():
     """Mischievous Pup: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -662,14 +425,6 @@ def test_mischievous_pup():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Mischievous Pup", game.state)
-
-def test_poison_dart_frog():
-    """Poison Dart Frog: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Poison Dart Frog"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Poison Dart Frog", game.state)
 
 def test_spelunking():
     """Spelunking: ETB trigger. style=etb, classification=emits."""
@@ -703,38 +458,6 @@ def test_threefold_thunderhulk():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Threefold Thunderhulk", game.state)
 
-def test_kutzil_malamet_exemplar():
-    """Kutzil, Malamet Exemplar: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Kutzil, Malamet Exemplar"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Kutzil, Malamet Exemplar", game.state)
-
-def test_saheeli_the_sun_s_brilliance():
-    """Saheeli, the Sun's Brilliance: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Saheeli, the Sun's Brilliance"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Saheeli, the Sun's Brilliance", game.state)
-
-def test_seeker_of_sunlight():
-    """Seeker of Sunlight: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Seeker of Sunlight"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Seeker of Sunlight", game.state)
-
-def test_hermitic_nautilus():
-    """Hermitic Nautilus: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Hermitic Nautilus"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Hermitic Nautilus", game.state)
-
 def test_etali_s_favor():
     """Etali's Favor: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -743,14 +466,6 @@ def test_etali_s_favor():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Etali's Favor", game.state)
 
-def test_itzquinth_firstborn_of_gishath():
-    """Itzquinth, Firstborn of Gishath: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Itzquinth, Firstborn of Gishath"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Itzquinth, Firstborn of Gishath", game.state)
-
 def test_waterwind_scout():
     """Waterwind Scout: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -758,54 +473,6 @@ def test_waterwind_scout():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Waterwind Scout", game.state)
-
-def test_vito_s_inquisitor():
-    """Vito's Inquisitor: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Vito's Inquisitor"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Vito's Inquisitor", game.state)
-
-def test_intrepid_paleontologist():
-    """Intrepid Paleontologist: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Intrepid Paleontologist"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Intrepid Paleontologist", game.state)
-
-def test_goldfury_strider():
-    """Goldfury Strider: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Goldfury Strider"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Goldfury Strider", game.state)
-
-def test_oaken_siren():
-    """Oaken Siren: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Oaken Siren"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Oaken Siren", game.state)
-
-def test_bedrock_tortoise():
-    """Bedrock Tortoise: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Bedrock Tortoise"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Bedrock Tortoise", game.state)
-
-def test_promising_vein():
-    """Promising Vein: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Promising Vein"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Promising Vein", game.state)
 
 def test_earthshaker_dreadmaw():
     """Earthshaker Dreadmaw: ETB trigger. style=etb, classification=emits."""
@@ -831,14 +498,6 @@ def test_palani_s_hatcher():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Palani's Hatcher", game.state)
 
-def test_bloodthorn_flail():
-    """Bloodthorn Flail: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Bloodthorn Flail"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Bloodthorn Flail", game.state)
-
 def test_deathcap_marionette():
     """Deathcap Marionette: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -846,30 +505,6 @@ def test_deathcap_marionette():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Deathcap Marionette", game.state)
-
-def test_souls_of_the_lost():
-    """Souls of the Lost: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Souls of the Lost"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Souls of the Lost", game.state)
-
-def test_malamet_scythe():
-    """Malamet Scythe: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Malamet Scythe"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Malamet Scythe", game.state)
-
-def test_song_of_stupefaction():
-    """Song of Stupefaction: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Song of Stupefaction"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Song of Stupefaction", game.state)
 
 def test_starving_revenant():
     """Starving Revenant: ETB trigger. style=etb, classification=emits."""
@@ -887,22 +522,6 @@ def test_sage_of_days():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Sage of Days", game.state)
 
-def test_pirate_hat():
-    """Pirate Hat: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Pirate Hat"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Pirate Hat", game.state)
-
-def test_warden_of_the_inner_sky():
-    """Warden of the Inner Sky: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Warden of the Inner Sky"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Warden of the Inner Sky", game.state)
-
 def test_mineshaft_spider():
     """Mineshaft Spider: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -910,14 +529,6 @@ def test_mineshaft_spider():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Mineshaft Spider", game.state)
-
-def test_sunken_citadel():
-    """Sunken Citadel: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Sunken Citadel"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Sunken Citadel", game.state)
 
 def test_staunch_crewmate():
     """Staunch Crewmate: ETB trigger. style=etb, classification=emits."""
@@ -935,14 +546,6 @@ def test_compass_gnome():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Compass Gnome", game.state)
 
-def test_captivating_cave():
-    """Captivating Cave: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Captivating Cave"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Captivating Cave", game.state)
-
 def test_river_herald_scout():
     """River Herald Scout: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -951,14 +554,6 @@ def test_river_herald_scout():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "River Herald Scout", game.state)
 
-def test_hotfoot_gnome():
-    """Hotfoot Gnome: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Hotfoot Gnome"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Hotfoot Gnome", game.state)
-
 def test_kinjalli_s_dawnrunner():
     """Kinjalli's Dawnrunner: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -966,30 +561,6 @@ def test_kinjalli_s_dawnrunner():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Kinjalli's Dawnrunner", game.state)
-
-def test_sorcerous_spyglass():
-    """Sorcerous Spyglass: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Sorcerous Spyglass"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Sorcerous Spyglass", game.state)
-
-def test_cavernous_maw():
-    """Cavernous Maw: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Cavernous Maw"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Cavernous Maw", game.state)
-
-def test_the_ancient_one():
-    """The Ancient One: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["The Ancient One"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "The Ancient One", game.state)
 
 def test_cenote_scout():
     """Cenote Scout: ETB trigger. style=etb, classification=emits."""
@@ -1015,22 +586,6 @@ def test_abyssal_gorestalker():
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Abyssal Gorestalker", game.state)
 
-def test_vanguard_of_the_rose():
-    """Vanguard of the Rose: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Vanguard of the Rose"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Vanguard of the Rose", game.state)
-
-def test_acolyte_of_aclazotz():
-    """Acolyte of Aclazotz: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Acolyte of Aclazotz"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Acolyte of Aclazotz", game.state)
-
 def test_cogwork_wrestler():
     """Cogwork Wrestler: ETB trigger. style=etb, classification=emits."""
     game = _make_game()
@@ -1038,22 +593,6 @@ def test_cogwork_wrestler():
     obj = _place(game, "p1", card_def)
     events = _fire_etb(game, obj)
     _assert_emits_extra(events, EventType.ZONE_CHANGE, "Cogwork Wrestler", game.state)
-
-def test_buried_treasure():
-    """Buried Treasure: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Buried Treasure"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Buried Treasure", game.state)
-
-def test_glowcap_lantern():
-    """Glowcap Lantern: ETB trigger. style=etb, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Glowcap Lantern"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_etb(game, obj)
-    _assert_emits_extra(events, EventType.ZONE_CHANGE, "Glowcap Lantern", game.state)
 
 def test_mephitic_draught():
     """Mephitic Draught: ETB trigger. style=etb, classification=emits."""
@@ -1070,14 +609,6 @@ def test_attentive_sunscribe():
     obj = _place(game, "p1", card_def)
     events = _fire_tap(game, obj)
     _assert_emits_extra(events, EventType.TAP, "Attentive Sunscribe", game.state)
-
-def test_volatile_wanderglyph():
-    """Volatile Wanderglyph: Tap trigger. style=tap, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Volatile Wanderglyph"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_tap(game, obj)
-    _assert_emits_extra(events, EventType.TAP, "Volatile Wanderglyph", game.state)
 
 def test_market_gnome():
     """Market Gnome: Death trigger. style=death, classification=emits."""
@@ -1143,94 +674,6 @@ def test_resplendent_angel():
     events = _fire_phase(game, "end_step", "p1")
     _assert_emits_extra(events, EventType.PHASE_START, "Resplendent Angel", game.state)
 
-def test_ruin_lurker_bat():
-    """Ruin-Lurker Bat: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Ruin-Lurker Bat"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Ruin-Lurker Bat", game.state)
-
-def test_akal_pakal_first_among_equals():
-    """Akal Pakal, First Among Equals: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Akal Pakal, First Among Equals"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Akal Pakal, First Among Equals", game.state)
-
-def test_broodrage_mycoid():
-    """Broodrage Mycoid: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Broodrage Mycoid"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Broodrage Mycoid", game.state)
-
-def test_canonized_in_blood():
-    """Canonized in Blood: End-step trigger. style=end_step, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Canonized in Blood"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Canonized in Blood", game.state)
-
-def test_deep_goblin_skulltaker():
-    """Deep Goblin Skulltaker: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Deep Goblin Skulltaker"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Deep Goblin Skulltaker", game.state)
-
-def test_stalactite_stalker():
-    """Stalactite Stalker: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Stalactite Stalker"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Stalactite Stalker", game.state)
-
-def test_child_of_the_volcano():
-    """Child of the Volcano: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Child of the Volcano"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Child of the Volcano", game.state)
-
-def test_enterprising_scallywag():
-    """Enterprising Scallywag: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Enterprising Scallywag"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Enterprising Scallywag", game.state)
-
-def test_the_mycotyrant():
-    """The Mycotyrant: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["The Mycotyrant"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "The Mycotyrant", game.state)
-
-def test_zoyowa_lava_tongue():
-    """Zoyowa Lava-Tongue: End-step trigger. style=end_step, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Zoyowa Lava-Tongue"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Zoyowa Lava-Tongue", game.state)
-
-def test_chimil_the_inner_sun():
-    """Chimil, the Inner Sun: End-step trigger. style=end_step, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Chimil, the Inner Sun"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "end_step", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Chimil, the Inner Sun", game.state)
-
 def test_restless_anchorage():
     """Restless Anchorage: Attack trigger. style=attack, classification=emits."""
     game = _make_game()
@@ -1238,22 +681,6 @@ def test_restless_anchorage():
     obj = _place(game, "p1", card_def)
     events = _fire_attack(game, obj)
     _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Restless Anchorage", game.state)
-
-def test_caparocti_sunborn():
-    """Caparocti Sunborn: Attack trigger. style=attack, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Caparocti Sunborn"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Caparocti Sunborn", game.state)
-
-def test_preacher_of_the_schism():
-    """Preacher of the Schism: Attack trigger. style=attack, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Preacher of the Schism"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Preacher of the Schism", game.state)
 
 def test_restless_reef():
     """Restless Reef: Attack trigger. style=attack, classification=emits."""
@@ -1263,22 +690,6 @@ def test_restless_reef():
     events = _fire_attack(game, obj)
     _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Restless Reef", game.state)
 
-def test_inti_seneschal_of_the_sun():
-    """Inti, Seneschal of the Sun: Attack trigger. style=attack, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Inti, Seneschal of the Sun"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Inti, Seneschal of the Sun", game.state)
-
-def test_sovereign_okinec_ahau():
-    """Sovereign Okinec Ahau: Attack trigger. style=attack, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Sovereign Okinec Ahau"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Sovereign Okinec Ahau", game.state)
-
 def test_restless_prairie():
     """Restless Prairie: Attack trigger. style=attack, classification=emits."""
     game = _make_game()
@@ -1286,54 +697,6 @@ def test_restless_prairie():
     obj = _place(game, "p1", card_def)
     events = _fire_attack(game, obj)
     _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Restless Prairie", game.state)
-
-def test_subterranean_schooner():
-    """Subterranean Schooner: Attack trigger. style=attack, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Subterranean Schooner"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Subterranean Schooner", game.state)
-
-def test_pugnacious_hammerskull():
-    """Pugnacious Hammerskull: Attack trigger. style=attack, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Pugnacious Hammerskull"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Pugnacious Hammerskull", game.state)
-
-def test_restless_ridgeline():
-    """Restless Ridgeline: Attack trigger. style=attack, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Restless Ridgeline"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Restless Ridgeline", game.state)
-
-def test_stinging_cave_crawler():
-    """Stinging Cave Crawler: Attack trigger. style=attack, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Stinging Cave Crawler"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Stinging Cave Crawler", game.state)
-
-def test_malamet_veteran():
-    """Malamet Veteran: Attack trigger. style=attack, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Malamet Veteran"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Malamet Veteran", game.state)
-
-def test_malamet_brawler():
-    """Malamet Brawler: Attack trigger. style=attack, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Malamet Brawler"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Malamet Brawler", game.state)
 
 def test_burning_sun_cavalry():
     """Burning Sun Cavalry: Attack trigger. style=attack, classification=emits."""
@@ -1351,22 +714,6 @@ def test_anim_pakal_thousandth_moon():
     events = _fire_attack(game, obj)
     _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Anim Pakal, Thousandth Moon", game.state)
 
-def test_breeches_eager_pillager():
-    """Breeches, Eager Pillager: Attack trigger. style=attack, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Breeches, Eager Pillager"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Breeches, Eager Pillager", game.state)
-
-def test_brazen_blademaster():
-    """Brazen Blademaster: Attack trigger. style=attack, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Brazen Blademaster"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Brazen Blademaster", game.state)
-
 def test_careening_mine_cart():
     """Careening Mine Cart: Attack trigger. style=attack, classification=emits."""
     game = _make_game()
@@ -1375,14 +722,6 @@ def test_careening_mine_cart():
     events = _fire_attack(game, obj)
     _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Careening Mine Cart", game.state)
 
-def test_thousand_moons_crackshot():
-    """Thousand Moons Crackshot: Attack trigger. style=attack, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Thousand Moons Crackshot"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Thousand Moons Crackshot", game.state)
-
 def test_screaming_phantom():
     """Screaming Phantom: Attack trigger. style=attack, classification=emits."""
     game = _make_game()
@@ -1390,14 +729,6 @@ def test_screaming_phantom():
     obj = _place(game, "p1", card_def)
     events = _fire_attack(game, obj)
     _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Screaming Phantom", game.state)
-
-def test_disruptor_wanderglyph():
-    """Disruptor Wanderglyph: Attack trigger. style=attack, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Disruptor Wanderglyph"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_attack(game, obj)
-    _assert_emits_extra(events, EventType.ATTACK_DECLARED, "Disruptor Wanderglyph", game.state)
 
 def test_restless_vents():
     """Restless Vents: Attack trigger. style=attack, classification=emits."""
@@ -1533,46 +864,6 @@ def test_roaming_throne():
                 f"Roaming Throne: setup_interceptors registered nothing"
             )
 
-def test_malcolm_alluring_scoundrel():
-    """Malcolm, Alluring Scoundrel: Damage trigger. style=damage, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Malcolm, Alluring Scoundrel"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_damage(game, obj, "p2")
-    _assert_emits_extra(events, EventType.DAMAGE, "Malcolm, Alluring Scoundrel", game.state)
-
-def test_gishath_sun_s_avatar():
-    """Gishath, Sun's Avatar: Damage trigger. style=damage, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Gishath, Sun's Avatar"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_damage(game, obj, "p2")
-    _assert_emits_extra(events, EventType.DAMAGE, "Gishath, Sun's Avatar", game.state)
-
-def test_contested_game_ball():
-    """Contested Game Ball: Damage trigger. style=damage, classification=empty."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Contested Game Ball"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_damage(game, obj, "p2")
-    _assert_emits_extra(events, EventType.DAMAGE, "Contested Game Ball", game.state)
-
-def test_bonehoard_dracosaur():
-    """Bonehoard Dracosaur: Upkeep trigger. style=upkeep, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Bonehoard Dracosaur"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_phase(game, "upkeep", "p1")
-    _assert_emits_extra(events, EventType.PHASE_START, "Bonehoard Dracosaur", game.state)
-
-def test_poetic_ingenuity():
-    """Poetic Ingenuity: Spell-cast trigger. style=spell_cast, classification=emits."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Poetic Ingenuity"]
-    obj = _place(game, "p1", card_def)
-    events = _fire_spell_cast(game, "p1")
-    _assert_emits_extra(events, EventType.SPELL_CAST, "Poetic Ingenuity", game.state)
-
 def test_amalia_benavides_aguirre():
     """Amalia Benavides Aguirre: Life-gain trigger. style=life_gain, classification=emits."""
     game = _make_game()
@@ -1580,25 +871,6 @@ def test_amalia_benavides_aguirre():
     obj = _place(game, "p1", card_def)
     events = _fire_life_gain(game, "p1")
     _assert_emits_extra(events, EventType.LIFE_CHANGE, "Amalia Benavides Aguirre", game.state)
-
-def test_hoverstone_pilgrim():
-    """Hoverstone Pilgrim: Activated ability. style=activated, classification=emits.
-    For activated abilities we just confirm setup_interceptors ran without error
-    (since activation is manual-mode and requires UI/cost-pay)."""
-    game = _make_game()
-    card_def = LOST_CAVERNS_IXALAN_CARDS["Hoverstone Pilgrim"]
-    obj = _place(game, "p1", card_def)
-    # If we got here, setup_interceptors ran. Confirm at least one interceptor
-    # got registered.
-    interceptor_ids = obj.interceptor_ids or []
-    activated_id = obj.state.activated_ability_ids if hasattr(obj.state, "activated_ability_ids") else []
-    if not interceptor_ids and not activated_id:
-        raise AssertionError(
-            f"Hoverstone Pilgrim: setup_interceptors registered nothing (no interceptors, "
-            f"no activated abilities)"
-        )
-
-
 
 # ---------------------------------------------------------------------------
 # Runner

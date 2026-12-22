@@ -227,15 +227,15 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
     return { state: copy, uid: Number(uid) };
   };
   /**
-   * The card's acts: its first legal play; else each end that lays it alone, against the end that lays nothing, and each
+   * The card's acts: its first legal play, or one of each way its module lists (sim share.ts `playsOf`); else each end that lays it alone, against the end that lays nothing, and each
    * end that lays it beside one other card, against the end that lays that card alone (a card that adds to what another
    * card's hits do, as a bar beside an edge, is seen only so). A pair's end names the end that lays nothing (`none`): what
    * the other card makes alone is its own, and a card that only lifts it (a tier, a second fire) makes none of it (the
    * second game's tier cards, 2026-12-19, read as making Guard beside every card that gains it).
    */
   const actsOf = (s: GameState, uid: number): { readonly action: Action; readonly bare: Action | null; readonly none?: Action }[] => {
-    const play = legalActions(game, s).find((l) => l.action.t === "play" && Number(l.action.card) === uid)?.action;
-    if (play !== undefined) return [{ action: play, bare: null }];
+    const plays = sim.playsOf(game, s, uid);
+    if (plays.length > 0) return plays.map((action) => ({ action, bare: null }));
     if (endTurn?.search.grow === undefined) return [];
     const es = sim.simIn(game, s);
     const kind = (u: number): string => {

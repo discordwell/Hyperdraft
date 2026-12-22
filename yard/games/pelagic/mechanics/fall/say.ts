@@ -83,8 +83,8 @@ const plain = (x: string): string => x.toLowerCase().replace(/\s+/g, " ").trim()
 
 type Named = { readonly t: "thing"; readonly thing: Thing } | { readonly t: "foe"; readonly foe: number } | { readonly t: "colour"; readonly colour: Colour } | { readonly t: "word"; readonly word: string };
 
-/** One named thing: a follower ("Bosun 1", "Bosun", "1"), a foe ("Squid 3"), a laid source or a card ("Nip #5", "#5", "Nip"); null for none of them. */
-function thingTyped(typed: string, at: TypedAt): Named | null {
+/** One named thing: a follower ("Bosun 1", "Bosun", "1"), a foe ("Squid 3"), a laid source or a card ("Nip #5", "#5", "Nip"); null for none of them. `before`: what was named already, so that "Nip and Nip" are two. */
+function thingTyped(typed: string, at: TypedAt, before: readonly Named[]): Named | null {
   const v = at.view as unknown as FallView;
   const want = plain(typed);
   const mine = v.followers.flatMap((f) => [f, ...f.guests]);
@@ -103,7 +103,8 @@ function thingTyped(typed: string, at: TypedAt): Named | null {
   const foe = at.foe(typed);
   if (foe !== null) return { t: "foe", foe };
   const uid = at.card(typed);
-  if (uid !== null) return thing("c", uid);
+  const again = (id: number): boolean => before.some((x) => x.t === "thing" && x.thing.t === "c" && x.thing.id === id);
+  if (uid !== null) return thing("c", again(uid) ? (v.hand.find((h) => plain(h.name) === want && !again(h.card))?.card ?? uid) : uid);
   const source = v.sources.find((x) => plain(x.name) === want);
   return source === undefined ? null : thing("s", source.card);
 }
@@ -125,7 +126,7 @@ function scan(typed: string, at: TypedAt): readonly Named[] | Refused {
   for (let i = 0; i < words.length; ) {
     let next = 0;
     for (let j = words.length; j > i && next === 0; j--) {
-      const named = thingTyped(words.slice(i, j).join(" "), at);
+      const named = thingTyped(words.slice(i, j).join(" "), at, out);
       if (named === null) continue;
       // "Bosun 9" where no Bosun is 9 names nobody, not Bosun and then a 9.
       if (/^\d+$/.test(words[j] ?? "")) return nowhere(words.slice(i, j + 1));

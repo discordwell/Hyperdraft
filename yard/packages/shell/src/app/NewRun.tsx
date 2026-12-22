@@ -66,7 +66,7 @@ export function NewRun() {
       )}
       {/* Once, before this browser's first recorded run of the game, where the page records (docs/yard/site/DESIGN.md 4.4). */}
       {store.recordNotice && (
-        <p className="small" data-region="record-notice" style={{ margin: 0, maxWidth: "36em", textAlign: "center" }}>
+        <p className="small" data-region="record-notice" style={{ margin: 0, maxWidth: "36em", textAlign: "center", textWrap: "balance" }}>
           {RECORD_NOTICE}
         </p>
       )}

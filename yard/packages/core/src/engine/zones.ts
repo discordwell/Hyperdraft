@@ -11,7 +11,7 @@ import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { deckCards, defOf, faceOf } from "./lookup.ts";
+import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
@@ -153,11 +153,14 @@ export const usedUpAsPlayed = (es: EncSim, uid: CardUid): boolean => es.enc.turn
 /**
  * A card a module takes out of the run's deck in a fight (ask last-train T3-lose-for-run): Exhausted for the rest of the
  * fight (a card being played goes where its play sends it) and gone from the deck as the fight ends, as a card for the
- * fight alone goes (rule 144), its going logged there as a removal (`cardRemoved`).
+ * fight alone goes (rule 144), its going logged there as a removal (`cardRemoved`). Once the fight has closed (a
+ * module's `run.close`, after rule 97 has taken the fight's own cards out: `EncSim.closed`; LN360), it leaves the deck
+ * at once, as `dropFromRun` takes it.
  */
 export function loseForRun(es: EncSim, uid: CardUid): void {
   const card = es.run.deck[uid];
   if (card === undefined) return;
+  if (es.closed === true) return dropFromRun(es, uid);
   es.run.deck[uid] = { ...card, lifetime: "encounter" };
   if (es.enc.piles.resolving !== uid && zoneOf(es.enc, uid) !== "exhausted") toExhausted(es, uid);
 }

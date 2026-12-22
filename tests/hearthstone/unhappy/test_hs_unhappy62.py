@@ -38,7 +38,26 @@ from src.cards.hearthstone.hunter import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -69,7 +88,9 @@ def cast_spell(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -140,7 +161,9 @@ class TestSoulfireDiscard:
             name=SOULFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SOULFIRE.characteristics, card_def=SOULFIRE
         )
-        events = SOULFIRE.spell_effect(soulfire_obj, game.state, [])
+        named, choice = _named(game.state, soulfire_obj, [])
+        with playing(game.state, soulfire_obj.id, named, choice):
+            events = SOULFIRE.spell_effect(soulfire_obj, game.state, named)
 
         # Find the DAMAGE event
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
@@ -183,7 +206,9 @@ class TestSoulfireDiscard:
             name=SOULFIRE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SOULFIRE.characteristics, card_def=SOULFIRE
         )
-        events = SOULFIRE.spell_effect(soulfire_obj, game.state, [])
+        named, choice = _named(game.state, soulfire_obj, [])
+        with playing(game.state, soulfire_obj.id, named, choice):
+            events = SOULFIRE.spell_effect(soulfire_obj, game.state, named)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         discard_events = [e for e in events if e.type == EventType.DISCARD]
@@ -590,7 +615,8 @@ class TestHoundmasterBeastBuff:
         houndmaster = make_obj(game, HOUNDMASTER, p2)
         random.seed(0)
 
-        events = HOUNDMASTER.battlecry(houndmaster, game.state)
+        with playing(game.state, houndmaster.id, *_named(game.state, houndmaster)):
+            events = HOUNDMASTER.battlecry(houndmaster, game.state)
 
         pt_events = [e for e in events if e.type == EventType.PT_MODIFICATION]
         kw_events = [e for e in events if e.type == EventType.KEYWORD_GRANT]

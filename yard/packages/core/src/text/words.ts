@@ -38,6 +38,8 @@ export type Words = {
   /** Each day off as a screen names it, and as its action is typed. */
   readonly dayOffName: Readonly<Record<DayOff, string>>;
   readonly dayOffAction: Readonly<Record<DayOff, string>>;
+  /** Making a card better, as it is typed, and what a card made better is: absent, "upgrade" and "Upgraded". Pelagic's are "practise" and "Practised". */
+  readonly upgrade?: { readonly act: string; readonly done: string };
   /** Leaving the upgrade day off early, and leaving the shop. */
   readonly finishUpgrades: string;
   readonly leaveShop: string;
