@@ -11,7 +11,7 @@ import time
 from typing import Any, Callable, Optional
 
 from src.ai.draft import combat
-from src.ai.draft.value import DEAD, in_hand, value
+from src.ai.draft.value import DEAD, in_hand, permanent_value, value
 from src.engine import draft_core as D
 
 #: ``replies``: how many of the best lines are looked at again with the other side's next turn played out, in ``worlds``
@@ -68,7 +68,7 @@ class Mind:
                     return h
                 D.apply(h, PASS)
             elif a.kind == "respond":
-                D.apply(h, PASS)
+                D.apply(h, self.ninja(h) if a.window == "blocks" and a.seat == h.active else PASS)
             elif a.kind == "attack":
                 D.apply(h, ("attack", self.attack(h, a.seat)))
             elif a.kind == "block":
@@ -89,6 +89,24 @@ class Mind:
                                     (combat.next_attackers(h, foe), home), D.must_attack(h))
         ids = {u.id for u in group}
         return tuple(i for i in able if i in ids)
+
+    def ninja(self, h: D.Game) -> tuple:
+        """Attackers nobody blocked, and ninjas in hand: the best swap, or none."""
+        seat, best = h.active, PASS
+        swaps: dict[str, tuple] = {}
+        for move in D.priority_moves(h, seat, "blocks"):
+            if move[0] == "act" and h.obj[move[1]].card.acts[move[2]].swap and h.obj[move[1]].zone == "hand":
+                was = swaps.get(move[1])
+                if was is None or worth_back(h, move[3][0]) < worth_back(h, was[3][0]):
+                    swaps[move[1]] = move
+        if swaps:
+            sign = 1 if seat == self.seat else -1
+            best_v = sign * self.outcome(self.after(h, PASS))
+            for move in swaps.values():
+                v = sign * self.outcome(self.after(h, move))
+                if v > best_v + 1e-6:
+                    best, best_v = move, v
+        return best
 
     def block(self, h: D.Game) -> tuple[tuple[str, str], ...]:
         foe = 1 - h.active
@@ -265,6 +283,12 @@ class Mind:
             if self.clock() > self.stop_at:
                 break
         return best
+
+
+def worth_back(g: D.Game, oid: str) -> float:
+    """What a creature loses by going back to hand: what it is here, less what it is there."""
+    o = g.obj[oid]
+    return permanent_value(g, o, D.seen(g, oid)) - (0.0 if o.token else in_hand(o.card))
 
 
 def waits(g: D.Game, move: tuple) -> bool:
