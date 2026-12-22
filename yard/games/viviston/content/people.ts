@@ -230,7 +230,7 @@ export const PEOPLE = {
   lucian: {
     tier: "plain", looks: "tongue",
     fight: rule({
-      n: {}, text: "Shells and plates she holds when a fight ends pay a container each.",
+      n: {}, text: "Slugs and plates she holds when a fight ends pay a container each.",
       on: {
         fightEnd: (c) => {
           // A Paperweight is a hand and no plate.

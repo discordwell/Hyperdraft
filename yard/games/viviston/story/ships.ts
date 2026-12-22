@@ -196,7 +196,7 @@ export const HARD = {
     does: "We can't see where it will fire. Put a hand on it and we feel it being drawn. Every hand on it makes the shot larger.",
     asks: "What is it worth to know?",
     parts: ["bigShutters", "longNose", "nightWatchman"],
-    cell: "He was in the very middle, with the whole winding round him. He was humming.",
+    cell: "She was in the very middle, with the whole winding round her. She was humming.",
   },
   ifEveryoneDidThat: {
     name: "In Kind", act: 1, prisoner: "pim",
