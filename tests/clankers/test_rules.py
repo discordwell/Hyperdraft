@@ -207,7 +207,7 @@ def test_any_moves_at_all_keep_the_match_whole(seed):
         dealt = game.copied()
         deal_hidden(dealt.state, me, random.Random(1))
         assert position(dealt.state, me) == position(s, me)
-        assert PORT.apply(game, rng.choice(able)).ok
+        assert HAND.apply(game, rng.choice(able)).ok
 
 
 def test_the_yard_can_be_bought_from_by_the_other_side_after_the_turn_passes(s):
