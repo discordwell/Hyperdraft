@@ -223,8 +223,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22). Later that day: it heaves itself up a turn before it
-  // rolls over, which had come on turn two with the moth's dive, 25 at once.
-  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 8), windsFor("Heave Itself Up", ROLL_OVER), ROLL_OVER, move("Wall of Hide", "reach", 13)] },
+  // rolls over, which had come on turn two with the moth's dive, 25 at once. Then its push, 17 before: doors that gave way
+  // were 10 of the 17 health its room cost, and on the same boards it costs 14 now.
+  runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 13, cls: "keter", moves: [move("Squeeze Past", "reach", 8), windsFor("Heave Itself Up", ROLL_OVER), ROLL_OVER, move("Wall of Hide", "reach", 13)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
   // biggest as the last. A4 r3, the fixer (2026-12-21; LN746, `ELITE_TURN`): sized past a drawing deck's big turn, no
   // longer at the nerve of the van, the tall thing and the fog they replaced (SCP-079 50/19, SCP-035 50/19, SCP-682

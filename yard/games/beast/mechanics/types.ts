@@ -775,6 +775,8 @@ export type CagePort = {
   readonly hesitate: (uid: number) => boolean;
   /** The move it lost is its again, the one it showed (core `resume`); false when it had lost none. */
   readonly resume: (uid: number) => boolean;
+  /** The move it shows is its next one too (core `showAgain`). */
+  readonly showAgain: (uid: number) => void;
   /** Draw n cards (core `drawCards`); returns how many were drawn. */
   readonly draw: (n: number) => number;
   /** He gains n Block (core `addBlock`). */
