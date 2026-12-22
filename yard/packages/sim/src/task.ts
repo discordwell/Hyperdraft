@@ -81,14 +81,13 @@ export type BotSpec = {
   readonly watch?: { readonly width: number; readonly margin: number; readonly every?: number };
   /** A strong person's habits laid on top of the player (habits.ts): at a rest, at a fork with a hard fight, at a gift with a catch. */
   readonly habits?: HabitsName;
-  /** Who takes a card at a reward, in the run policy's place (drafter.ts): none, the first offered, at random, or by a census's lift table. */
+  /** Who takes a card at a reward, in the run policy's place (drafter.ts): none, the first offered, at random, or by a lift table. */
   readonly draft?: DraftSpec;
   /** An offer a module lets the player leave: taken every time, or left every time (offers.ts). Absent: the player weighs it. */
   readonly offers?: OfferRule;
   /**
-   * The player removes no card at the Fence (the dud census's drafters but `own`: the deck changes only as the drafter
-   * says), and prices a Fence visit with no removal. Absent: it prices the removal the Fence may make (core
-   * `removableAt`).
+   * The player removes no card at the Fence (the deck changes only as the drafter says), and prices a Fence visit with
+   * no removal. Absent: it prices the removal the Fence may make (core `removableAt`).
    */
   readonly removesNone?: true;
 };

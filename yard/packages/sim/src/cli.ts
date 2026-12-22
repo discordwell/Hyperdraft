@@ -400,7 +400,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
 
 /**
  * `--draft`: who takes a card at a reward (drafter.ts). "none", "first", "random" (one in two) or "random:P" (P from 0
- * to 1), and "lift:PATH" (a census's lift table; "lift-any:PATH" reads one made on other content).
+ * to 1), and "lift:PATH" (a lift table on disk; "lift-any:PATH" reads one made on other content).
  */
 export function parseDraft(v: string): DraftSpec {
   if (v === "none" || v === "first") return { kind: v };
