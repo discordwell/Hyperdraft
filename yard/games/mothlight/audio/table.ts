@@ -62,6 +62,8 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   stepWorked: "silent",
   meter: "silent",
   meterFull: "silent",
+  favor: "silent",
+  stoodUp: "silent",
 };
 
 export const audio: AudioTable = {
