@@ -3,8 +3,8 @@
 // with its first N stated shuffles and then empty ends of turn. Fixture
 // sessions never write the save unless asked.
 
-import type { Action, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
-import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
+import type { Action, CardId, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
+import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createCard, createLog, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -31,8 +31,8 @@ export type FixtureSpec =
       readonly order?: readonly number[];
     }
   | { readonly cellar: { readonly shuffles: number; readonly emptyTurns: number } }
-  /** An Act 1 case on its first turn (firstTurnSession): screen M3's picture of every case. */
-  | { readonly firstTurn: string }
+  /** A case on its first turn (firstTurnSession), with the starting deck and any `cards` beside it, on Hard where asked. */
+  | ({ readonly firstTurn: string } & FirstTurn)
   /** One of the combat screen's reference states (reference.ts), on the cases as content stages them. */
   | { readonly reference: ReferenceId }
   /** The last act's boss won on day 12, at its reward (seamSession): the step into `act` is the seam (rule 186). */
@@ -141,17 +141,21 @@ export function exampleState(game: Game, id: string, at: "start" | "end" | numbe
  * Court closed, so the Ragman's Debtors wear faces the run has met (rule 146) as a run that reaches him has. Built by
  * the engine's own run and encounter start, so everything on the screen is the engine's (screen M3's pictures).
  */
-export function firstTurnSession(game: Game, id: string, seedValue = 1): Session {
-  return new Session(game, firstTurnState(game, id, seedValue), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+export function firstTurnSession(game: Game, id: string, how: FirstTurn = {}): Session {
+  return new Session(game, firstTurnState(game, id, how), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }
 
+export type FirstTurn = { readonly seed?: number; readonly hard?: true; readonly cards?: readonly string[]; readonly day?: number };
+
 /** The state firstTurnSession opens on. */
-export function firstTurnState(game: Game, id: string, seedValue = 1): GameState {
+export function firstTurnState(game: Game, id: string, how: FirstTurn = {}): GameState {
   const caseId = id as CaseId;
-  const run = initialRun(game, { seed: seed(seedValue), difficulty: "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [] });
+  const run = initialRun(game, { seed: seed(how.seed ?? 1), difficulty: how.hard === true ? "hard" : "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [] });
   run.closed = [NIGHT_COURT];
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
+  if (how.day !== undefined) run.day = how.day;
+  for (const card of how.cards ?? []) createCard(run, card as CardId, 0, "run", "start");
   startEncounter(sim, { caseId, soured: false, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
   finishEndedEncounters(sim);
   return state;

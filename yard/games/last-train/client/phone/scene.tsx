@@ -45,6 +45,7 @@ export function PhoneScenePanel(props: { readonly rect: Rect; readonly pictures:
       <div key={props.n} data-region="scene" style={{ ...at(r), borderRadius: 12, overflow: "hidden", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...(ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : {}) }}>
         <div data-region="scene-picture" style={at(s.picture)}>
           {picture.picture !== null && <Art artKey={picture.picture} w={s.picture.w} h={s.picture.h} fit="cover" />}
+          {picture.front}
         </div>
         <div style={{ ...at(s.words), display: "flex", flexDirection: "column" }}>
           <div ref={words} data-scene-words="" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column" }}>

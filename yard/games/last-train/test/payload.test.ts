@@ -105,14 +105,14 @@ function reader(f: FakeFight): (typed: string) => number | null {
 // ---- the text ------------------------------------------------------------------------------------------------------
 
 describe("the payload's text", () => {
-  it("writes the lays in flatcar order, then :hb", () => {
+  it("writes the lays in carriage order, then :hb", () => {
     expect(payloadOf({ lays: [{ card: 17, flatcar: 3 }, { card: 12, flatcar: 1 }], highball: false })).toBe("12@1,17@3");
     expect(payloadOf({ lays: [{ card: 12, flatcar: 1 }], highball: true })).toBe("12@1:hb");
     expect(payloadOf({ lays: [], highball: true })).toBe(":hb");
     expect(payloadOf({ lays: [], highball: false })).toBe("");
   });
 
-  it("reads any order back, and refuses a card twice, a flatcar twice, a flatcar below 1 and other text", () => {
+  it("reads any order back, and refuses a card twice, a carriage twice, a carriage below 1 and other text", () => {
     expect(parsePayload("17@3,12@1:hb")).toEqual({ lays: [{ card: 12, flatcar: 1 }, { card: 17, flatcar: 3 }], highball: true });
     expect(parsePayload("")).toEqual({ lays: [], highball: false });
     for (const bad of ["12@1,12@2", "12@1,17@1", "12@0", "12@-1", "0@1", "12@01", "12@1:hb:hb", "12", ",", "hb", "12@1 "]) expect(parsePayload(bad), bad).toBeNull();
@@ -145,9 +145,9 @@ function promise1Faults(price: typeof layCost): string[] {
       if (got !== want) faults.push(`${at} costs ${got} to lay; playing it costs ${play}`);
       for (const flatcar of [1, 3, 4]) {
         const why = whistleProblem(ctx, `1@${flatcar}`, named(f));
-        if (why !== null) faults.push(`${at} is refused on free flatcar ${flatcar}: ${why}`);
+        if (why !== null) faults.push(`${at} is refused on empty carriage ${flatcar}: ${why}`);
       }
-      if (whistleProblem(ctx, "1@2", named(f)) === null) faults.push(`${at} is taken on flatcar 2, which a car holds`);
+      if (whistleProblem(ctx, "1@2", named(f)) === null) faults.push(`${at} is taken on carriage 2, which a carriage holds`);
       if (whistleProblem(ctx, "1@5", named(f)) === null) faults.push(`${at} is taken on flatcar 5 of a four-flatcar train`);
       f.energy = want - 1;
       if (whistleProblem(ctx, "1@1", named(f)) === null) faults.push(`${at} is taken with ${want - 1} energy for a price of ${want}`);
@@ -155,8 +155,8 @@ function promise1Faults(price: typeof layCost): string[] {
   return faults;
 }
 
-describe("promise 1: a card can be laid on any free flatcar for what playing it costs, never under 1", () => {
-  it("promise 1: every card of the pack and the Cinder, at both tiers, on each free flatcar", () => {
+describe("promise 1: a card can be laid on any empty carriage for what playing it costs, never under 1", () => {
+  it("promise 1: every card of the pack and the Cinder, at both tiers, on each empty carriage", () => {
     expect(promise1Faults(layCost)).toEqual([]);
   });
 
@@ -246,18 +246,18 @@ describe("what the train takes, in its words", () => {
     expect(why("13@4")).toBeNull();
     expect(why("13@x")).toContain("is not an end of the turn");
     expect(why(`${SH}@3`)).toBe("Steam Hammer is not in your hand");
-    expect(why("13@5")).toBe("the train has 4 flatcars, so there is no flatcar 5 for Salvage Crew");
-    expect(why("13@1")).toBe("Coal Shovel is coupled on flatcar 1: lay Salvage Crew on a free flatcar");
-    expect(why("13@0")).toBe("Salvage Crew is laid on flatcar 0: flatcars are counted from 1");
+    expect(why("13@5")).toBe("the train has 4 carriages, so there is no carriage 5 for Salvage Crew");
+    expect(why("13@1")).toBe("Coal Shovel is coupled on carriage 1: lay Salvage Crew on an empty carriage");
+    expect(why("13@0")).toBe("Salvage Crew is laid on carriage 0: carriages are counted from 1");
     expect(why("13@3,13@4")).toBe("Salvage Crew is laid twice");
-    expect(why("13@3,3@3")).toBe("Salvage Crew and Headbutt are both on flatcar 3: a flatcar takes one card");
+    expect(why("13@3,3@3")).toBe("Salvage Crew and Headbutt are both on carriage 3: a carriage takes one card");
     expect(why("13@3,3@4")).toBe("laying Salvage Crew and Headbutt costs 2 energy: you have 1");
     expect(why(":hb")).toBe("a highball costs 2 energy: you have 1");
     x.f.energy = 2;
     expect(why("13@3:hb")).toBe("laying Salvage Crew costs 1 energy and the highball 2 more: you have 2");
   });
 
-  it("takes a lay on a coupled car under Swing Coupling, and a highball for 1 with Bigger Whistle", () => {
+  it("takes a lay on a coupled carriage under Swing Coupling, and a highball for 1 with Bigger Whistle", () => {
     const x = section9(2);
     x.f.fittings.add("swing_coupling");
     expect(whistleProblem(x.ctx, "13@1", named(x.f))).toBeNull();
@@ -272,7 +272,7 @@ describe("what the train takes, in its words", () => {
 // ---- the menu, the seeds and growth in every order ----------------------------------------------------------------------
 
 describe("the menu, the search's seeds and growth in every order", () => {
-  it("lists the highball end only where it is paid for and runs a car or clears Drag", () => {
+  it("lists the highball end only where it is paid for and runs a carriage or clears Drag", () => {
     expect(whistleEnds(section9(1).ctx)).toEqual([""]);
     expect(whistleEnds(section9(3).ctx)).toEqual(["", ":hb"]);
     expect(whistleEnds(section9(2).ctx)).toEqual([""]);
@@ -283,7 +283,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
 
   // T4 r1 verifier, finding 1: the action list held the plays and the two plain ends, and no lay, so the text game never
   // offered the defining mechanic. The menu lists each kind in the hand alone on each open flatcar, after the ends.
-  it("lists each kind in the hand alone on each open flatcar after the ends, where it can be paid", () => {
+  it("lists each kind in the hand alone on each open carriage after the ends, where it can be paid", () => {
     const x = section9(1);
     expect(whistleMenu(x.ctx)).toEqual(["", ...[CS, SH, HB[0]!, BR[1]!].flatMap((u) => [1, 2, 3, 4].map((fc) => `${u}@${fc}`))]);
     const two = section9(2);
@@ -296,7 +296,7 @@ describe("the menu, the search's seeds and growth in every order", () => {
     expect(whistleMenu(fakeCtx(copies, { flatcars: 2 }))).toEqual(["", `${HB[0]}@1`, `${HB[0]}@2`]);
   });
 
-  it("seeds the menu, then each kind in the hand alone on each open flatcar, the highball's after", () => {
+  it("seeds the menu, then each kind in the hand alone on each open carriage, the highball's after", () => {
     const x = section9(1);
     const seeds = whistleSeeds(x.ctx, false);
     expect(seeds[0]).toBe("");
@@ -351,10 +351,10 @@ describe("the payload's name, read back", () => {
     expect(whistleName("", onScreen(x.f))).toBe("End turn");
     // Regression (ask T7-cold-words): "End turn and highball" did not read cold; it says what a highball does.
     expect(whistleName(":hb", onScreen(x.f))).toBe("End turn and highball to run the whole train again");
-    expect(whistleName(`${CS}@1`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1");
-    expect(whistleName(`${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1 and highball to run the whole train again");
-    expect(whistleName(`${SH}@2,${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1 and Steam Hammer #12 on flatcar 2, and highball to run the whole train again");
-    expect(whistleName(`${CS}@1,${SH}@2,${HB[0]}@4`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on flatcar 1, Steam Hammer #12 on flatcar 2 and Headbutt #1 on flatcar 4");
+    expect(whistleName(`${CS}@1`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1");
+    expect(whistleName(`${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1 and highball to run the whole train again");
+    expect(whistleName(`${SH}@2,${CS}@1:hb`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1 and Steam Hammer #12 on carriage 2, and highball to run the whole train again");
+    expect(whistleName(`${CS}@1,${SH}@2,${HB[0]}@4`, onScreen(x.f))).toBe("End turn: lay Coal Shovel #11 on carriage 1, Steam Hammer #12 on carriage 2 and Headbutt #1 on carriage 4");
   });
 
   it("reads every payload of section 9's turns back from its name, and by plain names, case and spacing loose", () => {
@@ -363,19 +363,19 @@ describe("the payload's name, read back", () => {
       for (const p of everyPayload(x.ctx)) expect(whistleRead(whistleName(p, onScreen(x.f)), reader(x.f)), p).toBe(p);
     }
     const x = section9(1);
-    expect(whistleRead("end turn:   LAY coal shovel on flatcar 1 and steam hammer on flatcar 2, and highball", reader(x.f))).toBe(`${CS}@1,${SH}@2:hb`);
+    expect(whistleRead("end turn:   LAY coal shovel on carriage 1 and steam hammer on carriage 2, and highball", reader(x.f))).toBe(`${CS}@1,${SH}@2:hb`);
     expect(whistleRead("End turn, and highball", reader(x.f))).toBe(":hb");
     expect(whistleRead("end turn and highball to run the train again (2 energy, 1 Cinder)", reader(x.f))).toBe(":hb");
-    expect(whistleRead("End turn: lay coal shovel on flatcar 1 and highball to run the whole train again", reader(x.f))).toBe(`${CS}@1:hb`);
+    expect(whistleRead("End turn: lay coal shovel on carriage 1 and highball to run the whole train again", reader(x.f))).toBe(`${CS}@1:hb`);
     expect(whistleRead("play Coal Shovel", reader(x.f))).toBeNull();
   });
 
   it("refuses in the train's words what it never takes", () => {
     const x = section9(1);
-    expect(whistleRead("End turn: lay Salvage Crew on flatcar 1", reader(x.f))).toEqual({ refused: "Salvage Crew is not a card in your hand" });
-    expect(whistleRead("End turn: lay Coal Shovel on flatcar 0", reader(x.f))).toEqual({ refused: "Coal Shovel is laid on flatcar 0: flatcars are counted from 1" });
-    expect(whistleRead("End turn: lay Coal Shovel #11 on flatcar 1 and Coal Shovel #11 on flatcar 2", reader(x.f))).toEqual({ refused: "Coal Shovel #11 is laid twice" });
-    expect(whistleRead("End turn: lay Coal Shovel on flatcar 1 and Steam Hammer on flatcar 1", reader(x.f))).toEqual({ refused: "Coal Shovel and Steam Hammer are both on flatcar 1: a flatcar takes one card" });
+    expect(whistleRead("End turn: lay Salvage Crew on carriage 1", reader(x.f))).toEqual({ refused: "Salvage Crew is not a card in your hand" });
+    expect(whistleRead("End turn: lay Coal Shovel on carriage 0", reader(x.f))).toEqual({ refused: "Coal Shovel is laid on carriage 0: carriages are counted from 1" });
+    expect(whistleRead("End turn: lay Coal Shovel #11 on carriage 1 and Coal Shovel #11 on carriage 2", reader(x.f))).toEqual({ refused: "Coal Shovel #11 is laid twice" });
+    expect(whistleRead("End turn: lay Coal Shovel on carriage 1 and Steam Hammer on carriage 1", reader(x.f))).toEqual({ refused: "Coal Shovel and Steam Hammer are both on carriage 1: a carriage takes one card" });
   });
 });
 
@@ -402,7 +402,7 @@ function promise16Faults(forecast: Forecast, fights: readonly Fight[]): string[]
       const blown = copy(x);
       const fired = firesOf(blown.ctx, (c) => whistle(c, w));
       const told = blown.f.log.flatMap((e) => (e.e === "mech" && e.ev === "fire" ? [`${e.about?.card}@${e.about?.flatcar}`] : []));
-      if (JSON.stringify(shown) !== JSON.stringify(fired)) faults.push(`fight ${i + 1}, "${p}": shown ${spots(shown).join(" ")}, fired ${spots(fired).join(" ")}`);
+      if (JSON.stringify(shown) !== JSON.stringify(fired)) faults.push(`fight ${i + 1}, "${p}": shown ${spots(shown).join(" ")}, activated ${spots(fired).join(" ")}`);
       else if (JSON.stringify(spots(shown).sort()) !== JSON.stringify(told.sort())) faults.push(`fight ${i + 1}, "${p}": shown ${spots(shown).join(" ")}, the train told ${told.join(" ")}`);
     }
     if (held(x) !== before) faults.push(`fight ${i + 1}: forecasting changed the fight`);
@@ -419,8 +419,8 @@ function promise16Fights(): Fight[] {
   return [section9(1), section9(2), section9(3), section9(4), works];
 }
 
-describe("promise 16: what the whistle will fire is shown before it is blown, and the whistle fires that", () => {
-  it("promise 16: the forecast of every payload the menu, the seeds and growth give on section 9's turns is what the whistle fires", () => {
+describe("promise 16: what the whistle will activate is shown before it is blown, and the whistle activates that", () => {
+  it("promise 16: the forecast of every payload the menu, the seeds and growth give on section 9's turns is what the whistle activates", () => {
     const fights = promise16Fights();
     expect(fights.map((x) => everyPayload(x.ctx).length).reduce((a, b) => a + b)).toBeGreaterThan(50);
     expect(promise16Faults(forecastOn, fights)).toEqual([]);
@@ -436,7 +436,7 @@ describe("promise 16: what the whistle will fire is shown before it is blown, an
     expect(shown(4, ":hb")).toEqual([fire(CS, 1), fire(SH, 2)]);
   });
 
-  it("promise 16: an activation is shown as it fires: the Double Shift, then the car ahead, each fire of a card counted", () => {
+  it("promise 16: an activation is shown as it activates: the Double Shift, then the carriage ahead, each activate of a card counted", () => {
     const works = promise16Fights()[4]!;
     const fire = (card: number, flatcar: number, times: number): PayloadFire => ({ at: flatcar - 1, card: card as CardUid, tier: 0, times });
     expect(forecastOn(copy(works).ctx, parsePayload(`${DS}@2:hb`)!)).toEqual([fire(DS, 2, 1), fire(CS, 1, 1), fire(CS, 1, 2), fire(DS, 2, 2), fire(CS, 1, 3)]);
@@ -446,7 +446,7 @@ describe("promise 16: what the whistle will fire is shown before it is blown, an
     const dropsHighball: Forecast = (ctx, w) => forecastOn(ctx, { ...w, highball: false });
     const faults = promise16Faults(dropsHighball, promise16Fights());
     expect(faults.length).toBeGreaterThan(0);
-    expect(faults.join("\n")).toContain(`fight 3, ":hb": shown , fired ${CS}@1 ${SH}@2 ${SC}@4`);
+    expect(faults.join("\n")).toContain(`fight 3, ":hb": shown , activated ${CS}@1 ${SH}@2 ${SC}@4`);
   });
 });
 
@@ -483,18 +483,18 @@ describe("the member through the engine, on the pack", () => {
     expect(s.screen.screen).toBe("encounter");
     const obs = observe(game, s);
     const named = actionNames(obs);
-    const lays = named.filter((n) => /^End turn: lay .+ on flatcar \d+ \(\d+ energy\)$/.test(n.name));
+    const lays = named.filter((n) => /^End turn: lay .+ on carriage \d+ \(\d+ energy\)$/.test(n.name));
     expect(lays.length).toBeGreaterThan(0);
     const first = lays[0]!;
     expect(renderObservation(obs)).toContain(first.name);
     expect(first.legal.key).toMatch(/^endTurn:\d+@1$/);
     const hand = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid) : [];
-    const typed = `End turn: lay #${hand[0]} on flatcar 1 and #${hand[1]} on flatcar 2`;
+    const typed = `End turn: lay #${hand[0]} on carriage 1 and #${hand[1]} on carriage 2`;
     const parsed = parseCommand(typed, named, obs, game);
     expect(parsed, typed).toMatchObject({ ok: true, legal: { action: { t: "endTurn", payload: `${hand[0]}@1,${hand[1]}@2` } } });
   });
 
-  it("promise 16: through the engine, the forecast core draws for each seed is what the step's whistle then fires", () => {
+  it("promise 16: through the engine, the forecast core draws for each seed is what the step's whistle then activates", () => {
     const payloads = payloadsOf(game);
     let s = exampleFight(seedsOf("dev", 1)[0]!);
     let compared = 0;
@@ -561,7 +561,7 @@ describe("the damage preview and the end of the turn it is read for (LN446)", ()
     const obs = observe(game, s);
     if (obs.screen.view !== "encounter") throw new Error("not a fight");
     const line = renderObservation(obs).split("\n").find((l) => l.startsWith("Incoming:"))!;
-    expect(line).toBe(`Incoming: ${obs.screen.incoming.total}, ${obs.screen.incoming.afterBlock} after your Block and cars if you end the turn with no lay or highball`);
+    expect(line).toBe(`Incoming: ${obs.screen.incoming.total}, ${obs.screen.incoming.afterBlock} after your Block and carriages if you end the turn with no lay or highball`);
     expect(obs.screen.incoming.afterBlock).toBeGreaterThan(0);
     expect(lost(s, "")).toBe(obs.screen.incoming.afterBlock);
   });

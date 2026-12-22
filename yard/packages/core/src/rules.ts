@@ -113,7 +113,7 @@ export type OpModule<K extends OpKind> = {
 export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
 
 /** Operations whose modules live in mechanics/case and mechanics/drink. */
-export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter" | "anySymbol";
+export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter" | "anySymbol" | "cuff" | "hunch";
 export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "restoreSymbols";
 export type CoreOpKind = Exclude<OpKind, CaseOpKind | DrinkOpKind>;
 export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
@@ -160,6 +160,11 @@ export type Game = {
    * continues on the game as it is. Beside `content`, so stating it moves no content hash.
    */
   readonly retired?: readonly RetiredTuning[];
+  /**
+   * A run saved on any earlier build goes on where the content can still show it and play it, listed in `retired` or
+   * not: for a game that changes several times a day while people are in the middle of runs.
+   */
+  readonly anyBuild?: true;
   /**
    * The game's statuses: each one's behaviour from core's list, how it ticks and stacks, and its name (statuses.ts).
    * Absent: the classic four. Beside `content`, as `rules` is, so stating it moves no content hash.

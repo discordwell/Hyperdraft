@@ -86,7 +86,7 @@ export function doneTo(signs: readonly FoeSign[]): DoneTo {
 }
 
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}`;
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}`;
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out" });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
 /** Off its block to the right and down, the way the Mason's push and a thrown thing both go. */
@@ -95,12 +95,19 @@ const THROWN: CSSProperties = { opacity: 0, transform: "translate(72%, 120%) rot
 export const goesBy = (done: DoneTo, uid: number, step: number): CSSProperties | null =>
   done.thrown.has(uid) ? THROWN : done.gone.has(uid) ? GONE : done.pushed.has(uid) ? movedBy(done.pushed.get(uid)! * step) : null;
 
+/** The blocks a Shield-bearer's shield is over, from where the turn found it to where he has turned it; null for any other foe. */
+export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
+  if (f.ask !== "bearer" || f.from === undefined || f.to === undefined) return null;
+  const on = signs.findLast((s) => s.foe === f.uid && s.kind === "turns")?.on;
+  return on !== undefined && "block" in on ? { from: on.block, to: on.to ?? on.block } : { from: f.from, to: f.to };
+}
+
 /** The shield behind the blocks it covers, its rim out past them on every side. */
-function Shield(props: { readonly from: number; readonly to: number; readonly l: FightLayout }) {
+function Shield(props: { readonly from: number; readonly to: number; /** How many cards it has stopped in the Work being replayed: it jolts at each. */ readonly stopped: number; readonly l: FightLayout }) {
   const c = props.l.course, cell = c.block * CELL, out = Math.min(c.gap * 1.6, 5 * cell);
   const r = cellAt(c, props.from, props.to - props.from + 1);
   const box = { x: r.x - out, y: r.y - out * 1.2, w: r.w + 2 * out, h: r.h + 2.2 * out };
-  return <span aria-hidden="true" data-foe-thing="shield" data-over={`${props.from}-${props.to}`} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: shield(`${Math.round(box.w / cell)}x${Math.round(box.h / cell)}`).svg }} />;
+  return <span aria-hidden="true" data-foe-thing="shield" data-over={`${props.from}-${props.to}`} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", transition: "left var(--t-slow) ease-in-out, width var(--t-slow) ease-in-out", ...(props.stopped > 0 ? { animation: "delve-jolts var(--t-slow) ease-out" } : {}) }} dangerouslySetInnerHTML={{ __html: shield(`${Math.round(box.w / cell)}x${Math.round(box.h / cell)}`).svg }} />;
 }
 
 /** The things of one layer: behind the blocks and what lies on them, or in front of the blocks and under the cards. */
@@ -108,7 +115,10 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
   const c = props.l.course;
   return (
     <>
-      {props.layer === "behind" && props.course.foes.map((f) => (f.ask === "bearer" && f.from !== undefined && f.to !== undefined ? <Shield key={`shield-${f.uid}`} from={f.from} to={f.to} l={props.l} /> : null))}
+      {props.layer === "behind" && props.course.foes.map((f) => {
+          const at = shieldAt(f, props.signs), stopped = props.signs.filter((s) => s.foe === f.uid && s.kind === "stops").length;
+          return at === null ? null : <Shield key={`shield-${f.uid}-${stopped}`} {...at} stopped={stopped} l={props.l} />;
+        })}
       {thingsOn(props.course, props.covered, props.signs)
         .filter((t) => t.layer === props.layer)
         .map((t) => {

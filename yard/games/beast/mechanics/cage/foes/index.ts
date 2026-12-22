@@ -14,6 +14,7 @@ import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
 import { extraDog } from "./extra_dog.ts";
+import { scp096, scp173 } from "./famous.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
@@ -59,6 +60,8 @@ export const FOES: Readonly<Record<string, Foe>> = {
   pole,
   storm_arm: stormArm,
   runner,
+  scp_173: scp173,
+  scp_096: scp096,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */

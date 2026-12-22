@@ -34,7 +34,7 @@
 //
 // Keys carry no word of the title and no cast member's name (LN12; test/story.test.ts).
 
-import type { ActionDef, EnemyDef, Op, TraitDef } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
@@ -110,18 +110,11 @@ export function actOneThingDef(key: ActOneThingKey): EnemyDef {
     ...(t.still === true ? { still: true as const } : {}),
     ...(t.shy === undefined ? {} : { shy: t.shy }),
   };
-  // What each famous SCP is known for, in its own hover (mechanics/cage/words.ts `cage.still`, `cage.shy`). Regression
-  // (the first player's order, 2026-12-22): its hover told its moves and not the rule that stops or changes them.
-  const traits: TraitDef[] = [
-    ...(t.still === true ? [{ id: `${PREFIX}${key}_still`, name: "Keep looking", says: "It can't move while you look at it. Aim a card at it, and it loses its next move. A card's Loud alone is not a look." }] : []),
-    ...(t.shy === undefined ? [] : [{ id: `${PREFIX}${key}_shy`, name: "Don't look", says: `Each card you aim at it makes every hit it makes after that ${t.shy} harder. A card's Loud alone is not a look.` }]),
-  ];
   return {
     id: actOneThingId(key),
     name: t.name,
     acts: [1],
     role: t.role,
-    ...(traits.length === 0 ? {} : { traits }),
     hp: t.nerve,
     pattern: { actions: [first, ...rest], opener: actions.slice(0, opened).map((a) => a.id), then: { kind: "cycle", order: [head.id, ...tail.map((a) => a.id)] }, swaps: [] },
     triggers: [],
