@@ -1711,20 +1711,20 @@ const hitsWithRise = (op: CourseOp): boolean => COUNTED_HITS.has(op.op) || withR
 const riseOf = (o: Observation): number => (o.screen.view === "encounter" ? (o.screen.statuses[RISE] ?? 0) : 0);
 
 /**
- * An op's line where the card finds nobody of the kind it names (types.ts `FoeKind`): the mark its number stands by, a 0,
- * and the kind ("{hit}0 {arrive}"). The number on a face is what the card would do now. Regression (a fresh player,
+ * An op's line where the card finds nobody of the kind it names (types.ts `FoeKind`): its marks up to the first number,
+ * a 0 for the number, and the kind ("{hit}0 {arrive}"). The number on a face is what the card would do now. Regression (a fresh player,
  * 2026-12-22): Ambush in the hand said its 15 with two foes there that had stood there from the start, and hit nobody.
  */
 function onNobody(line: string, kind: FoeKind): string {
-  const mark = /\{glyph:[^}]+\}(?=\d)/.exec(line) ?? /\{glyph:[^}]+\}/.exec(line);
-  return `${mark?.[0] ?? ""}0${WHO[kind]}`;
+  const marks = /^.*?\{glyph:[^}]+\}(?=\d)/.exec(line)?.[0] ?? line;
+  return `${marks}0${marks.includes(WHO[kind]) ? "" : WHO[kind]}`;
 }
 
-/** That none of the kind a card names is there: what the card says in the hand, and what its block says of it laid (course.tsx `idleWords`). */
-export const NOBODY: Readonly<Record<FoeKind, { readonly hand: string; readonly laid: string }>> = {
-  lit: { hand: "No foe is lit now.", laid: "No foe is lit when it fires, so it does nothing." },
-  night: { hand: "No night thing is here now.", laid: "No night thing is here when it fires, so it does nothing." },
-  arrived: { hand: "Every foe here now was here from the start.", laid: "Every foe here when it fires was here from the start, so it does nothing." },
+/** That none of the kind a card names is there: what its words say, and what the mark on its block says of it laid (course.tsx `idleWords`). */
+export const NOBODY: Readonly<Record<FoeKind, { readonly words: string; readonly idle: string }>> = {
+  lit: { words: "No foe is lit now.", idle: "No foe is lit when it fires, so it does nothing." },
+  night: { words: "No night thing is here now.", idle: "No night thing is here when it fires, so it does nothing." },
+  arrived: { words: "Every foe here now was here from the start.", idle: "Every foe here when it fires was here from the start, so it does nothing." },
 };
 
 /** The ops whose line draws a hit that is another card's (Brittle Ground, Quarryman's Bar, Wedge, Scoring Iron, Bright as Day): the hits a card deals never take their place. */
@@ -1940,10 +1940,10 @@ function lostSoFar(o: Observation, data: CourseCardData | null): string {
   return ` Their last turn took ${took.length === 0 ? "nothing" : took.join(" and ")}.`;
 }
 
-/** For a card in the hand that names a kind of foe with none there, in a fight: that there is none. */
+/** For a card that names a kind of foe with none there, in the hand or laid: that there is none. */
 function nobodySaid(data: CourseCardData | null, counted: Counted | undefined): string {
   const none = data?.ops.map(kindNamed).find((k) => k !== null && counted?.[k] === 0) ?? null;
-  return none === null ? "" : ` ${NOBODY[none].hand}`;
+  return none === null ? "" : ` ${NOBODY[none].words}`;
 }
 
 /** A card the page draws: its face and the sentence its tooltip says. */
@@ -2025,7 +2025,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
     face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, rise), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised ?? c.text}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${dealt === undefined ? nobodySaid(data, counted) : ""}${guardSaid(data)}${peek}` },
+    said: { title: c.name, line: `${raised ?? c.text}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${guardSaid(data)}${peek}` },
   };
 }
 

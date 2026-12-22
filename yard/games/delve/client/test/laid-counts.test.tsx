@@ -3,7 +3,7 @@
 // preview, so each is held against the fight's own turn end.
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
+import type { CaseId, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
 import { cloneState, observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { fightId } from "../../content/fights.ts";
@@ -24,8 +24,8 @@ import { turnOf } from "../turn.tsx";
 type Row = readonly (readonly [KindKey, number, number?])[];
 
 /** The meadow's first fight with the row's cards in the hand, its foes made to stand; `row` is a card, its block from 0 and its tier. */
-function laid(row: Row, change: (c: CourseState, s: GameState) => void = () => undefined): { readonly o: DelveObs; readonly s: GameState; readonly row: readonly Laid[]; readonly text: (i: number) => string } {
-  const s = cloneState(encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: row.map(([k, , tier]) => ({ card: kindId(k), upgraded: true, tier: tier ?? 1 })), relics: [], flags: [], hp: 70 }, 1));
+function laid(row: Row, change: (c: CourseState, s: GameState) => void = () => undefined, caseId: string = fightId(1)): { readonly o: DelveObs; readonly s: GameState; readonly row: readonly Laid[]; readonly text: (i: number) => string } {
+  const s = cloneState(encounterState(game, { caseId: caseId as CaseId, difficulty: "regular", soured: false, deck: row.map(([k, , tier]) => ({ card: kindId(k), upgraded: true, tier: tier ?? 1 })), relics: [], flags: [], hp: 70 }, 1));
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   for (const e of s.screen.enc.enemies) e.hp = 999;
   change(s.screen.enc.mech![COURSE] as unknown as CourseState, s);
@@ -120,6 +120,7 @@ describe("a card that names a kind of foe says what it would do to those there n
     expect([none.text(0).includes(zero("arrive")), hand.face.text.includes(zero("arrive"))]).toEqual([true, true]);
     expect(hand.said.line).toContain("Hit every foe that came in this fight for 15.");
     expect(hand.said.line).toContain("Every foe here now was here from the start.");
+    expect(rowFace(none.o, none.row[0]!.uid)!.said.line).toContain("Every foe here now was here from the start.");
     expect(none.o.turn!.idle).toEqual([{ at: 0, uid: none.row[0]!.uid, why: "empty" }]);
     expect(idleWords(none.o.turn!.idle[0]!, KINDS.ambush.course).line).toBe("Every foe here when it fires was here from the start, so it does nothing.");
     const one = laid([["ambush", 0]], late), held = inHand(one, 0);
@@ -144,6 +145,12 @@ describe("a card that names a kind of foe says what it would do to those there n
     const x = laid([["cast", 0], ["ambush", 1]]);
     expect(x.text(1)).not.toContain("{glyph:hit}0");
     expect(x.o.turn!.idle).toEqual([]);
+  });
+  it("False Dawn with no night thing there keeps its marks, and its hit is 0", () => {
+    const x = laid([["pail", 0]], undefined, "delve_a1_diggers");
+    expect(laid([["pail", 0]]).text(0), "against wolves").not.toContain("{glyph:hit}0");
+    expect(x.text(0)).toContain("{glyph:stone}\u00a0{glyph:night}\u00a0{glyph:hit}0");
+    expect(x.o.turn!.idle.map((i) => i.why)).toEqual(["empty"]);
   });
   it("Burnished Mallet's Blinded is 0 with nobody lit, and its hit on the front foe stays", () => {
     const x = laid([["mallet", 0, 2]], caves);
