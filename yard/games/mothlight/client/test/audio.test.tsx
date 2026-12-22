@@ -1,6 +1,7 @@
 // What a run of the game sounds like, by its rules: every sound asked for is one the table has, a long turn climbs, the
 // lantern's sounds follow the lantern, and what a fight says in notes sits over its keeper's music.
 
+import { wickOf } from "../../mechanics/wick.ts";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
@@ -67,13 +68,13 @@ describe("a run's sounds", () => {
     expect(asked.filter((h) => !(h.sound in audio.sounds) || (h.rate ?? 1) < 0.5 || (h.rate ?? 1) > 2)).toEqual([]);
   });
 
-  it("the wick is heard to catch at each play that leaves exactly one energy, and at no other", () => {
+  it("the wick is heard to catch at each play that brings the energy to 1, and at no other", () => {
     let caught = 0;
     for (const s of steps) {
       const [before, after] = [fight(s.from), fight(s.to)];
       if (before === null || after === null || !s.key.startsWith("play:") || before.turn !== after.turn) continue;
-      const catches = before.energy !== 1 && after.energy === 1;
-      expect([s.key, sounds(s).filter((x) => x === "wick.catch").length]).toEqual([s.key, catches ? 1 : 0]);
+      const catches = wickOf(after)!.caught > wickOf(before)!.caught;
+      expect([s.key, sounds(s).includes("wick.catch")]).toEqual([s.key, catches]);
       caught += Number(catches);
     }
     expect(caught).toBeGreaterThan(20);
@@ -119,7 +120,7 @@ describe("a run's sounds", () => {
   });
 
   it("the lantern says which way it went at each fight won", () => {
-    const said = { lit: "lantern.kept", out: "lantern.out", dark: "fight.won" } as const;
+    const said = { lit: "lantern.kept", kept: "lantern.kept", out: "lantern.out", dark: "fight.won" } as const;
     for (const s of steps) {
       const heard = sounds(s).filter((x) => Object.values(said).includes(x as "fight.won"));
       const to = engine.observe(s.to);
@@ -151,21 +152,23 @@ describe("a turn of many plays", () => {
     expect(new Set([1, 2, 3].map((turn) => pitch(4, turn).toFixed(1))).size).toBe(3);
   });
 
-  // Regression (the listener's check, 2026-12-22): with Dawn Chorus in play each new hand was seven thuds at one pitch.
+  // Regression (the listener's check, 2026-12-22): with Dawn Chorus in play every card drawn was a thud at one pitch.
   it("a row of hits no card struck gets lighter and higher", () => {
     let state = engine.newRun({ seed: 12, difficulty: "regular", variant: null }, engine.profiles.fresh);
     while (fight(state) === null) state = act(state, engine.legal(engine.observe(state))[0]!.key)!.to;
     state = structuredClone(state);
     if (state.screen.screen !== "encounter") throw new Error("no fight");
-    const uid = 900 as never;
-    state.run.deck[uid] = { uid, card: "moth_chorus" as never, tier: 0, lifetime: "run", origin: "900" as never };
-    state.screen.enc.piles.hand.push({ uid, paired: false });
+    for (const [n, card, tier] of [[900, "moth_chorus", 0], [901, "moth_bonfire", 0]] as const) {
+      const uid = n as never;
+      state.run.deck[uid] = { uid, card: card as never, tier, lifetime: "run", origin: String(n) as never };
+      state.screen.enc.piles.hand.push({ uid, paired: false });
+    }
     state.screen.enc.player.energy = 9;
     state.screen.enc.enemies.splice(1);
     state.screen.enc.enemies[0]!.hp = 400;
     const laid = act(state, "play:900")!;
-    const drawn = act(laid.to, "endTurn:")!.heard.filter((h) => h.sound === "blow.stray" || h.sound === "blow.held");
-    expect(drawn.length).toBeGreaterThan(3);
+    const drawn = act(laid.to, "play:901")!.heard.filter((h) => h.sound === "blow.stray" || h.sound === "blow.held");
+    expect(drawn.length).toBeGreaterThan(2);
     for (let i = 1; i < drawn.length; i++) {
       expect(drawn[i]!.gain!).toBeLessThan(drawn[i - 1]!.gain!);
       expect(drawn[i]!.rate!).toBeGreaterThan(drawn[i - 1]!.rate!);

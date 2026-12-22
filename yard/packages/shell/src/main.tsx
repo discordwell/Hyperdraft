@@ -11,11 +11,11 @@ import { installAudio, pageShown, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { doLeft, takeEarly } from "./app/early.ts";
+import { doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
-import { quiet } from "./art/coming.ts";
+import { keepStills, quiet } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { Store } from "./app/store.ts";
 import type { GameShape } from "./game.ts";
@@ -29,6 +29,7 @@ import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
+import { focusQuietly } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 
@@ -108,6 +109,7 @@ const named = commitRead.then((c) => {
   store.nameCommit(c);
 });
 installSkin(store.skin);
+keepStills(leftStills());
 document.title = game.words.title;
 trackWikiLinks(document);
 if (runlog !== null) {
@@ -156,7 +158,7 @@ const goneOn = new Promise<void>((on) => {
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
 void ready.then(() => {
-  // The title that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
+  // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
   const left = takeEarly(root);
   flushSync(() =>
     createRoot(root).render(
@@ -167,6 +169,6 @@ void ready.then(() => {
       </StoreContext.Provider>,
     ),
   );
-  doLeft(root, left);
+  doLeft(root, left, flushSync, focusQuietly);
   void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
 });

@@ -3,6 +3,7 @@ import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, P
 import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
@@ -21,9 +22,10 @@ export type Paid = { readonly gold: number; readonly health: number };
 
 /**
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
- * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page.
+ * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page. `fired`: the
+ * Power that did something last in the step replayed, for its plaque to light.
  */
-export type Local = { readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number };
+export type Local = { readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" };
 
 export type Model = {
@@ -38,6 +40,7 @@ export type Model = {
   readonly lit: MothObs | null;
   readonly chart: boolean;
   readonly paid: Paid | null;
+  readonly fired: Fired | null;
 
   readonly scene: number;
   readonly shell: ShellState;

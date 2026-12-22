@@ -85,9 +85,9 @@ describe("the Kennel Dog", () => {
     expect(fright(turn.after)[2]).toBe(10);
   });
 
-  it("nerve 20, push 8, a nip of 5 on its first turn, then 5 twice and 11", () => {
+  it("nerve 20, push 6, a nip of 5 on its first turn, then 5 twice and 11", () => {
     const f = foeFight(["kennel_dog"]);
-    expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 8]);
+    expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 6]);
     const first = asShown(f), second = asShown(first.after);
     expect([first.lost, second.lost, asShown(second.after).lost]).toEqual([5, 10, 11]);
   });
