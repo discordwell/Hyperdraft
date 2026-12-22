@@ -56,10 +56,10 @@ function job(what, a, z, ids) {
   }
   return out
 }
-/** From which turn on even the player who only looks at this turn wins and loses no light any more; and how long the last foe stood alone. */
+/** From which turn on even the player who only looks at this turn wins and loses no light any more, however the cards fall (four shuffles; with one, luck counted as safety); and how long the last foe stood alone. */
 function tail({ won, turns, end }) {
   if (!won) return { won }
-  let n = 0; for (const s of turns.slice().reverse()) { const p = play(C.clone(s), 'PLAIN'); if (!p.won || p.end.hull < s.hull) break; n++ }
+  let n = 0; for (const s of turns.slice().reverse()) { if ([0, 1, 2, 3].some((k) => { const p = play(k ? R.guess(s, k) : C.clone(s), 'PLAIN'); return !p.won || p.end.hull < s.hull })) break; n++ }
   return { won, turns: turns.length, safe: n, alone: turns.filter((s) => C.last(s)).length, left: end.hull }
 }
 const [, , a, b, c, d] = process.argv
