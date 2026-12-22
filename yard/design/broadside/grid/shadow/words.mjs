@@ -15,7 +15,7 @@ export const WORDS = {
   cards: {
     charge: card('charge', RED), double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), hands: card('allHands', GOLD, { short: 'Hands' }),
     roll: card('longRoll', RED, { short: 'Roll' }), escort: card('escort', BLUE),
-    echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), shutter: card('shutter', GREEN),
+    echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), shutter: card('shutter', GREEN), deep: card('deepNote', VIOLET, { short: 'Deep' }),
     anchor: card('anchor', GOLD), winch: card('winch', VIOLET),
     tug: card('tug', BLUE), fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), torpedo: card('torpedo', BLUE),
   },
