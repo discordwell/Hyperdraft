@@ -52,12 +52,13 @@ describe("a position's worth", () => {
   });
 
   it("one that rises is worth more by just what a measure says the bot is to like it, and by nothing in the game itself", () => {
-    const after = (rise: number, kind: "r" | "g>h"): number => {
-      const w = new Water({ ...BASE, floor: ["snipe-eel", "rockfish"] }, tuned({ likes: { rise } }, every)).end([["snipe-eel", kind]]);
+    const after = (likes: number, rises: boolean): number => {
+      const w = new Water({ ...BASE, floor: ["snipe-eel", "rockfish"] }, tuned({ likes: { rise: likes } }, every));
+      if (rises) w.rise("snipe-eel");
       return fallValue(w.es, w.s, 1);
     };
-    expect(after(3, "r") - after(0, "r")).toBeCloseTo(3);
-    expect(after(3, "g>h")).toBeCloseTo(after(0, "g>h"));
+    expect(after(3, true) - after(0, true)).toBeCloseTo(3);
+    expect(after(3, false)).toBeCloseTo(after(0, false));
   });
 
   it("a hunter that will rise again is not nearly dead at 1 health: its second body is still to be felled", () => {

@@ -63,15 +63,4 @@ describe("her hand", () => {
     // Nine at the turn's end: the newest is given up, and she draws two.
     expect([full.spent, full.hand.includes("silt"), full.hand.length]).toEqual([["nip"], true, 10]);
   });
-  it("keeps what rises as the turn ends before the cards she held, unless she names it to go", () => {
-    const at = (): Water => new Water({ floor: ["nautilus"], hand: Array(8).fill("nip") as string[], deck: Array(4).fill("krill") as string[] });
-    const w = at().end([["nautilus", "r"]]);
-    expect([w.hand.includes("nautilus"), w.spent]).toEqual([true, ["nip"]]);
-    const named = at();
-    const obs = observe(named.game, named.state);
-    const typed = parseCommand("End turn: Nautilus 100 rises; give up Nautilus 100", actionNames(obs), obs, named.game);
-    if (!typed.ok) throw new Error(typed.error);
-    named.take(typed.legal.action);
-    expect([named.hand.includes("nautilus"), named.spent]).toEqual([false, ["nautilus"]]);
-  });
 });

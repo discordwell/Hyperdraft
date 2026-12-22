@@ -416,7 +416,7 @@ export const FALL_EV = {
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   missed: "missed", // a strike of the hunt's misses; n: 0; `who` is the foe
   reaches: "reaches", // a strike of the hunt's reaches Maren; n: the health she loses; about.foe
-  rise: "rise", // a follower told to rise goes up to her hand; n: its id
+  rise: "rise", // a follower goes up to her hand by its Rise; n: what its card costs now
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
   stays: "stays", // a kin waits, untapped; about.foe

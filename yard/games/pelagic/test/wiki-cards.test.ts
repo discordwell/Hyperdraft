@@ -35,7 +35,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["reef-edge", "krill"] }, (w) => w.cast("reef-edge").cast("krill"), { floor: ["fry 1/1", "krill 1/1", "fry 1/1"] }],
     [{ floor: ["krill", "fry", "fry"] }, (w) => w.end([["krill", "s"], ["fry", "s"], ["fry", "s"]]), { dealt: 3 + 1 + 1 }],
   ],
-  lanternfish: [[{ hand: ["false-bottom", "lanternfish", "comb-jelly"] }, (w) => w.cast("false-bottom").cast("lanternfish").end([["lanternfish", "r"]]).cast("lanternfish"), { dealt: 2, floor: ["lanternfish 3/3"] }]],
+  lanternfish: [[{ hand: ["false-bottom", "lanternfish", "comb-jelly"] }, (w) => w.cast("false-bottom").cast("lanternfish").end().rise("lanternfish").cast("lanternfish"), { dealt: 2, floor: ["lanternfish 3/3"] }]],
   "little-fry": [[{ floor: ["grouper"], hand: ["little-fry", "krill", "comb-jelly", "spawning-run"], deck: ["nip"] }, (w) => w.cast("little-fry").cast("krill"), { floor: ["grouper 3/3", "fry 1/1", "krill 1/1", "fry 1/1"], hand: ["comb-jelly", "nip", "spawning-run"], paid: 2 }]],
   moray: [
     [{ floor: ["sea-cucumber"], hand: ["moray"], food: 4 }, (w) => w.cast("moray"), { dealt: 2 }],
@@ -46,7 +46,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "bomber-worm": [
     [{ floor: ["bomber-worm"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["bomber-worm"] }).cast("bomber-worm", { at: "hunter" }), { also: (w) => expect(w.mark("hunter", "dazzled")).toBe(1) }],
-    [{ hand: ["bomber-worm", "dim-water"] }, (w) => w.cast("bomber-worm", { at: "hunter" }).cast("dim-water").end([["bomber-worm", "r"]]), { floor: [], hand: ["bomber-worm", "nip", "scraps"] }],
+    [{ hand: ["bomber-worm", "dim-water"] }, (w) => w.cast("bomber-worm", { at: "hunter" }).cast("dim-water", { name: ["bomber-worm"] }), { floor: [], hand: ["bomber-worm"] }],
   ],
   "spawning-run": [[{ hand: ["reef-edge", "krill", "spawning-run"] }, (w) => w.cast("reef-edge").cast("krill").cast("spawning-run"), { paid: 1 }]],
   "lantern-shark": [[{ floor: ["lantern-shark", "fry", "fry"] }, (w) => w.end([["lantern-shark", "s"], ["fry", "s"], ["fry", "s"]]), { dealt: 2 + 3 + 3 }]],
@@ -233,9 +233,9 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   "jelly-bloom": [[{ floor: ["blanket-octopus", "krill", "fry"], hand: ["jelly-bloom"] }, (w) => w.cast("jelly-bloom"), { also: (w) => expect(w.mark("hunter", "stung")).toBe(8) }]],
   "cloak-anemone": [[{ floor: ["wreckfish"], hand: ["cloak-anemone", "cannonball"] }, (w) => w.board("wreckfish", "cloak-anemone").cast("cannonball", { name: ["wreckfish"] }), { dealt: 4, floor: ["wreckfish 4/4"] }]],
   // ---- two colours
-  "glass-shrimp": [[{ floor: ["sea-cucumber"], hand: ["glass-shrimp"], food: 4 }, (w) => w.cast("glass-shrimp").end([["glass-shrimp", "r"]]).cast("glass-shrimp"), { floor: ["sea-cucumber 4/6", "glass-shrimp 1/2"], food: 0 }]],
+  "glass-shrimp": [[{ floor: ["sea-cucumber"], hand: ["glass-shrimp"], food: 4 }, (w) => w.cast("glass-shrimp").end().rise("glass-shrimp").cast("glass-shrimp"), { floor: ["sea-cucumber 4/6", "glass-shrimp 1/2"], food: 0 }]],
   "snipe-eel": [
-    [{ floor: ["snipe-eel^3"] }, (w) => w.end([["snipe-eel", "r"]]), { floor: ["fry 4/4"], hand: ["nip", "scraps", "snipe-eel"] }],
+    [{ floor: ["snipe-eel^3"] }, (w) => w.rise("snipe-eel"), { floor: ["fry 4/4"], hand: ["snipe-eel"] }],
     [{ floor: ["snipe-eel^3"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["snipe-eel"] }), { floor: ["fry 4/4"], dealt: 5 }],
   ],
   "sea-spider": [
@@ -346,7 +346,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "elephant-seal": [[{ hand: ["elephant-seal", "gobble"], food: 5 }, (w) => { w.cast("elephant-seal").cast("gobble", { name: ["elephant-seal"] }).act("elephant-seal"); expect(w.paid).toBe(4 + 3 - 5); w.end().act("elephant-seal"); }, { paid: -5 }]],
   quake: [[{ hand: ["quake"], sources: Array(6).fill("source-heat") as string[] }, (w) => w.cast("quake", { name: Array(6).fill("source-heat") as string[] }), { dealt: 18, sources: 0 }]],
-  "night-rise": [[{ hand: ["night-rise", "wreckfish"] }, (w) => { w.cast("night-rise").cast("wreckfish").end([["wreckfish", "r"]]); expect(w.food).toBe(2); w.cast("wreckfish"); }, { food: 4, paid: 3 }]],
+  "night-rise": [[{ hand: ["night-rise", "wreckfish"] }, (w) => { w.cast("night-rise").cast("wreckfish"); expect(w.food).toBe(2); w.rise("wreckfish").cast("wreckfish"); }, { food: 4, paid: 4 + 4 + 3 }]],
   upwelling: [[{ hand: ["ocean-sunfish", "giant-oarfish", "upwelling"] }, (w) => { w.cast("ocean-sunfish", { young: true }).cast("giant-oarfish", { young: true }); expect(w.paid).toBe(2); w.cast("upwelling", { name: ["ocean-sunfish", "giant-oarfish"] }); }, { paid: 2 + 4 - 12, hand: ["giant-oarfish", "ocean-sunfish"] }]],
   "beaked-whale": [[{ floor: ["wreckfish^1", "kitefin-shark", "giant-larvacean"], hand: ["beaked-whale"], fight: { mysunk: 2 } }, (w) => w.cast("beaked-whale"), { food: 2 + 3, dealt: 2, also: (w) => expect(w.floor).toContain("wreckfish 5/5") }]],
   "firefly-squid": [
@@ -370,7 +370,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["reef-edge", "krill"] }, (w) => w.cast("reef-edge").cast("krill"), { floor: ["fry 1/1", "krill 1/1", "fry 1/1"] }],
     [{ hand: ["reef-edge", "spawning-run"] }, (w) => w.cast("reef-edge").cast("spawning-run"), { paid: 1 }],
   ],
-  "dim-water": [[{ hand: ["kitefin-shark", "dim-water"], fight: { mysunk: 2 } }, (w) => w.cast("kitefin-shark").cast("dim-water").end([["kitefin-shark", "r"]]).cast("kitefin-shark"), { dealt: 4 }]],
+  "dim-water": [[{ hand: ["kitefin-shark", "dim-water"], fight: { mysunk: 2 } }, (w) => w.cast("kitefin-shark").cast("dim-water", { name: ["kitefin-shark"] }).cast("kitefin-shark"), { dealt: 4 }]],
   "warm-silt": [[{ floor: ["swimming-cucumber"], hand: ["warm-silt"] }, (w) => w.cast("warm-silt", { name: ["swimming-cucumber"] }).end(), { floor: [], hand: ["nip", "scraps", "swimming-cucumber"] }]],
   "nodule-field": [[{ hand: ["nodule-field", "reef-edge"] }, (w) => w.cast("nodule-field").cast("reef-edge"), { sources: 2, floor: ["fry 1/1"] }]],
   "octopus-garden": [

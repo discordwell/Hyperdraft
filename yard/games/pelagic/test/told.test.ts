@@ -13,16 +13,16 @@ const GIVEN: Readonly<Record<string, Said>> = {
   "a strike that will miss": [{ hand: ["jet-away"] }, (w) => w.cast("jet-away"), "Jet Away: the next strike at you this turn will miss."],
   "one that did": [{ hand: ["jet-away"] }, (w) => w.cast("jet-away").end(), "The hunter's strike misses."],
   "one more strike": [{ hand: ["cleaner-shrimp"], floor: ["rockfish"] }, (w) => w.cast("cleaner-shrimp"), "Cleaner Shrimp 200: Rockfish 100 strikes once more this turn."],
-  "Rise": [{ hand: ["dim-water"], floor: ["rockfish"] }, (w) => w.cast("dim-water"), "Dim Water: Rockfish 100 has Rise this turn."],
+  "a rise": [{ floor: ["nautilus"] }, (w) => w.rise("nautilus"), "Nautilus 100 rises to your hand, and costs 2 mana now."],
   "one more source": [{ hand: ["flapjack-octopus"] }, (w) => w.cast("flapjack-octopus"), "Flapjack Octopus 200: you may lay one more source this turn."],
   "two halves": [{ floor: ["splitting-star"] }, (w) => w.act("splitting-star"), "Splitting Star 100 is 1/1 now."],
-  "growth in her hand": [{ floor: ["lanternfish"] }, (w) => w.end([["lanternfish", "r"]]), "Lanternfish 100: Lanternfish #1 grows 1, to 2/2 in your hand."],
+  "growth in her hand": [{ floor: ["lanternfish"] }, (w) => w.rise("lanternfish"), "Lanternfish 100: Lanternfish #1 grows 1, to 2/2 in your hand."],
   // Regression (four who played the rares by hand, 2026-12-22): these said nothing in the log, or too little.
   "two that become one": [{ hand: ["one-body"], floor: ["ocean-sunfish", "frilled-shark"] }, (w) => w.cast("one-body", { name: ["ocean-sunfish", "frilled-shark"] }), "One Body: Ocean Sunfish 100 and Frilled Shark 101 become one: 9/13, strikes 3 times."],
   "a keyword Siphonophore gets": [{ hand: ["siphonophore", "snipe-eel"], floor: ["rockfish"] }, (w) => w.cast("siphonophore").cast("snipe-eel"), "Siphonophore 200 has Rise from the others now, 4/5."],
   "and one it loses": [{ hand: ["siphonophore", "sinking"], floor: ["snipe-eel"] }, (w) => w.cast("siphonophore").cast("sinking", { name: ["snipe-eel"] }), "Siphonophore 200 has no keyword from the others now, 2/3."],
   "who can rise under Night Rise": [{ hand: ["night-rise"], floor: ["rockfish", "krill", "fry"] }, (w) => w.cast("night-rise"), "The Night Rise: Rockfish 100 and Krill 101 can rise now."],
-  "what costs less under it": [{ hand: ["night-rise", "grouper", "jet-away"] }, (w) => w.cast("grouper").cast("jet-away", { name: ["grouper"] }).cast("night-rise"), "The Night Rise: Bosun #2 costs 1 mana now."],
+  "what costs less under it": [{ hand: ["night-rise+"], floor: ["nautilus"] }, (w) => w.rise("nautilus").cast("night-rise+"), "The Night Rise: Nautilus #2 costs 1 mana now."],
   "a trick held twice": [{ hand: ["eight-arms", "marine-snow"] }, (w) => w.cast("eight-arms").cast("marine-snow"), "Marine Snow stays in your arms, and all it does happens twice."],
   "a trick that comes back": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: Scraps #10 comes to your hand."],
   "that the next trick alone is free": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: the next trick you play that costs mana costs nothing."],
@@ -56,7 +56,7 @@ describe("the text game shows a thing as it is", () => {
 
   it("a follower that grew stands in her hand with the body it comes back in", () => {
     const w = new Water({ floor: ["lanternfish"] });
-    w.end([["lanternfish", "r"]]);
+    w.rise("lanternfish");
     expect(screen(w)).toMatch(/Lanternfish #\d+ \([^)]*2\/2 follower, grown 1\)/);
   });
 

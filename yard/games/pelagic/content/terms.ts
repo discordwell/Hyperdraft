@@ -181,7 +181,7 @@ export function termsOf(g: Game): GameTerms {
   const terms: GameTerm[] = [
     // ---- the table
     row(TERM.creature, "Creature", "term", ["creatures?"], "Anything with power and toughness: your followers and the hunt's kin.", ["The hunter is no creature: it has health, and no power or toughness."], "creature body"),
-    row(TERM.follower, "Follower", "term", ["followers?"], "A creature on your side. It stays on your floor until it sinks or goes back to your hand.", ["A follower does one thing a round: strike, guard, eat, rise or wait."], "creature orders"),
+    row(TERM.follower, "Follower", "term", ["followers?"], "A creature on your side. It stays on your floor until it sinks or goes back to your hand.", ["A follower does one thing a round: strike, guard, eat or wait."], "creature orders"),
     row(TERM.kin, "Kin", "term", ["kin", "Kin"], "The hunter's creatures. Each shows over it what it will do in the hunt's turn, and one that is not tapped may block a striker.", [
       "Kin arrive as your turn starts, and each shows at once what it will do.",
       "Kin act after the hunter, from left to right.",
@@ -264,10 +264,12 @@ export function termsOf(g: Game): GameTerms {
       "Several guards before one strike meet it in the order they stand.",
       "A guard is not tapped by guarding.",
     ], "guard guard-back"),
-    row(TERM.rise, "Rise", "keyword", ["Rise", "rises?"], "As your turn ends it can go back to your hand, in place of striking, eating or guarding.", [
-      "A follower that rises can be cast again next turn, and does again what it does as it joins.",
+    row(TERM.rise, "Rise", "keyword", ["Rise", "rises?"], "Once a turn it can go back to your hand, 1 cheaper.", [
+      "Each time it rises its card costs 1 less, for the rest of the fight.",
+      "Cast again, it does what it does as it joins, and it can still guard this turn.",
+      "One that is new or tapped cannot rise. One that is Quick can rise the turn it joins.",
       "A follower that rises loses what it has grown, unless its card says it keeps it.",
-    ], "rise turn-end grow"),
+    ], "rise new grow"),
     row(TERM.act, "Act", "keyword", ["Act:", "Acts?(?! [0-9])"], "What a follower does by itself when you tell it to, on your turn, at once. It is tapped by it.", ["A follower that Acts is tapped, so it cannot strike, eat or guard this round."], "act tapped new"),
     row(TERM.waitIntent, "Wait", "symbol", ["Waits?"], "This kin does nothing in the hunt's turn, so it can block in your next turn.", ["A kin that shows Wait does not strike and does not eat."], "tapped hunt-turn"),
     row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tapped, so a Beckon can still pull it in the way of a strike."], "orders"),
@@ -276,7 +278,7 @@ export function termsOf(g: Game): GameTerms {
       "A kin that can do none of that blocks only when the strikes that get by would fell the hunter.",
     ], "block block-saves"),
     // ---- how a creature stands
-    row(TERM.fresh, "New", "term", ["new"], "It joined this turn. It can guard and rise, but not strike, eat or Act.", ["A new follower that is Quick can do all of that at once."], "new quick"),
+    row(TERM.fresh, "New", "term", ["new"], "It joined this turn. It can guard, but not strike, eat, Act or rise.", ["A new follower that is Quick can do all of that at once."], "new quick"),
     row(TERM.tapped, "Tapped", "term", ["Tapped", "tapped", "taps?", "untapped", "untaps?"], "It has done its work this round, so it cannot block or guard until it untaps.", [
       "A creature that strikes, eats or Acts is tapped.",
       "Your followers untap as your turn starts, and the kin untap as the hunt's turn starts.",

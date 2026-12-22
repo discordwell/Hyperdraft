@@ -401,7 +401,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.reaches:
       return `${foeOfTold(es, t, who)}'s strike reaches you for ${n}`;
     case FALL_EV.rise:
-      return `${who} rises to your hand`;
+      return `${who} rises to your hand, and costs ${n === 0 ? "nothing" : `${n} mana`} now`;
     case FALL_EV.huntEats:
       return `${foeOfTold(es, t, who)} eats ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.huntGrows:
