@@ -1,13 +1,15 @@
-// Cardboard Box's box (2026-12-22): a card in it is in no pile of his and is not used up, and comes back to his hand as
+// Cardboard Box's box, and Wait For It's (2026-12-22): a card in it is in no pile of his and is not used up, and comes back to his hand as
 // his next turn starts, before the deal. Core keeps every card of a fight in one of its zones, so a boxed card lies in the
 // exhausted pile and the cage's state names it (ops/turn.ts `TurnState.box`): the screens are told by the module's
 // `standing`, and whatever counts the cards used up asks `usedUp`. A fight that ends with a card in the box ends as any
 // fight does: the deck is whole.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
-import { defOf, emitMech, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import { defOf, emitMech, faceOf, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
+import { holdsWholeDeck } from "./deals.ts";
+import { moreDealt } from "./ops/marks.ts";
 
 /** The cards in the box now. */
 export const boxed = (es: EncSim): readonly CardUid[] => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.fam?.turn?.box ?? [];
@@ -30,6 +32,28 @@ export function putInBox(es: EncSim, box: CardUid[], uid: CardUid): void {
   toExhausted(es, uid);
   const { name } = defOf(es.game, es.run, uid);
   emitMech(es, CAGE, "turn:boxed", 1, () => `${name} goes in the box until your next turn.`, { card: uid });
+}
+
+/** Every card left in his hand goes in the box, but one that stays there as the turn ends (core `pocket`). */
+export function handToBox(es: EncSim, box: CardUid[]): void {
+  for (const { uid } of leftOver(es)) putInBox(es, box, uid);
+}
+
+/** The cards of his hand the turn's end would take from it. */
+const leftOver = (es: EncSim) => es.enc.piles.hand.filter((h) => faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket") !== true);
+
+/**
+ * How many cards he starts his next turn with, were he to end this one now: the deal, as far as his piles go, and those
+ * that come back beside it. Null while none would, or where his whole deck is his hand anyway (Enormous Trousers).
+ */
+export function nextHand(es: EncSim, s: CageState): number | null {
+  const box = boxed(es).length;
+  const back = s.fam?.turn?.back === true;
+  if ((box === 0 && !back) || holdsWholeDeck(es.game)) return null;
+  const { hand, window, unseen, discard } = es.enc.piles;
+  const left = leftOver(es).length;
+  const toDraw = window.length + unseen.length + discard.length + (back ? 0 : left);
+  return hand.length - left + box + (back ? left : 0) + Math.min(es.game.content.tuning.draw + moreDealt(s), toDraw);
 }
 
 /** The box is opened: its cards come back to his hand. */

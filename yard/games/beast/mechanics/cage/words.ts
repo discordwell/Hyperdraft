@@ -33,6 +33,7 @@ import { atTheDoor } from "./foes/forecast.ts";
 import { asksText } from "./foes/words.ts";
 import type { BarsAsked } from "./foes/foe.ts";
 import { askOf, barsOf, foeKeeps, foeMisses, foesCount, foesOutside, saysOf, saysNow } from "./foes/index.ts";
+import { nextHand } from "./box.ts";
 import { betterNow, firstBlockIsQuiet, goneOncePlayed, holdsWholeDeck } from "./deals.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
@@ -1228,6 +1229,8 @@ export type CageView = {
    * Loud and the cards it would draw, were he to stop here. Absent at every other moment.
    */
   readonly giving?: { readonly loud: number; readonly draw: number };
+  /** The cards he starts his next turn with, where some come back beside his five (box.ts `nextHand`); absent while none do. */
+  readonly nextHand?: number;
   /** Cells shut this fight, and the things shut in them. */
   readonly cells: number;
   readonly caged: number;
@@ -1421,10 +1424,11 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const view = cageView(things, names, s, port, ruleCtx(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length);
   const giving = givingNow(es, s, port);
   const better = betterNow(es, s);
+  const next = nextHand(es, s);
   const end = endForecast(es);
   const { spare: _spare, ...door } = end ?? { ...view.door, spare: 0 };
   const cards = fightOffer(es);
-  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }) } as unknown as Json;
+  return { ...view, door, ...(cards === 0 ? {} : { offer: { cards, on: fullestCell(s, port, ruleCtx(es)).on } }), ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}), ...(giving === null ? {} : { giving }), ...(next === null ? {} : { nextHand: next }) } as unknown as Json;
 }
 
 /** What the card asking for cards to use up would make of those given so far (`CageView.giving`), or null where none asks or its Loud is not by them. */
@@ -1536,6 +1540,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.noise !== null) lines.push(`  Big noise this turn: ${v.noise}, the Loud of your cards of Loud ${v.bigLoud} or more.`);
   if (v.fight.length > 0) lines.push(`  For the rest of the fight: ${v.fight.join("; ")}.`);
   if (v.turn.length > 0) lines.push(`  This turn: ${v.turn.join("; ")}.`);
+  if (v.nextHand !== undefined) lines.push(`  Your next hand: ${v.nextHand} cards, those that come back among them.`);
   if (v.chalk > 0) lines.push(`  The Stick of Chalk: your next card also gives every loose thing ${v.chalk} Fright.`);
   const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? `thing ${uid}`;
   if (v.picks.runNow !== null) lines.push(`  Last One In would run ${name(v.picks.runNow)}${v.picks.runNext === undefined ? "" : ` and ${name(v.picks.runNext)}`} into the cage.`);

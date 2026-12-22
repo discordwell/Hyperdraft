@@ -52,6 +52,9 @@ export type MarksState = {
 
 const fresh = (): MarksState => ({ jittery: {}, drawMore: 0, welded: 0, hush: null });
 
+/** Cards dealt each turn beside the five (Night Shift). */
+export const moreDealt = (s: CageState): number => s.fam?.marks?.drawMore ?? 0;
+
 /** This family's state in a fight, made fresh where the fight (or a save made before the pool) has none. */
 export function marksOf(s: CageState): MarksState {
   const fam = (s.fam ??= {});
