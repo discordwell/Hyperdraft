@@ -50,7 +50,7 @@ import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
 import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
-import { DIG_ON_KEY, DigOnButton } from "./digon.tsx";
+import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, useOpenRoom } from "./digon.tsx";
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HARDER, RunSection, Tag, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
@@ -773,6 +773,7 @@ function Run(props: Props) {
           <Leftover legal={rest} />
         </div>
       )}
+      <MapOpens />
     </Page>
   );
 }
@@ -823,6 +824,7 @@ function Reward(props: Props) {
   const skipTip = useTip({ title: "Skip", line: "Take no card. Your deck stays as it is." });
   // One keepsake offered is left, not "none of them" (G2 r1 p1, looker-first-timer F7).
   const leaveTip = useTip({ title: "Skip", line: (rewardParts(props.model).relics.length) === 1 ? "Leave it where it is." : "Take none of them." });
+  const room = useOpenRoom(o?.face, { w: props.box.size.w, h: props.box.size.h - BAR }, forgeWidth(FORGE_COLS.reward));
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
   const pairBox = deskPair(w);
@@ -846,7 +848,8 @@ function Reward(props: Props) {
   const heading = rewardHeading(kind, o.inner);
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate" }}>
-      <RewardRoom />
+      <RewardRoom open={room} />
+      {kind === "fight" && <RoomOpens />}
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
       <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: wonH }}>
         {heading !== null && (
@@ -862,7 +865,7 @@ function Reward(props: Props) {
         ))}
         {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
         {/* 2026-12-22 (dig on): the face still open, with who waits for it; past a boss's fight, only who waits. */}
-        {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
+        {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room={room !== null} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
       </span>
       {next !== null && <NextFight next={next} />}
       {o.kit !== undefined && <KitTaken flag={o.kit} />}

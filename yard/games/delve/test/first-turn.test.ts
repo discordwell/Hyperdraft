@@ -13,8 +13,8 @@ import { FULL, bareTurn, firstHands, leastLost, opening } from "./helpers/first-
  * What a room may cost in its ten first hands, seeds 1 to 10 in every room, each played by the best row the search finds:
  * the hands of the ten that lose health, and the health lost a hand, over all ten. Wide enough that a room keeps it when a
  * card changes (2026-12-22, as asked: the room is tested, not the deal), so no room's hands are dealt again to pass. When
- * set, the ordinary room that lost most was The Horn Hall (3 hands, 6.7 health a hand) and the harder one The Lamp-thief
- * (4 and 7.3). The finer count, nine hands in ten of forty, is a script's: helpers/first-turn-count.ts.
+ * set, the ordinary room that lost most was The Horn Hall (3 hands, 6.7 health a hand) and the harder one The Thing in the
+ * Lake (2 and 4.1). The finer count, nine hands in ten of forty, is a script's: helpers/first-turn-count.ts.
  */
 const HANDS = 4;
 const HEALTH = 8;

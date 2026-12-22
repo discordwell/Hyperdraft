@@ -38,7 +38,7 @@ import { DARK, OPEN_REMOVAL, PlusGold, StallTakeOut, TakeOutPress, TradeWare, li
 import { SHAKE_CSS, shake } from "../refused.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
-import { DigOnButton } from "../digon.tsx";
+import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { HOSTS, choiceLine, openingLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
@@ -135,6 +135,7 @@ export function PhoneRun(props: Props) {
       <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
+      <MapOpens />
     </PhonePage>
   );
 }
@@ -354,6 +355,7 @@ export function PhoneReward(props: Props) {
   const offer = rectOf(l, "offer");
   return (
     <PhonePage {...props} region="reward">
+      {kind === "fight" && <RoomOpens />}
       {heading !== null && (
         <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}

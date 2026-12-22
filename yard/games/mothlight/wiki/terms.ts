@@ -109,7 +109,7 @@ const COUNTS: Readonly<Partial<Record<CountOf, readonly RoleOf[]>>> = {
   allBleeding: reads(T.bleeding), came: reads(T.flame), brighter: reads(T.firefly), free: reads(T.free), lastPlays: reads(T.played),
 };
 const ANSWERS: Readonly<Partial<Record<Happened, readonly RoleOf[]>>> = {
-  catch: reads(T.catches), burned: reads(T.burn), marked: reads(T.mark), flame: reads(T.flame),
+  catch: reads(T.catches), empty: reads(T.energy), burned: reads(T.burn), marked: reads(T.mark), flame: reads(T.flame),
   block: reads(T.block), cardBlock: reads(T.block), played: reads(T.played), free: reads(T.free), dusk: reads(T.turnEnd),
 };
 const HOLDS: Readonly<Partial<Record<Rule, readonly RoleOf[]>>> = {

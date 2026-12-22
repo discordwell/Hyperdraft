@@ -162,7 +162,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "differentStatusesOn": {
       const unit = selectUnits(es, c.target, ctx)[0];
-      return unit === undefined ? 0 : differentStatuses(statusesOf(es, unit));
+      return unit === undefined ? 0 : differentStatuses(statusesOf(es, unit), c.among);
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];

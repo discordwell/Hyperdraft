@@ -272,16 +272,19 @@ function isHard(game: Game, obs: Observation, l: LegalAction): boolean {
   return l.action.t === "follow" && wayKind(game, obs, l) === "elite";
 }
 
+/** The leads of a board that go to a hard fight. A lead says so itself (`harder`) since 2026-12-11; a build from before has the act's list of them. */
+export function hardLeads(game: Game, obs: Observation): ReadonlySet<string> {
+  const listed: readonly string[] = game.content.acts.find((a) => a.act === obs.run.act)?.elites ?? [];
+  return new Set(obs.screen.view === "board" ? obs.screen.leads.filter((l) => l.harder === true || listed.includes(l.lead)).map((l) => l.lead) : []);
+}
+
 /** What a way on is, by its kind on the map; on a board of leads "elite", "lead", or what a day off does. */
 function wayKind(game: Game, obs: Observation, { action }: LegalAction): string {
   switch (action.t) {
     case "travel":
       return obs.run.map?.stops.find((s) => s.id === action.stop)?.kind ?? "unknown";
     case "follow": {
-      const lead = obs.screen.view === "board" ? obs.screen.leads.find((l) => l.lead === action.lead) : undefined;
-      // `harder` is said since 2026-12: a build from before has the act's list of leads to hard fights.
-      const listed = game.content.acts.find((a) => a.act === obs.run.act)?.elites.includes(action.lead) === true;
-      return lead?.harder === true || listed ? "elite" : "lead";
+      return hardLeads(game, obs).has(action.lead) ? "elite" : "lead";
     }
     case "offDuty":
       return action.what;
