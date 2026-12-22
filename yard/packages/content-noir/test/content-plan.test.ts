@@ -190,7 +190,6 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
   // play sets off (Prize Belt's, as a card's own). `built: false` marks an item the plan adds that its file does not
   // hold yet: the change that adds it drops that mark.
   const LASTING_SPENDS: Readonly<Record<string, { readonly rarity: string; readonly built?: false }>> = {
-    case_board: { rarity: "rare" },
     typewriter: { rarity: "rare" },
     index_box: { rarity: "uncommon" },
     desk_sergeants_ledger: { rarity: "boss" },
@@ -218,8 +217,8 @@ describe("T3 (the doubled pool): a spend that lasts past the turn comes only fro
     ]);
   const built = Object.fromEntries(Object.entries(LASTING_SPENDS).flatMap(([id, x]) => (x.built === false ? [] : [[id, x.rarity]])));
 
-  it("7 pinned, each rare or a boss relic but Index Box", () => {
-    expect(Object.keys(LASTING_SPENDS)).toHaveLength(7);
+  it("6 pinned, each rare or a boss relic but Index Box", () => {
+    expect(Object.keys(LASTING_SPENDS)).toHaveLength(6);
     expect(Object.entries(LASTING_SPENDS).filter(([, x]) => x.rarity !== "rare" && x.rarity !== "boss").map(([id]) => id)).toEqual(["index_box"]);
   });
 
