@@ -496,6 +496,8 @@ export type EnemySlot = {
   readonly ifFlag?: FlagId;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
+  /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
+  readonly skip?: number;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";

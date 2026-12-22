@@ -58,7 +58,7 @@ describe("the train's view reads each carriage at its tier", () => {
     const es = read(s, game);
     expect(es.run.deck[trainIn(s, game).cars["1"] as CardUid]!.tier).toBe(1);
     const view = train.observe!(es, es.enc.mech![TRAIN]!) as unknown as TrainView;
-    expect(view.flatcars[0]!.chip).toBe("Generate 3 Heat.");
+    expect(view.flatcars[0]!.chip).toBe("Generate 5 Heat.");
   });
 });
 
@@ -75,7 +75,7 @@ describe("the port names the carriage the hook and the Devil's reach will take",
     expect(trainIn(endTurn(s, "", game).state, game).hook).toEqual([rear]);
   });
 
-  it("the Devil's Reach brackets the carriage that hit hardest last run, and the front carriage when none hit", () => {
+  it("the Devil's Reach brackets the carriage that hit hardest last pass, and the front carriage when none hit", () => {
     const base = coupled(start("a3_devil", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "headbutt", "brace"]);
     const reach = (lastRun: Record<string, number>) =>
       edit(
@@ -88,7 +88,7 @@ describe("the port names the carriage the hook and the Devil's reach will take",
         },
         game,
       );
-    expect(bracketed(reach({ "2": 2 }))).toEqual([2]);
+    expect(bracketed(reach({ [String(trainIn(base, game).cars["2"])]: 2 }))).toEqual([2]);
     expect(bracketed(reach({}))).toEqual([1]);
   });
 });
@@ -98,7 +98,13 @@ describe("the port names the carriage the hook and the Devil's reach will take",
 describe("a hit on a named carriage lands on the carriage the intent bracketed", () => {
   it("two Heelers nipping at the back carriage take only the carriage bracketed; the second nip finds it gone and lands on Daisy", () => {
     const turn2 = endTurn(start("a1_heelers", [["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0]]), "", game).state;
-    const s = coupled(turn2, ["brace", "brace"]);
+    const s = edit(
+      coupled(turn2, ["brace", "brace"]),
+      (x) => {
+        for (const e of x.enc.enemies) e.intent = { ...e.intent!, action: enemyDef(x.game.content, e.enemy).pattern.actions.find((a) => a.name === "Nip the Heels")!.id };
+      },
+      game,
+    );
     const es = read(s, game);
     const moveOf = (e: (typeof es.enc.enemies)[number]) => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action)?.name;
     expect(es.enc.enemies.map(moveOf)).toEqual(["Nip the Heels", "Nip the Heels"]);

@@ -56,8 +56,8 @@ function checkTurn(s: LtState, o: LtObs): void {
     return;
   }
   const ends = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "endTurn").map((l) => l.key as string);
-  const end = END + payloadOf({ lays: s.lays, highball: false });
-  const hb = END + payloadOf({ lays: s.lays, highball: true });
+  const end = END + payloadOf({ lays: s.lays, lever: "end" });
+  const hb = END + payloadOf({ lays: s.lays, lever: "highball" });
   expect(ends[0]).toBe(end);
   expect(ends.slice(1).every((k) => k === hb)).toBe(true);
   expect(ends.length).toBeLessThanOrEqual(2);
@@ -73,7 +73,7 @@ function checkTurn(s: LtState, o: LtObs): void {
     if (marked.has(uid)) continue;
     for (let f = 1; f <= flatcars + 1; f++) {
       const lay = { card: uid, flatcar: f };
-      const takes = !used.has(f) && coreTakes(inner, payloadOf({ lays: [...s.lays, lay], highball: false }));
+      const takes = !used.has(f) && coreTakes(inner, payloadOf({ lays: [...s.lays, lay], lever: "end" }));
       expect(offered.has(layKey(lay)), `${layKey(lay)} offered: ${offered.has(layKey(lay))}, core takes: ${takes}`).toBe(takes);
     }
   }
@@ -237,13 +237,13 @@ function packTurn(s: GameState): string[] {
     for (let f = 1; f <= flatcars; f++) {
       if (lays.some((l) => l.flatcar === f)) continue;
       const next = [...lays, { card: h.uid as number, flatcar: f }];
-      if (coreTakes(q, payloadOf({ lays: next, highball: false }))) {
+      if (coreTakes(q, payloadOf({ lays: next, lever: "end" }))) {
         lays = next;
         break;
       }
     }
-  const hb = payloadOf({ lays, highball: true });
-  keys.push(END + (coreTakes(q, hb) ? hb : payloadOf({ lays, highball: false })));
+  const hb = payloadOf({ lays, lever: "highball" });
+  keys.push(END + (coreTakes(q, hb) ? hb : payloadOf({ lays, lever: "end" })));
   return keys;
 }
 
@@ -293,8 +293,8 @@ describe("the pack's bridge", () => {
     expect(engine.observe(entered).legal.map((l) => l.key)).toEqual(engine.observe(s).legal.map((l) => l.key));
   });
 
-  it("names a save of its own shape: core's schema, one past the bench's", () => {
-    expect(engine.schema).toBe(SCHEMA * 100 + 3);
+  it("names a save of its own shape: core's schema, past the bench's", () => {
+    expect(engine.schema).toBe(SCHEMA * 100 + 4);
   });
 });
 

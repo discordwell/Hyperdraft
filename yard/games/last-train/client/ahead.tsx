@@ -14,13 +14,14 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import type { Whistle } from "../mechanics/types.ts";
 import type { FightObs, Lay, Model, TurnAhead } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
 
-/** An end of the turn the page may ask for: the lays, a card laid over a loaded carriage at once (Swing Coupling) or played first, and the highball. */
-export type End = { readonly lays: readonly Lay[]; readonly highball: boolean; readonly swing?: Lay; readonly play?: ActionKey };
+/** An end of the turn the page may ask for: the lays, a card laid over a loaded carriage at once (Swing Coupling) or played first, and where the lever stands. */
+export type End = Whistle & { readonly swing?: Lay; readonly play?: ActionKey };
 
 /** A card held where it would be laid, or where it would be played: the action a release there makes. */
 export type Held = { readonly lay: Lay } | { readonly play: ActionKey };
@@ -37,7 +38,7 @@ export function keepAhead(fight: FightObs, read: Reader): void {
 export function aheadWith(fight: FightObs, e: End): TurnAhead | null {
   const r = READERS.get(fight);
   if (r === undefined) return null;
-  const key = `${e.lays.map((l) => `${l.card}@${l.flatcar}`).join(",")}|${e.swing === undefined ? "" : `${e.swing.card}@${e.swing.flatcar}`}|${e.play ?? ""}|${e.highball}`;
+  const key = `${e.lays.map((l) => `${l.card}@${l.flatcar}`).join(",")}|${e.swing === undefined ? "" : `${e.swing.card}@${e.swing.flatcar}`}|${e.play ?? ""}|${e.lever}`;
   let a = r.had.get(key);
   if (a === undefined) r.had.set(key, (a = r.read(e)));
   return a;
@@ -64,7 +65,7 @@ export function shownAhead(m: Model, rest: Rest | null, held: Held | null, coupl
   const newest = m.obs?.inner.screen.view === "encounter" ? m.obs.inner.screen.turn : null;
   if (newest === null || m.view?.inner.encounter?.turn !== newest || (m.shell.busy && m.shell.replayKind !== "own")) return null;
   if (held !== null) {
-    const a = "play" in held ? aheadWith(f, { lays: o.lays, highball: false, play: held.play }) : coupled(held.lay.flatcar) ? aheadWith(f, { lays: o.lays, highball: false, swing: held.lay }) : aheadWith(f, { lays: [...o.lays, held.lay], highball: false });
+    const a = "play" in held ? aheadWith(f, { lays: o.lays, lever: "end", play: held.play }) : coupled(held.lay.flatcar) ? aheadWith(f, { lays: o.lays, lever: "end", swing: held.lay }) : aheadWith(f, { lays: [...o.lays, held.lay], lever: "end" });
     if (a !== null) return a;
   }
   return rest?.on === "highball" && rest.turn === newest && f.highball !== null ? f.highball : f.end;
@@ -148,7 +149,7 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
   ];
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the highball", foes: "As a carriage is lost", pass: "Next turn's pass" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the highball", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "Next turn's pass" };
 
 /** One carriage's working in words, for its tooltip: each time it activates, and what that does. */
 export function workLine(cars: readonly CarWork[], card: number, foe: (uid: number) => string): string {
@@ -214,8 +215,8 @@ export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly Co
   const d = a.daisy;
   return [
     ...(d.boiler > 0 ? [{ from: "Boiler", glyph: "heat", amount: d.boiler, blocked: 0, car: null, reached: d.boiler }] : []),
-    ...a.acts.flatMap((x) => x.hits.map((h) => ({ from: foe(x.foe), glyph: h.car === null ? "hit" : "car-hit", amount: h.amount, blocked: h.blocked, car: h.car, reached: h.reached }))),
     ...(d.cinders > 0 ? [{ from: "Cinders", glyph: "cinder", amount: d.cinders, blocked: 0, car: null, reached: d.cinders }] : []),
+    ...a.acts.flatMap((x) => x.hits.map((h) => ({ from: foe(x.foe), glyph: h.car === null ? "hit" : "car-hit", amount: h.amount, blocked: h.blocked, car: h.car, reached: h.reached }))),
   ];
 }
 
