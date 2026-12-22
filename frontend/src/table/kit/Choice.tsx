@@ -25,7 +25,7 @@ export function Choice({ moves, title, children, onClose }: ChoiceProps) {
   const face = (m: Move): ReactNode => {
     if (faces) {
       const id = cardOf(m);
-      return <><span data-look={id}><Face id={id} card={card(id)} size="hand" /></span><span className="t-choice-name">{card(id)!.name}</span></>;
+      return <span data-look={id}><Face id={id} card={card(id)} size="hand" /></span>;
     }
     const word = game.modeName?.(m, board);
     return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? m.label}</span>;

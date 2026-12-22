@@ -185,7 +185,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
 
 /** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, make, drop, sent, note } = usePlay();
+  const { game, table, board, bind, asked, hold, ways, make, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   const { undo } = table;
   useLayoutEffect(() => {
@@ -207,7 +207,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       </button>}
       {children}
       {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop[0])}>Done</button>
-        : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
+        : hold && !sent && !ways ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? (() => 'End turn'))(end, board)}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>

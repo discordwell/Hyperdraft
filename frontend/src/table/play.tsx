@@ -313,6 +313,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       clearTimeout(timer);
       const was = press;
       press = null;
+      if (e.pointerType !== 'mouse') setRaised(null);
       const s = live.current;
       if (s.by === 'drag' && s.hold && !s.sent) {
         const spot = spotAt(e.clientX, e.clientY, true);

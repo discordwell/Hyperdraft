@@ -160,7 +160,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
   const stopped = paused || waits || game === null;
   useEffect(() => {
-    if (!next || stopped) return;
+    if (!next || (stopped && current)) return; // the deal is always shown
     const others = (s: Step<B> | undefined) => s?.by === 'foe' || (watch && s?.by === 'you');
     const count = inside.length;
     const bare = next.source === null && next.placement === null && next.targets.length === 0;

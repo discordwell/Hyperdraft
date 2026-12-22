@@ -59,6 +59,7 @@ export function useReading({ parts: [mount, panels], live, pointer, setLooking, 
     const down = (e: PointerEvent) => {
       clearTimeout(hover);
       pressed = false;
+      pointer.current.touch = e.pointerType !== 'mouse';
       const card = readable(e.target as Element);
       if (e.pointerType === 'mouse' || !card || card.at.dataset.look === undefined) return;
       press = setTimeout(() => {
