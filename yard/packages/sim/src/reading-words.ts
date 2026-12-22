@@ -403,9 +403,11 @@ function dearestLine(f: Fights): string | null {
   const soft = f.foes.filter((x) => TIER[x.tier] !== undefined && x.runs >= MET_SORT && ease(x) >= SOFT).sort((a, b) => ease(b) - ease(a)).slice(0, SOFTEST);
   const told = (x: Beside<Foe>, first: boolean): string => {
     const m = moved.find((y) => y.x === x);
-    const [then, met] = [x.then, `of ${first ? `the ${x.runs} runs that met it` : x.runs}`];
-    if (m === undefined || then === null) return `${fightAt(x)} takes ${health(x)}${first ? " health" : ""}${x.ended === 0 ? "" : ` and ended ${x.ended} ${met}`}`;
-    return `${fightAt(x)} takes ${health(x)}${first ? " health" : ""} and took ${health(then)} before (${sureOf(m.p)})${x.ended + then.ended === 0 ? "" : `, and ended ${x.ended} ${met}, before ${then.ended} of ${then.runs}`}`;
+    const now = `${fightAt(x)} takes ${health(x)}${first ? " health" : ""}`;
+    const ends = ` and ended ${x.ended === 0 ? "none" : x.ended} of ${first ? `the ${x.runs} runs that met it` : x.runs}`;
+    if (m === undefined || x.then === null) return `${now}${x.ended === 0 ? "" : ends}`;
+    const none = x.ended + x.then.ended === 0;
+    return `${now}${none ? "" : ends} (was ${health(x.then)}${none ? "" : ` and ${x.then.ended} of ${x.then.runs}`}, ${sureOf(m.p)})`;
   };
   const said = [
     ...(dear.length === 0 ? [] : [`${bold("The dearest fights:")} ${dear.map((x, i) => told(x, i === 0)).join("; ")}.`]),

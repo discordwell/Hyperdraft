@@ -514,7 +514,7 @@ describe("what the fights take", () => {
     const l = with_(build(27), build(16));
     expect(l[0]).toBe("The fights changed since the build before (999999999), and how often runs are won did not, as far as these runs tell. On the same seeds the strongest test player won 40 of 40 where it had won 40.");
     expect(l[2]).toBe("Act 2's hard fights (sure) take more than before. Health a fight takes (was, where that is 2 or more apart): Act 1 ordinary 3, hard 10; Act 2 ordinary 6, hard 27 (was 16).");
-    expect(l[3]).toBe("The dearest fights: The Bear (Act 2's hard fight) takes 27 health and took 16 before (sure); The Ogre (Act 1's hard fight) takes 10; The Owl (Act 2) takes 6; The Rat (Act 1) takes 3.");
+    expect(l[3]).toBe("The dearest fights: The Bear (Act 2's hard fight) takes 27 health (was 16, sure); The Ogre (Act 1's hard fight) takes 10; The Owl (Act 2) takes 6; The Rat (Act 1) takes 3.");
     // With no build before, the same numbers alone, after how hard the build is.
     const alone = with_(build(27), null);
     expect(alone[0]).toMatch(/^On Hard the strongest test player won all 40 runs/);
@@ -548,8 +548,11 @@ describe("what the fights take", () => {
   it("the four fights that take the most, with the runs each ended; a cheaper one is named too where it surely changed", () => {
     const build = (rat: number): Played[] => all((i) => met(i, [{ act: 1, case: "Rat", takes: rat + wide(i) }, { act: 1, case: "Owl", takes: 9 }, { act: 2, case: "Bear", tier: "elite", takes: 12 }, { act: 2, case: "Wolf", takes: 11 }, { act: 2, case: "King", tier: "boss", takes: 20 }], i < 10));
     const line = with_(build(8), build(3)).find((x) => x.startsWith("The dearest"));
+    // A boss that ended runs and no longer does.
+    const boss = (takes: number, lost: number): Played[] => all((i) => met(i, [{ act: 1, case: "King", tier: "boss", takes: takes + wide(i) }], i < lost));
+    expect(with_(boss(6, 0), boss(20, 20)).join("\n")).toContain("The King (Act 1's boss) takes 6 health and ended none of the 40 runs that met it (was 40 and 20 of 40, sure).");
     // Ten fell to the King with all 60 of their health, and 30 lost 20 to him.
-    expect(line).toBe("The dearest fights: The King (Act 2's boss) takes 30 health and ended 10 of the 40 runs that met it; The Bear (Act 2's hard fight) takes 12; The Wolf (Act 2) takes 11; The Owl (Act 1) takes 9. Changed too: The Rat (Act 1) takes 8 health and took 3 before (sure).");
+    expect(line).toBe("The dearest fights: The King (Act 2's boss) takes 30 health and ended 10 of the 40 runs that met it; The Bear (Act 2's hard fight) takes 12; The Wolf (Act 2) takes 11; The Owl (Act 1) takes 9. Changed too: The Rat (Act 1) takes 8 health (was 3, sure).");
   });
 
   it("a hard fight or a boss that costs nothing or is over at once a third of the time is named; an ordinary fight that does is what an ordinary fight is", () => {
@@ -559,8 +562,8 @@ describe("what the fights take", () => {
 
   it("the same build twice, or one whose fights differ by nothing anyone would feel, has no fight called more or less", () => {
     const build = (salt: number, more: number): Played[] => all((i) => met(i, [{ act: 1, case: "Rat", takes: 5 + more + (mix(i, salt) % 7) }, { act: 1, case: "Ogre", tier: "elite", takes: 12 + (mix(i, salt, 1) % 9) }]));
-    for (const [a, b] of [[build(1, 0), build(2, 0)], [build(1, 0), build(1, 1)]] as const) expect(with_(a, b).join("\n")).not.toMatch(/than before|and took/);
-    const called = Array.from({ length: 40 }, (_, k) => with_(build(100 + k, 0), build(200 + k, 0)).join("\n")).filter((t) => /than before|and took/.test(t));
+    for (const [a, b] of [[build(1, 0), build(2, 0)], [build(1, 0), build(1, 1)]] as const) expect(with_(a, b).join("\n")).not.toMatch(/than before|\(was [^)]*, (likely|sure)\)/);
+    const called = Array.from({ length: 40 }, (_, k) => with_(build(100 + k, 0), build(200 + k, 0)).join("\n")).filter((t) => /than before|\(was [^)]*, (likely|sure)\)/.test(t));
     expect(called.length).toBeLessThanOrEqual(4);
   });
 
@@ -575,8 +578,8 @@ describe("what the fights take", () => {
         }),
       );
     const pages = Array.from({ length: 80 }, (_, k) => (k % 2 === 0 ? with_(its(0, 20, k), its(100, 60, k)) : with_(its(0, 60, k), its(40, 20, k))).join("\n"));
-    expect(pages.filter((t) => /than before|and took/.test(t)).length).toBeLessThanOrEqual(8);
-    expect(pages.filter((t) => /\(sure\) takes? (more|less)|and took [^;]*\(sure\)/.test(t))).toEqual([]);
+    expect(pages.filter((t) => /than before|\(was [^)]*, (likely|sure)\)/.test(t)).length).toBeLessThanOrEqual(8);
+    expect(pages.filter((t) => /\(sure\) takes? (more|less)|\(was [^)]*, sure\)/.test(t))).toEqual([]);
   });
 
   it("more runs of the player that loses the more health make no fight dearer: the build before is told as this one's mix of players would have found it", () => {
@@ -584,7 +587,7 @@ describe("what the fights take", () => {
     const l = with_([...by("strongest", 20), ...by("habits", 60)], [...by("strongest", 60), ...by("habits", 20)]).join("\n");
     // Counted run by run, the build before took 8 and 18.
     expect(l).toContain("Act 1 ordinary 16, hard 26.");
-    expect(l).not.toMatch(/than before|and took/);
+    expect(l).not.toMatch(/than before|\(was [^)]*, (likely|sure)\)/);
   });
 
   it("of forty foes, the one that luck alone sets apart is not named", () => {
@@ -595,7 +598,7 @@ describe("what the fights take", () => {
     const first = f.fights!.foes.find((x) => x.case === "Foe 0")!;
     expect(first.takes - first.then!.takes).toBeGreaterThanOrEqual(2);
     expect(first.pTakes).toBeLessThan(0.05);
-    expect(lines(f).join("\n")).not.toContain("and took");
+    expect(lines(f).join("\n")).not.toMatch(/\(was [^)]*, (likely|sure)\)/);
   });
 });
 
