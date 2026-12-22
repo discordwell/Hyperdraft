@@ -106,7 +106,7 @@ it("a beacon takes the lights a win would have kept, for max health, and the nex
   const at = (act: ActNo, lit: number) => {
     const s = fresh(boss(act));
     s.run.hp = 40;
-    s.run.mech = { ...s.run.mech, wick: { ...(s.run.mech?.["wick"] as object), lit } } as GameState["run"]["mech"];
+    s.run.mech = { ...s.run.mech, wick: { ...(s.run.mech?.["wick"] as object), lit } } as NonNullable<GameState["run"]["mech"]>;
     return start(s, boss(act), 1);
   };
   const one = at(1, 3);

@@ -166,7 +166,7 @@ describe("the foes' voices", () => {
   });
 
   it("no two shapes of one boss share theirs, nor do two kinds that stand together", () => {
-    const traits = (id: string) => ((game.content.enemies[id]!.mech as { foes?: Trait[] } | undefined)?.foes ?? []);
+    const traits = (id: string) => ((game.content.enemies[id as keyof typeof game.content.enemies]!.mech as { foes?: Trait[] } | undefined)?.foes ?? []);
     const risen = (r: Rise): readonly string[] => ("held" in r ? [...r.held, ...r.spent] : r);
     const changing = foes.filter((f) => traits(f.id).some((t) => t.is === "returns"));
     expect(changing.length).toBeGreaterThan(0);
