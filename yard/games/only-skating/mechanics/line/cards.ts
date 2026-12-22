@@ -236,7 +236,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   energy_drink: { name: "Energy Drink", rarity: "common", kind: null, cost: same(0), pocket: [false, true], fx: same([pay(10, does("energy", 2), does("draw"))]) },
   put_money_on_it: { name: "Put Money on It", rarity: "uncommon", kind: null, cost: same(0), fx: [[pay(15, does("mult"))], [pay("all", { ...does("mult", 1, "spent"), every: 15 })]] },
   // The line that outlasts its landing, and the landing that does not end the turn.
-  let_it_ride: { name: "Let It Ride", rarity: "common", kind: "hands", cost: same(1), points: same(4), symbols: sym({ hands: 1 }, { hands: 2 }), fx: same([when("ride", does("mult"))]) },
+  let_it_ride: { name: "Let It Ride", rarity: "common", kind: "hands", cost: same(1), points: same(6), symbols: sym({ hands: 1 }, { hands: 2 }), block: same(3), fx: same([when("ride", does("mult"))]) },
   hung_up: { name: "Hung Up", rarity: "common", kind: "grind", cost: same(1), points: same(4), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("while", stays("this"))], [when("while", stays("pair"))]] },
   stomp: { name: "Stomp", rarity: "uncommon", kind: null, cost: same(0), aims: true, fx: [[when("play", does("land"))], [when("play", does("land"), does("draw", 2))]] },
   cannonball: { name: "Cannonball", rarity: "rare", kind: "hands", cost: same(2), points: same(6), symbols: sym({ hands: 2 }), fx: [[when("play", does("landAll"))], [when("play", does("landAll"), does("draw", 1, "foesHit"))]] },
@@ -253,7 +253,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // Landing often, and never landing.
   getting_warmer: { name: "Getting Warmer", rarity: "common", kind: null, style: true, cost: same(1), fx: [[when("land", does("points", 3, "landings"))], [when("land", does("points", 5, "landings"))]] },
   hair_trigger: { name: "Hair Trigger", rarity: "rare", kind: "flip", style: true, cost: same(1), fx: [[when("third", does("land"))], [when("third", does("mult"), does("land"))]] },
-  noise_complaint: { name: "Noise Complaint", rarity: "uncommon", kind: null, style: true, cost: same(1), fx: [[when("ride", does("drain", 2, "tricksInLine"))], [when("ride", does("drain", 3, "tricksInLine"))]] },
+  noise_complaint: { name: "Noise Complaint", rarity: "uncommon", kind: null, style: true, cost: same(1), fx: [[when("ride", does("drain", 4, "tricksInLine"))], [when("ride", does("drain", 6, "tricksInLine"))]] },
 
   curl_up: { name: "Curl Up", rarity: "common", kind: "hands", cost: same(0), points: same(1), symbols: sym({ hands: 1 }), fx: [[discard(does("block", 4, "spent"))], [discard(does("block", 4, "spent")), when("play", does("scabOver"))]] },
   // Falling, from the other side: the board hits somebody.

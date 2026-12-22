@@ -45,8 +45,8 @@ export const BLOCK_HP = 0.5;
 /** The share of turn ends the searching player rides on (synthesis 2.4, the session arm): how often a Grip held meets a ride. */
 export const RIDE_SHARE = 0.37;
 /** The rides on one line that cost its worth nothing, and the share of it each ride after them takes. */
-const RIDES_FREE = 4;
-const TIRES = 0.12;
+const RIDES_FREE = 3;
+const TIRES = 0.2;
 /** A card drawn, in health. */
 export const CARD_HP = 3;
 /** A coin, in health: the price the player's own policy puts on it (packages/sim/src/eval.ts `optionalGold`). */

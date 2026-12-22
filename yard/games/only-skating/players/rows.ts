@@ -81,14 +81,14 @@ function specOf(row: string): BotSpec {
   return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
 }
 
-const botOf = (row: string): Bot => {
+export const playerOf = (row: string): Bot => {
   const inner = makeBot(game, specOf(row));
   return kindCards.has(row) ? new KindBot(inner, row) : inner;
 };
 
 const keyOf = new Map(Object.keys(FIGHTS).map((k) => [k.replace(/-/g, "_"), k]));
 
-export function playRow(row: string, runSeed: number, bot: Bot = botOf(row)): Run {
+export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row)): Run {
   const t0 = Date.now();
   let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: "hard" });
   bot.reset();
@@ -185,7 +185,7 @@ if (!isMainThread && (workerData as { readonly rows?: true } | null)?.rows === t
   const bots = new Map<string, Bot>();
   parentPort!.on("message", ({ row, runSeed }: { readonly row: string; readonly runSeed: number }) => {
     let bot = bots.get(row);
-    if (bot === undefined) bots.set(row, (bot = botOf(row)));
+    if (bot === undefined) bots.set(row, (bot = playerOf(row)));
     parentPort!.postMessage(playRow(row, runSeed, bot));
   });
 } else if (isMainThread && process.argv[1]?.endsWith("players/rows.ts") === true) {

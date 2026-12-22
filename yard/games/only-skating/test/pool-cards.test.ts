@@ -7,6 +7,7 @@ import { cardTextAt, legalActions, observe } from "../../../packages/core/src/in
 import { game as pack } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STARTER, card, part } from "../content/keys.ts";
+import { featsOn } from "../mechanics/feats.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
@@ -79,8 +80,8 @@ describe("the pool's words", () => {
           "Pay all your coin to add 1 to the multiplier for every 15.",
         ],
         [
-          "+4 to the line. A hand trick. Ride: add 1 to the multiplier.",
-          "+4 to the line. Two hand tricks. Ride: add 1 to the multiplier.",
+          "+6 to the line. A hand trick. Gain 3 Block. Ride: add 1 to the multiplier.",
+          "+6 to the line. Two hand tricks. Gain 3 Block. Ride: add 1 to the multiplier.",
         ],
         [
           "+4 to the line. A grind. Gain 4 Block. This stays in the line when you land.",
@@ -111,8 +112,8 @@ describe("the pool's words", () => {
           "+3 to the line. A grind. Gain 4 Block for each foe standing. Ride: gain 4 Block for each foe standing.",
         ],
         [
-          "Style. When you shuffle your deck, gain 2 energy.",
-          "Style. When you shuffle your deck, gain 2 energy and draw 2 cards.",
+          "Style. The first time you shuffle your deck each turn, gain 2 energy.",
+          "Style. The first time you shuffle your deck each turn, gain 2 energy and draw 2 cards.",
         ],
         [
           "Put a Kickflip in your hand for this fight.",
@@ -131,8 +132,8 @@ describe("the pool's words", () => {
           "Style. Every third trick you play in a turn adds 1 to the multiplier and lands the line. Your turn goes on.",
         ],
         [
-          "Style. When you ride on, every foe loses 2 health for each trick in the line.",
-          "Style. When you ride on, every foe loses 3 health for each trick in the line.",
+          "Style. When you ride on, every foe loses 4 health for each trick in the line.",
+          "Style. When you ride on, every foe loses 6 health for each trick in the line.",
         ],
         [
           "+1 to the line. A hand trick. Discard your hand to gain 4 Block for each card.",
@@ -175,8 +176,8 @@ describe("the pool's words", () => {
           "+4 to the line. A hand trick. Land: everything but this stays in the line.",
         ],
         [
-          "Style. When you shuffle your deck, double everything on the bar.",
-          "Style. When you shuffle your deck, double everything on the bar.",
+          "Style. The first time you shuffle your deck each turn, double everything on the bar.",
+          "Style. The first time you shuffle your deck each turn, double everything on the bar.",
         ],
         [
           "+5 to the line. Two grinds and a spin. Gain 8 Block. Ride: put a spin on the bar for each grind on it.",
@@ -471,8 +472,8 @@ describe("landing often, and never", () => {
     const f = playAll(at(["hair_trigger", "kickflip", "ollie_180", "five_o"], "dummy", ["hair_trigger"]), ["hair_trigger", "kickflip", "ollie_180", "five_o"]);
     expect([lost(f)[0], line(f).mult]).toEqual([deals(whole) + line(whole).trickPoints, 0]);
   });
-  it("Noise Complaint: every foe loses 2 for each trick in the line as she rides", () => {
-    expect(lost(ride(played(["noise_complaint", "kickflip", "ollie_180", "ollie"], "seer_pair")))).toEqual([4, 4]);
+  it("Noise Complaint: every foe loses 4 for each trick in the line as she rides", () => {
+    expect(lost(ride(played(["noise_complaint", "kickflip", "ollie_180", "ollie"], "seer_pair")))).toEqual([8, 8]);
   });
   it("Barricade: 4 Block for each foe; fixed, again as she rides", () => {
     const up = (foe: string): number => read(game, played(["barricade"], foe)).enc.player.block - read(game, played(["darkslide"], foe)).enc.player.block;
@@ -549,10 +550,19 @@ describe("landing 3", () => {
     // Two of them do not keep each other.
     expect(line(land(played(["run_it_back", "run_it_back"]))).cards).toEqual([]);
   });
-  it("Muscle Memory: a shuffle doubles the bar", () => {
+  it("Muscle Memory: the first shuffle of a turn doubles the bar", () => {
     const s = playAll(at(["muscle_memory", "kickflip", "scout"]), ["muscle_memory", "kickflip"]);
     const empty = edit(game, s, (es) => void es.enc.piles.discard.push(...es.enc.piles.unseen.splice(0)));
     expect(line(cast(empty, "scout").state).bar.flip).toBe(2);
+  });
+  // Regression, 2026-12-22: in a deck of eight, one Mixtape drew the other back at no cost, and each shuffle doubled the bar: a
+  // bar of thousands, whose feats the park then looked for one by one until the stack gave out.
+  it("Muscle Memory with two Mixtapes that draw each other back: it doubles the bar once a turn, and a bar of thousands is still read", () => {
+    let s = playAll(at(["muscle_memory", "kickflip", "mixtape", "mixtape"]), ["muscle_memory", "kickflip"]);
+    s = edit(game, s, (es) => void (es.enc.piles.unseen.splice(0), es.enc.piles.window.splice(0), es.enc.piles.discard.splice(0)));
+    for (let i = 0; i < 5; i++) s = cast(s, "mixtape").state;
+    expect(line(s).bar.flip).toBe(2);
+    expect(featsOn({ spin: 9000, grind: 9000, hands: 9000, flip: 9000 }, 4).filter((f) => f.feat === "groove").length).toBeGreaterThan(1);
   });
 });
 

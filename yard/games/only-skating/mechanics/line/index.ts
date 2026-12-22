@@ -10,7 +10,7 @@ import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
 import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
 import { lineDeckWorth } from "./deck.ts";
-import { fire } from "./effects.ts";
+import { fire, lineShuffled } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
@@ -39,7 +39,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
   run: { init: () => null, close: (es, s) => keepBar(es, s) },
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockComing: lineBlockComing, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: (es, s) => fire(es, s, "shuffle", { now: true }), turnEnd: lineTurnEnd },
+  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockComing: lineBlockComing, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: lineShuffled, turnEnd: lineTurnEnd },
   canPlay: lineCanPlay,
   costs: lineCosts,
   costLess: lineCostLess,

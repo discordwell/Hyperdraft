@@ -122,7 +122,8 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
  * - `turn`: her turn starts, decay taken; - `gripSpent`: a Grip was spent, once for each;
  * - `third`: the turn's third, sixth, ninth trick was played;
  * - `wipeOut`: she wiped out, from a ride or a card, a fall that cost her nothing too;
- * - `shuffle`: her discard pile became her draw pile (never the shuffle that opens a fight);
+ * - `shuffle`: her discard pile became her draw pile (never the shuffle that opens a fight), once a turn: a deck small enough
+ *   to be shuffled by every card she draws would do it without end;
  * - `firstRide`: the first ride of a fight, just before its `ride`.
  */
 export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | "firstRide" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third" | "first" | "seven20" | "fell" | "blockGained" | "while" | "held";
@@ -301,6 +302,8 @@ export type LineState = {
   printed: Bar;
   /** Tricks played this turn (the Sisters' penance, Shrine Nose; the screen shows it: ask T7-penance-sum). */
   tricksThisTurn: number;
+  /** Her deck has been shuffled this turn: what waits for a shuffle comes once a turn. */
+  shuffled: boolean;
   /** What cards add to this line's multiplier, until it is landed. */
   mult: number;
   /** Wind Ups waiting for this turn's next spin trick. */

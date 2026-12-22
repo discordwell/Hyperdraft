@@ -297,6 +297,13 @@ export function partHitsAll(es: EncSim, by: PartKey, n: number): void {
   for (const e of [...es.enc.enemies]) if (es.enc.outcome === null) hitFoe({ es, by }, e.uid, n);
 }
 
+/** Her discard pile has become her draw pile: what waits for that is heard the first time it does each turn. */
+export function lineShuffled(es: EncSim, s: LineState): void {
+  if (s.shuffled) return;
+  s.shuffled = true;
+  fire(es, s, "shuffle", { now: true });
+}
+
 /**
  * The third trick of a turn lands the line once its card has done all it says: the landing waits beneath what is under way,
  * her card's play or, where a foe's hit played the trick again, that foe's move. The landing is her card's either way.
@@ -694,7 +701,7 @@ export const MOMENTS: Readonly<Record<Moment, MomentRow>> = {
   while: { trick: "While this is in the line, ", style: "", perPlay: 0.8, perFight: 1.3, terms: [] },
   held: { trick: "", style: "", perPlay: 1, perFight: 1, terms: [] },
   wipeOut: { trick: "While this is in the line, when you wipe out, ", style: "When you wipe out, ", perPlay: 0.4, perFight: 0.8, terms: ["wipe-out"] },
-  shuffle: { trick: "While this is in the line, when you shuffle your deck, ", style: "When you shuffle your deck, ", perPlay: 0.4, perFight: 1.6, terms: [] },
+  shuffle: { trick: "While this is in the line, the first time you shuffle your deck each turn, ", style: "The first time you shuffle your deck each turn, ", perPlay: 0.4, perFight: 1.6, terms: [] },
   third: { trick: "While this is in the line, every third trick you play in a turn, ", style: "Every third trick you play in a turn, ", perPlay: 0.4, perFight: 1.6, terms: ["trick"] },
 };
 

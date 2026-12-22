@@ -26,6 +26,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     keepBlock: false,
     printed: emptyBar(),
     tricksThisTurn: 0,
+    shuffled: false,
     mult: 0,
     windUps: 0,
     ridden: 0,
