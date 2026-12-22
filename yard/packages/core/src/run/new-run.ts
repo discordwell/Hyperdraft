@@ -86,6 +86,13 @@ export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "coldOpen
   return open;
 }
 
+/** With a profile, the last act's bosses take turns, run by run, so that no two runs in a row end on the same one; without one the seed says. */
+function lastBossByTurns(content: Game["content"], profile: Profile | undefined): RunState["forced"] {
+  const last = content.acts.at(-1)!;
+  if (profile === undefined || last.boss.others === undefined) return {};
+  return { [rngKeys.boss(last.act)]: { forced: "index", index: profile.runsPlayed % (last.boss.others.length + 1) } };
+}
+
 /**
  * The run before day 1 starts: act 1, day 1, deck cards with uids 1..n in the
  * listed order. A `deck` override replaces the whole starting deck, Hangover
@@ -106,7 +113,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   ];
   const run: RunState = {
     seed: setup.seed,
-    forced: { ...setup.forced },
+    forced: { ...lastBossByTurns(content, setup.profile), ...setup.forced },
     difficulty: setup.difficulty,
     ...runTuning(game),
     coldOpen,

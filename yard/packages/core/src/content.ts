@@ -592,7 +592,8 @@ export type BossDef = {
   readonly fallback: CaseId;
   /**
    * More bosses the act may end on where no variant holds: the run's seed picks one of these or the fallback, the same
-   * one whenever it is asked, so a page can say it from the act's start. Absent: the fallback.
+   * one whenever it is asked, so a page can say it from the act's start. In the last act a player's profile takes them
+   * by turns instead (new-run.ts). Absent: the fallback.
    */
   readonly others?: readonly CaseId[];
   /** Rule 192: the names of the pieces a thin kit is topped up with as the boss case starts, one for each kind but the book (pictures: `piece/<kind>`). Absent: no top-up. */

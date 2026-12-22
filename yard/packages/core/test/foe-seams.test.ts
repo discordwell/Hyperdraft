@@ -89,4 +89,7 @@ it("ends an act on one of its bosses by the run's seed, the same one whenever it
   const picks = Array.from({ length: 40 }, (_, i) => bossCase(game, newRun(game, { seed: seed(i + 1), difficulty: "regular" }).run));
   expect(new Set(picks)).toEqual(new Set([act.boss.fallback, other]));
   expect(picks).toEqual(Array.from({ length: 40 }, (_, i) => bossCase(game, newRun(game, { seed: seed(i + 1), difficulty: "regular" }).run)));
+  // For a player, no two runs in a row end on the same one, whatever their seeds.
+  const played = Array.from({ length: 6 }, (_, i) => bossCase(game, newRun(game, { seed: seed(i + 1), difficulty: "regular", profile: { runsPlayed: i, coldOpensSeen: [] } }).run));
+  expect(played.every((c, i) => i === 0 || c !== played[i - 1])).toBe(true);
 });
