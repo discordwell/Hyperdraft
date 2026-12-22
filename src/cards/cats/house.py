@@ -432,15 +432,15 @@ def _deck(name: str, line: str, head: str, cats: str) -> CatDeck:
 
 DECKS: dict[str, CatDeck] = {d.name: d for d in (
     _deck("Couch Empire", "Fill the couch early and win everything after.", "karen",
-          "mittens crumpet ottoman twin toby brigadier whiskers primadonna pomf biscuit marshmallow duchess burglar bartholomew"),
+          "mittens crumpet ottoman twin toby brigadier whiskers primadonna pomf biscuit inkblot duchess burglar bartholomew"),
     _deck("Naptime Tyrants", "Pile them up in the sunbeam, where nothing can go wrong.", "reginald",
           "bartholomew loafington landlord pillow marshmallow toby doctor biscuit twin tabitha duchess cinnamon primadonna delilah"),
     _deck("Snack Rush", "Eat more than anybody should.", "mayhem3",
           "snuggles cinnamon dinners doctor mayhem pomf eduardo earl whiskers landlord carnage pancake tabitha eclipse"),
     _deck("Shadow Cats", "You see every cat they hold. They see a blanket.", "gary",
-          "unobserved inkblot twin knives whispertoes shadowloaf burglar eclipse pancake dinners stranger phantom eduardo mayhem"),
+          "unobserved delilah twin knives whispertoes shadowloaf burglar eclipse pancake dinners hairball phantom eduardo kevin"),
     _deck("Greg's Diary", "Lose well, then win big.", "greg",
           "tufts phantom knives crumpet cinnamon brigadier biscuit loafington pillow eduardo hairball inkblot mayhem garyjunior"),
     _deck("Naptime Denial", "Their house is the one that suffers.", "zoomies",
-          "eclipse hairball earl kevin delilah landlord dinners phantom burglar mayhem shadowloaf whispertoes unobserved primadonna"),
+          "eclipse hairball earl kevin delilah landlord dinners phantom burglar mayhem shadowloaf whispertoes stranger primadonna"),
 )}
