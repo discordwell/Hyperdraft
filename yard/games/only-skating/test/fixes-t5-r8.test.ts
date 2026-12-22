@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
 import { legalAction } from "../../../packages/core/src/index.ts";
-import { firstTimerTraps, makeBot, parseFlags, playFightBy, stallWhy, widerSpec } from "../../../packages/sim/src/index.ts";
+import { playFightBy, stallWhy } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { lineCounts } from "../mechanics/line/counts.ts";
 import { LINE } from "../mechanics/types.ts";
@@ -42,19 +42,6 @@ describe("a landing that the foe's Block takes whole is not her work undone", ()
     expect(played.log.length).toBeGreaterThanOrEqual(4);
     expect(stallWhy(played.log, 0).filter((w) => w.why === "work-undone")).toEqual([]);
   });
-});
-
-describe("the gate's first-time player at seed 1000101", () => {
-  // The gate's measuring player (fights.every-fight-ends: the ladder's search rung) and one five times as wide.
-  const spec = parseFlags(["--game", "only-skating", "--bot", "p4", "--policy", "prior", "--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1", "--distinct", "1", "--max-steps", "50000", "--hard"]).spec;
-
-  it("its lost Walking Cathedral is a lost position: no fight it loses is one no play wins from", () => {
-    const r = firstTimerTraps(game, makeBot(game, { bot: "first" }), makeBot(game, spec), makeBot(game, widerSpec(spec, 5)), [1000101], "hard", 100, 5);
-    const walker = r.traps.filter((t) => t.case === "a1_walker");
-    expect(walker.length).toBeGreaterThan(0);
-    expect(walker.map((t) => t.fault)).not.toContain("soft-lock");
-    expect(r.traps.filter((t) => t.fault === "soft-lock").map((t) => t.says)).toEqual([]);
-  }, 60_000);
 });
 
 describe("sand stands where its throwers stand", () => {

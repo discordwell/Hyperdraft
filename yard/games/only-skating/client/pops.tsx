@@ -11,20 +11,23 @@ import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { ART } from "./shape.tsx";
 
-/** A part that did something: its relic, how much, and its place in the count, so that the same part twice pops twice. */
-export type PartPop = { readonly relic: string; readonly n: number; readonly k: number };
+/** A part that did something: its relic, how much, when on the replay's clock, which row it stands in, and the cue it is of, so that the same part twice pops twice. */
+export type PartPop = { readonly relic: string; readonly n: number; readonly at: number; readonly row: number; readonly k: string };
 
 const POP_MS = 1500;
 /** How many stand at once: a new one takes the place of the oldest. */
 const POPS = 3;
 const POP_H = 44;
 
-/** The pops once a cue is heard: a part that did something joins them, and the oldest goes. */
-export function poppedAt(d: Pick<Delivered<GameEvent>, "cue">, pops: readonly PartPop[]): readonly PartPop[] {
+/** The pops once a cue is heard: a part that did something joins those still up, over the last of them, and the oldest goes. */
+export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "replay">, pops: readonly PartPop[]): readonly PartPop[] {
   const c = d.cue;
   if (c.t !== "event" || c.event.e !== "mech" || c.event.by !== LINE || c.event.ev !== LINE_EV.fired) return pops;
   const relic = c.event.about?.relic;
-  return relic === undefined ? pops : [...pops, { relic, n: c.event.n, k: (pops.at(-1)?.k ?? 0) + 1 }].slice(-POPS);
+  if (relic === undefined) return pops;
+  const up = pops.filter((p) => d.at - p.at < POP_MS);
+  const last = up.at(-1);
+  return [...up, { relic, n: c.event.n, at: d.at, row: last === undefined ? 0 : (last.row + 1) % POPS, k: `${d.replay}:${d.seq}` }].slice(-POPS);
 }
 
 const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-10px) scale(.7) } 12% { opacity: 1; transform: none } 78% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-14px) } }
@@ -39,7 +42,7 @@ export function PartPops(props: { readonly pops: readonly PartPop[]; readonly re
         const key = partKey(p.relic);
         const name = props.relics.find((r) => r.relic === p.relic)?.name;
         if (key === null || name === undefined) return null;
-        const row: CSSProperties = { position: "absolute", left: props.at.x, top: props.at.y - (p.k % POPS) * (POP_H + 6), pointerEvents: "none", zIndex: "var(--z-live)", opacity: 0, animation: `skate-pop ${POP_MS}ms ease-out` };
+        const row: CSSProperties = { position: "absolute", left: props.at.x, top: props.at.y - p.row * (POP_H + 6), pointerEvents: "none", zIndex: "var(--z-live)", opacity: 0, animation: `skate-pop ${POP_MS}ms ease-out` };
         return (
           <div key={p.k} data-pop={p.relic} style={row}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8, height: POP_H, padding: "0 12px 0 3px", borderRadius: POP_H / 2, background: "var(--chip)", border: "2px solid var(--hot)", color: "var(--on-chip)", whiteSpace: "nowrap" }}>

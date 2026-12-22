@@ -3,8 +3,8 @@
 //
 //   node games/only-skating/players/plant.ts '{"at":"a1-first-boots","parts":["strongbox"],"deck":["ollie","kickflip"],"hand":["kickflip"],"gold":120}'
 //
-// `at`: a fight's key; or `study`, `shop`; or `won:<fight>`, the fight just won and its rewards on the table. `deck` "" is
-// the starter's; `fixed` the places in it that are fixed; `foes` the health each foe stands at; `debts` is the run's own.
+// `at`: a fight's key; or `study`, `shop`; or `won:<fight>`, the fight just won and its rewards on the table. `deck` left out is
+// the starter's, and a card of `hand` it holds too few of is put in it; `fixed` the places in it that are fixed; `foes` the health each foe stands at; `debts` is the run's own.
 // On the page: start a run, put this under `state` in localStorage's `yard.only-skating.save`, load again and CONTINUE.
 
 import { closeCase, newRun, rollFenceStock, seed } from "../../../packages/core/src/index.ts";
@@ -20,7 +20,9 @@ export function plant(p: Plant): GameState {
   const n = p.seed ?? 1;
   const won = p.at.startsWith("won:");
   const key = won ? p.at.slice(4) : p.at === "study" || p.at === "shop" ? "a1-first-boots" : p.at;
-  let s = fightOf(game, fight(key), p.deck ?? STARTER, { seed: n, ...(p.parts === undefined ? {} : { parts: p.parts }), ...(p.fixed === undefined ? {} : { fixed: p.fixed }), ...(p.gold === undefined ? {} : { gold: p.gold }), ...(p.hp === undefined ? {} : { hp: p.hp }) });
+  const deck: string[] = [...(p.deck ?? STARTER)];
+  for (const k of new Set(p.hand)) while (deck.filter((x) => x === k).length < p.hand!.filter((x) => x === k).length) deck.push(k);
+  let s = fightOf(game, fight(key), deck, { seed: n, ...(p.parts === undefined ? {} : { parts: p.parts }), ...(p.fixed === undefined ? {} : { fixed: p.fixed }), ...(p.gold === undefined ? {} : { gold: p.gold }), ...(p.hp === undefined ? {} : { hp: p.hp }) });
   // A run's map and its place on it, which a fight alone has none of.
   const whole = newRun(game, { seed: seed(n), difficulty: "regular" }).run;
   s.run = { ...whole, relics: s.run.relics, deck: s.run.deck, hp: s.run.hp, gold: s.run.gold, lastEncounter: s.run.lastEncounter } as typeof s.run;
