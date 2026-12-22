@@ -3,7 +3,7 @@
 import type { Foe } from "./foe.ts";
 
 /** What each ram hits for, always, as its sentence says it: a hit of its own number, as the Clerk's cut is. */
-const RAM = { regular: 8, hard: 12 } as const;
+const RAM = { regular: 5, hard: 8 } as const;
 const ram = (hard: boolean): number => (hard ? RAM.hard : RAM.regular);
 
 export const thirdChair: Foe = {
