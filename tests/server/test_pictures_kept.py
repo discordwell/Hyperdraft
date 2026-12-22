@@ -127,6 +127,7 @@ def test_a_refusal_by_scryfall_is_not_a_card_without_a_picture(tmp_path, monkeyp
     monkeypatch.setattr(scryfall, "_GAP_S", 0.0)
     monkeypatch.setattr(scryfall, "_missed", {})
     monkeypatch.setattr(scryfall, "_rest_until", 0.0)
+    monkeypatch.setattr(scryfall, "PINNED", {"cards": {}, "tokens": {}})
     scryfall._addresses.cache_clear()
     assert scryfall.find("art", "Shock", tmp_path) is None
     assert scryfall.find("art", "Opt", tmp_path) is None

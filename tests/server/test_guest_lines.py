@@ -93,3 +93,21 @@ def test_a_long_line_is_followed_once_and_not_again_for_each_move(tmp_path, monk
         assert len(line) > 8 and chair.meant(line) == (line, None)
         assert len(made) == len(line) - 1
     asyncio.run(visit())
+
+
+def test_a_line_that_begins_with_a_refused_move_is_told_why_and_costs_no_answer(tmp_path, monkeypatch):
+    """It was weighed as a line of no moves, and the AI got neither its own line nor ours (2026-12-22)."""
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    monkeypatch.setattr(guests, "THINK_S", 3.0)
+
+    async def visit():
+        seated = await table.seat(table.Open(game="hearthstone", level="regular", guest="you", seed=2))
+        chair = seated.guest
+        await seated.until(lambda: chair.mine, 20)
+        await guests.play(chair.guest.code, ["done"])
+        while not (chair.mine and any(m.disabled_reason for m in seated.match.legal(chair.seat))):
+            await seated.until(lambda: chair.mine, 20)
+        refused = next(m for m in seated.match.legal(chair.seat) if m.disabled_reason)
+        said = await guests.think(chair.guest.code, [[refused.id]])
+        assert f"Your line 1: {refused.disabled_reason}" in said and "WINS" in said
+    asyncio.run(visit())
