@@ -54,7 +54,7 @@ test("every page uses the width of his window", async ({ page }) => {
   const kinds = new Map<string, (typeof frames)[number]>();
   for (const f of frames) {
     const kind = f.tags.filter((t) => /^(page|drawer):|^intro$/.test(t)).join(" ");
-    if (f.save !== null && kind !== "" && !kinds.has(kind)) kinds.set(kind, f);
+    if (kind !== "" && !kinds.has(kind)) kinds.set(kind, f);
   }
   expect(kinds.size, "pages to read").toBeGreaterThan(5);
   const lean = (r: Read) => r.words.right - r.words.left;
