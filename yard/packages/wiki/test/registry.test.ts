@@ -209,6 +209,16 @@ describe("makers and readers from the game's data", () => {
     ]);
   });
 
+  // Regression (the judge of the Beast's wiki, 2026-12-22): its Starstruck page said "To give a thing Starstruck, play
+  // Selfie, play Free Samples or play Cut to Black. To add to the Starstruck a thing holds, play Selfie, ..." of the same three.
+  it("names what gives a status once, though it adds to what is held too", () => {
+    const selfie: MadeBy = { ref: { kind: "card", id: "Selfie" }, on: ["foes"], ways: ["puts", "adds"] };
+    const plug: MadeBy = { ref: { kind: "card", id: "Plug" }, on: ["foes"], ways: ["adds"] };
+    const say = (r: { readonly id: string }) => `play ${r.id}`;
+    expect(makerLines("Starstruck", [selfie], say)).toEqual(["To give a foe Starstruck, play Selfie."]);
+    expect(makerLines("Starstruck", [selfie, plug], say)).toEqual(["To give a foe Starstruck, play Selfie.", "To add to the Starstruck a foe holds, play Plug."]);
+  });
+
   // Regression (the fourth game's W1, 2026-12-21): its Rise page said "Foreman, Mender, Mender, Lamp-eater ... gain Rise",
   // where two of its foes share the name Mender.
   it("names each maker once where two of them share a name", () => {
@@ -218,16 +228,19 @@ describe("makers and readers from the game's data", () => {
   });
 
   it("reads back the side and way of each line makerLines writes, whatever the game calls a foe, and no other line", () => {
-    const all: MadeBy[] = [{ ref: { kind: "card", id: "x" }, on: ["foes", "you"], ways: ["puts", "passes", "adds"] }];
+    const all: MadeBy[] = [
+      { ref: { kind: "card", id: "x" }, on: ["foes", "you"], ways: ["puts", "passes"] },
+      { ref: { kind: "card", id: "y" }, on: ["foes", "you"], ways: ["adds"] },
+    ];
     for (const foe of [undefined, { one: "thing", many: "things" }]) {
       const lines = makerLines("Cracks", all, (r) => `lay ${r.id}`, foe);
       expect(lines.map((l) => makerLineOf(l, "Cracks")).map((x) => x && `${x.on} ${x.way} ${x.rest}`)).toEqual([
         "foes puts lay x.",
         "foes passes lay x.",
-        "foes adds lay x.",
+        "foes adds lay y.",
         "you puts lay x.",
         "you passes lay x.",
-        "you adds lay x.",
+        "you adds lay y.",
       ]);
     }
     expect(makerLineOf("To give an enemy Cracks, lay Wedge.", "Cracks")).toEqual({ on: "foes", way: "puts", head: "To give an enemy Cracks", rest: "lay Wedge." });
