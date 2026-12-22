@@ -78,6 +78,14 @@ export function countsRead(game: Game, rule: readonly string[], hears: (when: st
   return once(rule.map(partsOf).filter((p) => hears(p.head)).flatMap((p) => readIn(game, p.head, `${p.does} ${p.cond}`)));
 }
 
+/** What a line grows with that no count holds: the power of the one it reads, and how many she names for it. */
+const BY_HAND: readonly (readonly [RegExp, string])[] = [
+  [/\b(?:pw|th)\(/, "power of one creature"],
+  [/\b(?:down|lift_many)\(/, "followers you name"],
+  [/\beatsources\(/, "sources you name"],
+  [/\blook\([^)]*grow=/, "followers it turns up"],
+];
+
 /** The module's `scales`: what each count that makes one of its numbers bigger is called, at any tier it has. */
 export function fallScales(game: Game, card: CardDef): readonly string[] {
   const fc = cardOf(game, card.id);
@@ -85,7 +93,10 @@ export function fallScales(game: Game, card: CardDef): readonly string[] {
   const out = new Set<string>();
   for (let tier = 0; tier <= topTier(game); tier++) {
     const face = faceAt(fc, tier);
-    for (const p of face.rule.map(partsOf)) for (const c of readIn(game, p.head, p.does)) out.add(c.says);
+    for (const p of face.rule.map(partsOf)) {
+      for (const c of readIn(game, p.head, p.does)) out.add(c.says);
+      for (const [found, says] of BY_HAND) if (found.test(p.does)) out.add(says);
+    }
     if (face.keywords.some((k) => k.kw === "shoal")) out.add("other followers that strike this turn");
     if (face.keywords.some((k) => k.kw === "gulp")) out.add("food eaten");
   }
