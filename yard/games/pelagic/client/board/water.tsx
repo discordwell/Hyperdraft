@@ -503,7 +503,7 @@ export function Water(props: Props) {
       ))}
 
       {/* How hard its tail hits each that struck, over the end of it. */}
-      {b.hunter !== null && b.hunter.tail !== null && <Pinned name="tip" at={pin("tip")} k={k} style={{ zIndex: 3 }}><TailNumber h={b.hunter} n={b.hunter.tail.n} size={size} /></Pinned>}
+      {b.hunter !== null && b.hunter.tail !== null && <Pinned name="tip" at={pin("tip")} k={k} style={{ zIndex: 3 }}><TailMark h={b.hunter} size={size} /></Pinned>}
 
       {/* The food: what lies there, and what this turn leaves. */}
       <Heap board={b} m={u} size={size} />
@@ -1124,11 +1124,11 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
     </span>
   );
 }
-function TailNumber(props: { readonly h: Hunter; readonly n: number; readonly size: number }) {
-  const tip = useTip({ title: "Its tail", line: `${props.h.foe.intent?.parts.flatMap((p) => (p.part === "mech" && p.ev === "tail" ? [p.text] : [])).join(" ") ?? ""}. Nobody can guard it.`.replace(/^./, (x) => x.toUpperCase()) }, { page: THING.foe(props.h.foe.enemy as string) });
+function TailMark(props: { readonly h: Hunter; readonly size: number }) {
+  const tip = useTip({ title: "Its tail", line: `${props.h.foe.intent?.parts.flatMap((p) => (p.part === "mech" && p.ev === "tail" ? [p.text] : [])).join(" ") ?? ""}. No guard stops it, and Dazzling it does not.`.replace(/^./, (x) => x.toUpperCase()) }, { page: THING.foe(props.h.foe.enemy as string) });
   return (
     <span {...tip} data-region="tail" style={{ pointerEvents: "auto" }}>
-      <Tag size={props.size} tone="strike"><Glyph name="tail" size={Math.round(props.size * 1.05)} /><span>{props.n}</span></Tag>
+      <Tag size={props.size} tone="strike"><Glyph name="tail" size={Math.round(props.size * 1.05)} /></Tag>
     </span>
   );
 }

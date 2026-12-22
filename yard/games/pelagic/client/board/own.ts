@@ -21,8 +21,8 @@ export type Own = {
   readonly wears: number;
   readonly will: number;
 };
-/** What it does to each of hers that struck this turn, though nobody can guard it: how hard, and whom the plan has it hit. */
-export type Tail = { readonly n: number; readonly on: readonly number[] };
+/** Whom of hers its tail will stun by the plan: each that struck this turn, though nobody can guard it. */
+export type Tail = { readonly on: readonly number[] };
 
 const partOf = (i: IntentView | null, ev: string): number | null => {
   const p = i?.parts.find((x) => x.part === "mech" && x.ev === ev);
@@ -44,12 +44,11 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   return { ...own, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : (end?.figure ?? wears) };
 }
 
-/** The tail of a hunter that shows it, and whom it will hit. */
+/** The tail of a hunter that shows it, and whom it will stun. */
 export function tailOf(foe: EnemyView, out: Outcome | null): Tail | null {
-  const n = partOf(foe.intent, "tail");
-  if (n === null) return null;
-  const on = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.hurt && t.cause.by === "foe" && t.cause.id === (foe.uid as number) && t.who !== undefined && "f" in t.who ? [t.who.f] : []));
-  return { n, on: [...new Set(on)] };
+  if (partOf(foe.intent, "tail") === null) return null;
+  const on = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.stuns && t.who !== undefined && "f" in t.who ? [t.who.f] : []));
+  return { on: [...new Set(on)] };
 }
 
 /** Whether the plan ends with it gone alive, and the hunt won. */

@@ -38,7 +38,7 @@ function dice(seed: number): (n: number) => number {
 
 const CARDS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)?.source?.basic !== true && cardOf(game, k)?.kind !== "source");
 const KEEPSAKES = Object.keys(SLICE_KEEPSAKES).filter((k) => NAMED_KEEPSAKES[k]!.waits === undefined).map(idOf);
-const WITH_KIN = FIGHTS.filter((f) => Object.keys(FIGHT_SPECS[f.key]!.kin).length > 1);
+const WITH_KIN = FIGHTS.filter((f) => Object.keys(FIGHT_SPECS[f.key]!.kin).length > 1 || FIGHT_SPECS[f.key]!.every !== undefined);
 const SOURCES = ["source_glow", "source_drift", "source_heat"];
 
 const says = (t: Told): string => JSON.stringify([t.ev, t.n, t.who ?? null, t.foe ?? null]);
@@ -61,8 +61,9 @@ function numbersHold(at: string, s: GameState): void {
   const es = read(game, s);
   const strikes = strikesOn(es, fallOf(es)!, []);
   const idle = ahead(game, s, { t: "endTurn", payload: "" })!;
-  // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends, or that a card dropped then makes miss, strikes for less or not at all.
-  if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || t.ev === "missed" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
+  // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends, or that a card dropped then makes miss, strikes for less or not at all;
+  // and Carmine, felled as her turn ends, eats his pack before it strikes.
+  if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || t.ev === "missed" || t.ev === "second" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
   // Nor does one that Carmine eats first.
   const eaten = new Set(idle.told.flatMap((t) => (t.ev === "meal" && t.who !== undefined && "e" in t.who ? [t.who.e] : [])));
   const lands = strikes.flatMap((x) => (typeof x.ref !== "string" && eaten.has(x.ref) ? [] : [x.amount]));

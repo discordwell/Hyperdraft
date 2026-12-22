@@ -259,8 +259,8 @@ export type FallView = {
   readonly kin: readonly KinView[];
   /** What each foe has grown, by uid. */
   readonly grown: Readonly<Record<string, number>>;
-  /** The kin still to come, by the turn they come on. */
-  readonly arrivals: readonly { readonly turn: number; readonly kin: readonly string[] }[];
+  /** The kin still to come, by the turn they come on. `every`: one that comes every turn, of which the next few are here. */
+  readonly arrivals: readonly { readonly turn: number; readonly kin: readonly string[]; readonly every?: true }[];
   readonly strikes: readonly StrikeView[];
   readonly blocks: readonly BlockView[];
   readonly eats: readonly EatView[];
@@ -475,11 +475,18 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
   };
 }
 
+/** Of one that comes every turn, how many are seen to wait. */
+const EVERY_SHOWN = 3;
 /** The kin the case still has to come, after this turn; none once the hunt has turned. */
 function arrivalsOf(es: EncSim, s: FallState): FallView["arrivals"] {
   if (s.flags[TURNED] !== undefined) return [];
-  return Object.entries(caseOf(es.game, es.enc.caseId).arrivals ?? {})
-    .map(([turn, kin]) => ({ turn: Number(turn), kin: kin.map((k) => enemyDef(es.game.content, idOf(k) as never).name) }))
+  const { arrivals = {}, every } = caseOf(es.game, es.enc.caseId);
+  const name = (k: string): string => enemyDef(es.game.content, idOf(k) as never).name;
+  const next = every === undefined ? 0 : Math.max(every.from, es.enc.turn + 1);
+  return [
+    ...Object.entries(arrivals).map(([turn, kin]) => ({ turn: Number(turn), kin: kin.map(name) })),
+    ...(every === undefined ? [] : Array.from({ length: EVERY_SHOWN }, (_, i) => ({ turn: next + i, kin: [name(every.kin)], every: true as const }))),
+  ]
     .filter((x) => x.turn > es.enc.turn)
     .sort((a, b) => a.turn - b.turn);
 }
@@ -709,7 +716,8 @@ function hunterLines(v: FallView): string[] {
   for (const m of v.mouth) if (m.stays) out.push(`${m.name} is in her mouth until she is beaten.`);
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each kin still standing.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
-  if (v.arrivals.length > 0) out.push(`Still to come: ${v.arrivals.map((x) => `${andList(x.kin)} on turn ${x.turn}`).join(", ")}.`);
+  const first = v.arrivals.find((x) => x.every);
+  if (v.arrivals.length > 0) out.push(`Still to come: ${v.arrivals.filter((x) => x.every === undefined || x === first).map((x) => `${andList(x.kin)} on turn ${x.turn}${x === first ? " and on every turn after it" : ""}`).join(", ")}.`);
   return out;
 }
 

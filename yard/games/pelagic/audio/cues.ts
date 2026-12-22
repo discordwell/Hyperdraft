@@ -128,6 +128,8 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   stays: "silent",
   // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
   rests: "hunt.rests",
+  // The crack of the tail is heard as it comes down (OF_BEATS), once for all it stuns.
+  stuns: "silent",
   fewer: "hunt.fewer",
   away: "hunt.away",
   ring: "hunt.ring",

@@ -40,7 +40,7 @@ export const kinKey = (kin: Kin, act: ActNumber): string => `${kin}-${act}`;
 // ---- what a foe does in a turn ----------------------------------------------------------------------------------------
 
 type Strike = { readonly does: "strike"; readonly n: number; readonly flags: readonly HitFlag[] };
-type Move = Strike | { readonly does: "eat" | "grow" | "rake" | "tail"; readonly n: number } | { readonly does: "swallow" | "air"; readonly n: 0 } | Quiet;
+type Move = Strike | { readonly does: "eat" | "grow" | "rake"; readonly n: number } | { readonly does: "tail" | "swallow" | "air"; readonly n: 0 } | Quiet;
 /** A turn in which the hunter does nothing to her, by the plain word for what it does instead ("Dive"). */
 type Quiet = { readonly does: "rest"; readonly n: 0; readonly called: string };
 type Word = Exclude<HitFlag, "light" | "heavy">;
@@ -54,8 +54,8 @@ const frenzied = (turn: Turn): Turn => turn.map((m) => (m.does === "strike" && !
 const eat = (n: number): Move => ({ does: "eat", n });
 const grow = (n: number): Move => ({ does: "grow", n });
 const rake = (n: number): Move => ({ does: "rake", n });
-/** It hits each follower that struck this turn. */
-const tail = (n: number): Move => ({ does: "tail", n });
+/** It stuns each follower that struck this turn, which stays tapped through her next. */
+const tail: Move = { does: "tail", n: 0 };
 /** Broadbill's strike with his sword. */
 const sword = (n: number): Strike => heavy(n, "through", "sword");
 /** It swallows her biggest follower whole. */
@@ -159,10 +159,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "leaves", at: 9, says: "When it has eaten 9 food, it swims away and you win." },
     turns: [[grow(1)], [eat(2), light(3)], [eat(2), heavy(5)], [eat(2), light(3), light(2)], [eat(2), heavy(6), light(2)], [eat(2), light(4), light(2)], [eat(2), heavy(6), light(2)]],
     frenzy: [[eat(2), light(4), heavy(6)]] },
-  // Guards with a bite: a bird a turn, and each dies of whatever it meets.
-  "a1-gannets": { name: "Gannets", health: 22,
-    turns: [[grow(1)], [light(1)], [light(2)], [light(2), light(2)], [light(2), light(2)], [light(3), light(2)], [light(3), light(2)]],
-    frenzy: [[light(3), heavy(5)]] },
+  // Guards with a bite: a bird a turn, and each dies of whatever it meets. One not met is there again the turn after, beside the next.
+  "a1-gannets": { name: "Gannets", health: 24,
+    own: { word: "told", says: "A gannet dives in every turn." },
+    turns: [[grow(1)], [light(1)], [light(2)], [light(3)], [light(3), light(2)], [light(3), light(2)], [light(4), light(2)]],
+    frenzy: [[light(4), heavy(5)]] },
   // Everyone out one turn, everyone home the next. (Nothing grows on turn 1.)
   "a1-mackerel": { name: "Snake Mackerel", health: 24,
     own: { word: "told", says: "Every other turn it dives, and nothing strikes you." },
@@ -180,11 +181,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a1-biggest": { name: "Carmine's Biggest", health: 34, how: "reach",
     turns: [[grow(1)], [light(3), light(2)], [heavy(8)], [light(3), light(2), light(2)], [heavy(9), light(2), light(2)], [light(4), heavy(5), light(2)], [heavy(9)], [light(4), heavy(5)]],
     frenzy: [[light(5), heavy(8)]] },
-  // Few thick strikers while its tail is up, everyone while it is not.
+  // Who strikes under its tail strikes nothing and guards nothing in the turn of its worst bite: everyone home while it is up, everyone out while it is not.
   "a1-thresher": { name: "Thresher", health: 34,
-    own: { word: "told", says: "When its tail is up, it hits every follower that struck." },
-    turns: [[grow(1)], [light(4), light(2)], [tail(2), light(5)], [heavy(8), light(2), light(2)], [tail(3), light(5), light(2)], [heavy(9), light(2), light(2)], [tail(3), light(5), light(2)], [heavy(9), light(2)]],
-    frenzy: [[tail(3), light(5), heavy(8)]] },
+    own: { word: "told", says: "When its tail is up, your strikers stay tapped next turn." },
+    turns: [[grow(1)], [heavy(6)], [tail, light(5)], [heavy(8), light(3), light(2)], [tail, light(5), light(2)], [heavy(9), light(3), light(3)], [tail, light(5), light(3)], [heavy(9), light(4)]],
+    frenzy: [[tail, light(5), heavy(8), light(2)]] },
   // A few bodies worth most, fed: one too many sinks the smallest.
   "a1-humpback": { name: "Humpback", health: 32,
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },

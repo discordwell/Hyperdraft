@@ -89,7 +89,7 @@ const given = <T>(of: Readonly<Record<string, T | undefined>>, key: string): T =
 };
 const huntOf = (key: FightKey) => given(HUNTER_SPECS, key);
 /** Who comes to a fight, one by one, and the turn each comes on. */
-const kinOf = (key: FightKey): readonly { readonly turn: number; readonly kin: Kin }[] => Object.entries(given(FIGHT_SPECS, key).kin).flatMap(([turn, kin]) => [kin].flat().map((k) => ({ turn: Number(turn), kin: k as Kin })));
+const kinOf = (key: FightKey): readonly { readonly turn: number; readonly kin: Kin }[] => Object.entries({ ...given(FIGHT_SPECS, key).kin, ...(({ every }) => (every === undefined ? {} : { 2: every }))(given(FIGHT_SPECS, key)) }).flatMap(([turn, kin]) => [kin].flat().map((k) => ({ turn: Number(turn), kin: k as Kin })));
 /** Each fight's hunter as the pack fights with it. */
 const HUNTERS: Readonly<Record<string, EnemyDef | undefined>> = Object.fromEntries(FIGHTS.map((f) => [f.key, FOE_DEFS.find((d) => d.id === idOf(hunterOf(f.key)))]));
 
@@ -111,7 +111,7 @@ function turnSaid(turn: Turn, grown: number, o: { readonly each: number | null; 
   const [first, ...rest] = strikes;
   const alike = first !== undefined && rest.length > 0 && rest.every((x) => x.kind === first.kind && x.n === first.n && x.more === first.more);
   const one = (x: (typeof strikes)[number]): string => `a ${x.kind} strike for ${x.n}${x.more === "" ? "" : ` ${x.more}`}`;
-  const others = turn.flatMap((m) => (m.does === "rake" ? [`a Rake of ${m.n}`] : m.does === "tail" ? [`a blow of its tail for ${m.n} to each follower that struck`] : []));
+  const others = turn.flatMap((m) => (m.does === "rake" ? [`a Rake of ${m.n}`] : m.does === "tail" ? ["a blow of its tail that stuns each follower that struck"] : []));
   if (o.each !== null) return `${strikes.map(one).join(" and ")} for every ${o.each} health it has left`;
   return and([...others, ...(alike ? [`${numberWord(strikes.length)} ${first.kind} strikes for ${first.n} each`] : strikes.map(one))]);
 }
@@ -171,6 +171,8 @@ function turnedLines(key: FightKey): string[] {
 
 /** Who comes to a hunt, and when. */
 function arrivalLines(key: FightKey): string[] {
+  const { every } = given(FIGHT_SPECS, key);
+  if (every !== undefined) return [`One ${KIN_SPECS[every].name} comes on turn 2, and one more on every turn after it, while fewer than ${numberWord(FALL_TUNING.floor)} are there.`];
   const comes = kinOf(key);
   if (comes.length === 0) return ["It comes alone, and no kin joins it."];
   return [...new Set(comes.map((x) => x.kin))].map((kin) => {
@@ -205,10 +207,11 @@ function mealLines(key: FightKey): string[] {
 }
 
 /** What more there is to say of a hunter's own rule than its plate has room for. */
-function ownMore(own: OwnRule, first: Turn): string[] {
+function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   const start = first.reduce((n, m) => n + (m.does === "grow" ? m.n : 0), 0);
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink counts from the turn after."];
   if (own.word === "arms") return [`Each of those is a light strike for ${onRegular(own.each) + start}, or for ${own.each + start} on Hard, and grows with its others. One that strikes more than once still counts as one.`];
+  if (tails) return ["One that its tail stuns stays tapped through your next turn: it strikes, eats and guards nothing then. The tail is no strike, so no guard stops it and Dazzling the hunter does not dim it."];
   if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever."];
   return [];
 }
@@ -222,7 +225,7 @@ function ruleLines(key: FightKey): string[] {
     own!.says,
     ...(later === null ? [] : [later]),
     ...(own!.word === "mouth" ? [`On Hard that is at ${own!.at} health.`] : []),
-    ...ownMore(own!, turns[0]),
+    ...ownMore(own!, turns[0], turns.some((t) => t.some((m) => m.does === "tail"))),
     ...(second === undefined ? [] : [`He rises with ${onRegularHealth(second.health)} health, ${second.health} on Hard, and ${second.each} more for each he ate.`]),
   ];
 }

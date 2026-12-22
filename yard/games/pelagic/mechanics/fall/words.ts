@@ -267,7 +267,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("gape", "What a Gape strike sinks leaves no food."),
     rule("beckon", "A Beckon strike pulls your smallest untapped follower in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
     rule("rake", "When a foe Rakes N, it hits every follower for N. It is no strike, so no guard stops it."),
-    rule("tail", "When a hunter's tail hits for N, each follower of yours that struck this turn takes N. It is no strike, so no guard stops it."),
+    rule("tail", "When a hunter's tail is up, it stuns each follower of yours that struck this turn: that one stays tapped through your next turn. It is no strike, so no guard stops it and a flash does not dim it."),
     rule("swallow", "When a hunter swallows, your biggest follower is gone before the first strike comes, with whoever is aboard it. It has not sunk, it leaves no food, and its card is yours again when the fight is over."),
     rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
