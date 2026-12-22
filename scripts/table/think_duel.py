@@ -70,6 +70,7 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
     tally: dict[str, float] = defaultdict(float)
     while time.monotonic() < until:
         mine, theirs = rng.choice(pairs)
+        theirs = mine if ask.same else theirs
         seed = rng.getrandbits(30)
         for me in (0, 1) if rules.seat_for(mine) is None else (rules.seat_for(mine),):
             dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed))
@@ -104,6 +105,7 @@ def main() -> None:
     ask.add_argument("--seconds", type=float, default=60.0)
     ask.add_argument("--procs", type=int, default=3)
     ask.add_argument("--decks", default="", help="only these for the thinker")
+    ask.add_argument("--same", action="store_true", help="the same deck on both sides, which leaves out who has the better one")
     ask.add_argument("--record", help="a file to add the result to, one JSON a line")
     ask = ask.parse_args()
     if ask.time:

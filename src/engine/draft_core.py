@@ -70,6 +70,13 @@ class Cost:
 FREE = Cost()
 
 
+def _ordinary(cls: type) -> type:
+    """Leaves the class as it is. Where this file is compiled a decorated class stays an ordinary Python one: ``faults``
+    copies such a thing, and it may grow from a class of another file."""
+    return cls
+
+
+@_ordinary
 class Spec:
     """What may be aimed at: ``ok(g, ctl, src, obj)`` over ``where`` ("bf", "grave", "stack"), players, or both."""
 
@@ -81,6 +88,7 @@ class Spec:
         self.label, self.good = label, good  # ``good``: one wants it on one's own side
 
 
+@_ordinary
 class Trigger:
     """``when(g, me, e)`` decides; ``do(c)`` resolves. ``zone`` is where the card must be to hear it."""
 
@@ -91,6 +99,7 @@ class Trigger:
         self.asks = may_ask(do)
 
 
+@_ordinary
 class Act:
     """An activated ability. ``zone``: where the card is ("bf", "hand", "grave"). ``slow``: only when a sorcery could
     be cast. ``pay(c)`` pays what is not mana or tapping, ``can(g, me, seat)`` says whether it could. ``swap``: what
@@ -109,6 +118,7 @@ class Act:
         self.asks = may_ask(do) or may_ask(pay)
 
 
+@_ordinary
 class Mode:
     """One way to cast a spell: what it aims at and what it does."""
 
@@ -317,6 +327,7 @@ class Ask:
         self.resume, self.window, self.logged = resume, window, 0
 
 
+@_ordinary
 class NeedChoice(faults.NoFault):
     def __init__(self, ask: Ask):
         self.ask = ask
@@ -2129,7 +2140,7 @@ STEP = {"mulligan": _mulligan, "untap": _untap, "draw": _draw_step, "main1": _ma
 STEP_ANSWER = {"trigger": _trigger_target, "order": _order_answer, "cleanup": _cleanup_answer, "bottom": _bottom_answer}
 
 
-def new_game(lists: tuple[list[str], list[str]], seed: int, prizes: tuple[Optional[str], Optional[str]] = (None, None)) -> Game:
+def new_game(lists: tuple[Any, Any], seed: int, prizes: tuple[Optional[str], Optional[str]] = (None, None)) -> Game:
     """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand. ``prizes``: a card for each
     seat that is not in its list and lies in its first hand on top of the seven, for both to see."""
     g = Game(seed)
@@ -2139,10 +2150,10 @@ def new_game(lists: tuple[list[str], list[str]], seed: int, prizes: tuple[Option
             g.obj[oid] = Obj(oid, card_named(name), seat, "lib")
             g.lib[seat].append(oid)
         _deal(g, seat)
-    for seat, name in enumerate(prizes):
-        if name is not None:
+    for seat, prize in enumerate(prizes):
+        if prize is not None:
             oid = new_id(g)
-            g.obj[oid] = Obj(oid, card_named(name), seat, "hand")
+            g.obj[oid] = Obj(oid, card_named(prize), seat, "hand")
             g.hand[seat].append(oid)
             g.prize += (oid,)
     g.known = tuple(k | set(g.prize) for k in g.known)

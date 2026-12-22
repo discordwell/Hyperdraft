@@ -1,7 +1,7 @@
 """Who stands better in a match of the draft, learned from thousands of quick matches: the chance to win for a seat.
 
 ``features`` names what a position holds, each as what the side to move has less what the other has; ``chance`` weighs
-them with the numbers in ``judge.json``, which ``scripts/cube/learn.py`` finds. Both hands count by their cards, so ask it
+them with the numbers in ``judge.json``, which ``scripts/table/learn.py`` finds. Both hands count by their cards, so ask it
 only about a dealt world, never about a match with a hand somebody must not see."""
 from __future__ import annotations
 
