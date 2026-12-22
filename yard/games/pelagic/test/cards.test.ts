@@ -586,10 +586,16 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
   },
   eelpout: {
-    // When it sinks, Vent 2. (The cannonball takes its power, 2, off the hunter too; it leaves 2 food.)
-    plain: [[{ floor: ["eelpout"], hand: ["cannonball"], food: 3 }, (w) => w.cast("cannonball", { name: ["eelpout"] }), { dealt: 2 + 6, food: 3 }]],
-    // When it sinks, Vent as much as its power.
-    practised: [[{ floor: ["eelpout+^1"], hand: ["cannonball"], food: 3 }, (w) => w.cast("cannonball", { name: ["eelpout"] }), { dealt: 3 + 9, food: 2 }]],
+    // When it joins, and when it sinks, Vent 2. (The cannonball takes its power, 2, off the hunter too; it leaves 2 food.)
+    plain: [
+      [{ hand: ["eelpout"], food: 3 }, (w) => w.cast("eelpout"), { dealt: 6, food: 1, floor: ["eelpout 2/2"] }],
+      [{ floor: ["eelpout"], hand: ["cannonball"], food: 3 }, (w) => w.cast("cannonball", { name: ["eelpout"] }), { dealt: 2 + 6, food: 3 }],
+    ],
+    // When it joins, and when it sinks, Vent as much as its power.
+    practised: [
+      [{ hand: ["eelpout+"], food: 3 }, (w) => w.cast("eelpout+"), { dealt: 6, food: 1 }],
+      [{ floor: ["eelpout+^1"], hand: ["cannonball"], food: 3 }, (w) => w.cast("cannonball", { name: ["eelpout"] }), { dealt: 3 + 9, food: 2 }],
+    ],
   },
   "kitefin-shark": {
     // When it joins, the hunter takes 1 for each follower that sank this fight.
@@ -604,13 +610,12 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ hand: ["boil-up+", "cannonball"], floor: ["fry"] }, (w) => w.cast("cannonball", { name: ["fry"] }).cast("boil-up+"), { dealt: 1 + 9, food: 1 }]],
   },
   ventworm: {
-    // As your turn ends, drop 1 food, then Vent all the food you dropped this turn and what your followers left as they sank. (Scraps 2, a Fry 1, its own 1.)
+    // As your turn ends, drop 1 food, then Vent the whole fall. (Scraps 2, a Fry 1, its own 1, and the 4 that lay there.)
     plain: [
-      [{ floor: ["ventworm", "fry"], hand: ["scraps", "cannonball"], food: 4 }, (w) => w.cast("scraps").cast("cannonball", { name: ["fry"] }).end(), { dealt: 1 + 4 * 3, food: 4 }],
-      // Alone it burns what it dropped and leaves the rest.
-      [{ floor: ["ventworm"], food: 4 }, (w) => w.end(), { dealt: 3, food: 4 }],
+      [{ floor: ["ventworm", "fry"], hand: ["scraps", "cannonball"], food: 4 }, (w) => w.cast("scraps").cast("cannonball", { name: ["fry"] }).end(), { dealt: 1 + 8 * 3, food: 0 }],
+      [{ floor: ["ventworm"] }, (w) => w.end(), { dealt: 3, food: 0 }],
     ],
-    // As your turn ends, drop 1 food, then Vent all the food you dropped this turn and what your followers left as they sank. Your smallest follower grows 1 for each.
+    // As your turn ends, drop 1 food, then Vent the whole fall. Your smallest follower grows 1 for each food burned.
     practised: [[{ floor: ["ventworm+", "fry"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 9, floor: ["ventworm 1/4", "fry 4/4"] }]],
   },
   "vent-skate": {
@@ -644,13 +649,17 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["humboldt-squid+", "wreckfish", "fry"] }, (w) => w.end([["humboldt-squid+", "s"]]), { dealt: 5, floor: ["humboldt-squid 5/5", "wreckfish 4/4"] }]],
   },
   "giant-tube-worm": {
-    // It cannot eat. When you Vent, it grows 1 for each food burned.
+    // It cannot eat. As your turn ends, Vent 1. When you Vent, it grows 1 for each food burned.
     plain: [
+      [{ floor: ["giant-tube-worm"], food: 3 }, (w) => w.end(), { floor: ["giant-tube-worm 1/5"], dealt: 3, food: 2 }],
+      // Two of them Vent 1 each, and each grows by both.
+      [{ floor: ["giant-tube-worm", "giant-tube-worm"], food: 3 }, (w) => w.end(), { floor: ["giant-tube-worm 2/6", "giant-tube-worm 2/6"], dealt: 6, food: 1 }],
+      [{ floor: ["giant-tube-worm"] }, (w) => w.end(), { floor: ["giant-tube-worm 0/4"], dealt: 0 }],
       [{ floor: ["giant-tube-worm", "krill"], hand: ["spout"], food: 3 }, (w) => w.cast("spout"), { floor: ["giant-tube-worm 2/6", "krill 1/1"], dealt: 6 }],
       [{ floor: ["giant-tube-worm"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["giant-tube-worm 2/6"], dealt: 6 }],
       [{ floor: ["giant-tube-worm"], food: 3 }, (w) => expect(() => w.end([["giant-tube-worm", "e"]])).toThrow(), { food: 3 }],
     ],
-    // It cannot eat. When you Vent, it and your smallest other follower grow 1 for each food burned.
+    // It cannot eat. As your turn ends, Vent 1. When you Vent, it and your smallest other follower grow 1 for each food burned.
     practised: [[{ floor: ["giant-tube-worm+", "wreckfish", "krill"], hand: ["spout"], food: 3 }, (w) => w.cast("spout"), { floor: ["giant-tube-worm 2/6", "wreckfish 4/4", "krill 3/3"] }]],
   },
   "yeti-crab": {
@@ -861,10 +870,10 @@ const CARDS: Readonly<Record<string, Rows>> = {
   "carve-the-marrow": {
     // Sink a follower. What it does as it joins happens twice. (A Wreckfish leaves 3 and drops 2.)
     plain: [[{ floor: ["wreckfish"], hand: ["carve-the-marrow"] }, (w) => w.cast("carve-the-marrow", { name: ["wreckfish"] }), { floor: [], food: 3 + 2 + 2 }]],
-    // Sink a follower. What it does as it joins and as it sinks happens twice. (An Eelpout leaves 2 and Vents 2, twice.)
+    // Sink a follower. What it does as it joins and as it sinks happens twice. (An Eelpout leaves 2, and Vents 2 four times.)
     practised: [
       [{ floor: ["wreckfish"], hand: ["carve-the-marrow+"] }, (w) => w.cast("carve-the-marrow+", { name: ["wreckfish"] }), { food: 3 + 2 + 2 }],
-      [{ floor: ["eelpout"], hand: ["carve-the-marrow+"], food: 6 }, (w) => w.cast("carve-the-marrow+", { name: ["eelpout"] }), { dealt: 12, food: 6 + 2 - 4 }],
+      [{ floor: ["eelpout"], hand: ["carve-the-marrow+"], food: 6 }, (w) => w.cast("carve-the-marrow+", { name: ["eelpout"] }), { dealt: 24, food: 6 + 2 - 8 }],
     ],
   },
   "immortal-jelly": {
@@ -1428,8 +1437,8 @@ const CARDS: Readonly<Record<string, Rows>> = {
   "pearl-octopus": {
     // The first time you Vent each turn, all that your followers and the tricks in your arms do as a turn starts or ends happens now.
     plain: [
-      // Ventworm drops 1 and burns it. The second Spout is no first time.
-      [{ floor: ["pearl-octopus", "ventworm"], hand: ["spout", "spout"], food: 5 }, (w) => w.cast("spout").cast("spout"), { dealt: 6 + 3 + 6, food: 1 }],
+      // Ventworm drops 1 and burns that and the 3 left. The second Spout is no first time.
+      [{ floor: ["pearl-octopus", "ventworm"], hand: ["spout", "scraps", "spout"], food: 5 }, (w) => w.cast("spout").cast("scraps").cast("spout"), { dealt: 6 + 4 * 3 + 6, food: 0 }],
       [{ floor: ["pearl-octopus", "bone-worm"], hand: ["spout"], spent: ["wreckfish"], food: 3 }, (w) => w.cast("spout"), { floor: ["pearl-octopus 1/4", "bone-worm 5/6"] }],
       [{ floor: ["pearl-octopus"], hand: ["marine-snow", "spout"], food: 3 }, (w) => { w.cast("marine-snow").cast("spout"); expect(w.food).toBe(3 - 2 + 1); w.end(); }, { food: 2 + 2 }],
     ],
