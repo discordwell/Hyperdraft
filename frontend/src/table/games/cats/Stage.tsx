@@ -11,11 +11,11 @@ import { edgeAt, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import { signed } from './bets';
-import { Tag } from './Signs';
+import { Patch, Tag } from './Signs';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type PlaceName, type Who } from './types';
 
 /** How the layers of the room lie. A thing on its way is at 40, over them all. */
-export const Z = { foe: 2, ears: 6, hedge: 7, gone: 8, sill: 9, stand: 11, curtain: 12, places: 12, you: 13, signs: 25, lap: 26, basket: 27, hand: 28, raised: 37, tools: 38 };
+export const Z = { foe: 2, ears: 6, hedge: 7, gone: 8, sill: 9, stand: 11, words: 12, curtain: 12, places: 12, you: 13, signs: 25, lap: 26, basket: 27, hand: 28, raised: 37, tools: 38 };
 
 export interface Spot extends Seat {
   id: string;
@@ -33,6 +33,8 @@ export interface Spot extends Seat {
   tag?: number | string | null;
   covered?: boolean;
   won?: boolean;
+  /** Its kind changes nothing in this trick: it answers, and is not Fluffy. */
+  idle?: boolean;
 }
 
 /** A name that needs smaller letters for its line. */
@@ -81,7 +83,7 @@ export function useSpots(at: Layout, over: PlaceName | null, bout: boolean): Spo
     const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', pose, u * at.s);
     out.push({
       id, ghost, card, where: 'sill', who, x: stand.x, y: stand.y, u, flip: false, pose, mood: lost ? 'back' : 'up', z: Z.stand,
-      box: { x: stand.x + bx, y: stand.y + by, w, h }, tag, won, covered: lead && !!trick?.blanket && !trick.answer && !ghost,
+      box: { x: stand.x + bx, y: stand.y + by, w, h }, tag, won, idle: !lead && card?.breed !== 'fluffy', covered: lead && !!trick?.blanket && !trick.answer && !ghost,
     });
   };
   if (trick) {
@@ -160,12 +162,13 @@ export function Stander({ spot, at, bout, order }: { spot: Spot; at: Layout; bou
         {spot.covered && spot.who === 'you' && !air && <Drawing name="drape" u={u} />}
         {!key && <span className="cats-nobody">?</span>}
         {!air && spot.tag != null && <Tag r={r} won={spot.won} style={{ left: tx, top: ty }}>{spot.tag}</Tag>}
+        {!air && card?.breed && where !== 'hand' && <Patch of={card.breed} size={where === 'sill' ? r * 1.5 : Math.max(13, 23 * u)} idle={spot.idle} plain={where === 'house' || where === 'gone'} style={{ position: 'absolute', left: tx, top: ty, translate: where === 'sill' ? '35% 20%' : '-50% -50%' }} />}
         {where === 'sill' && !air && spot.won && bout && <Margin side={away > 0 ? 'right' : 'left'} />}
       </span>
       {where === 'hand' && !ghost && (
         <>
-          {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={false} /><Tag r={at.tag} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{spot.tag ?? '?'}</Tag></span>}
-          <span className="cats-label"><b data-long={isLong(card?.name)}>{card?.name}</b><span>{card?.short}</span></span>
+          {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={false} /><Tag r={at.tag} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{spot.tag ?? '?'}</Tag>{card?.breed && <Patch of={card.breed} size={at.tag * 1.5} style={{ position: 'absolute', left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1], translate: '35% 20%' }} />}</span>}
+          <span className="cats-label">{card?.breed && <Patch of={card.breed} size={at.tag * 1.3} />}<b data-long={isLong(card?.name)}>{card?.name}</b><span>{card?.short}</span></span>
           {spot.mark?.wins != null && spot.mark.against != null && spot.mark.number != null && (
             <span className="cats-by" data-wins={spot.mark.wins ? '' : undefined}>{spot.mark.why === 'tie' ? 'loses the tie' : `${spot.mark.wins ? 'wins' : 'loses'}${spot.mark.why === 'power' ? '' : ` by ${Math.abs(spot.mark.number - spot.mark.against)}`}`}</span>
           )}
