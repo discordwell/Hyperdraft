@@ -21,6 +21,7 @@ import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
 import { STRIP } from "./strip.tsx";
 import { stripOf } from "./chart.tsx";
 import { startPage, startRail, startTrain } from "./start.tsx";
+import { aboardOf } from "./rail/parts.ts";
 import { titleLayout } from "./title.tsx";
 import { rewardStrip } from "./pages.tsx";
 import { phoneTrainLayout } from "./phone/fight.tsx";
@@ -80,6 +81,8 @@ export type Running = {
   readonly heat: number;
   /** The uid the fight goes by, so a new fight is told from the same one drawn again. */
   readonly fight: number;
+  /** The carriages on fire, the cows aboard and those in the cab (rail/parts.ts `Aboard`), in JSON, since the shell hands on words and numbers alone; absent for none. */
+  readonly aboard?: string;
 };
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
@@ -89,7 +92,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   if (input === null || o === null || o.fight === null || m.view?.inner.encounter == null) return null;
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
   const marked = markedOf(l, o.fight.aimed);
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)) };
   return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
 }
 

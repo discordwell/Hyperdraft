@@ -1,6 +1,7 @@
 // Running gear in the painting's own pixels. The tyre keeps its highlight while the web turns.
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
-import { figureUrl, paintedId } from "../art.tsx";
+import { figureUrl, figureSheet, isPainted, paintedId } from "../art.tsx";
+import { drawnTrucks } from "../drawn.tsx";
 import { gallops, horse } from "./horse.ts";
 import { BOUND, gaitOf, TROLLEY_DECK } from "./ride.ts";
 import { SIZES } from "../sizes.tsx";
@@ -111,8 +112,10 @@ function locomotive(paint: Paint, group: Container, rivalWidth = 0): Run {
   };
 }
 
-function trucks(paint: Paint, id: string, width: number): Run {
-  const idle = TRUCKS[id]!;
+/** A figure's wheels: as cut from its painting, else as drawn; a painted carriage not yet cut has the drawn one's, on the same sheet. */
+const trucksOf = (id: string): readonly number[] | null => TRUCKS[id] ?? (isPainted(id) && !id.startsWith("car_") ? null : drawnTrucks(id));
+
+function trucks(paint: Paint, id: string, width: number, idle: readonly number[]): Run {
   const attack = TRUCKS[id + "_attack"];
   const marks = idle.slice(2).map((x) => paint("silver", x, idle[0]!));
   let lastPose = "";
@@ -249,13 +252,14 @@ function assemble(paint: Paint, group: Container, art: string): Run | null {
   if (art === "engine") return locomotive(paint, group);
   const id = paintedId(art);
   if (!id) return null;
-  const bounds = SIZES[`char.${id}.idle`]?.box;
-  if (!bounds && id !== "car_flat") return null;
-  const width = id === "car_flat" ? 1144 : bounds![2] - bounds![0];
+  const bounds = id === "car_flat" ? null : figureSheet(id, "idle")?.box;
+  if (bounds === undefined) return null;
+  const width = bounds === null ? 1144 : bounds[2] - bounds[0];
   if (id === "hangman") return locomotive(paint, group, width);
   if (id === "company_town") return town(paint, width);
   if (id === "town_model" || id === "model_one") return model(paint, group, width);
-  if (TRUCKS[id]) return trucks(paint, id, width);
+  const wheels = trucksOf(id);
+  if (wheels !== null) return trucks(paint, id, width, wheels);
   if (gaitOf(art) === "trolley") return trolley(paint, id, width);
   return null;
 }

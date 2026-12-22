@@ -26,7 +26,7 @@ const GAITS: Readonly<Record<string, Gait>> = {
   outrider: "hooves", devil: "hooves", devil_rider: "hooves",
   drover: "air",
   rustler: "legs", repo_man: "legs",
-  hangman: "wheels", hook_car: "wheels", company_town: "wheels", town_model: "wheels", model_one: "wheels",
+  hangman: "wheels", hook_car: "wheels", slag_ladle: "wheels", company_town: "wheels", town_model: "wheels", model_one: "wheels",
   yard_bull: "trolley", rail_gang: "trolley", tie_burner: "trolley", brand_hand: "trolley", brand_inspector: "trolley", committee_man: "trolley",
 };
 export const gaitOf = (art: string): Gait | null => GAITS[art.replace(/^enemy\//, "")] ?? null;

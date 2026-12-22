@@ -127,8 +127,9 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
   const now = after.inner.screen.view === "encounter" ? after.inner.screen : null;
   // The step that wins the fight still plays on its board. Regression (played, 2026-12-21): as the last dog's end began
   // it ran to the middle of the ground, its number gone while it did.
-  if (now === null) return was === null ? [] : kept;
-  const out = was === null || was.case.id !== now.case.id ? [] : [...kept];
+  // Of two foes that burned in one END TURN the second ran to the first one's place as it fell (2026-12-22).
+  if (now === null && was === null) return [];
+  const out = now !== null && was?.case.id !== now.case.id ? [] : [...kept];
   for (const e of events(shown)) {
     if (e.e === "arrived") {
       const { enemy, def } = e as Extract<GameEvent, { e: "arrived" }>;

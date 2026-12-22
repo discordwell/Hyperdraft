@@ -13,6 +13,12 @@
 // - The train's own motion (rail/scenery.ts) hears four cues: `pass` as the first car of a run is about to fire,
 //   `highball` as the whistle is blown, held a moment while the train gathers speed, `car` as each car's turn comes, and
 //   `ran` as the last has fired.
+// - What rides the train (rail/fire.ts, cows.ts, wide.ts) hears five more, each told by the rules' event of its name:
+//   `wide` as the lever is thrown, held while the firebox opens; `light` as a carriage catches; `burnUp` as one goes, its
+//   card to the discard pile and its damage on every foe in the same blow; `cows` and `cab` as cows come to stand there.
+//   A fight won with the train on fire is held a moment on it (`won`), before the page turns to the reward.
+// - A carriage that activates again in a turn goes by at twice the speed, and at four times from the third on (`pace`): a
+//   second pass is seen, not sat through. A press ends the lever's pass; the blow that wins the fight is never hurried.
 // - Block, statuses, healing and arrivals are the template's; the page cuts where a fight starts or ends, the day turns
 //   or the run ends.
 //
@@ -21,7 +27,8 @@
 // from the step's first observation where the step felled it.
 
 import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
-import type { Beat, Block, CueTable, FigureId, LogEntry, Swing, Weight } from "../../../packages/shell/src/game.ts";
+import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
+import type { Beat, Block, CueTable, FigureId, LogEntry, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { KINDS as CARDS } from "../mechanics/train/cards.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
@@ -119,16 +126,49 @@ function actorOf(block: Block<LtEvent>, within: readonly Block<LtEvent>[], at: A
 /** The car blocks beside `b`, in the order they fire: one run of the train, or the cars a card or a turn's end sets off. */
 const carsBeside = (b: Block<LtEvent>, within: readonly Block<LtEvent>[]): readonly Block<LtEvent>[] => within.at(-1)?.children.filter((x): x is Block<LtEvent> => isBlock(x) && x.block === BLOCK.car) ?? [b];
 
+/** The card whose carriage a car block is, by its `fire`. */
+const cardOf = (b: Block<LtEvent>): number | undefined => b.children.findLast((x): x is Mech => !isBlock(x) && isTrain(x) && x.ev === "fire")?.about?.card as number | undefined;
+
+/**
+ * How often a car block's carriage has activated this turn before it: as the turn stood when the step began, and in the
+ * step so far. A turn starts with none. What the rules keep of a turn is which carriages have activated and how many
+ * repeats there were, so each is taken to have had its share of those.
+ */
+function timesBefore(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): number {
+  const card = cardOf(b);
+  const cars = carsBeside(b, within);
+  const here = cars.slice(0, cars.indexOf(b)).filter((x) => cardOf(x) === card).length;
+  const train = within.some((x) => x.block === "turnStart") ? undefined : at.before?.fight?.train;
+  const ran = train?.flatcars.filter((f) => f.card !== null && f.sits === null) ?? [];
+  return here + (ran.some((f) => f.card!.uid === card) ? 1 + Math.round(train!.repeats / ran.length) : 0);
+}
+
+/** How fast a carriage's first activation of a turn goes by, its second, and every one after; with motion off, where a number is held only as long as it takes to read, never past twice. */
+const PACES = [1, 2, 4] as const;
+const STEADY: Beat = { beat: "pace", rate: 1 };
+
+/** Whether a car block is the one that wins the fight: the step's last, felling a foe, with no fight after it. */
+const wins = (b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): boolean => at.obs !== null && at.obs.fight === null && carsBeside(b, within).at(-1) === b && flat(b).some((e) => e.e === "defeated");
+
+/** The pace a car block goes by at. A press ends a pass that is not the turn's first. */
+function paceBeat(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): Beat {
+  const times = timesBefore(b, within, at);
+  if (times === 0 || wins(b, within, at)) return STEADY;
+  const rate = PACES[Math.min(times, at.level === "off" ? 1 : 2)]!;
+  return { beat: "pace", rate, ...(within.some((x) => x.block === "turnStart") ? {} : { press: "ends" as const }) };
+}
+
 /** A car's fire: its card's pose, then its shot at the foes it hits, else a held beat; the first of a run starts the pass. */
 function carBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const flatcar = Number(b.label);
   const who = FIG.car(flatcar);
-  const fire = b.children.findLast((x): x is Mech => !isBlock(x) && isTrain(x) && x.ev === "fire");
-  const card = fire?.about?.card as number | undefined;
+  const card = cardOf(b);
   const pose: Beat = { beat: "pose", who, pose: (card === undefined ? null : kindOf(card, at)) ?? "fire" };
   const shot = shotAt(who, foesHit(flat(b)));
   const cars = carsBeside(b, within);
-  return [...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, pose, shot ?? { beat: "hold", ms: 200 }];
+  // One with nothing to do nods and is passed over.
+  const idle = b.children.length <= 1;
+  return [paceBeat(b, within, at), ...(cars[0] === b ? [{ beat: "scenery", cue: "pass", n: cars.length } as Beat] : []), { beat: "scenery", cue: "car", who, n: flatcar }, idle ? { ...pose, quick: true } : pose, shot ?? { beat: "hold", ms: idle ? 140 : 200 }];
 }
 
 function playBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
@@ -146,10 +186,44 @@ const runsTrain = (kind: string): boolean => (CARDS as Readonly<Record<string, (
 /** How long the train gathers speed at a highball before its first car fires. */
 export const WHISTLE_MS = 480;
 
-/** The turn's end: the light on the engine, and the whistle where it was blown. */
+/** How long the lever takes to go over to its last notch, before the train answers. */
+const PULL_MS = 420;
+/** How long Wide open holds before the first carriage catches, and each carriage of it before the next. */
+const WIDE_MS = 340;
+const CATCHES_MS = 70;
+/** How long a carriage set alight alone is watched, and a cow climbing aboard. */
+const LIGHT_MS = 160;
+const COW_MS = 200;
+/** A carriage burning up: the next goes this long after it, so a whole train of eight goes in under two and a half seconds. */
+const BURN_UP_MS = 280;
+/** How long a fight won on a burning train is held on it before the page turns. */
+const WON_MS = 900;
+
+/** One of the shell's nine sounds (audio/patches.ts), played lower or higher: this game makes none of its own. */
+const heard = (sound: SharedSound, how: Omit<SoundAsk, "sound">): Beat => ({ beat: "sound", sound, ...how });
+/** Iron on iron, as the lever passes a notch or strikes its stop. */
+const clack = (after: number, gain: number, rate = 0.62): Beat => heard("hit.blocked", { rate, gain, after });
+/** Fire taking hold: a breath drawn in, `nth` of a run of them a little higher than the one before. */
+const catching = (nth: number): Beat => heard("card.draw", { rate: 0.46 + 0.045 * nth, gain: -5 });
+/** Hooves on a deck. */
+const hooves = (after: number): Beat => heard("status.bleed", { rate: 0.5, gain: -3, after });
+/** How long a cow is in the air: up from beside the line, and from a carriage that goes (rail/cows.ts). */
+const CLIMB_MS = 500;
+const THROWN_MS = 430;
+
+/** The turn's end: the light on the engine, and the lever heard; the whistle where a highball was blown. Wide open is told on its own, and blows its own, once the lever is over. */
 function endBeats(b: Block<LtEvent>): readonly Beat[] {
-  const hard = flat(b).some((e) => isTrain(e) && e.ev === "highball");
-  return [{ beat: "turn", who: FIG.engine }, ...(hard ? [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS } as Beat] : [])];
+  const told = flat(b).filter(isTrain);
+  const light: Beat = { beat: "turn", who: FIG.engine };
+  if (told.some((e) => e.ev === "wide")) return [light, { beat: "hold", ms: PULL_MS }, clack(150, -9), clack(330, -6, 0.56)];
+  if (told.some((e) => e.ev === "highball")) return [light, { beat: "scenery", cue: "highball", ms: WHISTLE_MS }, clack(60, -10), clack(170, -8), heard("card.slide", { rate: 0.4, gain: -2, after: 190 })];
+  return [light, clack(80, -10)];
+}
+
+/** A fight won with fire on the train: the page is held on it, whatever burned up in the winning. */
+function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
+  const burning = Object.keys(at.view.riding.alight).length > 0 || (at.before?.fight?.train.flatcars.some((f) => f.alight !== null) ?? false);
+  return b.label === "victory" && burning ? [STEADY, { beat: "scenery", cue: "won", ms: WON_MS }] : [];
 }
 
 /** A foe's act: the light on it, then its blow at the cars its act takes off (loose, hook, pull), else at Daisy. */
@@ -165,6 +239,82 @@ function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
   const turn: Beat = { beat: "turn", who };
   if (targets.length === 0) return [turn];
   return [turn, { beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight: foeWeight(foe.uid as number, at) }];
+}
+
+/** The events told beside `e` before it, the nearest first, and after it. */
+function beside(e: LtEvent, parent: Block<LtEvent> | undefined): { readonly before: readonly LtEvent[]; readonly after: readonly LtEvent[] } {
+  const told = parent?.children.filter((x): x is LtEvent => !isBlock(x)) ?? [];
+  const i = told.indexOf(e);
+  return i < 0 ? { before: [], after: [] } : { before: told.slice(0, i).reverse(), after: told.slice(i + 1) };
+}
+
+/** What comes with a carriage's burning up: its cows gone on, its damage to each foe, and what that does to them. */
+const ofBurnUp = (e: LtEvent): boolean => (isTrain(e) ? e.ev === "cows" || e.ev === "cab" : ["hit", "block", "hp", "status", "defeated"].includes(e.e));
+const isBurnUp = (e: LtEvent | undefined): boolean => e !== undefined && isTrain(e) && e.ev === "burnUp";
+/** Whether an event is part of a carriage's burning up, told before it. */
+const inBurnUp = (e: LtEvent, parent: Block<LtEvent> | undefined): boolean => ofBurnUp(e) && isBurnUp(beside(e, parent).before.find((x) => !ofBurnUp(x)));
+
+/** A hit's number where it lands. */
+const landed = (g: Extract<GameEvent, { e: "hit" }>): Beat => {
+  const through = g.amount - g.absorbed;
+  return { beat: "hit", who: whoOf(g.target), amount: through > 0 ? through : g.amount, blocked: g.amount > 0 && through <= 0, by: null };
+};
+
+/** A hit of a carriage's second activation or a later one is heard under those of its first, and each carriage's a little apart: forty blows in three seconds are a rattle, not forty blows. */
+function hurried(b: Beat, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
+  const car = within.at(-1);
+  if (car?.block !== BLOCK.car || b.beat !== "hit" || b.blocked || wins(car, within.slice(0, -1), at)) return [];
+  const times = timesBefore(car, within.slice(0, -1), at);
+  return times === 0 ? [] : [heard("hit.attack", { rate: 0.92 + 0.035 * (Number(car.label) % 7), gain: times === 1 ? -4 : -7 })];
+}
+
+/** What each foe takes of one blow, as one number: a Powder Car's own blast and its burning up land together. */
+function allTaken(hits: readonly Extract<GameEvent, { e: "hit" }>[]): readonly Beat[] {
+  const by = new Map<FigureId, Extract<GameEvent, { e: "hit" }>>();
+  for (const h of hits) {
+    const had = by.get(whoOf(h.target));
+    by.set(whoOf(h.target), had === undefined ? h : { ...had, amount: had.amount + h.amount, absorbed: had.absorbed + h.absorbed });
+  }
+  return [...by.values()].map(landed);
+}
+
+/** The beats of what rides the train: null for an event that is none of it. */
+function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat[] | null {
+  const n = flatcarOf(e);
+  const who = n === null ? {} : { who: FIG.car(n) };
+  switch (e.ev) {
+    case "wide":
+      // The stop, and the roar of the firebox behind it.
+      return [STEADY, { beat: "scenery", cue: "wide", n: e.n, ms: WIDE_MS }, clack(0, 0, 0.42), heard("hit.attack", { rate: 0.42, gain: -2, dip: 5 }), heard("card.slide", { rate: 0.24, gain: 2, after: 110 })];
+    case "light": {
+      const { before } = beside(e, parent);
+      const nth = before.findIndex((x) => !(isTrain(x) && x.ev === "light"));
+      const first = before[nth];
+      return [{ beat: "scenery", cue: "light", ...who, ms: first !== undefined && isTrain(first) && first.ev === "wide" ? CATCHES_MS : LIGHT_MS }, catching(Math.max(0, nth))];
+    }
+    case "burnUp": {
+      const { before, after } = beside(e, parent);
+      const end = after.findIndex((x) => !ofBurnUp(x));
+      const hits = after.slice(0, end < 0 ? after.length : end).filter((x): x is Extract<GameEvent, { e: "hit" }> => x.e === "hit");
+      const card = e.about?.card as number | undefined;
+      // Each blast is a little higher than the one before, and the last of them low and long.
+      const nth = before.filter(isBurnUp).length;
+      const last = !after.some(isBurnUp);
+      const blast = heard("hit.attack", last ? { rate: 0.38, gain: 2, dip: 7 } : { rate: 0.5 + 0.03 * nth, gain: 0, dip: 4 });
+      // Its cows leap for the carriage the rules send them to as it goes under them.
+      const cows = after.slice(0, end < 0 ? after.length : end).find((x) => isTrain(x) && x.ev === "cows") as Mech | undefined;
+      const next = cows === undefined ? null : flatcarOf(cows);
+      return [STEADY, { beat: "scenery", cue: "burnUp", ...who, ...(next === null ? {} : { n: next }), ms: BURN_UP_MS }, ...(card === undefined || n === null ? [] : [{ beat: "card", uid: card, from: ZONE.car(n), to: ZONE.discard } as Beat]), ...allTaken(hits), blast, heard("card.slide", { rate: last ? 0.26 : 0.36, gain: last ? 3 : 0, after: 50 })];
+    }
+    // Cows thrown from a carriage that burned up are in the air already.
+    case "cows":
+    case "cab": {
+      const thrown = inBurnUp(e, parent);
+      return [{ beat: "scenery", cue: e.ev, ...who, n: e.n, ms: thrown ? 0 : COW_MS }, ...(thrown && e.ev === "cows" ? [] : [hooves(thrown ? THROWN_MS : CLIMB_MS)])];
+    }
+    default:
+      return null;
+  }
 }
 
 /** A train event's own beats (contract.md section 5). `soaked`: the blow that knocks it loose has just landed on it. `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
@@ -224,13 +374,14 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
   const g = e as GameEvent;
   switch (g.e) {
     case "mech":
-      return g.by === TRAIN ? trainBeats(g, within.some((b) => b.block === "play"), afterSoak(e, within.at(-1))) : g.by === ASH ? [{ beat: "hold", ms: 150 }] : [];
+      return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.some((b) => b.block === "play"), afterSoak(e, within.at(-1))) : g.by === ASH ? [{ beat: "hold", ms: 150 }] : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
       // Where a carriage takes a share, this is Block's part alone, spent first; the rest is told after it (`soak`, `through`).
+      // A carriage's burning up shows its hits itself, on every foe at once.
+      if (inBurnUp(e, within.at(-1))) return [];
       if ((g.taken ?? 0) > 0) return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, { beat: "hold", ms: 200 }] : [];
-      const through = g.amount - g.absorbed;
-      return [{ beat: "hit", who: whoOf(g.target), amount: through > 0 ? through : g.amount, blocked: g.amount > 0 && through <= 0, by: null }];
+      return [landed(g), ...hurried(landed(g), within, at)];
     }
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];
@@ -267,7 +418,7 @@ export const cues: CueTable<Shape> = {
     if (cue.t === "event") return eventBeats(cue.event, at, cue.within);
     if (cue.t !== "block") return [];
     const b = cue.block;
-    if (cue.edge === "end") return b.block === BLOCK.car && carsBeside(b, cue.within).at(-1) === b ? [{ beat: "scenery", cue: "ran" }] : [];
+    if (cue.edge === "end") return b.block === BLOCK.car && carsBeside(b, cue.within).at(-1) === b ? [{ beat: "scenery", cue: "ran" }, STEADY] : [];
     switch (b.block) {
       case BLOCK.car:
         return carBeats(b, cue.within, at);
@@ -277,6 +428,8 @@ export const cues: CueTable<Shape> = {
         return actBeats(b, cue.within, at);
       case "endTurn":
         return endBeats(b);
+      case "encounterEnd":
+        return wonBeats(b, at);
       default:
         return [];
     }
