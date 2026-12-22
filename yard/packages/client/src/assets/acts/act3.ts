@@ -82,6 +82,7 @@ export const act3Look: ActLook = {
     // Graves is Act 1's butler, the same man; Ashworth's Reflection is Ashworth's own poses, silvered by the stage
     // (stage/figure-shade.ts; Her Mark 4c, rulings 11 and 12).
     graves: "butler",
+    big_sal_masked: "big_sal",
     ashworths_reflection: "ashworth",
     // The new fights' people, each on a man's painting until his own is made (their bodies: stage/noir-cast-act3.ts).
     janos_sabo: "sandhog",

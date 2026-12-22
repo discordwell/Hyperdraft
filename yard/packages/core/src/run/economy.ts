@@ -61,6 +61,9 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
     case "noFightGold":
     case "anyStop":
       return adjusted(game, run, field, 0);
+    // So many times what a fight pays in money.
+    case "goldTimes":
+      return adjusted(game, run, field, 1);
   }
 }
 

@@ -55,6 +55,7 @@ import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
 import { isFoundOut, playAhead } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
+import { nobodyComes } from "../run/worn.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -65,6 +66,7 @@ const UNHURT = 1_000_000_000;
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
+  if (nobodyComes(es.game, es.run)) return 0;
   if (op.upTo === null) return op.count;
   return Math.max(0, Math.min(op.count, op.upTo - hereOf(es, op.enemy)));
 }

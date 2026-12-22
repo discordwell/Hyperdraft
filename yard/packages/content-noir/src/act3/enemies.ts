@@ -25,6 +25,8 @@ export const ASHWORTH = enemyId("ashworth");
 export const GRAVES = enemyId("graves");
 /** Who you let them take in The Client Wants to Go (fights/client.ts), as he is at the last case. */
 export const LUND_MASKED = enemyId("caspar_lund_masked");
+/** Big Sal, as he comes back when you told the man with the lamp where to find him (callers.ts). */
+export const SAL_MASKED = enemyId("big_sal_masked");
 export const VAIL = enemyId("vail");
 export const PENHALLOW = enemyId("penhallow");
 
@@ -87,6 +89,7 @@ export const act3Enemies: readonly EnemyDef[] = [
     triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
   },
   { id: LUND_MASKED, name: "Caspar Lund", named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, pattern: cycle([], [action("so_sorry_about_this", "So Sorry About This", [attack(12)], "club")]), triggers: [] },
+  { id: SAL_MASKED, name: "Big Sal", named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, pattern: cycle([], [action("nothing_personal_sloane", "Nothing Personal, Sloane", [attack(12)], "fist")]), triggers: [] },
   // Grows: Bleeding on you.
   {
     id: PALE_CRAWLER, name: "Pale Crawler", acts: [3], role: "bruiser", hp: 50,
