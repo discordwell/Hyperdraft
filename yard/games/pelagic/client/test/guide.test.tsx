@@ -19,12 +19,17 @@ import { tutorial } from "../guide.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 
-/** What a selector of the guide's asks for, found in the page's markup: each names one attribute and what it starts with. */
-const DRAWN: Readonly<Record<string, RegExp>> = {
+/**
+ * What a selector of the guide's asks for, found in the page's markup: each names one attribute and what it starts with. A
+ * follower is one she can pay for, with no shade over it (regression, 2026-12-22: once every card could be lifted for ink,
+ * the guide said "Now a follower" beside Bosun, who was a mana short, with Whisk ready beside him).
+ */
+const DRAWN: Readonly<Record<string, { test(html: string): boolean }>> = {
   source: /data-card-zone="hand" data-card-kind="source"/,
-  follower: /data-fan="hand"(?:(?!aria-disabled="true")[^>])*><div class="card"[^>]*data-card-kind="follower"/,
+  follower: { test: (html) => html.split("data-slot=").slice(1).some((slot) => /data-card-zone="hand"[^>]*data-card-kind="follower"/.test(slot) && !slot.includes("data-shade")) },
   strike: /data-drop="place:s"/,
   guard: /data-drop="place:g/,
+  ink: /data-drop="maren"/,
   eat: /data-drop="place:e"/,
 };
 
@@ -56,7 +61,7 @@ describe("the first fight's guide", () => {
       return step.id;
     };
     /** What the guide asks for, done by the keys it is done with. */
-    const DOES: Readonly<Record<string, RegExp>> = { source: /^play:/, follower: /^play:/, strike: /^order:\d+:s$/, guard: /^order:\d+:g/, eat: /^order:\d+:e$/ };
+    const DOES: Readonly<Record<string, RegExp>> = { source: /^play:/, follower: /^play:/, strike: /^order:\d+:s$/, guard: /^order:\d+:g/, ink: /ink/, eat: /^order:\d+:e$/ };
     for (let turn = 1; turn <= 5 && now().obs?.screen.view === "encounter"; turn++) {
       for (let i = 0, step = look(); step !== null && i < 4; i++, step = look()) {
         const key = now().model.legal.find((l) => DOES[step!]!.test(l.key as string));
@@ -67,6 +72,6 @@ describe("the first fight's guide", () => {
       store.send({ kind: "act", key: now().obs!.turn!.end.key! });
       store.settleNow();
     }
-    expect(told).toEqual(["source", "follower", "strike", "guard"]);
+    expect(told).toEqual(["source", "follower", "strike", "guard", "ink"]);
   });
 });
