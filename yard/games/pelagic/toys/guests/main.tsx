@@ -2,6 +2,7 @@
 // would sit, and every number says what it would be; let go, it stays. What END TURN will do shows on the animals
 // themselves. The rule is rule.ts's, the guests' own motion riders.ts's; here is what is where, and when.
 
+import type { CSSProperties } from "react";
 import { depthOf } from "../../skin/places.ts";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Figure } from "../../client/board/cast.ts";
@@ -31,7 +32,7 @@ import { ownSize, tallest, waitingPlaces } from "./pool.ts";
 import type { Seated } from "./riders.ts";
 import { Riders, guestSize, placeOn } from "./riders.ts";
 import type { Aboard, GuestEnd, GuestFight } from "./rule.ts";
-import { board, cast, endTurn, givenOf, guardsToo, guestsOf, hasRoom, ordered, stillGuards } from "./rule.ts";
+import { board, cast, endTurn, givenOf, guardsToo, guestsOf, hasRoom, ordered, stillGuards, strikesOf } from "./rule.ts";
 
 type T = Table<Aboard>;
 const backdrop = "bg.sparks.fight";
@@ -96,10 +97,10 @@ const aboardWay = (t: T): { readonly uid: number; readonly host: number } | null
   return key?.[0] === "aboard" ? { uid: Number(key[1]), host: Number(key[2]) } : null;
 };
 
-/** Whose host goes to make room, by the play that is held or plays out: they come off, and are not yet anyone's. */
-function adrift(t: T): readonly { readonly card: Held; readonly host: number; readonly i: number; readonly n: number }[] {
+/** Whose host goes to make room, by the play that is held or plays out: they come off, and are not yet anyone's. `sinks`: there is no room for this one either. */
+function adrift(t: T): readonly { readonly card: Held; readonly host: number; readonly i: number; readonly n: number; readonly sinks: boolean }[] {
   const { f, was } = shownOf(t);
-  return Object.entries(was.x.on).flatMap(([id, guests]) => (f.fish.some((x) => x.id === Number(id)) ? [] : guests.map((card, i) => ({ card, host: Number(id), i, n: guests.length }))));
+  return Object.entries(was.x.on).flatMap(([id, guests]) => (f.fish.some((x) => x.id === Number(id)) ? [] : guests.map((card, i) => ({ card, host: Number(id), i, n: guests.length, sinks: !f.fish.some((x) => x.card?.uid === card.uid) }))));
 }
 
 function seated(t: T): readonly Seated[] {
@@ -112,7 +113,7 @@ function seated(t: T): readonly Seated[] {
     const guests = guestsOf(f, x.id).filter((g) => !now.gone.has(g.uid));
     guests.forEach((g, i) => out.push({ uid: g.uid, art: cardDef(g.key).art, host: figOf(x), i, n: guests.length, lifts: end?.off.has(g.uid) === true, goes: end?.wards.has(g.uid) === true, pull: to?.uid === g.uid ? t.held!.at : null }));
   }
-  for (const q of adrift(t)) if (!now.gone.has(q.card.uid)) out.push({ uid: q.card.uid, art: cardDef(q.card.key).art, host: `f${q.host}`, i: q.i, n: q.n, lifts: true, goes: false, pull: null });
+  for (const q of adrift(t)) if (!now.gone.has(q.card.uid)) out.push({ uid: q.card.uid, art: cardDef(q.card.key).art, host: `f${q.host}`, i: q.i, n: q.n, lifts: true, goes: q.sinks, pull: null });
   return out;
 }
 
@@ -194,10 +195,12 @@ function view(t: T, v: View, f: GuestFight): View {
   const off = new Set(adrift(t).map((q) => q.card.uid));
   const went = t.playing?.key === "end" && now.hunted;
   const twice = new Set<number>();
+  const passed = new Map((t.playing ?? t.held?.run)?.passed.map((x) => [x.id, x]));
   const fish = b.fish.flatMap((x) => {
     const q = here.get(x.id);
+    const uid = (q ?? passed.get(x.id))?.card?.uid;
     // One that comes off its host is still seen there, and is a creature of its own once it has.
-    if (q?.card != null && off.has(q.card.uid)) return [];
+    if (uid !== undefined && off.has(uid)) return [];
     if (q === undefined) return [x];
     const m = end?.more.get(x.id);
     const was = t.held === null ? undefined : before.get(x.id);
@@ -254,6 +257,12 @@ function sees(t: T, e: Happened, s: Scene): void {
     p.lives = { ...p.lives };
     t.tell();
   }
+  // One that came off where there was no room for it goes down as well.
+  if (e.t === "sink") {
+    const uid = p.passed.find((x) => figOf(x) === e.who)?.card?.uid;
+    const r = uid === undefined ? null : now.riders.fall(uid, { x: s.m.food.x - 160, y: s.m.food.y - 30 });
+    if (r !== null) s.shed(r.x, r.y, e.food);
+  }
   if (e.t === "join" && p.key === "end" && p.to.fish.some((x) => figOf(x) === e.who && x.key === "fry")) {
     // Who brought it is the last that struck.
     const by = p.events[p.events.indexOf(e) - 1];
@@ -279,14 +288,15 @@ function tick(t: T, s: Scene, dt: number): void {
     now.stung.clear();
   }
   const h = t.held;
-  now.riders.step(seated(t), s, dt, (uid) => (h?.card.uid === uid ? h.at : null), now.look === null ? null : `f${now.look.id}`);
+  now.riders.step(seated(t), s, dt, (uid) => (h?.card.uid === uid ? h.at : null), now.look === null ? null : `f${now.look.id}`, t.playing !== null);
 
   const { f: shown } = shownOf(t);
+  const carried = new Set(Object.values(shown.x.on).flatMap((gs) => gs.map((g) => g.uid)));
   for (const x of [...shown.fish, ...f.fish]) {
     const a = s.actor(figOf(x));
     if (a === undefined) continue;
     a.size = ownSize(x);
-    if (t.playing === null) now.riders.handOver(x.card?.uid ?? -x.id, a, s.m) || (x.card === null && now.riders.handOver(-x.id, a, s.m));
+    if (t.playing === null && !carried.has(x.card?.uid ?? -x.id)) now.riders.handOver(x.card?.uid ?? -x.id, a, s.m);
   }
 
   // Where they wait.
@@ -385,7 +395,7 @@ function under(g: G, s: Scene, t: T): void {
     // Each strike more than the first is a stream more.
     const run = s.runs.get(x.id);
     const q = shown.fish.find((y) => y.id === x.id);
-    const times = q === undefined || x.order.kind !== "s" ? 1 : (givenOf(shown, q).find((y) => y.what === "strikes")?.n ?? 1);
+    const times = q === undefined || x.order.kind !== "s" ? 1 : strikesOf(shown, q);
     if (run === undefined || run.way === null || !run.free) continue;
     const w = width(run.n, 1) * 0.94;
     for (let i = 1; i < times; i++) current(g, shifted(run.way, (i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2) * (w + 5)), 0, run.way.len * smooth(0, 0.8, run.open), w * 0.42, w * 0.9, LOOKS[act].run, clock + x.id + i * 0.31, { alpha: clamp(run.open * 1.2), quiet: 40 });
@@ -470,10 +480,12 @@ function tail(t: T, fig: FigureId, v: View) {
   const m = t.measure;
   if (m === null) return null;
   const size = Math.max(16 * m.k, 11.5);
-  // Where numbers stand beside their animals (client/board/pins.ts), the line keeps to their outer end, off the animal.
+  // Where numbers stand beside their animals (client/board/pins.ts), the line keeps to their outer end, off the animal; at
+  // the edge of the water, to their inner end, in sight.
   const me = v.board.fish.find((q) => q.fig === fig);
   const beside = me !== undefined && ((me.order.kind === "s" && v.board.fish.filter((q) => q.order.kind === "s").length > 3) || (me.order.kind === "g" && v.board.lanes.length > 1));
-  const at = beside ? ({ position: "absolute", right: 2, top: "calc(100% - 3px)" } as const) : ({ position: "absolute", left: "50%", top: "calc(100% - 3px)", transform: "translateX(-50%)" } as const);
+  const edge = me?.order.kind === "w" && now.columns.get(me.id) === 0;
+  const at: CSSProperties = { position: "absolute", top: "calc(100% - 3px)", ...(beside ? { right: 2 } : edge ? { left: -1 } : { left: "50%", transform: "translateX(-50%)" }) };
   if (fig.startsWith("e")) {
     const q = stungOf(t, fig);
     return q === null ? null : <Line given={[{ what: "stung", n: q.n }]} size={size} style={{ ...at, ...(q.yet ? YET : {}) }} />;
@@ -485,9 +497,16 @@ function tail(t: T, fig: FigureId, v: View) {
   const given = givenOf(f, x).filter((g) => !isEcho(id) || g.what === "sting" || g.what === "ward");
   return given.length === 0 ? null : <Line given={given} size={size} style={at} />;
 }
+/** A mantis shrimp's strikes stand by its power: they are its own, and not in what its guests give. */
+function times(t: T, fig: FigureId): number {
+  const id = idOf(fig);
+  const { f } = shownOf(t);
+  const x = isEcho(id) || fig.startsWith("e") ? undefined : f.fish.find((q) => q.id === id);
+  return x === undefined ? 1 : strikesOf(f, x);
+}
 
 const toy: Toy<Aboard> = {
-  name: "guests", backdrop, start, over, poseOf, tick, under, over_, figure, order, allows, view, sees, tail, end: endTurn,
+  name: "guests", backdrop, start, over, poseOf, tick, under, over_, figure, order, allows, view, sees, tail, times, end: endTurn,
   page: ({ table, water, measure: m }) => {
     const t = table as unknown as T;
     const stung = stungOf(t, figOf(t.fight.hunter));

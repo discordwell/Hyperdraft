@@ -31,6 +31,8 @@ export type Rider = {
   act: number;
   host: FigureId | null;
   mode: "sits" | "swims" | "sinks" | "back";
+  /** For how long it has swum by itself with nothing playing: whose creature has not come to take its place (an UNDO) goes. */
+  idle: number;
   to: Pt;
   beat: number;
   readonly seed: number;
@@ -71,7 +73,7 @@ export class Riders {
   }
 
   /** Everyone aboard this frame. `looked`: whose guests come forward, for their cards are laid out. `from`: where one that is new starts (its card, in the hand), or null for its place itself. */
-  step(want: readonly Seated[], s: Scene, dt: number, from: (uid: number) => Pt | null, looked: FigureId | null): void {
+  step(want: readonly Seated[], s: Scene, dt: number, from: (uid: number) => Pt | null, looked: FigureId | null, playing: boolean): void {
     const { m } = s;
     const here = new Set(want.map((q) => q.uid));
     for (const q of want) {
@@ -83,11 +85,12 @@ export class Riders {
         const o = from(q.uid) ?? this.seen.get(q.uid) ?? null;
         const p = o ?? at;
         const seed = (q.uid * 0.618034) % 1;
-        this.all.set(q.uid, (r = { uid: q.uid, art: q.art, x: p.x, y: p.y, vx: 0, vy: 0, rot: 0, s: o === null ? 1 : 1.5, fade: o === null ? 0 : 1, f: host.f, lift: 0, pale: 0, grip: o === null ? 1 : 0, act: 0, host: q.host, mode: "sits", to: at, beat: seed * 9, seed: seed * TAU }));
+        this.all.set(q.uid, (r = { uid: q.uid, art: q.art, x: p.x, y: p.y, vx: 0, vy: 0, rot: 0, s: o === null ? 1 : 1.5, fade: o === null ? 0 : 1, f: host.f, lift: 0, pale: 0, grip: o === null ? 1 : 0, act: 0, host: q.host, mode: "sits", idle: 0, to: at, beat: seed * 9, seed: seed * TAU }));
       }
-      if (r.mode === "swims" || r.mode === "sinks") continue;
+      // Taken back, it is on its host again, wherever it had got to.
+      if (playing && (r.mode === "swims" || r.mode === "sinks")) continue;
       if (r.mode === "back" || r.host !== q.host) r.grip = 0;
-      Object.assign(r, { mode: "sits", host: q.host });
+      Object.assign(r, { mode: "sits", host: q.host, idle: 0 });
       r.lift = ease(r.lift, q.lifts ? 1 : 0, 7, dt);
       r.pale = ease(r.pale, q.goes ? 1 : 0, 10, dt);
       const p = placeOn(host, q.art, q.i, q.n, m, r.lift);
@@ -158,6 +161,9 @@ export class Riders {
         r.s = ease(r.s, 1.15, 3, dt);
         r.pale = ease(r.pale, 0, 9, dt);
         r.beat += dt * Math.hypot(r.vx, r.vy) * 0.012;
+        r.idle = playing ? 0 : r.idle + dt;
+        if (r.idle > 0.25) r.fade -= dt * 7;
+        if (r.fade <= 0) this.all.delete(r.uid);
       } else if (r.mode === "sinks") {
         r.x = ease(r.x, r.to.x, 5, dt);
         r.y = ease(r.y, r.to.y, 5, dt);
@@ -190,7 +196,7 @@ export class Riders {
 
   /** One that a host's strike has brought: it swims from there to where the others wait. */
   born(uid: number, art: string, from: Pt, to: Pt): void {
-    this.all.set(uid, { uid, art, x: from.x, y: from.y, vx: -120, vy: 0, rot: 0, s: 0.4, fade: 1, f: 1, lift: 0, pale: 0, grip: 0, act: 0, host: null, mode: "swims", to, beat: 0, seed: 1 });
+    this.all.set(uid, { uid, art, x: from.x, y: from.y, vx: -120, vy: 0, rot: 0, s: 0.4, fade: 1, f: 1, lift: 0, pale: 0, grip: 0, act: 0, host: null, mode: "swims", idle: 0, to, beat: 0, seed: 1 });
   }
   /** Its host has sunk: it swims on. */
   letGo(uid: number, to: Pt): void {

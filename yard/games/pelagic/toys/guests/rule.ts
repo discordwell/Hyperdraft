@@ -29,12 +29,10 @@ export const stillGuards = (f: GuestFight, x: Fish): boolean => count(f, x.id, "
 export const strikesOf = (f: GuestFight, x: Fish): number => (x.key === "deep-mantis-shrimp" ? 1 + guestsOf(f, x.id).length : 1);
 const sizeOf = (x: Fish): number => powerOf(x) + toughOf(x);
 
-/** What a creature with guests can do for them, each kind summed once: what its line says. */
-export type Given = { readonly what: Gift | "strikes"; readonly n: number };
+/** What a creature's guests give it, each kind summed once: what its line says. */
+export type Given = { readonly what: Gift; readonly n: number };
 export function givenOf(f: GuestFight, x: Fish): readonly Given[] {
-  const strikes = strikesOf(f, x);
   const all: readonly Given[] = [
-    { what: "strikes", n: strikes > 1 ? strikes : 0 },
     { what: "gulp", n: gulpOf(f, x) },
     { what: "wake", n: count(f, x.id, "wake") },
     { what: "sting", n: stingOf(f, x) },
