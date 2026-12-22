@@ -206,6 +206,7 @@ export const BODIES: readonly string[] = [
   "person.eddie_kane",
   "person.mr_pryce",
   "person.mrs_sabo",
+  "person.mrs_sabo_supper",
   "person.ninth_ward_voters",
   "person.sid_pomeroy",
   "person.young_wife",
