@@ -4,7 +4,7 @@
 // against a bold build of the third act (A6 tunes them).
 //
 // The four the pack had keep their keys and names (`household`, `tender`, `tender2`, `hungry`); the King is
-// rebuilt and five are new: the Stone Hound, the Horn-blower, the Lamp-thief, the Shield-bearer and the Hall Miner.
+// rebuilt and six are new: the Stone Hound, the Toll-taker, the Horn-blower, the Lamp-thief, the Shield-bearer and the Hall Miner.
 // Names are this world's (story section 12; LN48): none is on research.md's list "Belongs to one game".
 //
 // The King (asks T5-king-idles; LN45, LN54, LN74, B5.24-boss-acts). With the whole kit his opener and his call did
@@ -40,7 +40,7 @@ import { RISE } from "../statuses.ts";
 // ---- the parts of a move -------------------------------------------------------------------------------------------
 
 /** The Old Country's foes, by key: `delve_<key>` is each one's content id. */
-export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "stowe";
+export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "stowe";
 
 type Flag = "batter" | "reach";
 type Part =
@@ -141,6 +141,12 @@ const FOES = {
   hound: {
     name: "Stone Hound", hp: [48, 54], role: "regular",
     moves: [move("Bite", "bite", hit([11, 16])), move("Worry", "bite", hit([6, 8], 2)), move("Bay", "bite", hit([6, 8]), rise(2))],
+  },
+  // New (2026-12-22, the foes' critic: nobody asked about the hand). He takes the best card she leaves in it each turn
+  // (mechanics/course/foes/toll.ts), so he strikes hard enough at every move to be felled first or feared.
+  toll: {
+    name: "Toll-taker", hp: [135, 150], role: "regular",
+    moves: [move("Cudgel", "club", hit([17, 24])), move("Two Knocks", "club", hit([9, 13], 2)), move("Boot", "fist", hit([14, 20]))],
   },
   // New. A weak caller who brings a strong foe (B5.13-weak-caller): he sounds the King's call and a King's Miner comes,
   // one a call, while fewer than two stand; otherwise he jabs. Struck down, the calling stops.
@@ -261,6 +267,7 @@ export const ACT3_CAST: readonly { readonly id: string; readonly name: string; r
   { id: "delve_tender2", name: "Mender", looks: "An older Mender, the Shield-bearer's partner, heavier and grey.", isNew: false },
   { id: "delve_hungry", name: "Lamp-eater", looks: "A long, thin thing that reaches for a lamp's light with long arms.", isNew: false },
   { id: "delve_hound", name: "Stone Hound", looks: "A lean hound cut from grey stone, cracks for eyes, from the King's kennels.", isNew: true },
+  { id: "delve_toll", name: "Toll-taker", looks: "One of the King's folk who goes through your pockets at his gate: stout, a cudgel in his fist, an iron-bound box on his belt.", isNew: true },
   { id: "delve_hornblower", name: "Horn-blower", looks: "A small figure of the King's folk with a long curled horn as big as himself.", isNew: true },
   { id: "delve_thief", name: "Lamp-thief", looks: "A hunched thief with a sack on its back that glows through the cloth.", isNew: true },
   { id: "delve_bearer", name: "Shield-bearer", looks: "The King's shield-bearer behind a shield of stone as tall as a door.", isNew: true },

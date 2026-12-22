@@ -16,6 +16,7 @@ import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.t
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
 import { kindCount } from "../mechanics/course/ops/counts.ts";
+import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -354,7 +355,9 @@ function leftOf(game: Game, inner: GameState, f: Preview | null): LeftInHand {
   // A Work that ends the fight leaves no next turn to stay for.
   const stay = screen.enc.outcome === null ? handStays(now) : [];
   const hand = inner.screen.screen === "encounter" ? inner.screen.enc.piles.hand : [];
-  const gone = hand.filter((h) => screen.enc.piles.exhausted.includes(h.uid) && game.content.cards[inner.run.deck[h.uid]!.card]?.type === "junk");
+  // One a foe takes waits in the exhausted pile too, and comes back.
+  const held = heldCards(now);
+  const gone = hand.filter((h) => screen.enc.piles.exhausted.includes(h.uid) && !held.includes(h.uid as number) && game.content.cards[inner.run.deck[h.uid]!.card]?.type === "junk");
   return { stay: stay.map((uid) => ({ uid, up: kept(now, uid) - kept(was, uid) })), fires: [...fires.values()], gone: gone.map((h) => h.uid) };
 }
 

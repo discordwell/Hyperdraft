@@ -24,6 +24,7 @@ import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
 import { thief } from "./thief.ts";
+import { toll } from "./toll.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
 
@@ -39,6 +40,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   shell,
   stowe,
   thief,
+  toll,
   watch,
 };
 
