@@ -19,19 +19,46 @@ const flatten = (blocks: readonly (GameEvent | EventBlock)[]): GameEvent[] => bl
 /** The turns before a run is cut off that say whether its player could have done more. */
 const LAST = 10;
 
-/** Whether some legal play or other end of the turn hurts a foe, places a symbol or wins, where only ending the turn (`plain`) does not. */
+/** How a fight stands: over, or each foe's health and the symbols and steps done. */
+type Stands = "won" | "lost" | { readonly foes: ReadonlyMap<number, number>; readonly done: number };
+
+function stands(s: GameState): Stands {
+  if (s.screen.screen !== "encounter") return s.run.hp > 0 ? "won" : "lost";
+  const { enemies, progress } = s.screen.enc;
+  return { foes: new Map(enemies.map((e) => [e.uid, e.hp])), done: core.progressSteps(progress).reduce((n, x) => n + x.placed + (x.filled ? 1 : 0), 0) };
+}
+
+/** Whether `now` is further on than `then`: won, a step or symbol more, or one of `then`'s foes hurt or gone. A foe who came between them says nothing. */
+function further(now: Stands, then: Stands): boolean {
+  if (typeof now === "string" || typeof then === "string") return now === "won" && then !== "won";
+  return now.done > then.done || [...then.foes].some(([uid, hp]) => (now.foes.get(uid) ?? 0) < hp);
+}
+
+/** The most answers a play may ask for before it has done what it does. */
+const ANSWERS = 10;
+
+/**
+ * Whether the turn that was ended with `plain` could have done more: a play, answered by the first thing offered where it
+ * asks, that takes the fight further by itself, or another end of the turn that leaves it further than `plain` did. The
+ * foes' own turn is in both of two ends, and in no play: a foe who heals then hides no hit, and one who is hurt by himself is no hit.
+ */
 function couldDoMore(game: Game, state: GameState, plain: Action): boolean {
-  const after = (action: Action): { readonly won: boolean; readonly foes: number; readonly placed: number } | null => {
-    const r = core.step(game, state, action, { events: false });
-    if (!r.ok) return null;
-    const enc = r.state.screen.screen === "encounter" ? r.state.screen.enc : null;
-    if (enc === null) return { won: r.state.run.hp > 0, foes: 0, placed: 0 };
-    return { won: false, foes: enc.enemies.reduce((n, e) => n + e.hp, 0), placed: core.progressSteps(enc.progress).reduce((n, s) => n + s.placed + (s.filled ? 1 : 0), 0) };
+  const after = (s: GameState, action: Action): GameState | null => {
+    const r = core.step(game, s, action, { events: false });
+    return r.ok ? r.state : null;
   };
-  const waits = after(plain);
-  return waits !== null && !waits.won && core.legalActions(game, state).some((a) => {
-    const did = after(a.action);
-    return did !== null && (did.won || did.foes < waits.foes || did.placed > waits.placed);
+  const played = (action: Action): GameState | null => {
+    let s = after(state, action);
+    for (let i = 0; i < ANSWERS && s?.screen.screen === "encounter" && s.screen.enc.pending !== null; i++) s = after(s, core.legalActions(game, s)[0]!.action);
+    return s;
+  };
+  const [before, waited] = [stands(state), after(state, plain)];
+  if (waited === null) return false;
+  const ended = stands(waited);
+  return core.legalActions(game, state).some(({ action }) => {
+    const ends = action.t === "endTurn";
+    const s = ends ? after(state, action) : played(action);
+    return s !== null && further(stands(s), ends ? ended : before);
   });
 }
 

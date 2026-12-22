@@ -93,7 +93,7 @@ describe("what a page says", () => {
     const stuck = (idle: boolean) => row({ result: "capped", idle, act: 2, seed: 777, fights: [{ act: 2, day: 4, case: "f_giant", name: "The Giant", tier: "elite", hpIn: 60, hpOut: 60, maxHp: 70, turns: 100, won: false }] });
     const first = (idle: boolean): string => lines(read([...plain("strongest", 15, 15), { arm: PLAIN, row: stuck(idle) }]))[0]!;
     expect(first(true)).toBe("CUT OFF: 1 run never ended in The Giant (Act 2), and the test player stood still there though it could have hurt a foe or worked a step: most likely its fault, not the game's. Seed 777 shows it.");
-    expect(first(false)).toBe("BROKEN: 1 run never ended in The Giant (Act 2), and nothing the player could do in its last ten turns hurt a foe or worked a step: most likely the game's fault. Seed 777 shows it.");
+    expect(first(false)).toBe("BROKEN: 1 run never ended in The Giant (Act 2), and the test player left no hit and no step undone in its last ten turns: look first whether the game lets that fight end. Seed 777 shows it.");
   });
 
   it("runs that failed alike are one line, with no folder of this machine in it", () => {
