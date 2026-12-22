@@ -22,6 +22,8 @@ Sinister Serpent comes back every turn: it is the card to discard, to Tribe-Infe
 
 ## Traps
 
+Two monsters and nothing laid down is no safe end of a turn, at 8000 life either: Brain Control and Enemy Controller turn both on you. Lay Scapegoat.
+
 You cannot summon on the turn you play Scapegoat, so play it in theirs. Sheep cannot be tributed.
 
 Spirit Reaper falls to anything aimed at it, your own cards too.
