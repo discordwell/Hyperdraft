@@ -89,7 +89,7 @@ test('an offer has a card of every plan and none that she has taken', () => { //
 })
 test('the page says what the next fight is, on Regular and on Hard', () => { // 22 December: the table began to read a line-up's `hard` as a line-up of its own, ours was a list of foes, and on Hard the sentence was gone
   const { choice } = pages(rules, WORDS)
-  for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /<p>Next: <b>[^<]+<\/b>\. [A-Z]\w* \w/)
+  for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /Next: <b>[^<]+<\/b>\. [A-Z]\w* \w/)
 })
 
 test('a Freighter keeps the turn it names, and says when somebody stands in its way', () => { // 22 December: one astern showed no timer, and the next turn it said "hits in 1": the Fire Boat before it had gone
@@ -151,4 +151,9 @@ test('the Winch can pull either of two foes that could come to the same space', 
   const s = rules.start(1, 'three'), at = (id, f) => ({ id, kind: 'toll', side: 'foe', f, l: -4, needs: 1, wait: 2, home: -1, to: [f, -4] }); s.late = []; s.pieces = [at(1, 1), at(2, -1)]; s.hand = [{ uid: 'w', id: 'tow' }]
   const to = rules.legal(s).filter((k) => k.card === 'w'), middle = to.filter((k) => String(k.to.cell) === String(to.find((q) => q.key === 'card:w:#1:-1').to.cell)); assert.deepEqual(middle.map((k) => k.to.of).sort(), ['f1', 'f2'])
   for (const k of middle) assert.equal(rules.step(s, k.key).state.pieces.find((p) => name(p) === k.to.of).f, 0)
+})
+
+test('the road has three fights of each trade, all different, and nobody loses a light in the first turn of one', () => {
+  const all = rules.ROAD.fights.trades.flat(); assert.equal(new Set(all).size, 9)
+  for (const id of [...all, ...rules.ROAD.fights.first]) for (let seed = 0; seed < 12; seed++) { const s = rules.start(seed, id, 'hard', { deck: rules.DECKS.first, parts: [], lights: 12, of: 12 }); assert.equal(rules.step(s, 'end').state.hull, 12, `${id} ${seed}`) }
 })

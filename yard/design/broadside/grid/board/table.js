@@ -32,7 +32,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const choice = { lineup: rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID, ship: SHIP }
   let S = null, V = null, F = null, now = {}, past = [], legal = [], standing = [] // the state, what is seen of it, what will come, what the sides would do, what can be undone
   let swings = false // while she swings nothing is shown of what comes after, nor what the pointer rests on
-  const pages = rules.VOYAGE && Voyage.pages(rules, words); let trip = null, wants = {}, step = 'card' // the voyage he is on, and what he points at between two fights
+  const pages = rules.VOYAGE && Voyage.pages(rules, words); let trip = null, wants = {} // the voyage he is on, and what he has chosen between two fights: a draft until he goes on
   let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, heard = false, said = 0, guide = null, during = 1 // during: the turn in which the last thing was done
   let D = [], base = [], held = null, gaze = null, hot = null, loads = null // on a board with six sides: the futures the wheel can choose from, the one looked at, the side pointed at, and what lies on her deck while a turn plays
 
@@ -345,7 +345,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
       }
       return `<div class="${by === on ? 'on' : ''}">${given ? (all ? `<h4>No gun saves${red(all)}</h4>` : '') : `<h4>${by ? `To ${by < 0 ? 'port' : 'starboard'}` : 'Straight on'}${red(all)}</h4>`}${rules.over(s) ? `<p class="bare">${rules.over(s) === 'won' ? 'They are beaten by then' : 'She is lost by then'}</p>` : st ? short() || '<p class="bare">Nobody before her</p>' : ['port', 'starboard', 'bow', 'stern'].filter((q) => who[q]).map((q) => `<p class="${/bow|stern/.test(q) ? 'bare' : ''}"><i>${q}</i><span>${who[q].map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} <b>${b.hull}</b>`).join(', ')}</span></p>`).join('') || '<p class="bare">Nobody before her</p>'}</div>`
     }
-    return given ? `<h3>The turn after</h3><ul class="t1">${V.me.orders.filter((o) => o.in === 2).map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>${row(0)}` : `<h3>Who stands where the turn after</h3>${rules.stands ? '<p class="key">Red: lights that no gun can save there.</p>' : ''}${[-1, 0, 1].map(row).join('')}`
+    return given ? `<h3>The turn after</h3><ul class="t1">${V.me.orders.filter((o) => o.in === 2).map((o) => `<li>${esc(o.text)}</li>`).join('')}</ul>${row(0)}` : `<h3>Who stands where the turn after</h3>${rules.stands ? '<p class="key">Red: districts that no gun can save there.</p>' : ''}${[-1, 0, 1].map(row).join('')}`
   }
   /** What is under way, by the END at which it happens; with an order under the finger, as it would be. options.way(future): what else comes then, { in, text, harm }, so that "nothing" means nothing (the lead, 2026-12-22). */
   function way() {
@@ -357,7 +357,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const ran = (gone) => gone.some((e) => e.why === 'left')
   function cost() {
     const e = right.querySelector('.tb-end span'), f = peek?.F ?? F; if (!e || !f?.turns) return
-    const lost = f.over === 'lost', won = f.over === 'won'; e.textContent = won ? `${f.turns.length ? (ran(f.turns.at(-1).gone) ? 'the last ones run: you win' : 'wins the fight') : 'that order wins the fight'}${f.cost > 0 ? `, costs ${some(f.cost)}` : ''}` : lost ? 'she is lost' : f.cost > 0 ? `costs ${some(f.cost)}` : f.cost < 0 ? `brings ${some(-f.cost)} back` : `costs no ${her}`; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
+    const lost = f.over === 'lost', won = f.over === 'won', so = phone ? String : some; /* on the phone the number is enough */ e.textContent = won ? `${f.turns.length ? (ran(f.turns.at(-1).gone) ? 'the last ones run: you win' : 'wins the fight') : 'that order wins the fight'}${f.cost > 0 ? `, costs ${so(f.cost)}` : ''}` : lost ? 'she is lost' : f.cost > 0 ? `costs ${so(f.cost)}` : f.cost < 0 ? `brings ${so(-f.cost)} back` : phone ? 'costs nothing' : `costs no ${her}`; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
   }
   function about() {
     if (hot && !busy && gaze === null) {
@@ -385,20 +385,20 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const lasted = () => `${during} turn${during === 1 ? '' : 's'}`
   // ------------------------------------------------ between two fights of a voyage: voyage.js has its rules and its pages
   let looked = false; const opening = (voyage) => { if (voyage || !looked) options.first?.(api); looked = true } // before every voyage, and before the first single fight that is begun from the menu
-  function embark(v) { trip = v; wants = {}; step = 'card'; begin(Voyage.fight(rules, trip)) }
+  function embark(v) { trip = v; wants = {}; begin(Voyage.fight(rules, trip)) }
   /** The box is as high from the start as its highest choice makes it, so that the button stays where it is when one is chosen. (A player, 2026-12-22: "the box grew when I chose, the button moved, and my click missed it".) */
   const ashore = () => {
-    const show = (id) => { open(pages.choice(trip, { ...wants, [step]: id }, step), 'voyage'); return panel.querySelector('.box') }, high = Math.max(...[undefined, null, ...trip.offer[`${step}s`]].map((id) => show(id).offsetHeight))
-    show(wants[step]).style.minHeight = `${high}px`
+    const at = panel.querySelector('.voyage')?.scrollTop ?? 0, show = (to) => { open(pages.choice(trip, to), 'voyage'); return panel.querySelector('.box') }, { cards: some, parts } = trip.offer
+    const high = Math.max(...[undefined, null, ...some].flatMap((card) => (parts ? [null, ...parts] : [null]).map((part) => show({ card, part }).offsetHeight))), box = show(wants); box.style.minHeight = `${high}px`; box.scrollTop = at
   }
   async function landed(won) {
     if (trip.offer) return ashore()
     if (!won || trip.done) return open(pages.end(trip, won, won ? '' : [rules.why?.(S) === 'late' && words.ends?.late && `${words.ends.late[0]}.`, why()].filter(Boolean).join(' ')), 'voyage')
-    trip = Voyage.beaten(rules, trip, S); wants = {}; step = 'card'; if (trip.offer) return ashore()
+    trip = Voyage.beaten(rules, trip, S); wants = {}; if (trip.offer) return ashore()
     const v = trip; await options.dawn?.(api); if (trip === v) open(pages.end(trip, true), 'voyage') // a toy may show what the end of the voyage is: worker 3 builds it
   }
   function pick(what, id) { wants = { ...wants, [what]: id || null }; ashore() }
-  function took() { if (step === 'card' && trip.offer.parts) { step = 'part'; ashore() } else embark(Voyage.take(trip, wants.card, wants.part)) }
+  const took = () => embark(Voyage.take(trip, wants.card, wants.part))
   function result() { const won = rules.over(S) === 'won'; if (trip) return void landed(won); const w = words.ends?.[won ? 'won' : rules.why?.(S)]; if (w) return open(`<h2>${esc(w[0])}</h2><p>${esc(w[1])}</p>${won || !why() ? '' : `<p>${esc(why())}</p>`}<p>${lasted()}, ${V.me.hull} of ${V.me.hullMax} ${esc(words.hull ?? 'hull')} left.</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button><button data-do="menu">Menu</button></div>`)
     open(`<h2>${won ? 'They are beaten' : 'She has stopped'}</h2><p>${won ? `${lasted()}, and ${V.me.hull} of ${V.me.hullMax} ${esc(her)} left.` : `It took them ${lasted()}. ${esc(why())}`}</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button><button data-do="menu">Menu</button></div>`) }
 
@@ -411,7 +411,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const does = {
     menu, close: () => { panel.hidden = true; if (rules.over(S) && !busy && !guide) result() }, undo, end: () => { if (!panel.hidden) return; press(legal.find((k) => k.kind === 'end')?.key) },
     new: () => { trip = null; choice.seed = 1 + Math.floor(Math.random() * 1e6); begin(); opening() }, again: () => { trip = null; begin(); opening() },
-    voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, cards: () => { step = 'card'; ashore() }, sound: () => { loud = !loud; sc.hear(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, where: () => options.where(api),
+    voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, sound: () => { loud = !loud; sc.hear(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, where: () => options.where(api),
   }
   root.addEventListener('click', (e) => {
     if (!heard) { heard = true; if (options.sound !== false) { loud = true; sc.hear(true) } }

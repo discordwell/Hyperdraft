@@ -42,17 +42,17 @@ export const KINDS = {
 }
 // foes: [kind, the turn it comes, and from which of her sides if that is fixed: 0 dead ahead, 1 off the port bow, and so on round her]. hard: who comes on Hard instead.
 // On Hard the heavy ships come from set sides, for the wheel answers only what is aimed ahead of time, and small ones choose their side after she has swung. Each fight asks something else (the lead, 2026-12-22):
-// the first, turn out of the line between two; Morning Tolls, everything heavy is before her, from three sides in turn, and most of it needs a full side; The Freighter, three in one row on one side; Close Behind, one on each flank, and the side it points at cannot hurt an Icebreaker, and then the same again with Freighters.
+// the first, turn out of the line between two; Morning Lines, everything heavy is before her, from three sides in turn, and most of it needs a full side; The Freighter, three in one row on one side; Close Behind, one on each flank, and the side it points at cannot hurt an Icebreaker, and then the same again with Freighters.
 // A Freighter needs a side that is full, which is two turns of orders. That is what parts who plans from who does not (counted 2026-12-22).
 // How often they are won, and by whom: README.md; `node sixsides/count/count.mjs voyages` counts it again.
 export const LINEUPS = [
-  { id: 'first', name: 'The first fight', about: 'Two Toll Boats, a Chaser, and a Freighter after them.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]],
+  { id: 'first', name: 'The first fight', about: 'Two Line Boats, a Chaser, and a Freighter after them.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]],
     // The two do not come together: whoever orders nothing to the wheel for two turns can still win it, and nobody can without it.
-    hard: { about: 'Three Toll Boats, a Chaser, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['tollBoat', 0], ['chaser', 0], ['icebreaker', 1, 0], ['tollBoat', 1], ['icebreaker', 2, 3], ['tollBoat', 3]] } },
-  { id: 'rush', name: 'Morning Tolls', about: 'Five Toll Boats, two Torpedo Boats, an Icebreaker.', foes: [['tollBoat', 0], ['tollBoat', 0], ['torpedoBoat', 0], ['tollBoat', 1], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 3], ['tollBoat', 3]],
-    hard: { about: 'Two Toll Boats, then three Freighters: from dead ahead, off the port bow, off the starboard bow. An Icebreaker comes with the second.', foes: [['tollBoat', 0], ['tollBoat', 0], ['freighter', 1, 0], ['freighter', 2, 1], ['icebreaker', 2, 5], ['freighter', 3, 5]] } },
-  { id: 'wide', name: 'The Freighter', about: 'A Freighter, an Icebreaker, three Toll Boats, a Torpedo Boat.', foes: [['freighter', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]],
-    hard: { about: 'Three Freighters, one after another, all off the starboard stern. And two Toll Boats.', foes: [['tollBoat', 0], ['freighter', 0, 4], ['freighter', 1, 4], ['tollBoat', 2], ['freighter', 2, 4]] } },
+    hard: { about: 'Three Line Boats, a Chaser, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['tollBoat', 0], ['chaser', 0], ['icebreaker', 1, 0], ['tollBoat', 1], ['icebreaker', 2, 3], ['tollBoat', 3]] } },
+  { id: 'rush', name: 'Morning Lines', about: 'Five Line Boats, two Torpedo Boats, an Icebreaker.', foes: [['tollBoat', 0], ['tollBoat', 0], ['torpedoBoat', 0], ['tollBoat', 1], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 3], ['tollBoat', 3]],
+    hard: { about: 'Two Line Boats, then three Freighters: from dead ahead, off the port bow, off the starboard bow. An Icebreaker comes with the second.', foes: [['tollBoat', 0], ['tollBoat', 0], ['freighter', 1, 0], ['freighter', 2, 1], ['icebreaker', 2, 5], ['freighter', 3, 5]] } },
+  { id: 'wide', name: 'The Freighter', about: 'A Freighter, an Icebreaker, three Line Boats, a Torpedo Boat.', foes: [['freighter', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]],
+    hard: { about: 'Three Freighters, one after another, all off the starboard stern. And two Line Boats.', foes: [['tollBoat', 0], ['freighter', 0, 4], ['freighter', 1, 4], ['tollBoat', 2], ['freighter', 2, 4]] } },
   { id: 'close', name: 'Close Behind', about: 'Three Chasers, a Minelayer, an Icebreaker, a Torpedo Boat.', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1], ['chaser', 2], ['torpedoBoat', 3], ['chaser', 3]],
     hard: { about: 'A Chaser. Two Icebreakers at once, off the port bow and off the starboard stern, and then a Freighter on each of those two sides.', foes: [['chaser', 0], ['icebreaker', 1, 1], ['icebreaker', 1, 4], ['freighter', 2, 4], ['freighter', 3, 1]] } },
 ]
@@ -88,7 +88,7 @@ export const ROAD = {
   ships: { tug: 'spotter', fighters: 'spotter', third: 'beacon' },
   parts: { ironBow: 'small', slipway: 'small', crew: 'great' },
   ways: ['over', 'longSwing'],
-  lineups: [lighter('first', 'Two Toll Boats and a Freighter'), lighter('rush', 'Five Toll Boats'), lighter('wide', 'A Freighter and an Icebreaker'), lighter('close', 'Three Chasers')],
+  lineups: [lighter('first', 'Two Line Boats and a Freighter'), lighter('rush', 'Five Line Boats'), lighter('wide', 'A Freighter and an Icebreaker'), lighter('close', 'Three Chasers')],
   fights: { first: ['first'], trades: [['wide.few'], ['rush.few'], ['close.few']] },
   hard: [{ id: 'rush', part: 'slipway' }, { id: 'wide', part: 'ironBow' }],
   last: ['close'],
@@ -97,7 +97,7 @@ export const ROAD = {
 /** A harder start: one Chaser more, already astern. */
 const TAIL = ['chaser', 0, 3]
 const PARTS = { ironBow: [[2.4, 0], 'plating'], crew: [[0.8, 0], 'twin'], slipway: [[-0.8, 0], 'hangar'], over: [[-2.4, 0], 'thruster'] } // where each stands on her, and what stands there
-export const NAMES = { charge: 'Charge', shutter: 'Shutter', alarmBell: 'Alarm Bell', volunteers: 'Volunteers', duet: 'Duet', drill: 'Gun Drill', scattershot: 'Scattershot', winch: 'Winch', torpedo: 'Torpedo', longSwing: 'Long Swing', safeSwing: 'Safe Swing', returnFire: 'Return Fire', spotter: 'Spotter', beacon: 'Beacon', petition: 'Petition', wheel: 'The wheel', guard: 'Tug', fighter: 'Fighters', hull: 'Her hull' }
+export const NAMES = { charge: 'Charge', shutter: 'Shutter', alarmBell: 'Alarm Bell', volunteers: 'Volunteers', duet: 'Duet', drill: 'Gun Drill', scattershot: 'Scattershot', winch: 'Winch', torpedo: 'Torpedo', longSwing: 'Long Swing', safeSwing: 'Safe Swing', returnFire: 'Return Fire', spotter: 'Spotter', beacon: 'Decoy', petition: 'Petition', wheel: 'The wheel', guard: 'Tug', fighter: 'Fighters', hull: 'Her hull' }
 
 // ------------------------------------------------ the state
 const card = (c) => ({ ...c })
@@ -325,8 +325,8 @@ function end(s, out) {
   if (s.last) for (const f of live(s)) { s.foes.splice(s.foes.indexOf(f), 1); out.push({ t: 'gone', id: f.id, at: [f.q, f.r], why: 'left' }) }
   else { others(s, out); boats(s, out); arrive(s, s.turn, out) }
   plan(s)
-  // When what is left is less than one Freighter and nobody is still to come, they shoot once more and run: chasing a Torpedo Boat and a Toll Boat took five turns "with nothing much to decide", and an Icebreaker and a
-  // Toll Boat took five again (two players who were told nothing, 2026-12-22).
+  // When what is left is less than one Freighter and nobody is still to come, they shoot once more and run: chasing a Torpedo Boat and a Line Boat took five turns "with nothing much to decide", and an Icebreaker and a
+  // Line Boat took five again (two players who were told nothing, 2026-12-22).
   s.last = !s.due.length && live(s).reduce((n, f) => n + KINDS[f.kind].size, 0) < KINDS.freighter.size
   for (const i of s.back) if (s.side[i].length < DEEP) s.side[i].push({ id: 'volunteers', fresh: false }); else s.spent.push('volunteers')
   if (s.guard < 0 && s.parts.includes('slipway') && ++s.lost === TUG) { s.lost = 0; s.guard = 3; out.push({ t: 'use', id: 'slipway' }, { t: 'new', by: 'me', piece: tug(s) }) }

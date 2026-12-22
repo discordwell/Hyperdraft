@@ -26,7 +26,7 @@ test('a lesson is solved by its right move and by no other, and its words tell w
     for (const key of keys) {
       const s = l.then(key).reduce((q, k) => (rules.over(q) ? q : press(q, k)), press(l.state, key)), wrong = typeof l.wrong === 'function' ? l.wrong(key) : l.wrong
       assert.equal(solved[i](s), l.right(key), `${l.over} ${key}`)
-      if (i === 0 && !l.right(key)) assert.ok(s.hull === 8 && wrong.includes('4 lights'), wrong)
+      if (i === 0 && !l.right(key)) assert.ok(s.hull === 8 && wrong.includes('4 districts'), wrong)
     }
   })
 })
@@ -143,7 +143,7 @@ test('Long Swing: she turns two sides where the wheel turns her one, and that on
     assert.equal(state.h, (calm.h - w * by + 6) % 6); assert.equal(rules.step(state, 'end').state.h, state.h); assert.equal(acts(events, [{ id: 'me', at: [0, 0] }]).filter((a) => a.do === 'turn' && a.id === 'me').length, 1)
   }
 })
-test('Beacon: this turn, and no other, foes of size 1 to 3 do not shoot, and they go to it; a Freighter takes no notice', () => {
+test('Decoy: this turn, and no other, foes of size 1 to 3 do not shoot, and they go to it; a Freighter takes no notice', () => {
   for (const kind of ['tollBoat', 'chaser', 'icebreaker']) {
     const s = { ...side1(kind, [['charge']]), hand: ['beacon'] }, places = rules.legal(s).filter((k) => k.key.startsWith('play:beacon')); assert.ok(places.length)
     for (const { key, to } of places) {
