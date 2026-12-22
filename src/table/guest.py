@@ -192,8 +192,10 @@ class Seat:
     def meant(self, moves: list[str]) -> tuple[list[str], Optional[str]]:
         """The ids of a line of moves as an AI names them, and what it names that is no move there."""
         ids: list[str] = []
+        here, world = self.match.legal(self.seat), None
         for said in self._line(moves):  # handles name cards the line itself makes, so they are looked up as it goes
-            here = self.match.moves_after(ids, self.seat) if ids else self.match.legal(self.seat)
+            if ids:
+                here, world = self.match.next_moves(ids[-1], self.seat, world)
             move = telling.find(here, said)
             if move is None:
                 return ids, f"\"{clean(said, 60)}\" is not a move there. There one could: " + "; ".join(
@@ -239,6 +241,9 @@ class Seat:
             played.append(move.label)
             if match.turned_up and self.mine and line[n + 1:]:
                 return played, "that turned something up: look again before the rest"
+        left = [m for m in match.legal(self.seat) if not m.disabled_reason] if played and self.mine else []
+        if len(left) == 1 and left[0].kind in telling.ENDS and match.act(left[0].id, self.seat) is None:
+            played.append(f"{left[0].label}, for nothing else was left to do")
         return played, None
 
     def note(self, text: str) -> None:

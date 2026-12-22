@@ -1,5 +1,6 @@
 /** A draft as the server tells it (`src/server/routes/draft.py`): one page, whatever was asked. */
 import { TableError } from '../../../api';
+import { countRun } from '../../../record';
 import type { Level } from '../../../types';
 import type { Card, Colour } from '../../../magic';
 
@@ -99,7 +100,9 @@ export interface Kept {
   /** How far it has come, in words. */
   at: string;
 }
+/** Remembers where the draft stands. One that was left standing here and is over now goes into the record. */
 export function keep(run: Run): void {
+  if (run.phase === 'over' && kept()?.id === run.id) countRun('draft', { id: run.id, level: run.level, won: run.record[0], lost: run.record[1] });
   try {
     if (run.phase === 'over') localStorage.removeItem(KEPT);
     else localStorage.setItem(KEPT, JSON.stringify({ id: run.id, level: run.level, at: whereOf(run) } satisfies Kept));

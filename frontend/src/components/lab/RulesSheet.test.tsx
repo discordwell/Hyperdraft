@@ -115,8 +115,8 @@ describe('RulesSheet by game', () => {
   // A game's wiki unit deletes its sheet; from then on its `?` shows the wiki (the Cats case below).
   const WITH_SHEETS = GAME_MODES.map((m) => m.id).filter((id) => id in SHEETS);
 
-  it('holds a sheet for every game but Cats, whose wiki replaced it', () => {
-    expect(GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS))).toEqual(['cats']);
+  it('holds a sheet for every game but the ones whose wiki replaced it', () => {
+    expect(GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS))).toEqual(['pokemon', 'cats']);
   });
 
   it.each(WITH_SHEETS)('shows the %s sheet on `?` while its file exists', (id) => {
