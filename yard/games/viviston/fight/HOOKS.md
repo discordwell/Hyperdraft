@@ -66,8 +66,8 @@ export const pike = foe({
 });
 ```
 
-`plan` is asked as each turn begins; what it answers stands in `f.acts` and is drawn. Give the numbers **as on Hard**: the engine takes Regular's share and adds
-the siege (`rules/siege.ts`: +1 to +4 by the lights left), to every act with a `rib` and an `n`; `f.acts` has the sum.
+`plan` is asked as each turn begins; what it answers stands in `f.acts` and is drawn. Its numbers are the ship's own: the engine takes the difficulty's share of them (`foeHits` in `content/numbers.ts`) and adds
+the siege (`rules/siege.ts`: +1 to +4 by the lights left), to every act with a `rib` and an `n`; `f.acts` has the sum. A text that says a part of a shot prints it as `{more:hits}`: as large as the difficulty makes it.
 
 | act | what happens |
 |---|---|
@@ -104,7 +104,8 @@ becomes a shell in the hand), an empty hand, a hand among the spent (`a7`; it co
 For each moment: **the hand itself** (its part, then parts it has learned, then its place), **her other hands** in order (`other…`), **the people** as they came aboard, **the foes**.
 A question that carries a number goes through the same line, each changing what the one before answered. Power: own `power`, then every other hand's `lend`, then people.
 
-**A grab**: `putsOff`? → it holds → `grab(c, a, n, id, stack, was)`, `otherGrab`. **A pass**: the giver opens (`letGo`, why `pass`), the taker holds, then the taker's `grab` and `passed`, the giver's `gave`.
+**A grab**: `putsOff`? → it holds → `grab(c, a, n, id, stack, was)`, `otherGrab`. **A move**, a full hand that goes over to something else: `putsOff`?, asked as for a grab → the hand opens (`letGo`, why `drop`) → a grab, and it is not limp. `c.s.did` has both, the drop and then the grab;
+it is forbidden wherever one of them is, and what the hand can take is asked of the fight as it is once it has let go. Where it can throw what it holds, there is no move. **A pass**: the giver opens (`letGo`, why `pass`), the taker holds, then the taker's `grab` and `passed`, the giver's `gave`.
 **A throw**: `weight` of every hand on it, `weightOther` of the rest; `hurls` (true: it did it its own way, nothing flies); `thrownAt` of the foes; the way it flies (`gathers`, `fliesOn`); the hands open (`letGo`, why `throw`) unless
 `comesBack`; both lose the smaller number; then `threw`, `otherThrew`. A thing thrown down to nothing has broken on what it hit (`broke`, `anyBroke`, `by` = that foe). `t.act` is true only for an act of hers. `throws`: false, this hand cannot be
 the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown.
@@ -156,5 +157,5 @@ expect(ask(after).caught(after.foes[1]!)).toBe(false);
 Hands are a0, a1, ... in that order, then the spent and the deck; foes f1, f2, ...; containers c0, c1, ...; other things as `s.things` lists them. A foe given as an object is a post: it does `acts` every turn and nothing
 else (hull 100, pull 99 unless you say). Also `deck`, `gone`, `people`, `places`, `blood`, `lights`, `city`, `turn`, `seed`.
 
-Keys: `grab:<hand>:<id>`, `pass:<taker>:<thing>:<giver>`, `throw:<what>:<foe, or w0-w4>`, `strike:<hand>:<foe>`, `use:<hand or q-person>:<id>`, `drop:<hand>`, `put:<what>:<rib>`, `sit:<hand>:<place>`, `end`.
-One act a turn for each hand (grab, pass, throw, strike, use); `drop`, `put` and `sit` are free. `node_modules/.bin/vitest run --project game --maxWorkers 1 games/viviston/test/<yours>.test.ts` from `yard/`.
+Keys: `grab:<hand>:<id>`, `move:<hand>:<id>`, `pass:<taker>:<thing>:<giver>`, `throw:<what>:<foe, or w0-w4>`, `strike:<hand>:<foe>`, `use:<hand or q-person>:<id>`, `drop:<hand>`, `put:<what>:<rib>`, `sit:<hand>:<place>`, `end`.
+One act a turn for each hand (grab, move, pass, throw, strike, use); `drop`, `put` and `sit` are free. `node_modules/.bin/vitest run --project game --maxWorkers 1 games/viviston/test/<yours>.test.ts` from `yard/`.
