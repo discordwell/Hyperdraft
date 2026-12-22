@@ -13,7 +13,7 @@ export const WORDS = {
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
   cards: {
     charge: card('charge', RED), double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), hands: card('allHands', GOLD, { short: 'Hands' }),
-    echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), about: card('turnabout', VIOLET, { short: 'Turn' }), shutter: card('shutter', GREEN),
+    echo: card('echo', GOLD), gust: card('gust', VIOLET), hook: card('hook', VIOLET), shutter: card('shutter', GREEN),
     tug: card('tug', BLUE), fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), torpedo: card('torpedo', BLUE),
   },
   kinds: {

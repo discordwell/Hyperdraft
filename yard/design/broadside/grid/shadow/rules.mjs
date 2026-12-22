@@ -5,11 +5,16 @@ import { B, CARDS, FOES, H, ROWS, RULES, W, asNow, bodyOf, canFire, canLay, cell
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
 export const FOES_OF = {
-  morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 13, 9, 2], [2, 'chaser', 6, 0, 1], [3, 'toll', 17, 6, 2]],
+  morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 12, 8, 2], [2, 'chaser', 6, 0, 1], [3, 'toll', W - 1, 6, 2]],
+  ferries: [[0, 'ferry', W - 3, 3, 2], [0, 'chaser', 8, 0, 1], [0, 'freighter', 9, H - 3, 3], [3, 'ferry', 5, H - 2, 3], [3, 'toll', W - 1, 6, 2], [4, 'toll', 0, 2, 0]],
+  depot: [[0, 'depot', W - 4, 1, 2], [0, 'toll', 9, 2, 1], [0, 'freighter', 11, H - 4, 2], [2, 'toll', W - 1, 6, 2], [3, 'chaser', 6, 0, 1], [4, 'freighter', 1, H - 3, 0]],
 }
-export const LINEUPS = Object.keys(FOES_OF).map((id) => ({ id, name: FIGHTS[id].name, about: FIGHTS[id].asks }))
+export const LINEUPS = Object.keys(FIGHTS).map((id) => ({ id, name: FIGHTS[id].name, about: FIGHTS[id].asks }))
 export const DECKS = {
   first: [...n(5, 'charge'), 'double', 'shutter', 'shutter', 'gust', 'hook', 'tug', 'fighters'],
+  side: [...n(2, 'charge'), ...n(3, 'double'), ...n(2, 'breath'), 'hands', 'echo', 'shutter', 'tug'],
+  under: [...n(2, 'charge'), ...n(2, 'double'), ...n(3, 'gust'), ...n(2, 'hook'), 'shutter', 'tug'],
+  boats: [...n(2, 'charge'), ...n(2, 'double'), ...n(2, 'fighters'), ...n(3, 'bombers'), 'torpedo', 'tug'],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const LIGHTS = { hard: RULES.lights, regular: 18 }, BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']

@@ -3,9 +3,9 @@
 // t counts cells ahead of her middle, o cells to her starboard. Bays 0, 1, 2 are port bow, middle, stern; 3, 4, 5 the same to starboard.
 import { board, long } from '../rules/board.mjs'
 
-export const W = 18, H = 14
+export const W = 16, H = 12
 export const RULES = {
-  reach: 4, orders: 3, hand: 4, lights: 12, ahead: 2, full: 2, scrape: 2, run: 3,
+  reach: 4, orders: 2, hand: 4, lights: 12, ahead: 2, full: 2, scrape: 2, run: 3,
   tugs: true, // in steam every card that is no small ship goes out as a Tug
   wake: true, // a foe that fires out of her wake fires past every card: whoever stays in one place opens the ice all around her
 }
@@ -17,8 +17,8 @@ export const ROWS = [[3, 2], [1, 0, -1], [-2, -3]], bayAt = (t) => (t >= 2 ? 0 :
 export const FOES = {
   toll: { size: 1, wide: 1, go: 4, hits: 1, reach: 3, every: 1, worth: 5 },
   chaser: { size: 3, wide: 1, go: 4, hits: 2, reach: 3, every: 2, worth: 12 },
-  freighter: { size: 5, wide: 2, go: 3, hits: 3, reach: 3, every: 2, both: 1, worth: 25 },
-  ferry: { size: 6, wide: 2, go: 3, hits: 6, reach: 6, every: 2, clears: 1, worth: 30 },
+  freighter: { size: 4, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 25 },
+  ferry: { size: 5, wide: 2, go: 3, hits: 6, reach: 6, every: 2, clears: 1, worth: 30 },
   depot: { size: 5, wide: 2, go: 0, hits: 3, reach: 99, every: 4, sends: 1, worth: 25 },
 }
 /** count: what it brings when it goes off. No count: it never fires. */
@@ -29,8 +29,7 @@ export const CARDS = {
   hands: { count: (s, c, b) => [0, 1, 2].filter((i) => s.bays[(b < 3 ? 3 : 0) + i]).length },
   echo: { copies: 1, count: (s, c, b) => { const q = b % 3 && s.bays[b - 1]; return q && CARDS[q.card].count ? CARDS[q.card].count(s, q, b - 1) : 0 } },
   gust: { count: () => 1, pushes: 3 },
-  hook: { count: () => 0, holds: 2 },
-  about: { count: () => 0, turns: 1 },
+  hook: { count: () => 1, holds: 2 },
   shutter: { takes: 2 },
   tug: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 },
 }
@@ -84,7 +83,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, x: 4, y: 0, face: 0, lights, lightsMax: lights, orders: RULES.orders, helm: null, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
     hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
-  s.y = 5 + Math.floor(rnd(s) * 4)
+  s.y = (H >> 1) - 2 + Math.floor(rnd(s) * 4)
   for (const [t, kind, x, y, face] of foes) {
     const n = FOES[kind].wide, y2 = Math.max(0, Math.min(H - n, y + Math.floor(rnd(s) * 3) - 1))
     if (t) s.late.push({ t, kind, x, y: y2, face }); else s.foes.push(foe(s, kind, x, y2, face))
@@ -94,7 +93,7 @@ export function newFight(seed, foes, { deck, lights = RULES.lights }) {
   settle(s)
   return s
 }
-const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, spun: 0, aims: 0, count: s.next % 2, took: 0, to: null })
+const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, aims: 0, count: s.next % 2, took: 0, to: null })
 export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: FOES[f.kind].size, hullMax: FOES[f.kind].size, big: FOES[f.kind].wide === 2 ? 2.2 : 1.5 })
 export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: 1, hullMax: 1, mine: !!p.mine, big: 1.4 })
 
@@ -201,7 +200,7 @@ function torpedoes(s) {
     const v = grid(s)[y * W + x]; if (!v) { p.x = x; p.y = y; say({ t: 'go', id: `s${p.id}`, at: [x, y] }); continue }
     say({ t: 'held', id: `s${p.id}`, by: v === 1 ? 'me' : v < 40 ? fid(s.foes[v - 10]) : `s${(v < 70 ? s.boats[v - 40] : s.torps[v - 70]).id}` })
     if (v === 1) hitHer(s, x, y, p.face, 3, p.mine ? 'torpedo' : `s${p.id}`)
-    else if (v < 40) reach(s, s.foes[v - 10], 3, 'torpedo', [x, y])
+    else if (v < 40) reach(s, s.foes[v - 10], 4, 'torpedo', [x, y])
     else sunk(s, v < 70 ? s.boats[v - 40] : s.torps[v - 70])
     sunk(s, p, 'spent')
   }
@@ -268,7 +267,6 @@ function settle(s) { const c = clone(s), g = grid(c), to = course(c); c.foes.for
 /** Turns towards her where it stands, when she has come to rest: along that line it fires at the next END. */
 function aim(s, f) {
   const K = FOES[f.kind], fires = K.sends ? f.count % 2 === 1 : K.every === 1 || f.count === 1, was = f.face
-  if (f.spun) { f.spun = 0; f.aims = 1; return }
   if (f.kind !== 'ferry') { const c = { ...f, held: 1 }; moves(s, c, grid(s), { ...course(s, 0), ...lying(s) }, 10 + s.foes.indexOf(f)); f.face = c.face }
   if (f.face !== was) say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by: ((f.face - was + 5) % 4) - 1 })
   f.aims = fires ? 1 : 0
@@ -348,7 +346,6 @@ function look(s, b, n, C, full) {
     reach(s, f, n, card, at); if (!s.foes.includes(f)) continue
     if (C.pushes) push(s, f, way, C.pushes); if (!s.foes.includes(f)) continue
     if (C.holds) { f.held = C.holds; say({ t: 'state', id: fid(f), is: 'held' }) }
-    if (C.turns) { f.face = (f.face + 2) % 4; f.spun = 1; say({ t: 'turn', id: fid(f), at: midOf(f), face: f.face, by: 2 }) }
   }
   won(s); return true
 }

@@ -4,7 +4,7 @@
   "first": "What cannot leave her shadow is crushed. The wheel answers one turn late.",
   "turn": [
     "She goes two spaces ahead every turn. Her shadow lies on every space she will cover this turn.",
-    "You hold four cards and give three orders. An order lays a card on a bay, sends a small ship, puts the wheel over, or tells her to fire.",
+    "You hold four cards and give two orders. An order lays a card on a bay, sends a small ship, puts the wheel over, or tells her to fire.",
     "The wheel: she swings a quarter on the spot, at the end of next turn. One swing at a time.",
     "End the turn. Your small ships go first, then torpedoes. Then every foe that has aimed at you fires along its red line.",
     "A card takes the whole hit for its bay, and is knocked out. A hit on an open bay, the bow or the stern costs lights.",
@@ -18,237 +18,53 @@
     "She has 12 lights. At none, the fight is lost. At the edge she stops, and it costs 2. Nobody fires on turn one. Wreck them all to win."
   ],
   "words": [
-    {
-      "was": "her shadow",
-      "name": "shadow",
-      "means": "Every space she will cover this turn. What is still there when she comes is crushed."
-    },
-    {
-      "was": "new",
-      "name": "wake",
-      "means": "Every space she has left. It stays open water. A foe that fires from it hits past any card."
-    },
-    {
-      "was": "bay",
-      "name": "bay",
-      "means": "Some guns that are loaded together. She has three a side: bow, middle, stern. Each holds one card."
-    },
-    {
-      "was": "Honk",
-      "name": "fire",
-      "means": "An order. Each loaded bay goes off when a foe comes past, as she moves."
-    },
-    {
-      "was": "a full side",
-      "name": "full side",
-      "means": "A card on all three bays of a side. Each counts double and goes through everything."
-    },
-    {
-      "was": "steam",
-      "name": "steam",
-      "means": "The turn after she has fired. Her bays take no cards."
-    },
-    {
-      "was": "hull, of a foe",
-      "name": "size",
-      "means": "What must reach it in one turn to wreck it. Next turn it is whole again."
-    },
-    {
-      "was": "damage",
-      "name": "counts",
-      "means": "How much a card brings when it goes off."
-    },
-    {
-      "was": "hull",
-      "name": "lights",
-      "means": "What she can lose: 12. At none she stops, and the fight is lost."
-    },
-    {
-      "was": "out",
-      "name": "knocked out",
-      "means": "Taken off its bay by a hit."
-    },
-    {
-      "was": "crushed",
-      "name": "crushed",
-      "means": "Under her. Its people are in the lifeboats, and you pick them up."
-    },
-    {
-      "was": "the wheel",
-      "name": "wheel, swing",
-      "means": "She swings a quarter, on the spot, at the end of next turn."
-    },
-    {
-      "was": "small ship",
-      "name": "small ship",
-      "means": "Goes out on the board and acts by itself. Tug, Fighters, Bombers, Torpedo."
-    }
+    { "was": "her shadow", "name": "shadow", "means": "Every space she will cover this turn. What is still there when she comes is crushed." },
+    { "was": "new", "name": "wake", "means": "Every space she has left. It stays open water. A foe that fires from it hits past any card." },
+    { "was": "bay", "name": "bay", "means": "Some guns that are loaded together. She has three a side: bow, middle, stern. Each holds one card." },
+    { "was": "Honk", "name": "fire", "means": "An order. Each loaded bay goes off when a foe comes past, as she moves." },
+    { "was": "a full side", "name": "full side", "means": "A card on all three bays of a side. Each counts double and goes through everything." },
+    { "was": "steam", "name": "steam", "means": "The turn after she has fired. Her bays take no cards." },
+    { "was": "hull, of a foe", "name": "size", "means": "What must reach it in one turn to wreck it. Next turn it is whole again." },
+    { "was": "damage", "name": "counts", "means": "How much a card brings when it goes off." },
+    { "was": "hull", "name": "lights", "means": "What she can lose: 12. At none she stops, and the fight is lost." },
+    { "was": "out", "name": "knocked out", "means": "Taken off its bay by a hit." },
+    { "was": "crushed", "name": "crushed", "means": "Under her. Its people are in the lifeboats, and you pick them up." },
+    { "was": "the wheel", "name": "wheel, swing", "means": "She swings a quarter, on the spot, at the end of next turn." },
+    { "was": "small ship", "name": "small ship", "means": "Goes out on the board and acts by itself. Tug, Fighters, Bombers, Torpedo." }
   ],
   "cards": {
-    "charge": {
-      "was": "Gun Deck",
-      "name": "Charge",
-      "text": "Counts 1.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "doubleCharge": {
-      "was": "new",
-      "name": "Double Charge",
-      "text": "Counts 2.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "heldBreath": {
-      "was": "Long Fuse",
-      "name": "Held Breath",
-      "text": "Counts 1, and 1 more for each turn it has waited on its bay.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "allHands": {
-      "was": "All Hands",
-      "name": "All Hands",
-      "text": "Counts 1 for each loaded bay on her other side.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "echo": {
-      "was": "Say Again",
-      "name": "Echo",
-      "text": "Copies the card on the next bay toward the bow.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "gust": {
-      "was": "Give Way",
-      "name": "Gust",
-      "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "hook": {
-      "was": "Hold Them There",
-      "name": "Hook",
-      "text": "Counts 0. What it meets cannot move for two turns.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "turnabout": {
-      "was": "About Face",
-      "name": "Turnabout",
-      "text": "Counts 0. Turns a foe around. Its next shot flies the other way.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "shutter": {
-      "was": "Bulkhead",
-      "name": "Shutter",
-      "text": "Takes two hits. Does not fire, and stays when its side does.",
-      "goes": "On an open bay",
-      "piece": null
-    },
-    "tug": {
-      "was": "Corvette",
-      "name": "Tug",
-      "text": "Takes two hits for its bay. That bay cannot fire.",
-      "goes": "Beside a bay",
-      "small": true,
-      "piece": "tugs"
-    },
-    "fighters": {
-      "was": "Fighters",
-      "name": "Fighters",
-      "text": "Now: take out a Toll Boat or one of their torpedoes.",
-      "goes": "On a Toll Boat or a torpedo",
-      "small": true,
-      "piece": "fighters"
-    },
-    "bombers": {
-      "was": "Bombers",
-      "name": "Bombers",
-      "text": "Go 4 spaces a turn to the biggest foe, and hit it for 2.",
-      "goes": "Out of a bay",
-      "small": true,
-      "piece": "bomber"
-    },
-    "torpedo": {
-      "was": "Torpedo",
-      "name": "Torpedo",
-      "text": "Runs 3 spaces a turn. Hits the first thing it meets for 3.",
-      "goes": "Out of a bay",
-      "small": true,
-      "piece": "torpedo"
-    }
+    "charge": { "was": "Gun Deck", "name": "Charge", "text": "Counts 1.", "goes": "On an open bay", "piece": null },
+    "doubleCharge": { "was": "new", "name": "Double Charge", "text": "Counts 2.", "goes": "On an open bay", "piece": null },
+    "heldBreath": { "was": "Long Fuse", "name": "Held Breath", "text": "Counts 1, and 1 more for each turn it has waited on its bay.", "goes": "On an open bay", "piece": null },
+    "allHands": { "was": "All Hands", "name": "All Hands", "text": "Counts 1 for each loaded bay on her other side.", "goes": "On an open bay", "piece": null },
+    "echo": { "was": "Say Again", "name": "Echo", "text": "Copies the card on the next bay toward the bow.", "goes": "On an open bay", "piece": null },
+    "gust": { "was": "Give Way", "name": "Gust", "text": "Counts 1 and pushes 3 spaces away. Each space it cannot go counts 1 more.", "goes": "On an open bay", "piece": null },
+    "hook": { "was": "Hold Them There", "name": "Hook", "text": "Counts 1. What it meets cannot move for two turns.", "goes": "On an open bay", "piece": null },
+    "shutter": { "was": "Bulkhead", "name": "Shutter", "text": "Takes two hits. Does not fire, and stays when its side does.", "goes": "On an open bay", "piece": null },
+    "tug": { "was": "Corvette", "name": "Tug", "text": "Takes two hits for its bay. That bay cannot fire.", "goes": "Beside a bay", "small": true, "piece": "tugs" },
+    "fighters": { "was": "Fighters", "name": "Fighters", "text": "Now: take out a Toll Boat or one of their torpedoes.", "goes": "On a Toll Boat or a torpedo", "small": true, "piece": "fighters" },
+    "bombers": { "was": "Bombers", "name": "Bombers", "text": "Go 4 spaces a turn to the biggest foe, and hit it for 2.", "goes": "Out of a bay", "small": true, "piece": "bomber" },
+    "torpedo": { "was": "Torpedo", "name": "Torpedo", "text": "Runs 3 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a bay", "small": true, "piece": "torpedo" }
   },
   "foes": {
-    "tollBoat": {
-      "was": "Gadfly",
-      "name": "Toll Boat",
-      "size": 1,
-      "hits": 1,
-      "text": "Goes for your small ships, then for a loaded bay. Hits for 1 every turn.",
-      "asks": "What will you feed it?",
-      "piece": "fighters"
-    },
-    "chaser": {
-      "was": "Follower",
-      "name": "Chaser",
-      "size": 3,
-      "hits": 2,
-      "text": "Sits astern, where no card can take the hit. Hits for 2 every other turn.",
-      "asks": "When do you swing?",
-      "piece": "tow"
-    },
-    "freighter": {
-      "was": "Opportunist",
-      "name": "Freighter",
-      "size": 5,
-      "hits": 3,
-      "text": "Comes at your emptier side. Hits it twice for 3, every other turn.",
-      "asks": "Can you bring it to the side where you want it?",
-      "piece": "rammer"
-    },
-    "chainFerry": {
-      "was": "Long Gun",
-      "name": "Chain Ferry",
-      "size": 6,
-      "hits": 6,
-      "text": "Runs only along its own line. Hits for 6, or knocks out a whole side. Every other turn.",
-      "asks": "Can you catch it on its line, and what will you show it?",
-      "piece": "layer"
-    },
-    "depotShip": {
-      "was": "Carrier",
-      "name": "Depot Ship",
-      "size": 5,
-      "hits": 3,
-      "text": "Never moves. Every other turn it sends a torpedo or a Toll Boat.",
-      "asks": "How do you reach it?",
-      "piece": "carrier"
-    }
+    "tollBoat": { "was": "Gadfly", "name": "Toll Boat", "size": 1, "hits": 1, "text": "Goes for your small ships, then for a loaded bay. Hits for 1 every turn.", "asks": "What will you feed it?", "piece": "fighters" },
+    "chaser": { "was": "Follower", "name": "Chaser", "size": 3, "hits": 2, "text": "Sits astern, where no card can take the hit. Hits for 2 every other turn.", "asks": "When do you swing?", "piece": "tow" },
+    "freighter": { "was": "Opportunist", "name": "Freighter", "size": 4, "hits": 2, "text": "Comes at your emptier side. Hits it twice for 2, every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer" },
+    "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "text": "Runs only along its own line. Hits for 6, or knocks out a whole side. Every other turn.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
+    "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 5, "hits": 3, "text": "Never moves. Every other turn it sends a torpedo or a Toll Boat.", "asks": "How do you reach it?", "piece": "carrier" }
   },
   "things": {
-    "theirTorpedo": {
-      "was": "torpedo",
-      "name": "Their Torpedo",
-      "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.",
-      "piece": "torpedo"
-    }
+    "theirTorpedo": { "was": "torpedo", "name": "Their Torpedo", "text": "Runs 3 spaces a turn and hits the first thing it meets for 3, their own ships too.", "piece": "torpedo" }
   },
   "lineups": [
-    {
-      "id": "morning",
-      "name": "One Freighter",
-      "text": "Two Toll Boats, a Chaser, and a Freighter that will not get out of the way in time.",
-      "asks": "Can you put her where they are going?"
-    }
+    { "id": "morning", "name": "One Freighter", "text": "Two Toll Boats, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?" },
+    { "id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter, two Toll Boats.", "asks": "Can you be off their line when they fire, and on it when they cannot leave?" },
+    { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser, two Toll Boats.", "asks": "How soon can you be on top of it?" }
   ],
   "decks": [
-    {
-      "id": "first",
-      "name": "First Watch",
-      "text": "A little of everything."
-    }
+    { "id": "first", "name": "First Watch", "text": "A little of everything." },
+    { "id": "side", "name": "One Long Breath", "text": "Fill a side, let it wait, then say Fire." },
+    { "id": "under", "name": "Under Her", "text": "Hold them and push them to where she is about to be." },
+    { "id": "boats", "name": "All Boats Away", "text": "Bombers and Fighters go where she is too slow to be." }
   ]
 }
