@@ -13,18 +13,18 @@ export const DEBT_TUNING: DebtTuning = {
   perRun: 8,
   // LN569: the gods have seen it, in Act 1 (2.6).
   seen: "act1",
-  // Health by act, a first hit by act, half again for each blessing she held when she took his, doubling each turn he
+  // Health by act; a first hit by act, as hard again for each blessing she held when she took his; doubling each turn he
   // stands: the owner's "kind of weak, but they scale very quickly" (LN621). Act 1's is weak because two may come after
   // her in the first fights (at 30 health and a hit of 4, a second gift lost 22 of 41 runs there). One gift she can pay
-  // for costs little; it is the fourth and the seventh, unpaid, that hurt.
+  // for costs little; it is the fourth and the sixth, unpaid, that hurt.
   // Act 4's hits for little: the last two gifts, which the secret ending needs, are taken at the pump room, and their
-  // Bailiffs come at the park. Hitting for 16 there, no line of any deck lived to the 8x4 (2026-12-22).
-  bailiff: { hp: [20, 70, 160, 180], hit: [2, 7, 14, 4], perBlessing: 0.5, times: 2 },
+  // Bailiffs come at the park. Hitting for 50 there, no line of any deck lived to the 8x4 (2026-12-22).
+  bailiff: { hp: [20, 100, 360, 320], hit: [2, 8, 18, 3], perBlessing: 1, times: 2 },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // A Bailiff on her side hits for this much for each trick of his god's kind she has landed this fight, by act: next to
   // nothing at her first landing, and more at every one after it, as fast as her own deck is.
-  yours: { per: [4, 10, 18, 20] },
+  yours: { per: [3, 6, 10, 12] },
   // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.
   park: { bailiffs: "rails", rails: 2, hp: 20, hit: 3 },
   // The twelve blessings, each one's numbers.
