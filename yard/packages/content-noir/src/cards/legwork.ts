@@ -40,7 +40,7 @@ export const legworkCards: readonly CardDef[] = [
   {
     id: cardId("canvass"), name: "Canvass", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens", "lips"],
     base: face(1, [scry(4), ...ifWindowShows(4, fill(1))]),
-    upgraded: face(1, [scry(4), ...ifWindowShows(4, { op: "hunch" })]),
+    upgraded: face(1, [scry(4), ...ifWindowShows(3, { op: "hunch" })]),
   },
   {
     id: cardId("shoe_leather"), name: "Shoe Leather", rarity: "common", archetype: "legwork", type: "attack", symbols: ["lens"],
