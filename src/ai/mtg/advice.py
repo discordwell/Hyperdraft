@@ -46,7 +46,8 @@ def ways(game: Any, seat: str, deck: Optional[str], seconds: float, seed: int, m
         idle = bot._value(world, W.Eye.of(world, seat))
         bot.tier = replace(HARD, seconds=A_STEP)
         own = _carried_on(world, seat, bot, [], [first])
-        return _apart([own, *_other_fights(game, seat, bot, own), *_other_turns(tried, idle, seat, deck, seed, until), _held_back(game, seat, bot)])[:most]
+        fights, held = _other_fights(game, seat, bot, own, until), _held_back(game, seat, bot, until)
+        return _apart([own, *fights, *_other_turns(tried, idle, seat, deck, seed, until), held])[:most]
     if d.kind == "attack":
         others = _attacks(world, seat, first)
     elif d.kind == "block":
@@ -77,12 +78,12 @@ def _apart(found: Iterable[Way]) -> list[Way]:
     return list(met.values())
 
 
-def _other_fights(game: Any, seat: str, bot: Bot, own: Way) -> list[Way]:
+def _other_fights(game: Any, seat: str, bot: Bot, own: Way, until: float) -> list[Way]:
     """``own`` with nobody sent to attack, and with everybody."""
     if (at := next((i for i, (kind, _) in enumerate(own) if kind == "attack"), None)) is None:
         return []
     told = [a for _, a in own[:at]]
-    return [_carried_on(bot._world(game), seat, bot, [], told, everybody=everybody) for everybody in (False, True)]
+    return [_carried_on(bot._world(game), seat, bot, [], told, everybody=everybody, until=until) for everybody in (False, True)]
 
 
 def _their_answers(world: Any, seat: str) -> None:
@@ -99,22 +100,25 @@ def _other_turns(tried: list, idle: float, seat: str, deck: Optional[str], seed:
         if len(out) > OTHERS or time.monotonic() > until or node.value < max(idle, order[0].value - CLOSE):
             break
         made = [("choice" if a.kind == "choose" else "main", a) for a in node.way]
-        out.append(made if node.blind else _carried_on(node.world, seat, _bot(seat, deck, seed, A_STEP, LIGHT), made))
+        out.append(made if node.blind else _carried_on(node.world, seat, _bot(seat, deck, seed, A_STEP, LIGHT), made, until=until))
     return out
 
 
-def _held_back(game: Any, seat: str, bot: Bot) -> Way:
+def _held_back(game: Any, seat: str, bot: Bot, until: float) -> Way:
     """Nothing but the attack."""
-    return _carried_on(bot._world(game), seat, bot, [], [_PASS], ends=True)
+    return _carried_on(bot._world(game), seat, bot, [], [_PASS], ends=True, until=until)
 
 
 def _carried_on(world: Any, seat: str, bot: Bot, made: Way, told: Sequence[Action] = (), ends: bool = False,
-                everybody: Optional[bool] = None) -> Way:
+                everybody: Optional[bool] = None, until: Optional[float] = None) -> Way:
     """``made``, then what ``bot`` does from here to the end of the turn, first what it is ``told``; up to the first card
     turned up. ``ends``: it casts nothing more. ``everybody``: whether all attack or nobody, if not as it likes. The other
-    side blocks as the quick player does. ``world`` is used up."""
+    side blocks as the quick player does. ``world`` is used up. Nothing when it is not done by ``until``: among many creatures
+    one attack takes seconds."""
     turn, made, told = world.state.turn_number, list(made), list(told)
     for _ in range(60):
+        if until is not None and time.monotonic() > until:
+            return []
         _their_answers(world, seat)
         d = P.PORT.decision(world)
         if d is None or d.seat != seat or world.state.turn_number != turn:
