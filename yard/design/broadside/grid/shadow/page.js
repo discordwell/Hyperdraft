@@ -224,4 +224,4 @@ const led = (show) => (t, first) => { const stood = t.guided ? null : t.state; s
 const options = { marks, rests: (t) => { if (!t.busy) apart(t) }, land, ahead, way, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
-if (!seen() && !/fight|dawn|look/.test(location.hash)) options.refresher(table, true)
+if (!seen() && !/fight|dawn|look|wall/.test(location.hash)) options.refresher(table, true)
