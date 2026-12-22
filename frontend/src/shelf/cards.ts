@@ -21,13 +21,13 @@ export interface CardGame {
 
 export const CARD_GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
-  { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.', old: true,
-    news: { said: 'Every card is cut into glass.', at: '2026-12-22T07:00:00Z' } },
+  { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
+    news: { said: 'Each class strikes its own way.', at: '2026-12-22T07:25:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.', old: true,
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'A tapestry to play on.', at: '2026-12-22T07:00:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'What you win is in your hand.', at: '2026-12-22T07:04:00Z' } },
+    news: { said: 'Every spell is seen to strike.', at: '2026-12-22T07:32:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'A court of stone.', at: '2026-12-22T07:00:00Z' } },

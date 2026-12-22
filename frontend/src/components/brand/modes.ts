@@ -33,7 +33,6 @@ export interface GameModeMeta {
    */
   gameViewSuffix:
     | ''
-    | '/hs'
     | '/pkm'
     | '/ygo'
     | '/mc'
@@ -54,7 +53,7 @@ export const GAME_MODES: GameModeMeta[] = [
     code: 'HS',
     name: 'Hearthstone',
     title: 'Hearthstone',
-    gameViewSuffix: '/hs',
+    gameViewSuffix: '',
   },
   {
     id: 'pokemon',
