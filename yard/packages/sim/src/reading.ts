@@ -191,9 +191,10 @@ export type Pilot = { readonly quick: boolean; readonly runs: number; readonly s
 /**
  * It must have been played on this many seeds, be this many times faster, and lose no more than this share of them. So few
  * seeds cannot tell a small loss from luck. Being wrong about one costs little, since every claim compares runs of one
- * player; doing without the quick one costs most of the runs. So it is dropped only where it is plainly worse.
+ * player and the page says what the trial came to; doing without the quick one costs most of the runs. So it is dropped
+ * only where it is plainly worse, and a machine too busy for more than three pairs still uses it.
  */
-const KEPT_UP = { runs: 8, times: 2, share: 0.2 } as const;
+const KEPT_UP = { runs: 3, times: 2, share: 0.2 } as const;
 
 export function pilotOf(played: readonly Played[]): Pilot {
   const of = (quick: boolean): Map<number, KitRow> => new Map(played.flatMap((p) => (p.arm.arm === "plain" && p.arm.who === "strongest" && p.arm.quick === quick && ended(p.row) ? [[p.row.seed, p.row]] : [])));
@@ -202,7 +203,7 @@ export function pilotOf(played: readonly Played[]): Pilot {
   const [strongestAlone, quickAlone] = [pairs.filter(([a, b]) => won(a) && !won(b)).length, pairs.filter(([a, b]) => won(b) && !won(a)).length];
   const took = (i: 0 | 1): number => pairs.reduce((s, p) => s + p[i].seconds, 0);
   const times = Math.round((10 * took(0)) / Math.max(0.01, took(1))) / 10;
-  return { quick: pairs.length >= KEPT_UP.runs && times >= KEPT_UP.times && strongestAlone - quickAlone <= KEPT_UP.share * pairs.length, runs: pairs.length, strongestAlone, quickAlone, times };
+  return { quick: pairs.length >= KEPT_UP.runs && times >= KEPT_UP.times && strongestAlone - quickAlone <= Math.max(1, KEPT_UP.share * pairs.length), runs: pairs.length, strongestAlone, quickAlone, times };
 }
 
 /**

@@ -343,7 +343,8 @@ describe("which runs are played", () => {
     expect(played.some((p) => p.arm.quick && p.arm.arm !== "plain")).toBe(false);
     expect(given.filter((c) => c.arm.quick).reduce((s, c) => s + c.runs, 0)).toBeLessThan(100);
     expect(readWorld({ ...slow(0), quick: { times: 1, worth: 0 } }, 40_000, seeds(9)).pilot!.quick).toBe(false);
-    expect(pilotOf(played.filter((p) => p.row.seed % 9 === 0).slice(0, 5)).quick).toBe(false);
+    const pairs = (seconds: number, n: number): Played[] => [false, true].flatMap((quick) => plain("strongest", n, 0).map((p) => ({ arm: { ...p.arm, quick }, row: { ...p.row, seconds: quick ? 1 : seconds } })));
+    expect([pilotOf(pairs(9, 2)).quick, pilotOf(pairs(9, 3)).quick, pilotOf(pairs(1.5, 9)).quick]).toEqual([false, true, false]);
   });
 
   it("asks for the deck's cards and the always ones, never for one it is told to leave", () => {
