@@ -145,6 +145,12 @@ export const heldRule = (game: Game, run: RunState, of: Rule): number | null => 
   return null;
 };
 
+/** The lantern after a night at a cove: as it was, or with the lights a Warm Stone puts in it. */
+export function litByRest(game: Game, run: RunState, r: Lantern): Lantern {
+  const lights = heldRule(game, run, "stone");
+  return lights === null ? r : { ...r, lit: Math.min(r.lit + lights, heldRule(game, run, "star") ?? Infinity), last: "lit" };
+}
+
 export const countsAsOne = (es: EncSim, energy = es.enc.player.energy): boolean => energy === 1 || rules(es, "asOne").includes(energy);
 
 const kindle = (es: EncSim, stacks: number): void => {
@@ -459,8 +465,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       return [...(lit === 0 ? [] : [lantern]), ...carriedWords(run)].join("; ") || null;
     },
     settle(sim, run, after) {
-      const lights = after === "rest" ? heldRule(sim.game, sim.state.run, "stone") : null;
-      return lights === null ? run : { ...run, lit: Math.min(run.lit + lights, heldRule(sim.game, sim.state.run, "star") ?? Infinity), last: "lit" };
+      return after === "rest" ? litByRest(sim.game, sim.state.run, run) : run;
     },
   },
   offersCard: (game, run, card) =>

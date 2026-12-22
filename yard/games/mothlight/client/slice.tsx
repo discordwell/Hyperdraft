@@ -42,7 +42,7 @@ export const slice: Slice<Shape> = {
     }
   },
   onStep: (step, local) => {
-    const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : null;
+    const healed = (step.action.t === "offDuty" && step.action.what === "rest") || (step.action.t === "mech" && step.action.payload === "bed") ? step.after.run.hp - step.before.run.hp : null;
     return { ...NONE, paid: paidBy(step, local), rest: healed === null ? null : { heal: healed }, lit: step.after.run.act > step.before.run.act ? step.before : null };
   },
   onCue: ({ cue }, local) => {
