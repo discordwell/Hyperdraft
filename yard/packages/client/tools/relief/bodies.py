@@ -204,8 +204,12 @@ def cut(cutter, name, spec):
         for o in parts.values():
             m &= ~o
         parts[part] = m
+    # What stays his though a limb closes round it: a flap of his jacket under his hand.
+    his = np.zeros((H, W), bool)
+    for line in spec["parts"].get("body", {}).get("polys", []):
+        his |= drawn(line, H, W)
     # A fingertip, a ring, a link or a fold the cut left out, in a notch of what it belongs to.
-    free = solid & ~(sum(parts.values(), np.zeros((H, W), int)) > 0)
+    free = solid & ~his & ~(sum(parts.values(), np.zeros((H, W), int)) > 0)
     for part in parts:
         if is_limb(part):
             g = (cv2.morphologyEx(parts[part].astype(np.uint8), cv2.MORPH_CLOSE, disc(14 if part[:3] == "leg" else 6)) > 0) & free
@@ -216,7 +220,7 @@ def cut(cutter, name, spec):
         rest &= ~m
     # Slivers of him between fingers or along a sleeve go with that hand or sleeve: left on him they are crumbs when it lifts.
     limbs = sum((m for p, m in parts.items() if is_limb(p)), np.zeros((H, W), bool)) > 0
-    thin = rest & ~(cv2.morphologyEx(rest.astype(np.uint8), cv2.MORPH_OPEN, disc(4)) > 0) & grow(limbs, 9)
+    thin = rest & ~his & ~(cv2.morphologyEx(rest.astype(np.uint8), cv2.MORPH_OPEN, disc(4)) > 0) & grow(limbs, 9)
     _, lab, st, _ = cv2.connectedComponentsWithStats(thin.astype(np.uint8))
     for i in range(1, len(st)):
         if st[i, 4] < 12:
@@ -237,6 +241,8 @@ def cut(cutter, name, spec):
         if i == big or st[i, 4] > 4000 or any(lab[y, x] == i for x, y in spec["parts"].get("body", {}).get("in", [])):
             continue
         piece = lab == i
+        if (piece & his).sum() > 0.5 * st[i, 4]:
+            continue
         ring = cv2.dilate(piece.astype(np.uint8), np.ones((7, 7))) > 0
         touch = {k: int((m & ring).sum()) for k, m in parts.items()}
         k = max(touch, key=touch.get)
@@ -524,15 +530,18 @@ def reaches(part, parts, m, z, over, j, tall):
     above = beside & np.where(over, (gap > -40) | (shut if part == "body" else False), gap > 25)
     cloth = sum((q for p, q in parts.items() if p == "body" or p[:4] == "coat"), np.zeros((H, W), bool)) > 0
     under = above & (cloth | (shoulder & grow(m, 14)) | shut | grow(m, 6))
+    if part == "head":
+        # A face goes on behind a hand laid over it, never out behind the sleeve or the collar beside it.
+        under &= over
     if part[:3] == "leg":
-        # A leg goes on up behind the coat it comes out of, whatever the depth says, as thick as it shows below the knee.
+        # A leg goes on up behind the coat it comes out of, whatever the depth says, as thick as it shows above the shoe.
         _, _, far = reach_of(j[part], H, W)
-        low = far[m & (yy > j[part][1][1])]
+        low = far[m & (yy < j[part][2][1])]
         arms = sum((q for p, q in parts.items() if p[:3] == "arm" or p[:4] == "hand"), np.zeros((H, W), bool)) > 0
         beside = under & grow(m, 6)
-        under = (under | (grown & (cloth | arms) & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
+        under = (under | (grown & (cloth | arms) & ~m)) & (yy > j[part][0][1]) & (far < (max(0.03 * tall, 1.1 * np.percentile(low, 90)) if low.size else 0.055 * tall))
         # Not at the coat's very edge, or it looks out beside the coat as he walks; and the two never part along their seam while he stands.
-        under &= shrink(solid, 14)
+        under &= inside(solid) > max(14, 0.02 * tall)
         under |= beside
     if part[:3] == "arm" and m.any():
         # An arm runs in no thicker than it shows: the bend of an elbow is not webbed with skin.

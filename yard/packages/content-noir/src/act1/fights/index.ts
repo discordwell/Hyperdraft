@@ -1,20 +1,24 @@
 // Act 1's fights from docs/yard/four-dollars/fights.md, one file each, and their parts gathered for the act's own tables.
 
-import type { BossDef, LeadId } from "@yard/core";
+import type { BossDef, CaseId, LeadId } from "@yard/core";
 import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
 import type { BossFight, Fight } from "./fight.ts";
+import { boxFortyOne } from "./box-forty-one.ts";
 import { cuffed } from "./cuffed.ts";
 import { dance } from "./dance.ts";
+import { dolans } from "./dolans.ts";
 import { duchess } from "./duchess.ts";
 import { iceHouse } from "./ice-house.ts";
+import { maMulcahy } from "./ma-mulcahy.ts";
 import { royce } from "./royce.ts";
 import { undertakers } from "./undertakers.ts";
 import { victor } from "./victor.ts";
 
-export const fights: readonly Fight[] = [dance, undertakers, victor, iceHouse, cuffed, duchess];
+export const fights: readonly Fight[] = [dance, undertakers, victor, iceHouse, cuffed, duchess, maMulcahy, dolans];
 const bosses: readonly BossFight[] = [royce];
-const all: readonly BossFight[] = [...fights, ...bosses];
+const opens: readonly BossFight[] = [boxFortyOne];
+const all: readonly BossFight[] = [...fights, ...bosses, ...opens];
 
 const byLead = <T>(of: (f: Fight) => T | undefined): Record<LeadId, T> =>
   Object.fromEntries(fights.flatMap((f) => { const v = of(f); return v === undefined ? [] : [[f.lead.id, v]]; }));
@@ -37,6 +41,9 @@ export const fightLeads = (kind: "midpoint" | "pool" | "elite"): readonly LeadId
 
 /** The bosses among them, dealt beside the act's first (ActDef `others`). */
 export const fightBosses: readonly BossDef[] = bosses.map((f) => ({ variants: [], fallback: f.case.id }));
+
+/** The cold opens among them, after the act's first three (ActDef `coldOpens`). */
+export const fightOpens: readonly CaseId[] = opens.map((f) => f.case.id);
 
 export const fightCloses: readonly CaseStory[] = all.map((f) => ({ case: f.case.id, ...f.close }));
 export const fightArrivals: readonly LeadStory[] = fights.map((f) => ({ lead: f.lead.id, ...f.comes }));

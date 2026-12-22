@@ -280,3 +280,80 @@ describe("Nobody Touches Him", () => {
     expect(bull(later)).toBe(bull(s) - 9);
   });
 });
+
+describe("Box Forty-One", () => {
+  const digging = (x: GameState) => see(x).enemies.map((e) => e.intent!.name);
+
+  it("a digger you hit puts the shovel to you that turn, and nobody else does", () => {
+    const two = end(noir, at("box_forty_one", Array<string>(12).fill("jab")), []);
+    const hit = play(noir, two, enc(two).piles.hand[0]!.uid, enc(two).enemies[0]!.uid);
+    expect(digging(two).slice(0, 2)).toEqual(["Earth on the Lid", "Earth on the Lid"]);
+    expect(digging(hit).slice(0, 2)).toEqual(["The Shovel", "Earth on the Lid"]);
+    expect(see(hit).incoming.total - see(two).incoming.total).toBe(9);
+    // He goes back to his work the turn after.
+    expect(digging(end(noir, hit, [])).slice(0, 2)).toEqual(["Earth on the Lid", "Earth on the Lid"]);
+  });
+
+  it("six shovelfuls, and the lid asks 2 more", () => {
+    const asks = (x: GameState) => progressSteps(enc(x).progress).find((st) => st.key === "get_the_lid_up")!.def.goals.map((g) => (g.goal === "symbols" ? g.count : 0));
+    let s = at("box_forty_one", DUCKS);
+    const before = asks(s);
+    for (let t = 1; t <= 4; t++) s = end(noir, { ...s, run: { ...s.run, hp: 70 } }, []);
+    expect([before, asks(s)]).toEqual([[4], [6]]);
+  });
+});
+
+describe("Ma Mulcahy's Table", () => {
+  const supper = () => {
+    const s = end(noir, end(noir, at("ma_mulcahys_table", Array<string>(12).fill("jab")), []), []);
+    return edit(s, (c) => { for (const e of enc(c).enemies) { e.maxHp = 30; e.hp = 10; } });
+  };
+  const boys = (s: GameState) => enc(s).enemies.map((e) => [e.hp, e.statuses.grit ?? 0]);
+
+  it("at supper nobody swings, and they mend 8 each", () => {
+    const s = supper();
+    expect(see(s).incoming.total).toBe(0);
+    expect(boys(end(noir, s, []))).toEqual([[18, 0], [18, 0], [18, 0]]);
+  });
+
+  it("hit one at supper, and all three get up with 2 Grit and mend nothing", () => {
+    const s = supper();
+    const spoiled = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
+    expect(boys(end(noir, spoiled, []))).toEqual([[4, 2], [10, 2], [10, 2]]);
+  });
+});
+
+describe("The Dolan Brothers", () => {
+  const CASE = "the_dolan_brothers";
+  const two = () => edit(end(noir, at(CASE, Array<string>(12).fill("jab")), []), (c) => { for (const e of enc(c).enemies) e.maxHp = e.hp = 40; });
+  const hit = (s: GameState, who: number) => play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[who]!.uid);
+  const grit = (s: GameState) => enc(s).enemies.map((e) => e.statuses.grit ?? 0);
+
+  it("hit one and the other has 3 Grit there and then, once a turn; hit him too and he calms down", () => {
+    const one = hit(two(), 0);
+    expect(grit(one)).toEqual([0, 3]);
+    expect(grit(hit(one, 0))).toEqual([0, 3]);
+    expect(grit(hit(one, 1))).toEqual([0, 0]);
+    // What he had by the end of a turn he keeps, and the next turn is its own.
+    expect(grit(hit(end(noir, one, []), 0))).toEqual([0, 6]);
+  });
+
+  it("told what his brother said, he swings at his brother, Grit and all; the last one standing swings at you twice", () => {
+    const told = edit(hit(two(), 0), (c) => { progressSteps(enc(c).progress).find((s) => s.key === "tell_roy")!.placed = 5; });
+    const before = enc(told).enemies[0]!.hp;
+    const s = edit(told, (c) => { const uid = enc(c).piles.hand[0]!.uid; c.run.deck[uid] = { ...c.run.deck[uid]!, card: "sweet_talk" as never }; });
+    const after = end(noir, s, [enc(s).piles.hand[0]!.uid]);
+    expect(enc(after).enemies[0]!.hp).toBe(before - 12);
+    const alone = edit(after, (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); });
+    expect(see(alone).incoming.total).toBe(18);
+  });
+});
+
+// Nobody comes in late at either, so a room with everybody down in it had nothing left but a hand of symbols.
+describe("a hard case nobody comes in late to is over with its last man down", () => {
+  it.each(["ma_mulcahys_table", "the_dolan_brothers"])("%s", (id) => {
+    let s = edit(end(noir, at(id, Array<string>(12).fill("jab")), []), (c) => { enc(c).player.energy = 9; for (const e of enc(c).enemies) e.hp = 1; });
+    while (s.screen.screen === "encounter" && enc(s).outcome === null && enc(s).enemies.length > 0) s = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
+    expect(s.run.lastEncounter?.way).toBe("cracked");
+  });
+});
