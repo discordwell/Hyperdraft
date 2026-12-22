@@ -14,17 +14,17 @@ export const beasts1: EnemyDef[] = [
     rules: [{ is: "topples", on: "charge" }], grows: { charge: 4 }, blind: ["back"],
   }),
   beast("trapjaw", "Trap-jaw", {
-    hp: 66,
+    hp: 58,
     moves: [move("jaws", "Jaws", "hook", strikes(12)), move("stings", "Stings, and draws its jaws open", "knife", strikes(6))],
     put: [move("spent", "Jaws shut", null, does("spent", 0))],
     rules: [{ is: "springs", on: "jaws" }], grows: { jaws: 4 },
   }),
   beast("corpse_carrier", "Corpse-carrier", {
-    hp: 26,
+    hp: 24,
     moves: [move("stab", "Stab", "knife", strikes(9)), move("sticks", "Sticks on a body", null, does("body", 1))],
     order: { cycle: ["stab", "stab", "sticks"] },
     lunge: move("lunge", "Runs in", "knife", strikes(11)),
-    rules: [{ is: "bodies", n: 5 }],
+    rules: [{ is: "bodies", n: 4 }],
   }),
   beast("bombardier", "Bombardier", {
     hp: 46,
@@ -33,8 +33,8 @@ export const beasts1: EnemyDef[] = [
     rules: [{ is: "heats", on: "spray", n: 4 }], grows: { spray: 2 },
   }),
   ...[["sexton", "Sexton"], ["sexton_hen", "Sexton's Wife"]].map(([id, name]) => beast(id!, name!, {
-    hp: 36,
-    moves: [move("bite", "Bite", "bite", strikes(8)), move("digs", "Digs", null, plates(10))],
+    hp: 33,
+    moves: [move("bite", "Bite", "bite", strikes(8)), move("digs", "Digs", null, plates(8))],
     order: { cycle: ["bite", "bite", "digs"] },
     put: [move("buries", "Buries the dead", null, does("buries", 0))],
     lunge: move("lunge", "Rushes", "bite", strikes(8)),
@@ -42,20 +42,20 @@ export const beasts1: EnemyDef[] = [
   })),
   beast("grub", "Grub", { hp: 11, moves: [move("bite", "Bite", "bite", strikes(4))], rules: [{ is: "small" }] }),
   beast("ked", "Deer Ked", {
-    hp: 18,
+    hp: 24,
     moves: [move("bite", "Bite", "bite", strikes(4))],
-    put: [move("drinks", "Drinks", "bite", past(4))],
-    rules: [{ is: "stays", n: 4 }],
+    put: [move("drinks", "Drinks", "bite", past(5))],
+    rules: [{ is: "stays", n: 5 }],
   }),
-  beast("pismire", "Pismire", { hp: 17, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "smells", n: 2 }] }),
+  beast("pismire", "Pismire", { hp: 19, moves: [move("bite", "Bite", "bite", strikes(3))], rules: [{ is: "smells", n: 3 }] }),
   beast("snail_hunter", "Snail-hunter", {
-    hp: 50,
+    hp: 48,
     moves: [move("nip", "Nip", "bite", strikes(8)), move("squeaks", "Squeaks", null, winds()), move("reaches", "Reaches in", "hook", past(17))],
     lunge: move("lunge", "Snaps", "bite", strikes(10)),
     rules: [{ is: "reaches" }], grows: { reaches: 3 },
   }),
   beast("squire", "Hedge Squire", {
-    hp: 36,
+    hp: 32,
     moves: [move("boathook", "Boathook", "hook", strikes(8)), move("watches", "Watches your back seam", null, does("watches", 0))],
     put: [move("swings", "Swings", "club", strikes(15))],
     lunge: move("lunge", "Runs at you", "hook", strikes(13)),
@@ -82,14 +82,14 @@ export const beasts1: EnemyDef[] = [
     hp: 155, role: "elite",
     moves: [
       move("crusher", "Crusher", "club", strikes(12)), move("wedge", "Wedge", "hatchet", strikes(7), cracks(2)),
-      move("mallet", "Mallet", "club", strikes(30)), move("pulls", "Pulls a plate off", "hook", strikes(6), does("strips", 10)),
+      move("mallet", "Mallet", "club", strikes(30)), move("pulls", "Pulls a plate off", null, does("strips", 10)),
     ],
     put: [
       move("cutter", "Cutter", "knife", strikes(5, 3)), move("waits", "Waits for you to put something on", null, grows(3)),
       move("cutter2", "Cutter", "knife", strikes(6, 4)), move("kicks", "Kicks your legs away", "club", strikes(18), does("trips", 1)),
     ],
     rules: [{ is: "either", soft: { crusher: "cutter", wedge: "waits", mallet: "cutter2", pulls: "kicks" } }],
-    grows: { crusher: 3, wedge: 3, mallet: 3, pulls: 3, cutter: 1, cutter2: 1, kicks: 3 },
+    grows: { crusher: 3, wedge: 3, mallet: 3, cutter: 1, cutter2: 1, kicks: 3 },
   }),
 
   // ---- bosses ----

@@ -151,6 +151,7 @@ function put(es: EncSim, s: S, e: EnemyState, picked: string): string {
 function show(es: EncSim, s: S): void {
   if (es.enc.outcome !== null) return;
   for (const e of es.enc.enemies) {
+    opens(es, s, e);
     if (shows(e) === null || s.smelt.includes(e.uid) || !dataOf(es, e.enemy).rules.some((r) => ["either", "pit", "limbs", "stays", "buries"].includes(r.is))) continue;
     showMove(es, e.uid, actionId(put(es, s, e, ordered(enemyDef(es.game.content, e.enemy), e))));
   }
@@ -287,24 +288,24 @@ function struck(es: EncSim, s: S, e: EnemyState): void {
   }
 }
 
-/** It goes in behind its lid at half its health, once; the lid gone, it comes out with the dart drawn. */
-function door(es: EncSim, s: S, e: EnemyState): void {
+/** At half its health, once, it goes in behind its lid. */
+function shuts(es: EncSim, s: S, e: EnemyState): void {
   const r = ruleOf(es, e, "lid");
-  if (r === undefined || e.hp <= 0) return;
-  const mine = own(es, s, e);
-  if (!mine.done && e.hp * 2 <= e.maxHp) {
-    Object.assign(mine, { done: true, in: true });
-    addBlock(es, unit(e), r.shell);
-    say(es, "shuts", r.shell, e.uid, "It goes in and shuts the door.");
-    s.smelt = s.smelt.filter((uid) => uid !== e.uid);
-    showMove(es, e.uid, actionId("shut"));
-  } else if (mine.in && e.block === 0) {
-    mine.in = false;
-    say(es, "opens", 1, e.uid, "The lid is off.");
-    showMove(es, e.uid, actionId("out"));
-    const { then } = enemyDef(es.game.content, e.enemy).pattern;
-    if (then.kind === "cycle") e.cursor.taken = then.order.length + then.order.indexOf(actionId(r.then));
-  }
+  if (r === undefined || e.hp <= 0 || e.hp * 2 > e.maxHp || read(es, s, e).done) return;
+  Object.assign(own(es, s, e), { done: true, in: true });
+  addBlock(es, unit(e), r.shell);
+  say(es, "shuts", r.shell, e.uid, "It goes in and shuts the door.");
+  s.smelt = s.smelt.filter((uid) => uid !== e.uid);
+  showMove(es, e.uid, actionId("shut"));
+}
+/** The lid gone, it comes out with the dart drawn. Asked between hits: one that goes past Shell lifts the Shell off for as long as it lands. */
+function opens(es: EncSim, s: S, e: EnemyState): void {
+  const r = ruleOf(es, e, "lid"), { then } = enemyDef(es.game.content, e.enemy).pattern;
+  if (r === undefined || then.kind !== "cycle" || e.block > 0 || !read(es, s, e).in) return;
+  own(es, s, e).in = false;
+  say(es, "opens", 1, e.uid, "The lid is off.");
+  showMove(es, e.uid, actionId("out"));
+  e.cursor.taken = then.order.length + then.order.indexOf(actionId(r.then));
 }
 
 function fell(es: EncSim, s: S, foe: EnemyState): void {
@@ -417,7 +418,7 @@ function standing(es: EncSim, s: S): number {
   return es.enc.enemies.reduce((sum, e) => {
     const mine = read(es, s, e);
     return sum + dataOf(es, e.enemy).rules.reduce((n, r) => {
-      if (r.is === "bodies") return n - 2.5 * mine.n;
+      if (r.is === "bodies") return n - 5 * mine.n;
       if (r.is === "topples" && mine.flat) return n + 9;
       if (r.is === "stays" && mine.in) return n - 2 * r.n;
       if (r.is === "buries" && mine.in) return n - 8 - 8 * mine.n;
@@ -470,7 +471,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       const e = foeAt(es, uid), pit = e === null ? undefined : ruleOf(es, e, "pit");
       return (m.hitBonus?.(es, s, uid, source) ?? 0) + (pit === undefined ? 0 : pit.more * read(es, s, e!).n);
     },
-    hitWords: (game, flag, at) => (flag === PAST ? "past Shell" : flag === FALL ? "the fall: as much as the Shell you wear" : (m.hitWords?.(game, flag, at) ?? null)),
+    hitWords: (game, flag, at) => (flag === PAST || flag === FALL ? "past Shell" : (m.hitWords?.(game, flag, at) ?? null)),
     beforeBlock: (es, s, hit: IncomingHit) => {
       const slips = s.slip;
       // Nothing stands between her and the ground.
@@ -479,7 +480,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       return hit.flags.includes(PAST) || hit.flags.includes(FALL) ? { ...answer, block: false } : answer;
     },
     afterHit: (es, s, hit) => { m.afterHit?.(es, s, hit); landed(es, s, hit); },
-    afterFoeHit: (es, s, hit) => { m.afterFoeHit?.(es, s, hit); const e = foeAt(es, hit.foe); if (e !== null) door(es, s, e); },
+    afterFoeHit: (es, s, hit) => { m.afterFoeHit?.(es, s, hit); const e = foeAt(es, hit.foe); if (e !== null) shuts(es, s, e); },
     foeFell: (es, s, foe) => { m.foeFell?.(es, s, foe); fell(es, s, foe); },
     foesKeepBlock: () => true,
     draw: (es, s, chassis) => Math.max(1, (m.draw?.(es, s, chassis) ?? chassis) - s.beasts.fewer),
@@ -492,7 +493,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
           if (es.enc.turn === 1 && halves !== undefined) addBlock(es, unit(e), halves.wears);
           if (es.enc.turn >= DRAGS.from && drags(es)) might(es, e, DRAGS.might);
           // What Leaking took of it as it was about to act.
-          door(es, s, e);
+          shuts(es, s, e);
         }
         show(es, s);
       },
