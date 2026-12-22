@@ -33,7 +33,7 @@ import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
-import { boxed } from "./box.ts";
+import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, firstBlockIsQuiet, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
@@ -467,12 +467,12 @@ export const cage: Mechanic = {
     words: (ev: string) => CHOICE_WORDS[ev]!,
     pick: (es: EncSim, _s: Json, ev: string): CardUid | null => pickChosen(es, ev),
   },
-  // Take Cover's Block, and the cards in the Cardboard Box, which core keeps in the exhausted pile (box.ts).
+  // Take Cover's Block, and the cards in the Cardboard Box and those things took, which core keeps in the exhausted pile (box.ts).
   keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
   // Enormous Trousers (deals.ts): his deck is his hand, so all of it stays, and a turn draws what he does not hold.
   keepsHand: (es: EncSim) => (holdsWholeDeck(es.game) ? es.enc.piles.hand.map((h) => h.uid) : []),
   draw: (es: EncSim, _s: Json, chassis: number): number => trousersDraw(es, chassis),
-  standing: boxed,
+  standing: heldBack,
   foes: FOE_RULES,
   enemyOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {

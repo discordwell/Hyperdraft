@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FoeAttack, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, statusTableOf, toExhausted, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, statusTableOf, toExhausted, toHandOrDiscard, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
@@ -226,6 +226,13 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       return k;
     },
     askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
+    hand: real.hand,
+    take: () => touch(true),
+    give: (cards) => touch(cards.length > 0),
+    letOut: (kinds) => {
+      touch(kinds.length > 0);
+      return [];
+    },
     fromBox: (uids) => touch(uids.length > 0),
   };
   return { port, touched: () => touched };
@@ -348,6 +355,23 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       return gone.length;
     },
     askHand: (ev, n) => beginModuleChoice(es, { id: CAGE, ev }, n),
+    hand: () => es.enc.piles.hand.flatMap((h) => cardInfo(es, h.uid) ?? []),
+    take: (uid) => toExhausted(es, uid as CardUid),
+    give: (cards) => {
+      for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
+    },
+    // The last cell's are the last the chassis caged, so those leave its list; each comes back as one that comes in now.
+    letOut: (kinds) => {
+      for (let i = es.enc.defeated.length - 1, left = kinds.length; i >= 0 && left > 0; i--) {
+        if (es.enc.defeated[i]!.caged === undefined) continue;
+        es.enc.defeated.splice(i, 1);
+        left -= 1;
+      }
+      return kinds.map((kind) => {
+        const id = enemyId(kind);
+        return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null }), turn: es.enc.turn };
+      });
+    },
     fromBox: (uids) => outOfBox(es, uids),
   };
 }

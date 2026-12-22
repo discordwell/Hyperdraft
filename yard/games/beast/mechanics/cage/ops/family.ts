@@ -108,8 +108,10 @@ export type RuleKit = {
    * itself (cage/foes; 2026-12-22). A run-in like any other. False, and it stays, where something keeps it waiting.
    */
   readonly goIn: (uid: number) => boolean;
-  /** A thing in the cage gets out with no burst, `by` a thing's rule, which the log says: loose at half its nerve, or the Fright it has where that is less, with no panic. */
-  readonly getOut: (uid: number, by: { readonly foe: number; readonly kind: OutKind }) => void;
+  /** A thing in the cage gets out with no burst, `by` a thing's rule, which the log says: loose at half its nerve, or the Fright it has where that is less, with no panic. False, and nothing done, for one that is worn out. */
+  readonly getOut: (uid: number, by: { readonly foe: number; readonly kind: OutKind }) => boolean;
+  /** The last cell shut is a cell no more, and what was in it is on the board at half its nerve; the place it had, or null with none (cage/foes). */
+  readonly openCell: () => number | null;
   /** A noise that is no card's lands on everything not shut in, as loud as it is given: nothing raises it, and it is no big noise. */
   readonly noise: (n: { readonly landed: number; readonly rough: number }) => void;
   /**

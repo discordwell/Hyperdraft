@@ -777,10 +777,12 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
       const f = faces.get(uid);
       return f === undefined ? [] : [{ ...f, uid, playable: false, why: null }];
     });
-  // The cards in the Cardboard Box lie in the chassis's exhausted zone, and the module says which (core `standing`).
+  // The cards in the Cardboard Box and those a thing took lie in the chassis's exhausted zone, and the module says which
+  // (core `standing`). One a thing took is drawn by that thing, not in the box (mechanics/cage/foes; 2026-12-22).
+  const held = new Set([page, newest].flatMap((o) => cageOf(o as BeastObs | null)?.things.flatMap((x) => x.foe?.holds ?? []) ?? []));
   const boxed = new Set<number>([...(page.standing ?? []), ...(newest?.standing ?? [])].map((u) => u as unknown as number));
   const inBox = v.exhausted.map((u) => u as unknown as number).filter((u) => boxed.has(u));
-  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length - inBox.length, out: still(lying), box: still(inBox) };
+  return { hand, draw: drawPile(v).length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length - inBox.length, out: still(lying), box: still(inBox.filter((u) => !held.has(u))) };
 }
 
 /**

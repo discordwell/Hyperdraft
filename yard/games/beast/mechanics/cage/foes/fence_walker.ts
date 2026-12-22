@@ -1,0 +1,19 @@
+// The Fence Walker (2026-12-22): it is as tall as a fence, so only a tall wall holds it, however little it pushes.
+
+import type { Foe } from "./foe.ts";
+import { GETS_OUT } from "./words.ts";
+
+/** The fewest bars a wall may have and hold it. */
+const TALL = { regular: 16, hard: 20 } as const;
+const tall = (hard: boolean): number => (hard ? TALL.hard : TALL.regular);
+
+export const fenceWalker: Foe = {
+  says: (hard) => `It steps over any wall under ${tall(hard)} bars, however little it pushes.`,
+  more: [
+    "The bars are counted as the door shuts, before the cell takes any. A door you hold is as tall as its bars.",
+    "A Hundred Days holds it whatever the bars.",
+    ...GETS_OUT,
+  ],
+  bars: (hard) => ({ wall: tall(hard) }),
+  slips: (x, door) => (door.bars < tall(x.hard) ? "stepsOver" : null),
+};
