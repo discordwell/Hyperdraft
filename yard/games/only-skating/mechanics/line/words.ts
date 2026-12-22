@@ -171,8 +171,6 @@ export function trickOpWords(ev: string, n: Amount, said: (noun: (n: number) => 
 
 // ---- the parts --------------------------------------------------------------------------------------------------------
 
-/** The codex arm's Dark God's Wheels: energy more on a fight's first turn (synthesis 3). No tuning key holds it yet. */
-const CODEX_WHEELS_ENERGY = 2;
 
 /** A part's words by key at a tuning (6.3; synthesis 3 for the two the arms make differ), as the relic's `says`. */
 export function partWords(key: PartKey, t: LineTuning = LINE_TUNING): string {
@@ -180,7 +178,7 @@ export function partWords(key: PartKey, t: LineTuning = LINE_TUNING): string {
   const blessings = saidIn("blessings", t.bargain);
   switch (key) {
     case "bell_metal_bearings":
-      return `Your first spin trick each turn puts ${p.bellMetal === 1 ? "one more spin" : `${numberWord(p.bellMetal)} more spins`} on the bar.`;
+      return `The second trick of a kind you play in a turn puts ${p.bellMetal === 1 ? "one more symbol" : `${numberWord(p.bellMetal)} more symbols`} of that kind on the bar.`;
     case "folded_deck":
       return `Each flip saves ${numberWord(p.foldedDeck)} more symbol${p.foldedDeck === 1 ? "" : "s"} from decay.`;
     case "slate_tape":
@@ -188,7 +186,7 @@ export function partWords(key: PartKey, t: LineTuning = LINE_TUNING): string {
     case "organ_trucks":
       return `Gain ${p.organTrucks} Block for each grind you put on the bar.`;
     case "gods_wheels":
-      return t.bargain === "codex" ? `Gain ${CODEX_WHEELS_ENERGY} more energy on each fight's first turn.` : `Every landing deals ${shareWord(p.wheelsShare)} more ${blessings}.`;
+      return t.bargain === "codex" ? `Gain ${p.codexWheels} more energy on each fight's first turn.` : `Every landing deals ${shareWord(p.wheelsShare)} more ${blessings}.`;
     case "cracked_deck":
       return `Every trick adds ${p.crackedDeck} more to the line ${blessings}.`;
     case "wire_pads":
@@ -234,16 +232,15 @@ function spinWords(t: LineTuning, spot: boolean): string {
   return `${below.join(", ")}. ${capitalize(numberWord(at720))} spins is a 720: ${times(spinTimes(t, arm, at720, spot))}. Each spin past ${numberWord(at720)} adds ${figure(past)}.`;
 }
 
-/** The riding god tricks' rules under fork god-tricks: `lead` (built), `oneshot` (draft-1's, as she lands), `off`. */
-function godTrickRules(t: LineTuning): MechRule[] {
+/** The additions (LN665, LN666): "Each symbol on the bar adds 0.25 to the multiplier, on top of spin's. Two kinds on the bar add 0.5 more. Three kinds add 1. All four add 2." */
+function mixWords(t: LineTuning): string {
+  const k = t.adds.kinds;
+  return `Each symbol on the bar adds ${figure(t.adds.perTrick)} to the multiplier, on top of spin's. Two kinds on the bar add ${figure(k[2])} more. Three kinds add ${figure(k[3])}. All four add ${figure(k[4])}.`;
+}
+
+/** The riding god tricks' rules (fork god-tricks closed on `lead` at T5 r7). */
+function godTrickRules(): MechRule[] {
   const n = GOD_TRICK_NAME;
-  if (t.godTricks === "off") return [];
-  if (t.godTricks === "oneshot")
-    return [
-      { id: "line.last-rail", text: `${n.lastRail}: land four grinds or more. Your Block does not fall at the start of your next turn.` },
-      { id: "line.dead-hang", text: `${n.deadHang}: land four Hands or more. Your next ride takes no closing-in hit.` },
-      { id: "line.four-under", text: `${n.fourUnder}: land four flips or more. Your next ride decays nothing.` },
-    ];
   return [
     { id: "line.lead", text: "A kind leads the bar with four symbols or more, and more than any other kind. A ride gets the god trick of the kind that leads, and no other." },
     { id: "line.last-rail", text: `${n.lastRail}: ride with grinds leading. Your Block does not fall at the start of your next turn.` },
@@ -266,9 +263,10 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.end", text: "You end your turn by landing the line on a foe or by riding on. With nothing in the line, ending your turn counts as riding on." },
     {
       id: "line.landing",
-      text: `A landing hits the foe you pick for the line's total. ${t.spinOn === "all" ? "Spin multiplies all of its points." : "Spin multiplies the points of tricks. The points of plain cards add after."} What fells a foe carries on to the next foe on its right, then round from the left, through each one's Block. Then the line and the bar are empty.`,
+      text: `A landing hits the foe you pick for the line's total. The multiplier works on the points of tricks. The points of plain cards add after. What fells a foe carries on to the next foe on its right, then round from the left, through each one's Block. Then the line and the bar are empty.`,
     },
     { id: "line.spin", text: `Spin multiplies a landing: ${spinWords(t, false)}` },
+    { id: "line.mix", text: mixWords(t) },
     ...(codex
       ? [
           {
@@ -301,7 +299,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
         ? "After a turn you ride, the bar loses one symbol of each kind it holds, flips too. Each flip you hold saves one kind and stays. Points never decay."
         : "After a turn you ride, the bar loses one symbol of each kind it holds, except flips. A flip saves one of them and is spent in its place. Points never decay.",
     },
-    ...godTrickRules(t),
+    ...godTrickRules(),
     ...(codex
       ? [
           { id: "line.two-of-a-kind", text: `Riding with two of a kind gives ${c.twoOfKindBlock} Block, once a line.` },

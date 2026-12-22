@@ -148,7 +148,7 @@ describe("the parties' words to the line", () => {
     expect(lineHitWords(BARE, "lantern")).toBe(`${LANTERN_PER} more for each blessing you hold`);
     expect(lineHitWords(BARE, "oath")).toBe(`${OATH_PER} more for each debt you owe`);
     expect(lineHitWords(BARE, "due-hands")).toBe("if it gets through, it takes 1 Grip");
-    expect(lineHitWords(BARE, "loot")).toBe("whatever your Block doesn't stop, you lose in coin");
+    expect(lineHitWords(BARE, "loot")).toBe("whatever your Block doesn't stop, you also lose in coin");
   });
 
   it("the foes' statuses each add to a hit and last until the line takes them off", () => {

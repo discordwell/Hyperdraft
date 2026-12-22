@@ -33,14 +33,14 @@ export const PROMISES = [
   "While a line rides, a turn of theirs that takes her health spends 1 Grip, and one Grip covers the whole turn. With no Grip she wipes out: 4 more health and one energy less next turn, and the line is kept.",
   "Each Hands symbol played gives 1 Grip. Decay never takes Grip and no feat reads it.",
   "After a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save. Points never decay.",
-  "Spin multiplies the points of tricks only; a plain card's points add after.",
+  "The line's multiplier works on the points of tricks only; a plain card's points add after. It is spin's figure, with 0.25 more for each symbol on the bar and 0.5, 1 or 2 more for two, three or four kinds (LN665, LN666).",
   "Four spins on the bar when she lands is a 720: the landing takes the arm's jump.",
   "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
   "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
   "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
   "A ride gets one riding god trick at most, the lead kind's: four or more of a kind and more of it than of any other.",
   "A landing with four or more of one kind and no other kind above two is a fifth harder for each other kind on the bar: the signature line.",
-  "A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter prints no symbol.",
+  "A reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card. The starter holds one weak trick of each kind and nothing else that prints a symbol (LN661).",
   "The feats by act: an Ultimate or a Hat Trick in Act 1, the 4x4 in Act 2, the Emperor's Own Groove in Acts 3 and 4. One feat lets one debt go, a double in one line two, a triple three, each feat's symbols counted apart: a big enough trick lets her skip what the gods' power would cost (LN263).",
   "A debt asks the feat of the act she is in when she pays.",
   "In Act 1 a feat that has let a debt go lets no other go this run. Feats of one landing are judged together.",
@@ -91,7 +91,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[ReaderCount], string | 
   [SCALE_COUNTS.otherFlips]: "for each other flip on the bar",
   [SCALE_COUNTS.handsWithGrip]: "for each other Hands on the bar you hold a Grip for",
   [SCALE_COUNTS.kinds]: "for each kind on the bar",
-  [SCALE_COUNTS.paidRides]: "for each ride you paid for on this line",
+  [SCALE_COUNTS.paidRides]: "for each ride you already paid for on this line",
   [SCALE_COUNTS.grindBlock]: /\bthe Block of your grind tricks\b/i,
   // The session arm counts blessings awake (11.6).
   [SCALE_COUNTS.blessings]: /\bfor each blessing (?:you hold|awake)\b/i,
@@ -112,8 +112,8 @@ export const plan: Plan = {
     scalers: 10,
     growth: 5,
     promises: PROMISES.length,
-    // 11.3: bargain, god-tricks, signature, spin-on (bible/forks.json).
-    forks: 4,
+    // 11.3: bargain and signature (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`.
+    forks: 2,
     // The probe pack (content/keys.ts): 6.3's 58 cards and 14 parts; the foes of four acts and the Bailiffs; the story's
     // page of fights, its three bosses and the Last Park.
     cards: CARD_KEYS.length,

@@ -2,18 +2,22 @@
 // Only Skating's client: the shell (packages/shell/src/game.ts) over the chassis with the game's pack, wired from what
 // each file of the client exports (the table at the end of shape.tsx; T7 r1, the architect's plan). The shell's build
 // reaches this module as `virtual:yard-game`. Its id, title and hook are the manifest's, which the build hands in
-// (packages/shell/vite.config.ts), so changing either is one edit to game.json.
+// (packages/shell/vite.config.ts), so changing either is one edit to game.json. Its words' meanings are the game's terms
+// (wiki/terms.ts, T7 r5), handed to the shell whole, so every rule word opens its popout and its wiki page (LN496), and
+// it lays its pages out on the desk and on a phone (`forms`).
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
-import { keywordsIn } from "../../../packages/shell/src/ui/card/keywords.ts";
+import { termsOf as withStatusRows } from "../../../packages/wiki/src/game-terms.ts";
+import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
+import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
+import { wantPages } from "../../../packages/shell/src/wiki/pages.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { debtTuning } from "../mechanics/debt/tuning.ts";
-import { lineTuning } from "../mechanics/line/tuning.ts";
 import { armOf } from "../mechanics/state.ts";
+import { termsFor } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
 import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
@@ -25,23 +29,20 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
-import { KIND_FOR, ULTIMATE, bibleWord } from "./line.tsx";
-import { debtMeans } from "./offer.tsx";
 import type { Shape } from "./shape.tsx";
+import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { upgradeFaces } from "./turn.tsx";
 import { viewsOf } from "./views.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads this game's id for the id and the title. */
 const id = env["VITE_YARD_GAME"] ?? "only-skating";
 
-/** A multiplier as a person reads it: "×1.25", "×4". */
-const times = (x: number): string => `×${Number(x.toFixed(2))}`;
-
 /**
- * Every rules text the shell marks keywords in (cards and things offered: packages/shell/src/ui/card/keywords.ts): each
- * card at each tier a run reaches, each board part, each blessing's words. A text the line cannot word yet is left out.
+ * Every rules text a player reads on a card or a thing offered: each card at each tier a run reaches, each board part,
+ * each blessing's words. A text the line cannot word yet is left out.
  */
 export function rulesTexts(g: Game): readonly string[] {
   const tc = { game: g, combat: null };
@@ -65,65 +66,40 @@ export function rulesTexts(g: Game): readonly string[] {
 }
 
 /**
- * The game's terms in the words a card, a part and a blessing say, each with its meaning a hover away (T7 r1; brought
- * to the T4 r4 rules by unit client, 2026-12-20). The shell marks a keyword in rules text alone, any case, with a plural
- * s and no other ending, so each form a text says is its own key (land and landing, ride and riding), and a term is a
- * keyword only where that text says it: the terms here that no rules text of the pack says are left out (`rulesTexts`;
- * test/words.test.tsx holds it). A card says what it does in the rule's words and does not explain the mechanic (LN495):
- * the explanation is here, and in the wiki. Every number is the pack's, read from its tuning, so a tuned number never
- * leaves a meaning behind. The meanings are the game's own words to the player: plain, with no word of the voice page's
- * list (docs/yard/only-skating/words/VOICE.md) but a name's (WORDS.md rules 9 and 7).
+ * The game's whole registry as the shell is handed it (T7 r5, unit words; LN496, LN606): its terms (wiki/terms.ts) over
+ * its status table's rows (packages/wiki/src/game-terms.ts), so a status chip anchors its term as a kind on the bar or a
+ * god's mark does. Every sentence the shell draws marks these terms (ui/Words.tsx): a hover opens the popout, a click
+ * the term's page in the game's wiki panel. The wiki builds the same registry from the same file.
  */
-export function keywordsOf(g: Game): Readonly<Record<string, string>> {
-  const terms = termsOf(g);
-  const shown = new Set(rulesTexts(g).flatMap((text) => keywordsIn(text, terms).map((k) => k.keyword.name)));
-  return Object.fromEntries(Object.entries(terms).filter(([k]) => shown.has(k)));
+export const registryOf = (g: Game): GameTerms => withStatusRows(g, termsFor(g));
+
+/**
+ * Every term the client can explain, by each word it is written as (its name and its forms), with its popout: what a
+ * part of the client or a test reads one meaning by ("ride", "Grip", "debt").
+ */
+export function termsOf(g: Game): Readonly<Record<string, string>> {
+  return Object.fromEntries(registryOf(g).terms.flatMap((t) => [t.name, ...(t.forms ?? [])].map((f) => [f, t.short] as const)));
 }
 
-/** Every term the client can explain, with its meaning at the game's numbers, before `keywordsOf` keeps those the rules text says. */
-export function termsOf(g: Game): Readonly<Record<string, string>> {
-  const t = lineTuning(g);
-  const d = debtTuning(g);
-  const arm = armOf(g);
-  const curve = t.spin[arm].plain;
-  const steps = [1, 2, 3].map((n) => times(1 + curve.step * n));
-  const spin = `${KIND_FOR.spin} A landing's trick points are multiplied by the spins on the bar: ${steps.join(", ")} at one to three, ${times(curve.at720)} at ${t.seven20}, which is a 720, and ${Number(curve.past.toFixed(2))} more for each spin past it.`;
-  const grind = `${KIND_FOR.grind} Riding with four grinds leading, your Block stays up into your next turn.`;
-  const hands = `${KIND_FOR.hands} Riding with four Hands leading, the closing-in hit is held until you come down.`;
-  const flip = `${KIND_FOR.flip} Riding with four flips leading, nothing comes off the bar.`;
-  const landing = "Landing ends your turn: the line hits the foe you choose. Spin multiplies the points of tricks; plain points add after. What fells a foe carries on to the next. Then the line and the bar are empty.";
-  const riding = `Riding on ends your turn with the line kept up: you keep every trick. They close in for ${t.closing.first} more, doubling each turn you don't land, and the bar loses one symbol of each kind it holds.`;
-  const feat = (path: string, fallback: string): string => bibleWord(path, fallback);
-  return {
-    line: "Your line adds up the cards you play. It hits nothing until you land it.",
-    trick: "A trick is a card that puts its symbols on the bar. Spin multiplies its points.",
-    spin,
-    grind,
-    Hands: hands,
-    flip,
-    Grip: `Each Grip covers one turn of theirs that takes your health while you ride. With none, you wipe out: ${t.wipeOut.hp} more health, and ${t.wipeOut.energy === 1 ? "one energy" : `${t.wipeOut.energy} energy`} less next turn. You keep the line.`,
-    land: landing,
-    landing,
-    ride: riding,
-    riding,
-    decay: "Each turn you ride, the bar loses one symbol of each kind it holds, less what your flips save.",
-    Block: "A hit takes Block before it takes health. Yours is gone when your next turn starts.",
-    [ULTIMATE]: `Four of one kind on the bar as you land. Spin's is the 720.`,
-    "720": `${t.seven20} spins on the bar as you land: the landing hits ${times(curve.at720)}.`,
-    [feat("feat/three-kinds", "Hat Trick")]: "One each of three kinds on the bar as you land.",
-    [feat("feat/four-then-each", "4x4")]: "Four of one kind and one each of the other three on the bar as you land.",
-    [feat("feat/four-of-each", "Emperor's Own Groove")]: "Four of each kind on the bar as you land.",
-    debt: `The price of a blessing. ${debtMeans(arm)}`,
-    blessing: `A gift of the dark gods. You may take ${d.perAct} an act and ${d.perRun} a run, and each one is a debt.`,
-    Bailiff: arm === "session" ? "He comes for a debt in every fight until it is paid, and his hit doubles each turn he stands. Land the feat his god asks while he stands to let the debt go." : "He judges a line of yours before your next fight.",
-    Exhaust: "Once played, it is out of your deck until the fight ends.",
-  };
+/**
+ * The terms the pack's rules text says, by the word as it says it, each with its popout: the shell's keywords, which mark
+ * a card's words only for a game that gives no terms (ui/card/Card.tsx). This game gives its terms, so they mark its cards
+ * as written (registry.ts: a capitalised form only as written); the keywords stay the same words for anything that reads
+ * them. A card says what it does in the rule's words and does not explain the mechanic (LN495): the popout and the wiki do.
+ */
+export function keywordsOf(g: Game): Readonly<Record<string, string>> {
+  const c = compileTerms(registryOf(g));
+  return Object.fromEntries(rulesTexts(g).flatMap((text) => findTerms(c, text).map((h) => [text.slice(h.start, h.end), h.term.short] as const)));
 }
 
 /** What a trick is, on its face's kind tag (table.tsx `faceOf`: a card that prints a symbol). */
 const TRICK = "A trick: it puts its symbols on the bar and its points in your line. Nothing hits until the line lands.";
 /** What a plain card is, on its face's kind tag: a card that prints no symbol. */
 const PLAIN = "A plain card: it puts no symbol on the bar. Its points add after spin.";
+
+/** The registry at the pack's tuning, and its Block, whose word and popout the plate's shield says. */
+const registry = registryOf(game);
+const blockTerm = registry.terms.find((t) => t.id === "block") ?? { name: "Block", short: "A hit takes Block before it takes health." };
 
 /**
  * Every string here is a player's, held to docs/yard/harness/WORDS.md and the game's voice page, in the pack's names.
@@ -136,7 +112,8 @@ export const words: GameWords = {
   // The map is "Map", never the zine (VOICE.md: a control's words stay plain).
   drawers: { deck: "Deck", map: "Map" },
   keywords: keywordsOf(game),
-  block: { word: "Block", line: "A hit takes Block before it takes health." },
+  terms: registry,
+  block: { word: blockTerm.name, line: blockTerm.short },
   // A face's kind tag, by the kind its face shows (table.tsx `faceOf`: `trick` for a card that prints a symbol, `plain`
   // for one that prints none, else the card's type).
   kinds: { trick: TRICK, plain: PLAIN, attack: TRICK, skill: PLAIN, junk: "It takes a place in your hand, and nothing plays it." },
@@ -170,9 +147,27 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   gestures,
   frames,
   facts,
+  // The desk and a phone held on its side (LN4011 to LN4014; the architect's decision 3).
+  forms: FORMS_LAID,
+  // A card's upgrades in its held explanation, the shell's one way for every game (LN528): a right click on an offered
+  // or chosen card, or a finger's hold, shows each tier above it as the card it becomes (turn.tsx `upgradeFaces`).
+  upgradesOf: (face) => upgradeFaces(face),
   // No sound yet: the audio stage writes the table and hands `at: bedAt(game)` (audio.ts) with it.
   audio: null,
   hooks: null,
 };
+
+/**
+ * The wiki file is read as the page opens, so a first click on a foe, a part or a card opens its page (LN496). T7 r6
+ * (looker-rules 1): the shell reads it only when an explanation is first held, and until then knows only the terms'
+ * pages, so a player who never right-clicked found every foe's, part's and card's page dead. Ask `T7-pages-at-start`
+ * asks the shell to do this for every game. Not in a test, which reads no file.
+ */
+export function readPagesAtStart(mode: string | undefined = env["MODE"]): boolean {
+  if (typeof document === "undefined" || mode === "test") return false;
+  wantPages();
+  return true;
+}
+readPagesAtStart();
 
 export default defineGame<Shape>(clientWith(DRESS));

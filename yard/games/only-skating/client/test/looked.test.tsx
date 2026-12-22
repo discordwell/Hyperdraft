@@ -54,7 +54,7 @@ import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, owing as owi
 import { answerOf, saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, saidRect } from "../table.tsx";
-import { DISPLAY_EM, LOSS_LINE, PART_TILE, partNamePx } from "../views.tsx";
+import { DISPLAY_EM, PART_TILE, lossLine, partNamePx, viewsOf } from "../views.tsx";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -282,9 +282,12 @@ describe("the debt's price", () => {
         const tag = unescape(g.tag);
         expect(tag.split(means).length - 1, `${id} ${g.value}'s tooltip`).toBe(1);
         const at = m.indexOf(g.tag);
-        const rest = words(m.slice(at + g.tag.length, m.indexOf("</button>", at)));
+        const inner = m.slice(at + g.tag.length, m.indexOf("</button>", at));
+        const rest = words(inner);
         expect(rest, `${id} ${g.value} at rest`).not.toContain(means);
-        expect(rest).toContain("+1 debt");
+        // T7 r5 (LN577; packet-vigil.md section 7): no word at rest names the price; it is her board with one crack more.
+        expect(rest, `${id} ${g.value} at rest`).not.toContain("+1 debt");
+        expect(inner, `${id} ${g.value}'s price`).toMatch(/data-price=""[^>]*>[\s\S]*?data-board="/);
       }
     }
     expect(termsOf(game)["debt"]).toContain("Bailiff");
@@ -343,22 +346,34 @@ describe("the pages between fights", () => {
   });
 
   // Rules 8, screen 8, first-timer 16: the ending was "You lost" and TITLE on bare slate.
-  // T2 r3 (2026-12-19): the story keeps no line for a lost run (story 8.5; LN494: the build's "She got further than
-  // most." is cut), so this holds the picture on both endings, and a line of Wheels's on a loss only where the bible
-  // holds one. It no longer asks the bible for a line: it failed T2's end on the line the story cut.
-  it("draw the ending over the act's place, with Wheels's line on a loss only where the story keeps one", () => {
-    const lost = page(frame("ending-lost"));
+  // T2 r3 (2026-12-19): the story keeps no line for a lost run's page as such (story 8.5; LN494: "She got further than
+  // most." is cut). T7 r5 (unit pages; LN555, ask T2-client-pins): the loss is told by act, and an act's loss says its
+  // line where the story keeps one (`loss/act-3`, an Attendant's; `loss/act-4`, the gods'), which the client had never
+  // drawn. A won run's page says none.
+  it("draw the ending over the act's place, a lost run saying its act's line where the story keeps one", () => {
+    const lost = frame("ending-lost");
     const won = page(frame("ending-won"));
     const regions = (m: string): string[] => tagsWith(m, "data-region").map((t) => t.value);
-    expect(regions(lost)).toContain("ending-picture");
+    expect(regions(page(lost))).toContain("ending-picture");
     expect(regions(won)).toContain("ending-picture");
     expect(regions(won)).not.toContain("captions");
-    expect(LOSS_LINE).toBe(story.strings?.find((x) => x.path === "loss/line")?.text ?? null);
-    if (LOSS_LINE === null) expect(regions(lost)).not.toContain("captions");
-    else {
-      expect(words(lost)).toContain(LOSS_LINE);
-      expect(words(won)).not.toContain(LOSS_LINE);
+    // Core deals three acts (ask T2-fourth-act): a page is drawn for each; Act 4's line is read off the story alone.
+    expect(lossLine(4)?.text ?? null).toBe(story.strings?.find((x) => x.path === "loss/act-4")?.text ?? null);
+    for (const act of [1, 2, 3]) {
+      const at = { ...lost, run: { ...lost.run, act } } as GameState;
+      const m = page(at);
+      const line = story.strings?.find((x) => x.path === `loss/act-${act}`)?.text ?? null;
+      expect(lossLine(act)?.text ?? null, `act ${act}`).toBe(line);
+      if (line === null) expect(regions(m), `act ${act}`).not.toContain("captions");
+      else {
+        expect(words(m), `act ${act}`).toContain(line);
+        expect(m, `act ${act}`).toContain(`data-loss-act="${act}"`);
+      }
     }
+    expect(story.strings?.find((x) => x.path === "loss/act-3")).toBeDefined();
+    expect(lossLine(3)!.by).toMatch(/Attendant/);
+    expect(lossLine(4)?.by ?? "The dark gods").toBe("The dark gods");
+    for (const s of story.strings ?? []) if (s.path.startsWith("loss/")) expect(words(won)).not.toContain(s.text);
   });
 
   // T2 round 5 (2026-12-20; `story.seams`, story 8.2 and 8.3): Acts 2 and 3 open on their page, with each of the act's
@@ -387,6 +402,24 @@ describe("the pages between fights", () => {
       expect(m, at).not.toMatch(/aria-current="location"/);
       expect(stops.length, at).toBe(state.run.map!.stops.length);
     }
+  });
+
+  // T7 r5 (unit pages; LN4011 to LN4014, shape.tsx `PhonePages`): on a phone box each page is the phone's where
+  // phone/pages.tsx gives one, and the desk's where it gives none; on a desk box always the desk's.
+  it("draw the phone's page on a phone box where one is given, and the desk's elsewhere", () => {
+    const phonePage = () => createElement("i", { "data-page": "phone" });
+    const views = viewsOf(null, { reward: phonePage, rest: phonePage });
+    const s = frame("stash");
+    const store = storeOf(s);
+    const m = store.getSnapshot().model;
+    const phoneBox = boxFor({ w: 932, h: 430 }, "phone");
+    if (!phoneBox.ok) throw new Error("no phone box");
+    const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, { model: m, send: () => undefined, box: b }));
+    expect(at(views.reward, phoneBox.box)).toBe('<i data-page="phone"></i>');
+    expect(at(views.reward, box1024)).not.toContain('data-page="phone"');
+    expect(at(views.reward, box1024)).toContain('data-region="reward"');
+    // A page phone/pages.tsx does not give is the desk's on a phone too.
+    expect(views.services["fence"]).toBe(viewsOf(null, {}).services["fence"]);
   });
 
   // Screen 4: the key named Fight by a star most fights do not wear.

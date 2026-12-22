@@ -13,7 +13,11 @@ import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { DEBT, KINDS } from "../mechanics/types.ts";
 import { debtIn, endTurn, fightOf, flat, lineIn, nextFight, play, read } from "./helpers/fight.ts";
-import { FOE, FX, failsAsExample, fixture, foesOn, handUid, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
+import { FOE, FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
+
+// Each line here is sized to leave a foe standing with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7,
+// LN665): with them the landing that pays the debt fells the fight's foes, and the fight ends before the Bailiff is read.
+const fixture = withTuning(NO_ADDS, packFixture);
 
 // ---- the debts, the board and the turns ------------------------------------------------------------------------------------
 
@@ -46,7 +50,7 @@ const withDebt = (change: Partial<Mechanic<DebtState, DebtRun>>, g: Game = fixtu
 };
 
 /** The fixture with no closing-in hit, so a turn she does not land shows the Bailiffs' hits alone. */
-const quiet: Game = withTuning({ closing: { first: 0, times: 2 } });
+const quiet: Game = withTuning({ closing: { first: 0, times: 2 } }, fixture);
 
 /** A planted state: the Bailiffs left on the board, the case's foes gone. */
 const onlyBailiffs = (g: Game, s: GameState): GameState => {

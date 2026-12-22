@@ -32,7 +32,7 @@ import { gods } from "../../bible/story.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, DebtTuning, Offer, OfferPlace } from "../types.ts";
 import { DEBT, DEBT_EV } from "../types.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
-import { said } from "./observe.ts";
+import { said, toldAs } from "./observe.ts";
 import { debtRunInit } from "./run.ts";
 import { debtTuning } from "./tuning.ts";
 import { weighBlessing, weighKeeping } from "./weigh.ts";
@@ -212,7 +212,8 @@ function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): Listed[] {
     return t.offer === "weighed" ? ws.sort((a, b) => b.w - a.w || a.i - b.i) : ws;
   };
   const takes: Listed[] = best(left, takeWorth).map(({ x, w }) => ({ offer: { payload: `${TAKE}${x}`, name: blessingDef(t.bargain, x, t).name, price: priceOf(t, x), gives: givesOf(t, x) }, worth: w }));
-  const walk: Listed = { offer: { payload: WALK_ON, name: "Walk on", price: o.taken.length === 0 ? "nothing owed" : "take no more" }, worth: 0 };
+  // T5 r7 finding 13: "nothing owed" only while she owes nothing; with an older debt unpaid, walking on adds none.
+  const walk: Listed = { offer: { payload: WALK_ON, name: "Walk on", price: o.taken.length > 0 ? "take no more" : r.owed.length > 0 ? "no new debt" : "nothing owed" }, worth: 0 };
   const handBacks: Listed[] = best(backs, backWorth).map(({ x, w }) => {
     const def = blessingDef(t.bargain, x.id, t);
     return { offer: { payload: `${BACK}${x.debt}`, name: `Hand back ${def.name}`, price: `you lose ${def.name}`, gives: `The debt to ${gods[def.god].name} goes with it.` }, worth: w };
@@ -255,7 +256,7 @@ function take(sim: Sim, r: DebtRun, o: Offer, id: BlessingId): DebtRun {
     emitMech(sim, DEBT, DEBT_EV.cut, most, () => `${def.name} costs you ${hp} health and ${most} most health.`);
   }
   const owed = r.owed.length + 1;
-  emitMech(sim, DEBT, DEBT_EV.taken, owed, () => said(`taken/${def.god}`));
+  emitMech(sim, DEBT, DEBT_EV.taken, owed, () => toldAs(said(`taken/${def.god}`)));
   return { ...r, blessings: [...r.blessings, blessing], owed: [...r.owed, debt], nextId: debtId + 1, offer: { ...o, taken: [...o.taken, id] }, receipts };
 }
 
@@ -289,7 +290,7 @@ export const debtHub: HubActs<DebtRun> = {
     const o = offerAt(game, run, mine, place);
     if (payload === WALK_ON) {
       const ended: Offer = { ...o, ended: true };
-      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => said(`refused/act-${run.act}`));
+      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => toldAs(said(`refused/act-${run.act}`)));
       return record({ ...mine, offer: ended }, answered(Number(run.act), ended));
     }
     if (payload.startsWith(TAKE)) return take(sim, mine, o, payload.slice(TAKE.length) as BlessingId);

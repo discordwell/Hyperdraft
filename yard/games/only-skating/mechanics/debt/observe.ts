@@ -27,6 +27,12 @@ export const GODS_PATHS = "gods";
 /** One of the gods' lines in the story's strings (`seen`, `taken/<kind>`, `refused/act-N`), or null. */
 export const said = (path: string): string | null => story.strings?.find((x) => x.path === `${GODS_PATHS}/${path}`)?.text ?? null;
 
+/**
+ * A gods' line as the log tells it: each sentence opens with a capital, as the log opens the first (T5 r7 finding 14:
+ * "We've got you now. we won't let go." read as half a style). The story writes them lower case for the screen.
+ */
+export const toldAs = (line: string | null): string | null => (line === null ? null : line.replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => `${a}${b.toUpperCase()}`));
+
 /** A god's name as a sentence opens with it ("The Carver"). */
 const God = (k: Kind): string => gods[k].name.replace(/^the /, "The ");
 /** "the Carver's". */
@@ -198,6 +204,14 @@ export function debtRules(t: DebtTuning = DEBT_TUNING, line: LineTuning = LINE_T
       text: `A Bailiff collects in his god's coin. The Carver's hits ${timesWords(t.manners.cut)}. The Scab's first rots ${shareWords(t.manners.rot)} your Block. If the Kick's gets through, your flips save nothing that turn. If the Catch's gets through, it takes ${t.manners.grip} Grip.`,
     },
     { id: "debt.feat", text: `Land the feat the gods ask and a debt goes. They say: “${OWNER_LINE}”` },
+    // T5 r7 finding 6 (ask T7-feat-rule): the feat each act asks, with its counts, as feats.ts `featsOf` makes it. The
+    // counter says how many more a debt needs; how many debts one line lets go is left for play to show (LN615).
+    {
+      id: "debt.feats",
+      text: `The feat each act asks. Act 1: an Ultimate, four of one kind, or a Hat Trick, one each of three kinds. Act 2: the 4x4, four of one kind and one each of the other three. Acts 3 and 4: the Emperor's Own Groove, four of each. ${
+        arm === "session" ? "A god takes only a feat his kind is in: his Ultimate, a Hat Trick with his kind, a 4x4 that is four of his kind. Every god takes the Groove. " : "Any feat pays any god. "
+      }At the Last Park, two Grooves in one line is the 8x4. With the 8x4 in the line and all eight blessings free and clear, you can skate with Velvet.`,
+    },
     ...(t.seen === "act1" ? [{ id: "debt.seen", text: "In Act 1 a feat that has let a debt go lets no other go." }] : []),
     { id: "debt.blessings", text: `The blessings, by god. ${byGod}` },
   ];

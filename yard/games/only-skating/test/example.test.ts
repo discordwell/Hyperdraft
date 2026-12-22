@@ -14,13 +14,17 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, CaseDef, EnemyDef, EventBlock, Game, GameState, Json, LogEntry, Op } from "../../../packages/core/src/index.ts";
 import { actionId, cardId, enemyId, observe } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
-import { game } from "../content/index.ts";
+import { game as pack } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe } from "../content/keys.ts";
 import { OWNER_LINE, debtTell } from "../mechanics/debt/observe.ts";
 import type { CaseLine, DebtRun, FoeLine, Kind, LineView, PartyId, SpotShape } from "../mechanics/types.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import { debtIn, edit, endTurn, fightOf, flat, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { NO_ADDS, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const game: Game = withTuning(NO_ADDS, pack);
 
 const SEED = seedsOf("dev", 1)[0]!;
 

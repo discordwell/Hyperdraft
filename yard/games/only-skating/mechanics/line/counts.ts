@@ -1,6 +1,6 @@
 // The counts the line keeps on a fight's screen (synthesis 11.5, 11.8; core `CountDef`): the line, spin, grind, Hands,
 // flip, Grip, closing in, held, sand and the tricks this turn, each with how to read and set it, its sentence, its claims
-// and its core mechanic. `line` and `tricks` state `empties: "turn-end"`; `held` states `lands`. Unit `line-view`; the
+// and its core mechanic. `line`, the four kinds and `tricks` state `empties: "turn-end"`; `held` states `lands`. Unit `line-view`; the
 // tricks this turn added by the T4 r4 fixer (verifier, finding 4: the screen shows it and no count declared it).
 //
 // Each count reads what the screen shows (observe.ts `LineView`): the line's points before spin, the bar's four kinds,
@@ -19,6 +19,7 @@
 // the list before this file has run.
 
 import type { CountClaims, CountDef } from "../../../../packages/core/src/index.ts";
+import { fight } from "../../content/keys.ts";
 import type { Kind, LineState } from "../types.ts";
 
 /** The core mechanics by the names the counts give them (11.8). */
@@ -57,7 +58,12 @@ export function setLinePoints(s: LineState, n: number): void {
   s.plainPoints = want - s.trickPoints;
 }
 
-/** A count of one kind on the bar. */
+/**
+ * A count of one kind on the bar. Every landing empties the bar with the line at the turn's end (state.ts `freshLine`),
+ * and a ride keeps it less one of each kind (decay, LN599), so a kind she raises by one is back at none by her next turn
+ * by rule: it states `empties`, as the line does. T5 r8: the gate read a lost Walking Cathedral as a soft lock, Hands
+ * "back where it started" after each landing of one Hands trick that the Cathedral's Block took whole.
+ */
 function kindCount(id: Kind, name: string, says: string, claims: CountClaims, mechanic: CoreMechanic): CountDef<LineState> & { readonly id: Kind; readonly mechanic: CoreMechanic } {
   return {
     id,
@@ -68,6 +74,7 @@ function kindCount(id: Kind, name: string, says: string, claims: CountClaims, me
     says,
     claims,
     mechanic,
+    empties: "turn-end",
   };
 }
 
@@ -115,13 +122,14 @@ export function lineCounts(): readonly CountDef<LineState>[] {
     kindCount(
       "grind",
       "grind",
-      "Grinds are my Block. Lead with four and it stays up.",
+      "Grinds are my Block. Lead with four and it stays up. Each one lands harder too.",
       // A Block reader pays for the grinds on the bar as it is played (Dig In); Last Rail keeps her Block through her next
-      // turn's start.
+      // turn's start. Each grind on the bar adds to the landing (LN665), and a landing that fells a foe saves her its hit
+      // (T5 r7: content.counts-explained found it guarding at the turn's end).
       {
         raisedBy: ["card"],
         loweredBy: ["turn"],
-        does: [{ move: "guards", when: "card" }, { move: "guards", when: "turn-start" }, SIGNATURE],
+        does: [{ move: "guards", when: "card" }, { move: "guards", when: "turn-start" }, { move: "guards", when: "turn-end" }, SIGNATURE],
       },
       "grind",
     ),
@@ -199,6 +207,9 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       says: "Sand takes from my next landing.",
       // Thrown in their turn, gone with the landing it takes from; taken away, the landing takes more of the fight.
       claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "objective", when: "turn-end" }] },
+      // Only the lord throws it ("Fill It In", content/act3.ts), and he stands only in Act 3's boss fight (T5 r8: the
+      // gate read it as raised by nothing in runs that never reached him).
+      standsIn: [fight("a3-boss")],
     },
     {
       id: "tricks",

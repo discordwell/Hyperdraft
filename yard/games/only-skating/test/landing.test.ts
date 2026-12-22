@@ -14,7 +14,10 @@ import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts
 import { barOf, emptyBar } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
-import { FX, failsAsExample, fixture, foesOn, handUid, lineState, plantFight, plantHand, playIn, withTuning } from "./helpers/fixture.ts";
+import { FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, handUid, lineState, plantFight, plantHand, playIn, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const fixture = withTuning(NO_ADDS, packFixture);
 
 function handed(key: string, cards: readonly string[], opts: FightOpts = {}, game: Game = fixture): GameState {
   return plantHand(game, plantFight(key, [...STARTER, ...cards], opts, game), cards);
@@ -129,18 +132,14 @@ describe("the landing", () => {
     failsAsExample(() => promise5(fixture, (es, s, foe) => void dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, landingOf(es, s, foe).deals, true)));
   });
 
-  it("promise 11: spin multiplies trick points only; a plain card's points add after (the owner's 96 and 102, not 120)", () => {
+  it("promise 11: the multiplier works on trick points only; a plain card's points add after (the owner's 96 and 102, not 120)", () => {
     promise11(fixture);
-  });
-
-  it("break: spin on plain points (fork spin-on's `all`), caught by promise 11", () => {
-    failsAsExample(() => promise11(withTuning({ spinOn: "all" })));
   });
 
   it("promise 12: four spins when she lands is a 720: the session arm's jump to four times, the codex arm's to two", () => {
     expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 3 }) }))).toMatchObject({ deals: 35, times: 1.75, seven20: false });
     expect(landingOf(...at(fixture, { trickPoints: 20, bar: barOf({ spin: 4 }) }))).toMatchObject({ deals: 80, times: 4, seven20: true });
-    const codex = withTuning({ bargain: "codex" });
+    const codex = withTuning({ bargain: "codex" }, fixture);
     expect(landingOf(...at(codex, { trickPoints: 20, bar: barOf({ spin: 4 }) })).times).toBe(2);
   });
 
@@ -180,7 +179,7 @@ describe("the landing", () => {
   });
 
   it("promise 52: in the codex arm the longest kind adds 4 times its length a symbol, 6 more beside a second kind, 28 more a turn ridden; spin's figure is half the owner's", () => {
-    const codex = withTuning({ bargain: "codex" });
+    const codex = withTuning({ bargain: "codex" }, fixture);
     // 7.2 in the codex arm: 13, plus 17 for four spins at its spot, plus 4 × 16 for the run of four.
     const first = landingOf(...at(codex, { trickPoints: 13, bar: barOf({ spin: 4 }) }, FX.boss));
     expect(first.deals).toBe(94);

@@ -1,9 +1,12 @@
 // The dark gods' offer between fights (LN262, LN317, LN321, LN324; mechanic synthesis 2.7; T4 r4 unit client,
-// 2026-12-20): wherever the observation lists it (shape.tsx `offerOf`: Act 1's stash beside the first three parts, each
-// Rest, the pump room), each blessing shown stands in its own place, its god's mark in the gods' violet, its name, what it
-// gives and its price, a debt, the whole of it the control that takes it; Walk on stands apart from them, plainly a way
-// past (LN597); another act of theirs (the session arm's handing back at a Rest) is a control by the hub's own name; the
-// gods' line for the act is said over them, and is never a control. She may take either blessing, both or neither
+// 2026-12-20; made more sinister by T7 r5's unit pages, 2026-12-20, LN577 and packet-vigil.md section 7): wherever the
+// observation lists it (shape.tsx `offerOf`: Act 1's stash beside the first three parts, each Rest, the pump room),
+// each blessing shown is held out of the dark (the look's gift, `relic/gift`, many long hands round it, DON'T scrawled
+// on it), under its own god's mark and name, with its name, what it gives and its price as a picture, her board with
+// one crack more in that god's sign: no word at rest names a price, which its tooltip says. The whole of it is the
+// control that takes it. Walk on stands apart from them, plainly a way past (LN597); another act of theirs (the
+// session arm's handing back at a Rest) is a control by the hub's own name; the gods' line for the act is said over
+// them in their violet and their lower case, and is never a control. She may take either blessing, both or neither
 // (LN317), two an act and eight a run (LN612).
 //
 // The blessings stand in the arm's own order of them (types.ts `BLESSINGS_OF`), never the menu's: the menu lists first
@@ -17,25 +20,38 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { gods, story } from "../bible/story.ts";
+import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Arm, BlessingId } from "../mechanics/types.ts";
 import { BLESSINGS_OF } from "../mechanics/types.ts";
+import { DebtBoard } from "./bar.tsx";
 import type { Answer, Gods, Kind, OfferProps } from "./shape.tsx";
-import { VALUE, godGlyph, readHub } from "./shape.tsx";
+import { ART, TERM, VALUE, godGlyph, readHub } from "./shape.tsx";
+import { scrawl } from "./standins.tsx";
 
-/** The gods' own ink (packet 1: ultraviolet is theirs alone), from the look's skin where it gives one. */
+/** The gods' own ink (packet 1: ultraviolet is theirs alone), from the look's skin where it gives one: marks and edges. */
 export const GODS_INK = "var(--game-gods, var(--focus))";
+/** Their words' ink: the look's violet for words, where it gives one that reads on the page; else the page's own. */
+export const GODS_SAY_INK = "var(--game-gods-say, currentColor)";
 
 /** Each god's name as the story gives it (story 3.2; LN624). */
 export const godName = (k: Kind): string => gods[k].name;
 
 /** What a debt means while she owes it, in the arm's words (synthesis 3): when its Bailiff comes, and what lets it go. */
 export function debtMeans(arm: Arm): string {
+  // T7 r5 p1 (first-timer 1): a fight won with a debt unpaid took 4 most health, and no word on the page said so but the
+  // screen reader's (the debt's `debt.cut` rule, mechanics/debt/run.ts). The cut is said wherever the debt is explained.
   return arm === "session"
-    ? "Its god's Bailiff walks into every fight until it is paid, and its blessing sleeps until then. Land the feat its god asks while he stands to let it go."
+    ? `Its god's Bailiff walks into every fight until it is paid, and its blessing sleeps until then. ${CUT_WORDS} Land the feat its god asks while he stands to let it go.`
     : "Its god's Bailiff judges a line of yours before your next fight. Any feat you land lets a debt go.";
 }
+
+/** What a fight won with a debt unpaid costs her (session arm; the debt's `debt.cut`, its figure the pack's). */
+export const CUT_WORDS = `Every fight you win while it is unpaid takes ${debtTuning(game).cut.maxHp} of your most health.`;
 
 /** What the gods say as they offer, in an act (the bible's `gods/offer/act-<n>`), or null where the bible has no line. */
 export function godsLine(act: number): string | null {
@@ -83,9 +99,12 @@ const WALK_W = 132;
  * The gods' offer in its place on a page: the gods' line (`say`, from `godsLine`) over the blessings, each its own
  * control, Walk on apart. Nothing is drawn for an offer with no act legal in it.
  */
-export function Offer(props: OfferProps & { readonly say?: string | null }) {
+export function Offer(props: OfferProps & { readonly say?: string | null; readonly walkApart?: boolean }) {
   const arm = props.gods.arm;
-  const { blessings, walk, other } = offerParts(props.offer, arm);
+  const parts = offerParts(props.offer, arm);
+  const { blessings, other } = parts;
+  // A phone's column draws Walk on apart, at its foot, where it is always in sight (`walkApart`; phone/pages.tsx).
+  const walk = props.walkApart === true ? null : parts.walk;
   if (blessings.length === 0 && walk === null && other.length === 0) return null;
   const r = props.rect;
   const row = r.w >= ROW_FROM;
@@ -110,8 +129,9 @@ export function Offer(props: OfferProps & { readonly say?: string | null }) {
 const GODS_NAME = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
 
 /**
- * The gods' line, said from the dark: story words in their violet's edge under who says them, never a control. T7 r2
- * (first-timer 4): the line had no speaker, so the first offer came from no one on the screen.
+ * The gods' line, said from the dark: story words in their violet under who says them, in their lower case (the bible's
+ * `gods/` strings), never a control. T7 r2 (first-timer 4): the line had no speaker, so the first offer came from no one
+ * on the screen.
  */
 function GodsSay(props: { readonly line: string }) {
   return (
@@ -119,7 +139,8 @@ function GodsSay(props: { readonly line: string }) {
       <span className="display" style={{ marginRight: 8 }}>
         {GODS_NAME}
       </span>
-      <span style={{ fontStyle: "italic" }}>{props.line}</span>
+      {/* In the gods' violet where the look gives an ink for their words that reads on the page (packet 7), else the page's. */}
+      <span style={{ fontStyle: "italic", color: GODS_SAY_INK }}>{props.line}</span>
     </p>
   );
 }
@@ -134,9 +155,17 @@ export function GodsAnswer(props: { readonly rect: { readonly x: number; readonl
   );
 }
 
+/** The gift as the look draws it, held out in long hands from the dark (packet 7; the art run's `relic.gift`). */
+export const GIFT_ART = ART.part("gift");
+
+/** The side of a blessing's picture in a row, and in a column (a narrow place: a phone's page). */
+const GIFT_PX = { row: 104, col: 64 } as const;
+
 /**
- * One blessing shown: the control that takes it. At rest it says its name, what it gives as the pack words it, and its
- * price, a crack of the debt, one more owed; its tooltip says its god and what a debt means in this arm.
+ * One blessing shown: the control that takes it. At rest it is the gift held out of the dark, its god's mark and name,
+ * its name, what it gives as the pack words it, and its price as a picture, her board with one crack more cut in its
+ * god's sign (packet 7: no word on the page names a price). Its tooltip says its god, its price and what a debt means
+ * in this arm, once.
  */
 function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly row: boolean }) {
   const h = props.view;
@@ -145,32 +174,51 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
   const already = props.gods.owed.length;
   const god = def === null ? null : godName(def.god);
   const owing = already === 0 ? "You owe a debt for it." : `You owe a debt for it, and ${already} already.`;
-  const tip = useTip({ title: `Take ${h.name}`, line: [god === null ? null : `A blessing of ${god}.`, gives, owing, debtMeans(props.gods.arm)].filter((x) => x !== null && x !== "").join(" ") });
+  // Its god's page on a held explanation's way to the wiki (LN496; T7 r5 p1, looker-screen 6: a held gift had none).
+  const tip = useTip({ title: `Take ${h.name}`, line: [god === null ? null : `A blessing of ${god}.`, gives, owing, debtMeans(props.gods.arm)].filter((x) => x !== null && x !== "").join(" ") }, def === null ? {} : { page: `t:${TERM.god[def.god]}` });
+  const px = props.row ? GIFT_PX.row : GIFT_PX.col;
+  const cracked = [...props.gods.owed.map((d) => d.god), ...(def === null ? [] : [def.god])];
   return (
     <ActionButton
       actionKey={h.key as string}
       tip={tip}
       control={`blessing-${props.id}`}
       attrs={{ "data-blessing": props.id, ...(def === null ? {} : { "data-god": def.god }) }}
-      style={{ flex: props.row ? "1 1 0" : "0 0 auto", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "row", alignItems: "center", gap: 12, padding: "10px 14px", textTransform: "none", whiteSpace: "normal", textAlign: "left", background: "var(--paper)", color: "var(--on-paper)", border: `var(--stroke) solid ${GODS_INK}` }}
+      style={{ flex: props.row ? "1 1 0" : "0 0 auto", minWidth: 0, minHeight: 0, display: "flex", flexDirection: "row", alignItems: "center", gap: 12, padding: "8px 12px 8px 8px", textTransform: "none", whiteSpace: "normal", textAlign: "left", background: "var(--game-gods-ground, var(--ink))", color: "var(--game-bone, var(--paper))", border: `var(--stroke) solid ${GODS_INK}` }}
     >
-      <span aria-hidden="true" style={{ flex: "none", width: 48, height: 48, borderRadius: "50%", display: "grid", placeItems: "center", border: `var(--stroke) solid ${GODS_INK}` }}>
-        {def !== null && <Glyph name={godGlyph(def.god)} size={30} />}
-      </span>
-      <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, alignItems: "flex-start" }}>
-        <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
+      <Held px={px} />
+      <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0, alignItems: "flex-start" }}>
+        {def !== null && (
+          <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", color: GODS_SAY_INK }}>
+            <Glyph name={godGlyph(def.god)} size={20} />
+            <span className="display" data-god-name="" style={{ fontSize: "var(--fs-md)" }}>
+              {god}
+            </span>
+          </span>
+        )}{" "}
+        <span className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>
           {h.name}
         </span>{" "}
         <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
           <RulesText text={gives} size={14} tips={true} />
-        </span>{" "}
-        {/* Its price: one debt more, which the engine's step holds the page to (B5.29-page-says); "+1" alone did not read cold. */}
-        <span {...saysAttrs({ what: "gains", of: VALUE.debts, n: 1, on: [h.key as string] })} role="img" aria-label={h.price} style={{ display: "inline-flex", alignItems: "center", gap: 3, color: GODS_INK }}>
-          <Glyph name="debt" size={18} />
-          <span className="display">+1 debt</span>
+        </span>
+        {/* Its price as a picture: her board as taking it leaves it, one crack more in its god's sign, which the engine's
+            step holds the page to (B5.29-page-says). "+1 debt" said a price in words (packet 7, LN577). */}
+        <span {...saysAttrs({ what: "gains", of: VALUE.debts, n: 1, on: [h.key as string] })} role="img" aria-label={god === null ? h.price : `One more debt, to ${god}`} data-price="" style={{ display: "inline-flex", alignItems: "center", marginTop: 2 }}>
+          <DebtBoard gods={cracked} w={52} />
         </span>
       </span>
     </ActionButton>
+  );
+}
+
+/** The gift held out in long hands from the dark: the look's picture, DON'T scrawled across it. A picture, never a control. */
+function Held(props: { readonly px: number }) {
+  return (
+    <span aria-hidden="true" data-gift="" style={{ position: "relative", flex: "none", width: props.px, height: props.px, borderRadius: 6, overflow: "hidden" }}>
+      <Art artKey={GIFT_ART} w={props.px} h={props.px} fit="cover" />
+      <img alt="" draggable={false} src={svgUrl(scrawl("DON'T", props.px, props.px))} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
+    </span>
   );
 }
 
@@ -186,8 +234,9 @@ function OtherAct(props: { readonly view: HubView; readonly row: boolean }) {
 }
 
 /** Walk on: the way past the offer, apart from the gifts, plainly a way on and no gift. */
-function WalkOn(props: { readonly k: ActionKey; readonly row: boolean }) {
-  const tip = useTip({ title: "Walk on", line: "Leave their blessings. You owe nothing for it." });
+export function WalkOn(props: { readonly k: ActionKey; readonly row: boolean }) {
+  // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
+  const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
   return (
     <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk" style={{ flex: "none", alignSelf: props.row ? "center" : "stretch", marginLeft: props.row ? 12 : 0, marginTop: props.row ? 0 : 6, minWidth: props.row ? WALK_W : 0, textTransform: "none" }}>
       Walk on

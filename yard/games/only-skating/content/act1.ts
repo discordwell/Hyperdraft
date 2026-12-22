@@ -31,6 +31,7 @@ import type { CaseLine, DebtFoeEv, FoeDebt, FoeLine, HitFlag, Kind, LineFoeEv } 
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "./keys.ts";
+import { levelled } from "./level.ts";
 
 // ---- an act's number in core ------------------------------------------------------------------------------------------
 
@@ -461,7 +462,8 @@ export function actPackOf(act: ActNo, name: string, foes: readonly EnemyDef[], r
   // A boss before the last pays a part as it closes (mechanic synthesis 2.11: a boss offers one part of three; core
   // pays a boss's part from the boss parts alone, and the pack has none).
   const pays = (k: string): CaseDef["onClose"] => (act < 3 && k === boss ? [{ op: "reward", grant: { grant: "relic", tier: "normal" } }] : []);
-  return { foes, fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k) })), leads, act: actDef };
+  // T5 r7: each act's foes at the act's level (content/level.ts).
+  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k) })), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------

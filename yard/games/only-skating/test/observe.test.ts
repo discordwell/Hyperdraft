@@ -16,7 +16,10 @@ import { lineNarrate, lineTell } from "../mechanics/line/observe.ts";
 import type { BarRead, DebtRun, DebtState, LineState, LineView } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, LINE_EV, emptyBar, packBar } from "../mechanics/types.ts";
 import { edit, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
-import { FX, failsAsExample, fixture, foesOn, lineState, plantHand, withLine } from "./helpers/fixture.ts";
+import { FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, lineState, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const fixture = withTuning(NO_ADDS, packFixture);
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 // ---- helpers ---------------------------------------------------------------------------------------------------------

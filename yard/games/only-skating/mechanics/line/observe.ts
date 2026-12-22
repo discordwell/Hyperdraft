@@ -111,7 +111,7 @@ function sumWords(l: Landing): string {
       after.push(`${i.what === "sand" ? "Sand" : "The mark"} takes ${i.n}: ${shown(sum)}`);
     } else {
       close();
-      sum = i.what === "signature" || i.what === "blessing" || i.what === "part" ? sum * i.n : sum + i.n;
+      sum = times || i.what === "signature" ? sum * i.n : sum + i.n;
       after.push(`${capitalize(i.words.trim())}: ${shown(sum)}`);
     }
   }

@@ -1,19 +1,51 @@
+import { Box3, Group } from 'three';
 import { makeTitle, type Cinema } from '../../../../packages/shell/src/cinema/scene.tsx';
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
+import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
+import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 
 export { step, type Step };
+
+function fightCast(key: string, mode: Step, rank: number) {
+  const rig = makeCast(key, rank, mode);
+  // The rig starts in its resting pose. Measure the actual vertices once,
+  // including the weapon, so a trick or a recoil keeps its full travel.
+  const idle = new Box3().setFromObject(rig.root, true);
+  const scale = 1 / (DRAWN_SHARE * (idle.max.y - idle.min.y));
+  // Cinema centres the group .53 heights above feet and writes its bob to
+  // the outer root each frame. Anchor the inner rig to the contact instead.
+  const root = new Group();
+  root.add(rig.root);
+  rig.root.scale.setScalar(scale);
+  rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
+  return { ...rig, root };
+}
+
 function cinema(mode: Step): Cinema & { step: Step } {
+  // Cinema builds the set, then calls makeCast once per actor in board
+  // order, with only the art key. Count repeats within this setting's set.
+  const ranks = new Map<string, number>();
   return {
-    step: mode, makeCast: key => makeCast(key, 0, mode),
-    makeWorld: (name, title) => makeWorld(name, title, mode),
-    rim: P.vigil, key: P.fill, accent: P.blush,
+    step: mode,
+    makeCast(key) {
+      const rank = ranks.get(key) ?? 0;
+      if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
+      return fightCast(key, mode, rank);
+    },
+    makeWorld(name, title) {
+      ranks.clear();
+      return makeWorld(name, title, mode);
+    },
+    // The shell also adds the lamp colour to every mote. Keep that rose
+    // down in the ash, leaving the brighter edge to the rim alone.
+    rim: P.vigil, key: P.fill, accent: 0x261e21,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }
 export const vigil = cinema(step);
 export const vigilBeyond = cinema('beyond');
 export const Theatre = makeStage(vigil);
-export const Broadcast = makeTitle(vigil);
+export const Broadcast = makeTitle({ ...vigil, makeCast: key => makeCast(key, 0, step) });

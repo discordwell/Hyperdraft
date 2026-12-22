@@ -156,16 +156,16 @@ describe("the populations", () => {
     expect(noPark.filter((u) => u.kind === "placed" && u.act === 4)).toEqual([]);
   });
 
-  it("god-tricks and signature: every deck plan; god-tricks's waiters in each act's plain fights", () => {
-    for (const f of ["god-tricks", "signature"]) expect(tags(unitsOf(f)).filter((t) => t.startsWith("plan:")).sort()).toEqual(PLANS.map((p) => `plan:${p}`).sort());
-    const waits = unitsOf("god-tricks").filter((u): u is Extract<Unit, { kind: "wait" }> => u.kind === "wait");
+  it("signature: every deck plan, and the waiters in each act's plain fights (kept from god-tricks, closed at T5 r7)", () => {
+    expect(tags(unitsOf("signature")).filter((t) => t.startsWith("plan:")).sort()).toEqual(PLANS.map((p) => `plan:${p}`).sort());
+    const waits = unitsOf("signature").filter((u): u is Extract<Unit, { kind: "wait" }> => u.kind === "wait");
     expect(waits).toHaveLength(Math.min(SEEDS.length, SEEDS_OF.wait) * 2 * 3);
     expect(waits.every((u) => PLAIN_OF(u.act).includes(u.fight))).toBe(true);
-    expect(unitsOf("signature").some((u) => u.kind === "wait")).toBe(false);
+    expect(unitsOf("bargain").some((u) => u.kind === "wait")).toBe(false);
   });
 
-  it("spin-on: the 540 census's decks, Long Rail in its place only in the codex arm", () => {
-    const census = (arm: "session" | "codex") => [...new Set(runs(unitsOf("spin-on", ctxOf(arm))).flatMap((u) => (u.tag.startsWith("census:") ? [u.census] : [])))];
+  it("signature: the 540 census's decks (kept from spin-on, closed at T5 r7), Long Rail in its place only in the codex arm", () => {
+    const census = (arm: "session" | "codex") => [...new Set(runs(unitsOf("signature", ctxOf(arm))).flatMap((u) => (u.tag.startsWith("census:") ? [u.census] : [])))];
     expect(census("session").sort()).toEqual(CENSUS.filter((d) => d !== "long-rail").sort());
     expect(census("codex").sort()).toEqual([...CENSUS].sort());
     expect(CENSUS_ADDS["540"]).toEqual(["five_forty"]);
@@ -378,7 +378,8 @@ describe("on the pack", () => {
     const r = playUnit(seats, { kind: "run", tag: "plan:strict-grind", seed, player: "reference", plan: "strict-grind" }) as RunRecord;
     for (const id of r.deck) {
       const read = cardRead(pack, id);
-      if (read !== null && read.kinds.length > 0) expect(read.kinds, id).toEqual(["grind"]);
+      // The starter's one trick of each kind (LN661) is dealt, not drafted.
+      if (read !== null && read.kinds.length > 0 && !(STARTER as readonly string[]).includes(id)) expect(read.kinds, id).toEqual(["grind"]);
     }
   });
 

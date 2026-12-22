@@ -49,7 +49,7 @@ function lineAround(wrap: (es: EncSim, s: LineState, card: CardUid, run: () => v
 
 /**
  * Promise 18: a reader counts symbols other cards put on the bar, never its own, and no reader counts a plain card;
- * the starter prints no symbol.
+ * the starter holds one weak trick of each kind (LN661).
  */
 function promise18(game: Game): void {
   // Carve after a 360: three for each of the 360's two spins, not its own.
@@ -77,12 +77,13 @@ function promise18(game: Game): void {
     if (d.reader!.pays === "points") expect(lastAdded(s) - d.points[0], `${k} adds what it said`).toBe(now);
     else expect(read(game, st).enc.player.block - blockBefore - (block(game, k) ?? 0), `${k} gives the Block it said`).toBe(now);
   }
-  // The starter prints nothing.
+  // The starter holds one weak trick of each kind and nothing else that prints (LN661).
   expect(lineCheck(game).filter((f) => f.code === "line.starter-prints")).toEqual([]);
-  for (const id of new Set(game.content.starterDeck)) {
+  const printing = game.content.starterDeck.filter((id) => {
     const d = cardLineOf(game, game.content.cards[id]!);
-    if (d !== null) expect(isPlain(d, 0), `${id} prints a symbol`).toBe(true);
-  }
+    return d !== null && !isPlain(d, 0);
+  });
+  expect(printing, "one trick of each kind").toHaveLength(KINDS.length);
 }
 
 /** Every reader card of the game the deck can hold one of each of. */
@@ -97,7 +98,7 @@ function block(game: Game, k: string): number | undefined {
 }
 
 describe("a card played into the line", () => {
-  it("promise 18: a reader counts the symbols other cards put on the bar, never its own, and no plain card; the starter prints none", () => {
+  it("promise 18: a reader counts the symbols other cards put on the bar, never its own, and no plain card; the starter holds one trick of each kind", () => {
     promise18(fixture);
   });
 
@@ -176,18 +177,20 @@ describe("a card played into the line", () => {
     expect([can("fifty_fifty"), can("smith"), can("kickflip")]).toEqual(["Roped: no grinds this turn.", "Roped: no grinds this turn.", null]);
   });
 
-  it("after a ride (the closing-in count above 0): Night Wheels draws one more and Afterglow gives an energy; a wipe-out takes one, once", () => {
+  it("after a ride (`rode`, never the closing-in count: T5 r7): Night Wheels draws one more and Afterglow gives an energy; a wipe-out takes one, once", () => {
     const st = plantFight(FX.ramp, STARTER, { parts: ["night_wheels"], debt: holding(["afterglow"]) });
     const s = lineState(fixture, st);
     const es = read(fixture, st);
     expect(lineDraw(es, s, 5)).toBe(5);
     s.closing = 1;
+    expect(lineDraw(es, s, 5), "the count alone draws nothing").toBe(5);
+    s.rode = true;
     expect(lineDraw(es, s, 5)).toBe(6);
     es.enc.player.energy = 3;
     s.wipedOut = true;
     lineAfterDraw(es, s);
     expect([es.enc.player.energy, s.wipedOut], "one off for the wipe-out, one back for Afterglow").toEqual([3, false]);
-    s.closing = 0;
+    s.rode = false;
     s.wipedOut = true;
     lineAfterDraw(es, s);
     expect(es.enc.player.energy).toBe(2);

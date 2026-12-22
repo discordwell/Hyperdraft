@@ -143,21 +143,28 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, _face: Card
   return null;
 }
 
-/** The turn's draw: Night Wheels' card after a ride. The codex arm's locked tricks are held out first, so no draw or shuffle brings one back. */
+/**
+ * The turn's draw: Night Wheels' card and Wings' cards after a ride. The codex arm's locked tricks are held out first, so
+ * no draw or shuffle brings one back. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
+ * the same turns, but the count's job is the hit (T5 r7, content.counts-explained found it changing the hand).
+ */
 export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   lockPlayed(es, s);
-  const night = s.closing > 0 && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
-  return chassis + night;
+  const night = s.rode && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
+  const wings = s.rode && blessingWorks(es, "wings") ? blessingSize(es, "wings", "cards", 0) : 0;
+  return chassis + night + wings;
 }
 
-/** After the turn's draw: a wipe-out's energy less (promise 8), Afterglow's energy after a ride. */
+/** After the turn's draw: a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the codex arm's Dark God's Wheels on a fight's first turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   let delta = 0;
+  const t = lineTuning(es.game);
+  if (t.bargain === "codex" && es.enc.turn === 1 && holds(es, "gods_wheels")) delta += t.parts.codexWheels;
   if (s.wipedOut) {
     delta -= Math.min(es.enc.player.energy, lineTuning(es.game).wipeOut.energy);
     s.wipedOut = false;
   }
-  if (s.closing > 0 && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
+  if (s.rode && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
   if (delta === 0) return;
   es.enc.player.energy = Math.max(0, es.enc.player.energy + delta);
   es.log.emit({ e: "energy", delta, after: es.enc.player.energy });

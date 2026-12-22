@@ -18,7 +18,7 @@ import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
-import { AS, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
+import { AS, HANG_POSE, HOLD, WIPE_OUT_POSE, cues } from "../beats.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
@@ -288,5 +288,46 @@ describe("the gods' moments", () => {
     expect(debtCue(DEBT_EV.bailiff, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: HOLD.letGo }]);
     expect(debtCue(DEBT_EV.seen, "off")).toEqual([{ beat: "hold", ms: HOLD.seen }]);
+  });
+});
+
+// LN620 (2026-12-19): beaten once, Velvet stands at 1; hit again, the thing the gods put in her comes out and the true last
+// boss fight follows (T7 r5, the fight unit: her hang, and the Receiver's coming, where the stage showed a plain hold and
+// Velvet walking off as a foe that flees).
+describe("the Last Park", () => {
+  /** The Last Park with Velvet at `hp` and three Ollies in the line. */
+  const park = (hp: number): GameState => {
+    const s = plays(fightOf(game, fight("a4-park"), STARTER, { seed: SEED, act: 3 }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie", "ollie", "ollie"]).state;
+    return edit(game, s, (es) => {
+      const v = es.enc.enemies.find((e) => e.enemy === foe("velvet"))!;
+      v.hp = hp;
+      v.block = 0;
+    });
+  };
+
+  it("shows Velvet hanging as a landing stops her at 1, and holds", () => {
+    const s = park(5);
+    const v = foeUid(s, "velvet");
+    const land = take(s, `endTurn:land:${v}`);
+    const at = land.laid.find((c) => isMech(c, LINE, LINE_EV.velvet));
+    expect(at, "the velvet event").toBeDefined();
+    expect(at!.beats).toEqual(expect.arrayContaining([{ beat: "pose", who: FIG.foe(v), pose: HANG_POSE, as: "hit" }, { beat: "hold", ms: HOLD.hang }]));
+    expect(read(game, land.state).enc.enemies.find((e) => e.uid === v)!.hp).toBe(1);
+  });
+
+  it("stamps the gods' crack on Velvet hit at 1, holds for the Receiver, and takes her down into her shadow, never off the stage", () => {
+    const s = park(1);
+    const v = foeUid(s, "velvet");
+    const land = take(s, `endTurn:land:${v}`);
+    const at = land.laid.find((c) => isMech(c, LINE, LINE_EV.receiver));
+    expect(at, "the receiver event").toBeDefined();
+    expect(at!.beats).toEqual([{ beat: "status", who: FIG.foe(v), glyph: "debt", delta: 1 }, { beat: "hold", ms: HOLD.receiver }]);
+    const down = beatsOf(land.laid, "defeat").filter((b) => b.who === FIG.foe(v));
+    expect(down).toHaveLength(1);
+    expect(down[0]!.how).toBe("fall");
+    // The Receiver comes in.
+    const receiver = read(game, land.state).enc.enemies.find((e) => e.enemy === foe("receiver"));
+    expect(receiver).toBeDefined();
+    expect(beatsOf(land.laid, "arrive").map((b) => b.who)).toContain(FIG.foe(receiver!.uid as number));
   });
 });

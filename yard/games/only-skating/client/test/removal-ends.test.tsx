@@ -11,7 +11,10 @@ import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { renderState } from "../../../../harness/checks/page/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
-import { removalEnds } from "../views.tsx";
+import { removalEnds, shopRow } from "../views.tsx";
+
+/** A card for sale's width (views.tsx `SHOP_CARD`). */
+const SHOP_CARD_W = 120;
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -68,6 +71,29 @@ describe("the Shop", () => {
     ] as const) {
       const html = renderState(client, rich, size);
       for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${size.join("x")}: ${l.key as string}`).toHaveLength(1);
+    }
+  });
+
+  // T7 r5 (unit pages; L140, LN538): the cart sells seven cards since T4 r4, and its one row of cards with the parts in a
+  // column beside it ran 1108 wide on a page 992 wide at 1024 by 768. Its cards now stand in rows of the page's width,
+  // the parts in a row of their own under them.
+  it("lays every card for sale in rows inside the page, the parts in a row of their own", () => {
+    const f = o.screen;
+    if (f.view !== "fence") throw new Error("the state is no shop");
+    expect(f.cards.length).toBeGreaterThanOrEqual(7);
+    for (const [w, h] of [
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      const html = renderState(client, rich, [w, h]);
+      const zone = tagsWith(html, { "data-zone": "shop" });
+      expect(zone, `${w}x${h}`).toHaveLength(1);
+      const width = Number(/width:(\d+)px/.exec(zone[0]!)![1]);
+      expect(width, `${w}x${h}`).toBeLessThanOrEqual(w - 32);
+      expect(shopRow(w - 32) * (SHOP_CARD_W + 12) - 12, `${w}x${h}`).toBeLessThanOrEqual(width);
+      expect(tagsWith(html, { "data-region": "parts-for-sale" }), `${w}x${h}`).toHaveLength(1);
+      const at = html.indexOf(zone[0]!);
+      expect(html.slice(at, html.indexOf('data-region="parts-for-sale"'))).not.toContain("data-part=");
     }
   });
 

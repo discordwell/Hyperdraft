@@ -84,8 +84,10 @@ describe("the pool", () => {
     }
   });
 
-  it("promise 18: the starter prints no symbol as dealt", () => {
-    for (const key of new Set(STARTER)) expect([key, lineDataOf(key)?.symbols[0] ?? {}]).toEqual([key, {}]);
+  it("promise 18 (LN661): the starter holds one weak trick of each kind as dealt, one symbol each, of rarity starter", () => {
+    const tricks = STARTER.filter((key) => Object.values(lineDataOf(key)?.symbols[0] ?? {}).some((n) => (n ?? 0) > 0));
+    expect(tricks.map((key) => lineDataOf(key)!.symbols[0])).toEqual([{ spin: 1 }, { flip: 1 }, { grind: 1 }, { hands: 1 }]);
+    for (const key of tricks) expect([key, POOL[key].rarity]).toEqual([key, "starter"]);
   });
 
   it("gives Block on every card that prints a grind, at every tier it prints one (LN607)", () => {

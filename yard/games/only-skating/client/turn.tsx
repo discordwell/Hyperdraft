@@ -10,22 +10,23 @@
 // of their turn cannot be known (an intent hidden, a card she has not seen), `after` is null: the copy saw the real one,
 // and the page shows none of it.
 
-import type { Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { cardLabel, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { armOf, debtRunOf } from "../mechanics/state.ts";
 import type { Arm, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
-import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took } from "./shape.tsx";
+import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
+import { faceOf, viewOfFace } from "./table.tsx";
 
 /** What one end's step did. */
 type Read = {
   /** By foe, in the order the step first touched its health: what it is down, and whether it fell. */
-  readonly foes: Map<number, { down: number; falls: boolean }>;
+  readonly foes: Map<number, { down: number; falls: boolean; healed: number }>;
   /** Her health and coin, as the step moved them (negative: taken). */
   hers: number;
   coin: number;
@@ -39,7 +40,7 @@ type Read = {
 };
 
 const foeAt = (r: Read, uid: number) => {
-  const at = r.foes.get(uid) ?? { down: 0, falls: false };
+  const at = r.foes.get(uid) ?? { down: 0, falls: false, healed: 0 };
   r.foes.set(uid, at);
   return at;
 };
@@ -48,7 +49,13 @@ function readEvent(r: Read, e: GameEvent): void {
   switch (e.e) {
     case "hp":
       if (e.unit.unit === "player") r.hers += e.delta;
-      else foeAt(r, e.unit.uid).down -= e.delta;
+      else {
+        const f = foeAt(r, e.unit.uid);
+        f.down -= e.delta;
+        // A mend on their turn (the Wrights' Bless the Wheels), said apart from the hit (T7 r6, looker-rules 3: a landing
+        // the mend undid whole said "You take nothing" and no word of the foe's health coming back).
+        if (e.delta > 0) f.healed += e.delta;
+      }
       return;
     case "gold":
       r.coin += e.delta;
@@ -103,7 +110,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events);
-  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 ? [{ uid, hp: f.down, falls: f.falls }] : []));
+  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.healed > 0 ? { healed: f.healed } : {}) }] : []));
   const known = { takes: Math.max(0, -r.hers), coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
@@ -207,4 +214,33 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
     const c = obs.run.deck.find((d) => (d.uid as number) === x.uid);
     return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c) };
   });
+}
+
+/**
+ * What a card becomes at each upgrade a run can give it (shape.tsx `UpgradesOf`; LN528; T7 r5, the fight unit,
+ * 2026-12-20), each tier above its own up to the game's top (core `topTier`) as the face it becomes: the next tier as
+ * the card's own `upgrade` prints it (core's printed peek, the parts she holds counted), each further tier from the
+ * pack's card definition (`cardTextAt`). Empty for Junk, a card the pack does not know, and a card at its top tier.
+ */
+export const upgradesOf: UpgradesOf = (card) => {
+  if (card.type === "junk") return [];
+  const def = game.content.cards[card.card as keyof typeof game.content.cards];
+  if (def === undefined || def.type === "junk") return [];
+  const out: CardFaceView[] = [];
+  for (let tier = card.tier + 1; tier <= topTier(game); tier++) {
+    const printed = tier === card.tier + 1 && card.upgrade !== null ? card.upgrade.to : { cost: def.upgraded.cost, text: cardTextAt({ game, combat: null }, def, tier) };
+    out.push({ ...card, tier, upgraded: true, cost: card.cost === null ? null : printed.cost, text: printed.text, tierMark: tierMark(game, def, tier), upgrade: null });
+  }
+  return out;
+};
+
+/**
+ * A card's upgrades as the shell's held explanation draws them (game.ts `GameClient.upgradesOf`; LN528, the owner for
+ * every game: "right clicking on a card selection should show upgrades"): the faces `upgradesOf` gives, for the core
+ * card the face was drawn from (table.tsx `viewOfFace`). Null for a face no core card drew, which the game cannot say.
+ */
+export function upgradeFaces(face: CardFace): readonly CardFace[] | null {
+  const view = viewOfFace(face);
+  if (view === undefined) return null;
+  return upgradesOf(view).map((f, i) => faceOf(f, -1 - i));
 }

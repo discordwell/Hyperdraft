@@ -6,7 +6,7 @@
 import type { CardDef, CardFace, CaseId, EnemyId, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { parties } from "../../bible/story.ts";
 import type { Bar, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
-import { CARD_ACTS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize } from "../types.ts";
+import { CARD_ACTS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
 
 /** The line's card operations: a trick's, then each card act's. */
 export const LINE_CARD_EVS = ["trick", ...CARD_ACTS] as const;
@@ -130,7 +130,7 @@ function faceProblem(data: CardLine, face: CardFace, tier: 0 | 1): string | null
 
 /**
  * What the line's data needs of the game (its `check`): every card's, foe's and case's data parses and every face agrees
- * with its card's data; the starter prints nothing at the starting tier (promise 18); a case's `kinds[0]` is its shape's
+ * with its card's data; the starter holds one weak trick of each kind at most (promise 18, LN661); a case's `kinds[0]` is its shape's
  * (`SHAPE_KIND`); the Last Park wears all four. A reader cannot count itself by data: it reads the bar before its own
  * print by rule (`cardop.ts`), and every count it may name counts symbols or her own state, never a card.
  */
@@ -160,13 +160,19 @@ export function lineCheck(game: Game): readonly MechFault[] {
     }
   }
 
+  // Promise 18 as LN661 makes it: the starter holds one weak trick of each kind at most, each printing one symbol.
   const starterTier = c.tuning.starterTier ?? 0;
-  for (const id of new Set(c.starterDeck)) {
+  const ofKind = emptyBar();
+  for (const id of c.starterDeck) {
     const card = c.cards[id];
     if (card === undefined || card.type === "junk") continue;
     const data = cardLineOf(game, card);
-    if (data !== null && !isPlain(data, starterTier)) fault("line.starter-prints", `cards.${card.id}`, `${card.name} is in the starter and prints a symbol: the starter prints none (promise 18)`);
+    if (data === null || isPlain(data, starterTier)) continue;
+    const print = symbolsAt(data, starterTier);
+    if (barSize(print) > 1) fault("line.starter-prints", `cards.${card.id}`, `${card.name} is in the starter and prints ${barSize(print)} symbols: a starter trick prints one (promise 18, LN661)`);
+    for (const k of KINDS) if (print[k] > 0) ofKind[k] += 1;
   }
+  for (const k of KINDS) if (ofKind[k] > 1) fault("line.starter-prints", "starterDeck", `the starter holds ${ofKind[k]} cards that print ${k}: one of each kind at most (promise 18, LN661)`);
 
   for (const e of Object.values(c.enemies)) {
     if (e === undefined) continue;

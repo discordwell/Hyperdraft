@@ -11,10 +11,14 @@ import { page, type PartyId, type SpotShape } from "../bible/story.ts";
 // ---- cards (synthesis 6.3: the probe pack's 54 and the four readers it adds) ------------------------------------------
 
 export const CARD_KEYS = [
-  // The starter (LN77): plain cards, of no kind.
+  // The starter (LN77): plain cards, of no kind, and (LN661) one weak trick of each kind.
   "ollie",
   "brace",
   "boneless",
+  "ollie_180",
+  "ollie_flip",
+  "five_o",
+  "nose_grab",
   // Plain cards.
   "scout",
   "bail_out",
@@ -80,8 +84,12 @@ export const CARD_KEYS = [
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);
 
-/** The starter (LN77; promise 18): five Ollies, four Braces and a Boneless. */
-export const STARTER: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie", "ollie", "brace", "brace", "brace", "brace", "boneless"];
+/**
+ * The starter (LN77; promise 18): three Ollies, two Braces, a Boneless, and one weak trick of each kind. 2026-12-20,
+ * LN661 (LN669): the owner's starter, built as given: two Ollies and two Braces out, an Ollie that spins and an Ollie that
+ * flips in for the Ollies, the grind one and the Hands one in for the Braces.
+ */
+export const STARTER: readonly CardKey[] = ["ollie", "ollie", "ollie", "ollie_180", "ollie_flip", "brace", "brace", "five_o", "nose_grab", "boneless"];
 
 // ---- board parts (6.3's fourteen; the run's relics) ---------------------------------------------------------------------
 

@@ -220,8 +220,9 @@ function promise22(settleBy: SettleFn, wordsBy: WordsFn): void {
       expect(barSize(s.missing), where).toBe(s.short);
       if (s.short > 0) expect(more(s.missing), where).toBeGreaterThan(s.letGo.length);
       const words = wordsBy(s, owed);
-      if (fewest === 0) expect(words, where).toBeNull();
-      else expect(words, where).toMatch(new RegExp(`^Land ${fewest} more .*to clear `));
+      // T5 r7 finding 6: the counter shows its number at any distance; a kind is named only within its reach.
+      if (s.short === 0) expect(words, where).toBeNull();
+      else expect(words, where).toMatch(new RegExp(`^Land ${s.short} more .*to clear `));
       // A kind is named only when every way of that many symbols that lets one more go is of that one kind.
       const ways = fewest === 0 ? [] : ADD[fewest - 1]!.filter((add) => more(add) > s.letGo.length);
       const only = KINDS.find((k) => ways.length > 0 && ways.every((add) => add[k] === fewest)) ?? null;
@@ -256,12 +257,12 @@ describe("promise 22: the line under the bar says what the settlement will do", 
     expect(settle(input(plus(bar(4), s.missing), 1, asks("spin", "grind"), { arm: "codex" })).letGo).toHaveLength(2);
   });
 
-  it("promise 22: the counter says nothing while nothing is owed, once the bar clears every debt, or farther than its reach", () => {
+  it("promise 22: the counter says nothing while nothing is owed or once the bar clears every debt, and shows a far feat's count (T5 r7 finding 6)", () => {
     expect(counterWords(settle(input(bar(3), 1, [])), 0)).toBeNull();
     expect(counterWords(settle(input(bar(4), 1, asks("spin"))), 1)).toBeNull();
     const far = settle(input(bar(), 3, asks("spin")));
-    expect([far.short, counterWords(far, 1)]).toEqual([16, null]);
-    expect(counterWords(settle(input(each(4), 3, asks("spin", "grind"))), 2)).toBeNull();
+    expect([far.short, counterWords(far, 1)]).toEqual([16, "Land 16 more to clear the debt"]);
+    expect(counterWords(settle(input(each(4), 3, asks("spin", "grind"))), 2)).toBe("Land 16 more to clear both debts");
     expect(counterWords(settle(input(bar(1, 1, 1, 0), 1, asks("spin", "spin", "grind"), { arm: "codex" })), 3)).toBe("Land 3 more to clear two debts");
     expect(counterWords(settle(input(bar(3), 1, asks("spin", "grind"))), 2)).toBe("Land 1 more spin to clear a debt");
   });

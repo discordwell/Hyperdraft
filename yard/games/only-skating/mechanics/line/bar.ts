@@ -10,10 +10,11 @@ import type { EncSim } from "../../../../packages/core/src/index.ts";
 import { addBlock } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
+import { blessingNumbers } from "../debt/blessings.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { Arm, Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning } from "../types.ts";
-import { GOD_TRICK_OF, KINDS, barSize, emptyBar, leadOf } from "../types.ts";
+import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
 import { symbolsAt } from "./data.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -22,9 +23,10 @@ const PLAYER = { unit: "player" } as const;
 /** Whether the run holds a part. */
 export const holds = (es: EncSim, k: PartKey): boolean => es.run.relics.includes(part(k));
 
-/** A blessing's number by its id and name (debt/tuning.ts), or `or` where the tuning gives none. */
+/** A blessing's number by its id and name in the game's arm (debt/blessings.ts `blessingNumbers`), or `or` where none is given. */
 export function blessingSize(es: EncSim, id: BlessingId, key: string, or: number): number {
-  return debtTuning(es.game).blessings[id]?.[key] ?? or;
+  const t = debtTuning(es.game);
+  return blessingNumbers(t.bargain, id, t)[key] ?? or;
 }
 
 /** Whether the fight's spot pays this kind's bonus now: it wears the kind and the Teeming have not eaten its bonus. */
@@ -32,17 +34,18 @@ export const spotPays = (s: LineState, k: Kind): boolean => s.spot.bonus && s.sp
 
 /**
  * What one play of a card puts on the bar: its print at its tier, plus a Wind Up waiting (on a spin trick), Bell-Metal
- * Bearings (the first spin trick a turn), Again (the first trick a turn, twice) and the Ultimate bonus (the second trick of
+ * Bearings (the second trick of a kind a turn), Again (the first trick a turn, twice) and the Ultimate bonus (the second trick of
  * a kind this turn, at a spot that carries it). Reads; writes nothing. A plain card puts nothing.
  */
 export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Bar {
   const t = lineTuning(es.game);
   const out = symbolsAt(d, tier);
   if (barSize(out) === 0) return out;
-  if (out.spin > 0) {
-    out.spin += s.windUps;
-    if (s.printed.spin === 0 && holds(es, "bell_metal_bearings")) out.spin += t.parts.bellMetal;
-  }
+  if (out.spin > 0) out.spin += s.windUps;
+  // 2026-12-20, LN663 (T5 r7 finding 3): the owner's Bell-Metal Bearings, built as given: the second trick of a kind she
+  // plays in a turn puts a third of that kind on the bar, for any kind. Before it, the first spin trick each turn had one
+  // more spin, a 720 from one 540 with nothing arranged.
+  if (holds(es, "bell_metal_bearings")) for (const k of KINDS) if (out[k] > 0 && s.printed[k] === 1) out[k] += t.parts.bellMetal;
   if (s.tricksThisTurn === 0 && blessingWorks(es, "again")) {
     const times = blessingSize(es, "again", "times", 2);
     for (const k of KINDS) out[k] *= times;
@@ -53,11 +56,13 @@ export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Ba
 
 /**
  * Puts symbols on the bar as a card is played: 1 Grip for each Hands symbol (promise 9), 3 Block for each grind symbol at
- * a grind spot (promise 29), Organ Trucks' and Brass Kicktail's Block, and `printed` and `tricksThisTurn`.
+ * a grind spot (promise 29), Organ Trucks' and Brass Kicktail's Block, Bone's on the turn's second kind, and `printed`
+ * and `tricksThisTurn`.
  */
 export function putOnBar(es: EncSim, s: LineState, add: BarRead): void {
   if (barSize(add) === 0) return;
   const t = lineTuning(es.game);
+  const kindsBefore = kindsOn(s.printed).length;
   for (const k of KINDS) {
     s.bar[k] += add[k];
     if (add[k] > 0) s.printed[k] += 1;
@@ -68,6 +73,8 @@ export function putOnBar(es: EncSim, s: LineState, add: BarRead): void {
   if (spotPays(s, "grind")) block += add.grind * t.spot.grindBlock;
   if (holds(es, "organ_trucks")) block += add.grind * t.parts.organTrucks;
   if (holds(es, "brass_kicktail")) block += add.spin * t.parts.brassKicktail;
+  // Bone (the codex arm's): Block on a turn she plays two kinds, as the second kind of the turn goes on.
+  if (kindsBefore < 2 && kindsOn(s.printed).length >= 2 && blessingWorks(es, "bone")) block += blessingSize(es, "bone", "block", 0);
   addBlock(es, PLAYER, block);
 }
 
@@ -76,6 +83,19 @@ export function spinTimes(t: LineTuning, arm: Arm, spin: number, spinSpot: boole
   const c = t.spin[arm][spinSpot ? "spot" : "plain"];
   if (spin <= 0) return 1;
   return spin < t.seven20 ? 1 + c.step * spin : c.at720 + c.past * (spin - t.seven20);
+}
+
+/**
+ * The line's additions to the multiplier on this bar (LN665, LN666): `adds.perTrick` for each symbol on it, and
+ * `adds.kinds` by how many kinds it holds, on top of spin's own figure (`spinTimes`).
+ */
+export function mixAdds(t: LineTuning, bar: BarRead): number {
+  return t.adds.perTrick * barSize(bar) + (t.adds.kinds[kindsOn(bar).length] ?? 0);
+}
+
+/** The whole multiplier on a line's trick points: spin's figure for `spins` and the additions for `bar`. */
+export function lineTimes(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean): number {
+  return spinTimes(t, arm, spins, spinSpot) + mixAdds(t, bar);
 }
 
 /** Fifths the signature line adds on this bar (promise 17): 0 to 3, by the fork's arm. */
@@ -88,9 +108,8 @@ export function signatureFifths(t: LineTuning, bar: BarRead): number {
   return Math.min(others, sig.arm === "two" ? 2 : 3);
 }
 
-/** The riding god trick this bar gives a ride (promises 13 to 16): the lead kind's, never the 720's; null under `off` or with no lead. Under `oneshot` the deeds are a landing's, and a ride gets none by lead. */
-export function rideTrickOf(t: LineTuning, bar: BarRead): Exclude<GodTrick, "seven20"> | null {
-  if (t.godTricks !== "lead") return null;
+/** The riding god trick this bar gives a ride (promises 13 to 16): the lead kind's, never the 720's; null with no lead. Fork god-tricks closed on `lead` at T5 r7. */
+export function rideTrickOf(bar: BarRead): Exclude<GodTrick, "seven20"> | null {
   const lead = leadOf(bar);
   if (lead === null || lead === "spin") return null;
   return GOD_TRICK_OF[lead] as Exclude<GodTrick, "seven20">;

@@ -12,10 +12,11 @@ import type { EncSim, EndTurnPayloads, EnemyId, EnemyUid, TurnEnd } from "../../
 import { addBlock, addEnemy, arrivalOrigin, defeatEnemies, emitMech, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { featsOn, settle } from "../feats.ts";
-import { blessingsHeld, debtsOwed, featsInput } from "../state.ts";
+import { blessingWorks, blessingsHeld, debtsOwed, featsInput } from "../state.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import type { BarRead, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
+import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
 import { deal, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
@@ -226,7 +227,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
   }
   // Dead Hang's bill (promise 14): what is held lands while a foe still stands; a landing that ends the fight pays none.
   if (es.enc.outcome === null && s.held > 0) payHeld(es, s);
+  s.landings += 1;
   if (es.enc.outcome === null) {
+    // Silk (the codex arm's): Block as she lands, for their turn after it.
+    if (blessingWorks(es, "silk")) addBlock(es, { unit: "player" }, blessingSize(es, "silk", "block", 0));
     const ultimates = KINDS.filter((k) => bar[k] >= 4).length;
     if (ultimates > 0 && holds(es, "marble_bearings")) addBlock(es, { unit: "player" }, ultimates * t.parts.marbleBearings);
     if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) addBlock(es, { unit: "player" }, t.parts.patchworkDeck);

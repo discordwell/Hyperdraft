@@ -3,14 +3,81 @@ import type { Pt } from './materials.ts';
 export const skaterPoses = ['roll', 'pop', 'spin', 'grab', 'grind', 'land', 'attack', 'hit', 'defeat'] as const;
 export const guardPoses = ['idle', 'attack', 'hit', 'recover', 'defeat'] as const;
 export type Move = typeof skaterPoses[number] | typeof guardPoses[number] | 'flip' | 'sit' | 'march' | 'hang';
+export type CardSlug = string;
 export const timings = {
   ollie: [[0, 'roll'], [.15, 'land'], [.24, 'pop'], [.5, 'grab'], [.84, 'land'], [1, 'roll']],
   flip: [[0, 'roll'], [.21, 'pop'], [.49, 'flip'], [.78, 'land'], [1, 'roll']],
   grind: [[0, 'roll'], [.19, 'pop'], [.32, 'grind'], [.83, 'grind'], [.96, 'land']],
   spin: [[0, 'pop'], [.4, 'spin'], [.9, 'land']],
+  roll: [[0, 'roll'], [1, 'roll']],
   strike: [[0, 'idle'], [.36, 'attack'], [.64, 'recover'], [1, 'idle']],
   contact: .36,
+  // Card-specific timing requests. Values are beat samples in the same
+  // normalized unit as the base moves, so the cast stays deterministic.
+  double_flip: [[0, 'roll'], [.12, 'pop'], [.34, 'flip'], [.62, 'flip'], [.88, 'land'], [1, 'roll']],
+  triple_flip: [[0, 'roll'], [.1, 'pop'], [.27, 'flip'], [.5, 'flip'], [.73, 'flip'], [.91, 'land'], [1, 'roll']],
+  nine_hundred: [[0, 'pop'], [.25, 'spin'], [.75, 'spin'], [1, 'land']],
+  frontside_180: [[0, 'pop'], [.24, 'spin'], [.76, 'spin'], [1, 'land']],
+  pop_shove_it: [[0, 'roll'], [.2, 'pop'], [.5, 'flip'], [.8, 'land'], [1, 'roll']],
 } as const;
+export type CardMove = { readonly move: Move; readonly timing: keyof typeof timings; readonly turns?: number };
+
+const byKind = (move: Move, timing: keyof typeof timings, turns?: number): CardMove =>
+  turns === undefined ? { move, timing } : { move, timing, turns };
+
+/** Every playable slug has one rig move and one timing. Unknown slugs roll. */
+export const cardSpecs: Readonly<Record<string, CardMove>> = {
+  kickflip: byKind('flip', 'flip'), heelflip: byKind('flip', 'flip'), pop_shove_it: byKind('flip', 'pop_shove_it', .5),
+  late_flip: byKind('flip', 'flip'), varial: byKind('flip', 'flip'), pressure_flip: byKind('flip', 'flip'),
+  double_flip: byKind('flip', 'double_flip', 2), showboat: byKind('flip', 'flip'), hardflip: byKind('flip', 'flip'),
+  casper: byKind('flip', 'flip'), laser_flip: byKind('flip', 'flip'), triple_flip: byKind('flip', 'triple_flip', 3),
+  frontside_180: byKind('spin', 'frontside_180', .5), kick_turn: byKind('spin', 'spin', .5),
+  three_sixty: byKind('spin', 'spin', 1), revert: byKind('spin', 'spin', .5), pivot: byKind('spin', 'spin', .5),
+  body_varial: byKind('spin', 'spin', .5), wind_up: byKind('spin', 'spin'), five_forty: byKind('spin', 'spin', 1.5),
+  inverted_540: byKind('spin', 'spin', 1.5), carve: byKind('spin', 'spin', .25), fakie_360: byKind('spin', 'spin', 1),
+  nine_hundred: byKind('spin', 'nine_hundred', 2.5),
+  fifty_fifty: byKind('grind', 'grind'), boardslide: byKind('grind', 'grind'), nosegrind: byKind('grind', 'grind'),
+  rail_ride: byKind('grind', 'grind'), smith: byKind('grind', 'grind'), feeble: byKind('grind', 'grind'),
+  crooked_grind: byKind('grind', 'grind'), dig_in: byKind('grind', 'grind'), long_rail: byKind('grind', 'grind'),
+  darkslide: byKind('grind', 'grind'), lockdown: byKind('grind', 'grind'), scab_over: byKind('grind', 'grind'),
+  tail_grab: byKind('grab', 'ollie'), melon: byKind('grab', 'ollie'), stalefish: byKind('grab', 'ollie'),
+  hang_on: byKind('grab', 'ollie'), one_foot: byKind('grab', 'ollie'), nosebone: byKind('grab', 'ollie'),
+  indy: byKind('grab', 'ollie'), hold_tight: byKind('grab', 'ollie'), japan: byKind('grab', 'ollie'),
+  madonna: byKind('grab', 'ollie'), late_grab: byKind('grab', 'ollie'), handplant: byKind('grab', 'ollie'),
+  ollie: byKind('pop', 'ollie'), boneless: byKind('pop', 'ollie'), owe_it: byKind('pop', 'ollie'),
+  pay_them_back: byKind('pop', 'ollie'), long_way_round: byKind('pop', 'ollie'), lean_on_it: byKind('pop', 'ollie'),
+  brace: byKind('roll', 'roll'), scout: byKind('roll', 'roll'), bail_out: byKind('roll', 'roll'),
+  mixtape: byKind('roll', 'roll'), sign_here: byKind('roll', 'roll'),
+};
+/** The direct slug-to-rig move table used by callers that only need a pose. */
+export const cardMoves: Readonly<Record<string, Move>> = Object.fromEntries(
+  Object.entries(cardSpecs).map(([slug, spec]) => [slug, spec.move]),
+) as Record<string, Move>;
+export const cardTimings: Readonly<Record<string, keyof typeof timings>> = Object.fromEntries(
+  Object.entries(cardSpecs).map(([slug, spec]) => [slug, spec.timing]),
+) as Record<string, keyof typeof timings>;
+
+/** Pose a Scuff cast for a card beat. The time is normalized to one card. */
+export function poseCard(cast: { pose: (move: Move, time?: number) => void }, slug: CardSlug, time = 0): void {
+  const spec = cardSpecs[slug] ?? byKind('roll', 'ollie');
+  const local = Math.min(1, Math.max(0, time));
+  const spinTime = local * (spec.turns ?? 1);
+  const sequence = timings[spec.timing];
+  if (typeof sequence === 'number') {
+    cast.pose(spec.move, spinTime);
+    return;
+  }
+  const frames = sequence as readonly (readonly [number, string])[];
+  let at = frames[0]!;
+  let next = frames[frames.length - 1]!;
+  for (let i = 1; i < frames.length; i++) {
+    if (local <= frames[i]![0]) { next = frames[i]!; at = frames[i - 1]!; break; }
+  }
+  const span = Math.max(.0001, next[0] - at[0]);
+  const frame = local <= at[0] ? at : next;
+  cast.pose(frame[1] as Move, frame[1] === 'flip' ? spinTime : Math.min(1, Math.max(0, (local - at[0]) / span)));
+}
+export const poseForCard = poseCard;
 export const mix = (a: number, b: number, t: number) => a+(b-a)*t;
 export const blend = (a: Pt, b: Pt, t: number): Pt => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 // Hip, bank, twist, deck centre, pitch, roll, and targets for the hands.

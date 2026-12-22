@@ -59,6 +59,11 @@ const SPECS = {
   ollie: { name: "Ollie", rarity: "starter", cost: [1, 0], points: same(6), symbols: sym(none) },
   brace: { name: "Brace", rarity: "starter", cost: same(1), block: same(5), draw: [0, 1] },
   boneless: { name: "Boneless", rarity: "starter", cost: same(1), points: same(4), symbols: [none, { hands: 1 }], block: same(4) },
+  // LN661 (T5 r7): the starter's one weak trick of each kind, at the pool's numbers.
+  ollie_180: { name: "Ollie 180", rarity: "starter", cost: [1, 0], points: same(4), symbols: sym({ spin: 1 }) },
+  ollie_flip: { name: "Ollie Flip", rarity: "starter", cost: same(1), points: same(5), symbols: sym({ flip: 1 }), draw: [0, 1] },
+  five_o: { name: "Five-O", rarity: "starter", cost: same(1), points: same(2), symbols: [{ grind: 1 }, { grind: 2 }], block: same(4) },
+  nose_grab: { name: "Nose Grab", rarity: "starter", cost: same(1), points: same(2), symbols: [{ hands: 1 }, { hands: 2 }], block: same(3) },
   // Plain cards.
   scout: { name: "Scout", rarity: "common", cost: same(0), draw: [2, 3] },
   bail_out: { name: "Bail Out", rarity: "common", cost: [1, 0], block: same(11) },
@@ -291,6 +296,19 @@ export function withTuning(change: Partial<LineTuning>, game: Game = fixture, de
   const t = game.content.tuning as SkateGameTuning;
   return { ...game, content: { ...game.content, tuning: { ...t, mech: { line: { ...t.mech.line, ...change }, debt: { ...t.mech.debt, ...debtChange } } } as SkateGameTuning } };
 }
+
+/**
+ * The line's additions off (LN665, LN666): the page's worked examples (synthesis 7.1 to 7.3, the Land button's sums)
+ * were written before the additions, and read the spin figure, the signature line and the marks alone. The additions
+ * have their own example (test/probes-t5-r7.test.ts, finding 8).
+ */
+export const NO_ADDS: Partial<LineTuning> = { adds: { perTrick: 0, kinds: [0, 0, 0, 0, 0] } };
+
+/**
+ * The starter before LN661 (T5 r7): five Ollies, four Braces and a Boneless, plain at the starting tier. Tests of the
+ * leaf's value and of a ride's price read a deck that prints nothing they did not put there.
+ */
+export const PLAIN_STARTER: readonly string[] = ["ollie", "ollie", "ollie", "ollie", "ollie", "brace", "brace", "brace", "brace", "boneless"];
 
 /** The game with its content changed (a planted definition). */
 export const withContent = (change: (c: Content) => Content, game: Game = fixture): Game => ({ ...game, content: change(game.content) });

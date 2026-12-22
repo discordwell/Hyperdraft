@@ -46,15 +46,21 @@ export const DEBT_TUNING: DebtTuning = {
     upTheSleeve: { less: 1 },
   },
   // LN345: the weighing's table, what each fight is expected to cost by act and tier; `debt/weigh.ts` states the rule
-  // that makes it and the unit sets these from it.
+  // that makes it. T5 r7 read it again on the levelled acts (content/level.ts; LN640): the reference player drafting by
+  // its run policy, 100 dev seeds, a lost fight at all the health it began with. Act 4's boss is the draft's: no whole
+  // run reaches the Last Park until core holds a fourth act (ask T2-fourth-act).
   weigh: {
     fightCost: {
-      "1": { plain: 8, hard: 16, boss: 30 },
-      "2": { plain: 12, hard: 24, boss: 40 },
-      "3": { plain: 16, hard: 30, boss: 50 },
+      "1": { plain: 5, hard: 8, boss: 7 },
+      "2": { plain: 6, hard: 16, boss: 14 },
+      "3": { plain: 15, hard: 14, boss: 8 },
       "4": { plain: 0, hard: 0, boss: 60 },
     },
-    bailiffTurns: 2,
+    // T5 r7: one turn. On the levelled acts the reference player's fights with a Bailiff in Act 1 took 4.3 health a
+    // fight from his hits (108 fights, 100 dev seeds; his first hit is 4): the landing that carries through the foes fells
+    // him, or pays his feat, in her first turn. At two the weighing priced every Act 1 offer below its debt for the run
+    // policy (0 of 164 taken over 20 seeds) while the lookahead's rollouts took 24 (hub.test, promise 24's run).
+    bailiffTurns: 1,
     margin: 0,
   },
 };

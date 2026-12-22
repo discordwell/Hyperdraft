@@ -263,6 +263,8 @@ export type LineState = {
   mostTaken: number[];
   /** The Receiver has stood up (promise 31). */
   receiver: boolean;
+  /** Landings this fight (Hunger, the codex arm's: her first landing in a fight). */
+  landings: number;
 };
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */
@@ -279,7 +281,7 @@ export type Landing = {
   readonly deals: number;
   readonly trickPoints: number;
   readonly plainPoints: number;
-  /** Spin's multiplier on trick points (session; the codex arm's share is an item). */
+  /** The multiplier on trick points: spin's figure and the additions for each trick and for the kinds (LN665, LN666). */
   readonly times: number;
   readonly seven20: boolean;
   /** Fifths the signature line adds (0 to 3; promise 17). */
@@ -499,14 +501,15 @@ export type LineTuning = {
   readonly seven20: number;
   /** By arm, and at a spin spot (2.9). */
   readonly spin: Readonly<Record<Arm, { readonly plain: SpinCurve; readonly spot: SpinCurve }>>;
-  /** Fork spin-on: spin multiplies trick points (`tricks`, built) or every point (`all`). */
-  readonly spinOn: "tricks" | "all";
+  /**
+   * The line's additions to the multiplier on trick points (LN665, LN666): `perTrick` for each symbol on the bar, and
+   * `kinds[n]` for a bar that holds n kinds, both on top of spin's own figure.
+   */
+  readonly adds: { readonly perTrick: number; readonly kinds: readonly [number, number, number, number, number] };
   /** The closing-in hit: `first`, then times `times` for each turn since her last landing (LN619, built as given). */
   readonly closing: { readonly first: number; readonly times: number };
   /** A wipe-out: health more, and energy less next turn (2.4). */
   readonly wipeOut: { readonly hp: number; readonly energy: number };
-  /** Fork god-tricks: `lead` (built), `oneshot` (draft-1's deeds at a landing), `off`. */
-  readonly godTricks: "lead" | "oneshot" | "off";
   /** The signature line (2.3): `step` a kind, at `at` or more of one kind with no other above `bound`; fork signature's arm caps the kinds. */
   readonly signature: { readonly arm: "three" | "two" | "off"; readonly step: number; readonly at: number; readonly bound: number };
   /** The spots' bonuses (2.9): Block a grind symbol, saves a flip, off the closing-in hit a Grip, symbols the Ultimate bonus adds. */
@@ -531,6 +534,8 @@ export type LineTuning = {
     readonly marbleBearings: number;
     readonly patchworkDeck: number;
     readonly trenchWheels: number;
+    /** The codex arm's Dark God's Wheels: energy more on each fight's first turn. */
+    readonly codexWheels: number;
   };
 };
 

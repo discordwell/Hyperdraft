@@ -1,23 +1,24 @@
-// The client's words (index.tsx `words`, hard.ts, credits.ts): every string a player reads from them is one the game
-// can stand behind. A keyword is a term the rules text a player sees says, and means it; HARD says what Hard does in
-// this pack, read against the engine; the credits are made from the bible; and no word of the voice page's list, no
-// rule id and no workshop word reaches a control or a tooltip (docs/yard/harness/WORDS.md rules 7 and 9).
+// The client's words (index.tsx `words`, hard.ts, credits.ts, and the terms it hands the shell, wiki/terms.ts): every
+// string a player reads from them is one the game can stand behind. A keyword is a term the rules text a player sees
+// says, and means it; HARD says what Hard does in this pack, read against the engine; the credits are made from the
+// bible; and no word of the voice page's list, no rule id and no workshop word reaches a control, a tooltip or a term's
+// popout (docs/yard/harness/WORDS.md rules 7 and 9). test/terms.test.tsx holds the terms themselves.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Game, RunState, Seed } from "../../../../packages/core/src/index.ts";
 import { cardTextAt, effectiveCase, enemyMaxHp, initialRun, relicText, setPath, topTier } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
+import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
-import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { armOf } from "../../mechanics/state.ts";
 import { creditsOf, CREDITS } from "../credits.ts";
 import { hardLine } from "../hard.ts";
-import { rulesTexts, termsOf, words } from "../index.tsx";
+import { registryOf, rulesTexts, termsOf, words } from "../index.tsx";
 import { faceKind } from "../table.tsx";
 
 const tc = { game, combat: null };
@@ -47,21 +48,26 @@ describe("the keywords", () => {
   });
 
   it("mark a capitalised term only where the text says it so", () => {
-    // The shell marks a keyword in any case. A term the cards capitalise (Block, Rattle) must never meet the same word
-    // in another sense: "Hold" would mark "the gods you hold" (Owe It) and "the line holds" (Wind Up) as Hold.
+    // The terms mark a card's words (the shell's keywords do so only for a game with no terms), and a capitalised form
+    // matches only as written. A term the cards capitalise (Block, Grip, Hands) must never meet the same word in another
+    // sense: "Hold" would mark "the gods you hold" (Owe It) and "the line holds" (Wind Up) as Hold.
+    const c = compileTerms(registryOf(game));
     const wrong = texts.flatMap((t) =>
-      keywordsIn(t, words.keywords)
-        .filter((k) => /^\p{Lu}/u.test(k.keyword.name) && !t.slice(k.start, k.end).startsWith(k.keyword.name))
-        .map((k) => `${k.keyword.name} in "${t}"`),
+      findTerms(c, t)
+        .filter((h) => (h.term.forms ?? [h.term.name]).every((f) => /^\p{Lu}/u.test(f)) && !(h.term.forms ?? [h.term.name]).some((f) => t.slice(h.start, h.end) === f))
+        .map((h) => `${h.term.name} in "${t}"`),
     );
     expect(wrong).toEqual([]);
-    // The guard catches such a word: a Hold planted as a keyword marks every text that says "hold" in another sense (the
-    // old Wind Up's "the line holds"; since T4 r4 the readers' "you hold a Grip"), and no other.
+    // The guard catches such a word: under the shell's keyword matcher, which marks any case, a Hold planted as a keyword
+    // marks every text that says "hold" in another sense (the old Wind Up's "the line holds"; since T4 r4 the readers'
+    // "you hold a Grip"); as a term written "Hold", it marks none of them.
     const withHold = { ...words.keywords, Hold: "planted" };
     const oldWindUp = "If the line holds a spin trick when it lands, it turns a half turn more.";
     const caught = [...texts, oldWindUp].filter((t) => keywordsIn(t, withHold).some((k) => k.keyword.name === "Hold" && !t.slice(k.start, k.end).startsWith("Hold")));
     expect(caught).toContain(oldWindUp);
     expect(caught).toEqual([...texts, oldWindUp].filter((t) => /\bholds?\b/.test(t)));
+    const planted = compileTerms({ game: "only-skating", terms: [{ id: "hold", name: "Hold", kind: "term", forms: ["Hold"], short: "planted", page: [], rules: [], makes: [], reads: [] }] });
+    expect([...texts, oldWindUp].filter((t) => findTerms(planted, t).length > 0)).toEqual([]);
   });
 
   it("read the pack's own rules text, every term kept being one some text says", () => {
@@ -70,19 +76,16 @@ describe("the keywords", () => {
   });
 
   // 2026-12-19, LN605: the owner's spin figures (x1.25, x1.5, x1.75, x4 at the 720) and LN619's closing-in hit, said as
-  // the tuning plays them, so a tuned number never leaves a meaning behind.
-  it("take their numbers from the pack's tuning", () => {
-    const t = lineTuning(game);
+  // the tuning plays them, so a tuned number never leaves a meaning behind (test/terms.test.tsx tunes them).
+  it("take their meanings from the game's terms, at the pack's tuning", () => {
     const terms = termsOf(game);
-    expect(terms["spin"]).toContain("×1.25, ×1.5, ×1.75 at one to three, ×4 at 4, which is a 720");
-    expect(terms["ride"]).toContain(`close in for ${t.closing.first} more`);
-    expect(terms["Grip"]).toContain(`${t.wipeOut.hp} more health`);
-    const at = (g: Game, path: string, value: unknown): Game => ({ ...g, content: setPath(g.content, path.split("."), value) as Game["content"] });
-    const tuned = at(at(game, "tuning.mech.line.closing", { first: 3, times: 2 }), "tuning.mech.line.wipeOut", { hp: 6, energy: 1 });
-    expect(termsOf(tuned)["ride"]).toContain("close in for 3 more");
-    expect(termsOf(tuned)["Grip"]).toContain("6 more health");
+    expect(terms["spin"]).toContain("Four spins is a 720, ×4.");
+    expect(terms["closing in"]).toContain("2 at first, doubling each turn");
+    expect(terms["Grip"]).toContain("wipe out");
     // The keywords are those of the terms the rules text says, each meaning the term's own.
-    for (const [k, v] of Object.entries(words.keywords)) expect(v, k).toBe(terms[k]);
+    // A keyword is the word as the text says it: one of its term's forms, its first letter in either case.
+    for (const [k, v] of Object.entries(words.keywords)) expect(v, k).toBe(terms[k] ?? terms[`${k.charAt(0).toLowerCase()}${k.slice(1)}`]);
+    expect(words.block?.line).toBe(terms["Block"]);
   });
 });
 
@@ -161,8 +164,10 @@ describe("the credits", () => {
 });
 
 describe("every string a player reads here", () => {
+  const registry = registryOf(game);
   const strings = [
     ...Object.values(words.keywords),
+    ...registry.terms.flatMap((t) => [t.name, t.short, ...t.page]),
     ...Object.values(words.drawers),
     ...Object.values(words.kinds ?? {}),
     words.block?.word ?? "",
@@ -184,5 +189,12 @@ describe("every string a player reads here", () => {
 
   it("calls the map the Map", () => {
     expect(words.drawers["map"]).toBe("Map");
+  });
+
+  // 2026-12-19, LN535, the owner's words, kept exactly: the game's description on its title, its page and the shelf.
+  // The client's hook is the manifest's (the build hands it in as VITE_YARD_HOOK).
+  it("gives the owner's description, exactly as he wrote it", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../../game.json", import.meta.url), "utf8")) as { readonly hook?: string };
+    expect(manifest.hook).toBe("In the grim darkness of the far future, there is only skating");
   });
 });
