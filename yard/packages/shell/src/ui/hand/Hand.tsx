@@ -528,7 +528,8 @@ export function Hand(props: HandProps) {
         <div key={p.name} data-drop={p.name} aria-hidden="true" style={at(p.rect)} />
       ))}
       {held !== null && (
-        <div style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)" }}>
+        // A card picked up is played as fast as the player can press, in a game that has new controls wait (ui/settle.ts).
+        <div data-at-once="" style={{ position: "absolute", inset: 0, zIndex: "calc(var(--z-live) + 1)" }}>
           {open.map((s) =>
             dragged ? (
               <div key={s.id} data-play-ring={s.id} aria-hidden="true" style={{ ...at(s.rect), ...RING, display: "grid", placeItems: "center", ...props.ring, ...(lit?.id === s.id || (s.does.t === "mark" && s.does.marked) ? litRing(s.name) : {}) }}>

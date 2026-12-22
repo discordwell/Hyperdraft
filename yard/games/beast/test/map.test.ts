@@ -145,6 +145,17 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
     }
   });
 
+  // 2026-12-22: two maps in five had none, and test runs came to Act 3's first room with 66 health and to its fifth with 19.
+  it("stands a Rest before the middle room in Acts 2 and 3, reached by more than one way", () => {
+    for (const [n, map, act] of MAPS) {
+      if (act === 1) continue;
+      const routes = routesTo(map);
+      const rests = map.stops.filter((s) => s.kind === "rest" && s.row < 5);
+      expect(rests.length, `seed ${n}`).toBeGreaterThanOrEqual(1);
+      for (const s of rests) expect(routes.get(s.id), `seed ${n} ${s.id}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   // 2026-12-22: nine of the eleven runs One to One ended had walked into it from The White Room with 1 to 29 health.
   it("never has a Hard room as the one way on", () => {
     for (const [n, map] of MAPS) {

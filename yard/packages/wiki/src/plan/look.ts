@@ -261,7 +261,15 @@ main.wide:has(> .pl), body:has(.pl) :is(.masthead-inner, .sitenav) { max-width: 
   .pl-row { padding: 7px 8px; }
   .pl-name b { font-size: 21px; }
   .pl-pic { width: 48px; height: 48px; }
+  .pl-bar-head span { white-space: normal; }
   /* In the panel its own bar takes a sixth of the window: there the page's head goes up with the page. */
   .pl-in .pl-top { position: static; }
+}
+/* Under a finger a press is a fingertip tall, and a little over: a game draws its pages smaller on a small phone. */
+@media (pointer: coarse) {
+  .pl-tabs button, .pl-press, .pl-crew, .pl-type, .pl-find input, .pl-find select { min-height: 48px; }
+  .pl-press { padding-inline: 12px; }
+  .pl summary { padding-block: 13px; }
+  .pl-cell { min-height: 38px; }
 }
 `;

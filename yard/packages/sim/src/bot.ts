@@ -8,6 +8,7 @@ import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, 
 import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, mechSitsOut, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
+import { listsMoves } from "./moves.ts";
 import type { EventLog } from "@yard/core";
 
 // ---------------------------------------------------------------------------
@@ -78,7 +79,7 @@ export const greedyPolicy: Policy = (r, legal, state, game) => {
       return any(aimed.length > 0 ? aimed : plays);
     }
     // A module's acts once the cards are played, each as good as another to a player that weighs nothing.
-    const acts = done < GREEDY_PLAY_CAP ? of("mech") : [];
+    const acts = done < GREEDY_PLAY_CAP && listsMoves(game) ? of("mech") : [];
     if (acts.length > 0) return any(acts);
     const ends = of("endTurn");
     // The end of the turn that commits the most cards (the first game's spend: the most spent).
