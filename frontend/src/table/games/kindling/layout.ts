@@ -41,6 +41,10 @@ export interface Plan {
   paw: Point;
   cups: Point;
   under: { heart: number; cups: number };
+  /** Where one feeds, when a card can also be played on the creature: so far over its feet, so far under them, so wide. */
+  part: { front: readonly [number, number, number]; bench: readonly [number, number, number] };
+  /** The word for what letting go does: over the creature and under its cups on the bench, and over the feet in front. */
+  verb: readonly [number, number];
   place: Point;
   frame: number;
   half: Record<Who, HalfPlan>;
@@ -48,22 +52,22 @@ export interface Plan {
 
 const DESK: Plan = {
   wide: true, w: 1728, h: 894, wax: 19, num: { front: 72, bench: 42 }, cup: { front: 40, bench: 23, room: 250 }, sign: { front: 34, bench: 24 },
-  ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52 }, place: [864, 102], frame: 56,
+  ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52 }, part: { front: [76, 74, 300], bench: [22, 84, 106] }, verb: [16, 40], place: [864, 102], frame: 56,
   half: {
     you: {
       edge: 552, faces: 1, front: [622, 630], bench: (i) => [74 + i * 106, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
-      candle: (i) => [46 + i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 88, to: 330, y: 190, h: 196 }, shadows: [[416, 470, -30], [776, 470, 84]], clear: 208, hand: [850, 800],
+      candle: (i) => [46 + i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 88, to: 330, y: 190, h: 196 }, shadows: [[416, 470, -30], [752, 470, 84]], clear: 208, hand: [850, 800],
     },
     foe: {
       edge: 552, faces: -1, front: [1106, 630], bench: (i) => [1654 - i * 106, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
-      candle: (i) => [1682 - i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 1640, to: 1398, y: 190, h: 196 }, shadows: [[1312, 470, -30], [952, 470, 84]], clear: 208, hand: [1420, 40],
+      candle: (i) => [1682 - i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 1640, to: 1398, y: 190, h: 196 }, shadows: [[1312, 470, -30], [976, 470, 84]], clear: 208, hand: [1420, 40],
     },
   },
 };
 
 const PHONE: Plan = {
   wide: false, w: 390, h: 804, wax: 9.5, num: { front: 35, bench: 23 }, cup: { front: 18, bench: 11.5, room: 86 }, sign: { front: 17, bench: 13 },
-  ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 14, cups: 32 }, place: [358, 64], frame: 21,
+  ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 14, cups: 32 }, part: { front: [40, 44, 138], bench: [12, 48, 41] }, verb: [9, 18], place: [358, 64], frame: 21,
   half: {
     you: {
       edge: 520, faces: 1, front: [122, 578], bench: (i) => [242 + i * 40.5, 584], tall: { small: 118, grown: 150, vast: 226 }, small: { small: 50, grown: 58, vast: 64 },

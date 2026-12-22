@@ -7,16 +7,15 @@ dealt from its public deck; a face-down card is weighed by what it has let pass 
 from __future__ import annotations
 
 import gc
-import pickle
 import random
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision, GamePort
-from src.ai.yugioh import sense
+from src.ai.yugioh import judge, sense
 from src.ai.yugioh.port import SEATS, move_id
 from src.engine import yugioh_core as Y
-from src.engine.yugioh_core import Duel, Move
+from src.engine.yugioh_core import SET, Duel, Move
 
 
 CARD = 0.1  # what one card more is worth of a match
@@ -28,9 +27,11 @@ class Mind:
     """How a bot thinks: positions played out for one decision, how many turns ahead, how many worlds it imagines."""
 
     tries: int
-    ahead: int = 2
+    ahead: int = 3
     worlds: int = 0  # 0: a new one for every try
-    first: float = 12.0  # how many tries the first look at a move counts for
+    first: float = 3.0  # how many tries the first look at a move counts for
+    habit: float = 0.01  # what the quick player's liking for a move adds, for each step of it: it settles what is as good as even
+    taught: bool = True  # goes by what our matches taught: what a position is worth, and what is usually done next
     unwary: bool = False  # takes their face-down cards for nothing, and turns its own up at the first chance that does any good
 
 
@@ -50,12 +51,14 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
     total, count = [0.0] * len(listed), [0] * len(listed)
     rounds = max(1, (len(listed) - 1).bit_length())
     seeds = [rng.getrandbits(60) for _ in range(mind.worlds)] if mind.worlds else None
-    looks = [CARD * min(max(v, -1.5), 1.5) for v in sense.look(d, listed)]
+    seen = sense.look(d, listed)
+    looks = [CARD * min(max(v, -1.5), 1.5) for v in seen]
+    leans = [mind.habit * min(max(sense.lean(d, seat, m, v), -6.0), 6.0) for m, v in zip(listed, seen)]
     tried, order = 0, []
 
     def ranked(row: list[int]) -> list[int]:
         usual = sum(total[i] for i in row) / sum(count[i] for i in row)
-        return sorted(row, key=lambda i: -(total[i] + mind.first * (usual + looks[i])) / (count[i] + mind.first))
+        return sorted(row, key=lambda i: -(total[i] + mind.first * (usual + looks[i])) / (count[i] + mind.first) - leans[i])
 
     for left in range(rounds, 0, -1):
         each = max(1, mind.tries // (rounds * len(alive)))
@@ -72,7 +75,7 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
                     if b is not None and not b.up and b.id not in world.known:
                         world.name[b.id], b.card = DUD, Y.CARDS[DUD]
             for i in alive:
-                total[i] += play_on(world, seat, listed[i], luck, mind.ahead)
+                total[i] += play_on(world, seat, listed[i], luck, mind.ahead, mind.taught)
                 count[i] += 1
             if out_of_time is not None and out_of_time():
                 return [listed[i] for i in ranked(alive) + order]
@@ -88,11 +91,16 @@ def worth_trying(d: Duel, seat: int, listed: list[Move]) -> list[Move]:
     than even; near the end of its life a bot guesses only at what it is sure of."""
     sure = 0.5 if d.lp[seat] > 2 * Y.GUESS_COST else 0.95
     guesses: dict[str, list[Move]] = {}
-    out = []
+    out: list[Move] = []
+    met: set = set()
     for m in listed:
+        key = (m[0], alike(d, seat, m[1]), tuple([alike(d, seat, p) for p in m[2]]))
+        if key in met:
+            continue
+        met.add(key)
         if m[0] == "guess":
             guesses.setdefault(m[1], []).append(m)
-        elif not idle(d, m):
+        elif not idle(d, m) and not (m[0] == "play" and shown(d, m[1])):
             out.append(m)
     for cid, moves in guesses.items():
         p = sense.odds(d, seat, d.spell(cid))
@@ -102,28 +110,50 @@ def worth_trying(d: Duel, seat: int, listed: list[Move]) -> list[Move]:
     return out
 
 
+def alike(d: Duel, seat: int, cid: str) -> Any:
+    """What a card is as far as ``seat`` can tell: two with the same answer are one choice, like the four Sheep."""
+    m = d.mon(cid)
+    if m is None:
+        return d.name[cid] if cid in d.hand[seat] else cid
+    if any(b.on == cid for s in (0, 1) for b in d.backs(s)):
+        return cid
+    side = d.side(cid)
+    if m.pos == SET and side != seat and cid not in d.known:
+        return side, m.born, m.seen
+    return side, m.card.name, m.owner, m.pos, m.plus, m.temp, m.hits, m.moved == d.turn, m.used == d.turn, m.mark, m.home, m.tired, m.base
+
+
+def shown(d: Duel, cid: str) -> bool:
+    """A card laid down this turn stays down: whoever wanted to play it could have done so from the hand."""
+    b = d.spell(cid)
+    return b is not None and b.born == d.turn
+
+
 def idle(d: Duel, move: Move) -> bool:
-    """A move with a monster of 0 ATK that comes to nothing: it attacks nobody, or stands up only to be hit."""
+    """A move that comes to nothing: a monster of 0 ATK attacks nobody, or stands up only to be hit; or a sorcerer banishes
+    a sheep of his own."""
     verb, cid, picks = move
+    if verb == "use" and picks and d.name.get(picks[0]) == "Sheep Token":
+        return d.side(picks[0]) == d.side(cid) and d.card(cid).call is not None
     if verb not in ("attack", "turn") or picks:
         return False
     m = d.mon(cid)
     return Y.attack_of(d, m) == 0 and (verb == "attack" and "hit" not in m.card.on or m.pos == Y.DEF)
 
 
-def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int) -> float:
+def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int, taught: bool = True) -> float:
     """What comes of a move, ``ahead`` turns from now: from now, so that ending the turn is looked at no longer than
     playing on is."""
     n = world.copy()
     n.seed ^= luck
     Y.take(n, move)
-    sense.play_out(n, random.Random(luck), world.turn + ahead)
-    return sense.worth(n, seat)
+    sense.play_out(n, random.Random(luck), world.turn + ahead, taught)
+    return judge.chance(n, seat) if taught else sense.worth(n, seat)
 
 
-HARD = Mind(tries=1200, ahead=2)
-REGULAR = Mind(tries=16, ahead=2, worlds=2, unwary=True)
-SHORT = Mind(tries=60, ahead=2, worlds=2)  # for the later moves of a line that ``best_lines`` tells
+HARD = Mind(tries=400)  # more change nothing: 1200 against 150 won 49 of 100
+REGULAR = Mind(tries=16, ahead=1, worlds=2, first=12.0, taught=False, unwary=True)  # sees to the end of the turn, no further
+SHORT = Mind(tries=60)  # for the later moves of a line that ``best_lines`` tells
 CEILING = {HARD: 3.0, REGULAR: 1.0}  # seconds, when a person waits
 
 
@@ -156,10 +186,12 @@ def best_lines(world: Any, seat: int, rng: random.Random, port: GamePort, out_of
                count: int = 3) -> list[tuple[Action, ...]]:
     """The best few ways to go on from here for ``seat``, each until it turns something up or another side is to move.
     ``world`` is a deal of what the seat cannot see."""
-    lines = []
+    lines: list[tuple[Action, ...]] = []
     firsts = weigh(world.duel, seat, rng, HARD, out_of_time)[:count]
     for first in firsts:
-        n, line, move = pickle.loads(pickle.dumps(world)), [], first
+        n = world.copied()
+        line: list[Action] = []
+        move: Optional[Move] = first
         while move is not None and len(line) < 20:
             action = next(a for a in port.legal(n, port.decision(n)) if a.id == move_id(move))
             line.append(action)

@@ -32,8 +32,8 @@ FLEETS: dict[str, Fleet] = {f.id: f for f in (
         (C.BLACK_SEA, 2), (C.OPERATIONAL_BRIEF, 2), (C.MAGNETIC_MINE, 1), (C.NIGHTFALL, 1), (C.HEAVY_TORPEDO, 2))),
     Fleet("carrier", "Carrier", "Fill the Surface with Drones and light up the sea.", C.LIGHT_CARRIER.art, C.CARRIER_FLAG, (
         (C.RECON_DRONE, 2), (C.ESCORT_FRIGATE, 3), (C.PATROL_BOMBER, 2), (C.LIGHT_CARRIER, 3), (C.HUNTER_KILLER, 2),
-        (C.FLEET_CARRIER, 2), (C.FLEET_ADMIRAL, 1), (C.CRASH_BOAT, 2), (C.STAR_SHELL, 2), (C.DAWN_SORTIE, 1),
-        (C.DRONE_SWARM, 2), (C.DITCHING_RUN, 2), (C.AIR_COVER, 2), (C.CHART_PLOT, 2), (C.PERISCOPE_SWEEP, 2))),
+        (C.FLEET_CARRIER, 2), (C.FLEET_ADMIRAL, 1), (C.CRASH_BOAT, 2), (C.STAR_SHELL, 2), (C.DAWN_SORTIE, 2),
+        (C.DRONE_SWARM, 2), (C.DITCHING_RUN, 2), (C.AIR_COVER, 1), (C.CHART_PLOT, 2), (C.PERISCOPE_SWEEP, 2))),
     Fleet("deep", "Deep Strike", "Dive, and make every dive hurt.", C.TRITON.art, C.DEEP_FLAG, (
         (C.PRESSURE_PROBE, 3), (C.BATHYSCAPHE, 2), (C.DEEP_LURKER, 2), (C.SALVAGE_DIVER, 2), (C.PRESSURE_VETERAN, 3),
         (C.SHADOW_VECTOR, 2), (C.BLACK_DEMON, 2), (C.TRITON, 2), (C.CRUSH_DEPTH, 2), (C.TWIN_SCREWS, 2),

@@ -25,7 +25,8 @@ export interface GroundPlan {
   theirs: Hem;
   mine: Hem;
   dyes: { foe: Dye[]; you: Dye[] };
-  border: number;
+  /** How wide the woven edge is; none for a scene that is cut out of the middle. */
+  border: number | null;
   beasts: Beast[];
 }
 
@@ -113,8 +114,12 @@ export function ground(plan: GroundPlan): OffscreenCanvas {
     c.stroke();
     if (!up) for (let x = 10; x < w; x += 34 * S + r() * 30) plant(c, x, edge(x) + 4, S * (0.62 + r() * 0.25), pal, r);
   }
-  // the woven edge it is hung by
-  const b = plan.border;
+  if (plan.border) edge(c, w, h, plan.border);
+  return woven(src, k, r);
+}
+
+/** The woven edge it is hung by. */
+function edge(c: Brush, w: number, h: number, b: number) {
   const edging = (x: number, y: number, bw: number, bh: number) => {
     const tall = bh > bw, n = (tall ? bh : bw) / (b * 1.6);
     c.fillStyle = INK;
@@ -135,7 +140,6 @@ export function ground(plan: GroundPlan): OffscreenCanvas {
   edging(0, 0, b, h);
   edging(w - b, 0, b, h);
   edging(0, h - b, w, b);
-  return woven(src, k, r);
 }
 
 /** The sheet a tree is woven on: its foot stands at the middle, `up` from the upper edge and `foot` from the lower. */

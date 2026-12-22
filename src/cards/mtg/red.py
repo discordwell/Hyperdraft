@@ -5,8 +5,8 @@ from typing import Callable, Optional
 from src.cards.card_factories import make_instant, make_sorcery
 from src.cards.interceptor_helpers import (
     make_activated_ability, make_as_enters, make_attack_trigger, make_cost_reduction, make_etb_trigger,
-    make_granted_ward, make_keyword_grant, make_modal_resolve, make_pump_self_ability, make_spell_cast_trigger,
-    make_targeted_etb_trigger, make_warp_setup, may_discard_then, ModeSpec, normalize_target, resolving,
+    make_granted_ward, make_keyword_grant, make_pump_self_ability, make_spell_cast_trigger, make_spree_resolve, make_spree_setup,
+    make_targeted_etb_trigger, make_warp_setup, may_discard_then, normalize_target, resolving, SpreeMode,
     target_ids, topmost_spell,
 )
 from src.engine import (
@@ -388,28 +388,27 @@ HIRED_CLAW = make_creature(
 )
 
 
-def _irohs_demo_mode_sweep(state: GameState, caster_id: str, spell_id: str) -> list[Event]:
+def _irohs_demonstration_sweeps(spell, state: GameState, targets) -> list[Event]:
     """1 damage to each creature your opponents control."""
-    return [
-        Event(
-            type=EventType.DAMAGE,
-            payload={'target': oid, 'amount': 1, 'source': spell_id},
-            source=spell_id, controller=caster_id,
-        )
-        for oid, o in state.objects.items()
-        if (o.zone == ZoneType.BATTLEFIELD
-            and CardType.CREATURE in o.characteristics.types
-            and o.controller != caster_id)
-    ]
+    return [Event(type=EventType.DAMAGE, payload={'target': oid, 'amount': 1, 'source': spell.id, 'is_combat': False},
+                  source=spell.id, controller=spell.controller)
+            for oid, o in state.objects.items()
+            if o.zone == ZoneType.BATTLEFIELD and is_creature(o, state) and o.controller != spell.controller]
 
 
-def _irohs_demo_mode_burn(state: GameState, caster_id: str, spell_id: str, targets=()) -> list[Event]:
-    """4 damage to target creature (the mode's target, chosen by make_modal_resolve)."""
-    return [Event(type=EventType.DAMAGE,
-                  payload={'target': t.id, 'amount': 4, 'source': spell_id, 'is_combat': False},
-                  source=spell_id, controller=caster_id)
-            for t in targets if t is not None and t.id in state.objects
-            and state.objects[t.id].zone == ZoneType.BATTLEFIELD]
+def _irohs_demonstration_burns(spell, state: GameState, targets) -> list[Event]:
+    """4 damage to target creature."""
+    return [Event(type=EventType.DAMAGE, payload={'target': oid, 'amount': 4, 'source': spell.id, 'is_combat': False},
+                  source=spell.id, controller=spell.controller) for oid in targets]
+
+
+# "Choose one" as the spell is cast is Spree with modes that cost nothing, one of them.
+_IROHS_DEMONSTRATION_MODES = [
+    SpreeMode(name="1 damage to each creature of theirs", extra_cost="{0}", effect_fn=_irohs_demonstration_sweeps,
+              description="Deal 1 damage to each creature your opponents control"),
+    SpreeMode(name="4 damage to a creature", extra_cost="{0}", effect_fn=_irohs_demonstration_burns, targets_required=1,
+              target_kind="creature", description="Deal 4 damage to target creature"),
+]
 
 
 IROHS_DEMONSTRATION = make_sorcery(
@@ -418,15 +417,8 @@ IROHS_DEMONSTRATION = make_sorcery(
     colors={Color.RED},
     text="Choose one —\n• Iroh's Demonstration deals 1 damage to each creature your opponents control.\n• Iroh's Demonstration deals 4 damage to target creature.",
     subtypes={"Lesson"},
-    resolve=make_modal_resolve(
-        "Iroh's Demonstration",
-        modes=[
-            ("Deal 1 damage to each creature your opponents control", _irohs_demo_mode_sweep),
-            ModeSpec("Deal 4 damage to target creature", _irohs_demo_mode_burn,
-                     target_requirement=target_creature()),
-        ],
-        min_modes=1, max_modes=1,
-    ),
+    setup_interceptors=lambda obj, state: make_spree_setup(obj, base_modes=_IROHS_DEMONSTRATION_MODES, max_modes=1),
+    resolve=make_spree_resolve(_IROHS_DEMONSTRATION_MODES),
 )
 
 

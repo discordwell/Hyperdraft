@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
-from src.ai.yugioh import registry, sense
+from src.ai.yugioh import judge, registry, sense
 from src.ai.yugioh.bot import best_lines
 from src.ai.yugioh.port import HAND, PORT, SEATS, heard
 from src.cards.yugioh.core_decks import DECKS
@@ -69,7 +69,7 @@ class Yugioh(TableGame):
         d = game.duel
         d.plain = True
         sense.play_out(d, random.Random(seed), d.turn + 60)
-        return sense.worth(d, SEATS.index(seat))
+        return judge.chance(d, SEATS.index(seat))
 
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
         d, them = game.duel, SEATS.index(foe)
@@ -105,6 +105,8 @@ class Yugioh(TableGame):
             now: dict[str, Any] = {"stands": m.pos, "since": m.born}
             if m.pos == SET:
                 now["down"] = True
+            if m.tired >= d.turn and d.flags.get(("held", m.id), -1) >= d.turn:
+                now["frozen"] = True
             if not known:
                 cards[m.id] = {"name": "Face-down monster", "hidden": True, "kind": Y.MONSTER, **now}
                 return m.id
@@ -256,6 +258,7 @@ def _card_told(cards: dict[str, Any], cid: Any) -> str:
         said.append({"atk": "in attack", "def": "in defence", "set": "face-down in defence"}.get(say(c["stands"]), "stands ?"))
         said += [say(c["why_not"])] if c.get("why_not") else ["can attack"] if c.get("ready") is True else []
         said += ["has used what it does this turn"] if c.get("used") is True else []
+        said += ["frozen: it can neither attack nor turn through its side's next turn"] if c.get("frozen") is True else []
         said += [f"held by {say(c['held_by'])}"] if c.get("held_by") else []
     elif c.get("down"):
         said.append("face-down" + ("" if c.get("live") else ", works from the next turn on"))

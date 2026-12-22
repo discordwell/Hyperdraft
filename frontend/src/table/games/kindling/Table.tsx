@@ -44,10 +44,11 @@ function useShown(board: KinBoard, pointed: string | null): Record<Who, string |
   const fed = aim?.startsWith('place:mouth_') ? aim.slice('place:mouth_'.length) : aimed?.placement?.startsWith('mouth_') ? aimed.placement.slice('mouth_'.length) : null;
   const doing = table.beat as { to?: string; id?: string } | null;
   const told = doing?.to ?? doing?.id ?? (table.coming?.placement?.startsWith('mouth_') ? table.coming.placement.slice('mouth_'.length) : null);
+  const taking = aim?.startsWith('thing:') ? aim.slice('thing:'.length) : null; // a charm over it
   const pick = (who: Who): string | null => {
     const side = board[who];
     const mine = (id: string | null | undefined): id is string => !!id && (side.front === id || side.bench.includes(id));
-    return [fed, hold?.source, told, pointed].find(mine) ?? side.front;
+    return [fed, taking, hold?.source, told, pointed].find(mine) ?? side.front;
   };
   return { you: pick('you'), foe: pick('foe') };
 }
@@ -96,7 +97,8 @@ function Creatures({ who, board, shown, onPoint }: { who: Who; board: KinBoard; 
         style={{ ...at(plan, [mid, y0]), width: u(reach * 2 + (plan.wide ? 110 : 44)), height: u(plan.wide ? 190 : 84) }} />}
       {bench.map((c, i) => <Kin key={c.id} id={c.id} who={who} spot={i} ghost={c.ghost} onPoint={onPoint} />)}
       {front.map((c) => <Kin key={c.id} id={c.id} who={who} spot="front" ghost={c.ghost} behind={shown !== null && shown !== c.id} onPoint={onPoint} />)}
-      <Place name={who === 'you' ? 'front' : 'front_foe'} exact={who === 'you'} className="kin-front" label={who === 'you' ? 'In front' : 'Nobody stands in front of them'}
+      {!side.front && !board.deciding?.match(/open|promote/) && !front.length && <span className="kin-bare" style={at(plan, half.front)}>Empty: an attack puts out a candle</span>}
+      <Place name={who === 'you' ? 'front' : 'front_foe'} exact={who === 'you' && !!side.front} className="kin-front" label={who === 'you' ? 'In front' : 'Their front is empty'}
         style={{ ...at(plan, half.front), width: u(plan.wide ? 330 : 140), height: u(plan.wide ? 330 : 140) }} />
     </>
   );

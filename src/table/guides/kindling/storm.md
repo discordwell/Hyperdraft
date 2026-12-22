@@ -4,11 +4,15 @@ Feed three or four times in one turn and strike on the back of it. Everything he
 
 Most turns before that: grow anything to its second form with a Storm Glass, and let Cogbubble hand its lights to whoever needs one to grow.
 
+Be quick. Of the matches that end within five turns each you win more than half, of those longer than nine one in five.
+
 ## What to keep
 
 Bellows, until you hold three cards you can spare. One Storm Glass for the vast form. Deep Breath for when the hand is empty: play everything else first. Undertow and Temper for the blow that ends it.
 
 ## Lines
+
+Begin with Sparkwright or Sizzle in front rather than Bookdrop or Windup. With Sparkwright there, each charm you play stings theirs for one; from the bench she does nothing.
 
 Rattle through the hand, then Deep Breath, then go on: Bellows, three feedings, Deep Breath back to four cards.
 
@@ -26,4 +30,4 @@ Two forms that both ask for rain and ember compete for one glass. Finish one fir
 
 ## Against The Fen King's Court
 
-Your worst match. They eat what you fell. Fell on the turn you can eat the ghost yourself, or fell the last candle.
+They eat what you fell, and whoever lost a creature has the next turn. Fell the last candle, or fell when nobody over there grows from that ghost.

@@ -317,14 +317,15 @@ class Item:
 
 
 class Ask:
-    """The question the game waits on. ``resume`` is (the position before, what ran, the answers so far)."""
+    """The question the game waits on. ``resume`` is (the position before, what ran, the answers so far). ``none`` says
+    what choosing nothing does, where that is something of its own."""
 
-    __slots__ = ("seat", "kind", "options", "prompt", "source", "resume", "window", "logged")
+    __slots__ = ("seat", "kind", "options", "prompt", "source", "resume", "window", "logged", "none")
 
     def __init__(self, seat: int, kind: str, options: tuple = (), prompt: str = "", source: Optional[str] = None,
-                 resume: Any = None, window: str = ""):
+                 resume: Any = None, window: str = "", none: str = ""):
         self.seat, self.kind, self.options, self.prompt, self.source = seat, kind, options, prompt, source
-        self.resume, self.window, self.logged = resume, window, 0
+        self.resume, self.window, self.logged, self.none = resume, window, 0, none
 
 
 @_ordinary
@@ -1433,7 +1434,7 @@ def _picked(g: Game, ask: Ask, option: Any) -> None:
 
 def _run(g: Game, what: tuple, answers: tuple, snap: Optional[Game] = None) -> None:
     """Resolve an item or announce a move. A question on the way leaves the position half-done and ``g.ask`` set."""
-    kind, thing = what[0], what[1]
+    kind, thing, begun = what[0], what[1], len(g.log or ())
     if snap is None and _asks(g, what):
         snap = clone(g)
     try:
@@ -1448,7 +1449,8 @@ def _run(g: Game, what: tuple, answers: tuple, snap: Optional[Game] = None) -> N
         g.ask.logged = len(g.log) if g.log is not None else 0
     else:
         if kind == "resolve":
-            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell", at=tuple(t[0] for t in thing.tg if t is not None))
+            tell(g, "resolve", thing.src, by=thing.ctl, spell=thing.kind == "spell", at=tuple(t[0] for t in thing.tg if t is not None),
+                 name=thing.card.name, thrown=tuple(n[1:] for n in (g.log or ())[begun:] if n[0] == "discard"))
         else:
             tell(g, kind, thing[1], by=what[2])
 
@@ -1695,13 +1697,15 @@ def _place_trigger(g: Game) -> None:
                 return
             else:
                 g.pending.insert(0, it)
-                g.ask = Ask(it.ctl, "target", tuple(options), it.specs[n].label, it.src, window="trigger")
+                none = it.specs[n].optional
+                g.ask = Ask(it.ctl, "target", tuple(options), it.specs[n].label, it.src, window="trigger",
+                            none=none if isinstance(none, str) else "")
                 return
         it = it.replace(tg=_stamped(g, it.tg))
     it = it.replace(id=new_id(g, "s"))
     g.stack.append(it)
     note(g, "trigger", it.src, it.label)
-    tell(g, "trigger", it.src, by=it.ctl, item=it.id)
+    tell(g, "trigger", it.src, by=it.ctl, item=it.id, name=it.card.name)
     _aimed(g, it)
 
 
@@ -1872,10 +1876,10 @@ def _attack(g: Game, group: tuple[str, ...]) -> None:
             g.obj[i].tapped = True
     g.vw = None
     note(g, "attack", tuple(group))
-    tell(g, "attack", sent=tuple(group))
     for i in group:
         emit(g, "attacks", {"id": i, "all": tuple(group)})
     _to(g, "attacked")
+    tell(g, "attack", sent=tuple(group))
 
 
 def _attacked(g: Game) -> None:
@@ -1950,11 +1954,12 @@ def _block(g: Game, pairs: tuple[tuple[str, str], ...]) -> None:
         g.obj[a].marks |= {"blocked"}
     if pairs:
         note(g, "block", tuple(pairs))
-        tell(g, "block", blocks=tuple(pairs))
         for b, a in pairs:
             emit(g, "blocks", {"id": b, "attacker": a}, [g.obj[b]])
     g.fs = ()
     _to(g, "blocked")
+    if pairs:
+        tell(g, "block", blocks=tuple(pairs))
 
 
 def _blocked(g: Game) -> None:
@@ -1989,8 +1994,6 @@ def _damage_step(g: Game) -> None:
     who = {i: (g.obj[i], vw[i].kw) for i, _, _ in blows}
     for i, ref, n in blows:
         hurt(g, *who[i], ref, n, combat=True)
-    if blows:
-        tell(g, "damage", first=now == "first", strikes=tuple(b for b in blows if b[2] > 0))
     if any(is_player(ref) and n > 0 for _, ref, n in blows):
         emit(g, "combat hits", {"ids": tuple(i for i, ref, n in blows if is_player(ref) and n > 0), "seat": 1 - g.active})
     if now == "first":
@@ -1999,6 +2002,8 @@ def _damage_step(g: Game) -> None:
         g.passed = 3 if not any(worth_asking(g, s, "blocks") for s in (0, 1)) else 0
     else:
         _to(g, "end of combat")
+    if blows:
+        tell(g, "damage", first=now == "first", strikes=tuple(b for b in blows if b[2] > 0))
 
 
 def _lethal(g: Game, a: str, b: str) -> int:

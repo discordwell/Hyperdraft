@@ -18,6 +18,17 @@ export interface Hold {
   picked: readonly Spot[];
 }
 
+/** A way to use a card that is named beside it ("use:0"), and no place where it would stand. */
+export const isUse = (spot: Spot): boolean => spot.startsWith('place:use:');
+
+/** What a thing is taken up for. One that can do nothing but one aimed use (a ninja, once nobody has blocked) is held for
+ * that at once, so that what it is let go on is its answer. */
+export function takenUp(moves: readonly Move[], source: string): Hold {
+  const own = moves.filter((m) => can(m) && m.source === source);
+  const use = own[0]?.placement ? place(own[0].placement) : null;
+  return { source, picked: use && isUse(use) && own.every((m) => m.placement === own[0].placement && m.targets.length > 0) ? [use] : [] };
+}
+
 export const can = (m: Move): boolean => m.why_not === null;
 
 /** Placements that stand nowhere on the board ("face down", a colour of mana): no spot, but one of the ways to choose from. */
@@ -35,6 +46,8 @@ export interface Question {
   /** Moves that are whole with the answers given. Beside open spots they are the way to stop there ("up to two targets");
    * more than one differ by mode or number and are to be chosen from. */
   whole: Move[];
+  /** What the held thing can do to itself. A click on what is held puts it back and never spends it, so these are buttons with words. */
+  itself: Move[];
 }
 
 /** The moves still open to a hold. */
@@ -48,22 +61,23 @@ export function openTo(moves: readonly Move[], hold: Hold, nowhere = NONE): Move
 
 export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Question {
   const spots = new Map<Spot, Move[]>();
-  const whole: Move[] = [];
+  const whole: Move[] = [], itself: Move[] = [];
   const add = (spot: Spot, m: Move) => spots.set(spot, [...(spots.get(spot) ?? []), m]);
   for (const m of openTo(moves, hold, nowhere)) {
-    const next = spotsOf(m, nowhere)[hold.picked.length];
+    const [next, ...more] = spotsOf(m, nowhere).slice(hold.picked.length);
     if (next === undefined) whole.push(m);
+    else if (hold.source !== null && next === thing(hold.source) && !more.length) itself.push(m);
     else add(next, m);
   }
   // Where nothing has to be hit, letting go on the open board does what needs no place; or goes to the only place there is.
-  const things = hasThings({ spots, whole });
+  const things = hasThings({ spots });
   if (whole.length && !things && hold.source !== null) spots.set(TABLE, whole);
   else if (!whole.length && spots.size === 1 && !things) spots.set(TABLE, [...spots.values()][0]);
-  return { spots, whole };
+  return { spots, whole, itself };
 }
 
 /** Whether the next answer is a thing on the board, not a place for it. */
-export const hasThings = (q: Question): boolean => [...q.spots.keys()].some((s) => s.startsWith('thing:'));
+export const hasThings = (q: Pick<Question, 'spots'>): boolean => [...q.spots.keys()].some((s) => s.startsWith('thing:'));
 
 export type Answer =
   /** One move is meant. */
@@ -82,7 +96,7 @@ export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere =
   const meant = spot === TABLE ? [...asked.spots.keys()][0] : spot;
   const next: Hold = { source: hold.source, picked: [...hold.picked, meant] };
   const after = question(moves, next, nowhere);
-  const more = [...after.spots.keys()].some((s) => s !== TABLE);
+  const more = after.itself.length > 0 || [...after.spots.keys()].some((s) => s !== TABLE);
   if (more) return { kind: 'more', hold: next };
   return left.length === 1 ? { kind: 'move', move: left[0] } : { kind: 'ways', moves: left };
 }
@@ -92,14 +106,17 @@ export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere =
  * the hand with one such use goes to the table for it; a thing that lies there already has it listed, even when it is the only one.
  */
 export function waysOf(moves: readonly Move[], hold: Hold, asked: Question, inHand = true): { ways: Move[]; aimless: boolean } | null {
-  const { spots, whole } = asked;
-  if (hold.source === null || !whole.length) return null;
+  const { spots, whole, itself } = asked;
+  if (hold.source === null || !(whole.length + itself.length)) return null;
   const board = spots.get(TABLE) === whole; // the open board does it
-  const aimless = board && spots.size === 1;
-  if (hold.picked.length) return !board && whole.length > 1 ? { ways: whole, aimless } : null;
+  const aimless = board ? spots.size === 1 : !spots.size;
+  if (hold.picked.length) {
+    const ways = [...(!board && whole.length > 1 ? whole : []), ...itself];
+    return ways.length ? { ways, aimless } : null;
+  }
   const off = moves.filter((m) => m.source === hold.source && !can(m) && !m.targets.length && !whole.some((o) => o.label === m.label));
   if (inHand && board && whole.length + (aimless ? off.length : 0) === 1) return null;
-  return { ways: [...whole, ...off], aimless };
+  return { ways: [...whole, ...itself, ...off], aimless };
 }
 
 /** A move that only marks a card and can be made the other way again: a click makes it at once. Every other needs a second act. */
@@ -129,6 +146,12 @@ export function refusalOf(moves: readonly Move[], id: string): string | null {
   if (!own.length || own.some(can)) return null;
   const whys = new Set(own.map((m) => m.why_not));
   return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
+}
+
+/** Why what is held cannot be aimed at this thing, where the game says so: "A Taunt stands in the way". */
+export function refusedAt(moves: readonly Move[], hold: Hold, id: string): string | null {
+  const at = [...hold.picked, thing(id)];
+  return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
 }
 
 /** Moves that stand on no thing or place: end the turn, pass, yes and no. */

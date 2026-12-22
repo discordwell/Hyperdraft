@@ -1,5 +1,5 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
-import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { memo, useId, useMemo, type CSSProperties } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
 import { SignOf, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
 import { useBaked, type Job } from './cloth/bake';
@@ -42,8 +42,8 @@ export const Body = memo(function Body({ card, dyes }: { card: Card; dyes: Dye[]
   );
 });
 
-export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [], children }: {
-  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean; size: { w: number; h: number }; fights: boolean; worn?: string[]; children?: ReactNode;
+export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }: {
+  id: string; ghost: boolean; spot: Spot; dyes: Dye[]; doom: boolean; size: { w: number; h: number }; fights: boolean; worn?: string[];
 }) {
   const { card: find } = usePlay<MagicBoard>();
   const card = find(id);
@@ -56,11 +56,9 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [], c
     >
       <span className="ty-lift">
         {card?.name && <Body card={card} dyes={dyes} />}
-        {doom && <span className="ty-skull"><Skull /></span>}
         {worn.length > 0 && <span className="ty-worn">{worn.map((o) => <Badge key={o} id={o} />)}</span>}
       </span>
       {air && <Cloud />}
-      {children}
     </Thing>
   );
 }
@@ -88,7 +86,8 @@ export function tagOf(card: Card | undefined, phone: boolean, mine: boolean): nu
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 
-/** Power and what is left of toughness, as they will be: the old pair struck out above when something changes them. */
+/** Power and what is left of toughness, as they will be: the old pair struck out above when something changes them, and a skull
+ *  for one that dies. */
 export function Plate({ id, spot, ghost, fall, then, count, mine }: {
   id: string; spot: Spot; ghost: boolean; fall: Fall | null; then: MagicBoard | null; count: number; mine: boolean;
 }) {
@@ -100,7 +99,7 @@ export function Plate({ id, spot, ghost, fall, then, count, mine }: {
     const now = num(card.loyalty), hurt = fall ? fall.hurt : 0, after = num(then?.cards[id]?.loyalty) ?? (now === undefined ? undefined : now - hurt), changes = after !== undefined && after !== now;
     return (
       <div className="ty-plate" data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
-        <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} data-new={changes ? '' : undefined}>{changes && <s>{now}</s>}<b data-way={changes ? (after! > now! ? 'up' : 'down') : undefined}>{changes ? after : now}</b></span></span>
+        <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} data-new={changes ? '' : undefined}>{changes && <s>{now}</s>}<b data-way={changes ? (after! > now! ? 'up' : 'down') : undefined}>{fall?.dies ? <Skull /> : changes ? after : now}</b></span></span>
       </div>
     );
   }
@@ -108,21 +107,21 @@ export function Plate({ id, spot, ghost, fall, then, count, mine }: {
   const left = (c: Card) => ({ p: num(c.power), t: num(c.toughness) === undefined ? undefined : c.toughness! - (num(c.damage) ?? 0) });
   const was = left(card), next = then?.cards[id], stays = !!next && has(next, 'Creature') && [...then!.you.creatures, ...then!.foe.creatures].includes(id);
   const will = stays ? left(next!) : was;
-  if (fall && !fall.dies && will.t !== undefined && !stays) will.t -= fall.hurt;
+  if (fall && !fall.dies && will.t !== undefined) will.t -= fall.hurt;
   const changes = !ghost && !fall?.dies && (will.p !== was.p || will.t !== was.t) && will.p !== undefined && will.t !== undefined;
   const shown = changes ? will : was, [p0, t0] = card.base ?? [];
   const way = (v: number | undefined, old: number | undefined, printed: number | undefined) => (changes && v !== old ? (v! > old! ? 'up' : 'down') : v === undefined || printed === undefined || v === printed ? undefined : v > printed ? 'grown' : 'hurt');
   const signs = signsOf(card), later = stays ? signsOf(next) : signs, all = [...signs, ...later.filter((w) => !signs.includes(w))], half = all.length > 2 ? Math.ceil(all.length / 2) : all.length;
-  const sign = (w: string) => <i key={w} className="ty-sign" title={meaning(w)} data-lost={later.includes(w) ? undefined : ''} data-gained={signs.includes(w) ? undefined : ''}><SignOf word={w} /></i>;
+  const sign = (w: string) => <i key={w} className="ty-sign" title={w === 'ward' && card.ward ? `Ward. Whoever aims at it pays ${card.ward} more, or nothing happens.` : meaning(w)} data-lost={later.includes(w) ? undefined : ''} data-gained={signs.includes(w) ? undefined : ''}><SignOf word={w} /></i>;
   const more = num((stays ? next! : card).counters?.['+1/+1']);
   return (
     <div className="ty-plate" data-ghost={ghost ? '' : undefined} data-doom={fall?.dies ? '' : undefined} style={at}>
       <span className="ty-tag">
         {waits(card, mine) && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
-        <span className="ty-pt" data-new={changes ? '' : undefined} aria-label={`${shown.p} power, ${shown.t} toughness left`}>
-          {changes && <s>{was.p}/{was.t}</s>}
-          <b data-way={way(shown.p, was.p, p0)}>{shown.p}</b><i>/</i><b data-way={way(shown.t, was.t, t0)}>{shown.t}</b>
+        <span className="ty-pt" data-new={changes ? '' : undefined} aria-label={fall?.dies ? `${was.p} power, ${was.t} toughness left: it dies` : `${shown.p} power, ${shown.t} toughness left`}>
+          {(changes || fall?.dies) && <s>{was.p}/{was.t}</s>}
+          {fall?.dies ? <Skull /> : <><b data-way={way(shown.p, was.p, p0)}>{shown.p}</b><i>/</i><b data-way={way(shown.t, was.t, t0)}>{shown.t}</b></>}
           {!!more && <em className="ty-more" title={`${more} +1/+1 counters`}>+{more}</em>}
         </span>
         {all.length > half && <span className="ty-signs">{all.slice(half).map(sign)}</span>}
