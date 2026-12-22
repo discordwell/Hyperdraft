@@ -121,6 +121,18 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'rock-imp']));
   });
 
+  // It picked up what it was let go over, which then stood ready to attack (2026-12-22).
+  it('a card that cannot be used, dragged onto one of yours, leaves that one alone', async () => {
+    const cards = { ...board().cards, cub: { name: 'Cub' } };
+    first = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['cub'] }, cards }))], { moves: [...MOVES, move('cub-imp', { source: 'cub', targets: ['imp'] })] });
+    await sit();
+    under(screen.getByLabelText('Cub'));
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    expect(screen.getByLabelText('Cub').dataset.held).toBeUndefined();
+  });
+
   it('a card let go over nothing it can hit goes back, and nothing is sent', async () => {
     await sit();
     under(screen.getByLabelText('Rock'));

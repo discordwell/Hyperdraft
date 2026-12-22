@@ -392,7 +392,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
       if (!was) return;
       const target = was.slid ? document.elementFromPoint(e.clientX, e.clientY) : was.target;
-      if (was.slid && !was.hand) return;
+      if (was.slid && (!was.hand || dataset(target, 'hand') === null)) return; // slid along the hand, and let go in it
       tap(target, e.clientX, e.clientY, was.touch);
     };
 
