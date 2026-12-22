@@ -19,7 +19,9 @@ let webgl2: boolean | null = null
 export function makesWebgl2(): boolean {
   if (webgl2 !== null) return webgl2
   try {
-    const gl = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('webgl2')
+    // A page opened with `?nowebgl` asks for the flat drawings.
+    const flat = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nowebgl')
+    const gl = flat || typeof document === 'undefined' ? null : document.createElement('canvas').getContext('webgl2')
     webgl2 = gl !== null && gl !== undefined
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
   } catch {

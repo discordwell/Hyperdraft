@@ -52,7 +52,8 @@ const PLAYED = ["yard/packages", "yard/games", "yard/harness"];
 export function treeBuild(repo: string): string {
   const head = sha(repo, "HEAD");
   if (head === null) throw new Error(`${repo} has no commit`);
-  const diff = git(repo, ["diff", "HEAD", "--", ...PLAYED]);
+  // Names of objects in full: short ones grow with the repository, which other checkouts add to.
+  const diff = git(repo, ["diff", "--full-index", "HEAD", "--", ...PLAYED]);
   const fresh = git(repo, ["ls-files", "--others", "--exclude-standard", "--full-name", "--", ...PLAYED]).split("\n").filter((f) => f !== "");
   if (diff === "" && fresh.length === 0) return head;
   const h = createHash("sha256").update(diff);

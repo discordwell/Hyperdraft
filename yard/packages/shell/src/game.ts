@@ -635,9 +635,10 @@ export type Beat =
    * the figure's attack after it is struck in it (stage/director.ts `Act`). A `hold` between the two is the move's time to
    * get there. `ms`: the move runs evenly over that long instead; it runs on under the cues after it until another move
    * or a hit cuts it. `after`: how far into its cue it begins, so one cue can hold several, one after another. `at`: whom
-   * the move is aimed at, where no attack follows it.
+   * the move is aimed at, where no attack follows it. `quick`: it holds up nothing after it (a small thing that goes off
+   * by itself, many times a turn).
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /** A card flies between zones (page.ts `data-zone`). */
@@ -764,6 +765,11 @@ export type StageScene = {
    * brackets round each where it stands, on every stage and its fallback (stage/marks.tsx). Absent: none.
    */
   readonly marked?: readonly FigureId[];
+  /**
+   * How the fight stands, as numbers under the game's own names, for a stage of the game's own (`Theatre`) that shows it
+   * in the picture: its light, its weather. The shell's stage reads none of them.
+   */
+  readonly mood?: Readonly<Record<string, number>>;
   /** What the game's own drawing on the stage reads of the scene (`StageTable.scenery`): a train's heat, its act. */
   readonly scenery?: Readonly<Record<string, string | number>>;
   /**
@@ -811,6 +817,12 @@ export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknow
 export type StageTable = {
   /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
   readonly renderer?: Theatre;
+  /**
+   * Whether that stage draws with no WebGL2 too, its figures flat: it is then drawn there and on a page opened with
+   * `?nowebgl` as well, and the 2D stage only where it throws. For a stage whose picture is the board itself
+   * (places to drag a figure to, 2026-12-22), which the 2D stage knows nothing of.
+   */
+  readonly drawsFlat?: true;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
   looks(art: string): {

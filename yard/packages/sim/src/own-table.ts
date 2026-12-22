@@ -6,11 +6,12 @@
 //   1. the shipped table (policy/run-policy.json), on the game it was fitted on;
 //   2. else the game's own (games/<id>/players/run-policy.json), where it keeps one;
 //   3. else the prior, which prices a card by what it prints.
-// A table a player does name is refused when it is another game's, or when nothing in it says whose it is: the first
-// game's table named no game before 2026-12-22, and passed for anybody's.
+// A table a player does name is refused when it is another game's, or when nothing says whose it is: the first game's
+// table named no game before 2026-12-22, and passed for anybody's. The folder it is kept in says so too: a table in the
+// game's own folder is its own (2026-12-22: one written by hand there was refused, and its game could not be played).
 
 import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Game } from "@yard/core";
 import type { PolicyTable, RunPolicy } from "./policy.ts";
@@ -27,14 +28,30 @@ export function mostlyElsewhere(game: Game, cards: readonly string[]): number | 
 
 const CARD_KEY = "card.";
 
+/** The folder each loaded game came from (task.ts `loadGame`). */
+const homes = new WeakMap<Game, string>();
+
+/** Notes the folder of games a game was loaded from: `module` is the file its content is read from. */
+export function livesAt(game: Game, module: string): void {
+  const home = module.startsWith("file:") ? /^.*[\\/]games[\\/][^\\/]+(?=[\\/])/.exec(fileURLToPath(module))?.[0] : undefined;
+  if (home !== undefined) homes.set(game, home);
+}
+
+const keptBy = (game: Game, path: string): boolean => {
+  const home = homes.get(game);
+  return home !== undefined && resolve(path).startsWith(home + sep);
+};
+
 /**
- * Why `table` is not this game's, in words, or null. A table fitted on no game (the prior) is every game's. Else it goes by
- * the game it says it was fitted on, and where it says none by whose cards it prices.
+ * Why `table`, read from `path`, is not this game's, in words, or null. A table fitted on no game (the prior) is every
+ * game's. Else it goes by the game it says it was fitted on, where it says none by whose cards it prices, and where it
+ * prices none by whose folder it is in.
  */
-export function foreignTo(game: Game, table: PolicyTable): string | null {
+export function foreignTo(game: Game, table: PolicyTable, path?: string): string | null {
   if (table.fitted === null) return null;
   if (table.fitted !== undefined) return table.fitted.name === game.content.name ? null : `it was fitted on ${table.fitted.game}`;
   const cards = Object.keys(table.weights).filter((k) => k.startsWith(CARD_KEY)).map((k) => k.slice(CARD_KEY.length));
+  if (cards.length === 0 && path !== undefined && keptBy(game, path)) return null;
   if (cards.length === 0) return `it prices no card and does not say which game it was fitted on ("fitted": { "game": ID, "name": the content's name }, which \`pnpm sim:fit\` writes)`;
   const here = mostlyElsewhere(game, cards);
   return here === null ? null : `${here} of the ${cards.length} cards it prices are this game's`;
@@ -42,7 +59,7 @@ export function foreignTo(game: Game, table: PolicyTable): string | null {
 
 /** The table a player names (`--policy`), refused by name when it is another game's. */
 export function namedTable(game: Game, pathOrName: string, table: PolicyTable): PolicyTable {
-  const why = foreignTo(game, table);
+  const why = foreignTo(game, table, pathOrName);
   if (why !== null)
     throw new Error(`the run policy table ${pathOrName} is not this game's (${game.content.name}): ${why}. Leave --policy out to play by the game's own table, or by the prior where it has none; or give --policy prior, or a table \`pnpm sim:fit\` wrote on this game`);
   return table;
@@ -53,18 +70,19 @@ const gamesFolder = (): string => fileURLToPath(new URL("../../../games/", impor
 
 let prior: PolicyTable | null = null;
 /** The tables games keep in a folder of games, and why any of them does not read, by folder: read once a thread. */
-const kept = new Map<string, { readonly tables: readonly PolicyTable[]; readonly unread: readonly string[] }>();
+type Kept = { readonly tables: readonly { readonly path: string; readonly table: PolicyTable }[]; readonly unread: readonly string[] };
+const kept = new Map<string, Kept>();
 
-function keptIn(games: string): { readonly tables: readonly PolicyTable[]; readonly unread: readonly string[] } {
+function keptIn(games: string): Kept {
   const was = kept.get(games);
   if (was !== undefined) return was;
-  const tables: PolicyTable[] = [];
+  const tables: { path: string; table: PolicyTable }[] = [];
   const unread: string[] = [];
   for (const id of existsSync(games) ? readdirSync(games).sort() : []) {
     const path = join(games, id, OWN_TABLE);
     if (!existsSync(path)) continue;
     try {
-      tables.push(loadTable(path));
+      tables.push({ path, table: loadTable(path) });
     } catch (e) {
       unread.push(`${path}: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -80,8 +98,8 @@ function keptIn(games: string): { readonly tables: readonly PolicyTable[]; reado
  */
 export function ownTable(game: Game, games = gamesFolder()): PolicyTable | null {
   const { tables, unread } = keptIn(games);
-  const own = tables.find((t) => t.fitted !== null && foreignTo(game, t) === null);
-  if (own !== undefined) return own;
+  const own = tables.find((t) => t.table.fitted !== null && foreignTo(game, t.table, t.path) === null);
+  if (own !== undefined) return own.table;
   if (unread.length > 0) throw new Error(`no run policy table was found for this game (${game.content.name}), and one that may be its own does not read: ${unread.join("; ")}`);
   return null;
 }

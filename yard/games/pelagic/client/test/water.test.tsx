@@ -157,6 +157,34 @@ describe("a fish let go", () => {
     expect(refused).toBeGreaterThan(20);
   });
 
+  it("is not lost by reaching for it: one that stirs on its own on a first turn stays under the pointer that meets it", () => {
+    // Regression (2026-12-22): met on its way, a stirring fish swam home from under the pointer, and the press took up nothing.
+    let met = 0;
+    for (const s of turns.filter((_, i) => i % 9 === 0)) {
+      const { b, u } = at(modelOf(s));
+      const waits = b.fish.filter((f) => f.order.kind === "w");
+      if (waits.length === 0 || waits.length !== b.fish.length || waits.some((f) => f.pulled !== null)) continue;
+      const scene = new Scene({ ...b, turn: 1 }, u, new Map());
+      scene.settle();
+      for (let i = 0; i < 60 * 12; i++) {
+        scene.step(1 / 60);
+        if (scene.nudge.id !== null && scene.nudge.k > 0.35) break;
+      }
+      const f = waits.find((x) => x.id === scene.nudge.id);
+      if (f === undefined) continue;
+      const a = scene.actor(f.fig)!;
+      const pointer = { x: a.x, y: a.y };
+      scene.hover = f.id;
+      for (let i = 0; i < 60; i++) {
+        scene.step(1 / 60);
+        expect(Math.abs(a.x - pointer.x), `${f.name} across`).toBeLessThan(a.w * 0.5);
+        expect(Math.abs(a.y - pointer.y), `${f.name} down`).toBeLessThan(a.h * 0.5);
+      }
+      met++;
+    }
+    expect(met).toBeGreaterThan(3);
+  });
+
   it("is given by a letter too: its number takes it up, and each place's letter puts it there, a guard round every strike in turn", () => {
     let given = 0;
     for (const s of turns.filter((_, i) => i % 9 === 0)) {

@@ -14,6 +14,7 @@ export const art: ArtTable = {
 
 export const stage: StageTable = {
   renderer: WaterStage,
+  drawsFlat: true,
   poses: () => ["idle", "attack", "hit"],
   looks: () => ({ hit: "flash", defeat: "fade" }),
   backdrop: key => ({ drawn: drawing(key) }),
