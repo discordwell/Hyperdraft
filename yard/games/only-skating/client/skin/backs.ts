@@ -158,6 +158,10 @@ export const BACKS = {
   wire({ far, mid }) { skyline(far, .36, 3, 20); for (let i = -4; i <= 4; i++) { const x = i*40+8; mid.rect(.05, x, 16, 4.4, 74, Math.sin(i*7)*.22); } for (const h of [14, 32, 48]) for (let i = -5; i < 5; i++) { const x = i*40+8; mid.line(.05, arc(x+20, h+10, 21, Math.PI*1.1, Math.PI*1.9, 8, .42), 1.4); for (let j = 1; j < 4; j++) { const bx = x+j*10; mid.line(.05, [[bx-2, h-1], [bx+2, h+6]], 1.1); mid.line(.05, [[bx+2, h-1], [bx-2, h+6]], 1.1); } } },
   /** Roofs, far under her. */
   roofs({ far, mid }) { skyline(far, .34, 71, 30); skyline(mid, .14, 13, 22); },
+  /** A gate over the water, alone. */
+  gate({ far, mid }) { skyline(far, .36, 47, 16); for (const s of [-1, 1]) { mid.poly(.08, [[s*54, -20], [s*48, 104], [s*56, 104], [s*64, -20]]); mid.rect(.08, s*52, 92, 5, 40); } mid.rect(.08, 0, 78, 140, 8); mid.poly(.08, [[-96, 126], [-88, 108], [88, 108], [96, 126], [48, 117], [0, 115], [-48, 117]]); mid.rect(.08, 0, 94, 10, 26); mid.rect(.2, 0, -10, 420, 22); },
+  /** Lamps on a stage, all on her. */
+  lamps({ far, mid }) { for (const [x, to] of [[-104, -10], [-52, -4], [0, 0], [52, 4], [104, 10]] as const) { far.poly(.86, [[x-4, 142], [x+4, 142], [to+30, -10], [to-30, -10]]); mid.poly(.06, [[x-9, 150], [x-7, 134], [x+7, 134], [x+9, 150]]); mid.disc(1, x, 134, 6.4, .4); } mid.rect(.06, 0, 150, 420, 5); for (let i = -9; i <= 9; i++) { const y = 4+4*Math.sin(i*5); mid.disc(.05, i*16, y, 6.4, 1.15); mid.disc(.05, i*16, y-20, 11, 1.2); if (i%3) mid.line(.05, [[i*16+9, y-16], [i*16+13+3*Math.sin(i*9), y+15]], 3.6); } },
   /** Nothing: the sky has the picture. */
   sky() { /* the sky alone */ },
 } satisfies Record<string, (s: Sheets) => void>;
