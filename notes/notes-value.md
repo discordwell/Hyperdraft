@@ -96,3 +96,6 @@
 - Now value-tools/runs.sh plays only a clean COMMIT, refuses otherwise, and names it in its table's first line; readruns.py and part.sh refuse a log of another build. value-on-worker.sh (single fights with what is uncommitted) puts the checkout back first and refuses when the hunts there are not those here. drop.sh takes my own sets off w2.
 - The bot under a pass that pays 4 and 15: takes 2 cards a run and passes 13 (5 and 12 before). passzero (--run take=-4.5, as if the pass paid nothing) and takemore (--run take=4) on the seeds of ease3, d3d614280.
 - Steps' lane: notes-steps.md, /tmp/steps/drafts.ts (random decks of a build, a ridge over the cards): use it with --build bones,rise. Vent is theirs.
+
+## 14:20
+- The pass (value-tables/17-pass.txt, d3d614280, the same 24 seeds): 2.2 cards taken a run 8 won, 4.9 taken (take=-4.5) 10, 11.4 taken (take=4) 9: not to be told apart. An average offered card is worth about a pass. Next: the policy table's take to -4.5 after n14; then the cards.

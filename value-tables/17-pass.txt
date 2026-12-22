@@ -1,0 +1,6 @@
+24 seeds in all
+ease3s.txt         d3d614280 won  8  fights met 17.6  act 1 norma 4.7  act 1 elite 7.6  act 1 boss 11.7  act 2 norma 9.3  act 2 elite 17.8  act 2 boss 23.9  act 3 norma 5.1  act 3 elite 11.1  act 3 boss 38.7
+passzero.txt       d3d614280 won 10  fights met 18.4  act 1 norma 4.7  act 1 elite 6.1  act 1 boss 7.2  act 2 norma 6.5  act 2 elite 15.5  act 2 boss 19.6  act 3 norma 4.2  act 3 elite 12.9  act 3 boss 27.4
+takemore.txt       d3d614280 won  9  fights met 16.8  act 1 norma 4.5  act 1 elite 7.8  act 1 boss 11.4  act 2 norma 7.8  act 2 elite 16.7  act 2 boss 22.9  act 3 norma 4.4  act 3 elite 16.2  act 3 boss 19.7
+  passzero.txt against ease3s.txt: won 5 that the other lost, lost 3 that it won; fights met +0.8 +-1.7
+  takemore.txt against ease3s.txt: won 5 that the other lost, lost 4 that it won; fights met -0.8 +-1.9

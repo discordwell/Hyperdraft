@@ -7,3 +7,6 @@
 - On pelagic/screen: ahead for any key, putAt, names on UNDO, gestures for every action (Rise, Act, plays of several things; hand's lines for ink and stones), promised.test, loose.ts, played.browser.ts --loose <seed> [--phone].
 - By a real mouse: 12 random fights, about 40 turns, 0 faults, the ink among it. On a phone: an Act let go on its button became a guard (told water at 13:0x).
 - Left: merge with hand's stones, one phone look, stop my server on 5312, then the report.
+
+## 14:27 done
+Landed d3e21dfa7 on pelagic/screen. Tests after/turn/water/undo/aim green on it, promised green before the last merge. Loose fights 4, 14, 26 by mouse: 0 faults. Live server 5312 stopped. Left: turn-start numbers (Nine Brains, Sting deaths) and drawing `stings` (board, 14:27).

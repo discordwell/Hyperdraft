@@ -25,3 +25,5 @@ line.mjs (the weight), first.mjs (a new player's first fight), frames.mjs (pages
 ## After e2ed9df43
 - f0f51798c (merged by the lead in 3e13d62f6): the guide is source, a follower she can pay for, strike, guard, ink at Maren, eat once food lies there. Seen at 1728x934 and 844x390.
 - The Ghost Net has its net (stops.tsx `GhostNet`), asked by the lead at 13:41.
+- faf9722d8 = pelagic/screen: run.test looks at the first runs until every kind of stop is met (the eased hunts moved the won run past its Unknown). Whole client suite on the worker at da4a68b15: red in after, water (3), turn, rehearse, promised, aim (reading is mending the numbers' tests); frame-claims only by its time, green alone. A fight by mouse at faf9722d8: 0 faults.
+- Live server stopped. The lane's list stands.
