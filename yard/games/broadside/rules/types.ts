@@ -1,5 +1,6 @@
 // What a run is made of. Everything here is plain JSON: a state is saved, copied and compared as it stands.
 
+import type { Story } from "../story/state.ts";
 import type { Dice } from "./dice.ts";
 
 // ---------------------------------------------------------------------------
@@ -241,6 +242,8 @@ export type RunState = {
   left: CardOffer[];
   /** What was chosen at each event, in order; null: driven past. */
   chosen: { readonly event: string; readonly choice: string | null }[];
+  /** What was said and what was done, for the voices and the last pages; the rules never read it. Null: nobody listens. */
+  story: Story | null;
   /** What this run has shown already: events and artifacts never repeat, groups not within an act. */
   shown: { events: string[]; artifacts: string[]; groups: string[] };
   /** The number of the next card to join the deck. */
@@ -283,6 +286,7 @@ export type RunEvent =
   | { readonly e: "fightWon"; readonly group: string; readonly rank: Rank; readonly turns: number }
   | { readonly e: "fight"; readonly event: unknown }
   | { readonly e: "act"; readonly act: number }
+  | { readonly e: "voice"; readonly who: string; readonly says: string }
   | { readonly e: "end"; readonly won: boolean };
 
 export type Stepped = {

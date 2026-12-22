@@ -114,7 +114,7 @@ export function runOf(book: Book): Run {
         difficulty, dice: newDice(seed), act: 1, chart: { stops: [] }, boss: "", path: [], place: { at: "chart" }, asks: [],
         hull: numbers.start.hull, hullMax: numbers.start.hull, gold: numbers.start.gold,
         deck: book.starter.map((id, i) => ({ uid: `c${i + 1}`, id, level: 0 })), artifacts: [],
-        rare: numbers.rare.start, removals: 0, begins: [], promises: [], left: [], chosen: [], shown: { events: [], artifacts: [], groups: [] }, nextUid: book.starter.length + 1, tally: newTally(),
+        rare: numbers.rare.start, removals: 0, begins: [], promises: [], left: [], chosen: [], story: null, shown: { events: [], artifacts: [], groups: [] }, nextUid: book.starter.length + 1, tally: newTally(),
       });
       w.beginAct(1);
       w.s.asks.push({ ask: "offer", from: "opening", gold: 0, gained: null, cards: null, pass: null, artifacts: artifactsOf(book, w.s, "opening", 3) });
