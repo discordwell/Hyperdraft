@@ -1,0 +1,58 @@
+// node --test test.mjs: what the table shows of the future and of the past, held against the fight itself, on squares and on hexes.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { acts } from './acts.js'
+import { bodies, future, sides } from './future.js'
+import { make } from '../sample/rules.mjs'
+
+const pick = (n) => { let a = n; return (list) => { a = (Math.imul(a, 1103515245) + 12345) >>> 0; return list[(a >>> 8) % list.length] } }
+/** Random turns of the sample; each(rules, state before END, state after, events). */
+function turns(kind, each) {
+  const R = make(kind, { barge: 'pair' })
+  for (const l of R.LINEUPS) for (const deck of Object.keys(R.DECKS)) for (let seed = 1; seed <= 12; seed++) {
+    const any = pick(seed * 7)
+    let s = R.start(seed, l.id, 'hard', deck)
+    for (let i = 0; i < 20 && R.over(s) === null; i++) {
+      for (let k = 0; k < 3; k++) s = R.step(s, any(R.legal(s)).key).state
+      if (R.over(s) !== null) break
+      const r = R.step(s, 'end'); each(R, s, r.state, r.events); s = r.state
+    }
+  }
+}
+
+for (const kind of ['square', 'hex']) test(`${kind}: the cost on the button, every outline and every loss shown are what END does`, () => {
+  let shots = 0, twice = 0
+  turns(kind, (R, s, next, events) => {
+    const f = future(R, s), a = f.turns[0], was = new Map(bodies(R.see(s)).map((b) => [b.id, b])), is = new Map(bodies(R.see(next)).map((b) => [b.id, b]))
+    assert.equal(f.cost, was.get('me').hull - is.get('me').hull)
+    assert.deepEqual(a.after.me.cells, is.get('me').cells)
+    for (const [id, b] of was) {
+      const n = is.get(id), gone = a.gone.some((e) => e.id === id)
+      assert.equal(!n, gone, `${id} is shown as gone when it is`)
+      if (n) { assert.equal(b.hull - (a.hurt.get(id)?.dmg ?? 0), n.hull); assert.deepEqual(a.paths.get(id)?.at(-1) ?? b.at, n.at) }
+    }
+    assert.equal(a.shots.reduce((n, q) => n + (q.guns ? q.lines.length : 1), 0), events.filter((e) => e.t === 'gun' || e.t === 'shot').length)
+    shots += a.shots.length
+    if (f.turns[1]) { assert.deepEqual(f.turns[1].after.me.cells, R.see(R.step(next, 'end').state).me.cells); twice++ }
+    for (const [side, q] of Object.entries(sides(R, s))) assert.equal(q.shot.lines.length, 7, `${side} has seven guns`)
+  })
+  assert.ok(shots > 300 && twice > 100, `${shots} shots, ${twice} turns after`)
+})
+
+for (const kind of ['square', 'hex']) test(`${kind}: a turn played act by act leaves everybody where the fight has them, and loses no hit`, () => {
+  turns(kind, (R, s, next, events) => {
+    const list = acts(events, bodies(R.see(s))), at = new Map(bodies(R.see(s)).map((b) => [b.id, String(b.at)])), hits = [], gone = []
+    for (const a of list) {
+      if (a.do === 'move' || a.do === 'turn') at.set(a.id, String(a.to))
+      if (a.do === 'gone') gone.push(a.id)
+      for (const w of a.with) at.set(w.id, String(w.to))
+      for (const d of a.does) { assert.ok(d.f >= 0 && d.f <= 1); if (d.t === 'hit') hits.push(d); else gone.push(d.id) }
+    }
+    for (const b of bodies(R.see(next))) assert.equal(at.get(b.id), String(b.at), `${b.id} ends in its place`)
+    assert.equal(hits.length, events.filter((e) => e.t === 'hit').length)
+    assert.deepEqual(gone.sort(), events.filter((e) => e.t === 'gone').map((e) => e.id).sort())
+    // What the eye is shown comes in the order it happened.
+    const order = events.filter((e) => ['go', 'turn', 'shot', 'gun'].includes(e.t)).map((e) => e.id).filter((id, i, all) => id !== all[i - 1]), seen = list.filter((a) => ['move', 'turn', 'shot', 'side'].includes(a.do)).map((a) => a.id).filter((id, i, all) => id !== all[i - 1])
+    assert.deepEqual(seen, order)
+  })
+})

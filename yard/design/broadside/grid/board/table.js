@@ -1,0 +1,250 @@
+// The table a toy is played on: the board, what will happen painted on it, the orders, the hand, the end of the turn, undo and the menu.
+// mountTable(root, rules, words, options) needs nothing of a toy but its rules (../players/README.md and ./README.md) and its words.
+// Everything shown of the future is END played on a copy (future.js); everything seen of the past is the event log (acts.js, scene.js).
+import { acts } from './acts.js'
+import { step as walk } from './cells.js'
+import { bodies, future, sides } from './future.js'
+import { makeScene } from './scene.js'
+import SAID from '../orders/orders.json'
+
+const YOU = '#ffb35c', THEM = '#5f9dff', HARM = '#ff6673', GOLD = '#ffe39a', WHITE = '#ffffff'
+const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const same = (a, b) => String(a) === String(b)
+
+export function mountTable(root, toy, words = {}, options = {}) {
+  let rules = toy // a toy that gives make('square' | 'hex') can be played on both, and the menu says so
+  const phone = options.phone ?? Math.min(innerWidth, innerHeight) < 500, kinds = words.kinds ?? {}, cards = words.cards ?? {}, decks = Object.keys(rules.DECKS ?? {})
+  root.className = `tb${phone ? ' phone' : ''}`; root.innerHTML = ''
+  const canvas = el('canvas', '', '', root), tags = el('div', 'tb-tags', '', root), top = el('div', 'tb-top', '', root), left = el('div', 'tb-left', '', root), info = el('div', 'tb-info', '', root), right = el('div', 'tb-right', '', root), hand = el('div', 'tb-hand', '', root), voice = el('div', 'tb-voice', '', root), ghost = el('div', 'tb-ghost', '', root), panel = el('div', 'tb-panel', '', root)
+  const sc = makeScene(canvas, { kinds, phone })
+  const choice = { lineup: rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID }
+  let S = null, V = null, F = null, now = {}, past = [], legal = [], standing = [] // the state, what is seen of it, what will come, what the sides would do, what can be undone
+  let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, heard = false, said = 0
+
+  // ------------------------------------------------ the fight
+  function begin(state = null) {
+    if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
+    S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false
+    V = rules.see(S); const [w, h] = V.size ?? [14, 10]; sc.field(rules.GRID, w, h); layout(); refresh(); sc.settle(bodies(V)); draw()
+  }
+  /** What stands now: read once after every change. */
+  function refresh() {
+    V = rules.see(S); legal = rules.over(S) ? [] : rules.legal(S); F = rules.over(S) ? null : future(rules, S); now = rules.over(S) ? {} : sides(rules, S); peek = null
+    for (const k of legal) if (!k.card && k.kind !== 'end' && k.kind !== 'take' && !standing.some((q) => q.key === k.key)) standing.push(k)
+    sc.parts?.((V.me.parts ?? []).filter((q) => q.piece))
+    if (!busy) hull = V.me.hull
+    dress()
+  }
+  function press(key) {
+    const a = legal.find((k) => k.key === key); if (!a) return
+    const end = a.kind === 'end', before = bodies(V), { state, events } = rules.step(S, key)
+    if (end) past = []; else past.push({ S, text: name(a) })
+    if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
+    S = state; lifted = null; focus = null
+    if (end) { busy = true; hull = V.me.hull }
+    refresh(); void show(events, before, end); draw()
+  }
+  /** Plays what happened. A new END cuts short what is still playing; anything else waits its turn behind it. */
+  let last = Promise.resolve()
+  function show(events, before, end) {
+    const mine = end ? ++film : film, live = () => mine === film
+    if (end) { sc.settle(before); last = Promise.resolve() }
+    last = last.then(() => (live() ? sc.run(acts(events, before), land, live) : null)).then(() => { if (!live()) return; if (end || !busy) finish(end) })
+    return last
+  }
+  function finish(end) { if (end) busy = false; if (busy) return; sc.settle(bodies(V)); hull = V.me.hull; gauge(); draw(); if (end && rules.over(S)) result() }
+  /** One press shows the end of whatever is happening. */
+  function skip() { if (!busy) return false; film++; last = Promise.resolve(); busy = false; tags.querySelectorAll('.fly').forEach((e) => e.remove()); finish(true); return true }
+  function undo() { const p = past.pop(); if (!p) return; S = p.S; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V)); draw() }
+  function land(what, d) {
+    if (what === 'hit') { if (d.to === 'me') { hull -= d.dmg; gauge() } fly(d.cell, `${d.dmg ? `−${d.dmg}` : ''}${d.stopped ? `<i>${d.stopped} held</i>` : ''}`, d.to === 'me' ? 'harm' : 'good') }
+    if (what === 'order') speak(d)
+  }
+  /** One of her people answers, now and then, and never in the way. */
+  function speak(o) {
+    const lines = SAID.orders[o.what]?.[{ given: 'given', begins: 'begun', done: o.what === 'fire' ? 'begun' : 'done' }[o.is]]?.filter((l) => typeof l === 'string' || !l.if); if (!lines?.length) return
+    const l = lines[said++ % lines.length], side = o.side ?? (o.by < 0 ? 'port' : 'starboard'), Side = side[0].toUpperCase() + side.slice(1), who = SAID.people[l.who ?? SAID.orders[o.what].who], put = (t) => t.replaceAll('{side}', side).replaceAll('{Side}', Side)
+    const text = put(l.says ?? l); if (text.includes('{')) return
+    voice.innerHTML = `<b>${esc(put(who?.name ?? ''))}</b> ${esc(text)}`; voice.classList.remove('on'); void voice.offsetWidth; voice.classList.add('on')
+  }
+
+  // ------------------------------------------------ what is painted on the cells
+  const mid = (cells) => { let x = 0, z = 0; for (const c of cells) { const [a, b] = sc.flat(c); x += a; z += b } return [x / cells.length, z / cells.length] }
+  const bow = (b) => { const f = sc.face(b.face), [cx, cz] = sc.flat(b.at), far = Math.max(...b.cells.map((c) => { const [x, z] = sc.flat(c); return (x - cx) * Math.cos(f) + (z - cz) * Math.sin(f) })); return [cx + Math.cos(f) * far, cz + Math.sin(f) * far, f] }
+  const astern = (x, z, t) => [x - Math.cos(t) * sc.S * 0.85, z - Math.sin(t) * sc.S * 0.85]
+  const outline = (p, cells, color, k, { w = 2.4, dash = 0, wash = 0, y } = {}) => { if (wash) for (const c of cells) p.poly(sc.poly(c), color, wash, y); for (const { cell, face } of sc.rim(cells)) p.line(sc.edge(cell, face), w, color, k, { dash, y }) }
+  const tag = (pos, h, html, cls) => { const e = el('div', `tag ${cls}`, html, tags); e.pos = pos; e.h = h; place(e); return e }
+  const place = (e) => { const [x, y] = sc.px(e.pos, e.h); e.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
+  const hers = (c) => V.me.cells.some((q) => same(q, c))
+  function fly(cell, html, cls) { if (!html) return; const e = tag(sc.flat(cell), hers(cell) ? sc.UP + 20 : 25, `<span>${html}</span>`, `fly ${cls}`); setTimeout(() => e.remove(), 1100) }
+
+  /** The board as it will be. With a card in the hand over a place, as it would be. */
+  function draw() {
+    const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove())
+    if (busy && !drag && !lifted && !peek) { low.done(); high.done(); return }
+    const f = peek?.F ?? F, one = (id) => (focus && focus !== id ? 0.3 : 1)
+    if (f) {
+      const [a, b] = f.turns, start = new Map(bodies(f.seen).map((q) => [q.id, q])), after = new Map(bodies(a.after).map((q) => [q.id, q])), later = b && new Map(bodies(b.after).map((q) => [q.id, q]))
+      // what her sides would take if they fired now
+      if (!peek && !drag && !lifted) for (const [side, { shot }] of Object.entries(now)) if (shot) sheet(shot, 0.075 * one('me'), side)
+      // who fires, in which order, at which cells. What lands on one cell is one number, and two that begin in one cell stand side by side
+      const nos = new Map(), lands = new Map(), add = (m, c, v) => { const k = String(c); if (!m.has(k)) m.set(k, { c, all: [] }); m.get(k).all.push(v) }
+      for (const s of a.shots) {
+        const k = one(s.by), harm = s.mine ? GOLD : HARM
+        if (s.guns) { sheet(s, 0.24 * k); add(nos, s.lines[s.lines.length >> 1].cells[0] ?? s.lines[s.lines.length >> 1].from, { n: s.n, mine: true, k }); continue }
+        const l = s.lines[0], end = l.at ? l.cells.findIndex((c) => same(c, l.at)) : l.cells.length
+        l.cells.forEach((c, i) => { const on = hers(c) && (a.after.me.cells.some((q) => same(q, c)) || i <= end), p = on ? high : low; p.poly(sc.poly(c, 0.94), harm, (i <= end ? 0.3 : 0.1) * k, on ? sc.UP : 0.4) })
+        if (l.cells.length) add(nos, l.cells[0], { n: s.n, mine: s.mine, k })
+        for (const h of s.hits) if (h.to === 'me') add(lands, h.cell ?? l.at, { ...h, k })
+      }
+      for (const h of a.bumps) if (h.to === 'me' && h.cell) add(lands, h.cell, { ...h, k: 1 })
+      for (const { c, all } of nos.values()) tag(sc.flat(c), hers(c) ? sc.UP : 4, all.map((q) => `<span class="n${q.mine ? ' mine' : ''}${q.k < 1 ? ' dim' : ''}">${q.n}</span>`).join(''), 'ns')
+      for (const { c, all } of lands.values()) { const d = all.reduce((n, h) => n + h.dmg, 0), k = Math.max(...all.map((h) => h.k)); tag(sc.flat(c), sc.UP + (nos.has(String(c)) ? 34 : 6), d ? `−${d}` : `${all.reduce((n, h) => n + (h.stopped ?? 0), 0)} held`, `hit${d ? '' : ' held'}${k < 1 ? ' dim' : ''}`) }
+      // where everybody goes, and after that where they may
+      for (const [id, q] of start) {
+        if (id === 'me') continue
+        const k = one(id), color = q.mine ? YOU : THEM, path = a.paths.get(id), to = after.get(id)
+        if (path?.length > 1) { const pts = path.map(sc.flat); low.line(pts, 2.2, color, 0.75 * k, { dash: 9 }); const [x, z] = pts.at(-1), [u, w] = pts.at(-2); if (to) { if (x !== u || z !== w) low.tip([x, z], Math.atan2(z - w, x - u), 13, color, 0.9 * k); outline(low, to.cells, color, 0.7 * k, { w: 1.6 }) } }
+        const hurt = a.hurt.get(id), gone = a.gone.find((e) => e.id === id && e.why !== 'spent' && e.why !== 'left')
+        if (gone) tag(sc.flat(q.at), 16, '✕', `doom${q.mine ? ' mine' : ''}`); else if (hurt?.dmg) tag(sc.flat(q.at), 16, `−${hurt.dmg}`, q.mine ? 'hit' : 'deal')
+        const then = b?.paths.get(id); if (then?.length > 1 && to) low.line(then.map(sc.flat), 1.6, color, (b.sure.has(id) ? 0.5 : 0.2) * k, { dash: 7 })
+      }
+      // where she will be, and after that
+      const at1 = after.get('me'), at2 = later?.get('me'), here = f.seen.me, moved = (p, q) => !same(p.at, q.at) || p.face !== q.face
+      if (at2 && moved(at1, at2)) { outline(low, at2.cells, YOU, 0.55 * one('me'), { w: 2, dash: 10, wash: 0.04 }); const [x, z, t] = bow(at2); low.tip([x, z], t, 24, YOU, 0.8); tag(astern(x, z, t), 0, 'the turn after', 'when two') }
+      if (moved(here, at1)) { outline(low, at1.cells, YOU, one('me'), { w: 3.4, wash: 0.1 }); const [x, z, t] = bow(at1); low.tip([x, z], t, 30, WHITE, 0.95); tag(astern(x, z, t), 0, 'next turn', 'when') }
+    }
+    for (const q of V.me.on ?? []) tag(sc.flat(q.cell), sc.UP, `${esc(cards[q.id]?.short ?? cards[q.id]?.name ?? q.id)}${q.n != null ? `<b>${q.n}</b>` : ''}`, 'on')
+    if (!busy) for (const q of [...V.foes, ...(V.small ?? [])]) tag(sc.flat(q.at), -14, q.hull, `hp${q.mine ? ' mine' : ''}${focus && focus !== q.id ? ' dim' : ''}`)
+    if (drag || lifted) spots().forEach((t) => lit(t, peek?.key === t.key))
+    low.done(); high.done()
+  }
+  function sheet(shot, k, side) {
+    for (const l of shot.lines) for (const c of l.cells) sc.low.poly(sc.poly(c, 0.96), GOLD, k, 0.35)
+    if (!side) return
+    outline(sc.low, shot.lines.flatMap((l) => l.cells), GOLD, 0.34, { w: 1.6, dash: 6 })
+    const cells = shot.lines.map((l) => l.cells[Math.min(1, l.cells.length - 1)]).filter(Boolean), found = new Set(shot.hits.map((h) => h.to)).size
+    if (cells.length) tag(mid(cells), 0, `${esc(side)} side${found ? ` hits ${found}` : ' hits nobody'}`, `would${found ? '' : ' none'}`)
+  }
+
+  // ------------------------------------------------ the places a card can go
+  const sideOf = (face) => { const T = sc.g.turns, r = (face - V.me.face + T) % T; return r === 0 ? 'bow' : r === T / 2 ? 'stern' : r < T / 2 ? 'starboard' : 'port' }
+  function spots(uid = drag?.uid ?? lifted) {
+    return legal.filter((k) => k.card === uid).map((k) => {
+      const t = k.to ?? {}
+      if (t.cell) return { key: k.key, cells: [t.cell], pts: [sc.px(sc.flat(t.cell))] }
+      if (t.own) return { key: k.key, own: true, cells: [t.own], pts: [sc.px(sc.flat(t.own), sc.UP)] }
+      if (t.id) { const q = bodies(V).find((b) => b.id === t.id); return { key: k.key, cells: q.cells, own: q.id === 'me', pts: q.cells.map((c) => sc.px(sc.flat(c))) } }
+      if (t.side) { const cells = sc.rim(V.me.cells).filter((e) => sideOf(e.face) === t.side).flatMap(({ cell, face }) => [1, 2].map((n) => walk(sc.g, cell, face, n))).filter((c, i, all) => all.findIndex((d) => same(c, d)) === i && !hers(c)); return { key: k.key, cells, side: t.side, pts: cells.map((c) => sc.px(sc.flat(c))) } }
+      if (t.wheel) { const [x, z, f] = bow(V.me), pts = [0.3, 0.6, 0.9].map((u) => { const [cx, cz] = sc.flat(V.me.at), r = Math.hypot(x - cx, z - cz) + sc.S * 0.9, q = f + t.wheel * u; return [cx + Math.cos(q) * r, cz + Math.sin(q) * r] }), b = left.querySelector(`[data-wheel="${t.wheel}"]`)?.getBoundingClientRect(); return { key: k.key, wheel: pts, pts: [...pts.map((p) => sc.px(p)), ...(b ? [[b.x + b.width / 2, b.y + b.height / 2]] : [])] } }
+      return { key: k.key, board: true, pts: [] }
+    })
+  }
+  function lit(t, on) {
+    const k = on ? 0.6 : 0.2, p = t.own ? sc.high : sc.low, y = t.own ? sc.UP + 0.5 : 0.8
+    if (t.cells) { for (const c of t.cells) p.poly(sc.poly(c, 0.9), YOU, k, y); outline(p, t.cells, on ? WHITE : YOU, 0.95, { w: on ? 3.4 : 2, y: y + 0.3 }) }
+    if (t.wheel) { sc.low.line(t.wheel, on ? 12 : 7, on ? WHITE : YOU, 0.9); const [a, b] = t.wheel.slice(-2); sc.low.tip(b, Math.atan2(b[1] - a[1], b[0] - a[0]), on ? 40 : 30, on ? WHITE : YOU, 1) }
+  }
+  /** The place under the finger, if there is one near enough. */
+  function under(x, y) {
+    let best = null, d = phone ? 46 : 58
+    for (const t of spots()) { if (t.board && y < hand.getBoundingClientRect().top - 10) return t; for (const p of t.pts) { const k = Math.hypot(p[0] - x, p[1] - y); if (k < d) { d = k; best = t } } }
+    return best
+  }
+  function look(key) { if ((peek?.key ?? null) === (key ?? null)) return; peek = key ? { key, F: future(rules, rules.step(S, key).state) } : null; cost(); way(); draw() }
+
+  // ------------------------------------------------ the words around it
+  const name = (k) => (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
+  function gauge() { const h = Math.max(0, hull), b = top.querySelector('.tb-hull'); if (!b) return; b.style.setProperty('--k', h / V.me.hullMax); b.querySelector('b').textContent = h }
+  const HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
+  const hot = (k) => (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
+  function dress() {
+    top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull"><i></i><b>${V.me.hull}</b><small>of ${V.me.hullMax} hull</small></div><span class="tb-turn">Turn ${V.turn}</span>`; gauge()
+    left.innerHTML = `<section class="tb-orders"><h3>Orders${V.crew ? `<span class="pips">${Array.from({ length: V.crew[1] }, (_, i) => `<i class="${i < V.crew[0] ? 'on' : ''}"></i>`).join('')}</span>` : ''}</h3>${standing.map((k) => `<button data-key="${esc(k.key)}" ${k.to?.wheel ? `data-wheel="${k.to.wheel}"` : ''} ${legal.some((q) => q.key === k.key) ? '' : 'disabled'}>${esc(k.text)}<kbd>${hot(k)}</kbd></button>`).join('')}</section><section class="tb-way"></section>`; way()
+    const undoes = past.at(-1), can = legal.some((k) => k.kind === 'end')
+    right.innerHTML = `<button data-do="undo" ${undoes ? '' : 'disabled'}>${undoes ? `Undo ${esc(undoes.text)}` : 'Nothing to undo'}</button><button class="tb-end" data-do="end" ${can ? '' : 'disabled'}><b>End turn</b><span></span></button>`; cost()
+    const n = V.hand?.length ?? 0; hand.style.setProperty('--n', n)
+    hand.innerHTML = (V.hand ?? []).map((c, i) => { const w = cards[c.id] ?? { name: c.id, text: '' }, can = legal.some((k) => k.card === c.uid); return `<div class="card${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}" data-uid="${c.uid}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}<kbd>${i + 1}</kbd></footer></div>` }).join('') + (V.piles ? `<div class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span></div>` : '')
+    const take = legal.filter((k) => k.kind === 'take'); if (take.length) ask(take)
+    about()
+  }
+  /** What is under way, by the END at which it happens; with an order under the finger, as it would be. */
+  function way() {
+    const all = (peek?.F.seen ?? V).me.orders, far = Math.max(2, ...all.map((o) => o.in)), row = (n) => all.filter((o) => o.in === n).map((o) => `<li>${esc(o.text)}</li>`).join('') || '<li class="none">nothing</li>'
+    left.querySelector('.tb-way').innerHTML = Array.from({ length: far }, (_, i) => `<h3>${['Next turn', 'The turn after'][i] ?? `In ${i + 1} turns`}</h3><ul class="t${i}">${row(i + 1)}</ul>`).join('')
+  }
+  function cost() {
+    const e = right.querySelector('.tb-end span'), f = peek?.F ?? F; if (!e || !f) return
+    const lost = f.over === 'lost', won = f.over === 'won'; e.textContent = won ? 'wins the fight' : lost ? 'she is lost' : f.cost > 0 ? `costs ${f.cost} hull` : 'costs no hull'; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
+  }
+  function about() {
+    const q = focus && bodies(V).find((b) => b.id === focus); info.hidden = !q; if (!q) return
+    const w = kinds[q.id === 'me' ? 'her' : q.kind] ?? { name: q.kind, text: '' }, t = F?.turns[0], shots = t?.shots.filter((s) => s.by === q.id) ?? [], dmg = (s) => s.hits.reduce((n, h) => n + (h.to === 'me' ? h.dmg : 0), 0), path = t?.paths.get(q.id)
+    const does = [path?.length > 1 ? `moves ${path.length - 1}` : 'stays', ...shots.map((s) => (s.mine ? `fires ${ordinal(s.n)}` : dmg(s) ? `fires ${ordinal(s.n)}, for ${dmg(s)}` : `fires ${ordinal(s.n)}, and misses her`))]
+    info.innerHTML = `<h3>${esc(w.name)}<span>${q.hull}${q.hullMax ? ` of ${q.hullMax}` : ''}</span></h3><p>${esc(w.text)}</p>${F ? `<p class="does">Next turn it ${does.join(' and ')}.</p>`.replace('it ', q.id === 'me' ? 'she ' : 'it ') : ''}`
+  }
+  const ordinal = (n) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'][n - 1] ?? `${n}th`
+
+  // ------------------------------------------------ menu, a choice, the end of a fight
+  function open(html, cls = '') { panel.innerHTML = `<div class="box ${cls}">${html}</div>`; panel.hidden = false }
+  function menu() {
+    const list = (title, key, items) => `<h3>${title}</h3><div class="row">${items.map(([id, n]) => `<button data-set="${key}:${id}" class="${choice[key] === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>`
+    open(`<h2>${esc(words.title ?? 'A fight')}</h2>${list('Fight', 'lineup', rules.LINEUPS.map((l) => [l.id, l.name]))}${decks.length ? list('Deck', 'deck', decks.map((d) => [d, words.decks?.[d] ?? d])) : ''}${toy.make ? list('Board', 'grid', [['square', 'Squares'], ['hex', 'Hexes']]) : ''}${list('Foes', 'hard', [['regular', 'Regular'], ['hard', 'Hard']])}<div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button>${options.refresher ? '<button data-do="refresher">Refresher</button>' : ''}<button data-do="sound">Sound is ${loud ? 'on' : 'off'}</button><button data-do="close">Back</button></div>`)
+  }
+  function ask(keys) { open(`<h2>Choose one</h2><div class="row take">${keys.map((k) => `<button data-key="${esc(k.key)}"><b>${esc(cards[k.id]?.name ?? k.text)}</b><span>${esc(cards[k.id]?.text ?? '')}</span></button>`).join('')}</div>`) }
+  function result() { const won = rules.over(S) === 'won'; open(`<h2>${won ? 'They are beaten' : 'She has stopped'}</h2><p>${won ? `${V.turn - 1} turns, and ${V.me.hull} of ${V.me.hullMax} hull left.` : `It took them ${V.turn - 1} turns.`}</p><div class="row last"><button data-do="new">New fight</button><button data-do="again">The same again</button><button data-do="menu">Menu</button></div>`) }
+
+  // ------------------------------------------------ the finger and the keys
+  const does = {
+    menu, close: () => { panel.hidden = true }, undo, end: () => { if (!panel.hidden) return; press(legal.find((k) => k.kind === 'end')?.key) },
+    new: () => { choice.seed = 1 + Math.floor(Math.random() * 1e6); begin() }, again: () => begin(), sound: () => { loud = !loud; sc.hear(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api),
+  }
+  root.addEventListener('click', (e) => {
+    if (!heard) { heard = true; if (options.sound !== false) { loud = true; sc.hear(true) } }
+    const b = e.target.closest('button'); if (!b) return
+    if (b.dataset.do) does[b.dataset.do]()
+    else if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); choice[k] = v; menu() }
+    else if (b.dataset.key) { panel.hidden = true; press(b.dataset.key) }
+  })
+  left.addEventListener('pointerover', (e) => { if (drag || e.pointerType === 'touch') return; const b = e.target.closest('[data-key]:not(:disabled)'); look(b?.dataset.key ?? null) })
+  left.addEventListener('pointerleave', () => { if (!drag) look(null) })
+  hand.addEventListener('pointerdown', (e) => {
+    const c = e.target.closest('.card'); if (!c || e.button > 0) return
+    e.preventDefault(); const r = c.getBoundingClientRect(); drag = { uid: c.dataset.uid, el: c, x: e.clientX, y: e.clientY, dx: e.clientX - r.x, dy: e.clientY - r.y, w: r.width, moved: false, was: lifted === c.dataset.uid, id: e.pointerId }; root.setPointerCapture(e.pointerId)
+  })
+  root.addEventListener('pointermove', (e) => {
+    if (drag && e.pointerId === drag.id) {
+      if (!drag.moved) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; drag.moved = true; lifted = null; ghost.innerHTML = drag.el.outerHTML; ghost.style.width = `${drag.w}px`; ghost.classList.add('on'); drag.el.classList.add('away'); draw() }
+      const t = under(e.clientX, e.clientY); ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - (phone ? drag.dy + 70 : drag.dy)}px)`; ghost.classList.toggle('over', !!t); look(t?.key ?? null); return
+    }
+    if (e.pointerType === 'touch' || busy || (e.target !== canvas && !e.target.closest('.tag'))) { if (focus && !busy && e.target !== canvas) point(null); return }
+    point(whoAt(e.clientX, e.clientY))
+  })
+  const whoAt = (x, y) => { let best = null, d = phone ? 40 : 34; for (const b of bodies(V)) for (const c of b.cells) { const [u, v] = sc.px(sc.flat(c), b.id === 'me' ? sc.UP : 0), k = Math.hypot(u - x, v - y) - (b.id === 'me' ? 0 : 6); if (k < d) { d = k; best = b.id } } return best }
+  function point(id) { if (id === focus) return; focus = id; about(); draw() }
+  const drop = (e) => {
+    if (!drag || e.pointerId !== drag.id) return
+    const d = drag, t = d.moved && e.type === 'pointerup' ? under(e.clientX, e.clientY) : null; drag = null; ghost.classList.remove('on', 'over'); d.el.classList.remove('away')
+    if (t) { peek = null; press(t.key); return }
+    peek = null; lifted = d.moved || d.was ? null : d.uid; hand.querySelectorAll('.card').forEach((c) => c.classList.toggle('up', c.dataset.uid === lifted)); cost(); way(); draw()
+  }
+  root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop)
+  canvas.addEventListener('pointerdown', (e) => { if (skip()) return; if (lifted) { lifted = null; hand.querySelectorAll('.up').forEach((c) => c.classList.remove('up')); draw() } if (e.pointerType === 'touch') point(whoAt(e.clientX, e.clientY)) })
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase()
+    if (k === 'ESCAPE') { if (!panel.hidden) { if (!rules.over(S)) panel.hidden = true } else if (lifted) { lifted = null; look(null); dress(); draw() } else menu(); return }
+    if (!panel.hidden) return
+    if (k === ' ') { e.preventDefault(); skip(); return } if (k === 'Z' || k === 'BACKSPACE') return undo(); if (k === 'M') return does.sound()
+    const n = Number(k); if (n >= 1 && n <= (V.hand?.length ?? 0)) { const uid = V.hand[n - 1].uid; lifted = lifted === uid ? null : uid; peek = null; dress(); draw(); return }
+    if (lifted && ['ARROWLEFT', 'ARROWRIGHT', 'TAB'].includes(k)) { e.preventDefault(); const all = spots(), i = all.findIndex((t) => t.key === peek?.key); if (all.length) look(all[(i + (k === 'ARROWLEFT' ? all.length - 1 : 1) + (i < 0 && k === 'ARROWLEFT' ? 1 : 0)) % all.length].key); return }
+    if (k === 'ENTER') { e.preventDefault(); if (lifted) { if (peek) press(peek.key); return } return does.end() }
+    const o = standing.find((q) => hot(q) === k); if (o) press(o.key)
+  })
+
+  function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
+  addEventListener('resize', layout)
+  let t0 = 0; const frame = (t) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S) sc.tick(dt) }
+  const api = { begin, press, undo, skip, menu, get state() { return S }, get busy() { return busy }, choice, scene: sc, spots, root }
+  begin(options.state); requestAnimationFrame(frame); return api
+}

@@ -1,0 +1,6 @@
+{
+  "//": "What needs both the page's types and Node's.",
+  "extends": "../client/tsconfig.json",
+  "compilerOptions": { "types": ["node"], "typeRoots": ["../../../packages/shell/node_modules/@types", "../../../node_modules/@types"] },
+  "include": ["page.test.ts", "../players/at.ts", "../client/files.d.ts"]
+}
