@@ -551,6 +551,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly cardHeard?: (es: EncSim, s: S, heard: readonly MechEvent[]) => void;
   };
+  /**
+   * On a copy the forecast reads, as the turn after the enemies' starts: what of the module's own moves with it, so that
+   * the number over one just in is the one he will hit for (a pot that grows each turn). Absent: nothing of it does.
+   */
+  readonly turnAhead?: (es: EncSim, s: S) => void;
   /** Why this card cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
   /**
@@ -1168,6 +1173,11 @@ export function runTurnStart(es: EncSim): void {
     const hook = m.hooks.turnStart;
     if (hook !== undefined) guarded(es, m, "turnStart", () => hook(es, mechState(es, m)));
   }
+}
+
+/** The turn after, on a forecast's copy (`Mechanic.turnAhead`). */
+export function mechTurnAhead(es: EncSim): void {
+  for (const m of modulesOf(es.game)) m.turnAhead?.(es, mechState(es, m));
 }
 
 /**
