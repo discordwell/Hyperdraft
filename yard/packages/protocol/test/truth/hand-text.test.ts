@@ -145,6 +145,14 @@ describe("hand card numbers", () => {
 
 // Rule 76 (2026-12-06, BRIEF 5.8): the Exposed you put on an enemy is kept at the coming drop, and the screen says so.
 describe("the kept Exposed on the screen", () => {
+  it("a blow marked to miss says Miss once, in place of all its hits; two branches that come to the same are said once", () => {
+    const s = edit(begin(["double_cross", "bar_brawl", "jab", "snoop", "duck"]), (c) => {
+      for (const h of enc(c).piles.hand) if (h.uid <= 2) h.miss = true;
+    });
+    expect(textOf(s, 1)).toBe("Miss.");
+    expect(textOf(s, 2)).toBe("Miss.");
+  });
+
   it("Rough Up's Exposed is marked as kept until the enemy turn's drop, and lasts into the next turn", () => {
     const s = playOut(begin(["rough_up", "jab", "duck", "snoop", "jab"]), 1, 1).state;
     const o = observe(noir, s);
