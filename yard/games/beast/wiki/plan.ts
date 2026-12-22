@@ -2,15 +2,17 @@
 // pays, what a room pays more for, what Ruth's page does to a card, and what waits at the front gate. The words and the
 // numbers are the cage's own (mechanics/cage), the acts' (content) and the maps' as the game lays them.
 
-import type { CaseDef, Game, RunState } from "../../../packages/core/src/index.ts";
-import { mulBps } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseDef, Game, RunState } from "../../../packages/core/src/index.ts";
+import { caseAt, dealOnEntry, makeMap, mulBps, nextStops } from "../../../packages/core/src/index.ts";
 import { layAct, layings } from "../../../packages/wiki/src/plan/core-acts.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { shareWords } from "../../../packages/wiki/src/plan/core.ts";
+import { rolls } from "../../../packages/wiki/src/plan/held.ts";
 import type { Count, Hidden } from "../../../packages/wiki/src/plan/plan.ts";
 import { game } from "../content/index.ts";
 import { foeId } from "../content/act3/index.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
+import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { cellOf, numberWord } from "./pack.ts";
@@ -21,25 +23,69 @@ const ACTS = game.content.acts.map((a) => a.act);
 const LAST = ACTS.at(-1)!;
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 const bare = (s: string): string => s.replace(/\.$/, "");
+const between = ({ least, most }: Pick<Count, "least" | "most">): string => (least === most ? `${most}` : `${least} to ${most}`);
+/** The kinds of stop the map shows as Unknown. */
+const UNKNOWN_KINDS = new Set(Object.entries(map!.kinds).flatMap(([kind, k]) => (k.hidden === true ? [kind] : [])));
 
 const CELLS = `Each cell you shut pays prize money by how many are in it: ${[1, 2, 3, 4].map((n) => `${cellOf(n)} for ${numberWord(n)}`).join(", ")}.`;
 
 /**
- * What going past a Hard fight does, in the open: 2026-12-22, a reader who planned a Hard run found it behind a press
- * alone, and how many wait on no page. How many stand and how many one way passes is counted on the maps the plan's own
+ * How many Hard fights stand in a run, and how many of them one way passes. They are counted on the maps the plan's own
  * figures are (core-acts.ts), on fewer of them, for a map of this game takes a while to lay (test/run-plan.test.ts holds the
  * two to one count).
  */
-const PAST: readonly string[] = (() => {
+const HARD = (() => {
   const runs = layings(game).slice(0, 40);
   const acts = ACTS.map((a) => layAct(game, runs, a));
   const sum = (of: (l: (typeof acts)[number]) => Count): Pick<Count, "least" | "most"> => acts.map(of).reduce((a, b) => ({ least: a.least + b.least, most: a.most + b.most, mean: 0 }));
-  const stand = sum((l) => l.holds["hard"]!);
-  const way = sum((l) => l.passes!["hard"]!);
-  return [
-    `Take any other stop on its row, whether or not your path led to it, and its thing goes on ahead to the front gate at the end of Act ${LAST}. ${letIn(game)}`,
-    `${stand.least === stand.most ? stand.most : `${stand.least} to ${stand.most}`} Hard fights stand in the ${numberWord(ACTS.length)} acts and one way passes ${way.least} to ${way.most} of them, so at least ${stand.least - way.most} go on ahead.`,
-  ];
+  return { stand: sum((l) => l.holds["hard"]!), way: sum((l) => l.passes!["hard"]!) };
+})();
+const HARD_STAND = `${between(HARD.stand)} Hard fights stand`;
+
+/**
+ * What going past a Hard fight does, in the open: 2026-12-22, a reader who planned a Hard run found it behind a press
+ * alone, and how many wait on no page.
+ */
+const PAST: readonly string[] = [
+  `Take any other stop on its row, whether or not your path led to it, and its thing goes on ahead to the front gate at the end of Act ${LAST}. ${letIn(game)}`,
+  `${HARD_STAND} in the ${numberWord(ACTS.length)} acts and one way passes ${between(HARD.way)} of them, so at least ${HARD.stand.least - HARD.way.most} go on ahead.`,
+];
+
+/** The same at the last boss, where a reader looked for it (2026-12-22): how many stand before him, and how many of them come in there. */
+const BEFORE_LAST = `${HARD_STAND} before the last boss. The ones you went past, ${between({ least: HARD.stand.least - HARD.way.most, most: HARD.stand.most - HARD.way.least })} of them, wait at the front gate and join his fight.`;
+
+/**
+ * How often an Unknown is a fight, by act, out of 1: a room one hand long shows no cards (mechanics/cage/pays.ts
+ * `cageOffer`), and the plan had every Unknown show them (2026-12-22). Counted over whole runs walked through the maps as
+ * the game lays them, any way on as likely: what an Unknown is hangs on the one before it, in the act before too
+ * (content/map.ts `PLAN.some`, `apart`).
+ */
+const fightsAtUnknown: (act: ActNo) => number = (() => {
+  let by: ReadonlyMap<ActNo, number> | undefined;
+  const count = (): ReadonlyMap<ActNo, number> => {
+    const met = new Map(ACTS.map((a) => [a, { all: 0, fights: 0 }]));
+    layings(game).slice(0, 200).forEach((run, i) => {
+      const next = rolls(i);
+      for (const act of ACTS) {
+        run.act = act;
+        const at = met.get(act)!;
+        const map = (run.map = makeMap(game, run, act));
+        for (let on = nextStops(map); on.length > 0; on = nextStops(map)) {
+          const stop = on[Math.floor(next() * on.length)]!;
+          map.at = stop.id;
+          map.taken.push(stop.id);
+          if (!UNKNOWN_KINDS.has(stop.kind)) continue;
+          const room = dealOnEntry(game, run, map, stop) ?? caseAt(map, stop)!;
+          map.dealt = { ...map.dealt, [stop.id]: room };
+          run.closed.push(room);
+          at.all++;
+          if (oneHandOf(game, room) === null) at.fights++;
+        }
+      }
+    });
+    return new Map([...met].map(([act, { all, fights }]) => [act, fights / all]));
+  };
+  return (act) => (by ??= count()).get(act)!;
 })();
 
 /** What a room pays more for (mechanics/cage/steps.ts), in a line under its name; one a hand long, all it pays. */
@@ -59,11 +105,16 @@ const drawers = (unknown: boolean): Hidden[] =>
     return lines.length === 0 ? [] : [{ title: `What ${unknown ? "each Unknown pays for" : "a room pays more for"} in Act ${act}`, lines }];
   });
 
-/** The game with no room paying more for anything: the plan counts none of it, and a dealt fight, won unfought, would be paid for some. */
+/**
+ * The game as its runs are dealt to hold the plan against. No room pays more for anything: the plan counts none of it, and a
+ * dealt fight, won unfought, would be paid for some. And a room one hand long shows no cards, as in the game, which counts
+ * a page's cards by the cage where the deal counts what the plan does (core-deal.ts `pagesAsCounted`).
+ */
 function plainly(): Game {
   const bareCase = (c: CaseDef): CaseDef => {
     const { step: _step, ...cage } = caseDataOf(game, c.id);
-    return { ...c, mech: { ...c.mech, [CAGE]: cage } } as CaseDef;
+    const pays: CaseDef["pays"] = oneHandOf(game, c.id) === null ? c.pays : [{ when: [], says: "", gold: 0, card: false }];
+    return { ...c, ...(pays === undefined ? {} : { pays }), mech: { ...c.mech, [CAGE]: cage } } as CaseDef;
   };
   return { ...game, content: { ...game.content, cases: Object.fromEntries(Object.entries(cases).map(([id, c]) => [id, bareCase(c)])) as typeof cases } };
 }
@@ -78,11 +129,12 @@ export const own: OwnPlan = {
     odd: { gives: [ONE_HAND_ROOMS, "You see which it is when you reach it.", CELLS.replace(/^Each/, "In a fight, each")], hidden: drawers(true) },
     rest: { instead: true, gives: [`Sleep, and heal ${shareWords(economy.restHeal)} of your full health (${mulBps(economy.maxHp, economy.restHeal)} as you start), or Ruth makes ${numberWord(economy.studyUpgrades)} of your cards better.`] },
     stores: { gives: ["No fight. You may leave both."] },
-    boss: { gives: [CELLS] },
+    boss: { gives: [CELLS, BEFORE_LAST] },
   },
   hidden: {
     [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} has ${first!.hp} nerve. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`] }],
   },
-  taken: "What a room pays more for is not counted, and a room one hand long is counted as a fight that shows its cards.",
+  page: (_draws, _tier, act, stop) => (UNKNOWN_KINDS.has(stop) ? { chance: fightsAtUnknown(act) } : {}),
+  taken: "What a room pays more for is not counted. A room one hand long shows no cards, and the trophies it puts up are not counted.",
   deal: { game: plainly() },
 };
