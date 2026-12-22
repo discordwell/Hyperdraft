@@ -217,3 +217,14 @@ def test_harm_is_seen_to_come_from_the_attack_that_does_it():
     by = g.seats[0].active.id
     attack(g, "Genome Hacking")
     assert told(g, "pick|1")["name"] == "Phantom Dive"
+
+
+def test_a_card_that_trips_over_its_targets_has_an_empty_list_of_them(monkeypatch):
+    """It had a tuple, which the compiled core refuses: the match broke at every move from then on."""
+    monkeypatch.setenv("HYPERDRAFT_STRICT", "0")
+
+    def broken(g, me, m=None):
+        raise RuntimeError
+
+    card = C.Card(id="x", name="X", kind=C.ITEM, aims=broken, ability=C.Ability("Y", aims=broken))
+    assert card.aims(None, 0) == [] and card.ability.aims(None, 0) == []

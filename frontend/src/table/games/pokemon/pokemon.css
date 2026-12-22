@@ -438,6 +438,7 @@
   .pk-shown > div { gap: 6px; }
   .pk-shown > div > * { flex-basis: 108px; }
   .pk-shown small { font-size: 15px; }
+  .pk-shown[data-kind=look] { width: 92vw; }
   .pk-shown[data-kind=look] > div { flex-wrap: wrap; } /* five in a row are too small to be read */
   .pk-shown[data-kind=look] > div > * { flex: none; width: 108px; }
 }
