@@ -8,7 +8,7 @@ import { Asked, modeName, pickWord } from './Asked';
 import { beat } from './beat';
 import { Fx } from './Fx';
 import { PokemonHand } from './Hand';
-import { Mon, Scan } from './Mon';
+import { Mon, Scan, ready } from './Mon';
 import { Place as Court, Scenery, isDark } from './scenes';
 import { Back, Bead, COLOURS, FlagSign, PersonSign, SwapSign } from './signs';
 import type { Card, PkBeat, PokemonBoard, Side, Type } from './types';
@@ -187,6 +187,16 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   }
 }
 
+/** Over "End turn": what an attack would cut off, or what is still left undone. */
+function reminder(board: PokemonBoard): string | null {
+  const { you, cards } = board;
+  const active = you.active ? cards[you.active] : undefined;
+  const attacks = !!active?.attacks?.some(ready);
+  const energy = !you.energy_attached_this_turn && you.hand.some((id) => cards[id]?.kind === 'Energy');
+  if (attacks) return energy ? 'Energy first: an attack ends your turn' : 'You can attack: it ends your turn';
+  return energy ? 'No Energy attached yet' : null;
+}
+
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
   <div className="pk-intro">
     <Scenery name={place} />
@@ -222,7 +232,7 @@ export default defineGame<PokemonBoard>({
     wiki: `card-src-cards-pokemon-printed-cards-${slug(card.name)}`,
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
-  reminder: 'An attack ends your turn',
+  reminder,
   intro: [
     {
       title: 'Energy stays, and one more comes each turn',

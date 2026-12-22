@@ -151,6 +151,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const begun = next && beaten.step === next.n ? beaten.beat + 1 : 0; // of the beats of `next`
   const others = useCallback((s: Step<B> | undefined) => s?.by === 'foe' || (watch && s?.by === 'you'), [watch]);
 
+  const acts = inside.some((b) => b.beat.acts); // what is used is seen to do it itself
+
   /** The cards `next` holds up: its own, and what each beat turns up. */
   const holds = useMemo(() => {
     if (!next || !current) return { own: null, beats: [] };
@@ -162,7 +164,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       if (card?.name) seen.add(card.name);
       return { id, fresh };
     };
-    return { own: hold(cardOf(next, current.board), current.board, others(next)), beats: inside.map((b) => hold(cardIn(b.beat), b.board)) };
+    const own = hold(cardOf(next, current.board), current.board, others(next));
+    return { own: acts && !own?.fresh ? null : own, beats: inside.map((b) => hold(cardIn(b.beat), b.board)) };
     // Not on `steps`: those before `next` do not change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [next, current, inside, game, others]);
@@ -174,7 +177,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     const count = inside.length;
     const { own } = holds;
     const known = own && (next.board.cards[own.id] ?? current?.board.cards[own.id])?.name;
-    const card = own?.fresh ? READ : known ? KNOWN : 0.55;
+    const card = own?.fresh ? READ : known ? KNOWN : acts ? 0.15 : 0.55;
     const beat = (i: number) => (holds.beats[i] ? pace * (holds.beats[i]!.fresh ? READ : KNOWN) : beatMs(pace, count) * (inside[i].beat.lasts ?? 1));
     const bare = next.source === null && next.placement === null && next.targets.length === 0;
     let ms: number;

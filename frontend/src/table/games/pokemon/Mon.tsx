@@ -1,7 +1,7 @@
 /** A Pokémon in play: its card, standing up, with what is on it as it is now. The Active's attacks are pressed, or pulled at the other side, on the card itself. */
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { Arrow, Painting, Thing, usePlay } from '../../kit';
+import { Arrow, Painting, pic, Thing, usePlay } from '../../kit';
 import type { Move, Who } from '../../types';
 import { Bead, COLOURS, CONDITIONS, ConditionSign } from './signs';
 import type { Card, PokemonBoard, Strike } from './types';
@@ -9,8 +9,10 @@ import type { Card, PokemonBoard, Strike } from './types';
 /** A whole card's picture. Until it has come, the card is there in its colour, with its name. */
 export function Scan({ card, width, className = '' }: { card: Card; width: number; className?: string }) {
   const colour = card.type ? COLOURS[card.type] : card.kind === 'Supporter' ? '#e08a4a' : card.kind === 'Stadium' ? '#5fae5c' : card.kind === 'Tool' ? '#8d6bc0' : '#4c9fd4';
+  // While the large picture comes, the small one of the Bench, which is mostly here already, stands in for it.
+  const small = width > 320 ? `url(${pic(card.art, window.devicePixelRatio > 1 ? 300 : 150)}) center / cover` : undefined;
   return (
-    <div className={`pk-scan ${className}`} style={{ '--kind': colour } as CSSProperties}>
+    <div className={`pk-scan ${className}`} style={{ '--kind': colour, background: small } as CSSProperties}>
       <span className="pk-scan-name">{card.name}</span>
       <Painting art={card.art} width={width} alt="" />
     </div>
@@ -106,7 +108,7 @@ function empties(a: Strike): boolean[] {
 }
 
 /** It has its Energy, and nothing else holds it back. */
-const ready = (a: Strike | undefined): boolean => !!a?.paid && !a.cannot;
+export const ready = (a: Strike | undefined): boolean => !!a?.paid && !a.cannot;
 
 function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
   const { n, upTo } = force(a);
