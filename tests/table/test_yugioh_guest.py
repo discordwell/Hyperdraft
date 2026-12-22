@@ -115,3 +115,17 @@ def test_doing_one_thing_and_no_more_is_among_the_lines():
     wins = {line: sum(guide.fares(s.d, 0, line, n) for n in range(150)) for line in one}
     for seed in range(3):
         assert max(wins, key=wins.get) in guide.turns(s.d, 0, random.Random(seed), 8, lambda: False)
+
+
+def test_a_card_that_only_draws_is_played_before_anything_else():
+    """The first line held Pot of Greed back for two turns, one point ahead of the lines that played it: they were finished by the quick
+    player, the others chosen to their end (2026-12-22)."""
+    s = Scene(mine=["Dekoichi the Battlechanted Locomotive"], theirs=["Sangan/set"], hand=["Mirror Force", "Gravekeeper's Spy", "Pot of Greed"], their_deck=["Heavy Storm"])
+    pot = ("play", "Pot of Greed", ())
+    assert guide.turns(s.d, 0, random.Random(1), 8, lambda: False) == [(pot,)]
+    s.do("attack", "Dekoichi the Battlechanted Locomotive", "their Sangan")
+    while s.asked != (0, "main"):
+        Y.take(s.d, Y.moves(s.d)[0])
+    assert s.d.phase == "battle"
+    lines = guide.turns(s.d, 0, random.Random(1), 8, lambda: False)
+    assert lines and all(line[-1] == pot for line in lines)
