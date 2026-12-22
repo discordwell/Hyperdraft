@@ -5,7 +5,7 @@
 // the event fold sees every zone change. A card in no pile, such as one just
 // created, moves `from: "deck"`.
 
-import type { CardUid } from "../ids.ts";
+import type { CardUid, EnemyUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
@@ -184,6 +184,11 @@ export function loseForRun(es: EncSim, uid: CardUid): void {
   if (es.enc.piles.resolving !== uid && zoneOf(es.enc, uid) !== "exhausted") toExhausted(es, uid);
 }
 
+/** Out of every pile and into the hands of whoever takes it (engine/taken.ts). */
+export function toTaken(es: EncSim, uid: CardUid, by: EnemyUid): void {
+  move(es, uid, "taken", () => (es.enc.taken ??= []).push({ card: uid, by }) - 1);
+}
+
 /** Rule 89: on top of the draw pile, joining the front of the window. */
 export function toDrawTop(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
@@ -210,7 +215,7 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
  * Rule 21 step 7: "the rest of your hand is discarded except Pocket cards"
  * (rule 8), the cards a module keeps (`keepsHand`) and the cards endOfTurnKeep
  * statics keep (V31). Spent cards have already left the hand. A Pocket card, or one kept "in your hand", stays
- * where it is in the row and stays Paired (rule 93: it has not left the hand).
+ * where it is in the row, as one that came back from whoever held it does, and stays Paired (rule 93: it has not left the hand).
  * The keep statics pick in turn, relics in the order got and then Habits in
  * the order played, each from the cards not yet kept; `leftmost` and
  * `rightmost` never name Junk. Cards kept "on top of your draw pile" go there
@@ -218,7 +223,7 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
   const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
-  const kept = new Set<CardUid>(mechKeptHand(es));
+  const kept = new Set<CardUid>([...mechKeptHand(es), ...candidates.filter((h) => h.free === true).map((h) => h.uid)]);
   const toTop: CardUid[] = [];
   for (const keep of staticsOf(es, "endOfTurnKeep")) {
     const open = candidates.filter((h) => !kept.has(h.uid));
@@ -246,6 +251,7 @@ export function zoneOf(enc: EncounterState, uid: CardUid): Zone {
   if (piles.exhausted.includes(uid)) return "exhausted";
   if (piles.habits.includes(uid)) return "habits";
   if (piles.resolving === uid) return "resolving";
+  if (enc.taken?.some((t) => t.card === uid) === true) return "taken";
   const choice = enc.pending?.choice;
   if (choice?.choice === "scryPlace" && choice.revealed.includes(uid)) return "revealed";
   return "deck";
@@ -263,9 +269,12 @@ function runHooks(hooks: EncSim): void {
 
 /** Takes the card out of its zone, lets `put` place it and return its index, and emits the move. */
 function move(es: EncSim, uid: CardUid, to: Zone, put: () => number): void {
+  const holder = () => es.enc.taken?.find((t) => t.card === uid)?.by;
+  const had = holder();
   const from = take(es.enc, uid);
   const index = put();
-  es.log.emit({ e: "cardMoved", card: uid, from, to, index });
+  const by = holder() ?? had;
+  es.log.emit({ e: "cardMoved", card: uid, from, to, index, ...(by === undefined ? {} : { by }) });
 }
 
 function take(enc: EncounterState, uid: CardUid): Zone {
@@ -292,6 +301,10 @@ function take(enc: EncounterState, uid: CardUid): Zone {
       break;
     case "resolving":
       piles.resolving = null;
+      break;
+    case "taken":
+      enc.taken = enc.taken!.filter((t) => t.card !== uid);
+      if (enc.taken.length === 0) delete enc.taken;
       break;
     case "revealed":
       throw new Error(`card ${uid} is shown by a pending scry; only placeScried moves it`);

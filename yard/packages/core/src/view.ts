@@ -52,7 +52,7 @@ export function stepSize(def: StepDef): number | null {
 }
 
 export function trackBeats(progress: CaseProgress): TrackBeat[] {
-  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}) })) }));
+  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled, ...(s.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
 }
 
 export function meterView(progress: CaseProgress): number | null {
@@ -96,7 +96,7 @@ export function projectView(state: GameState): View {
 // The fold works on a mutable copy.
 
 type MEnemy = { uid: EnemyUid; hp: number; block: number; statuses: Statuses };
-type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean; lost?: true };
+type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean; lost?: true; over?: true };
 type MEnc = {
   turn: number;
   energy: number;
@@ -302,6 +302,10 @@ function apply(v: MView, ev: GameEvent, table: StatusTable): void {
         const s = stepOf(enc, ev.step);
         if (s !== undefined) s.filled = true;
         if (s !== undefined && ev.lost === true) s.lost = true;
+        for (const key of ev.over ?? []) {
+          const other = stepOf(enc, key);
+          if (other !== undefined) other.filled = other.over = true;
+        }
       }
       return;
     case "rewritten":

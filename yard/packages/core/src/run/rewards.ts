@@ -29,7 +29,7 @@ import type { OfferPlace } from "../mechanic.ts";
 import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
-import { workable } from "./off-duty.ts";
+import { topTier, workable } from "./off-duty.ts";
 import { raiseMostHealth } from "./most-health.ts";
 import { stopPay } from "./map.ts";
 
@@ -40,6 +40,8 @@ export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
 const ROLLS_PER_CARD = 3;
 /** The defining module's own rolls on a page (mechanic.ts `OfferPlace.roll`), apart from every slot's. */
 const PLACE_ROLLS = 100;
+/** Which cards of an offer come made better (`RewardGrant` upgraded), apart from every slot's and the module's. */
+const BETTER_ROLLS = 1000;
 
 // ---------------------------------------------------------------------------
 // Run-level changes with their events
@@ -402,7 +404,8 @@ export function closeCase(es: EncSim): void {
   // on offer at every elite (notes/one-tuning-design.md 3.5). Soured, it pays no card of its own, and the take is alone.
   let joined = false;
   const cards = mechOffer(es);
-  const counted = cards === undefined ? {} : { cards };
+  const upgraded = enc.bonusRewards.reduce((n, g) => n + (g.grant === "upgraded" ? g.n : 0), 0);
+  const counted = { ...(cards === undefined ? {} : { cards }), ...(upgraded === 0 ? {} : { upgraded }) };
   enc.bonusRewards.forEach((grant, i) => {
     const key = rngKeys.bonus(enc.key, i + 1);
     // Rule 100's take (teeth): an elite case's own rares (or a power first), named on screen as the elite's take.
@@ -496,12 +499,24 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
   return listed.filter((c) => drawn.has(c));
 }
 
+/** The offer with `n` of its cards one tier better (`RewardGrant` upgraded), drawn from those that still can be. */
+function madeBetter(game: Game, run: RunState, key: RngKey, offer: CardOffer[], n: number): CardOffer[] {
+  let out = offer;
+  for (let i = 0; i < n; i++) {
+    const open = out.filter((o) => o.tier < topTier(game));
+    const one = drawFrom(run.seed, key, BETTER_ROLLS + i, open, (o) => o.card);
+    if (one === undefined) break;
+    out = out.map((o) => (o === one ? { ...o, tier: o.tier + 1 } : o));
+  }
+  return out;
+}
+
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" }>): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
   if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: prizeTier(game, run, roll.key, i) })) };
   if (roll.choice === "card") {
-    const options = rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards);
+    const options = madeBetter(game, run, roll.key, rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards), roll.upgraded ?? 0);
     const whole = economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...whole };
   }

@@ -73,7 +73,7 @@ export function caseHint(def: CaseDef): Sym | null {
   caseSteps(def).forEach((step, i) => {
     const named = new Set<Sym>();
     for (const goal of step.goals) {
-      if (goal.goal === "defeat") named.add("boot");
+      if (goal.goal === "defeat" || goal.goal === "deed") named.add("boot");
       if (goal.goal === "symbols") for (const s of goal.accepts) asked.add(s), named.add(s);
     }
     for (const s of named) {

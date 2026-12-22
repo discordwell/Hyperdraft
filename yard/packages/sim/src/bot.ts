@@ -216,6 +216,7 @@ function census(state: GameState): string | null {
     ...piles.exhausted,
     ...piles.habits,
     ...(piles.resolving === null ? [] : [piles.resolving]),
+    ...(state.screen.enc.taken ?? []).map((t) => t.card),
     ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
   ];
   const a = [...deck].sort((x, y) => x - y).join(",");
@@ -307,7 +308,7 @@ function outOfBeat(before: GameState, events: readonly LogEntry[]): string | nul
     if ((e.e !== "placed" && e.e !== "stepFilled") || e.optional) continue;
     const s = open().find((x) => x.key === e.step && !x.filled);
     if (s === undefined) return `${e.e} on ${e.step}, which is not a step of the open beat`;
-    if (e.e === "stepFilled") s.filled = true;
+    if (e.e === "stepFilled") for (const x of beats.flat()) if (x === s || e.over?.some((k) => k === x.key) === true) x.filled = true;
   }
   return null;
 }

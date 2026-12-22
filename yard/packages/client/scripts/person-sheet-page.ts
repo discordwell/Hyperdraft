@@ -5,7 +5,8 @@ import { noir } from "@yard/content-noir";
 import { light } from "../../shell/src/cinema/scene.tsx";
 import "../src/shared/assets/drawings.ts";
 import type { PoseArt } from "../src/stage/actors.ts";
-import { raster } from "../src/stage/actors.ts";
+import { paintingFile } from "../src/stage/actors.ts";
+import { raster } from "../src/stage/raster.ts";
 import { artManifest, initAssets } from "../src/shared/assets/resolve.ts";
 import { copySize, shapeOf } from "../src/stage/shape.ts";
 import { ahead } from "../src/shared/assets/ahead.ts";
@@ -52,10 +53,13 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
   const cols = Math.max(...rows.map((r) => r.length));
   const sheet = document.createElement("canvas");
   sheet.height = high * rows.length;
-  const arts = new Map<string, PoseArt>();
+  const arts = new Map<string, PoseArt & { readonly file: string }>();
   for (const pose of new Set(["idle", ...rows.flat().flatMap((s) => [s.pose, s.was ?? "idle"])])) {
-    const a = await unmet(person ? id : `char.${id}.${pose}`, id);
-    if (a !== null) arts.set(pose, a);
+    // Some poses are painted under another name (Ashworth's first blow).
+    for (const file of person ? [id] : [`char.${id}.${pose}`, paintingFile(id, "", pose)]) {
+      const a = arts.has(pose) ? null : await unmet(file, id);
+      if (a !== null) arts.set(pose, { ...a, file });
+    }
   }
   const idle = arts.get("idle")!;
   const k = (high * TALL) / Math.max(...[...arts.values()].map((a) => Math.min(1.25 * (idle.bottom - idle.top), a.bottom - a.top)));
@@ -88,7 +92,7 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
         const art = arts.get(pose)!;
         const ax = art.placed?.anchor ?? art.feetX;
         const ay = art.placed?.baseline ?? art.bottom;
-        return { art, ax, ay, file: person ? id : `char.${id}.${pose}` };
+        return { art, ax, ay, file: art.file };
       };
       const one = stands(s.pose);
       // The painting's middle in the cell's, the feet on one line; in a change both poses stand on the same spot.
