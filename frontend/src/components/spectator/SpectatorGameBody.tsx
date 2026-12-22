@@ -56,7 +56,7 @@ interface SpectatorGameBodyProps {
   playerId: string;
 }
 
-// Vessel/Mine type constants — keep in sync with useDepthsGame.ts.
+// Vessel/Mine type constants.
 const DEPTHS_VESSEL_TYPES = new Set(['DEPTHS_VESSEL']);
 const DEPTHS_MINE_TYPES = new Set(['DEPTHS_MINE']);
 

@@ -188,6 +188,8 @@
 .t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
 
 .t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }
+.wiki-pictures .t-intro-picture:has(.dp-pic) { background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
+.wiki-pictures .dp-pic { width: auto; height: 100%; max-width: 100%; }
 .dp-wiki-price { --s: 30px; --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif; --dp-ink: #0d1a20; }
 
 /* ---- the introduction */

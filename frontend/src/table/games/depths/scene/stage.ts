@@ -202,6 +202,7 @@ export class Stage {
         this.fade = this.lighted ? 0 : 1; // the light goes down before your eyes; the first sea is simply there
         this.lighted = true;
         this.now = c;
+        this.sea.dataset.dry = '';
         this.rests = false;
         const next = view.light + 1; // the light goes down soon: its sea is painted while nothing happens
         if (next < 5) setTimeout(() => { if (this.painted === paint) void seaOf(m, next, this.scale); }, 6000);
