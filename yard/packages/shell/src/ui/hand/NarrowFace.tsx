@@ -103,7 +103,7 @@ export function NarrowFace(props: {
         <div className="card-window" style={{ position: "relative", width: room, flex: 1, minHeight: DISC, overflow: "hidden", borderRadius: 2 }}>
           {f.art !== null ? <Art artKey={f.art} w={room} h={h} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /> : f.glyph !== null && <Glyph name={f.glyph} size={Math.min(40, room - 6)} />}
         </div>
-        {room >= NAME_ROOM - 2 * PAD && <Name title={title} room={room} />}
+        {room >= NAME_ROOM - 2 * PAD && <Name title={title} room={room - 4} />}
         {rows.length > 0 && (
           <div data-card-marks="" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
             {rows.map((row, i) => (

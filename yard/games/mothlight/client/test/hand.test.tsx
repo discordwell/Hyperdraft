@@ -13,9 +13,9 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
-import { aims, playAt, playsOf } from "../fight.tsx";
+import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { waysOf } from "../fight.tsx";
 import client from "../index.tsx";
-import { enemyId } from "../table.tsx";
 
 const storeOf = (s: Shape["state"], aim: number | null = null): Store<Shape> => {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -39,7 +39,7 @@ const hands = client.frames.scripted().flatMap((f) => {
   const s = f.save as Shape["state"];
   const legal = client.engine.legal(client.engine.observe(s));
   const uids = [...new Set(legal.flatMap((l) => (l.action.t === "play" ? [l.action.card as number] : [])))];
-  return uids.map((uid) => ({ frame: f.id, s, uid, plays: playsOf(legal, uid) }));
+  return uids.map((uid) => ({ frame: f.id, s, uid, ways: waysOf(legal, uid) }));
 });
 const of = (what: string, pick: (h: (typeof hands)[number]) => boolean) => {
   const h = hands.find(pick);
@@ -48,20 +48,20 @@ const of = (what: string, pick: (h: (typeof hands)[number]) => boolean) => {
 };
 
 describe("a card of the hand", () => {
-  const free = of("a card with no target", (h) => h.plays.some((p) => p.target === null));
-  const sole = of("a card with one foe to be for", (h) => h.plays.length === 1 && aims(h.plays));
-  const several = of("a card with several foes to be for", (h) => h.plays.length > 1 && aims(h.plays));
+  const free = of("a card with no target", (h) => h.ways.some((w) => w.at === TABLE));
+  const sole = of("a card with one foe to be for", (h) => h.ways.length === 1 && h.ways[0]!.at !== TABLE);
+  const several = of("a card with several foes to be for", (h) => h.ways.length > 1 && h.ways.every((w) => w.at !== TABLE));
 
   it("with no target is picked up by a press and played by a press on the stage, there only while it is held", () => {
     expect(keysOf(drawn(storeOf(free.s)), "play-here")).toEqual([]);
-    expect(keysOf(drawn(storeOf(free.s, free.uid)), "play-here")).toEqual([free.plays[0]!.key]);
+    expect(keysOf(drawn(storeOf(free.s, free.uid)), "play-here")).toEqual([free.ways[0]!.key]);
     expect(keysOf(drawn(storeOf(several.s, several.uid)), "play-here")).toEqual([]);
   });
 
   it("with a target is played by a press on any foe it can be for, however many stand", () => {
     for (const h of [sole, several]) {
       const m = drawn(storeOf(h.s, h.uid));
-      expect(keysOf(m, "aim-at").sort(), h.frame).toEqual(h.plays.map((p) => p.key as string).sort());
+      expect(keysOf(m, "aim-at").sort(), h.frame).toEqual(h.ways.map((w) => w.key as string).sort());
       expect(keysOf(drawn(storeOf(h.s)), "aim-at"), h.frame).toEqual([]);
     }
   });
@@ -73,11 +73,13 @@ describe("a card of the hand", () => {
     }
   });
 
-  it("is played by a drop where it goes, and by a drop on the open stage where one foe is all it can be for", () => {
-    expect(playAt(free.plays, "stage")).toBe(free.plays[0]!.key);
-    expect(playAt(sole.plays, "stage")).toBe(sole.plays[0]!.key);
-    expect(playAt(several.plays, "stage")).toBeNull();
-    for (const p of several.plays) expect(playAt(several.plays, enemyId(p.target!))).toBe(p.key);
-    for (const h of [free, sole, several]) expect(playAt(h.plays, null)).toBeNull();
+  it("names every card of a hand of ten, and shows the whole face of one with its rules", () => {
+    const big = client.frames.scripted().find((f) => f.id === "fight-hand-15")!.save as Shape["state"];
+    const m = drawn(storeOf(big));
+    const names = [...m.matchAll(/data-card-name="true"[^>]*>([^<]+)</g)].map((x) => x[1]);
+    expect(names).toHaveLength(15);
+    expect(m).not.toContain('data-words="rules"');
+    const uid = Number(m.match(/data-hand-card="(\d+)"(?![^>]*data-cant)/)![1]);
+    expect(drawn(storeOf(big, uid)).match(/data-peek=""[\s\S]*data-words="rules"/)).not.toBeNull();
   });
 });

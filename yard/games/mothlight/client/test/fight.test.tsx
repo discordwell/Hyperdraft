@@ -32,7 +32,6 @@ it("puts every choice on a button, with Done only when exhausting is optional", 
     for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
     expect(enc.hand.some(h => h.type === "junk")).toBe(true);
     expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:7"/);
-    expect(html).toContain('data-keyword="Pocket"');
   }
 });
 

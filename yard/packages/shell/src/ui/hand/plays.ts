@@ -9,6 +9,7 @@
 
 import type { ActionKey, CardFace, Rect } from "../../game.ts";
 import type { Says } from "../../page.ts";
+import type { TipWords } from "../Tip.tsx";
 
 /** The open table's name as a place (page.ts `data-drop`): where a card with no target is played. */
 export const TABLE = "stage";
@@ -22,6 +23,8 @@ export type Way = {
   readonly at: string;
   /** What this way is, where one place takes the card in two ways ("for 2 energy"): said on its own part of the place. */
   readonly says?: string;
+  /** What its control claims a press there does (page.ts `Says`). */
+  readonly claims?: Says;
 };
 
 /** A place a card may be played at: a foe, the hero, a creature of hers, a laid card, a pile. */
@@ -32,6 +35,8 @@ export type Place = {
   readonly rect: Rect;
   /** Its words, as they follow "on": "Gull", "the coal car". */
   readonly says: string;
+  /** What a press there does with the card held, in a sentence, where the game says it better than "Press to play it on …". */
+  readonly line?: string;
   /**
    * Taken only by a card let go right on it or pressed onto it, never for one let go on the open table: a way to play a
    * card that is not the plain one (a card laid on a car instead of played).
@@ -63,8 +68,8 @@ export type HandCard = {
   readonly answer?: ActionKey | null;
   /** The card's rule, for its tooltip where it says more than the face does; absent, the face's text. */
   readonly rule?: string;
-  /** Why it can go nowhere now, in a sentence. */
-  readonly whyNot?: string | null;
+  /** The game's own words for the card's tooltip, in the place of the hand's: how it is played, or why it can't be. */
+  readonly tip?: TipWords;
   /** What its cost mark claims playing it takes (page.ts `Says`). */
   readonly says?: Says | null;
 };
@@ -72,10 +77,10 @@ export type HandCard = {
 type Playable = Pick<HandCard, "ways" | "any">;
 
 /** What a place does to the card held: plays it, takes a mark, or lets a card of any number go. */
-type Does = { readonly t: "play"; readonly key: ActionKey } | { readonly t: "mark"; readonly marked: boolean } | { readonly t: "go"; readonly key: ActionKey | null };
+type Does = { readonly t: "play"; readonly key: ActionKey; readonly claims?: Says } | { readonly t: "mark"; readonly marked: boolean } | { readonly t: "go"; readonly key: ActionKey | null };
 
 /** A place of one held card, or a part of a place that takes it in two ways. */
-export type Spot = { readonly id: string; readonly name: string; readonly rect: Rect; readonly says: string; readonly exact: boolean; readonly does: Does };
+export type Spot = Required<Pick<Place, "name" | "rect" | "says" | "exact">> & Pick<Place, "line"> & { readonly id: string; readonly does: Does };
 
 /** What a press or a drop comes to: the card is played, is up with what it has marked, or is back in the hand. */
 export type Then = { readonly t: "play"; readonly key: ActionKey } | { readonly t: "up"; readonly marked: readonly string[] } | { readonly t: "back" };
@@ -101,9 +106,9 @@ function part(r: Rect, i: number, n: number): Rect {
 /** Where a held card can go now, in the order the places are given: the open table first, so every other place lies over it. */
 export function spotsOf(card: Playable, places: readonly Place[], marked: readonly string[] = []): readonly Spot[] {
   return places.flatMap((p): readonly Spot[] => {
-    const base = { name: p.name, says: p.says, exact: p.exact === true };
+    const base = { ...p, exact: p.exact === true };
     const ways = card.ways.filter((w) => w.at === p.name);
-    if (ways.length > 0) return ways.map((w, i) => ({ ...base, id: ways.length === 1 ? p.name : `${p.name}#${i}`, rect: part(p.rect, i, ways.length), says: w.says ?? p.says, does: { t: "play", key: w.key } }));
+    if (ways.length > 0) return ways.map((w, i) => ({ ...base, id: ways.length === 1 ? p.name : `${p.name}#${i}`, rect: part(p.rect, i, ways.length), says: w.says ?? p.says, does: { t: "play", key: w.key, ...(w.claims === undefined ? {} : { claims: w.claims }) } }));
     if (card.any === undefined) return [];
     if (card.any.of.includes(p.name)) return [{ ...base, id: p.name, rect: p.rect, does: { t: "mark", marked: marked.includes(p.name) } }];
     return p.name === TABLE ? [{ ...base, id: p.name, rect: p.rect, does: { t: "go", key: card.any.go(marked) } }] : [];
