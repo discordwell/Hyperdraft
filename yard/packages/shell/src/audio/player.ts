@@ -82,7 +82,8 @@ export function browserWorld(): AudioWorld {
       return new AudioContext({ latencyHint: "interactive" });
     },
     take: (sound, variant, rate) => offline((c) => sound.draw(c, variant), sound.ms / 1000, 1, rate),
-    loop: async (bed, rate) => foldTail(await offline((c) => bed.draw(c), bed.seconds + (bed.tail ?? 0), 2, rate), bed.seconds, (numberOfChannels, length, sampleRate) => new AudioBuffer({ numberOfChannels, length, sampleRate })),
+    // Each in a task of its own: setting a loop up holds the page some tens of ms, and two at once hold it for both.
+    loop: async (bed, rate) => foldTail(await new Promise<void>((go) => setTimeout(go, 0)).then(() => offline((c) => bed.draw(c), bed.seconds + (bed.tail ?? 0), 2, rate)), bed.seconds, (numberOfChannels, length, sampleRate) => new AudioBuffer({ numberOfChannels, length, sampleRate })),
     element: (files) => {
       const probe = document.createElement("audio");
       const url = files.find((f) => probe.canPlayType(TYPES[f.split("?")[0]!.split(".").at(-1)!.toLowerCase()] ?? "") !== "");
@@ -109,13 +110,15 @@ const LOG_MAX = 5_000;
 const LOOPS_KEPT = 5;
 /** A dip: how fast the beds sink under a blow, how long they stay, how slowly they come back (time constants, s). */
 const DIP = { down: 0.015, hold: 0.12, up: 0.4 } as const;
+/** How fast a tune comes in at its own beginning, and how fast one stops for a sound that wants to be alone, s. */
+const TUNE = { in: 0.25, stop: 0.5 } as const;
 
 type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode };
 /**
- * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: a drawn
- * loop's start on the audio clock and its length, for another as long to join it in step.
+ * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: when a
+ * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step.
  */
-type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number; readonly seconds: number } | null };
+type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number } | null };
 /** A drawn loop: its buffer once drawn, or why it could not be. */
 type Loop = { buffer: AudioBuffer | null; error: string | null; readonly done: Promise<void> };
 
@@ -144,6 +147,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /** Whether a loop is being drawn ahead of its page. */
   private ahead = false;
   private readonly beds = new Map<string, BedNow>();
+  /** The bed playing that is its page's ground (game.ts `GameAudio.bed`). */
+  private ground: string | null = null;
+  /** No tune begins before this, on the audio clock: the last ones are going, or a sound wants to be alone. */
+  private tunesFrom = 0;
   private readonly loops = new Map<string, Loop>();
   private readonly media = new Map<string, Media | null>();
   /** The page is hidden: its sound is stopped until it shows again (`shown`). */
@@ -241,41 +248,64 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.soon = soon;
     if (ids.length === this.wanted.length && ids.every((id, i) => id === this.wanted[i])) return this.drawAhead();
     this.wanted = ids;
+    if (this.ctx === null) void this.drawEarly();
     this.layBeds();
   }
 
+  /** `GameAudio.early`: the page's loops, then the interface's sounds, while nobody has pressed anything yet. */
+  private async drawEarly(): Promise<void> {
+    if (this.audio.early !== true || !this.settings.sound) return;
+    await this.world.calm?.();
+    for (const id of this.wanted) {
+      const bed: AudioBed | undefined = this.audio.beds[id];
+      if (this.ctx === null && bed !== undefined && !("files" in bed)) await this.loopOf(id, bed).done;
+    }
+    for (const [id, s] of Object.entries(this.audio.sounds)) if (this.ctx === null && s.bus === "ui") await this.takesOf(id);
+  }
+
   /**
-   * Starts each bed wanted and not yet sounding, and fades the others out. A drawn loop takes a moment to draw: what
-   * plays goes on under it until every bed wanted is there, so a page never falls silent while its loop is drawn.
+   * Fades out what the page does not want and starts what it does. A drawn loop takes a moment to draw: the last page's
+   * ground goes on until this page's is there, so no page falls silent; its tunes go at once, whatever is still to draw.
    */
   private layBeds(): void {
-    const ctx = this.ctx;
-    if (ctx === null) return;
-    let waiting = false;
-    for (const id of this.wanted) {
-      if (this.beds.has(id)) continue;
-      const bed: AudioBed | undefined = this.audio.beds[id];
-      if (bed !== undefined && !("files" in bed)) {
-        const loop = this.loopOf(id, bed);
-        if (loop.buffer === null && loop.error === null) {
-          waiting = true;
-          void loop.done.then(() => this.layBeds());
-          continue;
-        }
-      }
-      this.startBed(id, bed);
-    }
-    if (waiting) return;
+    if (this.ctx === null) return;
+    const [ground] = this.wanted;
+    const there = new Set(this.wanted.filter((id) => this.beds.has(id) || this.isDrawn(id)));
+    const kept = ground === undefined || there.has(ground) ? null : this.ground;
+    for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept) this.endBed(id, this.mix.crossfadeMs / 1000);
+    if (kept === null) this.ground = ground ?? null;
+    for (const id of this.wanted) if (there.has(id) && !this.beds.has(id)) this.startBed(id, this.audio.beds[id]);
     this.drawAhead();
-    const out = ctx.currentTime + this.mix.crossfadeMs / 1000;
-    for (const [id, old] of this.beds) {
-      if (this.wanted.includes(id)) continue;
-      this.beds.delete(id);
-      old.gain.gain.cancelScheduledValues(ctx.currentTime);
-      old.gain.gain.setValueAtTime(old.gain.gain.value, ctx.currentTime);
-      old.gain.gain.linearRampToValueAtTime(0, out);
-      old.stop(out);
-    }
+  }
+
+  /** Whether a bed can start now; a drawn loop that cannot is asked for, and the beds are laid again once it is there. */
+  private isDrawn(id: string): boolean {
+    const bed: AudioBed | undefined = this.audio.beds[id];
+    if (bed === undefined || "files" in bed) return true;
+    const loop = this.loopOf(id, bed);
+    if (loop.buffer !== null || loop.error !== null) return true;
+    void loop.done.then(() => this.layBeds());
+    return false;
+  }
+
+  /** Fades a bed out over `fade` seconds. The next tune begins once a tune is gone. */
+  private endBed(id: string, fade: number): void {
+    const now = this.ctx!.currentTime;
+    const old = this.beds.get(id)!;
+    this.beds.delete(id);
+    const out = now + fade;
+    if (id !== this.ground && (old.loop?.from ?? 0) <= now) this.tunesFrom = Math.max(this.tunesFrom, out);
+    old.gain.gain.cancelScheduledValues(now);
+    old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+    old.gain.gain.linearRampToValueAtTime(0, out);
+    old.stop(out);
+  }
+
+  /** A sound that wants to be alone until `until` (game.ts `SoundAsk.alone`): the drawn tunes stop, to begin again after it. */
+  private leaveAlone(until: number): void {
+    for (const [id, bed] of [...this.beds]) if (id !== this.ground && bed.loop !== null) this.endBed(id, TUNE.stop);
+    this.tunesFrom = Math.max(this.tunesFrom, until);
+    this.layBeds();
   }
 
   /** Once the page's own beds play, draws the next loop that will be wanted (`GameAudio.soon`), then the one after it. */
@@ -326,11 +356,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       now.error = why;
       this.noteError(`bed ${id}: ${why}`);
     };
-    const fadeIn = () => {
-      const t = ctx.currentTime;
-      gain.gain.cancelScheduledValues(t);
+    const fadeIn = (t = ctx.currentTime, over = fade) => {
+      gain.gain.cancelScheduledValues(ctx.currentTime);
       gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(1, t + fade);
+      gain.gain.linearRampToValueAtTime(1, t + over);
       now.playing = true;
     };
     if (bed === undefined) return fail("the table names no such bed");
@@ -394,12 +423,13 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     src.buffer = loop.buffer;
     src.loop = true;
     src.connect(gain);
-    const at = ctx.currentTime;
-    const beside = [...this.beds.values()].find((b) => b.loop?.seconds === bed.seconds)?.loop ?? null;
-    now.loop = beside ?? { from: at, seconds: bed.seconds };
-    src.start(at, beside === null ? 0 : (at - beside.from) % bed.seconds);
     now.stop = (until) => src.stop(until + 0.05);
-    fadeIn();
+    const under = bed.layerOf === undefined ? null : (this.beds.get(bed.layerOf)?.loop ?? null);
+    const tune = id !== this.ground;
+    const at = under !== null ? Math.max(ctx.currentTime, under.from) : tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
+    now.loop = under ?? { from: at };
+    src.start(at, (at - now.loop.from) % bed.seconds);
+    fadeIn(at, tune && at === now.loop.from ? TUNE.in : fade);
   }
 
   /** A file bed's element, made once (null: the browser plays none of its files). Only with a context. */
@@ -437,8 +467,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     let p = this.takes.get(id);
     if (p !== undefined) return p;
     const s: AudioSound | undefined = this.audio.sounds[id];
-    const ctx = this.ctx;
-    if (s === undefined || ctx === null) return Promise.resolve([]);
+    if (s === undefined) return Promise.resolve([]);
     p = (async () => {
       const out: (AudioBuffer | null)[] = [];
       for (let v = 0; v < Math.max(1, s.variants); v++) {
@@ -515,6 +544,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       dip.setTargetAtTime(dbToGain(-a.dip), at, DIP.down);
       dip.setTargetAtTime(1, at + DIP.hold, DIP.up);
     }
+    if (a.alone !== undefined) this.leaveAlone(at + a.alone / 1000);
     this.sounding.add(src);
     src.onended = () => this.sounding.delete(src);
     src.start(at);
