@@ -26,13 +26,15 @@ environment alone). It is told which act the player has reached and says nothing
 ## The page to plan from
 
 `packages/wiki/src/plan/`. `plan.ts` is the contract, `odds.ts` works the odds out and rolls nothing, `core.ts` reads a game on
-core, `page.ts` draws it in the game's skin. A game's `test/run-plan.test.ts` holds its odds to ten thousand dealt runs, within
+core, `page.ts` draws it in the game's skin and letters. A game's `test/run-plan.test.ts` holds its odds to ten thousand dealt runs, within
 a point. What a map hides under one word is one stop, and what it may be lies behind a press.
 
 ## Checks
 
     pnpm wiki:check --game <id>        what a page lacks, which words are cut, which claim has no proof
     pnpm wiki:build --game <id>        the pages as files
+
+    vitest run --project 'game*' packages/wiki/test/run-examples.test.ts    each worked example of Harrow, 1931, in two seconds
 
 Its findings are advice. The rules a page keeps to: it says what a thing does in the words of the card, each fact once, no
 advice, nothing of a surprise in the open.
