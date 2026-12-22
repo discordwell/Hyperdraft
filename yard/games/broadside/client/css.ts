@@ -201,8 +201,6 @@ export const CSS = `
 .bs-deal .bs-strip-text > b { grid-column: 1 / -1; }
 .bs-price { color: var(--game-coral); }
 .bs-gain { color: var(--game-mint); display: flex; align-items: center; gap: 8px; }
-.bs-seam { flex: 1; display: grid; place-content: center; justify-items: center; gap: 30px; padding-bottom: 60px; }
-.bs-seam .bs-head p { max-width: 620px; }
 .bs-end { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding-bottom: 90px; }
 .bs-end[data-won="true"] h1 { color: var(--game-gold); }
 .bs-end[data-won="false"] h1 { color: var(--game-coral); }
@@ -325,7 +323,6 @@ export const CSS = `
 .bs[data-form="phone"] .bs-place { grid-template-columns: 2fr 3fr; gap: 14px; padding: 0 14px 48px; }
 .bs[data-form="phone"] .bs-place-side { gap: 8px; }
 .bs[data-form="phone"] .bs-place-list { gap: 8px; }
-.bs[data-form="phone"] .bs-seam { gap: 10px; padding-bottom: 30px; }
 .bs[data-form="phone"] .bs-end { gap: 8px; padding: 0 12px 54px; }
 .bs[data-form="phone"] .bs-facts { gap: 3px 18px; }
 .bs[data-form="phone"] .bs-facts li { font-size: 13px; gap: 5px; }
