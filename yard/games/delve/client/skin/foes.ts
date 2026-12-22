@@ -6,6 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { TAKES_TOLL } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -55,6 +56,9 @@ const BLOWS = {
   /** Its front legs go up, and both points come down. */
   stab: { keys: [[0,STILL],[.34,{tilt:34,arm:74,rise:3,stride:16},out],[.5,{tilt:-8,arm:-6,rise:-1,stride:-10,low:1},fall],[.68,{tilt:-6,low:2}],[1,STILL]], backs: { tilt: 24, arm: 60, low: 0 } },
 
+  /** What takes and does not strike: a step in, a hand out to hers; what was in it goes to the box, and he looks after it. */
+  pocket: { keys: [[0,STILL],[.3,{hand:-9,tilt:-15,stride:22,nod:-4},out],[.46,{hand:-11,tilt:-19,stride:26,nod:-8}],[.74,{hand:9,tilt:5,stride:0,nod:-24},out],[.88,{hand:9,low:2,nod:-20}],[1,STILL]] },
+
   /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
   howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
   roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
@@ -70,15 +74,18 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
   noonman: ["chop", "stand"], delver: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
   hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"],
-  household: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
+  household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
   eel: ["lash", "stand"], serpent: ["lash", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
 };
 
+/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts). */
+export const OWN_MOVES: Readonly<Record<string, BlowName>> = { [TAKES_TOLL]: "pocket" };
+
 /** From its last blow to its end, and a call from its beginning. */
 const AFTER = 360, CALL = 680;
 
-type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number };
+type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number };
 
 /** The foes that strike, each from its attack's beat until it is home again. */
 export class Foes {
@@ -91,6 +98,11 @@ export class Foes {
   begin(who: FigureId, blows: readonly [BlowName, BlowName], hits: number, t: number, blow: number) {
     this.acts.set(who, { blow: blows[hits > 0 ? 0 : 1], began: t, of: hits, contacts: [hits > 0 ? Math.max(blow, t+1) : t+CALL/2], landed: hits > 0 ? 0 : 1 });
     this.last = who;
+  }
+
+  /** A foe takes something from `t`, for `ms`, and strikes nobody. */
+  takes(who: FigureId, blow: BlowName, t: number, ms: number) {
+    this.acts.set(who, { blow, began: t, of: 0, contacts: [t+ms*.5], landed: 1, over: t+ms });
   }
 
   /** A blow on somebody of hers landed at `t`; the next is due `dur` after it. */
@@ -117,7 +129,8 @@ export class Foes {
     else if (a.landed < a.of) {
       at = .5;
       next = Math.min(1, Math.max(0, (t-late)/Math.max(1, a.contacts[a.landed]!-late)));
-    } else at = Math.min(1, .5+.5*(t-late)/(a.of === 0 ? CALL/2 : AFTER));
+    } else if (a.over !== undefined) at = Math.min(1, (t-a.began)/(a.over-a.began));
+    else at = Math.min(1, .5+.5*(t-late)/(a.of === 0 ? CALL/2 : AFTER));
     if (at >= 1 && gone < 1) {
       this.acts.delete(who);
       return null;

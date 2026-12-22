@@ -43,13 +43,14 @@ import { setDown } from "./beats.tsx";
 import { Chip, Course, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import type { LeftChip } from "./left.tsx";
-import { LeftChips, handChips, leftShown, saidLeft } from "./left.tsx";
+import { LeftChips, handChips, leftShown, saidLeft, signChips } from "./left.tsx";
 import { Peekable, nextFace } from "./peek.tsx";
 import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
-import { playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
+import { TollBoxes } from "./foe-things.tsx";
+import { foesDid, playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, movesWith, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE, closingMark, cutOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -946,7 +947,7 @@ function HandCard(props: { readonly faced: Faced; readonly ahead?: string | unde
       style={handCardBox(props.r, props.z, props.aimed || props.firing, over, props.full)}
     >
       {props.chips.length > 0 && (
-        <span className="row" style={{ position: "absolute", left: 2, top: -17, gap: 3, zIndex: 1, pointerEvents: "none" }}>
+        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
           <LeftChips chips={props.chips} u={0.8} />
         </span>
       )}
@@ -1213,12 +1214,15 @@ export function Fight(props: Props) {
   const left = leftShown(o.turn, fired === 0 ? (dragged ?? m.aim) : null);
   const now = fired > 0 ? o.turn?.fires[fired - 1] : undefined;
   const throwing = now?.at === FROM_HAND ? now.uid : null;
+  // What this Work makes of each foe, what each will do to another, and what one will take from the hand (signs.tsx).
+  const signs = signsOn(signsOf(m));
+  const signNames = namesOn(m);
   const hand = v.hand.flatMap((h) => {
     const uid = h.uid as unknown as number;
     const c = deck.get(uid);
     if (onCourse.has(uid) || c === undefined) return [];
     const f = faceOf(c, uid, o.inner, widths[uid]);
-    const chips = left === null ? [] : handChips(left, uid);
+    const chips = [...(left === null ? [] : handChips(left, uid)), ...signChips(signs.card.get(uid), signNames)];
     return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line: saidLeft(f.said.line, chips) }, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
@@ -1274,9 +1278,6 @@ export function Fight(props: Props) {
     return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }).concat(closingMark(noise, uid)) };
   });
   const named = namedFirst(marksAll);
-  // What this Work makes of each foe, and what each will do to another (signs.tsx).
-  const signs = signsOn(signsOf(m));
-  const signNames = namesOn(m);
   /** Its question, then what it has of hers now. */
   const asksOf = (uid: number): string => {
     const foe = course?.foes.find((x) => x.uid === uid);
@@ -1357,6 +1358,7 @@ export function Fight(props: Props) {
           </FoeParts>
         );
       })}
+      <TollBoxes at={foes.flatMap((e) => (course?.foes.find((x) => x.uid === (e.uid as unknown as number))?.ask === "toll" ? [{ uid: e.uid as unknown as number, r: figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))) }] : []))} done={foesDid(m)} hand={new Set(v.hand.map((c) => c.uid as unknown as number))} />
       <Rim l={l} m={m} noise={noise} after={after} />
       {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}
       {/* Where the stage is too short for both, a phone's always, the line waits while the opening stands (verify-r1: the

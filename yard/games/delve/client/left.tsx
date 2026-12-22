@@ -8,12 +8,15 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { tierName } from "../mechanics/course/words.ts";
 import type { CourseTurn, GlyphName, LeftInHand } from "./shape.tsx";
+import type { Names, Sign } from "./signs.tsx";
+import { SignTag, signsListed } from "./signs.tsx";
 import { PEEK_LINE, withoutPeek } from "./table.tsx";
 
 const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 
 /** A chip of this file: its glyph, what stands beside it, and its words. */
-export type LeftChip = { readonly glyph: GlyphName; readonly mark: string; readonly words: TipWords };
+/** `sign`: a foe does it (signs.tsx), and it wears the foes' mark. */
+export type LeftChip = { readonly glyph: GlyphName; readonly mark: string; readonly words: TipWords; readonly sign?: Sign };
 
 /** First, second and on, as a chip says it. */
 export const nth = (k: number): string => {
@@ -36,6 +39,9 @@ export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
   return out;
 }
 
+/** What the foes will do to a card left in the hand (2026-12-22: the Toll-taker takes the best of them). */
+export const signChips = (signs: readonly Sign[] = [], names: Names): readonly LeftChip[] => signsListed(signs, names).map((x, i) => ({ glyph: x.glyph as GlyphName, mark: "", words: { title: x.title, line: x.line }, sign: signs[i]! }));
+
 /** What shows on the hand now: with `held`, a card that acts on the hand and is not laid yet, what laying it would do. */
 export const leftShown = (turn: CourseTurn | null, held: number | null): LeftInHand | null => (turn === null ? null : ((held === null ? undefined : turn.leftIf[held]) ?? turn.left));
 
@@ -48,7 +54,7 @@ export function saidLeft(line: string, chips: readonly LeftChip[]): string {
 
 /** The chips over a card of the hand; they take no press, since the card's own words say them. */
 export function LeftChips(props: { readonly chips: readonly LeftChip[]; readonly u: number }): ReactNode {
-  return props.chips.map((c) => (
+  return props.chips.map((c) => c.sign !== undefined ? <SignTag key={c.glyph} sign={c.sign} phone={props.u < 0.7} k={props.u < 0.7 ? 0.9 : props.u} /> : (
     <ChipFace key={c.glyph} glyph={c.glyph} u={props.u} dashed label={`${c.words.title}. ${c.words.line}`} attrs={{ "data-left": c.glyph }}>
       {c.mark !== "" && <span>{c.mark}</span>}
     </ChipFace>
