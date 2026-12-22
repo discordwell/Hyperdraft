@@ -187,7 +187,7 @@ export function unplanned(source: PlanSource, plan: RunPlan): string[] {
 // Pools, odds and offers
 
 /** The names of core's own pools. */
-const POOL = { cards: "cards", shelf: "shelf", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstRelics: "firstRelics" } as const;
+const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstRelics: "firstRelics" } as const;
 const LUCK = "rare";
 
 type Rarities = Readonly<Record<Rarity, number>>;
@@ -325,15 +325,17 @@ function shopOffers(r: Reader): Offer[] {
   const eco = r.game.content.economy;
   const { fence } = eco;
   const part = shelfParts(fence);
+  const attacks = fence.attacks ?? 0;
   const odds = eco.offerOdds[fence.odds ?? "normal"];
   const draws = together(
     Array.from({ length: fence.cards }, (_, i): Draw => {
-      const pool = part(i) === "shopOnly" ? POOL.own : POOL.shelf;
+      const pool = i < attacks ? POOL.attacks : part(i) === "shopOnly" ? POOL.own : POOL.shelf;
       return { pool, odds: oddsIn(r, pool, odds) };
     }),
   );
   const fixed = fence.fixed ?? 0;
   const notes = [
+    ...(attacks > 0 ? [`At least ${numberWord(attacks)} of them ${attacks === 1 ? "is an attack" : "are attacks"}.`] : []),
     ...(fence.halfPrice > 0 ? [`${capitalize(numberWord(fence.halfPrice))} of them ${fence.halfPrice === 1 ? "is" : "are"} at half price.`] : []),
     ...(fixed > 0 ? [`${capitalize(numberWord(fixed))} come ${lower(cardSteps(r.game)[1] ?? "upgraded")}, for ${shareWords(fence.fixedMarkup ?? 0)} as much again.`] : []),
     ...(eco.offerTierByAct === undefined ? [] : [comes(r.game, draws).note!]),
@@ -359,6 +361,7 @@ function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Poo
   const all: Record<string, Pool> = {
     [POOL.cards]: ofCards(rewardCards(game)),
     [POOL.shelf]: ofCards(rewardCards(game)),
+    [POOL.attacks]: ofCards((economy.fence.attacks ?? 0) > 0 ? rewardCards(game).filter((c) => c.type === "attack") : []),
     [POOL.own]: ofCards(shopOnlyCards(game)),
     [POOL.second]: ofCards(fenceOnlyCards(game)),
     [POOL.powers]: ofCards(rewardCards(game).filter((c) => (economy.powers ?? []).includes(c.id))),
