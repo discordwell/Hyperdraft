@@ -34,6 +34,7 @@ import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
+import { partLeft } from "./parts.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, ownPanic, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
@@ -617,6 +618,13 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // A4 r3 (the integrator; LN704, LN717, LN719): a thing breaking out spends its hit on the bars first.
     case "breaks":
       return `${it} ${verb("breaks", "break")} ${n} ${barsNoun(n)} getting out.`;
+    // The Hard tuning (2026-12-22): the Doorman's doors.
+    case "swung":
+      return `The door swings back on ${who ?? "him"}: ${n} Fright.`;
+    case "part":
+      return `One part of ${who === null ? "its" : `${who}'s`} nerve is gone, and no card takes more of it this turn.`;
+    case "allOne":
+      return `What is shut in was part of ${who ?? "him"}: ${n} Fright.`;
     case "idle":
       return IDLE_SAID[IDLE_WHY[n] ?? "noCard"];
     // T5 r7, looker-screen S3: a trophy that changes a number names itself where it changes it.
@@ -817,7 +825,7 @@ export const REFUSED = {
  * A mark the cage keeps on a thing (not a core status; ask T4-cage-marks): its chip's name and its hover's words, and
  * `n` where the mark stacks (A3 r1, B7: Spooked N).
  */
-export type ThingMark = { readonly id: "spooked" | "prize" | "hiding"; readonly name: string; readonly tip: string; readonly n?: number };
+export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "doors" | "parts"; readonly name: string; readonly tip: string; readonly n?: number };
 
 /**
  * A mark of a pool family's on a thing (A3 r1: Creeped Out, Special Guest, Jittery, On Camera): one of the family's counts
@@ -826,7 +834,7 @@ export type ThingMark = { readonly id: "spooked" | "prize" | "hiding"; readonly 
  */
 export type FamilyMark = { readonly id: string; readonly name: string; readonly n: number; readonly tip: string };
 
-export const MARKS: Readonly<Record<ThingMark["id"] | "hidingCaged", ThingMark>> = {
+export const MARKS: Readonly<Record<"spooked" | "prize" | "hiding" | "hidingCaged", ThingMark>> = {
   spooked: { id: "spooked", name: "Spooked", tip: "Every Loud number lands on it once more for each Spooked." },
   // T5 r8, looker-first-timer F5: "Prize: it holds a prize: ..." said its name twice.
   prize: { id: "prize", name: "Prize", tip: "It loses its next move." },
@@ -834,6 +842,25 @@ export const MARKS: Readonly<Record<ThingMark["id"] | "hidingCaged", ThingMark>>
   // In the cage no card can aim at it (promise 3), so its hint says what holds there (T5 r7, looker-screen S8).
   hidingCaged: { id: "hiding", name: "Hiding", tip: "Its intent stays hidden while it is in the cage, where no card can aim at it." },
 };
+
+/**
+ * What waits behind the Doorman's doors, on his plate in both his forms (the Hard tuning, 2026-12-22): the things of the
+ * Hard rooms the run walked past, then the yard's own, in line, so a player sees them before he is let into his second form.
+ */
+export const doorsMark = (waiting: readonly string[]): ThingMark => ({
+  id: "doors",
+  name: "Behind his doors",
+  tip: `Once he is unlocked he lets in, one at a time, ${nameList(waiting)}.`,
+  n: waiting.length,
+});
+
+/** A nerve in parts (cage/parts.ts): what your cards can still take of it this turn. */
+export const partsMark = (parts: number, left: number): ThingMark => ({
+  id: "parts",
+  name: `${numberWord(parts).replace(/^./, (c) => c.toUpperCase())} parts`,
+  tip: `Your cards take at most one part of his nerve a turn. ${left > 0 ? `This turn they can still take ${left}.` : "This turn's part is gone."}`,
+  n: left,
+});
 
 /** One thing as the cage shows it (T3-cage-screen): its Fright of its nerve, its panic past it, its push, and where it is. */
 export type CageThing = {
@@ -852,6 +879,8 @@ export type CageThing = {
   readonly marks: readonly ThingMark[];
   /** The pool families' marks on it, each with its number (A3 r1; none until a card puts one on). */
   readonly family: readonly FamilyMark[];
+  /** The equal parts its nerve is in (types.ts `ThingData.parts`); absent for a nerve that is whole. */
+  readonly parts?: number;
 };
 
 /** The cage as a player sees it (13.1 `observe`; asks T3-cage-screen, T3-noise-count, T4-cage-marks). */
@@ -906,8 +935,8 @@ export type CageView = {
   readonly things: readonly CageThing[];
   /**
    * The things still waiting at the front gate, by name, first in line first (A4; types.ts `CaseData.queue`): every
-   * thing marked for the gate is shown before it comes through (story 6.2). Absent in a room with no queue, or once the
-   * queue is through.
+   * thing marked for the gate is shown before it comes through (story 6.2), on the Doorman's plate (`doorsMark`). Absent
+   * in a room with no queue, or once the queue is through.
    */
   readonly waiting?: readonly string[];
   /** The room's optional step (A4 r1, the fixer; steps.ts `stepView`): its name, what to do, what it pays and where it stands. Absent in a room with none. */
@@ -965,6 +994,7 @@ export function cageView(
   family: ReadonlyMap<number, readonly FamilyMark[]> = new Map(),
   forgets: ReadonlyMap<number, number> = new Map(),
   waiting: readonly string[] = [],
+  doorman: number | null = null,
 ): CageView {
   const lines = things.map((th): CageThing => {
     const marks: ThingMark[] = [];
@@ -975,6 +1005,8 @@ export function cageView(
     const forgot = forgets.get(th.uid) ?? 0;
     const hiding = forgot > 0 ? { ...MARKS.hiding, tip: `${MARKS.hiding.tip} On a turn you aim no card at it, it forgets you at its move: ${forgot} of its Fright is gone.` } : MARKS.hiding;
     if (th.hides && !s.found.includes(th.uid)) marks.push(inCage(s, th.uid) ? MARKS.hidingCaged : hiding);
+    if (th.parts !== undefined && !inCage(s, th.uid)) marks.push(partsMark(th.parts, partLeft(s, th)));
+    if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting));
     return {
       uid: th.uid,
       name: names.get(th.uid) ?? `thing ${th.uid}`,
@@ -987,6 +1019,7 @@ export function cageView(
       out: s.cornered[key(th.uid)] ?? 0,
       marks,
       family: family.get(th.uid) ?? [],
+      ...(th.parts === undefined ? {} : { parts: th.parts }),
     };
   });
   const said = { ...NO_GAME, bigLoud: ctx.t.bigLoud };
@@ -1041,6 +1074,9 @@ function forgetsOf(es: EncSim, things: readonly ThingView[]): ReadonlyMap<number
   return out;
 }
 
+/** The thing whose doors the room's queue waits behind: the front gate's boss, in either form. */
+const doormanOf = (es: EncSim, things: readonly ThingView[]): number | null => things.find((th) => es.game.content.enemies[th.enemy as never]?.role === "boss")?.uid ?? null;
+
 /**
  * What a screen draws of the cage (`observe`): the bars over the push, red when short; who is in the cage; each thing's
  * nerve, panic and push and its marks (Spooked, a prize, Hiding, each with its hover's words); Hype once a card in the
@@ -1052,7 +1088,7 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const things = port.things();
   const names = new Map(things.map((th) => [th.uid, thingName(es, th.uid)]));
   const waiting = (s.waiting ?? []).map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
-  return cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, es.enc.piles.hand.map((h) => h.uid)), familyMarks(es, s), forgetsOf(es, things), waiting) as unknown as Json;
+  return cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, es.enc.piles.hand.map((h) => h.uid)), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things)) as unknown as Json;
 }
 
 /**
@@ -1091,7 +1127,7 @@ function thingLine(x: CageThing): string {
   const past = x.panic > 0 ? `, panic ${x.panic}` : "";
   const where = x.inCage ? `in the cage, pushing ${x.push}` : `loose; in the cage it would push ${x.push}`;
   const out = x.out > 0 ? ` It got out ${x.out === 1 ? "once" : x.out === 2 ? "twice" : `${x.out} times`}.` : "";
-  const named = (m: { readonly name: string; readonly n?: number }): string => (m.n === undefined || m.n === 1 ? m.name : `${m.name} ${m.n}`);
+  const named = (m: ThingMark): string => (m.id !== "spooked" || m.n === undefined || m.n === 1 ? m.name : `${m.name} ${m.n}`);
   const marks = x.marks.length > 0 ? ` ${x.marks.map((m) => `${named(m)}: ${m.tip.charAt(0).toLowerCase()}${m.tip.slice(1)}`).join(" ")}` : "";
   const family = x.family.length > 0 ? ` ${x.family.map((m) => `${m.name} ${m.n}.`).join(" ")}` : "";
   return `${x.name} (class ${CLASS_NAMES[x.cls]}): Fright ${x.fright} of nerve ${x.nerve}${past}; ${where}.${out}${marks}${family}`;
@@ -1141,8 +1177,6 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   if (v.picks.lockOne !== null) lines.push(`  A Hundred Days would shut ${name(v.picks.lockOne)} in a cell of its own.`);
   if (v.cells > 0) lines.push(`  Shut in this fight: ${v.caged}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.`);
   for (const x of v.things) lines.push(`  ${thingLine(x)}`);
-  // A4 (story 6.2): the queue at the front gate, first in line first, so none comes through unannounced.
-  if (v.waiting !== undefined && v.waiting.length > 0) lines.push(`  Waiting at the gate, in line: ${nameList(v.waiting)}.`);
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.
   if (v.step !== undefined) lines.push(`  ${stepLine(v.step)}`);
   return lines;
@@ -1169,9 +1203,12 @@ export function enemyOpText(ev: string, n: number): string {
     // A4: what each does as its rule plays it (index.ts `open`, `forget`), its condition said, so the intent is true
     // whether or not it lands this turn.
     case "open":
-      return `lets the next thing you walked past through the gate, if fewer than ${n} are here`;
+      return `lets in the first in line behind his doors, unless ${numberWord(n)} things are out already`;
     case "forget":
       return `forgets you: unless a card was aimed at it this turn, ${n} of its Fright is gone`;
+    // The Hard tuning (2026-12-22; index.ts `swing`).
+    case "swing":
+      return `if none of it gets past your Block, it swings back on him: ${n} Fright`;
     // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
     case "fade":
       return "does not attack: unless it is in a cell when this turn ends, it fades out of this world";

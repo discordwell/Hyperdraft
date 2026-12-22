@@ -32,10 +32,10 @@ export const BUILD_KINDS = {
   brace: { name: "Brace Yourself", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, block(6), c("cheapHold", 1)), upgraded: face(0, block(9), c("cheapHold", 1)) },
   // The fixer's F7: the least pusher goes back out at half its nerve, not Cornered and no burst (d2 388).
   not_you: { name: "Not You", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, c("releaseOne"), c("bars", 4)), upgraded: face(0, c("releaseOne"), c("bars", 6)) },
-  // The fixer's F2: a converter, half his Block into bars, the Block spent (cx U38; LN141).
-  carry_set: { name: "Carry the Set", ...route, role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("bars", 7), c("blockToBars", 50)), upgraded: face(1, c("bars", 10), c("blockToBars", 50)) },
+  // The fixer's F2: a converter, half his Block into bars (all of it at its better face), the Block spent (cx U38; LN141).
+  carry_set: { name: "Carry the Set", ...route, role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("bars", 7), c("blockToBars", 50)), upgraded: face(1, c("bars", 7), c("blockToBars", 100)) },
   // Every bar down as Fright on one thing (d2 390; takes Look, Don't Touch d2 385 and Show Them the Cage d1 206).
   cage_match: { name: "Cage Match", ...route, role: "converter", aimed: true, rarity: "rare", base: face(0, c("aimRattle", 100)), upgraded: face(0, c("aimRattle", 150)) },
-  // Every bars card puts up half again (d1 208; takes Rebar d1 426 and Paper Walls cx 309); the fixer's F2 floor after it.
-  deluxe_cage: { name: "Deluxe Cage", ...route, role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("barsUp", 50), c("bars", 4)), upgraded: face(0, c("barsUp", 50), c("bars", 6)) },
+  // Every bars card puts up half again, twice as many at its better face (d1 208; takes Rebar d1 426 and Paper Walls cx 309); the fixer's F2 floor after it.
+  deluxe_cage: { name: "Deluxe Cage", ...route, role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("barsUp", 50), c("bars", 4)), upgraded: face(0, c("barsUp", 100), c("bars", 4)) },
 } as const satisfies Record<string, Kind>;

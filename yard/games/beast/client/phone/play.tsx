@@ -27,7 +27,7 @@ import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
-import { openWhy, openWiki } from "../../../../packages/shell/src/wiki/store.ts";
+import { openWhy } from "../../../../packages/shell/src/wiki/store.ts";
 import { terms } from "../../wiki/terms.ts";
 
 /** What a dare is, as the dare term's popout says it. */
@@ -36,7 +36,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
-import { CagePlate, CageCounts, Count, DareChips, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, pushOfLine, CLASS_NAME, WARN } from "../cage.tsx";
+import { CagePlate, CageCounts, Count, DareChips, NerveParts, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, pushOfLine, CLASS_NAME, WARN } from "../cage.tsx";
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
@@ -60,7 +60,7 @@ import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
-import { PAGE_MORE, foePage } from "../wiki.tsx";
+import { foePage, thingAttr, thingPage } from "../wiki.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -226,7 +226,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         const caught = t.stand === "cage" && caughtByEvery(b.shownTurn, uid);
         return (
           <div key={uid}>
-            {ir !== undefined && <IntentRow figure={t.figure} intent={intentOf(shown, caught, b.played)} u={PHONE.u} style={{ position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />}
+            {ir !== undefined && <IntentRow figure={t.figure} intent={intentOf(shown, caught, b.played, b.cage?.waiting)} u={PHONE.u} style={{ position: "absolute", left: ir.x, top: ir.y, width: ir.w, height: ir.h, justifyContent: "center", alignItems: "center", zIndex: "var(--z-live)", pointerEvents: "none" }} />}
             {x !== null && <PhoneLine thing={thingNow(x, shown)} box={rect} preview={b.aimedAt(uid)} chips={chipsFor(b, uid, blockWords)} />}
           </div>
         );
@@ -384,6 +384,8 @@ function chipsFor(b: PhoneFightBits, uid: number, block: Parameters<typeof lineC
 const PUSH_IN_LINE = 96;
 /** The least a line is wide to draw the Fright left to an exact break too, as the desk's line does (cage.tsx `BreakTarget`). */
 const LEFT_IN_LINE = 116;
+/** What a Fright of three digits takes more: at 128 the Doorman's 147 left stood over his push (the Hard tuning, 2026-12-22). */
+const THIRD_DIGITS = 16;
 
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright against its nerve over the nerve's
@@ -419,7 +421,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
             </span>
           )}
           {ghost !== null && <Ghost n={ghost} style={{ fontSize: 11 }} />}
-          {props.box.w >= LEFT_IN_LINE && !x.inCage && ghost === null && (
+          {props.box.w >= LEFT_IN_LINE + (x.fright >= 100 ? THIRD_DIGITS : 0) && !x.inCage && ghost === null && (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", alignSelf: "center", fontSize: 13 }}>
               <Glyph name="target" size={13} />
               <span data-value-of={VALUE.frightLeft(fig)}>{x.nerve - x.fright}</span>
@@ -429,6 +431,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
         <span aria-hidden="true" style={{ position: "relative", display: "block", height: 5, borderRadius: 3, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
           {then !== null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${then * 100}%`, background: "var(--focus)", opacity: 0.55 }} />}
           <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${share * 100}%`, background: "var(--hp-fright)" }} />
+          <NerveParts parts={x.parts} />
         </span>
       </span>
       {wide && (
@@ -467,7 +470,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   const free = b.freeAim;
   const aimWhy = sayFor(useInputKind(), AIM_WHY);
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
-  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
+  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null, page: free === null ? thingPage("The cage") : null });
   for (const t of l.things) {
     const col = props.thingCol(t.uid);
     if (col === null) continue;
@@ -490,7 +493,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.
-  if (b.dare !== null || m.rest !== null || b.landed !== null) cols.push({ id: "corner", r: l.dares, words: { title: "Your dares", line: DARE_LINE }, key: null, drop: null, why: null });
+  if (b.dare !== null || m.rest !== null || b.landed !== null) cols.push({ id: "corner", r: l.dares, words: { title: "Your dares", line: DARE_LINE }, key: null, drop: null, why: null, page: thingPage("Your dares") });
   return (
     <>
       {cols.map((c) => (
@@ -504,13 +507,10 @@ function Column(props: { readonly id: string; readonly r: Rect; readonly words: 
   const ref = useRef<HTMLDivElement | null>(null);
   const [rows, setRows] = useState<readonly Listed[]>([]);
   // A finger reads the column with no card picked: a tap opens its words; with a card picked a tap plays and a hold reads.
-  // A thing's words end on the way to its wiki page. Regression (beast-wiki verify r1, 2026-12-20): a thing's column
-  // carried no page and its popout no way to one, so a foe's page could be reached on a phone only by typing its name.
-  const listed = listedWords(props.words, columnRows(props.words, rows, props.rows), props.id);
-  const page = props.page;
-  const words = page === null ? listed : { ...listed, more: { label: PAGE_MORE, go: () => openWiki(page) } };
-  const tip = useSaid(words, { acts: props.picked, focusable: false });
-  const thing = page === null ? {} : { "data-thing": page };
+  // It names its wiki page (`data-thing`), which its popout's WIKI opens. Regression (beast-wiki verify r1, 2026-12-20): a
+  // thing's column carried no page, so a foe's page could be reached on a phone only by typing its name.
+  const tip = useSaid(listedWords(props.words, columnRows(props.words, rows, props.rows), props.id), { acts: props.picked, focusable: false });
+  const thing = thingAttr(props.page);
   const arrived = useArrived(props.id === "cage" || props.id === "corner" ? HERO : props.id);
   const read = () => {
     const host = ref.current?.closest('[data-region="fight"]') ?? null;

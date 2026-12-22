@@ -19,7 +19,8 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
-import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
+import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
+import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -119,6 +120,14 @@ describe("the wiki's pages of delve's things", () => {
       for (const q of asked) expect([q, answerLocal(q, file, compiled).pages[0]], q).toEqual([q, page]);
   });
 
+  // Regression (Last Train's wiki, 2026-12-22): "How do I heal?" stood on its page and the box gave another answer to it.
+  it("answers each question of the wiki's own with its own answer, in every wording it lists, with the wiki file read and without", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const compiled = compileTerms(terms, MANIFEST.title);
+    for (const pages of [file.pages, termPages(terms)])
+      for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
+  });
+
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();
     for (const p of allPages()) for (const m of p.markup.matchAll(/ data-thing="([^"]+)"/g)) named.set(m[1]!, `${p.form} ${p.id}`);
@@ -216,6 +225,24 @@ describe("the terms delve draws", () => {
     read("list", "a held list", renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ExplainContext.Provider, { value: { depth: 1, held: true } }, createElement(ListedRows, { rows })))));
     expect(plain, plain.join("\n")).toEqual([]);
     for (const [where, n] of Object.entries(marked)) expect(n, where).toBeGreaterThan(0);
+  });
+
+  // Regression (LN528, 2026-12-22): a hand card is a name tab on a phone, and held it named no card to its explanation, so
+  // it gave neither its page nor its raised faces.
+  it("names the card in each of the hand's tabs, for the explanation a hold opens", () => {
+    const state = firstFight(1);
+    const hand = encounterOf(client.engine.observe(state).inner)?.hand ?? [];
+    const markup = pageAt(state, { w: 750, h: 340 }, "phone", "touch");
+    const tabs = [...markup.matchAll(/<div[^>]* data-tab=""[^>]*>.*?<span[^>]* data-card="([^"]*)" data-card-small=""/gs)].map((m) => m[1]!);
+    expect(hand.length).toBeGreaterThan(0);
+    expect(tabs).toHaveLength(hand.length);
+  });
+
+  // Regression (2026-12-22): a held wolf read "Snaps back 6 6".
+  it("says a listed row's number once", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const names = (rows: Parameters<typeof ListedRows>[0]["rows"]) => [...renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ListedRows, { rows }))).matchAll(/<b>([^<]*)<\/b>/g)].map((m) => m[1]);
+    expect(names([{ glyph: "snap", title: "Snaps back 6", n: 6, line: "" }, { glyph: "hit", title: "Hit", n: 8, line: "" }, { glyph: "front", title: "The front foe", n: null, line: "" }])).toEqual(["Snaps back 6", "Hit 8", "The front foe"]);
   });
 });
 

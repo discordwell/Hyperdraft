@@ -28,6 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { CAGE_POOL, burstFright, digPrice } from "./tuning.ts";
+import { partLeft, withinPart } from "./parts.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
 const BPS = 10000;
@@ -169,7 +170,7 @@ export const spookedOn = (s: CageState, uid: number): number => s.spooked.reduce
 export function pickRunner(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
   let best: ThingView | null = null;
   for (const th of loose(s, port)) {
-    if (frightOf(s, th) * 2 < th.nerve) continue;
+    if (frightOf(s, th) * 2 < th.nerve || th.left > partLeft(s, th)) continue;
     if (best === null || th.nerve > best.nerve) best = th;
   }
   return best === null ? null : best.uid;
@@ -198,11 +199,15 @@ export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): numb
 
 const viewOf = (port: CagePort, uid: number): ThingView | undefined => port.things().find((th) => th.uid === uid);
 
-/** Frighten one thing n: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then the families' `frightened`. */
-function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, n: number): void {
-  if (n <= 0) return;
-  const th = viewOf(port, uid);
+/**
+ * Frighten one thing n: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then
+ * the families' `frightened`. A thing whose nerve is in parts takes at most one a turn of his cards' (`whole`: a door's).
+ */
+function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, fright: number, whole = false): void {
+  const th = fright <= 0 ? undefined : viewOf(port, uid);
   if (th === undefined) return;
+  const n = whole ? fright : withinPart(s, port, th, fright);
+  if (n <= 0) return;
   const took = th.left > 0 ? port.loseNerve(uid, n) : 0;
   const past = n - took;
   if (past > 0) {
@@ -210,6 +215,18 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, n: nu
     port.emit("panicked", past, uid);
   }
   if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n });
+}
+
+/**
+ * Frighten one loose thing n at a moment that is no card's (a door shut, the things' turn), never the last point of its
+ * nerve: a thing runs in on a card, so none waits past its nerve through the things' turn (promise 3). Returns the
+ * Fright that landed.
+ */
+export function frightenShort(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, n: number): number {
+  const th = viewOf(port, uid);
+  const lands = th === undefined || inCage(s, uid) ? 0 : Math.max(0, Math.min(n, th.left - 1));
+  frighten(s, port, ctx, uid, lands, true);
+  return lands;
 }
 
 /** Frighten every loose thing n. */
@@ -341,7 +358,14 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   if (before > s.bars) port.emit("taken", before - s.bars);
   // B5: each Scaffolding past the first puts up its bars at a door it keeps the surplus of.
   if (!how.held && !how.hundred && s.powers.scaffold > 1) addBars(s, port, ctx, CAGE_POOL.scaffoldBars * (s.powers.scaffold - 1));
+  // The Hard tuning (2026-12-22): what the Doorman Unlocked let in is part of him, so each one shut in frightens him. Those
+  // loose are read before the chassis cages anyone: the Doorman's own first cell brings his second form in.
+  const ones = loose(s, port).filter((th) => th.allOne !== undefined);
   port.cage(views.map((th) => th.uid));
+  for (const th of ones) {
+    const lands = frightenShort(s, port, ctx, th.uid, th.allOne! * views.length);
+    if (lands > 0) port.emit("allOne", lands, th.uid);
+  }
   if (ctx.r.ring_light && ctx.t.ringLight > 0) {
     s.hype += ctx.t.ringLight;
     port.emit("ringHype", ctx.t.ringLight);
@@ -885,6 +909,8 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.prized = [];
   // A4 r3 (LN704, LN717): the things' turn after a burst is over, and with it what got out breaking the bars.
   delete s.breaking;
+  delete s.through;
+  delete s.given;
   if (turn > 1) {
     for (const th of port.things()) {
       if (th.counts <= 0) continue;

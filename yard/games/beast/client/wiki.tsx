@@ -9,6 +9,7 @@ import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts"
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
+import { DRESS_TIPS } from "./dress.tsx";
 import { TAKES_THING } from "./shape.tsx";
 import { encounterOf, faceOf, presentedHand } from "./table.tsx";
 
@@ -111,8 +112,8 @@ export function trophyPage(relic: string): string | null {
 /** The attribute that names a thing's wiki page on its anchor (`data-thing`, kit/shell-things' contract), or none. */
 export const thingAttr = (page: string | null): Readonly<Record<string, string>> => (page === null ? {} : { "data-thing": page });
 
-/** The words that open a thing's wiki page from its popout (the shell's term popouts say the same). */
-export const PAGE_MORE = "More";
+/** The control that opens a thing's wiki page where the game draws one of its own, in the word the shell's popouts use. */
+export const TO_WIKI = "WIKI";
 
 const COMPILED = compileTerms(terms);
 
@@ -124,4 +125,15 @@ const COMPILED = compileTerms(terms);
 export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
+}
+
+/**
+ * The page of a tooltip the shell draws from the game's words, by its title (game.ts `WikiParts.thingPage`): the bar's
+ * watchers and likes open a cell's page, which answers what they are for, and a title that is a term's word whole opens
+ * the term's ("Hard", a new run's setting: its form reads the word after it, so the shell's own look at the forms misses it).
+ */
+export function tipPage(title: string): string | null {
+  if (title === DRESS_TIPS.watching.title || title === DRESS_TIPS.liked.title) return "t:cell";
+  const hit = findTerms(COMPILED, title)[0];
+  return hit !== undefined && hit.start === 0 && hit.end === title.length ? `t:${hit.term.id}` : null;
 }

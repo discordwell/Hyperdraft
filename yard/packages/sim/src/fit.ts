@@ -24,8 +24,8 @@
 //    weights, so a feature no label moves keeps its prior. Study's and the
 //    Fence's features depend on the card weights, so it alternates.
 
-import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
-import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, progressSteps, seed, step, SYMBOLS } from "@yard/core";
+import type { Action, ActionKey, CardSymbol, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
+import { actionKey, caseDef, defOf, evalCount, faceOf, legalAction, newRun, observe, playedEffect, progressSteps, seed, step, SYMBOLS } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -34,7 +34,7 @@ import { mix, publicModel, simIn, unit } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
-import { SIGNS, optionFeatures } from "./policy.ts";
+import { CARD_FEATURES, SIGNS, cardFeatures, optionFeatures, printedShares, ratesIn } from "./policy.ts";
 import type { BenchBuild } from "./bench.ts";
 import { BENCH_ACT_FIGHTS, benchBuild, benchGame, benchMean } from "./bench.ts";
 import type { BuildModel } from "./build-value.ts";
@@ -451,6 +451,7 @@ export function playCounts(game: Game, state: GameState, card: CardUid, target: 
   mean(sums.counts, "enemies", enc.enemies.length);
   mean(sums.counts, "enemiesNamed", 1);
   mean(sums.counts, "energy", Math.max(0, enc.player.energy - (face?.cost ?? 0)));
+  mean(sums.counts, "block", enc.player.block);
   mean(sums.counts, "playedThisTurn", enc.turnState.played);
   mean(sums.counts, "playedThisTurn.drink", enc.turnState.drinksPlayed);
   mean(sums.counts, "pairedInHand", enc.piles.hand.filter((h) => h.paired && h.uid !== card).length);
@@ -478,6 +479,32 @@ export function playCounts(game: Game, state: GameState, card: CardUid, target: 
     mean(sums.counts, "statusStacks", stacks / 4);
   }
   mean(sums.cond, "paired", ctx.paired ? 1 : 0);
+}
+
+/**
+ * F2's shares of spent cards (policy.ts condShare, `subjectHas`): for each symbol, the spent cards that show it or a wild
+ * as printed (rule 2), and the spent cards with a Drink operation.
+ */
+function spentShares(game: Game, state: GameState, cards: readonly CardUid[], sums: CensusSums): void {
+  for (const uid of cards) {
+    const def = defOf(game, state.run, uid);
+    if (def.type === "junk") continue;
+    const shows: readonly CardSymbol[] = def.symbols;
+    for (const s of SYMBOLS) mean(sums.cond, `spent.${s}`, shows.includes(s) || shows.includes("wild") ? 1 : 0);
+    const face = faceOf(game, state.run, uid);
+    mean(sums.cond, "spent.drink", face !== null && hasOp(face.effect, "drink") ? 1 : 0);
+  }
+}
+
+/**
+ * The cards left in hand as a turn ends, and the Paired ones among them: the hand less the cards spent (the endTurn
+ * payload's uids, "4,9" or "4,9:opt"). What a static that keeps cards at the turn's end keeps (policy.ts endOfTurnKeep).
+ */
+export function heldAtEnd(game: Game, state: GameState, payload: string, sums: CensusSums): void {
+  const spent = new Set(payload.split(":")[0]!.split(",").filter((u) => u.length > 0).map(Number));
+  const held = simIn(game, state).enc.piles.hand.filter((h) => !spent.has(h.uid as number));
+  mean(sums.counts, "heldAtTurnEnd", held.length);
+  mean(sums.counts, "pairedHeldAtTurnEnd", held.filter((h) => h.paired).length);
 }
 
 /** Plays whole runs with events and adds up what the census reads. */
@@ -509,9 +536,11 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
         if (def.type !== "junk") {
           const face = faceOf(game, state.run, action.card);
           if (face !== null && hasOp(face.effect, "drink")) bump(sums.hooks, "drinkPlayed");
-          if (face !== null && hasOp(face.effect, "scry")) bump(sums.hooks, "scried");
+          // F6: the effect the play runs, so a relic's scry after a Drink card counts as one.
+          if (face !== null && hasOp(playedEffect(simIn(game, state), face), "scry")) bump(sums.hooks, "scried");
         }
       }
+      if (action.t === "endTurn" && state.screen.screen === "encounter") heldAtEnd(game, state, action.payload, sums);
       const r = step(game, state, action, { events: true });
       if (!r.ok) throw new Error("census: a legal action was rejected");
       const events: GameEvent[] = flat(r.events);
@@ -547,9 +576,21 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
             break;
           case "spent":
             bump(sums.hooks, "cardSpent", e.cards.length);
+            spentShares(game, state, e.cards, sums);
             break;
           case "status":
-            if (e.delta > 0) bump(sums.hooks, e.unit.unit === "enemy" ? "statusApplied.enemy" : "statusApplied.player");
+            if (e.delta > 0) {
+              // By unit, and by unit and status (policy.ts hookKey: a trigger that names its status, form F4's "Whenever you gain Grit").
+              // The event names no source. The player's own cards put only Grit on the player and never Grit on an
+              // enemy, and an enemy's own statuses are Grit: so a player's trigger on an enemy's statuses ("whenever you
+              // apply a status to an enemy", core triggers.ts matches) reads every status but Grit, one on the player's
+              // statuses reads every status (rule 156), and one that names an enemy (`by: "enemy"`) every status but Grit.
+              const enemy = e.unit.unit === "enemy";
+              const unit = enemy ? "statusApplied.enemy" : "statusApplied.player";
+              if (!enemy || e.status !== "grit") bump(sums.hooks, unit);
+              bump(sums.hooks, `${unit}.${e.status}`);
+              if (!enemy && e.status !== "grit") bump(sums.hooks, "statusApplied.player.byEnemy");
+            }
             break;
           case "hunch":
             bump(sums.hooks, "hunch");
@@ -630,7 +671,7 @@ export function quantiles(xs: readonly number[], k: number): number[] {
 // The fit
 
 /** Weights the fit leaves at their table value: the archetype preferences and the guards. */
-export const UNFITTED = new Set(["home", "off", "unknown", "studyNone", "junk", "gold"]);
+export const UNFITTED = new Set(["home", "off", "neutral", "even", "unknown", "studyNone", "junk", "gold"]);
 
 /** An option: its features, its value on each sample (the act's result plus the bench's), and their mean. */
 type Row = { readonly key: ActionKey; readonly x: Features; readonly vals: readonly number[]; readonly at?: readonly number[]; readonly y: number };
@@ -938,14 +979,14 @@ export function fitWeights(
   const fitOn = (ls: readonly FitLabel[], lambda: number): RunWeights => {
     let w = start.weights;
     for (let pass = 0; pass < opts.passes; pass++) {
-      const p = { weights: w, rates: start.rates };
+      const p = { ...start, weights: w };
       w = ridge(decisionsOf(game, ls, p, benchActs), names, prior, lambda, opts.minPresent);
     }
     return w;
   };
   const tried = opts.lambdas.map((lambda) => {
     const w = fitOn(train, lambda);
-    const p = { weights: w, rates: start.rates };
+    const p = { ...start, weights: w };
     const ds = decisionsOf(game, test, p, benchActs);
     const a = agreement(ds, w);
     return { lambda, lost: a.lost, lostSe: a.lostSe, r2: a.r2, w, losses: pickLosses(ds, w) };
@@ -955,7 +996,7 @@ export function fitWeights(
   for (const kind of ["all", "card", "board", "fence"] as const) {
     const ls = test.filter((l) => kind === "all" || l.kind === kind);
     if (ls.length === 0) continue;
-    const fitted = { weights: bestTry.w, rates: start.rates };
+    const fitted = { ...start, weights: bestTry.w };
     heldOutReport[kind] = {
       start: agreement(decisionsOf(game, ls, start, benchActs), start.weights),
       fitted: agreement(decisionsOf(game, ls, fitted, benchActs), bestTry.w),
@@ -1079,4 +1120,73 @@ export function withBuildValue(game: Game, labels: readonly FitLabel[], model: B
 /** The labels with each option's values replaced by the act's result plus `benchActs` acts of bench fights (labelValues). */
 export function withBench(labels: readonly FitLabel[], benchActs: number): FitLabel[] {
   return labels.map((l) => ({ ...l, options: l.options.map((o) => ({ ...o, values: labelValues(o, benchActs) })) }));
+}
+
+// ---------------------------------------------------------------------------
+// The worth fit: weights read from each card's measured worth in the starter's slot
+
+/** A card's measured worth (discover:strength's starter arm): the health a fight one more copy leaves, and its standard error. */
+export type CardWorth = { readonly card: string; readonly worth: number; readonly se: number };
+
+export type WorthFit = {
+  /** Each fitted feature's weight in the table's units, a weight past its sign (SIGNS) held at 0. */
+  readonly weights: Readonly<Record<string, number>>;
+  /** The same before the signs. */
+  readonly raw: Readonly<Record<string, number>>;
+  /** 90% intervals of `raw`, by resampling the cards. */
+  readonly intervals: Readonly<Record<string, readonly [number, number]>>;
+  /** Health a fight per unit of the table's score: the scale the coefficients are read against. */
+  readonly scale: number;
+  readonly n: number;
+};
+
+/** Solves the weighted least squares y = X b, rows weighted by `wt`. */
+function wls(X: readonly (readonly number[])[], y: readonly number[], wt: readonly number[]): number[] {
+  const k = X[0]?.length ?? 0;
+  const A = Array.from({ length: k }, () => new Array<number>(k).fill(0));
+  const b = new Array<number>(k).fill(0);
+  X.forEach((row, r) => {
+    for (let i = 0; i < k; i++) {
+      b[i]! += wt[r]! * row[i]! * y[r]!;
+      for (let j = 0; j < k; j++) A[i]![j]! += wt[r]! * row[i]! * row[j]!;
+    }
+  });
+  return solve(A, b);
+}
+
+/**
+ * The weights of `names` read from the cards' measured worth in the starter's slot (the doubled pool's U4: the drafter's
+ * scry and drink had been held at 0 by the label fit of 2026-12-07). Each card is priced under `p` in the deck of
+ * `deck` and itself (its face's features less its take); its worth is regressed, each card weighted by one over its
+ * squared standard error, on its score without `names`, each feature of `names`, and a constant. A feature's weight is
+ * its coefficient over the score's, so it is in the table's own units; one past its sign is held at 0. The cards are
+ * resampled `boots` times for intervals (a fixed stream, so a reading repeats).
+ */
+export function worthFit(game: Game, rows: readonly CardWorth[], deck: readonly { readonly card: string; readonly upgraded: boolean }[], p: RunPolicy, names: readonly string[], boots = 400): WorthFit {
+  const shares = printedShares(game, deck.map((c) => [c.card, c.upgraded] as const));
+  const keep = new Set(CARD_FEATURES as readonly string[]);
+  const data = rows.map((r) => {
+    const x = cardFeatures(game, r.card, false, ratesIn(game, p, [...deck, { card: r.card, upgraded: false }], []), shares);
+    let score = 0;
+    for (const k in x) if (keep.has(k) && !names.includes(k)) score += (p.weights[k] ?? 0) * x[k]!;
+    return { row: [score, ...names.map((k) => x[k] ?? 0), 1], y: r.worth, wt: 1 / Math.max(0.25, r.se) ** 2 };
+  });
+  const fit = (ds: typeof data): number[] => {
+    const b = wls(ds.map((d) => d.row), ds.map((d) => d.y), ds.map((d) => d.wt));
+    return names.map((_, i) => b[i + 1]! / b[0]!);
+  };
+  const point = fit(data);
+  let state = 0x2545f491;
+  const next = () => (state = (Math.imul(state, 1103515245) + 12345) >>> 0) / 2 ** 32;
+  const draws = Array.from({ length: boots }, () => fit(data.map(() => data[Math.floor(next() * data.length)]!)));
+  const q = (xs: number[], at: number) => [...xs].filter(Number.isFinite).sort((a, b) => a - b)[Math.floor(at * (xs.filter(Number.isFinite).length - 1))] ?? Number.NaN;
+  const scale = wls(data.map((d) => d.row), data.map((d) => d.y), data.map((d) => d.wt))[0]!;
+  const raw = Object.fromEntries(names.map((k, i) => [k, point[i]!]));
+  return {
+    raw,
+    weights: Object.fromEntries(names.map((k, i) => [k, (SIGNS[k] ?? 1) * point[i]! < 0 ? 0 : point[i]!])),
+    intervals: Object.fromEntries(names.map((k, i) => [k, [q(draws.map((d) => d[i]!), 0.05), q(draws.map((d) => d[i]!), 0.95)] as const])),
+    scale,
+    n: data.length,
+  };
 }

@@ -81,12 +81,23 @@ export function termPageNamed(word: string): string | null {
   return t === null ? null : termPage(t.id);
 }
 
+let thingPage: ((title: string) => string | null) | undefined;
+
+/** How the game names its things' pages by their tooltips' titles (game.ts `WikiParts.thingPage`), handed in with its terms. */
+export function setThingPages(next: ((title: string) => string | null) | undefined): void {
+  thingPage = next;
+}
+
+/** The page of the thing a tooltip's title names: the term it names whole, else what the game says of it; null for none. */
+export const thingPageNamed = (word: string): string | null => termPageNamed(word) ?? thingPage?.(word) ?? null;
+
 /** Forgets the file and the terms, for tests. */
 export function forgetPages(): void {
   file = null;
   asking = false;
   terms = undefined;
   title = undefined;
+  thingPage = undefined;
   now = NONE;
 }
 

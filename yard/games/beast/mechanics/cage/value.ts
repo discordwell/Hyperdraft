@@ -253,8 +253,9 @@ const A_FIGHT = {
   /** The share of a hand a card of the deck is drawn in, and the share of decks that hold a Hype reader. */
   drawn: 0.5,
   reader: 0.5,
-  /** The best Hype reader's Fright a point (The Unboxing, 3.2). */
+  /** The best Hype reader's Fright a point (The Unboxing, 3.2), and a bars reader's for a card used up (Bars on the House). */
   perHype: 3,
+  perUsed: 3,
   /** Dares a fight takes, the share lost and the share won. */
   dares: 0.3,
 } as const;
@@ -337,7 +338,11 @@ export type CardFight = {
   readonly caged: number;
   /** The Loud the rest of a hand makes after a card, at the starter's mean Loud. */
   readonly loudAfter: number;
-  /** The big noise a reader meets: the starter's big cards a hand, half of them played before it. */
+  /**
+   * The big noise a reader meets: the big cards a hand holds (`bigCards`), each at the big line, half of them played before
+   * it. 2026-12-22: read off the starter alone, which holds none since T5 r9, it was 0, so Air Horn, Wall of Sound and Going
+   * Live were worth their floors and a better face that reads more was worth nothing more.
+   */
   readonly noise: number;
   /** The bars standing when a card that reads them lands: the starter's bars a hand, half of them put up before it. */
   readonly bars: number;
@@ -367,7 +372,7 @@ function cardFight(game: Game): CardFight {
     push: mean(things.map(pushOfDef)),
     caged: 0.5,
     loudAfter: mean(louds) * (hand - 1) * before,
-    noise: sum(louds.filter((n) => n >= t.bigLoud)) * drawn * before,
+    noise: bigCards(game, t.bigLoud) * t.bigLoud * before,
     bars: sum(bars) * drawn * before,
     hype: t.tin * A_FIGHT.reader,
     aimed: (starter.filter((d) => d!.type === "attack").length / Math.max(1, starter.length)) * hand,
@@ -527,7 +532,9 @@ export function cageCardWorth(game: Game, card: CardId, upgraded: boolean): numb
   // A card it puts back on the draw pile (core `topdeck`, Read Me the Rules) is the first card of his next hand: half a card.
   const back = face.effect.reduce((n, o) => n + (o.op === "topdeck" ? o.n : 0), 0);
   // A reader on the card meets the Hype the card's own words before it made (Turn It Up's draw reads its own gain).
-  let v = -back * A_FIGHT.card * FOE_HP * 0.5;
+  // Each card it may use up from the hand (core `exhaustFromHand`) is a point of the Giveaway's count.
+  const gives = face.effect.reduce((n, o) => n + (o.op === "exhaustFromHand" ? o.n : 0), 0);
+  let v = -back * A_FIGHT.card * FOE_HP * 0.5 + gives * A_FIGHT.perUsed * BAR * A_FIGHT.drawn * A_FIGHT.reader;
   let own = 0;
   const ops = cageOps(face.effect);
   const met = { ...k, panic: panicMet(ops, k) };
