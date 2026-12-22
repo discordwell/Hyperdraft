@@ -7,6 +7,7 @@ import { beds, type Box, type Layout } from './layout';
 import { Lit, Pane, Picture, useScale } from './Pane';
 import { Mark } from './signs';
 import { kiln, trough as troughJob } from './stage';
+import TERMS from './terms.json';
 import { known, type Hearthstone, type Side } from './types';
 
 const u = (n: number) => `calc(${+n.toFixed(2)} * var(--u))`;
@@ -76,7 +77,7 @@ export function Fire() {
 }
 
 export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
-  const { board, table, hold, aim, note, open, preview } = usePlay<Hearthstone>();
+  const { board, hold, aim, note, open, preview } = usePlay<Hearthstone>();
   const { w, h } = layout.kiln, got = useBaked(kiln(layout, useScale()));
   const mine = board.active === 'you' && board.phase === 'main', takes = mine && side.burns_left > 0;
   const after = (preview?.board as Hearthstone | undefined)?.you?.burns_left, left = mine ? side.burns_left : 0;
@@ -91,15 +92,13 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
     return () => clearTimeout(timer);
   }, [side.hearth.length]);
   const roars = flares || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
+  const tell = () => !hold && note([takes ? TERMS.Burn : mine ? 'It has had its card this turn.' : null, TERMS.Stone].filter(Boolean).join('\n'), 'place:hearth');
   const mouth = (h * 0.44 + (40 * w) / 300) / h;
   return (
     <Place
       name="hearth" exact className="hs-kiln" style={at(layout.kiln)} label="The kiln: burn a card here"
       data-fire={roars ? 'roars' : takes && !sinks ? 'burns' : 'glows'} data-calls={hold && open('place:hearth') ? '' : undefined}
-      onClick={() => {
-        if (hold || !table.yours) return;
-        note(takes ? 'Drag a card here. It becomes a stone: 1 mana every turn.' : 'It has had its card this turn.', 'place:hearth');
-      }}
+      onClick={tell} onPointerEnter={(e) => e.pointerType === 'mouse' && tell()} onPointerLeave={(e) => e.pointerType === 'mouse' && !hold && note(null)}
     >
       <span className="hs-mouth" style={{ left: '24%', width: '52%', top: `${100 - mouth * 100}%`, height: '46%' }}><Fire /></span>
       <Picture of={got?.on} className="hs-kiln-brick" />

@@ -116,7 +116,7 @@ describe('RulesSheet by game', () => {
   const WITH_SHEETS = GAME_MODES.map((m) => m.id).filter((id) => id in SHEETS);
 
   it('holds a sheet for every game but the ones whose wiki replaced it', () => {
-    expect(GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS))).toEqual(['pokemon', 'cats']);
+    expect(GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS))).toEqual(['pokemon', 'cats', 'clankers']);
   });
 
   it.each(WITH_SHEETS)('shows the %s sheet on `?` while its file exists', (id) => {
