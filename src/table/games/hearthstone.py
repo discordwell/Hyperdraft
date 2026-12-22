@@ -1,59 +1,183 @@
-"""Hearthstone on the table: the nine classes."""
+"""Hearthstone on the table: nine classes, and a hearth that burns cards into mana."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
+from src.ai.core.port import Action
 from src.ai.hearthstone import registry
-from src.ai.hearthstone.port import PORT, keywords, minions, secrets, served
-from src.engine.hearthstone_cost import effective_cost
-from src.engine.queries import get_power, get_toughness
+from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, HEARTH_MAX, KEYWORDS, LIFE, MINION, WEAPON, Card, Def, Game,
+                                         Minion, words)
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
+_PART = re.compile(r"\b(Ember|Glow|Trap): ")
+
+
+def picture(d: Def) -> str:
+    return f"/api/pic/card/beyond/{d.art}.png"
+
+
+def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
+    """A card's words, taken apart: what it does in play, when burned, as a stone, and as a trap."""
+    out = {"text": "", "ember": None, "glow": None, "trap": None}
+    parts = _PART.split(words(d, bonus))
+    out["text"] = parts[0].strip()
+    for name, text in zip(parts[1::2], parts[2::2]):
+        text = text.strip()
+        if name == "Glow" and text == "The same.":
+            text = out["text"]
+        out[name.lower()] = text
+    return out
+
 
 class Hearthstone(TableGame):
-    id, name, port = "hearthstone", "Hearthstone", PORT
+    id, name, port, hand = "hearthstone", "Hearthstone", PORT, HAND
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, key) for key, deck in served().items() if deck.variant == "vanilla"]
+        return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
 
     def first_match(self) -> tuple[str, str]:
         return "Paladin", "Warrior"
 
     def deal(self, setup: Setup) -> Dealt:
-        return deal_from(registry, setup, PORT.start)
+        return deal_from(registry, setup)
 
-    def board(self, game: Any, seat: str) -> dict[str, Any]:
-        state = game.state
+    # ── the board ────────────────────────────────────────────────────────────
+    def board(self, game: Hearth, seat: str) -> dict[str, Any]:
+        g, me = game.core, SEATS.index(seat)
         cards: dict[str, Any] = {}
 
-        def face(obj: Any, **more: Any) -> str:
-            card = obj.characteristics
-            cards[obj.id] = {"name": obj.name, "text": getattr(obj.card_def, "text", "") or "",
-                             "attack": card.power, "health": card.toughness, **more}
-            return obj.id
+        def show(id: int, d: Def, **more: Any) -> str:
+            cards[str(id)] = {"name": d.name, "kind": d.kind, "class": d.cls, "cost": d.cost, "art": picture(d),
+                              "tribe": d.tribe, **printed(d, more.pop("bonus", 0)), **more}
+            return str(id)
 
-        def side(pid: str) -> dict[str, Any]:
-            p, own = state.players[pid], pid == seat
-            hand = state.zones[f"hand_{pid}"].objects
-            hero, power = state.objects.get(p.hero_id), state.objects.get(p.hero_power_id)
-            return {"id": pid, "hero": face(hero) if hero else None, "power": face(power) if power else None,
-                    "power_used": bool(p.hero_power_used), "life": p.life, "armor": p.armor,
-                    "mana": p.mana_crystals_available, "crystals": p.mana_crystals,
-                    "weapon": [p.weapon_attack, p.weapon_durability] if p.weapon_attack else None,
-                    "hand": [face(state.objects[c], cost=effective_cost(state.objects[c], pid, state)) for c in hand] if own else [],
-                    "hand_size": len(hand), "library": len(state.zones[f"library_{pid}"].objects),
-                    "secrets": [face(o) for o in secrets(game, pid)] if own else len(secrets(game, pid)),
-                    "minions": [face(m, attack=get_power(m, state), damage=m.state.damage,
-                                     health=(get_toughness(m, state) or 0) - m.state.damage, keywords=keywords(m, state),
-                                     sick=bool(m.state.summoning_sickness), frozen=bool(m.state.frozen))
-                                for m in minions(game) if m.controller == pid],
-                    "graveyard": [face(state.objects[c]) for c in state.zones[f"graveyard_{pid}"].objects
-                                  if c in state.objects]}
+        def side(i: int) -> dict[str, Any]:
+            s, own = g.sides[i], i == me
+            bonus = g.spell_damage(i)
+            hero, power = CARDS[f"hero_{s.cls}"], CARDS[s.cls]
 
-        foe = next(pid for pid in state.players if pid != seat)
-        return {"turn": state.turn_number, "active": "you" if state.active_player == seat else "foe",
-                "you": side(seat), "foe": side(foe), "cards": cards}
+            def card(c: Card, **more: Any) -> str:
+                d = c.d
+                size = d.size(g, i) if d.size else (d.atk + c.atk, d.hp + c.hp)
+                body = {"attack": size[0], "health": size[1]} if d.kind in (MINION, WEAPON) else {}
+                return show(c.id, d, bonus=bonus, printed_cost=d.cost, **body, **more)
+
+            def held(c: Card) -> str:
+                id = card(c)
+                cards[id]["cost"] = g.cost(i, c)
+                cards[id]["trap_only"] = d.is_trap if (d := c.d) else False
+                return id
+
+            def stone(x: Any) -> dict[str, Any]:
+                if x.down and not own:
+                    return {"id": str(x.card.id), "down": True}
+                return {"id": card(x.card), "down": x.down}
+
+            def unit(m: Minion) -> str:
+                d = CARDS[m.key]
+                why = g.ready(i, m)
+                return show(m.id, d, bonus=bonus, attack=g.attack_of(i, m), health=m.hp, max_health=m.top,
+                            printed_attack=d.atk, printed_health=d.hp, hurt=m.hp < m.top,
+                            keywords=[k for k, bit in KEYWORDS.items() if m.kw & bit], frozen=bool(m.frozen),
+                            can_attack=why is None and i == g.active and bool(g.prey(i, m)), new=m.sick, token=d.token)
+
+            weapon = None
+            if s.weapon is not None:
+                weapon = card(s.weapon)
+                cards[weapon].update(attack=s.blade[0], health=s.blade[1])
+            return {
+                "seat": SEATS[i], "class": s.cls,
+                "hero": show(s.hero_id, hero, attack=g.hero_attack(i) if i == g.active else s.hero_atk, health=s.life,
+                             max_health=LIFE, frozen=bool(s.hero_frozen),
+                             can_attack=i == g.active and g.hero_ready(i) is None),
+                "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
+                              options=[o.text for o in power.options]),
+                "power_used": s.power_used, "life": s.life, "armor": s.armor,
+                "mana": s.mana, "stones": len(s.hearth), "stones_max": HEARTH_MAX,
+                "hearth": [stone(x) for x in s.hearth],
+                "tended": s.tended and not s.free_burns, "burns_left": 0 if s.tended and not s.free_burns else 1 + s.free_burns - s.tended,
+                "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "spell_damage": bonus,
+                "weapon": weapon,
+                "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
+                "deck": len(s.deck), "next_empty_draw": s.tired + 1,
+                "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
+                "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
+            }
+
+        asked = None
+        if g.ask is not None:
+            asked = {"by": "you" if g.ask.seat == me else "foe", "from": CARDS[g.ask.source].name}
+            if g.ask.seat == me:
+                asked.update(what=g.ask.what, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
+                             cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards])
+        you, foe = side(me), side(1 - me)
+        return {"turn": g.turn, "active": "you" if g.active == me else "foe", "phase": g.phase, "ask": asked,
+                "put_back": [str(i) for i in g.tossed] if g.active == me else [],
+                "you": you, "foe": foe, "cards": cards}
+
+    # ── what happened inside a move ──────────────────────────────────────────
+    def beats(self, before: Hearth, after: Hearth, action: Action, seat: str) -> list[dict[str, Any]]:
+        """The core's own record of the move, without what ``seat`` cannot see."""
+        me, out = SEATS.index(seat), []
+        for e in after.core.log or []:
+            beat = {k: str(v) if k in ("id", "card", "src", "target", "of") and v else v for k, v in e.items()}
+            if "seat" in beat:
+                beat["who"] = "you" if beat.pop("seat") == me else "foe"
+            hidden = e["what"] == "draw" and e["seat"] != me or e["what"] == "burn" and e.get("down") and e["seat"] != me
+            if hidden:
+                beat.pop("card", None)
+            out.append(beat)
+        return out
+
+    # ── the position in words ────────────────────────────────────────────────
+    def tell(self, game: Hearth, seat: str) -> str:
+        g, me = game.core, SEATS.index(seat)
+
+        def body(i: int, m: Minion) -> str:
+            d = CARDS[m.key]
+            more = [k for k, bit in KEYWORDS.items() if m.kw & bit] + (["frozen"] if m.frozen else [])
+            if i == g.active and g.ready(i, m) is None and g.prey(i, m):
+                more.append("can attack")
+            text = _plain(d, g.spell_damage(i))
+            return f"{d.name} {g.attack_of(i, m)}/{m.hp}" + (f" [{', '.join(more)}]" if more else "") + \
+                (f" ({text})" if text else "")
+
+        def side(i: int) -> list[str]:
+            s, own = g.sides[i], i == me
+            who = "You" if own else "They"
+            burning = [("a face-down trap" if x.down and not own else x.card.d.name + (" (face down)" if x.down else ""))
+                       for x in s.hearth]
+            line = (f"{who}: {s.cls}, {s.life} life" + (f" and {s.armor} Armor" if s.armor else "")
+                    + (f", {s.mana} of {len(s.hearth)} mana" if i == g.active else f", {len(s.hearth)} stones")
+                    + (f", {s.dim} stones dim next turn" if s.dim else "") + f", {len(s.hand)} cards in hand, {len(s.deck)} in the deck"
+                    + (f", weapon {s.weapon.d.name} {s.blade[0]}/{s.blade[1]}" if s.weapon else ""))
+            return [line, f"  Hearth: {', '.join(burning) or 'cold'}",
+                    "  In play: " + ("; ".join(body(i, m) for m in s.board) or "nothing")]
+
+        out = [f"Turn {g.turn}, {'your' if g.active == me else 'their'} move." if g.phase == "main" else
+               "Choose which cards to put back." if g.phase == "mulligan" else "The match is over."]
+        out += side(me) + side(1 - me)
+        s = g.sides[me]
+        out.append("Your hand: " + ("; ".join(
+            f"{c.d.name}" + (f" ({g.cost(me, c)} mana" if not c.d.is_trap else " (burn it to set it")
+            + (f", {c.d.atk + c.atk}/{c.d.hp + c.hp}" if c.d.kind in (MINION, WEAPON) and not c.d.size else "")
+            + f"): {_plain(c.d, g.spell_damage(me))}" for c in s.hand) or "empty"))
+        power = CARDS[s.cls]
+        out.append(f"Your hero power: {power.name} ({g.power_cost(me)} mana): {power.text}"
+                   + (" Used this turn." if s.power_used else ""))
+        if g.active == me and g.phase == "main":
+            out.append("You may still burn a card or take one back this turn." if not s.tended else
+                       "You may burn another card this turn." if s.free_burns else "Your hearth has been tended this turn.")
+        if g.ask is not None and g.ask.seat == me:
+            out.append(f"{CARDS[g.ask.source].name} asks: {g.ask.what}")
+        return "\n".join(out)
+
+
+def _plain(d: Def, bonus: int) -> str:
+    return words(d, bonus)
 
 
 GAME = Hearthstone()
