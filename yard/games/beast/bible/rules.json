@@ -217,15 +217,6 @@
       ]
     },
     {
-      "id": "cage.tally",
-      "by": "cage",
-      "text": "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off.",
-      "kind": "exact",
-      "examples": [
-        "tally-counts"
-      ]
-    },
-    {
       "id": "cage.bag",
       "by": "cage",
       "text": "The last boss checks your bag: it counts the cards in your deck each time it comes in, and 25 are free. For each card over that, each of its hits lands 1 harder until it is shut in. No card takes that off it.",

@@ -52,11 +52,13 @@ export function initLine(es: EncSim): LineState {
     doubled: false,
     landings: 0,
     paid: 0,
+    chipped: null,
     next: { draw: 0, energy: 0, back: [] },
     scratched: false,
     rides: 0,
     plays: 0,
     flinch: [],
+    aimers: [],
     bailed: false,
   };
 }

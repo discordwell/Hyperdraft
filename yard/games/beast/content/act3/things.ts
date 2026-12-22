@@ -58,7 +58,7 @@
 
 import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op, TraitDef } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
-import type { CageEnemyEv, Tally, ThingClass, ThingData } from "../../mechanics/types.ts";
+import type { CageEnemyEv, ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import { CARDS } from "../pool/skeleton.ts";
@@ -100,8 +100,6 @@ export type ActThreeThing = {
   readonly parts?: number;
   /** The cards it lets in free before it makes each one more of the deck a harder hit (mechanics/types.ts `ThingData.bag`). */
   readonly bag?: number;
-  /** What it counts of his turn while it is loose (mechanics/types.ts `Tally`). */
-  readonly tally?: Tally;
   /** It stands aside: no thing of the fight (mechanics/types.ts `ThingData.aside`). */
   readonly aside?: true;
   readonly traits?: readonly { readonly name: string; readonly says: string }[];
@@ -189,8 +187,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
   extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Sit and Stare", "bite", 0), move("Fetch", "bite", 8, 3)] },
   // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.
-  // It has an arm for every extra card he draws, and one card gives it only so much (mechanics/cage/foes/pole.ts; 2026-12-22).
-  pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 32, push: 12, cls: "keter", tally: { of: "drawn", free: 1 }, moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
+  // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
+  // five on Hard. 32 before, when it counted his draws as well.
+  pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },
   // Between Rat Swarm and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   runner: { name: "The Thing from the Bottom", role: "regular", nerve: 46, push: 17, cls: "keter", moves: [move("Squeeze Past", "reach", 8), move("Roll Over", "reach", 5, 3), move("Wall of Hide", "reach", 13)] },
   // A4 r3: the three Hard rooms (LN703, LN729), SCP-079 the smallest as the Hard room before the middle, SCP-682 the
@@ -305,7 +304,6 @@ export function actThreeThingDef(key: ActThreeThingKey): EnemyDef {
     ...(t.allOne === undefined ? {} : { allOne: t.allOne }),
     ...(t.parts === undefined ? {} : { parts: t.parts }),
     ...(t.bag === undefined ? {} : { bag: t.bag }),
-    ...(t.tally === undefined ? {} : { tally: t.tally }),
     ...(t.aside === true ? { aside: true as const } : {}),
     ...(ACT_THREE_FIELDS[key] === undefined ? {} : { field: ACT_THREE_FIELDS[key] }),
   };

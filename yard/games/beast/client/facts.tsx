@@ -195,8 +195,6 @@ export const facts: FactsTable<Shape> = {
       Object.assign(t, { [VALUE.bars]: cage.bars, [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
       cage.pays.rungs.forEach((x, i) => Object.assign(t, { [VALUE.pays(i + 1)]: x.least, ...(x.most === x.least ? {} : { [VALUE.paysMost(i + 1)]: x.most }) }));
       cage.pays.shut.forEach((n, i) => (t[VALUE.cellPays(i)] = n));
-      if (cage.own > 0) t[VALUE.own] = cage.own;
-      if (cage.nextDraw !== null) t[VALUE.nextDraw] = cage.nextDraw;
       const hype = hypeDrawn(cage, o.hype);
       if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;

@@ -8,6 +8,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { moodOf } from "./skin/light.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -235,13 +236,15 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   const v = m.view?.encounter ?? null;
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
   const l = layoutOf(box, enemies.map((e) => e.uid), framedOf(dress, box, o));
-  const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
+  // The sea runs under the hand and the bar to every edge of the window: the page's own parts lie over it.
+  const { w, h } = box.size;
   return {
-    rect: l.stage,
+    rect: { x: 0, y: 0, w, h },
+    mood: moodOf(o, v)!,
     backdrop: game.content.cases[enc.case.id]!.place.plate,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: local(f.feet), height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: f.feet, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false };
     }),
     acting: null,
     bandTop: l.bandTop,

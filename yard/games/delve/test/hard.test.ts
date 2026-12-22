@@ -125,7 +125,7 @@ describe("Hard's foes", () => {
   });
 
   // 2026-12-10 and 2026-12-22, as asked: Act 1's balance is right as it is, so Hard grows nothing there, its harder fights
-  // and its boss included. Regression: with those three grown, 16 of 55 runs with his habits ended in act one, 5 of 31 without.
+  // and its boss included. Regression: with those three grown, 16 of 55 runs with the sim's bold habits ended in act one, 5 of 31 without.
   it("are Regular's own in every fight of Act 1, its harder fights and its boss too", () => {
     const first = Object.values(game.content.cases).filter((c) => c.act === 1);
     expect(first.some((c) => c.tier !== "normal")).toBe(true);

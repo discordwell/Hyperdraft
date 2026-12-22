@@ -7,7 +7,7 @@
 import type { CardId, DeckKind } from "../../../packages/core/src/index.ts";
 import type { PoolCard } from "../mechanics/line/cards.ts";
 import { POOL } from "../mechanics/line/cards.ts";
-import type { ActKey, CountKey, Kind, Moment, Reader } from "../mechanics/types.ts";
+import type { ActKey, CountKey, Kind, Moment, Purse, Reader } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { CARD_KEYS, card } from "./keys.ts";
 
@@ -29,8 +29,9 @@ const mixes = (c: PoolCard): boolean => printed(c).length > 1 || c.reader?.count
 /** Whether a card's clauses do, count or wait for one of these. */
 const says = (o: { readonly acts?: readonly ActKey[]; readonly counts?: readonly CountKey[]; readonly on?: readonly Moment[] }) => (c: PoolCard): boolean =>
   clauses(c).some((x) => o.on?.includes(x.on) === true || x.do.some((d) => o.acts?.includes(d.act) === true || (d.per !== undefined && o.counts?.includes(d.per) === true)));
-/** The purse: a card paid for in coin, or one that pays some. */
-const purse = (c: PoolCard): boolean => clauses(c).some((x) => x.purse === "coin");
+/** Whether a card is paid for from this purse. */
+const paidIn = (purse: Purse) => (c: PoolCard): boolean => clauses(c).some((x) => x.purse === purse);
+const either = (...of: readonly ((c: PoolCard) => boolean)[]) => (c: PoolCard): boolean => of.some((is) => is(c));
 
 /** Every card a run may come by: the starter's are in every deck, and a `special` card no offer deals. */
 const cards = (is: (c: PoolCard) => boolean): readonly CardId[] => CARD_KEYS.filter((k) => POOL[k].rarity !== "starter" && POOL[k].rarity !== "special" && is(POOL[k])).map(card);
@@ -46,11 +47,13 @@ const KINDS_OF_DECK: readonly DeckKind[] = [
   { id: "ride", name: "the Long Ride", cards: cards(rides) },
   { id: "groove", name: "the Groove", cards: cards(mixes) },
   { id: "slam", name: "the Slam", cards: cards(says({ acts: ["wipe", "softFall"], on: ["wipeOut"] })) },
-  { id: "purse", name: "the Purse", cards: cards(purse) },
-  { id: "hand", name: "the Full Hand", cards: cards(says({ counts: ["inHand"] })) },
+  { id: "purse", name: "the Purse", cards: cards(either(paidIn("coin"), says({ acts: ["coin"] }))) },
+  { id: "hand", name: "the Full Hand", cards: cards(either(paidIn("hand"), says({ counts: ["inHand"] }))) },
+  { id: "small", name: "the Small Deck", cards: cards(says({ on: ["shuffle"] })) },
   { id: "quickfire", name: "Quickfire", cards: cards(says({ acts: ["land", "landAll"], counts: ["landings"] })) },
-  { id: "crowd", name: "the Crowd", cards: cards(says({ counts: ["foes", "moreFoes", "foesHit", "coming"] })) },
-  { id: "endless", name: "the Endless Trick", cards: cards(says({ acts: ["stays", "times"] })) },
+  { id: "crowd", name: "the Crowd", cards: cards(says({ acts: ["flinch"], counts: ["foes", "moreFoes", "foesHit", "coming"] })) },
+  { id: "blood", name: "the Blood Deck", cards: cards(says({ acts: ["lose"], on: ["hurt"], counts: ["lost"] })) },
+  { id: "endless", name: "the Endless Trick", cards: cards(says({ acts: ["stays", "times", "again"], counts: ["before"] })) },
 ];
 
 export const DECK_KINDS: readonly DeckKind[] = KINDS_OF_DECK.filter((k) => k.cards.length >= ENOUGH);

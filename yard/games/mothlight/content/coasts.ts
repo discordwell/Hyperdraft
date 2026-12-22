@@ -1,104 +1,111 @@
-// The three coasts: who waits on each, what they do, and which of them meet you together.
+// The three coasts: which foes meet you together, and where. No foe is in more than a third of a coast's fights, and
+// each pair is picked so that one makes the other harder.
 
-import type { ActDef, ActNo, CaseDef, EnemyDef, LeadDef, Op } from "../../../packages/core/src/index.ts";
-import { actionId, caseId, enemyId, leadId } from "../../../packages/core/src/index.ts";
-import { cardKey } from "./cards.ts";
+import type { ActDef, ActNo, BossDef, CaseDef, CaseId, EnemyId, LeadDef } from "../../../packages/core/src/index.ts";
+import { caseId, leadId } from "../../../packages/core/src/index.ts";
+import { cast, enemies } from "./foes.ts";
 
-export const enemies: EnemyDef[] = [];
+export { enemies };
 export const fights: CaseDef[] = [];
 export const leads: LeadDef[] = [];
-const attack = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
-const shell = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
-const grow = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
-const shadow: Op = { op: "addJunk", card: cardKey("shadow"), to: "drawTop" };
-const curse = (status: "shaken" | "exposed" | "bleeding"): Op => ({ op: "applyStatus", status, stacks: 2, target: { sel: "player" } });
-type Move = [string, ...Op[]];
 
-function coast(act: ActNo, name: string, cast: [string, string, string, string, string], signal: string): ActDef {
-  const prefix = `moth_${act}_`;
-  function foe(key: string, title: string, hp: number, first: Move, ...moves: Move[]) {
-    const id = enemyId(prefix + key);
-    const role = key === "boss" ? "boss" : key === "ray" ? "elite" : "regular";
-    const pressure = (act - 1) * 2;
-    // Ordinary foes have 1.7 times the health they were first given on Hard, so a fight outlasts its first turn; the
-    // elites and bosses get theirs from the economy's eliteBossHp. Regular is one small step below, in health and in hits.
-    const ordinary = role === "regular";
-    const hardBaseHp = Math.round(hp * (ordinary ? 1.7 * (1 + pressure * 0.28) : 1 + pressure * 0.09));
-    const regularHp = Math.round(hardBaseHp * (ordinary ? 0.85 : 1.9 * 0.85));
-    const harder = (label: string, effect: Op[], extra: number) => effect.map(op => {
-      if (op.op !== "attack") return op;
-      if (typeof op.amount !== "number" || typeof op.times !== "number") throw new Error(`Expected fixed hits for ${label}`);
-      return attack(op.amount + Math.ceil(extra / op.times), op.times);
-    });
-    const moveOf = ([label, ...effect]: Move, index: number) => ({
-      id: actionId(`${id}_${index}`), name: label, effect: harder(label, effect, pressure), hardEffect: harder(label, effect, pressure * 1.5),
-    });
-    const opening = moveOf(first, 0);
-    const rest = moves.map((move, index) => moveOf(move, index + 1));
-    enemies.push({ id, name: title, hp: regularHp, hardBaseHp, role, acts: [act], triggers: [],
-      pattern: { actions: [opening, ...rest], opener: [], swaps: [], then: { kind: "cycle", order: [opening.id, ...rest.map(move => move.id)] } } });
-    return { enemy: id, cast: null, ownStep: null };
-  }
-  const surge = 4 + act * 3;
-  // Glass Harbour teaches the alternating attack and guard. In the Choir, a
-  // chime to the right of another foe protects it. In the Sound, a missed
-  // chance to interrupt a foe costs the next draw or powers up its next hit.
-  const crab = foe("crab", cast[0], 19 + act * 10, ["Pincer", attack(surge)],
-    act === 3 ? ["Black nacre", shell(16), shadow] : ["Tuck in", shell(4 * act), attack(4)],
-    ["Scuttle", attack(act + 3, 2)]);
-  const jelly = foe("jelly", cast[1], 10 + act * 6,
-    act === 2 ? ["Peal", attack(4), { op: "gainBlock", target: { sel: "leftOfSelf" }, amount: 11 }] :
-    act === 3 ? ["Moonburn", curse("bleeding"), attack(3)] : ["Pulse", attack(4)],
-    act === 3 ? ["Falling stars", attack(3, 3)] : ["Sting", curse("bleeding"), attack(2 * act)]);
-  const gull = foe("gull", cast[2], 21 + act * 13,
-    act === 3 ? ["Snatch", shadow, attack(6)] : ["Screech", curse("exposed"), attack(3)],
-    ["Dive", attack(surge + 5)],
-    act === 2 ? ["Updraft", grow(3), shell(8)] : ["Bank", attack(surge), shell(4)]);
-  const ray = foe("ray", cast[3], 29 + act * 24, ["Undertow", attack(surge + 3), curse("shaken")],
-    ["Breach", attack(5 + act, 2)],
-    act === 1 ? ["Sink", shell(9), attack(surge)] :
-    act === 2 ? ["Bass note", curse("exposed"), shell(12)] : ["Swallow the sun", grow(3), attack(9)]);
+const nameOf = (id: EnemyId): string => enemies.find((e) => e.id === id)!.name;
 
-  // The three keepers ask for different answers. Save Block for the King's
-  // high water, clear the Choir's reinforcements, race the growing eclipse.
-  const boss = act === 1 ? foe("boss", cast[4], 88,
-    ["Black tide", attack(10), shell(5)], ["Shipwreck", attack(5, 2)],
-    ["Low water", shell(5), attack(6)], ["High water", attack(16)]) :
-    act === 2 ? foe("boss", cast[4], 141,
-      ["Toll", attack(13), curse("exposed")],
-      ["Refrain", attack(6, 2), { op: "summon", enemy: jelly.enemy, count: 1, upTo: 1 }],
-      ["Undersong", shell(10), attack(5)], ["Final chord", attack(19)]) :
-    foe("boss", cast[4], 219,
-      ["Black tide", attack(16), curse("bleeding")], ["Penumbra", attack(7, 3), shadow],
-      ["Waxing dark", grow(2), shell(15), attack(6)], ["Totality", attack(28)]);
-  // The extra gold is visible before committing to the tougher detours.
-  const salvage = (key: string) => key === "reef" ? 25 : key === "jetty" ? 12 : 0;
-  function fight(key: string, title: string, tier: CaseDef["tier"], ...slots: typeof crab[]) {
-    const id = caseId(prefix + key);
-    fights.push({ id, name: title, act, tier, street: false, place: { plate: `bg/district/${prefix}coast`, mirror: false, ways: [] },
-      opening: null, people: [], enemies: slots, waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
-      onClose: salvage(key) ? [{ op: "reward", grant: { grant: "gold", amount: salvage(key) } }] : [], followUps: [] });
-    return id;
-  }
-  function route(kind: LeadDef["kind"], key: string, title: string, ...slots: typeof crab[]) {
-    const id = leadId(prefix + key);
-    const target = fight(key, title, kind === "elite" ? "elite" : "normal", ...slots);
-    const foes = slots.map(slot => enemies.find(enemy => enemy.id === slot.enemy)!.name).join(" + ");
-    const text = salvage(key) ? `${foes} · +${salvage(key)} gold` : foes;
-    leads.push({ id, act, kind, title, text, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: target }, reads: [] });
-    return id;
-  }
-  return { act, name, coldOpens: [fight("shore", name, "normal", crab)],
-    boss: { variants: [], fallback: fight("beacon", signal, "boss", boss) },
-    midpoint: route("midpoint", "pier", "Broken Pier", crab, jelly),
-    elites: [route("elite", "deep", "Deep Channel", ray)],
-    pool: [route("pool", "mast", "Crow's Nest", gull), route("pool", "pool", "Tide Pools", jelly, jelly),
-      route("pool", "jetty", "Old Jetty", gull, jelly), route("pool", "reef", "White Reef", gull, crab)],
-    street: [route("street", "shoal", "The Shoal", crab)] };
+/** "3 Sprats + Bellows". */
+function crowd(foes: readonly EnemyId[]): string {
+  const kinds = [...new Set(foes)];
+  return kinds.map((id) => {
+    const n = foes.filter((f) => f === id).length;
+    return n === 1 ? nameOf(id) : `${n} ${nameOf(id)}s`;
+  }).join(" + ");
 }
 
+type Kind = "open" | "midpoint" | "elite" | "pool" | "street" | "boss";
+type Fight = { readonly kind: Kind; readonly key: string; readonly title: string; readonly foes: readonly EnemyId[]; readonly gold?: number };
+const of = (kind: Kind) => (key: string, title: string, foes: readonly EnemyId[], gold?: number): Fight => ({ kind, key, title, foes, ...(gold === undefined ? {} : { gold }) });
+const open = of("open"), middle = of("midpoint"), hard = of("elite"), pool = of("pool"), street = of("street"), boss = of("boss");
+
+function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
+  const cases = new Map<Fight, CaseId>();
+  for (const f of list) {
+    const id = caseId(`moth_${act}_${f.key}`);
+    cases.set(f, id);
+    fights.push({
+      id, name: f.title, act, tier: f.kind === "elite" || f.kind === "boss" ? f.kind : "normal", street: false,
+      place: { plate: `bg/district/moth_${act}_coast`, mirror: false, ways: [] }, opening: null, people: [],
+      enemies: f.foes.map((enemy) => ({ enemy, cast: null, ownStep: null })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
+      // The extra gold is said on the lead, before the harder fight is chosen.
+      onClose: f.gold === undefined ? [] : [{ op: "reward", grant: { grant: "gold", amount: f.gold } }], followUps: [],
+    });
+    if (f.kind === "open" || f.kind === "boss") continue;
+    leads.push({
+      id: leadId(id), act, kind: f.kind, title: f.title, text: `${crowd(f.foes)}${f.gold === undefined ? "" : ` · +${f.gold} gold`}`,
+      lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: id }, reads: [],
+    });
+  }
+  const all = (kind: Kind) => list.filter((f) => f.kind === kind).map((f) => cases.get(f)!) as [CaseId, ...CaseId[]];
+  const asLeads = (kind: Kind) => all(kind).map((id) => leadId(id)) as [LeadDef["id"], ...LeadDef["id"][]];
+  const [first, ...others] = all("boss").map((fallback): BossDef => ({ variants: [], fallback }));
+  return {
+    act, name, coldOpens: all("open"), boss: first!, ...(others.length === 0 ? {} : { others: { bosses: others } }),
+    midpoint: asLeads("midpoint")[0], elites: asLeads("elite"), pool: asLeads("pool"), street: asLeads("street"),
+  };
+}
+
+const [a, b, c] = [cast[1], cast[2], cast[3]];
+
 export const acts = [
-  coast(1, "Glass Harbour", ["Bottlecap", "Dewbell", "Bread Thief", "Velvet Ray", "The Buoy King"], "Strike the Match"),
-  coast(2, "The Drowned Choir", ["Barnacle", "Blue Chime", "Choir Gull", "Organ Ray", "Mother of Bells"], "Wake the Choir"),
-  coast(3, "Midnight Sound", ["Black Pearl", "Moon Drop", "Night Heron", "Noon Eater", "The Last Eclipse"], "Call Them Home"),
+  coast(1, "Glass Harbour",
+    open("shore", "Glass Harbour", [a.bottlecap]),
+    open("slip", "The Slipway", [a.clam]),
+    middle("pier", "Broken Pier", [a.bollard, a.bottlecap]),
+    pool("mast", "Crow's Nest", [a.thief]),
+    pool("pool", "Tide Pools", [a.dewbell, a.dewbell]),
+    pool("nets", "Drying Nets", [a.sprat, a.sprat, a.sprat]),
+    pool("steps", "Harbour Steps", [a.seal]),
+    pool("lock", "The Lock", [a.clam, a.dewbell]),
+    pool("jetty", "Old Jetty", [a.bollard, a.thief], 12),
+    pool("buoys", "Marker Buoys", [a.bellows, a.sprat, a.sprat], 12),
+    pool("reef", "White Reef", [a.seal, a.dewbell], 25),
+    street("shoal", "The Shoal", [a.bellows]),
+    hard("deep", "Deep Channel", [a.ray]),
+    hard("lamps", "Harbour Mouth", [a.port, a.starboard]),
+    hard("cellar", "Lamp Store", [a.snuffer]),
+    boss("beacon", "Strike the Match", [a.king])),
+  coast(2, "The Drowned Choir",
+    open("shore", "The Drowned Choir", [b.barnacle]),
+    open("porch", "The Porch", [b.gargoyle]),
+    middle("pier", "Fallen Arch", [b.barnacle, b.chime]),
+    pool("mast", "Weathercock", [b.gull]),
+    pool("pool", "Choir Stalls", [b.chorister, b.chorister, b.chorister]),
+    pool("font", "The Font", [b.leech, b.acolyte]),
+    pool("nave", "The Nave", [b.beadle, b.barnacle]),
+    pool("crypt", "The Crypt", [b.effigy, b.chime]),
+    pool("aisle", "Side Aisle", [b.acolyte, b.beadle], 12),
+    pool("jetty", "Bell Loft", [b.gull, b.chime], 12),
+    pool("reef", "The Tombs", [b.effigy, b.gargoyle], 25),
+    street("shoal", "The Shoal", [b.leech]),
+    hard("deep", "Organ Pit", [b.ray]),
+    hard("window", "West Window", [b.window]),
+    hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister]),
+    boss("beacon", "Wake the Choir", [b.mother]),
+    boss("organ", "All the Stops", [b.organ])),
+  coast(3, "Midnight Sound",
+    open("shore", "Midnight Sound", [c.pearl]),
+    open("lure", "One Small Light", [c.angler]),
+    middle("pier", "Last Pier", [c.pearl, c.moon]),
+    pool("mast", "Dead Mast", [c.heron]),
+    pool("pool", "Moon Pools", [c.moon, c.moon]),
+    pool("lights", "Two Lights", [c.angler, c.gloam]),
+    pool("trench", "The Trench", [c.urchin, c.lamprey]),
+    pool("wreck", "The Wreck", [c.weight, c.urchin]),
+    pool("kelp", "Black Kelp", [c.lamprey, c.gloam], 12),
+    pool("jetty", "Cold Mooring", [c.heron, c.moon], 12),
+    pool("reef", "Anchor Ground", [c.weight, c.heron], 25),
+    street("shoal", "The Shoal", [c.gloam]),
+    hard("deep", "Noon Hole", [c.ray]),
+    hard("compass", "The Still Point", [c.dial]),
+    hard("wake", "The Wake", [c.mourner, c.moon]),
+    boss("beacon", "Call Them Home", [c.eclipse]),
+    boss("light", "The Light That Walks", [c.lighthouse])),
 ] as const;

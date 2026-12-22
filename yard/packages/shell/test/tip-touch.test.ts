@@ -9,7 +9,7 @@ import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { TAKES_CLICKS, TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
 import { tagsWith } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
@@ -168,14 +168,14 @@ describe("a finger's pinned tooltip and the next tap", () => {
     const weak = anchor(tips, "Weak", false);
     tips.touchDown(weak.press, at());
     tips.touchUp(at());
-    const guard = { matches: () => false, getAttribute: () => null } as unknown as Element;
+    const guard = { matches: () => false, getAttribute: () => null, closest: () => null } as unknown as Element;
     const e = tap(doc, (sel) => (sel === "[data-tip]" ? guard : null));
     expect(open(tips)).toBeNull();
     expect(e.defaultPrevented).toBe(false);
     // A control under the next tap is swallowed as any tap elsewhere is.
     tips.touchDown(weak.press, at());
     tips.touchUp(at());
-    const button = { matches: () => true, getAttribute: () => null, disabled: false } as unknown as Element;
+    const button = { matches: () => true, getAttribute: () => null, closest: () => null, disabled: false } as unknown as Element;
     expect(tap(doc, (sel) => (sel === "[data-tip]" ? button : null)).defaultPrevented).toBe(true);
   });
 });
@@ -233,7 +233,8 @@ describe("a finger during a replay, and a peek", () => {
 });
 
 describe("which anchors act when tapped", () => {
-  const el = (matches: boolean, attrs: Readonly<Record<string, string>> = {}, disabled = false) => ({ matches: () => matches, getAttribute: (n: string) => attrs[n] ?? null, disabled }) as unknown as Element;
+  const el = (matches: boolean, attrs: Readonly<Record<string, string>> = {}, disabled = false, inPlace = false) =>
+    ({ matches: () => matches, getAttribute: (n: string) => attrs[n] ?? null, closest: (sel: string) => (inPlace && sel === `[${TAKES_CLICKS}]` ? {} : null), disabled }) as unknown as Element;
 
   it("a control acts, a disabled one does not (a tap reads why), words alone do not, and an anchor may say", () => {
     expect(actsOf(el(true))).toBe(true);
@@ -243,6 +244,9 @@ describe("which anchors act when tapped", () => {
     expect(actsOf(el(false), true)).toBe(true);
     expect(actsOf(el(true, { "data-tip-acts": "false" }))).toBe(false);
     expect(actsOf(el(false, { "data-tip-acts": "true" }))).toBe(true);
+    // In a place that waits for a thing picked up, whatever stands there takes the click for the place.
+    expect(actsOf(el(false, {}, false, true))).toBe(true);
+    expect(actsOf(el(true, {}, true, true))).toBe(false);
   });
 });
 

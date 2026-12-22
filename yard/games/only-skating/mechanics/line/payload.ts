@@ -19,6 +19,7 @@ import { KINDS, LINE, LINE_EV, barSize, kindsOn, packBar, parsePayload, payloadT
 import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
 import { fire, spinsCounted, standing as standing_, staysNow, stood } from "./effects.ts";
+import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor } from "./hand.ts";
 import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts";
@@ -252,6 +253,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   const stays = staysNow(es, s);
   if (stays.cards.size > 0 || (stays.spins && bar.spin > 0)) stood(es, s, "stays");
   const puts = heldPuts(s);
+  const { mult, trickPoints } = s;
   freshLine(es, s);
   // What stays keeps its points, and its symbols that were still on the bar.
   landed.forEach((c, i) => {
@@ -264,6 +266,12 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     for (const k of KINDS) s.bar[k] += c.put[k];
   });
   if (stays.spins) s.bar.spin = Math.max(s.bar.spin, bar.spin);
+  // The whole line but the cards that leave it: what is on the bar and in the sum with no card of its own stays too.
+  if (stays.rest) {
+    s.mult = mult;
+    s.trickPoints = landed.reduce((n, c) => n - (stays.cards.has(c) || c.plain ? 0 : c.points), trickPoints);
+    for (const k of KINDS) s.bar[k] = landed.reduce((n, c, i) => n - (stays.cards.has(c) ? 0 : puts[i]![k]), bar[k]);
+  }
   // What a landed card does as it lands is done on the empty line her next turn starts from.
   fire(es, s, "land", {}, landed);
   if (landing.seven20) fire(es, s, "seven20", {}, landed);
@@ -301,6 +309,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   else if (p !== null && p.t === "skate" && skateFor(es, s) === p.foe) skateWith(es, s, p.foe as EnemyUid);
   else rideOn(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
+  if (es.enc.outcome === null) breakAims(es, s);
   if (es.enc.outcome === null) armOut(es);
   s.whistled = false;
   s.roped = false;
