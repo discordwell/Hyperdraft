@@ -8,14 +8,14 @@
 
 import * as THREE from "three";
 import type { Body } from "./rig.ts";
-import type { PoseArt, Stance } from "./actors.ts";
-import { RIM_PX } from "./actors.ts";
+import type { Drawn, Stance } from "./actors.ts";
+import { RIM_PX } from "./figure-shade.ts";
 import type { Relief } from "./relief.ts";
 import { reliefOf } from "./relief.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
 import type { Body as Solid } from "./body.ts";
 import { bodyOf, JOINTS, pose, turnsOf } from "./body.ts";
-import { TIE_GLSL, TIE_HUE } from "./tie.ts";
+import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
 
 /** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
 const DEEP = 0.6;
@@ -26,13 +26,13 @@ const UNDER = 16;
 /** How far a figure turns with his lean (radians a radian), at most, and how far the breath turns him. */
 const TURN = { lean: 1.1, most: 0.3, idle: 0.045 } as const;
 
-const maps = new WeakMap<PoseArt, THREE.CanvasTexture>();
+const maps = new WeakMap<Drawn, THREE.CanvasTexture>();
 
 /** The painting as a texture: its display values with the alpha already in them, so an edge never shows a dark fringe. */
-function paintingOf(art: PoseArt): THREE.CanvasTexture {
+function paintingOf(art: Drawn): THREE.CanvasTexture {
   let t = maps.get(art);
   if (t === undefined) {
-    t = new THREE.CanvasTexture(art.texture.source.resource as HTMLCanvasElement);
+    t = new THREE.CanvasTexture(art.texture!.source.resource as HTMLCanvasElement);
     t.flipY = false;
     t.premultiplyAlpha = true;
     t.colorSpace = THREE.NoColorSpace;
@@ -42,10 +42,10 @@ function paintingOf(art: PoseArt): THREE.CanvasTexture {
   return t;
 }
 
-const shapes = new WeakMap<PoseArt, { readonly geometry: THREE.BufferGeometry; readonly deep: boolean }>();
+const shapes = new WeakMap<Drawn, { readonly geometry: THREE.BufferGeometry; readonly deep: boolean }>();
 
 /** The painting's relief as a mesh in its own pixels, the feet at 0, up and toward the viewer positive; only where it has paint. */
-function shapeOf(art: PoseArt, relief: Relief | null, ax: number, ay: number): THREE.BufferGeometry {
+function shapeOf(art: Drawn, relief: Relief | null, ax: number, ay: number): THREE.BufferGeometry {
   const had = shapes.get(art);
   if (had !== undefined && (had.deep || relief === null)) return had.geometry;
   had?.geometry.dispose();
@@ -348,6 +348,8 @@ export type Shown = {
   readonly time: number;
   /** A turn of a body beside what he does himself (the sheets show him from the sides by it), radians. */
   readonly turn?: number;
+  /** How far the wind lifts a body's coat, radians. */
+  readonly wind?: number;
 };
 
 /** A colour of the skin's, as the lights mix it. */
@@ -407,7 +409,7 @@ export class Standing {
     // Who has only just come has stood here a while.
     if (this.shown.file !== s.file) this.shown = { file: s.file, since: this.shown.file === "" ? o.time - 10 : o.time, was: bodyOf(this.shown.file) };
     if (body !== null) {
-      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0 }), this.u.uJoints.value);
+      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, wind: o.wind ?? 0 }), this.u.uJoints.value);
       this.wear(this.flesh, body.geometry, body.sheet);
       this.thrown.uniforms["map"]!.value = body.sheet;
       this.shadow.geometry = body.shadow;
