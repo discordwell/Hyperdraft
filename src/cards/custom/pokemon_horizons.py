@@ -5313,8 +5313,6 @@ POKEMON_HORIZONS_CARDS = {
     "Hyper Beam": HYPER_BEAM,
 }
 
-print(f"Loaded {len(POKEMON_HORIZONS_CARDS)} Pokemon Horizons cards")
-
 
 # =============================================================================
 # CARDS EXPORT

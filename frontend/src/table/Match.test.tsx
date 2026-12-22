@@ -6,7 +6,7 @@ import type { Board, Move, Page, Preview, Step } from './types';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
-import { Controls, Hand, Stat, Thing, usePlay } from './kit';
+import { Controls, Hand, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 
@@ -17,6 +17,7 @@ function Small() {
       {zone('foe.units').map((u) => <Thing key={u.id} id={u.id}><Stat of={`${u.id}.health`} /></Thing>)}
       <Stat of="foe.life" className="foe-life" />
       <Hand />
+      <Place name="fire" exact />
       <Controls />
     </div>
   );
@@ -113,6 +114,18 @@ describe('a match in the page', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
     point('pointerover', screen.getByLabelText('Imp'), 52, 20);
     expect(await screen.findByRole('tooltip')).toBeTruthy();
+  });
+
+  it('a card that can only go to a place that must be hit goes there from nowhere else', async () => {
+    first = page([step(0, board())], { moves: [move('burn', { source: 'bolt', placement: 'fire' })] });
+    await sit();
+    for (const [on, sends] of [[document.querySelector('.t-board')!, []], [document.querySelector('[data-place=fire]')!, ['burn']]] as const) {
+      point('pointerdown', screen.getByLabelText('Bolt'), 10, 10);
+      under(on);
+      point('pointermove', window, 200, 100);
+      point('pointerup', window, 200, 100);
+      expect(moves()).toEqual(sends);
+    }
   });
 
   it('on a phone the first tap on a target shows, the second does', async () => {

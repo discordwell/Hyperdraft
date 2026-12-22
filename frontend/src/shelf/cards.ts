@@ -26,7 +26,8 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'] },
   { id: 'scp', name: 'SCP: Subvert', line: 'One of you keeps the monsters locked up. The other breaks in.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'] },
-  { id: 'clankers', name: 'Clankers', line: 'Build a robot out of parts and knock theirs to bits.' },
+  { id: 'clankers', name: 'Clankers', line: 'Build a robot out of parts and knock theirs to bits.',
+    faces: ['clankers/CLAN/apex_hulk.png', 'clankers/CLAN/bulwark_frame.png'] },
   { id: 'finance', name: 'Finance', line: 'Get rich on borrowed money before the bill comes.' },
 ];
 

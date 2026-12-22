@@ -192,9 +192,9 @@ async def test_attacker_splits_damage_among_its_blockers_still_there():
 
     events = await _fight(game, d, attacker, [small, wall])
 
-    # First strike: 2 and 2; the 1/1 dies. Regular step: all 4 to the wall.
-    assert _damage_to(events, small.id) == 2
-    assert _damage_to(events, wall.id) == 6
+    # First strike: 1 kills the 1/1 and 3 go to the wall. Regular step: all 4 to the wall.
+    assert _damage_to(events, small.id) == 1
+    assert _damage_to(events, wall.id) == 7
     assert _life(game, d) == 20
 
 

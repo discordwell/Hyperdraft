@@ -1,4 +1,4 @@
-"""Python's garbage collector, off while a bot thinks.
+"""Python's garbage collector, off while a bot thinks or a game is copied.
 
 A bot makes and drops hundreds of whole games a turn, all of them knots of references, and the collector walks every
 card in the process again and again to find them: a third to a half of the thinking time. What a turn leaves behind
@@ -19,7 +19,7 @@ _thinking = 0
 
 @contextmanager
 def uncollected() -> Iterator[None]:
-    """Several bots may think at once, each in its thread: the collector comes back when the last one is done."""
+    """Several may ask at once, each in its thread and one inside another: the collector comes back when the last is done."""
     global _thinking
     if sys.implementation.name != "cpython":
         yield

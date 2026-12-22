@@ -5401,10 +5401,9 @@ def korvold_and_the_noble_thief_setup(obj: GameObject, state: GameState) -> list
         exile_zone = s.zones.get('exile')
         if not lib_zone or not exile_zone:
             return []
-        # Top three (top = last in our model).
-        to_exile = list(lib_zone.objects[-3:])
+        to_exile = list(lib_zone.objects[:3])
         events: list[Event] = []
-        for cid in reversed(to_exile):
+        for cid in to_exile:
             cand = s.objects.get(cid)
             if cand is None:
                 continue
@@ -5792,27 +5791,9 @@ def johann_apprentice_sorcerer_setup(obj: GameObject, state: GameState) -> list[
     W7 wires the cast-from-top permission via cast_permission. The "look at
     top" allowance is a UI/visibility concern (handled by the harness for
     AI / human alike), and the once-per-turn limiter is enforced via a
-    cast-trigger that disables the permission for the rest of the turn.
+    watcher that ends the permission for the rest of the turn.
     """
-    # Continuous: any instant or sorcery on top of Johann's controller's
-    # library is castable from the library top zone (caller still pays its
-    # printed cost). We only grant it for instant/sorcery cards by using a
-    # cost_modifier that returns the printed cost only when the card type
-    # matches, and otherwise leave the permission active for typing
-    # observation. We also gate via a per-turn marker on state.turn_data.
-    def _is_instant_or_sorcery(card_obj: GameObject, _st: GameState):
-        if card_obj is None:
-            return ManaCost.parse(card_obj.characteristics.mana_cost or "") if card_obj else None
-        types = card_obj.characteristics.types
-        if CardType.INSTANT not in types and CardType.SORCERY not in types:
-            # Returning None here makes the override a no-op (printed cost).
-            return None
-        # Return the printed cost so legality + cost are correct.
-        return ManaCost.parse(card_obj.characteristics.mana_cost or "")
-
-    interceptors = make_castable_from_library_top(
-        obj, duration='permanent', cost_modifier=_is_instant_or_sorcery,
-    )
+    interceptors = make_castable_from_library_top(obj, duration='permanent')
 
     # Once-per-turn: when a spell is cast from the top of the library that
     # was permitted by Johann, mark turn_data and let the per-turn check
@@ -5840,16 +5821,15 @@ def johann_apprentice_sorcerer_setup(obj: GameObject, state: GameState) -> list[
         state.turn_data.setdefault('_w7_johann_used_by', set()).add(obj.controller)
         return InterceptorResult(action=InterceptorAction.PASS)
 
-    # Augment the cost_modifier with the once-per-turn gate by replacing
-    # the permission interceptor's filter to check the marker. Easiest
-    # implementation: wrap by adding a TRANSFORM interceptor on the cast
-    # query that disables Johann's permission once the marker is set.
+    # The permission holds for an instant or sorcery, until one was cast.
     primary = interceptors[0]
     original_filter = primary.filter
 
     def gated_filter(event: Event, state: GameState) -> bool:
-        used = state.turn_data.get('_w7_johann_used_by') or set()
-        if obj.controller in used:
+        if obj.controller in (state.turn_data.get('_w7_johann_used_by') or ()):
+            return False
+        card = state.objects.get(event.payload.get('card_id'))
+        if card is None or not card.characteristics.types & {CardType.INSTANT, CardType.SORCERY}:
             return False
         return original_filter(event, state)
 
@@ -5863,8 +5843,6 @@ def johann_apprentice_sorcerer_setup(obj: GameObject, state: GameState) -> list[
         filter=cast_filter,
         handler=cast_handler,
         duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=lambda e, s: (cast_handler(e, s).new_events or []),
     ))
 
     return interceptors
@@ -8392,12 +8370,10 @@ def feral_encounter_resolve(targets: list, state: GameState) -> list[Event]:
     spell_obj = state.objects.get(spell_id)
     if spell_obj is None:
         return []
-    # Top five (top = last in our model). Walk top-down looking for the
-    # first creature card; exile it. The rest stay in their (already-random)
-    # library order.
-    top_five = list(lib_zone.objects[-5:])
+    # Walk the top five from the top and exile the first creature card; the rest stay where they are.
+    top_five = list(lib_zone.objects[:5])
     chosen_id: str | None = None
-    for cid in reversed(top_five):
+    for cid in top_five:
         cand = state.objects.get(cid)
         if cand is None:
             continue
