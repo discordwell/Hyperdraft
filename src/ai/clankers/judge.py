@@ -21,6 +21,9 @@ WON = 1e6
 LIFE = (0, 4, 10, 20, 40)  # the steps in which the workshop is weighed
 NAMES = ("move", "life0", "life1", "life2", "life3", "robot", "power", "body", "both", "tall", "mount", "rooted", "shut", "stuck",
          "guard", "guards", "yard", "card", "bonus", "near", "lethal", "dire", "doomed", "extra", "ready")
+#: Two that only the search asks: what a robot sent to attack is missed at home, by its body, and what a part that comes off is
+#: still worth to the attacker, who picks first.
+SEARCH = {"home": 0.22, "lying": 0.27}
 _PIECE: dict[str, float] = {}
 _EXTRA: dict[str, float] = {}
 
@@ -64,6 +67,7 @@ class Judge:
         self.yard, self.card, self.bonus = of("yard"), of("card"), of("bonus")
         self.near, self.lethal, self.dire, self.doomed = of("near"), of("lethal"), of("dire"), of("doomed")
         self.extra, self.ready = of("extra"), of("ready")
+        self.home, self.lying = numbers.get("home", SEARCH["home"]), numbers.get("lying", SEARCH["lying"])
         self.on = {name: self.extra * extra(c) + of("on." + name) for name, c in C.catalog().items()}
         self.hand = {name: self.card + of("hand." + name) for name in C.catalog()}
         self.laid = {name: self.yard * piece_worth(c) + of("yard." + name) for name, c in C.catalog().items()}
