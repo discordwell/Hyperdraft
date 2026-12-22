@@ -261,9 +261,12 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   const opens: readonly CaseId[] = game.content.acts.find((a) => a.act === act)?.coldOpens ?? [];
   const firstRun = game.content.acts.find((a) => a.act === act)?.firstRun;
   const opening = (pool: readonly CaseId[]) => pool.length > 0 && pool.every((c) => opens.includes(c)) && (pool.includes(run.coldOpen) || run.coldOpen === firstRun);
+  // What the player's last run met comes after the rest of its pool (deal.ts), so two runs in a row meet other fights.
+  const last = new Set(run.deal?.last ?? []);
   const orders = new Map(
     [...pools].map(([k, pool]) => {
-      const order = shuffled(run.seed, rngKeys.mapCases(act, k), pool);
+      const dealt = shuffled(run.seed, rngKeys.mapCases(act, k), pool);
+      const order = [...dealt.filter((c) => !last.has(c)), ...dealt.filter((c) => last.has(c))];
       return [k, opening(pool) ? [run.coldOpen, ...order.filter((c) => c !== run.coldOpen)] : order];
     }),
   );
@@ -735,6 +738,18 @@ export function passRowScenes(state: GameState): void {
 /** The cases a kind dealt as the player enters may be dealt in an act: its pool. */
 const entryCases = (game: Game, rules: MapRules, kind: StopKind, act: ActNo): readonly CaseId[] => kindPools(game, act, rules).get(kind) ?? [];
 
+/** The part of a kind's pool this stop is dealt from (content `MapRules.some`): one of the rooms on its list the run has not met, by the stop's own roll, or the rest. */
+function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, pool: readonly CaseId[]): readonly CaseId[] {
+  const some = rules.some?.[s.kind];
+  if (some === undefined) return pool;
+  const listed = some.rooms.flat();
+  const met = [...run.closed, ...Object.values(map.dealt ?? {})];
+  const left = some.rooms.filter((room) => !room.some((c) => met.includes(c))).flat();
+  const here = pool.filter((c) => left.includes(c) && (rules.caseRows?.[c] ?? 0) <= s.row);
+  const takes = here.length > 0 && rollBelow(run.seed, rngKeys.mapCases(map.act, `${s.kind}/${s.id}`), 0, 10000) < some.bps;
+  return takes ? here : pool.filter((c) => !listed.includes(c));
+}
+
 /**
  * A fight's case dealt as the player enters its stop (content `StopKindDef.dealt`): its kind's pool in the map's own
  * order for the kind, the first that may stand on the stop's row (`caseRows`) and whose first piece, for a follow-up
@@ -746,7 +761,7 @@ const entryCases = (game: Game, rules: MapRules, kind: StopKind, act: ActNo): re
 export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop): CaseId | null {
   const rules = mapRulesOf(game);
   if (rules === null) return null;
-  const order = shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)]);
+  const order = ofItsList(run, rules, map, s, shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)]));
   const byId = new Map(map.stops.map((x) => [x.id, x]));
   const bound = (id: StopId): CaseId[] => {
     const c = byId.get(id)?.case;

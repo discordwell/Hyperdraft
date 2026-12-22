@@ -37,6 +37,7 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
+import { sleeps } from "./one-hand.tsx";
 import { DOORMAN_READY, readyFor, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -716,6 +717,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
+      if (sleeps(turn?.cage ?? cageOf(o), uid)) return "sleeps";
       if (x.leans === true) return "leans";
       const cage = (turn?.cage ?? cageOf(o))!;
       const row = cage.things;
@@ -737,6 +739,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
+        // He cuts for what is in the hand now.
+        case "clerk":
+          return turn?.signs.some((s) => s.kind === "cuts" && s.foe === uid) === true ? "snaps" : null;
         // One more card, and the bars up are too few for it.
         case "rats":
           return x.inCage && cage.push + SWELL > cage.bars ? "strains" : null;
@@ -750,8 +755,6 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return null;
       }
     };
-    // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
-    const nearer = (uid: number, height: number): number => Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP * height;
     // How it stands while the move over its head will hit him as he ends the turn (skin/foe-acts.ts `READY`; 2026-12-22):
     // not one it hides, has lost, or is shut in before, and not once its blow has landed.
     const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
@@ -761,6 +764,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
       return readyFor(keyOf(enemy), move.intent.name);
     };
+    // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
+    const nearer = (uid: number, height: number): number => Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP * height;
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];

@@ -28,7 +28,7 @@ export const guardCards: CardDef[] = [
     "Whenever you gain Flame, gain $t0.0. Gain $1 now."),
   card("glass", "Sea Glass", "uncommon", 1, () => [block(4), block(just(guard))],
     "Gain $0. Then double your Block.", { burns: (up) => up === 0 }),
-  card("breakers", "Breakers", "uncommon", 0, (up) => [does("drop"), sweep(scale(own("dropped"), 12, 3)), ...(up ? [next(block(just(own("dropped"))))] : [])],
+  card("breakers", "Breakers", "uncommon", 0, (up) => [does("drop"), sweep(scale(own("dropped"), 12, 2)), ...(up ? [next(block(just(own("dropped"))))] : [])],
     ["Lose all your Block. Deal $1.",
     "Lose all your Block. Deal $1. Next turn, gain it back."]),
   habit("spray", "Spray", "uncommon", 1, () => [block(5)], (up) => [on(up ? "block" : "cardBlock", [sweep(4)])],
