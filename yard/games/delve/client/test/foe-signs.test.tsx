@@ -220,3 +220,28 @@ describe("the Lamp-thief on the page", () => {
     expect([asks({}), asks({ asks: 80 }), asks({ n: 0 })]).toEqual([["40", "40"], ["80", "80"], []]);
   });
 });
+
+// As asked on 2026-12-22: "the row must show where each Hound stands next turn before he commits a card."
+describe("a Stone Hound on the page", () => {
+  const next = (s: DelveState, box: "desk" | "phone") => [...render(s, box).matchAll(/data-marks-at="(\d+)".*?(?=data-marks-at=|data-laid=|$)/gs)].filter((m) => m[0].includes("bites there next turn")).map((m) => Number(m[1]) + 1);
+
+  it("has a mark over the block it runs on to, over what is laid there too, and none once the row will fell it", () => {
+    for (const box of ["desk", "phone"] as const) {
+      expect(next(laid([{ key: "hound" }, { key: "hound" }], [null]), box), box).toEqual([2, 3]);
+      expect(next(laid([{ key: "hound", hp: 1 }, { key: "hound" }], [null, "pick", "brace"]), box), box).toEqual([3]);
+    }
+  });
+});
+
+describe("the Shell-Beast on the page", () => {
+  it("wears its rings, and each card its shut shell stops wears the ring it breaks and what the blow loses by it", () => {
+    const row = (cards: Row): DelveState => {
+      const s = laid([{ key: "shell", move: "Snap" }], cards);
+      return { ...s, inner: edit(s.inner, (_es, c) => void (Object.values(c.foes!)[0]!.n = 2), game) };
+    };
+    expect([row(["pick"]), row(["pick", "pick"])].map((s) => head(s)[0])).toEqual([["hit", 30 + 12], ["hit", 30 + 6]]);
+    for (const box of ["desk", "phone"] as const) {
+      expect([...render(row(["pick", "pick"]), box).matchAll(/data-sign="ring" data-sign-n="([^"]+)"/g)].map((m) => m[1]), box).toEqual(["−6"]);
+    }
+  });
+});

@@ -24,6 +24,7 @@ import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
+import { signText } from "../mechanics/course/foes/words.ts";
 import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -45,8 +46,8 @@ import { isPhone } from "./phone/fight.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { SEAM_TAKEN_W, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, tagOf, wornBy, wornWidth } from "./signs.tsx";
-import type { Bearer, Sign, Worn } from "./signs.tsx";
+import { SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, tagOf, wornBy, wornWidth } from "./signs.tsx";
+import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
 
 /**
@@ -727,7 +728,7 @@ const IDLE_SAID_PX = 13;
  * wakes, or the seam's ore).
  */
 export function rowMarksWidth(mark: FireMark | undefined, idle: string | null, face: { readonly dig: number | null; readonly wakes: boolean; readonly ore: number; readonly taken?: number } | null, wall: Pick<WallAfter, "health" | "back"> | null = null, scale: Scale | null = null, notes: readonly MarkNote[] = NO_NOTES, chips: readonly { readonly mark: string }[] = []): number {
-  const items: number[] = notes.map((x) => chipWidth(0.7, (x.lead === undefined ? 0 : 1) + String(x.n).length));
+  const items: number[] = notes.map((x) => chipWidth(0.7, (x.lead === undefined ? 0 : 1) + String(x.n ?? "").length));
   if (mark !== undefined) items.push(18 + 4 + String(mark.tier).length * digit(20) + (mark.times > 1 ? 4 + 18 + 1 + (1 + String(mark.times).length) * digit(20) : 0));
   if (idle !== null) items.push(chipWidth(0.7, 0) + (idle === "" ? 0 : nameWidth(idle, IDLE_SAID_PX)));
   // A road's count: its glyph and its number, and a Fold or Temper that does not count wears the idle mark too.
@@ -772,12 +773,12 @@ export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "blo
 }
 
 /** What the Work as laid makes of the card on a block, as a chip over it: an edge it is this Work alone, the tiers it gives every edge after it. */
-type MarkNote = { readonly glyph: GlyphName; readonly n: number; readonly lead?: string; readonly title: string; readonly line: string };
+type MarkNote = { readonly glyph: GlyphName; readonly n?: number; readonly lead?: string; readonly title: string; readonly line: string; /** A foe's sign says it in its block's own list already. */ readonly signed?: true };
 const NO_NOTES: readonly MarkNote[] = [];
 const NO_CRAWLERS: ReadonlyMap<number, boolean> = new Map();
 
 /** 2026-12-22 (LN450, LN456: what a card counts as is on the screen): Draw the Edge's edge and Keld's Mark's tiers, over the block of the card each is about. */
-function notesOf(course: CourseView, row: readonly Laid[], turn: Pick<CourseTurn, "drawn" | "after">): ReadonlyMap<number, readonly MarkNote[]> {
+function notesOf(course: CourseView, row: readonly Laid[], turn: Pick<CourseTurn, "drawn" | "after">, names: Names): ReadonlyMap<number, readonly MarkNote[]> {
   const out = new Map<number, readonly MarkNote[]>();
   const places = [...course.blocks.flatMap((b) => (b.stands === null || row.some((x) => x.at === b.at) ? [] : [{ at: b.at, uid: b.stands.uid }])), ...row];
   for (const { at, uid } of places) {
@@ -788,6 +789,13 @@ function notesOf(course: CourseView, row: readonly Laid[], turn: Pick<CourseTurn
       ...(up === undefined ? [] : [{ glyph: "tier" as const, lead: "+", n: up, title: "After this Work", line: `Your edges fire ${up === 1 ? "a tier" : `${up} tiers`} higher for the rest of this fight.` }]),
     ];
     if (notes.length > 0) out.set(at, notes);
+  }
+  // Where a Stone Hound will be once the turn is done, as asked (2026-12-22): "the row must show where each Hound stands
+  // next turn before he commits a card." Its head there, drawn faint behind the row, lay under the block's other marks.
+  for (const s of turn.after.signs) {
+    if (s.kind !== "nears" || !("block" in s.on)) continue;
+    const next: MarkNote = { glyph: "jaws", lead: "→", title: SIGN.nears.title, line: `${signText(s, names.foe(s.foe), names.thing, names.foe)} It bites there next turn.`, signed: true };
+    out.set(s.on.block, [...(out.get(s.on.block) ?? []), next]);
   }
   return out;
 }
@@ -1063,7 +1071,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // What each road on a block reads in the Work as laid, at rest: a laid one's on its first block, a standing one's on
   // its block (asks T4-road-ops, T5-fold-chip).
   const scaled = fired === 0 && shownTurn !== null ? scalesOnBlocks(course, o.row, shownTurn, under) : new Map<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }>();
-  const notes = fired === 0 && shownTurn !== null ? notesOf(course, o.row, shownTurn) : new Map<number, readonly MarkNote[]>();
+  const notes = fired === 0 && shownTurn !== null ? notesOf(course, o.row, shownTurn, namesOn(m)) : new Map<number, readonly MarkNote[]>();
   // The thing beside the course firing now, as the Work starts.
   const now = fired > 0 ? shownTurn?.fires[fired - 1] : undefined;
   const besideFiring = now !== undefined && now.at < 0 ? now.uid : null;
@@ -1130,7 +1138,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       ...(mark === undefined ? [] : [{ glyph: "tier", n: mark.tier, ...fireWords({ ...mark, uid: 0 }) }]),
       ...(why === undefined ? [] : [{ glyph: "idle", ...idleWords(why, dataOf(why.uid)) }]),
       ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: sc.scale.count, title: count.title, line: count.line }]),
-      ...(notes.get(at) ?? NO_NOTES),
+      ...(notes.get(at) ?? NO_NOTES).filter((x) => x.signed !== true),
       ...(loosed?.at === at ? [{ glyph: "seam", n: loosed.n, ...looseWords(loosed.name, loosed.n) }] : []),
       ...(wall === null ? [] : [...(wall.health === 0 ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]), ...(back === null ? [] : [{ glyph: "card", ...back }])]),
       ...(empties.get(at) ?? []).map((c) => ({ glyph: c.glyph, title: c.words.title, line: c.words.line })),
@@ -1207,7 +1215,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             {why !== undefined && <IdleChip idle={why} data={dataOf(why.uid)} phone={phone} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
             {(notes.get(at) ?? NO_NOTES).map((x) => (
-              <Chip key={x.glyph} glyph={x.glyph} n={x.n} dashed u={0.7} tip={x} {...(x.lead === undefined ? {} : { lead: <span aria-hidden="true">{x.lead}</span> })} />
+              <Chip key={x.glyph} glyph={x.glyph} n={x.n ?? null} dashed u={0.7} tip={x} {...(x.lead === undefined ? {} : { lead: <span aria-hidden="true">{x.lead}</span> })} />
             ))}
             {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}

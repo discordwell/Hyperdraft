@@ -49,8 +49,6 @@ export type ActTwoFight = {
    * that felled the first." On Hard a strong row felled both watches in one Work.
    */
   readonly after?: true;
-  /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
-  readonly by?: number;
   /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
   readonly turnOne?: TurnOne;
   /** What the noise wakes here. */
@@ -99,7 +97,7 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // the fight below. Its Snap at once was 33 on Hard with nothing laid.
   { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, sends: "eel" },
   // In order: the shell-beast, then an eel (the probe pack's fight 12, where they came together until 2026-12-22).
-  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, then: ["eel"], after: true, by: 2, sends: "eel" },
+  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, then: ["eel"], after: true, sends: "eel" },
   // In order: two eels, then what moves under the water comes up when they fall.
   { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
   // In order: two crawlers grazing, then two more off the wall.
@@ -165,7 +163,7 @@ export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 function caseOf(f: ActTwoFight): CaseDef {
   const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },

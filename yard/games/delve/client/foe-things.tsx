@@ -72,9 +72,7 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
         // It looks over what is there from behind it, and comes down over it with its teeth.
         const bites = done(f.uid, "bite");
         const where = high(at) ? ({ from: "cell", y: bites ? .43 : .27 } as const) : ({ from: "face", y: bites ? .3 : .15 } as const);
-        const head = { key, thing: bites ? "hound-bites" : "hound", block: at, layer: bites ? "front" : "behind", x: bites ? .66 : .74, ...where, ...(bites ? { over: true } : {}) } as const;
-        // Where it runs on to in the foes' turn, on that block's near side, clear of the one that is over it now.
-        return !has(f.next) || f.next === at ? [head] : [head, { key: `${key}-next`, thing: "hound", block: f.next, layer: "behind", x: .3, ...(high(f.next) ? ({ from: "cell", y: .27 } as const) : ({ from: "face", y: .15 } as const)), faint: true }];
+        return [{ key, thing: bites ? "hound-bites" : "hound", block: at, layer: bites ? "front" : "behind", x: bites ? .66 : .74, ...where, ...(bites ? { over: true } : {}) }];
       }
       case "crawler": {
         const on = (block: number) => ({ thing: "crawler", layer: "front", block, from: "hangs", x: .66, y: 0, cell: CRAWLER, over: true }) as const;
