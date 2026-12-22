@@ -17,10 +17,11 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { NarrowFace } from "../../../packages/shell/src/ui/hand/NarrowFace.tsx";
+import { lifts } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -39,7 +40,7 @@ import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { Water, useHeld, useMath } from "./board/water.tsx";
 import { faceInHand } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
-import { Backs, HandLook, PhoneLook, RING, cardsOf, placesOf, sentence, useCardHeld, useEnterFrom } from "./hand.tsx";
+import { Backs, HandLook, PhoneLook, RING, cardsOf, placesOf, sentence, shutBy, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { colourAt, giveInk, inkKey, keyNow, waysOf } from "./play.ts";
@@ -393,11 +394,17 @@ export function Fight(props: Props) {
   const spentCards = plays === null ? [] : plays.view.aims.cards.filter((uid) => cardOfHand(uid) === null).flatMap((uid) => { const c = o.run.deck.find((x) => (x.uid as number) === uid); return c === undefined ? [] : [{ uid, face: c }]; });
   const spentIn = spentRow(l.hand, l.bandTop, phone ? { w: 78, h: 110 } : z.card, spentCards.length, lifeEnds(l.stage, u));
   const sources = sourcesAt(l.sources, fall.sources.length + (fall.stones.colours ?? []).length, phone ? 16 : 28, phone);
-  /** What the hand lets the page do itself: a card given to Maren, and a play whose key the legal list leaves out (hand.tsx `cardsOf`). */
+  /** What the hand leaves to the page (hand.tsx `cardsOf`): a card given to Maren, a play whose key the legal list leaves out, and a place that takes no card, where it stays up. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
     const colour = colourAt(drop);
     if (t === null || view === null) return;
+    const why = shutBy(view, fall, m.local.arms.length, drop);
+    if (why !== null) {
+      const r = designRect(document.querySelector(`[data-drop="${drop}"]`));
+      live.say(why, "page", { x: r.x + r.w / 2, y: r.y });
+      return void send({ kind: "local", msg: { t: "hand", card: uid } });
+    }
     if (colour === undefined) {
       const key = card === null ? null : keyNow(card.plays, { ...card.now, over: drop });
       return void (key !== null && send({ kind: "act", key }));
@@ -511,6 +518,17 @@ export function Fight(props: Props) {
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
       <HandLook card={card} phone={phone} arm={armSlot(fall.ink.takes, u, m.local.arms.length).h * u.k} />
+      {/* A press on a card that can go nowhere says why, over it. Regression (Pelagic's screen, 2026-12-22): it refused in silence. */}
+      <div
+        style={{ display: "contents" }}
+        onClick={(e) => {
+          const at = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-hand-card]") : null;
+          const why = cards.find((c) => c.uid === Number(at?.dataset["handCard"]) && c.answer === undefined && !lifts(c))?.why;
+          if (phone || at === null || why === undefined) return;
+          const r = designRect(at);
+          live.say(why, "page", { x: r.x + r.w / 2, y: r.y - 8 });
+        }}
+      >
       <Hand
         cards={cards}
         up={m.local.hand}
@@ -536,6 +554,7 @@ export function Fight(props: Props) {
             ? { draw: (c, s, on) => (s.narrow ? <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone={ZONE.hand} playable={on.playable} selected={t.spend!.marked.includes(c.uid)} /> : <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={t.spend!.marked.includes(c.uid)} kindWord={false} />) }
             : {})}
       />
+      </div>
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * 0.62, h: last.h * 0.62 }} />}
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />

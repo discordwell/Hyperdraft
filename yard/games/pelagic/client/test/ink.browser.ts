@@ -50,7 +50,7 @@ const load = async (s: PgState): Promise<void> => {
 };
 /** Takes a card up and holds it over a drop. */
 const carry = async (uid: number, drop: string): Promise<void> => {
-  const a = await mid(`[data-slot="${uid}"]`, 0.4);
+  const a = await mid(`[data-hand-card="${uid}"]`, 0.4);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(a.x + 6, a.y - 60, { steps: 4 });
@@ -108,9 +108,9 @@ if (o.only !== "stones") {
   {
     const { s, uid } = holding(afterInks(start, 0), of("heat"));
     await load(s);
-    await press(`[data-slot="${uid}"]`);
+    await press(`[data-hand-card="${uid}"]`);
     await see("one-picked");
-    await press(`[data-control="ink:maren"]`);
+    await press(`[data-spot="maren"]`);
     await same("a card pressed, then her", s, inkKey([{ card: uid }]));
   }
   {
@@ -124,7 +124,7 @@ if (o.only !== "stones") {
     await see("two-one-in");
     if ((await page.locator(`[data-in-arm="${uid}"]`).count()) !== 1) fault("the first card stands in no arm");
     await press(`[data-in-arm="${uid}"]`);
-    if ((await page.locator(`[data-slot="${uid}"]`).count()) !== 1) fault("a press on a card in an arm does not bring it back");
+    if ((await page.locator(`[data-hand-card="${uid}"]`).count()) !== 1) fault("a press on a card in an arm does not bring it back");
     await carry(uid, "maren");
     await page.mouse.up();
     await carry(second, "maren");
@@ -181,8 +181,8 @@ if (o.only !== "ink") {
   // What a card held would draw, and what is left to spend.
   const { s, uid } = holding(start, "feel_around");
   await load(s);
-  await press(`[data-slot="${uid}"]`);
-  await press(`[data-drop="c${hand(s).find((h) => h.card !== uid)!.card}"]`);
+  await press(`[data-hand-card="${uid}"]`);
+  await press(`[data-spot="card:${hand(s).find((h) => h.card !== uid)!.card}"]`);
   await page.mouse.move(860, 420);
   await page.waitForTimeout(500);
   await see("held-draws");

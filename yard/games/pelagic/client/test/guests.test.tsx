@@ -22,7 +22,7 @@ import { restPins } from "../board/pins.ts";
 import { restOf } from "../board/stand.ts";
 import { stepAside } from "../board/stings.ts";
 import { engine } from "../engine.tsx";
-import { phonePeek, phonePeekX } from "../fight.tsx";
+import { phonePeek, phonePeekX } from "../hand.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";

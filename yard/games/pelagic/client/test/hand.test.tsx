@@ -21,7 +21,8 @@ import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
-import { Fight, playsOf } from "../fight.tsx";
+import { Fight } from "../fight.tsx";
+import { playsIn } from "../hand.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
@@ -100,7 +101,7 @@ describe("a hand of the most cards the game holds", () => {
         const box = boxOf(w, h, form);
         const store = storeOf(s);
         const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Fight, { model: m, send: () => null, box }))));
-        const cards = html.split('data-slot="').slice(1).map((x) => x.split("data-region=")[0]!);
+        const cards = html.split('data-hand-card="').slice(1).map((x) => x.split("data-region=")[0]!);
         expect(cards.length).toBe(held.length);
         held.forEach((c, i) => {
           const at = `${c.name} on a ${form} at ${w}x${h}`;
@@ -108,7 +109,7 @@ describe("a hand of the most cards the game holds", () => {
           expect(cards[i], at).not.toContain("visibility:hidden");
           const body = headOf(c.card, c.tier)?.body;
           if (body != null) {
-            expect(cards[i], at).toContain(`data-body="${body.power}/${body.toughness}"`);
+            expect(cards[i], at).toMatch(new RegExp(`data-body="${body.power}/${body.toughness}"|>${body.power}/${body.toughness}<`));
             fish++;
           }
         });
@@ -159,7 +160,7 @@ describe("the hand drawn", () => {
     const claims = saysIn(html).flatMap((c) => ("bad" in c || c.what !== "leaves" ? [] : [c]));
     let held = 0;
     for (const h of hand) {
-      const plays = playsOf(engine.legal(obs), h.uid as number);
+      const plays = playsIn(engine.legal(obs), h.uid as number);
       const claim = claims.find((c) => c.of === `card:${h.uid}`);
       if (plays.length === 0) {
         expect(claim, `${h.name} has no play and says nothing`).toBeUndefined();

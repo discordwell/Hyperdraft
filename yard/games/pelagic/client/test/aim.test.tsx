@@ -1,25 +1,31 @@
 // A card played on what it is for, by both gestures (LN2061c; the contract's 3.2 and 3.3): every card of the pack that
-// names something, or that may come young, is played by a drag onto it and by a press on the card and then one on it,
-// through client/play.ts, as the page does it; and while it is up, all it can name is ringed and nothing else is. Each
-// card is put in the hand of a turn with fish, kin, sources and a spent pile, with mana to pay it. From yard/:
+// names something, or that may come young, is played by a drag onto it and by a press on the card and then one on it, by
+// the shared hand's own rule (packages/shell ui/hand/plays.ts) over what client/play.ts and hand.tsx give it; and while it
+// is up, all it can name is a place and nothing else is. Each card is put in the hand of a turn with fish, kin, sources
+// and a spent pile, with mana to pay it. From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/aim.test.tsx
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { HandNow } from "../../../../packages/shell/src/ui/hand/now.ts";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
+import type { HandCard, Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { dropCard, oneKey, pressSpot, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { boardOf } from "../board/board.ts";
 import { engine } from "../engine.tsx";
-import { Fight, pressCard } from "../fight.tsx";
+import { Fight } from "../fight.tsx";
+import { cardsOf, shutBy } from "../hand.tsx";
 import client from "../index.tsx";
-import type { Dropped } from "../play.ts";
-import { FULL, dropOn, dropsFor, keyOver, namesOf, playKey, ridesOf, solePlay, taken } from "../play.ts";
-import type { HandHeld, PgState, Shape } from "../shape.tsx";
+import { keyNow, namesOf, placesTo, playKey, playsOf } from "../play.ts";
+import type { PgState, Shape } from "../shape.tsx";
 import { DROP } from "../shape.tsx";
+import { ahead } from "../turn.tsx";
 import { ASKING, GUESTS, busyTurn, fallView, holding, playsToTry } from "./held.ts";
 
 const start = busyTurn(engine);
@@ -32,14 +38,54 @@ function storeOf(s: PgState): Store<Shape> {
   return store;
 }
 
+afterEach(() => handNow.set(null));
+
 /** The page with the card picked up by a press. */
 function drawnHeld(s: PgState, uid: number): string {
   const store = storeOf(s);
-  store.send({ kind: "local", msg: pressCard(null, uid) });
+  store.send({ kind: "local", msg: { t: "hand", card: uid } });
+  handNow.set({ uid, by: "up", over: null, key: null, marked: [] });
   const m = store.getSnapshot().model;
   const b = boxFor({ w: 1440, h: 900 });
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box: b.box })));
+}
+
+const viewIn = (s: PgState, uid: number) => fallView(engine, s).hand.find((x) => x.card === uid)!;
+
+/** The card as the page gives it to the hand: at rest, or held as `now` says. */
+function given(s: PgState, uid: number, now: HandNow | null): { readonly card: HandCard; /** The play the page shows. */ readonly shown: string | null } {
+  const o = engine.observe(s);
+  const [t, view] = [o.turn!, viewIn(s, uid)];
+  const plays = playsOf(view, (key) => ahead(t, { t: "key", key }) !== null, now?.marked);
+  const held = now === null ? null : { now, view, plays, key: keyNow(plays, now) };
+  const row = (o.screen.view === "encounter" ? o.screen.hand : []).filter((x) => (x.uid as number) === uid).map((x) => ({ ...x, uid }));
+  return { card: cardsOf({ row, fall: fallView(engine, s), t, given: 0, held, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
+}
+
+/** What one drop, or one press with the card up, comes to at a place. */
+function put(s: PgState, uid: number, drop: string, by: "drag" | "up", marked: readonly string[] = []): Then & { readonly shown: string | null } {
+  const { card, shown } = given(s, uid, { uid, by, over: drop, key: null, marked });
+  const f = fallView(engine, s);
+  const names = new Set([DROP.stage, DROP.pool, DROP.way("whole"), DROP.way("young"), ...namesOf(viewIn(s, uid)), ...f.followers.map((x) => DROP.follower(x.id)), ...f.sources.map((x) => DROP.source(x.card))]);
+  const shut = new Set(viewIn(s, uid).full.map(DROP.follower));
+  const spots = spotsOf(card, [...names].map((name) => ({ name, says: name, rect: { x: 0, y: 0, w: 1, h: 1 }, ...(shut.has(name) ? { shut: "Full" } : {}) })), marked);
+  const then = by === "drag" ? dropCard(card, spots, spots.some((x) => x.id === drop) ? drop : null, { up: false, marked }) : pressSpot(card, spots.find((x) => x.id === drop)!, marked);
+  // The control of a key no list holds takes no press (Button.tsx).
+  if (by === "up" && then.t === "play") expect(engine.legal(engine.observe(s)).map((l) => l.key), `${drop} takes a press`).toContain(then.key);
+  return { ...then, shown };
+}
+
+/** The key a card is played by at these places in turn, the first by a drop or, with the card up, by a press; and what the page showed of it at the last. */
+function played(s: PgState, uid: number, drops: readonly string[], by: "drag" | "up"): { readonly key: string | null; readonly shown: string | null } {
+  let marked: readonly string[] = [];
+  for (const [i, drop] of drops.entries()) {
+    const then = put(s, uid, drop, i === 0 ? by : "up", marked);
+    if (then.t === "play") return { key: then.key, shown: then.shown };
+    if (then.t === "give") return { key: then.shown, shown: then.shown };
+    if (then.t === "up") marked = then.marked;
+  }
+  return { key: null, shown: null };
 }
 
 describe("a card that names something", () => {
@@ -54,21 +100,16 @@ describe("a card that names something", () => {
       it(`${id}${tier > 0 ? ", practised," : ""} is played on it by a drag and by presses, with the numbers of that play`, () => {
         const { s, uid } = holding(start, id, tier);
         const t = engine.observe(s).turn!;
-        const view = fallView(engine, s).hand.find((x) => x.card === uid)!;
-        const keys = playsToTry(engine, s, view, playKey);
+        const view = viewIn(s, uid);
+        const keys = playsToTry(engine, s, view, { namesOf, playKey });
         expect(keys.length, "it has a play").toBeGreaterThan(0);
-        for (const key of keys)
-          for (const by of ["drag", "press"] as const) {
-            let was: HandHeld | null = by === "press" ? taken(uid) : null;
-            let d: Dropped = { do: "back" };
-            const drops = dropsFor(view, key, by);
-            for (const [i, drop] of drops.entries()) {
-              if (i === drops.length - 1) expect(keyOver(t, view, was, drop), `${key} is what the page says over ${drop}`).toBe(key);
-              d = dropOn(t, view, was, drop);
-              if (d.do === "hold") was = d.held;
-            }
-            expect(d, `${key} by ${by}: ${drops.join(", ")}`).toEqual({ do: "act", key });
-          }
+        for (const key of keys) {
+          const drops = placesTo(view, (k) => ahead(t, { t: "key", key: k }) !== null, key);
+          expect(played(s, uid, drops, "up"), `${key} by presses: ${drops.join(", ")}`).toEqual({ key, shown: key });
+          // Its first drop on open water leaves a card that may name something up, to say what.
+          const stays = drops[0] === DROP.stage && namesOf(view).length > 0;
+          expect(played(s, uid, stays ? [DROP.stage, ...drops] : drops, "drag"), `${key} by a drag: ${drops.join(", ")}`).toEqual({ key, shown: key });
+        }
       });
 
   // One Body's second follower was drawn on the first one's back as the card came over it, and was gone from under the press (2026-12-22).
@@ -77,23 +118,22 @@ describe("a card that names something", () => {
       for (const tier of [0, 1]) {
         const { s, uid } = holding(start, id, tier);
         const view = fallView(engine, s).hand.find((x) => x.card === uid)!;
-        for (const key of playsToTry(engine, s, view, playKey)) {
+        for (const key of playsToTry(engine, s, view, { namesOf, playKey })) {
           const figs = boardOf(storeOf(s).getSnapshot().model, { t: "key", key: key as never })!.fish.flatMap((f) => [f.fig, ...f.riders.map((g) => g.fig)]);
           expect(figs.length, `${id}: ${key}`).toBe(new Set(figs).size);
         }
       }
   });
 
-  it("rings all it can name while it is up, and nothing else in the water or among the sources", () => {
+  it("has a place at all it can name while it is up, and at nothing else in the water or among the sources", () => {
     for (const id of ASKING) {
       const { s, uid } = holding(start, id);
-      const view = fallView(engine, s).hand.find((x) => x.card === uid)!;
+      const view = viewIn(s, uid);
       const html = drawnHeld(s, uid);
-      const names = new Set([...namesOf(view), ...ridesOf({ aboard: view.aboard, full: [] })]);
+      const names = new Set([...namesOf(view), ...view.aboard.map(DROP.follower)]);
       const f = fallView(engine, s);
-      for (const drop of [...f.followers.map((x) => DROP.follower(x.id)), ...f.kin.map((k) => DROP.foe(k.uid)), ...f.sources.map((x) => DROP.source(x.card))])
-        expect(new RegExp(`data-drop="${drop}" data-(?:aimed|named)=""`).test(html), `${id}: ${drop} is ringed`).toBe(names.has(drop));
-      for (const uid2 of view.aims.cards.filter((c) => !f.hand.some((x) => x.card === c))) expect(html, `${id}: the spent card ${uid2} stands in the open row`).toContain(`data-drop="${DROP.card(uid2)}"`);
+      for (const drop of [...f.followers.map((x) => DROP.follower(x.id)), ...f.kin.map((k) => DROP.foe(k.uid)), ...f.sources.map((x) => DROP.source(x.card)), ...view.aims.cards.map(DROP.card)])
+        expect(html.includes(`data-spot="${drop}"`), `${id}: ${drop} is a place of it`).toBe(names.has(drop));
     }
   });
 });
@@ -106,7 +146,7 @@ describe("a card no play takes", () => {
     const at = structuredClone(s);
     (at.inner as unknown as { screen: { enc: { mech: { fall: { mana: Record<string, number> } } } } }).screen.enc.mech.fall.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
     const html = drawnHeld(at, uid);
-    expect(html).toContain('data-control="aim-stage"');
+    expect(html).toContain('data-region="water-refuses"');
     expect(/<div inert=""[^>]*>[\s\S]*data-drop="e\d+"/.test(html)).toBe(true);
     expect(drawnHeld(s, uid)).not.toMatch(/<div inert=""[^>]*style="display:contents"/);
   });
@@ -126,8 +166,6 @@ describe("a guest", () => {
     const h = holding(s, "tongue_louse");
     return { s: h.s, uid: h.uid, host };
   };
-  const viewIn = (s: PgState, uid: number) => fallView(engine, s).hand.find((x) => x.card === uid)!;
-
   it("is one of the pack's seven, and each can be let go on any of hers with room", () => {
     expect(GUESTS).toHaveLength(7);
     const f = fallView(engine, start);
@@ -137,39 +175,33 @@ describe("a guest", () => {
     }
   });
 
-  it("lights those with room, and one that carries two is not lit, says it is full and refuses it", () => {
+  it("has a place at those with room, and none at one that carries two, which says it is full, by a drop and by a press", () => {
     const { s, uid, host } = withAboard(2);
     const view = viewIn(s, uid);
-    const t = engine.observe(s).turn!;
     expect([view.full, view.aboard.includes(host)]).toEqual([[host], false]);
     const html = drawnHeld(s, uid);
-    expect(new RegExp(`data-drop="${DROP.follower(host)}" data-named=""`).test(html)).toBe(false);
-    expect(html).toContain(`data-full="${host}"`);
-    for (const id of view.aboard) expect(html, `${id} is lit`).toMatch(new RegExp(`data-drop="${DROP.follower(id)}" data-named=""`));
-    expect(dropOn(t, view, null, DROP.follower(host))).toEqual({ do: "back", why: FULL });
-    expect(dropOn(t, view, taken(uid), DROP.follower(host))).toEqual({ do: "hold", held: taken(uid), why: FULL });
-    expect(keyOver(t, view, null, DROP.follower(host)), "nothing is shown of a play that would not be made").toBeNull();
+    for (const id of view.aboard) expect(html, `${id} takes it`).toContain(`data-spot="${DROP.follower(id)}"`);
+    // A press on it is the page's to answer: it went through to the water, and the guest swam off by itself (2026-12-22).
+    expect(put(s, uid, DROP.follower(host), "up")).toMatchObject({ t: "give", at: DROP.follower(host) });
+    expect(shutBy(view, fallView(engine, s), 0, DROP.follower(host))).toBe("Full");
+    expect(put(s, uid, DROP.follower(host), "drag"), "nothing is shown of a play that would not be made").toEqual({ t: "back", shown: null });
   });
 
   it("rides or swims by where it is let go, so Enter alone never says which", () => {
     const { s, uid, host } = withAboard(1);
-    const t = engine.observe(s).turn!;
-    const view = viewIn(s, uid);
-    expect(dropOn(t, view, null, DROP.follower(host))).toEqual({ do: "act", key: `play:${uid}>on=f${host}` });
-    expect(dropOn(t, view, null, DROP.stage)).toEqual({ do: "act", key: `play:${uid}` });
-    expect(solePlay(t, view, true)).toBeNull();
+    expect(put(s, uid, DROP.follower(host), "drag")).toMatchObject({ t: "play", key: `play:${uid}>on=f${host}` });
+    expect(put(s, uid, DROP.stage, "drag")).toMatchObject({ t: "play", key: `play:${uid}` });
+    expect(oneKey(given(s, uid, null).card)).toBeNull();
   });
 });
 
 describe("a source", () => {
   it("is laid by letting it go on the water, over the mana or on a source that lies there", () => {
     // Regression (2026-12-22): over the mana, where a player carries it first, it went back to the hand without a word.
-    const h = fallView(engine, start).hand.find((x) => x.kind === "source")!;
-    const { s, uid } = { s: start, uid: h.card };
-    const t = engine.observe(s).turn!;
-    const lays = { do: "act", key: `play:${uid}` };
-    for (const drop of [DROP.stage, DROP.pool, DROP.source(fallView(engine, s).sources[0]!.card)]) expect(dropOn(t, h, null, drop), drop).toEqual(lays);
-    const other = fallView(engine, s).hand.find((x) => x.kind !== "source")!;
-    expect(dropOn(t, other, null, DROP.pool)).toEqual({ do: "back" });
+    const hand = fallView(engine, start).hand;
+    const uid = hand.find((x) => x.kind === "source")!.card;
+    for (const drop of [DROP.stage, DROP.pool]) expect(put(start, uid, drop, "drag"), drop).toMatchObject({ t: "play", key: `play:${uid}` });
+    expect(oneKey(given(start, uid, null).card), "Enter lays it").toBe(`play:${uid}`);
+    expect(put(start, hand.find((x) => x.kind !== "source")!.card, DROP.pool, "drag")).toMatchObject({ t: "back" });
   });
 });

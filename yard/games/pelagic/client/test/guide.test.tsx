@@ -21,12 +21,12 @@ import type { Shape } from "../shape.tsx";
 
 /**
  * What a selector of the guide's asks for, found in the page's markup: each names one attribute and what it starts with. A
- * follower is one she can pay for, with no shade over it (regression, 2026-12-22: once every card could be lifted for ink,
+ * follower is one she can pay for, not shaded (regression, 2026-12-22: once every card could be lifted for ink,
  * the guide said "Now a follower" beside Bosun, who was a mana short, with Whisk ready beside him).
  */
 const DRAWN: Readonly<Record<string, { test(html: string): boolean }>> = {
   source: /data-card-zone="hand" data-card-kind="source"/,
-  follower: { test: (html) => html.split("data-slot=").slice(1).some((slot) => /data-card-zone="hand"[^>]*data-card-kind="follower"/.test(slot) && !slot.includes("data-shade")) },
+  follower: { test: (html) => html.split("data-hand-card=").slice(1).some((card) => /data-card-zone="hand"[^>]*data-card-kind="follower"/.test(card) && !/^[^>]*data-cant=/.test(card)) },
   strike: /data-drop="place:s"/,
   guard: /data-drop="place:g/,
   ink: /data-drop="maren"/,

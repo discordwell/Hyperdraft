@@ -34,7 +34,8 @@ import { engine } from "../engine.tsx";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
 import { restOf } from "../board/stand.ts";
-import { Fight, phonePeek, pressCard, playsOf } from "../fight.tsx";
+import { Fight } from "../fight.tsx";
+import { phonePeek, playsIn } from "../hand.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
@@ -335,7 +336,7 @@ describe("the fight page", () => {
     const broke = { ...start, inner: inner as unknown as State["inner"] };
     const { html, m, obs } = drawn(broke, boxOf(1440, 900, "desk"));
     const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
-    const none = hand.filter((h) => playsOf(m.legal, h.uid as number).length === 0);
+    const none = hand.filter((h) => playsIn(m.legal, h.uid as number).length === 0);
     expect(none.length, "a hand card no play takes").toBeGreaterThan(0);
     const cards = tagsAt(html, '[data-fan="hand"]');
     for (const h of none) {
@@ -343,8 +344,6 @@ describe("the fight page", () => {
       expect(tag, h.name).toBeDefined();
       expect(tag, h.name).not.toMatch(/\sdisabled=/);
       expect(tag, h.name).toContain('aria-disabled="true"');
-      // No aim: its press picks nothing up (T7 r2's fixer, the shell's explain.spec).
-      expect(tag, h.name).not.toContain('data-control="aim"');
     }
   });
 
@@ -363,7 +362,7 @@ describe("the fight page", () => {
 });
 
 describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () => {
-  it("picks up every card by a press and puts it back by the next, and then takes the press that plays it: on what it is for, or on the water (LN2061c, LN503)", () => {
+  it("shows every card that is up where it can go: what it is for, or the water (LN2061c, LN503)", () => {
     // Regression (the verifier's break aim-pick-dead and LN503): the aim test sent the pick-up itself, and a press on a
     // card with no foe did nothing at all. What each card names is aim.test.tsx's.
     const start = firstFight();
@@ -371,15 +370,12 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
     let water = 0;
     for (const c of obs.screen.view === "encounter" ? obs.screen.hand.filter((x) => x.playable) : []) {
       const uid = c.uid as number;
-      const held = { card: uid, way: { way: "whole" }, foe: null, things: [] };
-      expect(pressCard(null, uid), c.name).toEqual({ t: "hand", held });
-      expect(pressCard(uid, uid), `${c.name}: a second press puts it back`).toEqual({ t: "drop" });
       const store = storeOf(start);
-      store.send({ kind: "local", msg: pressCard(null, uid) });
+      store.send({ kind: "local", msg: { t: "hand", card: uid } });
       const m = store.getSnapshot().model;
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box: boxOf(1440, 900, "desk") })));
-      expect(html, `${c.name}: the water takes a press`).toContain('data-control="aim-stage"');
-      if (html.includes('data-region="water-asks"')) water++;
+      expect(html, `${c.name}: it is up, and has somewhere to go`).toMatch(/data-spot="[^"]+"[\s\S]*data-selected="true"/);
+      if (html.includes('data-spot="stage"')) water++;
     }
     expect(water, "a card the open water plays").toBeGreaterThan(0);
   });
@@ -474,19 +470,22 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
       }
   });
 
-  it("stands the spend step's prompt at the water's top, clear of MATH's corner, at every size of both forms (L100)", () => {
-    // Regression (looker-screen): the prompt stood just over the hand's band, under Maren's plate ("SP", "RDS").
+  it("stands the spend step's prompt and its BACK over the hand's top edge, beside one another, at every size of both forms (L100)", () => {
+    // Regression (looker-screen): the prompt stood under Maren's plate ("SP", "RDS"). The hand draws it over everything.
     const spending = stepped(overLimit(firstFight()), KEY.spendOpen);
     for (const { form, sizes } of FORMS)
       for (const [w, h] of sizes) {
         const box = boxOf(w, h, form);
         const { html, m } = drawn(spending, box);
         const l = layoutFor(m, box)!;
-        const { top = 0, left = 0 } = px(tagsAt(html, '[data-region="spend"]')[0]!);
+        const asked = px(tagsAt(html, '[data-region="choice"]')[0]!);
+        const back = px(tagsAt(html, `[data-action-key="${KEY.spendBack}"]`)[0]!);
         const at = `${form} ${w}x${h}`;
-        expect(top, at).toBeGreaterThanOrEqual(l.stage.y);
-        expect(top, at).toBeLessThan(l.stage.y + 40);
-        expect(left, at).toBeGreaterThan(l.math === null ? l.stage.x : l.math.x + l.math.w);
+        expect(html, at).toMatch(/data-region="choice"[^>]*><span[^>]*>SPEND \d+ CARDS?</);
+        expect(asked.top! + asked.height!, at).toBeLessThanOrEqual(l.hand.y);
+        expect(back.top! + back["min-height"]!, at).toBeLessThanOrEqual(l.hand.y);
+        expect(back.left!, at).toBeGreaterThan(l.hand.x + l.hand.w / 2 + 90);
+        expect(back.left! + back["min-width"]!, at).toBeLessThan(l.hand.x + l.hand.w);
       }
   });
 
@@ -516,11 +515,11 @@ describe("what the page says of a card it will not play, and of the page's own w
     for (const s of [start, spending]) {
       const { html, m, obs } = drawn(s, boxOf(1440, 900, "desk"));
       const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
-      const slots = html.split('data-slot="').slice(1);
+      const slots = html.split('data-hand-card="').slice(1);
       for (const h of hand) {
-        const at = slots.find((x) => x.startsWith(`${h.uid}"`))!.split("data-region=")[0]!;
-        const idle = obs.turn?.spend?.open !== true && playsOf(m.legal, h.uid as number).length === 0;
-        expect(at.includes("data-shade"), h.name).toBe(idle);
+        const at = slots.find((x) => x.startsWith(`${h.uid}"`))!.split(">")[0]!;
+        const idle = obs.turn?.spend?.open !== true && playsIn(m.legal, h.uid as number).length === 0;
+        expect(at.includes("data-cant"), h.name).toBe(idle);
         if (idle) shaded++;
       }
     }
@@ -538,7 +537,7 @@ describe("what the page says of a card it will not play, and of the page's own w
     for (const [w, h] of PHONE_GRID) {
       const box = boxOf(w, h, "phone");
       const store = storeOf(s);
-      store.send({ kind: "local", msg: { t: "hand", held: { card: uid, way: { way: "whole" }, foe: null, things: [] } } });
+      store.send({ kind: "local", msg: { t: "hand", card: uid } });
       const m = store.getSnapshot().model;
       const l = layoutFor(m, box)!;
       const u = measureOf(l.stage, true);

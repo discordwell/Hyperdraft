@@ -94,22 +94,31 @@ export function cardsOf(o: { readonly row: readonly HandCard[]; readonly fall: F
     const mine = held?.now.uid === h.uid ? held : null;
     // Ink, and the pool for a source, are places of the card once it is held: at rest it has its plain play alone, which Enter makes.
     const ink = inks && (mine !== null || !h.playable) ? (view.clouds.length > 0 ? [DROP.maren] : COLOURS.map(DROP.pearl)) : [];
-    if (!h.playable) return { ...card, gives: ink, why: `${sentence(h.why).replace(/\.$/, "")}.` };
+    if (!h.playable) {
+      const why = `${sentence(h.why).replace(/\.$/, "")}.`;
+      return { ...card, gives: ink, why, ...(ink.length === 0 ? {} : { tip: { title: h.name, line: `${why} Maren can take it as ink.` } }) };
+    }
     const { at, any } = mine?.plays ?? playsOf(view, (key) => listed.has(key));
     const ways = [...at].filter(([drop]) => mine !== null || drop !== DROP.pool);
     // A place whose key the legal list leaves out (a set of things) is dead to the hand's press: the page sends it (fight.tsx `give`).
     const go = mine?.now.by === "up" ? (any?.go(mine.now.marked) ?? null) : null;
     const sent = [...ways.filter(([, key]) => !listed.has(key)).map(([drop]) => drop), ...(go !== null && !listed.has(go) ? [DROP.stage] : [])];
+    // A place that takes no card is no place to a press, which would go through it and play the card on the water under it: the page says why (`shutBy`).
+    const shut = mine?.now.by === "up" ? [...view.full.map(DROP.follower), ...(inks ? [] : [DROP.maren])] : [];
     return {
       ...card,
       says: leaves(h.uid, playsIn(o.legal, h.uid)),
       ways: ways.filter(([, key]) => listed.has(key)).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
-      gives: [...sent, ...ink],
+      gives: [...sent, ...ink, ...shut],
       ...(any?.most === 1 ? { tip: { title: h.name, line: mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing." } } : {}),
     };
   });
 }
+
+/** Why a place takes no card now, or null for one that may. */
+export const shutBy = (view: HandView, fall: Pick<FallView, "ink" | "hand">, given: number, drop: string): string | null =>
+  view.full.some((id) => DROP.follower(id) === drop) ? "Full" : colourAt(drop) === undefined || armsOut(fall, given) > 0 ? null : fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards`;
 
 const joined = (rs: readonly Rect[]): Rect => {
   const [x, y] = [Math.min(...rs.map((r) => r.x)), Math.min(...rs.map((r) => r.y))];
@@ -123,11 +132,15 @@ export type Laid = { readonly uid: number; readonly name: string; readonly rect:
 export function placesOf(o: { readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly fall: FallView; readonly held: CardHeld | null; readonly given: number; readonly planning: boolean; readonly pool: Rect; readonly sources: readonly Laid[]; readonly spent: readonly Laid[] }): readonly Place[] {
   const { board: b, u, stage, fall, held } = o;
   const boxes = boxesOf(b, u, restOf(b, u, live.spots, live.scene?.hand?.id ?? null));
-  const swims = (name: string, says: string, figs: readonly FigureId[], shut?: string): readonly Place[] => {
-    const all = figs.flatMap((f) => boxes.get(f) ?? []);
-    return all.length === 0 ? [] : [{ name, says, rect: { ...joined(all), x: joined(all).x + stage.x, y: joined(all).y + stage.y }, ...(shut === undefined ? {} : { shut }) }];
-  };
   const view = held?.view ?? null;
+  const shut = (name: string): Pick<Place, "shut" | "line"> => {
+    const why = view === null ? null : shutBy(view, fall, o.given, name);
+    return why === null ? {} : { shut: why, line: `${why}.` };
+  };
+  const swims = (name: string, says: string, figs: readonly FigureId[]): readonly Place[] => {
+    const all = figs.flatMap((f) => boxes.get(f) ?? []);
+    return all.length === 0 ? [] : [{ name, says, rect: { ...joined(all), x: joined(all).x + stage.x, y: joined(all).y + stage.y }, ...shut(name) }];
+  };
   const out = armsOut(fall, o.given);
   const does = (cs: readonly Colour[]): string => cs.map((c) => `${COLOUR_WORD[c]}: ${fall.ink.does[c]}.`).join(" ");
   const ink = !o.planning ? [] : inkPlaces(u, fall.ink.takes, view?.clouds.length === 0 && out > 0, out === 0).map(({ drop, rect }): Place => {
@@ -138,7 +151,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       rect: { x: stage.x + rect.x * u.k, y: stage.y + rect.y * u.k, w: rect.w * u.k, h: rect.h * u.k },
       line: `Give ${view?.name ?? "it"} to Maren as ink. ${does(colour === null ? (view?.clouds ?? []) : [colour])}`,
       exact: true,
-      ...(out > 0 ? {} : { shut: fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards` }),
+      ...shut(drop),
     };
   });
   const both = held?.plays.at.has(DROP.way("whole")) === true ? wayRects(stage, u.phone, ["whole", "young"]) : null;
@@ -148,7 +161,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig])),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
-    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)], view?.full.includes(f.id) === true ? "Full" : undefined)),
+    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)])),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
     ...(both === null ? [] : [
       { name: DROP.way("whole"), says: "whole", rect: both.whole, line: "It comes whole." },
@@ -190,10 +203,12 @@ export function HandLook(props: { readonly card: CardHeld | null; readonly phone
   const over = card?.now.over ?? null;
   const of = (name: string, how = "="): string => `[data-hand] :is([data-spot${how}"${name}"], [data-play-ring${how}"${name}"])`;
   const lit = over === null ? "" : `${of(over)} { border: ${PLATE.landing.border} !important; box-shadow: ${PLATE.landing.boxShadow} !important; background: none !important; }`;
+  const shut = card === null ? "" : card.view.full.map((id) => `${of(DROP.follower(id))} { border-color: transparent !important; box-shadow: none !important; background: none !important; }`).join("\n");
   const edge = colourAt(over) === undefined ? "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" : "none";
   const table = card !== null && (card.plays.at.has(DROP.stage) || card.plays.any !== undefined);
   return (
     <style>{`${lit}
+${shut}
 ${card === null ? "" : heldCss(card, props.phone, props.arm)}
 ${card === null || card.view.aims.cards.length > 0 ? "" : "[data-hand] > [data-at-once] { z-index: 2 !important; }"}
 ${table ? '[data-region="water"] * { pointer-events: none !important; }' : ""}

@@ -21,7 +21,7 @@ const { values: o } = parseArgs({ options: { url: { type: "string", default: "ht
 const manifest = readManifest("pelagic");
 const loaded = await loadClientWith<typeof import("../play.ts")>(manifest, join(import.meta.dirname, "../play.ts"));
 const { engine } = loaded.client as unknown as GameClient<Shape>;
-const { dropsFor, playKey } = loaded.other;
+const { placesTo, namesOf } = loaded.other;
 type Win = { __yard: ShellHooks };
 const cards = ASKING.filter((id) => o.card === undefined || o.card.includes(id));
 
@@ -46,7 +46,7 @@ type At = { readonly x: number; readonly y: number };
 /** The middle of a drop's place, or, of the open water, a point with nothing on it that the card could be for. */
 async function placeOf(drop: string): Promise<At | null> {
   if (drop === "stage") return { x: 860, y: 150 };
-  const el = page.locator(`[data-drop="${drop}"]`).last();
+  const el = page.locator(`:is([data-drop="${drop}"], [data-spot="${drop}"], [data-play-ring="${drop}"])`).last();
   await el.waitFor({ state: "attached", timeout: 6000 }).catch(() => undefined);
   // A fish may still be on its way to its berth: it is pressed where it has come to rest.
   let b = await el.boundingBox({ timeout: 6000 }).catch(() => null);
@@ -71,15 +71,17 @@ for (const id of cards)
   for (const tier of [0, 1]) {
     const { s, uid } = holding(start, id, tier);
     const h = fallView(engine, s).hand.find((x) => x.card === uid)!;
-    for (const key of playsToTry(engine, s, h, playKey))
+    for (const key of playsToTry(engine, s, h, loaded.other))
       for (const how of ["drag", "press"] as const) {
         const what = `${id}${tier > 0 ? "+" : ""} ${key} by ${how}`;
         await yard("loadSave", s);
         await still(page);
-        const from = await page.locator(`[data-slot="${uid}"]`).boundingBox();
+        const from = await page.locator(`[data-hand-card="${uid}"]`).boundingBox();
         if (from === null) { fault(what, "no card in the hand"); continue; }
         const a: At = { x: from.x + from.width / 2, y: from.y + from.height * 0.4 };
-        const drops = dropsFor(h, key, how);
+        const places = placesTo(h, (k) => engine.step(s, k).ok, key);
+        // Its first drop on open water leaves a card that may name something up, to say what.
+        const drops = how === "drag" && places[0] === "stage" && namesOf(h).length > 0 ? ["stage", ...places] : places;
         const want = engine.step(s, key as never);
         let lost = false;
         for (const [i, drop] of drops.entries()) {
