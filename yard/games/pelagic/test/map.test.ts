@@ -1,9 +1,5 @@
-// The slope's map (content/map.ts `MAP`; draft-2 11.1 as synthesis 12 keeps it), made by core on many dev seeds for
-// every act of the pack (T4 unit pack, round 1, 2026-12-19): no fault of its own, every stop on a way to the boss, a real
-// choice on every route, and every kind on the maps of most runs, as `content.map-made` reads it at the gate. Then each
-// part of 11.1 as written: the first row the act's plain fights, the last its rests, the spacing, at most two Unknowns a
-// page (LN2043), two hard fights a page or more each reached by two ways, the key's words, and an Unknown's ways on the
-// board through the engine.
+// The slope's map (content/map.ts), made on many seeds for every act: every stop is on a way to the boss, every route has a
+// real choice on it, and each kind of stop stands only where a player may meet it.
 
 import { describe, expect, it } from "vitest";
 import type { GameState, MapState } from "../../../packages/core/src/index.ts";
@@ -63,7 +59,7 @@ describe("the slope's map is made on every dev seed, every act", () => {
   });
 });
 
-describe("the map as draft-2 11.1 writes it", () => {
+describe("a page of the map", () => {
   it("is eleven rows of two or three stops: the act's three plain fights first, rests last, then the boss alone", () => {
     for (const [at, map] of MAPS) {
       const act = map.act;
@@ -86,7 +82,7 @@ describe("the map as draft-2 11.1 writes it", () => {
       }
   });
 
-  it("keeps each kind off the rows before its own, and never meets a hard fight, a rest, the cleaners or a Treasure twice in a row", () => {
+  it("keeps each kind off the rows before its own, and never meets a hard fight, a rest, the shop or a Treasure twice in a row", () => {
     const from = { [STOP.hard]: 2, [STOP.rest]: 2, [STOP.shop]: 1, [STOP.treasure]: 4, [STOP.unknown]: 1 } as Record<string, number>;
     for (const [at, map] of MAPS) {
       const byId = new Map(map.stops.map((s) => [s.id, s]));
@@ -97,7 +93,7 @@ describe("the map as draft-2 11.1 writes it", () => {
     }
   });
 
-  it(`holds at most ${UNKNOWNS_A_PAGE} Unknowns a page (LN2043), and at least ${HARD_A_PAGE.least} hard fights, each reached by ${HARD_A_PAGE.ways} ways or more`, () => {
+  it(`holds at most ${UNKNOWNS_A_PAGE} Unknowns a page, and at least ${HARD_A_PAGE.least} hard fights, each reached by ${HARD_A_PAGE.ways} ways or more`, () => {
     for (const [at, map] of MAPS) {
       expect(map.stops.filter((s) => s.kind === STOP.unknown).length, at).toBeLessThanOrEqual(UNKNOWNS_A_PAGE);
       const hard = map.stops.filter((s) => s.kind === STOP.hard);

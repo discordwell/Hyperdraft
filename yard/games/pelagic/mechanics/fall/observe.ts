@@ -215,7 +215,8 @@ export type FallView = {
   readonly mana: ManaPool;
   /** The mana she may spend now. */
   readonly manaNow: number;
-  readonly ink: { readonly takes: number; readonly done: boolean; readonly inks: number };
+  /** Her ink: how many cards this one takes, whether it is done this turn, the inks of this fight, and what each colour's cloud does. */
+  readonly ink: { readonly takes: number; readonly done: boolean; readonly inks: number; readonly does: Readonly<Record<Colour, string>> };
   readonly kept: readonly KeptView[];
   /** Cards set aside, and the turn each is played. */
   readonly aside: readonly { readonly card: number; readonly name: string; readonly turn: number }[];
@@ -492,7 +493,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
     mana: { ...s.mana },
     manaNow: manaNow(s),
-    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks },
+    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe", drift: `a 0/${t.ink.ghost} ghost joins you`, heat: `each kin takes ${t.ink.kin} and the hunter ${t.ink.hunter}` } },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);
       const face = fc === null ? null : faceAt(fc, k.tier);
@@ -611,7 +612,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   if (v.stones.wait) lines.push(`First choose the colour of ${v.stones.n === 1 ? "your mana stone" : `your ${v.stones.n} mana stones`}: "stones: ${COLOURS.slice(0, v.stones.n).map((c) => COLOUR_WORD[c]).join(", ")}".`);
   const given = [...v.sources.map((x) => `${colourWords(x.colours)}${x.rested ? " (gives none this turn)" : ""}`), ...(v.stones.colours ?? []).map((c) => `${COLOUR_WORD[c]} stone`)];
   lines.push(`Mana: ${manaWords(v)}. Sources: ${given.length === 0 ? "none" : given.join(", ")}. ${v.lays === 0 ? "You have laid your source this turn" : `You may lay ${v.lays === 1 ? "a source" : `${v.lays} sources`}`}.`);
-  lines.push(v.ink.done ? "Ink: done this turn." : `Ink: takes ${v.ink.takes === 1 ? "1 card" : `${v.ink.takes} cards`} from your hand, once a turn. Glow Dazzles every foe, Drift makes a 0/3 ghost, Heat deals 3 to each kin and 1 to the hunter.`);
+  lines.push(v.ink.done ? "Ink: done this turn." : `Ink: once a turn, this one takes ${v.ink.takes === 1 ? "1 card" : `${v.ink.takes} cards`} of your hand, and each does what its colour does. ${COLOURS.map((c) => `${COLOUR_WORD[c]}: ${v.ink.does[c]}`).join(". ")}.`);
   if (v.kept.length > 0) lines.push("In your arms:", ...v.kept.map((k) => `  ${k.name}: ${k.text}${k.counts.length === 0 ? "" : ` (now ${countWords(k.counts)})`}`));
   if (v.aside.length > 0) lines.push(`Set aside: ${v.aside.map((x) => `${x.name}, played on turn ${x.turn}`).join("; ")}.`);
   lines.push(`Your floor, ${v.followers.length} of ${v.floor}:${v.followers.length === 0 ? " empty." : ""}`);
