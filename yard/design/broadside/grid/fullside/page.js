@@ -49,17 +49,17 @@ function marks(t, future) {
   for (const q of now.foes) foe(t, q, falls.has(q.id))
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, `keeps ${from(now.me, q.at)[1] < 0 ? 'port' : ''}`)
   for (const q of now.small) if (q.mine && q.hits) t.tag(sc.flat(q.at), 6, q.hits, 'keeps')
-  runs(t)
+  runs(t, future)
   coming(t, future)
 }
 
 /** Whom her torpedoes meet, before they are sent: with one lifted, at every place it can go; with one under way, beside it. */
-function runs(t) {
+function runs(t, future) {
   const up = t.root.classList.contains('carrying') && t.spots().filter((q) => /^card:/.test(q.key) && t.seen.hand.find((c) => c.uid === q.key.split(':')[1])?.id === 'torpedo'), sc = t.scene
   const say = (q, long) => { const at = sc.flat(q.at), who = q.kind && kinds[q.kind].name, late = q.in ? (q.in > 1 ? `in ${q.in} turns ` : 'next turn ') : ''
     t.tag(at, 0, !who ? (long ? 'meets nobody' : '–') : q.wrecks ? (long ? `${late}wrecks the ${who}` : `✕ ${q.hull}`) : long ? `${late}meets the ${who}<br>${q.n} is not enough for ${q.hull}` : `${q.n} < ${q.hull}`, `meets${q.wrecks ? ' good' : ''}${long ? ' long' : ''}${from(t.seen.me, q.at)[1] < 0 ? ' port' : ''}`) }
   if (up?.length) for (const p of up) say(rules.meets(t.state, p.key).at(-1), p.key === t.over)
-  else for (const q of rules.meets(t.state, t.over ?? undefined)) say(q, true)
+  else for (const q of rules.meets(future.state)) say(q, true) // with the order under the pointer done already
 }
 
 /** What stands under a side's number: whom it wrecks if it fires now; if nobody, who is meant and why not. (The lead, 2026-12-22: "name who is meant, and say 'no gun faces the Fire Boat'".) */
