@@ -310,8 +310,11 @@ def test_a_trap_set_again_stays_known():
         PORT.redeal(world, "p1", random.Random(i))
         assert world.core.sides[foe].hearth[0].card.key == "powder_keg"
     other = stand(game, me, "trapper")
-    look = seated(game).preview(f"attack:{other}:{game.core.sides[foe].hero_id}")
+    attack = f"attack:{other}:{game.core.sides[foe].hero_id}"
+    look = seated(Hearth(game.core.clone())).preview(attack)
     assert look["sure"] and look["board"]["cards"][str(other)]["health"] == CARDS["trapper"].hp - 2
+    lay(game, foe, "jaws", down=True)  # that the known one springs does not make every hidden one spring
+    assert "Jaws" not in {a["name"] for a in seated(game).preview(attack)["board"].get("answers", ())}
 
 
 def test_a_minion_a_trap_kills_as_it_is_played_is_seen_on_the_table_first():

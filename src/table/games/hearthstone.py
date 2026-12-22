@@ -160,13 +160,14 @@ class Hearthstone(TableGame):
         left = Counter(c.key for c in (*foe.deck, *(c for c in foe.hand if not c.seen), *(s.card for s in foe.hearth if hidden(s)))
                        if c.d.is_trap)
 
+        lies = next(s.card.id for s in foe.hearth if hidden(s))
+
         def after(key: Optional[str]) -> Game:
             g = game.core.clone()
-            side, first = g.sides[1 - me], True
-            for i, s in enumerate(side.hearth):
+            stones = g.sides[1 - me].hearth
+            for i, s in enumerate(stones):
                 if hidden(s):
-                    side.hearth[i] = s._replace(card=s.card._replace(key=key), down=True) if key and first else s._replace(down=False)
-                    first = False
+                    stones[i] = s._replace(card=s.card._replace(key=key)) if key and s.card.id == lies else s._replace(down=False)
             g.log = []
             for move in moves:
                 g.do(move)
@@ -176,7 +177,7 @@ class Hearthstone(TableGame):
         mover = int(action.source or 0)
         for key in sorted(left, key=lambda k: CARDS[k].name):
             g = after(key)
-            if not any(e["what"] == "trap" for e in g.log or []):
+            if not any(e["what"] == "trap" and e["card"] == lies for e in g.log or []):
                 continue
             (_, was), (_, now) = calm.minion(mover), g.minion(mover)
             does: Any = None
