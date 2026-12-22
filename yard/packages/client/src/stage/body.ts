@@ -377,7 +377,7 @@ function gripping(body: Body, turns: Pose, dir: 1 | -1): Pose {
  * whatever his hips do over it, and the knee takes up the rest (it bends the way it is painted, forward where it is
  * painted straight).
  */
-function planted(body: Body, hips: Turn, stride: Move["stride"], dir: 1 | -1): Pose {
+export function planted(body: Pick<Body, "joints" | "ankles" | "tall">, hips: Turn, stride: Move["stride"], dir: 1 | -1): Pose {
   const out: Partial<Record<Joint, Turn>> = {};
   const lean = hips.z ?? 0;
   const pelvis = body.joints[JOINTS.indexOf("hips")]!;

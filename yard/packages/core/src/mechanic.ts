@@ -83,7 +83,7 @@ export type FoeRules<S = Json> = {
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
    */
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
-  /** It has lost health and still stands, whatever it lost it to. */
+  /** A hit has taken health from it and it still stands. Bleeding is no hit: it comes as the foe is about to act, too late to be shown. */
   readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
@@ -1339,7 +1339,7 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
   return instead;
 }
 
-/** A foe has lost health and still stands (`FoeRules.hurt`). */
+/** A hit has taken a foe's health and it still stands (`FoeRules.hurt`). */
 export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => foeRule(es, "hurt", (rule, s) => rule(es, s, foe));
 
 /** Whether your hands can reach this foe (`FoeRules.reach`), for all the modules know. */
