@@ -39,17 +39,19 @@ describe("the kit's files", () => {
     // Read off every hosted build and every kept one, 2026-12-22. A name to add: see that the oldest build played has it,
     // or read it off `import * as core` and test it before use. One a build lacks keeps the whole build from loading.
     const sure = ["SYMBOLS", "cloneState", "endTurnThroughEnemyTurn", "enemyDef", "legalAction", "loseHp", "mechValue", "modulesOf", "observe", "payloadsOf", "progressSteps", "rollCardOffer", "startPlayerTurn"];
-    // The trial fights of `--draft trials` need more. Their files are loaded only where that is asked for, so a build that
-    // lacks one of these (6 of the 106 kept ones) plays every other player.
-    const trials = ["trial-draft.ts", "trials.ts", "honest-sample.ts"];
-    const theirs = ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createCard", "createLog", "finishEndedEncounters", "hash32", "kindPools", "leadDef", "mapRulesOf", "mapView", "publicSample", "rngKeys", "routeCase", "seed", "shuffled", "startEncounter", "step", "topTier"];
+    // These are loaded only where a route is laid or a draft by trials. Six of 105 kept builds lack some of these: they play all but those.
+    const only: Readonly<Record<string, readonly string[]>> = {
+      "route-chain.ts": ["LAST_STOP", "UNKNOWN_STOP", "actionKey", "caseDef", "kindPools", "leadDef", "mulBps"],
+      "trial-draft.ts": ["bossCase", "createCard", "kindPools", "mapRulesOf", "seed"],
+      "trials.ts": ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createLog", "finishEndedEncounters", "kindPools", "leadDef", "mapView", "routeCase", "seed", "startEncounter", "step", "topTier"],
+      "honest-sample.ts": ["hash32", "kindPools", "mapRulesOf", "mapView", "publicSample", "rngKeys", "seed", "shuffled"],
+    };
     for (const f of [...KIT, ...MENDS.slice(1)]) {
       const code = readFileSync(join(SRC, f), "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
       const named = [...code.matchAll(/^import \{([^}]*)\} from "@yard\/core";/gm)].flatMap((m) => m[1]!.split(",").map((n) => n.trim()));
       // A kit file reads its own optional names off the module and looks first; a mend's are in the search's inner loop.
       const read = (KIT as readonly string[]).includes(f) ? [] : [...code.replace(/\(core as \{.*$/gm, "").matchAll(/(?<!typeof )\bcore\.(\w+)/g)].map((m) => m[1]!);
-      const has = trials.includes(f) ? [...sure, ...theirs] : sure;
-      expect([f, [...named, ...read].filter((n) => !has.includes(n))]).toEqual([f, []]);
+      expect([f, [...named, ...read].filter((n) => !sure.includes(n) && !only[f]?.includes(n))]).toEqual([f, []]);
     }
   });
 
@@ -137,6 +139,15 @@ describe("the mend of a build's search", () => {
     expect(text(withClock(older))).toContain("return underTheWin(v, ");
     for (const was of ["readonly dues: ", "v + lastingValue(es)", "  return underTheWin(v, "]) expect(withClock(untimed.eval.replace(was, "x"))).toEqual({ why: "its leaf is not written as the mend expects" });
     expect(withClockAtRoot(untimed.search.replace("ctx ?? rootContext(", "ctx ?? known("))).toEqual({ why: "its searchTurn is not written as the mend expects" });
+  });
+
+  it("brings files that import only what comes with them or what every build has", () => {
+    // Else the build it is laid in cannot be played at all (2026-12-22: rest-key.ts took a word from moves.ts, new that day).
+    const everyBuild = ["bot.ts", "bots.ts", "eval.ts", "harness.ts", "lookahead.ts", "model.ts", "policy.ts", "run-policy.ts", "turn-search.ts"];
+    for (const f of MENDS.filter((m) => m !== "kit-mend.ts")) {
+      const from = [...readFileSync(join(SRC, f), "utf8").matchAll(/ from "\.\/([^"]+)"/g)].map((m) => m[1]!);
+      expect(from.filter((x) => !(MENDS as readonly string[]).includes(x) && !everyBuild.includes(x)), f).toEqual([]);
+    }
   });
 
   it("is made in the build's copy whole or not at all, and made again by a newer checkout", () => {
