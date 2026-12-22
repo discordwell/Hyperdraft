@@ -1,7 +1,7 @@
-import * as THREE from "three";
 import { act1Bodies } from "./noir-cast-act1.ts";
 import { act2Bodies } from "./noir-cast-act2.ts";
 import { act3Bodies } from "./noir-cast-act3.ts";
+import * as THREE from "three";
 
 const ink = 0x100f1b, soot = 0x252331, slate = 0x494858, paper = 0xffedca, brass = 0xe3a54b;
 const red = 0xc43432, plum = 0x522338, smoke = 0x928794, bone = 0xd6c4ad;
