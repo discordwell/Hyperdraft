@@ -25,6 +25,8 @@ import type { OfferRule } from "./offers.ts";
 import { OfferRuleBot } from "./offers.ts";
 import { WatchedBot, widerSpec } from "./player-cause.ts";
 import { FirstTimer } from "./first-timer.ts";
+import type { HabitsName } from "./habits.ts";
+import { HabitBot } from "./habits.ts";
 import type { DraftSpec } from "./drafter.ts";
 import { makeDrafter } from "./drafter.ts";
 import type { RunLogTarget } from "./runlog.ts";
@@ -71,6 +73,8 @@ export type BotSpec = {
    * plays: the first game's at five times the beam took minutes a run).
    */
   readonly watch?: { readonly width: number; readonly margin: number; readonly every?: number };
+  /** A strong person's habits laid on top of the player (habits.ts): at a rest, at a fork with a hard fight, at a gift with a catch. */
+  readonly habits?: HabitsName;
   /** Who takes a card at a reward, in the run policy's place (drafter.ts): none, the first offered, at random, or by a census's lift table. */
   readonly draft?: DraftSpec;
   /** An offer a module lets the player leave: taken every time, or left every time (offers.ts). Absent: the player weighs it. */
@@ -133,6 +137,11 @@ export function botOptions(spec: BotSpec): BotOptions {
 
 export function makeBot(game: Game, spec: BotSpec): Bot {
   if (spec.line !== undefined) checkLine(game, spec.line);
+  // First, so the habits sit on whatever player the rest of the spec makes.
+  if (spec.habits !== undefined) {
+    const { habits, ...own } = spec;
+    return new HabitBot(game, makeBot(game, own), habits);
+  }
   if (spec.offers !== undefined) {
     const { offers, ...own } = spec;
     const o = botOptions(own);
