@@ -162,15 +162,17 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
   const tip = useTip(words, { focusable: false });
   const size = addSize(phone, props.bed);
   // In a row of its own (`at` null) it stands where the row puts it.
-  // A whole card stands beside its feet too, for it is as tall as the thing.
-  const beside = phone ? 8 : props.drawn !== undefined && rungs.some((r) => r.card != null) ? 70 : null;
+  // A whole card stands beside its feet too, for it is as tall as the thing, and what it costs stands under it: beside it
+  // the last thing's went past the edge of the picture.
+  const whole = props.drawn !== undefined && rungs.some((r) => r.card != null);
+  const beside = phone ? 8 : whole ? 70 : null;
   const stands: CSSProperties = props.at === null ? {} : { position: "absolute", left: props.at.x + (beside ?? 0), top: props.at.y, transform: beside === null ? "translate(-50%, -100%)" : "translateY(-100%)", zIndex: 2 };
   return (
     <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...stands, padding: phone ? 1 : 2, fontSize: phone ? 11 : props.bed ? 24 : 20 }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}>
+      <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}>
         {rungs.map((r, i) => (r.pays === "copy" ? <CopySign key={i} r={r} size={size} drawn={props.drawn} /> : <Pays key={i} r={r} size={size} />))}
         {now !== "lit" && costs !== 0 && (
-          <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
+          <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: whole ? 0 : phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
             <Glyph name={costs === null ? "burst" : "health"} size={phone ? 10 : 18} />
             {costs !== null && <>−{costs}</>}
           </span>
