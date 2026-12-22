@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { lanternOf } from "../mechanics/wick.ts";
-import { mechOfferCards, offerTier, relicId, relicPool, rewardCards } from "../../../packages/core/src/index.ts";
+import { legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
 import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says } from "./table.ts";
@@ -741,9 +741,13 @@ describe("Small things", () => {
     expect(play(hurt, "play:1:e1").run.hp).toBe(33);
   });
 
-  it("puts the Star Chart's Soot in the deck for good after a win", () => {
-    const won = play(fight(["firefly", ...FILL], { relics: ["chart"], room: "1_shore", foes: [1] }), "play:1:e1");
-    expect(Object.values(won.run.deck).filter((c) => c.card === "moth_soot").map((c) => c.lifetime)).toEqual(["run"]);
-    expect(relicId("moth_chart")).toBe(won.run.relics[0]);
+  // Regression (page-run on seed 1, 2026-12-22): no event told of the Soot, so the page's deck was a card short and the player never heard of it.
+  it("puts the Star Chart's Soot in the deck for good after a win, and says so", () => {
+    const before = fight(["firefly", ...FILL], { relics: ["chart"], room: "1_shore", foes: [1] });
+    const won = step(game, before, legalAction(game, before, "play:1:e1")!.action);
+    if (!won.ok) throw new Error("refused");
+    const soot = Object.values(won.state.run.deck).filter((c) => c.card === "moth_soot");
+    expect(soot.map((c) => c.lifetime)).toEqual(["run"]);
+    expect(JSON.stringify(won.events)).toContain(JSON.stringify({ e: "cardGained", card: soot[0]!.uid, def: "moth_soot", tier: 0, lifetime: "run" }));
   });
 });
