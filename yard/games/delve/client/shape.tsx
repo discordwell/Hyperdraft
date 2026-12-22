@@ -416,6 +416,8 @@ export type DelveView = {
    * it, in order (2026-12-22, for what stands on the course while it happens: foe-things.tsx). Absent: nothing.
    */
   readonly signs?: readonly FoeSign[];
+  /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
+  readonly falls?: { readonly [uid: number]: number };
 };
 
 export type Local = {

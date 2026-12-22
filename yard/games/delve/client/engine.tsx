@@ -576,6 +576,8 @@ export const engine: Engine<Shape> = {
   fold: (v, e) => {
     if (e.e === "row") return { ...(e.card === null ? unsigned(v) : v), row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "turnStarted") v = unsigned(v);
+    if (e.e === "encounterStarted" && v.falls !== undefined) v = { ...v, falls: {} };
+    if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
     const sign = signIn(e as GameEvent);
     if (sign !== null) return { ...v, signs: [...(v.signs ?? []), sign] };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) return { ...v, fired: v.fired + 1 };

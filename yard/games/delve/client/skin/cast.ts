@@ -1,5 +1,6 @@
 // One coarse lattice per model. Poses move joints by whole cells, preserving
 // the skin of every part. All foes face left. Reflect Wren in model space.
+import { LIES } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
@@ -528,7 +529,10 @@ export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
 
 /** A whole figure, as part of a model. */
 export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
-  const id = nameOf(key), p = look(key), s = stance(pose, blow, key);
+  const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
+  const s = stance(lies ? "hit" : pose, blow, key);
+  // One who lies there for the Mender is flat on his back, his feet to her.
+  if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing === "laden" || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);

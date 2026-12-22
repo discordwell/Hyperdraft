@@ -33,3 +33,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
 
 /** A figure's art key with what it does. */
 export const doingArt = (art: string, doing: string | null): string => (doing === null ? art : `${art}+${doing}`);
+
+/** What a foe's art says while a Mender stands beside it: as it falls it lies there, and is not gone (art.tsx `stage.looks`). It changes nothing else of the figure. */
+export const LIES = "lies";
+/** The beat a fallen foe gets up on where it lies (beats.tsx, skin/stage.ts). */
+export const GETS_UP = "gets-up";

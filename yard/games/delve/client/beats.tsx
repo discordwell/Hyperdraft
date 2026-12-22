@@ -28,6 +28,7 @@ import { signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
+import { GETS_UP } from "./foe-looks.ts";
 import { playOf } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure } from "./shape.tsx";
@@ -63,6 +64,8 @@ const HOLD = {
   ring: 160,
   /** Something stirs past the light. */
   told: 300,
+  /** A Mender gets a fallen foe up (2026-12-22). */
+  up: 640,
 } as const;
 
 /** The stamp a foe takes when it loses its next move: turned to stone, or shying from a light. */
@@ -268,6 +271,16 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
 }
 
+/** The Mender's part in getting a foe up: the sign that says who did it comes after the foe has stood up. */
+function raisedBy(cue: EventCue, at: At): readonly Beat[] {
+  const { list, i } = placeOf(cue);
+  for (const e of list.slice(i + 1)) {
+    const sign = isBlock(e) || e.e !== "mech" ? null : signIn(e);
+    if (sign?.kind === "raises") return [{ beat: "attack", who: foeFigure(sign.foe), at: [], hits: 0, swing: "raise", weight: weightOf(sign.foe, cue, at) }];
+  }
+  return [];
+}
+
 /** What a foe's own rule does as a blow of its own, in the Work: the Hound's bite, the Watch's spear, the pick in the row. */
 const STRIKES: ReadonlySet<string> = new Set(["bite", "spear", "pick"]);
 
@@ -374,6 +387,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hp":
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
+      // One a Mender got up stands up where it lay (skin/stage.ts).
+      if (e.at !== undefined) return [...raisedBy(cue, at), { beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
       return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right" }];
     case "defeated":
       return [{ beat: "defeat", who: foeFigure(e.enemy), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(e.enemy, cue, at) }];

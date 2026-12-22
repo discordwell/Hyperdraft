@@ -31,7 +31,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
-import { doingArt, doingOf } from "./foe-looks.ts";
+import { LIES, doingArt, doingOf } from "./foe-looks.ts";
 import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
@@ -503,6 +503,44 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
   return rosterOf(m).filter((e) => v.enemies.some((x) => x.uid === e.uid));
 }
 
+/** The foes that get another up again (course/foes: the Mender and the elder one). */
+const MENDS: ReadonlySet<string> = new Set(["tender", "tender2"]);
+
+type Lying = { readonly uid: number; readonly enemy: string };
+
+/** The Mender who stands, by his state; undefined with none. */
+const mender = (m: Pick<Model, "obs" | "shown" | "view">): CourseView["foes"][number] | undefined => {
+  const here = new Set(standing(m).map((e) => e.uid as unknown as number));
+  return courseOf(pageObs(m))?.foes.find((f) => f.ask !== undefined && MENDS.has(f.ask) && here.has(f.uid));
+};
+
+/** Whether a foe that falls now lies there for the Mender: none he got up before, and no Mender. */
+const keptFor = (m: Pick<Model, "view">, by: CourseView["foes"][number] | undefined, enemy: string, uid: number): boolean =>
+  by !== undefined && !MENDS.has(enemy.replace("delve_", "")) && (m.view?.falls?.[uid] ?? 0) === 0;
+
+/**
+ * The foes that lie fallen for a Mender to get up, each with its kind (2026-12-22): those the page has lying, and those
+ * the Work being replayed has felled for the first time. One he has got up again stands and is none of them.
+ */
+export function lying(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[] {
+  const o = pageObs(m), by = mender(m);
+  if (o === null || by === undefined) return [];
+  const here = new Set(standing(m).map((e) => e.uid as unknown as number)), falls = m.view?.falls ?? {};
+  const felled = (encounterOf(o.inner)?.enemies ?? []).filter((e) => falls[e.uid as unknown as number] === 1 && !MENDS.has(e.enemy.replace("delve_", ""))).map((e) => e.uid as unknown as number);
+  return [...new Set([...(by.lying ?? []), ...felled])].filter((uid) => !here.has(uid)).flatMap((uid) => (o.foes ?? []).filter((f) => f.uid === uid).map(({ enemy }) => ({ uid, enemy })));
+}
+
+/** The foes a page lays out, one that lies fallen in the place it had: before the first that came in after it. */
+function placedFoes(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[] {
+  const line: Lying[] = rosterOf(m).map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy }));
+  for (const f of lying(m)) {
+    if (line.some((e) => e.uid === f.uid)) continue;
+    const at = line.findIndex((e) => e.uid > f.uid);
+    line.splice(at === -1 ? line.length : at, 0, f);
+  }
+  return line;
+}
+
 /** A figure waiting past the light: a foe of a wave the fight's tell says comes in, or an arrival the noise has told. */
 export type Waiting = {
   readonly id: FigureId;
@@ -618,7 +656,7 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
 export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { readonly shell?: Model["shell"] }, box: Pick<DesignBox, "size" | "form">): FightLayout {
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
-  const foes = rosterOf(m);
+  const foes = placedFoes(m);
   const waiting = waitingOf(m);
   // What waits on the page presented, less each foe the replay brings in from it: so while a Work plays, every foe keeps
   // the place it stood in at rest, and an arrival this Work's noise tells takes its room once the page comes to rest
@@ -626,11 +664,11 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // arrival the Work's own noise told made the foes jump to a smaller line-up at the press of Work, their plates, statuses
   // and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (enc === null ? 0 : wavesComing(enc).arrivals.reduce((n, a) => n + a.count, 0));
-  const ahead = Math.max(0, told - (foes.length - (enc?.enemies.length ?? 0)));
+  const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0)));
   const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)) };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
-  return fightLayout(box, foes.map((e) => e.uid as unknown as number), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
+  return fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
 }
 
 /** The most foes a fight stands at once as written: the room's foes and every wave it brings in. */
@@ -698,16 +736,20 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const lamp = lightFired(m);
   const unlitOnFell = (uid: number) => place === "fell" && !lamp && course?.foes.find((f) => f.uid === uid)?.lit === false;
   const told = { will: o.turn?.after.signs ?? [], done: m.view?.signs ?? [] };
+  const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
   const artOf = (e: (typeof foes)[number]): string => {
     const uid = e.uid as unknown as number;
     const move = o.turn?.after.foes.find((x) => x.uid === uid)?.counted ?? e.intent;
-    return doingArt(look.figureArt(e.enemy), doingOf(course?.foes.find((x) => x.uid === uid), { ...told, reaches: move?.parts.some((x) => x.part === "hit" && x.flags?.includes("reach")) === true }));
+    const doing = doingOf(course?.foes.find((x) => x.uid === uid), { ...told, reaches: move?.parts.some((x) => x.part === "hit" && x.flags?.includes("reach")) === true });
+    return doingArt(look.figureArt(e.enemy), doing ?? (keptFor(m, by, e.enemy, uid) ? LIES : null));
   };
   const figures: StageFigure[] = l.figures.flatMap((f): StageFigure[] => {
     if (f.id === HERO) return [{ id: f.id, art: "hero", faces: "right", feet: local(f.feet), height: f.height, weight: "medium", kind: "fighter", dark: false }];
     // A foe the replay has not brought in yet keeps its place and is not drawn.
     const e = foes.find((x) => foeFigure(x.uid as unknown as number) === f.id);
+    const low = fallen.find((x) => foeFigure(x.uid) === f.id);
+    if (low !== undefined) return [{ id: f.id, art: doingArt(look.figureArt(low.enemy), LIES), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(low.enemy), kind: "down", dark: false }];
     return e === undefined ? [] : [{ id: f.id, art: artOf(e), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: unlitOnFell(e.uid as unknown as number) }];
   });
   const coming = waitingOf(m);
