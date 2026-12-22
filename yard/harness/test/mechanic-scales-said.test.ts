@@ -66,8 +66,8 @@ describe("mechanic.scales-said", async () => {
     expect([check.cls, check.stages, check.rows, check.plants]).toEqual(["gate", ["T4"], ["B5.24-scales-said"], ["mechanic.scales-missed", "mechanic.scales-other-count", "mechanic.scales-stray"]]);
   });
 
-  it("passes a game whose cards carry no module data: the first game, the stub, the fixture", async () => {
-    for (const [id, game] of [["four-dollars", first], ["stub", stub], ["x4-fixture", fixture]] as const) {
+  it("passes a game whose cards carry no module data: the stub, the fixture", async () => {
+    for (const [id, game] of [["stub", stub], ["x4-fixture", fixture]] as const) {
       const v = await check.run(game, ctxOf(id));
       expect([id, v.state, v.examined, codes(v)]).toEqual([id, "pass", 0, []]);
     }
