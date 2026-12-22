@@ -185,7 +185,7 @@ export function makePainter(canvas) {
   // Without a graphics card the world is too much to paint for every step of a figure. The land is painted once, colour and depth,
   // a part of it in every picture so that the page can still be used, with the old land standing until the new one is done. What
   // stands still is painted over a copy of the land, once, with a round shadow under its feet; and what moves over a copy of that.
-  const PARTS = 14;
+  const PARTS = 48;
   let kept = null;
   const layer = (w, h, samples = 0) => {
     const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
