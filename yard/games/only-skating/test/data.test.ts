@@ -109,9 +109,9 @@ describe("the line's data", () => {
 });
 
 describe("the line's state", () => {
-  it("opens empty at the case's spot, the closing-in count at 0, with Slate Tape's Grip", () => {
-    const s = lineState(fixture, plantFight(FX.ramp, STARTER, { parts: ["slate_tape"] }));
-    expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.closing, s.held, s.grip]).toEqual([[], 0, 0, emptyBar(), 0, 0, 1]);
+  it("opens empty at the case's spot, the closing-in count at 0", () => {
+    const s = lineState(fixture, plantFight(FX.ramp, STARTER));
+    expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.closing, s.held, s.grip]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0]);
     expect(s.spot).toEqual({ shape: "ramp", kinds: ["flip"], ultimate: false, bonus: true });
     expect(lineState(fixture, plantFight(FX.park, STARTER)).spot).toEqual({ shape: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: true, bonus: true });
   });

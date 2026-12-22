@@ -6,6 +6,7 @@ import { legalActions, relicId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { fallRunOf } from "../mechanics/state.ts";
 import type { Given, Row, Water } from "./helpers/water.ts";
 import { played } from "./helpers/water.ts";
 
@@ -51,7 +52,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
 
   // ---- up and back again
   // The first follower you take back each turn costs 1 less to cast. (Undertow takes 2 off by itself.)
-  "brass-pulley": [[{ floor: ["wreckfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 1 + (4 - 2 - 1) }]],
+  "brass-pulley": [[{ floor: ["wreckfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 2 - 1 }]],
   // When a follower goes back to your hand, drop 1 food.
   "egg-case": [[{ floor: ["rockfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["rockfish"] }), { food: 1 }]],
   // When a fourth follower joins in one turn, gain 2 mana of any colour and draw a card. (The second Spawning Run costs 0.)
@@ -118,6 +119,23 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "iron-filings": [[{ floor: ["wreckfish^2", "goatfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { floor: ["wreckfish 7/7", "goatfish 1/2"] }]],
   // The first foe to strike one of your guards each round is Stung 1.
   "loose-spine": [[{ floor: ["wreckfish^2"] }, (w) => w.end([["wreckfish", "g>h"]]), { also: (w) => expect(w.mark("hunter", "stung")).toBe(1) }]],
+  // Whenever a foe is Stung, it is Stung 1 more. (One for each Sting, not for each point of it; no follower of hers is a foe.)
+  "jar-of-stings": [
+    [{ floor: ["krill", "fry"], hand: ["trailing-threads", "trailing-threads"] }, (w) => { w.cast("trailing-threads", { at: "hunter" }); expect(w.mark("hunter", "stung")).toBe(2 + 1); w.cast("trailing-threads", { at: "hunter" }); }, { also: (w) => expect(w.mark("hunter", "stung")).toBe(3 + 2 + 1) }],
+    [{ floor: ["krill"], hand: ["trailing-threads+"], kin: ["kin-squid-1"] }, (w) => w.cast("trailing-threads+"), { also: (w) => expect([w.mark("hunter", "stung"), w.mark("kin-squid-1", "stung")]).toEqual([2, 2]) }],
+  ],
+
+  // ---- guests
+  // A follower with a guest has +0/+2. (One guest or two, it is 2; one that carries none has nothing.)
+  "mooring-rope": [
+    [{ floor: ["wreckfish", "krill"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish"), { floor: ["wreckfish 5/7", "krill 1/1"] }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate"), { floor: ["wreckfish 5/8"] }],
+  ],
+  // A follower with two guests strikes once more. (4 and 1 is a strike of 5, twice.)
+  "rent-book": [
+    [{ floor: ["wreckfish"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish").end([["wreckfish", "s"]]), { dealt: 5 }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate").end([["wreckfish", "s"]]), { dealt: 5 + 5 }],
+  ],
 
   // ---- ink and tricks
   // The first trick you play each fight costs nothing.
@@ -152,6 +170,9 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ambergris: [[{ floor: ["wreckfish^2", "wreckfish^2"] }, (w) => w.end([["wreckfish", "s"], ["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2 + 2) }], [{ floor: ["wreckfish^1"] }, (w) => w.end([["wreckfish", "s"]]), { also: (w) => expect(w.hand).toHaveLength(2) }]],
   // The first follower you cast each fight that costs 5 or more joins with a twin.
   "twin-pearl": [[{ hand: ["coelacanth", "moray"] }, (w) => w.cast("coelacanth"), { floor: ["coelacanth 7/6", "coelacanth 7/6"], paid: 6 }], [{ hand: ["wreckfish"] }, (w) => w.cast("wreckfish"), { floor: ["wreckfish 4/4"] }]],
+
+  // Your biggest follower keeps half of what it has grown for the next fight it joins. (Of 5 that is 2.)
+  "whale-tooth": [[{ floor: ["rockfish^5", "krill^3"], health: 7 }, (w) => { const card = w.follower("rockfish").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).next).toEqual({ [card]: 2 }); }, {}]],
 
   // ---- the bosses' own
   // Your first striker each turn has Through, and +1 power for each turn of the fight so far. (It is turn 2.)

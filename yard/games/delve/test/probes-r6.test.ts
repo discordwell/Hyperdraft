@@ -190,7 +190,8 @@ describe("F7: the first turn in the dark says which move comes first", () => {
   it("F7: on His Folk's first turn with no light, the moves line marks Strike as the next move", () => {
     const text = screen(packFight(hisFolk.n, ["brace", "brace", "brace", "brace", "brace", "brace"], pack, "hard"), pack);
     expect(text, "the first lays his pick, which is seen in the dark").toContain("Moves: Strike, Two Blows, Close Ranks over and over; this turn Pick instead");
-    expect(text, "the second opens on his next").toContain("Moves: Strike, Two Blows, Close Ranks (next) over and over");
+    // 2026-12-22 (the first turn): in The Menders' Yard he opens on Close Ranks.
+    expect(text, "the second opens further on").toContain("Moves: Strike, Two Blows, Close Ranks (next) over and over");
     expect(text).not.toContain("which is next is not seen");
   });
 });

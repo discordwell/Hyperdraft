@@ -47,15 +47,26 @@ for (const id of ids) {
   const poses = artManifest()?.characters[id]?.poses ?? ["idle", "attack", "hit"];
   const attack = poses.find((p) => /^(attack1?|boot)$/.test(p)) ?? "idle";
   const hurt = poses.find((p) => /^(hit|hurt)$/.test(p)) ?? "idle";
-  const three = ["idle", attack, hurt];
+  const three = ["idle", attack, hurt].filter((p, i) => i === 0 || p !== "idle");
   // A change into a pose, at 30 frames a second and then held; and the way home, by how much of it is left.
   const into = (pose: string): Shot[] => [{ pose: "idle", since: 9, was: pose, left: 0, lean: /^(attack|contact|boot|force)/.test(pose) ? (id === "augie" ? -0.12 : 0.12) : 0 }, ...[0, 0.033, 0.067, 0.1, 0.2, 0.6].map((since) => ({ pose, since, was: "idle" }))];
   const home = (pose: string): Shot[] => [{ pose, since: 9, was: "idle" }, ...[1, 0.8, 0.6, 0.4, 0.2, 0].map((left) => ({ pose: "idle", since: 0.2, was: pose, left }))];
   const walk: Shot[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75].map((stride) => ({ pose: "idle", since: 9, stride: stride + 1 }));
-  const film = [walk, ...poses.filter((p) => p !== "idle").flatMap((pose) => (pose === "defeat" ? [into(pose)] : [into(pose), home(pose)]))];
+  // What has no painting he does by the joints of his rest: the wind-up, the blow and home again, a flinch, a fall.
+  const cast = still ? {} : (JSON.parse(readFileSync(join(client, "src/stage/cast", `${id}.json`), "utf8")) as { idle: { acts?: object } }).idle.acts ?? {};
+  const painted = (pose: string) => poses.some((p) => p.startsWith(pose));
+  const jointed = still ? [] : [...new Set([...Object.keys(cast), "hit", "defeat"])].filter((p) => !painted(p.replace(/\d$/, "")));
+  const act = (does: string): Shot[][] => {
+    if (does === "move") return [[0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map((since) => ({ pose: "idle", since, does }))];
+    if (does === "defeat") return [[0, 0.1, 0.2, 0.27, 0.34, 0.4, 0.7].map((since) => ({ pose: "idle", since, does }))];
+    const goes: Shot[] = [0, 0.033, 0.067, 0.1, 0.2, 0.6].map((since) => ({ pose: "idle", since, does }));
+    const back: Shot[] = [0.8, 0.6, 0.4, 0.2].map((left) => ({ pose: "idle", since: 0.2, did: does, left }));
+    return does === "hit" ? [[...goes.slice(0, 3), ...back]] : [[...[0.15, 0.4, 0.7, 1].map((at) => ({ pose: "idle", since: 9, winds: { pose: does, at } })), ...goes.slice(0, 3)], [...goes.slice(3), ...back]];
+  };
+  const film = [walk, ...jointed.flatMap(act), ...poses.filter((p) => p !== "idle").flatMap((pose) => (pose === "defeat" ? [into(pose)] : [into(pose), home(pose)]))];
   const films = Array.from({ length: Math.ceil(film.length / 8) }, (_, i) => film.slice(i * 8, i * 8 + 8));
   const sheets: Record<string, readonly [Shot[][], Cells]> = still ? { [id]: [[[{ pose: "idle", since: 0, paint: true }, { pose: "idle", since: 9 }, { pose: "idle", since: 9, now: 1.9 }, { pose: "idle", since: 9, turn: -0.3 }, { pose: "idle", since: 9, turn: 0.3 }]], { high: 900, wide: 420 }] } : {
-    [id]: [[three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, { pose: attack, since: 0.45 }, { pose: hurt, since: 0.5 }]], { high: 700, wide: 560 }],
+    [id]: [[three.map((pose) => ({ pose, since: 0, paint: true })), [{ pose: "idle", since: 9, now: 1.9 }, ...(attack === "idle" ? [] : [{ pose: attack, since: 0.45 }]), ...(hurt === "idle" ? [] : [{ pose: hurt, since: 0.5 }])]], { high: 700, wide: 560 }],
     ...Object.fromEntries(films.map((rows, i) => [`film-${id}${i === 0 ? "" : `-${i + 1}`}`, [rows, { high: 440, wide: 300 }]] as const)),
     [`turn-${id}`]: [three.map((pose) => [-0.32, -0.16, 0, 0.16, 0.32].map((turn) => ({ pose, since: 9, turn }))), { high: 560, wide: 380 }],
   };

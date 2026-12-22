@@ -14,7 +14,7 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import { PLATE_FEET } from "../assets/settings.ts";
-import { raster } from "./actors.ts";
+import { raster } from "./raster.ts";
 import type { ShadeStops } from "./shade.ts";
 import { shadeAt } from "./shade.ts";
 

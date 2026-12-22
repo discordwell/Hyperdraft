@@ -159,13 +159,18 @@ function saving(es: EncSim, s: FallState, clear: readonly Striker[], all: readon
 /** A copy of the fight, to try things on. */
 const copyOf = (es: EncSim): EncSim => encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
 
-/** Reads a copy of the fight as the strikers have set out on these orders: the eaters have eaten, the strikers gulped and done what they do as they strike. */
-function asTheyStrike<T>(es: EncSim, s: FallState, orders: readonly Order[], read: (es: EncSim, s: FallState, strikers: readonly Follower[]) => T): T | null {
+/**
+ * Reads a copy of the fight as the strikers have set out on these orders: the eaters have eaten, the strikers gulped and
+ * done what they do as they strike. `known`: the id the screen knows one by, which is another's on the copy once it has
+ * left and joined again.
+ */
+function asTheyStrike<T>(es: EncSim, s: FallState, orders: readonly Order[], read: (es: EncSim, s: FallState, strikers: readonly Follower[], known: (f: Follower) => number) => T): T | null {
   if (!ordersTaken(es, s, orders).some((o) => o.kind === "s")) return null;
   const at = copyOf(es);
   const copy = fallOf(at)!;
   setOut(at, copy, orders);
-  return at.enc.outcome === null ? read(at, copy, strikersOf(copy)) : null;
+  const ids = new Map(s.followers.map((f) => [bearerId(s, f), f.id]));
+  return at.enc.outcome === null ? read(at, copy, strikersOf(copy), (f) => ids.get(bearerId(copy, f)) ?? f.id) : null;
 }
 
 /** How many were told to strike together, one that has sunk since too. */
@@ -174,15 +179,15 @@ export const together = (s: FallState): number => s.orders.filter((o) => o.kind 
 /** The blocks as they will be for these orders: what the screen draws before END TURN and the round does. Pure. */
 export function kinBlocks(es: EncSim, s: FallState, orders: readonly Order[]): readonly KinBlock[] {
   if (!kinBySize(es, s).some((e) => canBlock(s, e))) return [];
-  return asTheyStrike(es, s, orders, (at, copy, strikers) => blocksNow(at, copy, strikers, { together: together(copy) })) ?? [];
+  return asTheyStrike(es, s, orders, (at, copy, strikers, known) => blocksNow(at, copy, strikers, { together: together(copy) }).map((b) => ({ ...b, striker: known(byId(copy, b.striker)!) }))) ?? [];
 }
 
 /** Each striker as it sets out on these orders: its power and toughness, and its strike by its parts. */
 export type StrikerAhead = { readonly striker: number; readonly power: number; readonly toughness: number; readonly parts: readonly StrikePart[] };
 export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[]): readonly StrikerAhead[] {
   return (
-    asTheyStrike(es, s, orders, (at, copy, strikers) =>
-      strikers.map((f) => ({ striker: f.id, power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f) })),
+    asTheyStrike(es, s, orders, (at, copy, strikers, known) =>
+      strikers.map((f) => ({ striker: known(f), power: powerOf(at, copy, f), toughness: toughnessOf(at, copy, f), parts: strikeParts(at, copy, f) })),
     ) ?? []
   );
 }

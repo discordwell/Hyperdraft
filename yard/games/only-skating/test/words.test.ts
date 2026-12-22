@@ -98,10 +98,14 @@ const LINE_SENTENCE: readonly RegExp[] = [
   /^Add (?:half |twice |a \w+ of )?the Block of your grind tricks to the line\.$/,
   new RegExp(String.raw`^${SYMBOL}(?:(?:, | and )${SYMBOL})*\.$`, "i"),
   new RegExp(String.raw`^Gain [\d.]+ Block ${COUNT}\.$`),
+  new RegExp(String.raw`^Gain \d+ Block, plus [\d.]+ ${COUNT}\.$`),
   /^Your next spin trick this turn puts (?:one more spin|\w+ more spins) on the bar\.$/,
-  /^Your Block does not fall at the start of your next turn\.$/,
+  /^Your Block lasts another turn\.$/,
   /^Your first wipe-out this fight costs nothing\.$/,
   /^Snap (?:a card|up to \w+ cards) from your hand\.$/,
+  /^(?:One|Two) of each kind\.$/,
+  /^Gain \d+ Block for each too\.$/,
+  /^Ride: the same again\.$/,
 ];
 
 /** Core's own words for each operation of a card's face at a tier that is no line operation, and for its keywords. */
@@ -156,7 +160,7 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+3 to the line. A spin. Your next spin trick this turn puts one more spin on the bar.",
     "+3 to the line. A spin. Your next spin trick this turn puts two more spins on the bar.",
   ],
-  crust: ["Two grinds. Gain 6 Block. Your Block does not fall at the start of your next turn.", "Two grinds. Gain 6 Block. Your Block does not fall at the start of your next turn."],
+  crust: ["Two grinds. Gain 6 Block. Your Block lasts another turn.", "Two grinds. Gain 6 Block. Your Block lasts another turn."],
   hang: ["+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing.", "+6 to the line. Three hand tricks. Your first wipe-out this fight costs nothing."],
   spin_reader: ["+3 to the line, plus 3 for each other spin on the bar. A spin.", "+3 to the line, plus 3 for each other spin on the bar. A spin."],
   grind_wall: ["A grind. Gain 3 Block for each other grind on the bar.", "Two grinds. Gain 3 Block for each other grind on the bar."],
@@ -165,10 +169,10 @@ const BENCH_WORDS: Readonly<Record<string, readonly [string, string]>> = {
     "+2 to the line, plus 4 for each other grind on the bar. A grind and a hand trick. Gain 2 Block.",
   ],
   flip_reader: ["+3 to the line, plus 5 for each other flip on the bar. A flip.", "+3 to the line, plus 5 for each other flip on the bar. A flip. Draw 1 card."],
-  grip_reader: ["+2 to the line, plus 4 for each other hand trick on the bar you hold a Grip for. A hand trick.", "+2 to the line, plus 4 for each other hand trick on the bar you hold a Grip for. A hand trick."],
+  grip_reader: ["+2 to the line, plus 4 for each other hand trick you have a Grip for. A hand trick.", "+2 to the line, plus 4 for each other hand trick you have a Grip for. A hand trick."],
   grip_wall: [
-    "+3 to the line. A hand trick. Gain 2 Block for each other hand trick on the bar you hold a Grip for.",
-    "+3 to the line. A hand trick and a grind. Gain 2 Block for each other hand trick on the bar you hold a Grip for.",
+    "+3 to the line. A hand trick. Gain 2 Block for each other hand trick you have a Grip for.",
+    "+3 to the line. A hand trick and a grind. Gain 2 Block for each other hand trick you have a Grip for.",
   ],
   mix_reader: ["+2 to the line, plus 3 for each kind on the bar. A flip.", "+2 to the line, plus 3 for each kind on the bar. A flip and a spin."],
   ride_reader: ["+2 to the line, plus 8 for each ride on this line.", "Pocket. +2 to the line, plus 8 for each ride on this line. A hand trick."],
@@ -218,10 +222,10 @@ describe("a card's words, from its line data and its face", () => {
     const said = (n: number) => (noun: (k: number) => string) => `${n}${noun(n) === "" ? "" : ` ${noun(n)}`}`;
     expect(trickOpWords("trick", 9, said(9))).toBe("+9 to the line");
     expect(trickOpWords("windUp", 1, said(1))).toBe("your next spin trick this turn puts one more spin on the bar");
-    expect(trickOpWords("scabOver", 1, said(1))).toBe("your Block does not fall at the start of your next turn");
+    expect(trickOpWords("scabOver", 1, said(1))).toBe("your Block lasts another turn");
     expect(trickOpWords("deathGrip", 1, said(1))).toBe("your first wipe-out this fight costs nothing");
     // The same clauses, as sentences, are the card's own words.
-    expect(BENCH_WORDS["crust"]![0]).toContain("Your Block does not fall at the start of your next turn.");
+    expect(BENCH_WORDS["crust"]![0]).toContain("Your Block lasts another turn.");
   });
 
   it("the line words the cards that carry its data; a card of no kind it plays (junk) is the chassis's", () => {
@@ -254,6 +258,19 @@ describe("content.card-words: a card's words fit its face", () => {
     const v = await cardWordsCheck.run(g, ctx);
     expect(v.state, v.evidence).toBe("pass");
     expect(v.value).toBeLessThanOrEqual(TARGETS["cards.words"].value);
+  });
+
+  // 2026-12-22, played: a wordy card's picture was a strip in a full hand. Measured on the page with eight cards held at
+  // 1440 by 810, every rule of up to this many letters leaves its card a picture 48 px tall or more.
+  const LETTERS = 110;
+  it("the pack: every offered card's words leave it a picture in a full hand", async () => {
+    const game = await pack();
+    const said = (Object.keys(POOL) as CardKey[])
+      .map((k) => game.content.cards[card(k)]!)
+      .filter((c) => c !== undefined && c.rarity !== "special")
+      .flatMap((c) => [0, 1].map((tier) => cardTextAt({ game, combat: null }, c, tier).replace(/[[\]]/g, "")));
+    expect(said.length).toBeGreaterThan(300);
+    expect(said.filter((t) => t.length > LETTERS)).toEqual([]);
   });
 });
 
@@ -316,12 +333,13 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       const d = cardDefOfKey(c.reader);
       const n = counts[d.reader!.count]!;
       const said = /^\+(\d+) to the line, plus ([\d.]+) for each /.exec(text);
-      const share = /^Add half the Block of your grind tricks to the line\./.test(text) ? 0.5 : null;
-      const blockSaid = /Gain ([\d.]+) Block for each /.exec(text);
-      const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : share !== null ? Math.floor(share * n) : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
+      const leans = /^\+(\d+) to the line, plus the Block of your grind tricks\./.exec(text);
+      // "Gain 5 Block, plus 4 for each …" is the card's own Block and the reader's in one sentence.
+      const blockSaid = /Gain (?:(?<own>\d+) Block, plus )?(?<per>[\d.]+)(?: Block)? for each /.exec(text)?.groups;
+      const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : leans !== null ? Number(leans[1]) + n : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
       const blockGot = read(g, s).enc.player.block - block;
       const ownBlock = sentences(text).reduce((sum, x) => sum + Number(/^Gain (\d+) Block\.$/.exec(x)?.[1] ?? 0), 0);
-      expect([c.reader, n > 0, after.trickPoints + after.plainPoints - points, blockGot]).toEqual([c.reader, true, addsSaid, ownBlock + (blockSaid === null ? 0 : Number(blockSaid[1]) * n)]);
+      expect([c.reader, n > 0, after.trickPoints + after.plainPoints - points, blockGot]).toEqual([c.reader, true, addsSaid, ownBlock + Number(blockSaid?.["own"] ?? 0) + Number(blockSaid?.["per"] ?? 0) * n]);
     }
   });
 
@@ -349,24 +367,24 @@ describe("the parts' words", () => {
     const at = (arm: LineTuning["bargain"]) => PART_KEYS.slice(0, 14).map((k) => partWords(k, { ...LINE_TUNING, bargain: arm }));
     expect(at("session")).toEqual([
       "The second trick of a kind you play in a turn puts one more symbol of that kind on the bar.",
-      "Each flip saves one more symbol from decay.",
-      "Start each fight with 1 Grip.",
-      "Gain 2 Block for each grind you put on the bar.",
-      "Every landing deals a tenth more for each blessing awake.",
-      "Every trick adds 1 more to the line for each blessing awake.",
-      "Start each fight with 8 Block.",
-      "Your first trick each turn adds 4 more to the line.",
-      "Gain 2 Block for each spin you put on the bar.",
-      "Gain 3 Block at the start of each turn.",
-      "After you ride on, draw 1 more card next turn.",
-      "Gain 7 Block for each Ultimate you land.",
-      "Gain 10 Block when you land three kinds or more.",
-      "Every landing deals 3 more for each ride on this line.",
+      "When you ride on, nothing comes off the bar, and what you have most of gets one more.",
+      "Start each fight with 1 Grip for every three hand tricks in your deck.",
+      "Gain 4 Block for each grind you put on the bar.",
+      "Every landing deals a quarter more for each blessing awake.",
+      "Every trick adds 2 more to the line for each blessing awake.",
+      "If you end your turn with no Block, gain 10.",
+      "Your first trick each turn adds 6 more to the line for each energy it costs.",
+      "Gain 3 Block for each spin you put on the bar.",
+      "Each turn, gain 1 Block for every card your deck is short of 20.",
+      "After you ride on, draw 3 more cards next turn.",
+      "Gain 20 Block for each Ultimate you land.",
+      "Gain 15 Block when you land three kinds, and 40 when you land all four.",
+      "Every landing deals 20 more for each ride on this line.",
     ]);
     const codex = at("codex");
     expect([codex[4], codex[5], codex[13]]).toEqual([
       "Gain 2 more energy on each fight's first turn.",
-      "Every trick adds 1 more to the line for each blessing you hold.",
+      "Every trick adds 2 more to the line for each blessing you hold.",
       "Your longest kind adds twice as much for each turn the line rode.",
     ]);
     for (const arm of ARMS) {
@@ -376,11 +394,10 @@ describe("the parts' words", () => {
   });
 
   it("a part's numbers are the tuning's: a number moved moves its words", () => {
-    const t: LineTuning = { ...LINE_TUNING, parts: { ...LINE_TUNING.parts, bellMetal: 2, foldedDeck: 2, wheelsShare: 0.2, organTrucks: 3, trenchWheels: 5 } };
+    const t: LineTuning = { ...LINE_TUNING, parts: { ...LINE_TUNING.parts, bellMetal: 2, wheelsShare: 0.2, organTrucks: 3, trenchWheels: 5 } };
     const at = (k: PartKey) => partWords(k, t);
-    expect([at("bell_metal_bearings"), at("folded_deck"), at("gods_wheels"), at("organ_trucks"), at("trench_wheels")]).toEqual([
+    expect([at("bell_metal_bearings"), at("gods_wheels"), at("organ_trucks"), at("trench_wheels")]).toEqual([
       "The second trick of a kind you play in a turn puts two more symbols of that kind on the bar.",
-      "Each flip saves two more symbols from decay.",
       "Every landing deals a fifth more for each blessing awake.",
       "Gain 3 Block for each grind you put on the bar.",
       "Every landing deals 5 more for each ride on this line.",
@@ -390,8 +407,8 @@ describe("the parts' words", () => {
   it("the line words each part as a relic by its id, at the game's tuning, and no other relic", () => {
     expect(line.relicText).toBe(lineRelicText);
     const relic = (id: string) => ({ id: relicId(id), name: id, rarity: "common" as const, passives: {} as never });
-    expect(lineRelicText(bench, relic(part("toe_caps")))).toBe("Gain 3 Block at the start of each turn.");
-    expect(lineRelicText(benchGame({ parts: { ...LINE_TUNING.parts, toeCaps: 5 } }), relic(part("toe_caps")))).toBe("Gain 5 Block at the start of each turn.");
+    expect(lineRelicText(bench, relic(part("toe_caps")))).toBe("Each turn, gain 1 Block for every card your deck is short of 20.");
+    expect(lineRelicText(benchGame({ parts: { ...LINE_TUNING.parts, toeCaps: 15 } }), relic(part("toe_caps")))).toBe("Each turn, gain 1 Block for every card your deck is short of 15.");
     expect(lineRelicText(bench, relic("another_relic"))).toBeNull();
   });
 });

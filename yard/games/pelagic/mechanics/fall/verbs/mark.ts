@@ -42,11 +42,11 @@ export function doubleSting(es: EncSim, s: FallState, uid: EnemyUid, cause: Caus
   tell(es, s, FALL_EV.sting, n, { who: { e: uid }, cause });
 }
 
-/** It takes at once all the damage its Sting still had to do: 5 is 5, 4, 3, 2 and 1. `stays`: the Sting stays on it. */
+/** It takes at once all the damage its Sting still had to do: 5 is 5, 4, 3, 2 and 1. `stays`: the Sting stays on it, as all does that no longer wears off. */
 export function cash(es: EncSim, s: FallState, uid: EnemyUid, cause: Cause, stays: boolean): void {
   const n = foeRead(s, uid).stung;
   if (n <= 0) return;
-  if (!stays) {
+  if (!stays && stingWears(es, s) > 0) {
     foeMark(s, uid).stung = 0;
     showMarks(es, s, uid);
   }

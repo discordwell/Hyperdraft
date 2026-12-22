@@ -1,8 +1,9 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { EncSim, Json, Mechanic, StepKey } from "@yard/core";
-import { caseDef } from "@yard/core";
+import type { CardSymbol, EncSim, EnemyState, Json, Mechanic, StepKey } from "@yard/core";
+import { caseDef, enemyDef } from "@yard/core";
+import type { Pool } from "../place.ts";
 
 /**
  * A fight's odd rule in words: `line`, said large before the first card, and `short`, which stays by END TURN for the
@@ -13,20 +14,37 @@ export type Says = { readonly line: string; readonly short: string };
 /** Money is a symbol here (../buy.ts): this much gold is 1 on a step, on these steps, or with none named on every step that asks for symbols. */
 export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[] };
 
-/** What a case's data tells this module (content `CaseDef.mech.case`): its Says, money as a symbol, and the room rule it is played by, with the rule's own numbers beside its name. */
-export type CaseRoom = { readonly says?: Says; readonly gold?: GoldForSymbols; readonly rule?: { readonly id: string } & { readonly [number: string]: Json } };
+/** Your own health is a symbol here (../buy.ts): this much for the first, and `rises` more for each after it, on any open step that asks for symbols, `most` times in the fight. */
+export type HealthForSymbols = { readonly price: number; readonly rises: number; readonly most: number };
+
+/** Your energy is a symbol here (../buy.ts): this much of it for each, on any open step that asks for symbols. */
+export type EnergyForSymbols = { readonly price: number };
+
+/**
+ * What a case's data tells this module (content `CaseDef.mech.case`): its Says, money, health or energy as a symbol, and
+ * the room rule it is played by, with the rule's own numbers beside its name. `hard`: what of it is otherwise on Hard,
+ * so that a rule whose line gives its numbers gives Hard's own there.
+ */
+export type CaseRoom = CaseRules & { readonly hard?: CaseRules };
+export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; readonly health?: HealthForSymbols; readonly energy?: EnergyForSymbols; readonly rule?: { readonly id: string } & { readonly [number: string]: Json } };
 
 /**
  * A rule one fight has. `id` is the name its case gives it. What it hears and what it may say are the module contract's
  * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
  * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
- * in it is drawn as pips beside the short rule), and `narrate` says that in the text game.
+ * in it is drawn as pips beside the short rule, a `dead` list of symbols as those struck out, a `short` stands in place of
+ * the short rule; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
+ * whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {
   readonly id: string;
-  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd">>;
-  /** A step of the case has filled, and what it does as it fills is done; the case may have more to come. */
+  readonly hooks?: Partial<Pick<Mechanic<S>["hooks"], "turnStart" | "afterDraw" | "cardDrawn" | "cardPlayed" | "turnEnd" | "blockComing">>;
+  /** The turn's symbols and wilds before they are put on the case (the optional step first, or not): what goes on to it is what is returned. */
+  readonly tries?: (es: EncSim, s: S, pool: Pool, optionalFirst: boolean) => Pool;
+  /** The turn's cards are spent, for these symbols as they counted, and nobody has acted yet. */
+  readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
+  /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
 } & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "value" | "observe" | "narrate">>;
 
@@ -36,9 +54,13 @@ export function keep(es: EncSim, s: Json): void {
 }
 
 export function roomOf(es: EncSim): CaseRoom {
-  return (caseDef(es.game.content, es.enc.caseId).mech?.["case"] ?? {}) as CaseRoom;
+  const room = (caseDef(es.game.content, es.enc.caseId).mech?.["case"] ?? {}) as CaseRoom;
+  return es.run.difficulty === "hard" && room.hard !== undefined ? { ...room, ...room.hard } : room;
 }
 
 export function saysOf(es: EncSim): Says | null {
   return roomOf(es).says ?? null;
 }
+
+/** The people whose moves this room's rule says (`PatternDef.ruled`). Whoever else came along, a policeman who joins every case say, keeps his own. */
+export const ruledFoes = (es: EncSim): EnemyState[] => es.enc.enemies.filter((e) => enemyDef(es.game.content, e.enemy).pattern?.ruled === true);

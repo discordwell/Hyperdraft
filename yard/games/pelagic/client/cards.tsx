@@ -9,6 +9,7 @@ import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
+import { plateOf } from "../mechanics/fall/observe.ts";
 import { cardOf, faceAt } from "../mechanics/fall/data.ts";
 import type { CardHead, CardKind, Colour, ManaCost, PgFace } from "./shape.tsx";
 import { ART } from "./shape.tsx";
@@ -77,8 +78,20 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
   };
 }
 
-/** The face with what the card counts now, small after its words, as the pack writes a number it says itself ("(3 now)"). */
-export const withCounts = (f: PgFace, counts: HandView["counts"]): PgFace => (counts.length === 0 ? f : { ...f, text: `${f.text} (${counts.map((c) => `${c.n} ${c.says}`).join(", ")})` });
+const samePips = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic && ORDER.every((c) => (a.pips[c] ?? 0) === (b.pips[c] ?? 0));
+
+/**
+ * The face of a card in her hand as it is there now: the body it would join with, grown and all, what it costs now, and
+ * what it counts, small after its words, as the pack writes a number it says itself ("(3 now)"). Regression (the player of
+ * 2026-12-22): a Lanternfish back in the hand a second time was 3/3 by the engine and 1/1 on its card.
+ */
+export function faceInHand(c: CardFaceView, uid: number, view: Pick<HandView, "body" | "cost" | "counts"> | null): PgFace {
+  const f = faceOf(c, uid);
+  if (view === null || f.head === null) return f;
+  const { body, cost, counts } = view;
+  const head: CardHead = { ...f.head, body: body === null ? null : plateOf(body.printed, body.now, 0), cost: cost === null ? null : cost.now, ...(cost !== null && !samePips(cost.now, cost.printed) ? { free: pipsOf(cost.now).length + cost.now.generic === 0 } : {}) };
+  return { ...f, head, ...(counts.length === 0 ? {} : { text: `${f.text} (${counts.map((x) => `${x.n} ${x.says}`).join(", ")})` }) };
+}
 
 /** The head a face carries: the one place the shell's face is read as Pelagic's (ask T7-face-head). */
 export function headOfFace(f: CardFace): CardHead | null {

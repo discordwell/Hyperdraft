@@ -16,6 +16,8 @@ function board(day: number, leads: readonly { readonly lead: LeadId; readonly la
   s.run.leads = leads.map((l) => ({ lead: l.lead, lastDay: l.lastDay, soured: l.soured ?? false }));
   s.run.offered = leads.map((l) => l.lead);
   s.run.relics = relics.map(relicId);
+  // Whoever was in the office this morning has had his answer.
+  s.run.called = [{ id: "", way: "", act: s.run.act, day }];
   // A mid-act board: a lead followed and no day off yesterday, so a day off may be taken (rule 109, ruling 22).
   s.run.actLog = { followed: 1, lastOffDuty: 0 };
   return s;
@@ -38,7 +40,7 @@ const takeWords = (slots: readonly string[]): string => {
 
 /** The pays back in the board's words, as rewardText writes them. */
 const inWords = (v: LeadView): string =>
-  v.pays.map((p) => and([p.goldRange === undefined ? `${p.gold} gold` : `${p.goldRange.min} to ${p.goldRange.max} gold`, ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
+  v.pays.map((p) => and([...(p.goldRange !== undefined ? [`${p.goldRange.min} to ${p.goldRange.max} gold`] : p.gold > 0 || !(p.card || p.relic) ? [`${p.gold} gold`] : []), ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...(p.owes === undefined ? [] : ["a favor"]), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
 
 /** An elite's gold: a range, and the middle of it for what reads one number. */
 const ELITE_GOLD = { gold: 34, goldRange: { min: 28, max: 40 } };

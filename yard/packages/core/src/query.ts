@@ -2,10 +2,12 @@
 // every operation inside an effect, every enemy type a case can bring, and a
 // case's steps beat by beat (rule 183).
 
-import type { CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
+import type { CardDef, CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
 import type { EnemyId } from "./ids.ts";
+import type { CardSymbol } from "./symbols.ts";
+import { inSymbolOrder } from "./symbols.ts";
 import type { Effect, Op, Trigger } from "./ops.ts";
-import type { CaseProgress, StepState } from "./state.ts";
+import type { CaseProgress, RunState, StepState } from "./state.ts";
 
 /** Every operation in an effect, depth first, with those inside `if`, `delay` and a rewritten step's on-fill effect. */
 export function opsIn(effect: Effect): Op[] {
@@ -22,6 +24,11 @@ export function opsIn(effect: Effect): Op[] {
   };
   walk(effect);
   return out;
+}
+
+/** What a card shows at its foot at a tier, in rule 1's order: the face's own symbols where it has them, else the card's; none on Junk (rule 9). */
+export function faceSymbols(def: CardDef, tier: number): CardSymbol[] {
+  return def.type === "junk" ? [] : inSymbolOrder((tier > 0 ? def.upgraded : def.base).symbols ?? def.symbols);
 }
 
 const patternEffects = (p: PatternDef | null): Effect[] => (p === null ? [] : p.actions.map((a) => a.effect));
@@ -61,6 +68,10 @@ export function enemiesOfCase(content: Content, def: CaseDef): ReadonlySet<Enemy
   scan(caseEffects(def));
   return found;
 }
+
+/** Whether whoever a slot names is there in this run: its flag, and the run's count of cases closed with its fists. */
+export const slotComes = (run: Pick<RunState, "flags" | "byFists">, slot: Pick<EnemySlot, "ifFlag" | "ifFists">): boolean =>
+  (slot.ifFlag === undefined || run.flags.includes(slot.ifFlag)) && (slot.ifFists === undefined || (run.byFists ?? 0) >= slot.ifFists);
 
 /** Every step of a case, beat after beat, each beat's steps left to right (rule 183). */
 export function caseSteps(def: CaseDef): CaseStepDef[] {

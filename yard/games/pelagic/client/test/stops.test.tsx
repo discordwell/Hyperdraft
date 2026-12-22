@@ -186,8 +186,9 @@ describe("an Unknown's ways (LN2045)", () => {
       expect(button).toContain(w.price);
       if (w.gives !== undefined && w.gives !== "") expect(button).toContain(w.gives);
     }
-    // The scene the ways are of names the page.
+    // The scene the ways are of names the page and is its picture.
     expect(now!.title).not.toBe("");
+    expect(markup).toContain(`data-art="met/${now!.piece}"`);
   });
 
   it("show the cards a way asks for next, each the button that picks it", () => {

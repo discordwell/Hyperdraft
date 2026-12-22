@@ -4,7 +4,7 @@
 
 import type { ActNo, CardDef, CardInstance, CardUid, EncSim, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, applyStatus, bossCase, caseDef, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
+  LAST_STOP, applyStatus, bossCase, byItemRoll, caseDef, createCard, deckCards, drawFrom, drive, emitMech, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth,
   raiseMostHealth, raiseTier, relicPool, removableAt, rngKeys, rowOf, seed, shuffled, stopAt, topTier,
 } from "../../../packages/core/src/index.ts";
 import { ashCards } from "../content/cards/ash.ts";
@@ -17,7 +17,7 @@ import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
 import { AMBUSH_FLAME, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Lantern } from "./wick.ts";
-import { flameOf } from "./wick.ts";
+import { flameOf, heldRule } from "./wick.ts";
 
 const PLANS: Readonly<Record<Plan, readonly CardDef[]>> = { glow: glowCards, guard: guardCards, ash: ashCards, brine: brineCards, tide: tideCards, wing: wingCards };
 
@@ -108,14 +108,18 @@ const burnable = (game: Game, run: RunState, good: boolean): CardInstance[] => {
   return deck.filter((card, i) => may[i] && card.lifetime === "run" && (!good || GOOD.includes(game.content.cards[card.card]!.rarity)));
 };
 
-/** The draw an answer names at a stop: its key holds the stop and the change's place in the answer. */
+/**
+ * The draw an answer names at a stop: its key holds the stop and the change's place in the answer. Each card and relic
+ * keeps a place of its own in the order, so what a lit lantern showed ahead still stands on arrival. Regression (a first
+ * player, 2026-12-22): one card taken on the way dealt the whole order anew, and a stop gave other things than it had said.
+ */
 const keyAt = (run: RunState, stop: MapStop, what: string) => rngKeys.event(run.act, stop.id, what);
 
 /** The cards an answer makes better: named on the page, a different card each while the deck has them. */
 function bettered(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "better" | "everyBetter" }>): CardInstance[] {
   const able = deckCards(run).filter(card => canBetter(game, card));
   if (change.do === "everyBetter") return able.filter(card => card.card === cardKey(change.card));
-  const order = shuffled(chartSeed(run.map!), keyAt(run, stop, "better"), able);
+  const order = [...able].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "better"), 0, card => String(card.uid)));
   const fresh = order.filter((card, i) => order.findIndex(other => other.card === card.card) === i);
   return [...fresh, ...order.filter(card => !fresh.includes(card))].slice(0, change.n);
 }
@@ -130,9 +134,17 @@ function cardGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Cha
 
 /** The relic an answer gives, or null when none is left; `pick` tells a wreck's two apart. */
 function relicGiven(game: Game, run: RunState, stop: MapStop, change: Extract<Change, { do: "relic" }>): RelicId | null {
-  const order = shuffled(chartSeed(run.map!), keyAt(run, stop, "relic"), relicPool(game, run, ["common", "uncommon", "rare"]));
+  const order = [...relicPool(game, run, ["common", "uncommon", "rare"])].sort(byItemRoll(chartSeed(run.map!), keyAt(run, stop, "relic"), 0, id => id));
   return order[change.pick ?? 0] ?? null;
 }
+
+/** What the run pays to keep its lantern where an answer would put it out (Lamplighter's Fee), or null where it goes out. */
+const paidToKeep = (game: Game, run: RunState): number | null => {
+  const fee = heldRule(game, run, "fee");
+  return fee !== null && run.gold >= fee ? fee : null;
+};
+/** Whether a card an answer gives comes upgraded: by its own word, or by a lantern lit as the answer is given (Reading Lamp). */
+const comesBetter = (game: Game, run: RunState, lit: number, change: Extract<Change, { do: "card" }>): boolean => change.better === true || (lit > 0 && heldRule(game, run, "reading") !== null);
 
 // ---- saying it ---------------------------------------------------------------------------------------------------
 
@@ -168,12 +180,15 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: `${change.n < 0 ? "Lose" : "Gain"} ${Math.abs(change.n)} max health` }];
     case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
-      { cost: true, icon: "dark", text: lit < (change.least ?? 1) ? `Put out a lantern with ${lights(change.least ?? 1)}` : `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
+      lit < (change.least ?? 1) ? { cost: true, icon: "dark", text: `Put out a lantern with ${lights(change.least ?? 1)}` }
+        : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", text: `Pay ${paidToKeep(game, run)} gold, and your lantern stays lit` }
+        : { cost: true, icon: "dark", text: `Your lantern goes out, and its ${flameOf(lit, game)} Flame with it` },
       ...(change.goldEach === undefined ? [] : [{ cost: false, icon: "gold" as const, text: `Gain ${change.goldEach * lit} gold: ${change.goldEach} for each light` }]),
     ];
     case "card": {
       const card = cardGiven(game, run, stop, change);
-      return [{ cost: false, icon: "card", text: `Get ${card.name}${change.better === true ? "+" : ""}`, card: { id: card.id, tier: change.better === true ? 1 : 0 } }];
+      const better = comesBetter(game, run, lit, change);
+      return [{ cost: false, icon: "card", text: `Get ${card.name}${better ? "+" : ""}`, card: { id: card.id, tier: better ? 1 : 0 } }];
     }
     case "relic": {
       const relic = relicGiven(game, run, stop, change);
@@ -260,8 +275,8 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
     case "health": return change.n === "all" ? (run.maxHp - run.hp) * thin : change.n < 0 ? change.n * thin : Math.min(change.n, run.maxHp - run.hp) * thin;
     case "mostHealth": return change.n * 1.1;
     case "lantern": return lit === 0 ? kept(1) + 3 * (change.n - 1) : 3 * change.n;
-    case "lanternOut": return -kept(lit) + (change.goldEach ?? 0) * lit / 5;
-    case "card": return change.rarity === "rare" ? 13 : change.better === true ? 11 : 7;
+    case "lanternOut": return -(paidToKeep(game, run) === null ? kept(lit) : paidToKeep(game, run)! / 5) + (change.goldEach ?? 0) * lit / 5;
+    case "card": return change.rarity === "rare" ? 13 : comesBetter(game, run, lit, change) ? 11 : 7;
     case "relic": return 18;
     case "soot": return change.n * -5;
     case "burn": return burned === null ? 0 : isJunk(game, burned) ? 9 : game.content.cards[burned.card]!.rarity === "starter" ? 7 - 4 * burned.tier : GOOD.includes(game.content.cards[burned.card]!.rarity) ? -7 : 0;
@@ -305,7 +320,8 @@ export function menu(game: Game, run: RunState, r: Json | null): HubOffer[] {
 /** The lantern set to a number of fights in a row. */
 const lanternTo = (r: Lantern, lit: number): Lantern => ({ ...r, lit, last: lit > r.lit ? "lit" : "out" });
 
-function give(sim: Sim, r: Lantern, stop: MapStop, name: string, change: Change, burned: CardUid | null): Lantern {
+/** `lit`: the lights in the lantern as the answer was given, whatever the changes before this one did to it. */
+function give(sim: Sim, r: Lantern, lit: number, stop: MapStop, name: string, change: Change, burned: CardUid | null): Lantern {
   const { game } = sim;
   const run = sim.state.run;
   switch (change.do) {
@@ -326,10 +342,14 @@ function give(sim: Sim, r: Lantern, stop: MapStop, name: string, change: Change,
       const flame = flameOf(change.n - (next.lit - r.lit), game);
       return flame === 0 ? next : { ...next, road: { ...roadIn(next), omens: [...roadIn(next).omens, { fights: 1, you: { flame }, from: name, act: run.act }] } };
     }
-    case "lanternOut":
+    case "lanternOut": {
+      const fee = paidToKeep(game, run);
       if (change.goldEach !== undefined) gainGold(sim, change.goldEach * r.lit);
-      return lanternTo(r, 0);
-    case "card": addCard(sim, cardGiven(game, run, stop, change).id, change.better === true ? 1 : 0); return r;
+      if (fee === null) return lanternTo(r, 0);
+      gainGold(sim, -fee);
+      return r;
+    }
+    case "card": addCard(sim, cardGiven(game, run, stop, change).id, comesBetter(game, run, lit, change) ? 1 : 0); return r;
     case "relic": giveRelic(sim, relicGiven(game, run, stop, change)!); return r;
     case "soot": for (let i = 0; i < change.n; i++) addCard(sim, cardKey("soot"), 0); return r;
     case "burn": delete run.deck[burned!]; sim.log.emit({ e: "cardRemoved", card: burned! }); return r;
@@ -363,7 +383,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   const seen = shown(run, r);
   const does = answer === undefined ? [] : comesTo(sim.game, run, r, stop, answer).does;
   let next: Lantern = { ...(r as Lantern) };
-  for (const change of does) next = give(sim, next, stop, choice.name, change, burned);
+  for (const change of does) next = give(sim, next, litIn(r), stop, choice.name, change, burned);
   const road = roadIn(next);
   return { ...next, road: { ...road, seen, best: Math.max(road.best, next.lit), done: [...road.done, { act: run.act, stop: stop.id, choice: choice.id, answer: id!, ...(does.some(change => change.do === "sail") ? { ways: stop.to } : {}) }] } };
 }

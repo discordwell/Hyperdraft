@@ -145,3 +145,21 @@ describe("the one the noise wakes", () => {
     expect(plates.at(-1)).toBe(true);
   });
 });
+
+describe("the marks of a foe that is felled and has one last thing to do", () => {
+  // Regression (2026-12-22, seen in the film): a Crawler was up its thread and an Eel in the water while its plate and its
+  // intent stood over the place each had left.
+  it.each([["crawler", [null, null, null, "pick"]], ["eel", [null, "brace", "brace", "pick"]], ["watch", ["pick", null, null, null, "brace"]]] as const)("fall with a %s, and none stands over the place it left", (key, laid) => {
+    const f = foeFight([{ key, hp: 2 }, { key: "stone" }], laid, { hard: true, lit: true, len: 5 }), who = foeFigure(f.foes[0]!);
+    let felled: number | null = null, whole = 0, gone = 0;
+    played(lay(f), (stage, t) => {
+      const left = stage.leaving().get(who);
+      expect(stage.leaving().size, "nobody else's").toBeLessThan(2);
+      if (left === undefined) return void (felled === null ? whole++ : expect(stage.driver.director.rigs.has(who), `at ${t - felled} ms`).toBe(false));
+      felled ??= t;
+      if (t - felled >= 200) expect(left, `at ${t - felled} ms`).toBe(1), gone++;
+    });
+    expect(whole).toBeGreaterThan(20);
+    expect(gone).toBeGreaterThan(20);
+  });
+});

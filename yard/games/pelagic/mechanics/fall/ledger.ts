@@ -14,6 +14,8 @@ export function newLedger(): Ledger {
 export const DID = "did ";
 /** The mark of a card whose follower sank, by its uid, with how big it was, for "the biggest follower to sink last round". */
 export const SANK = "sank ";
+/** The flag that counts those that rose in this fight. It stands only where a measure has set the bot's liking for it (tuning `likes.rise`). */
+export const ROSE = "rose";
 /** Marks kept a turn longer than the rest of the turn's, and what then stands before them. */
 const KEPT: readonly string[] = [DID, SANK];
 export const LAST = "last ";
