@@ -1,0 +1,591 @@
+// The lever: the locomotive's regulator, which ends the turn. One arm on one quadrant with three notches, End turn,
+// Highball and Wide open, drawn as one iron casting in the band's bottom right corner.
+//
+// - A notch is a button. A press sends its end of the turn at once; the arm only shows it. It stands where it was pulled
+//   while the foes act, and falls home as the turn is the player's again (`pulled`).
+// - A notch that can't be paid stands dim with its price, a steel strap bolted across the arm's way before it; its hover
+//   says why, and a press knocks the arm on the strap.
+// - No press moves it while the turn plays, nor until the arm lies home, so a second press in one place only hurries the
+//   turn on (app/App.tsx `mouseGoesOn`): the buttons take no pointer then, and the press lands on the page.
+// - What the player rests on is told to the page (`onRest`), which shows that notch's turn (ahead.tsx `shownAhead`). A
+//   mouse left where it pressed rests on nothing until it moves.
+//
+// It is drawn in units round its hub, the arm lying to the left at 0 degrees and lifting as they grow; layout.tsx
+// `leverPlace` says where the hub stands and the px a unit takes.
+
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Lever as Notch } from "../mechanics/types.ts";
+import { glyphs } from "./glyphs.tsx";
+import type { LeverPlace } from "./layout.tsx";
+import { LEVER } from "./layout.tsx";
+import { CONTROL } from "./shape.tsx";
+
+/** The notches, in the order the arm meets them. */
+export const NOTCHES: readonly Notch[] = ["end", "highball", "wide"];
+
+/** What one notch shows and does. */
+export type NotchFace = {
+  /** The end of the turn it sends; null where it can't be pulled now. */
+  readonly key: ActionKey | null;
+  /** Its price in energy, and the Cinders it throws. End turn has none. */
+  readonly energy: number;
+  readonly cinders: number;
+  /** Why it can't be pulled, as a player reads it; null where it can, or while the turn plays. */
+  readonly why: string | null;
+  /** What Runaway Boiler burns Daisy for at the end this notch makes. */
+  readonly burns: number;
+  /** Its words when it is pointed at. */
+  readonly title: string;
+  readonly line: string;
+  readonly hotkey: string;
+};
+
+// ---- the shapes --------------------------------------------------------------------------------------------------------
+
+type XY = readonly [number, number];
+const rad = (a: number): number => (a * Math.PI) / 180;
+const deg = (x: number): number => (x * 180) / Math.PI;
+/** The point `r` from the hub at `a` degrees. */
+const pt = (r: number, a: number): XY => [-r * Math.cos(rad(a)), -r * Math.sin(rad(a))];
+const num = (n: number): string => String(Math.round(n * 10) / 10);
+const xy = ([x, y]: XY): string => `${num(x)} ${num(y)}`;
+const arc = (r: number, a: number, b: number): string => `M${xy(pt(r, a))}A${r} ${r} 0 0 1 ${xy(pt(r, b))}`;
+
+/** Where each notch's face ends, and where the arm stands when it is pulled there. */
+const ENDS = { end: 36, highball: 61.5, wide: 88 } as const;
+export const STOP: Readonly<Record<Notch, number>> = { end: 36, highball: 64, wide: 94 };
+/** The casting's edge, stepped up at each notch; the faces' outer edges; and their inner one. */
+const RIM = { end: 198, highball: 205.5, wide: 213 } as const;
+const FACE = { end: 187, highball: 194.5, wide: 202 } as const;
+const INNER = 84;
+
+/** A ring sector with its sides `g` in from the radial lines and its corners rounded by `c`. */
+function sector(r0: number, r1: number, a0: number, a1: number, g: number, c: number): string {
+  const lo = (r: number): number => a0 + deg(Math.asin(g / r));
+  const hi = (r: number): number => a1 - deg(Math.asin(g / r));
+  const da = (r: number): number => deg(c / r);
+  return [
+    `M${xy(pt(r0 + c, lo(r0 + c)))}L${xy(pt(r1 - c, lo(r1 - c)))}`,
+    `Q${xy(pt(r1, lo(r1)))} ${xy(pt(r1, lo(r1) + da(r1)))}`,
+    `A${r1} ${r1} 0 0 1 ${xy(pt(r1, hi(r1) - da(r1)))}`,
+    `Q${xy(pt(r1, hi(r1)))} ${xy(pt(r1 - c, hi(r1 - c)))}`,
+    `L${xy(pt(r0 + c, hi(r0 + c)))}`,
+    `Q${xy(pt(r0, hi(r0)))} ${xy(pt(r0, hi(r0) - da(r0)))}`,
+    `A${r0} ${r0} 0 0 0 ${xy(pt(r0, lo(r0) + da(r0)))}`,
+    `Q${xy(pt(r0, lo(r0)))} ${xy(pt(r0 + c, lo(r0 + c)))}Z`,
+  ].join("");
+}
+
+const face: Readonly<Record<Notch, string>> = {
+  end: sector(INNER, FACE.end, 4.5, ENDS.end, 2.6, 8),
+  highball: sector(INNER, FACE.highball, ENDS.end, ENDS.highball, 2.6, 8),
+  wide: sector(INNER, FACE.wide, ENDS.highball, ENDS.wide, 2.6, 8),
+};
+const gloss: Readonly<Record<Notch, string>> = { end: arc(FACE.end - 6.5, 18, 30), highball: arc(FACE.highball - 7, ENDS.end + 4, ENDS.end + 11), wide: arc(FACE.wide - 7, ENDS.highball + 4, ENDS.highball + 10) };
+
+/** The casting's edge, `i` in from its outermost line: a cam in three steps, standing on a flat foot. */
+function frame(i: number): string {
+  const a1 = ENDS.end + 0.4;
+  const a2 = ENDS.highball + 0.4;
+  const r = { end: RIM.end - i, highball: RIM.highball - i, wide: RIM.wide - i };
+  const x = 24 - i;
+  const y = 22 - i;
+  const c = 10 - i / 2;
+  const d = deg(i / 200);
+  return `M${-r.end} ${y - c}L${xy(pt(r.end, 1))}A${r.end} ${r.end} 0 0 1 ${xy(pt(r.end, a1 + d))}L${xy(pt(r.highball, a1 + d + 0.5))}A${r.highball} ${r.highball} 0 0 1 ${xy(pt(r.highball, a2 + d))}L${xy(pt(r.wide, a2 + d + 0.5))}A${r.wide} ${r.wide} 0 0 1 ${xy(pt(r.wide, 90))}L${x - c} ${-r.wide}Q${x} ${-r.wide} ${x} ${-r.wide + c}L${x} ${y - c}Q${x} ${y} ${x - c} ${y}L${-r.end + c} ${y}Q${-r.end} ${y} ${-r.end} ${y - c}Z`;
+}
+
+/** The steel arc the latch rides, a cut in its outer edge where the arm stands. */
+const teeth = ((): string => {
+  const r0 = 58;
+  const r1 = 76;
+  const cut = 6.5;
+  const half = 4.6;
+  const cuts = [0, STOP.end, STOP.highball, STOP.wide].map((a) => `A${r1} ${r1} 0 0 1 ${xy(pt(r1, a - half))}L${xy(pt(r1 - cut, a - half * 0.7))}L${xy(pt(r1 - cut, a + half * 0.7))}L${xy(pt(r1, a + half))}`);
+  return `M${xy(pt(r0, -8))}L${xy(pt(r1, -8))}${cuts.join("")}A${r1} ${r1} 0 0 1 ${xy(pt(r1, 100))}L${xy(pt(r0, 100))}A${r0} ${r0} 0 0 0 ${xy(pt(r0, -8))}Z`;
+})();
+
+type Tongue = readonly [angle: number, half: number, high: number];
+/** Tongues of fire on the arc `r`, each hooked downwind at its tip: the train runs left, so its fire streams right. */
+const fire = (r: number, tongues: readonly Tongue[], m = 1): string =>
+  tongues
+    .map(([th, w0, h0]) => {
+      const w = w0 * (0.4 + 0.6 * m);
+      const h = h0 * m;
+      const p = (x: number, y: number): string => xy(pt(r + y, th + deg(x / (r + Math.max(0, y) * 0.45))));
+      return `M${p(-w, -9)}C${p(-w * 1.35, h * 0.34)} ${p(-w * 0.15, h * 0.52)} ${p(w * 0.6, h)}C${p(w * 0.48, h * 0.7)} ${p(w * 1.5, h * 0.46)} ${p(w, -9)}Z`;
+    })
+    .join("");
+/** Each fire's outline and its three inks, worked out once. */
+const blazeOf = (r: number, tongues: readonly Tongue[]): readonly [line: string, lemon: string, white: string] => [fire(r, tongues), fire(r, tongues, 0.72), fire(r, tongues, 0.4)];
+/** The whole rim alight, when it is pulled all the way. */
+const BLAZE = [blazeOf(RIM.end - 2, [[9, 8, 17], [30, 9, 20], [19, 11, 32]]), blazeOf(RIM.highball - 2, [[40, 11, 26], [57, 14, 40], [48.5, 14, 50]]), blazeOf(RIM.wide - 2, [[63.5, 14, 40], [92, 14, 50], [71, 20, 66], [82, 22, 88]])];
+/** The fire behind Wide open's window: one flame of three tongues. */
+const FLAME = "M-44 -80C-51 -94 -46 -103 -43 -112C-38 -108 -36 -104 -35 -99C-35 -111 -31 -120 -21 -129C-23 -117 -17 -113 -14 -104C-12 -107 -11 -111 -11 -116C-3 -106 -2 -92 -8 -78Q-26 -86 -44 -80Z";
+const flameAt = (sx: number, sy: number): string => `translate(-28 -75) scale(${sx} ${sy}) translate(27 80)`;
+const SPARKS: readonly (readonly [number, number, number])[] = [[-172, -160, 3], [-124, -218, 4], [-206, -104, 2.6], [-66, -268, 3.4], [-150, -196, 2.2], [6, -284, 3]];
+
+/** Points along an arc, for a button's outline. */
+const along = (r: number, a: number, b: number): readonly XY[] => Array.from({ length: 9 }, (_, i) => pt(r, a + ((b - a) * i) / 8));
+/** What a press lands on: End turn's notch with the arm, the hub and the corner; and each other notch out past its rim, on a phone further. */
+const hitOf = (notch: Notch, phone: boolean): readonly XY[] => {
+  if (notch === "end") return [[-LEVER.left, LEVER.foot], ...along(LEVER.left, 0, ENDS.end), ...along(82, ENDS.end, 108), [LEVER.right, LEVER.foot]];
+  if (notch === "highball") return [...along(82, ENDS.highball, ENDS.end), ...along(phone ? LEVER.press : 206, ENDS.end, ENDS.highball)];
+  return [...along(82, 90, ENDS.highball), ...along(LEVER.press, ENDS.highball, 90), [26, -LEVER.press], [26, -78]];
+};
+
+type Hit = { readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly clip: string };
+/** A button's box in units, and its outline as shares of it. */
+function hit(notch: Notch, phone: boolean): Hit {
+  const ps = hitOf(notch, phone);
+  const xs = ps.map((p) => p[0]);
+  const ys = ps.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  const w = Math.max(...xs) - x;
+  const h = Math.max(...ys) - y;
+  return { box: { x, y, w, h }, clip: `polygon(${ps.map((p) => `${num((100 * (p[0] - x)) / w)}% ${num((100 * (p[1] - y)) / h)}%`).join(", ")})` };
+}
+const HIT = { desk: Object.fromEntries(NOTCHES.map((n) => [n, hit(n, false)])) as Record<Notch, Hit>, phone: Object.fromEntries(NOTCHES.map((n) => [n, hit(n, true)])) as Record<Notch, Hit> };
+
+// ---- how it moves -----------------------------------------------------------------------------------------------------
+
+type Ease = (x: number) => number;
+type Move = readonly (readonly [ms: number, angle: number, ease?: Ease | undefined])[];
+const out: Ease = (x) => 1 - (1 - x) ** 3;
+const inn: Ease = (x) => x * x;
+const both: Ease = (x) => (x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) ** 2);
+/** How far the arm leans toward the notch rested on; toward one that can't be paid, barely. */
+const LEAN: Readonly<Record<Notch, number>> = { end: 1.6, highball: 2.6, wide: 3.4 };
+const LEAN_NOT = 1.2;
+const PULL: Readonly<Record<Notch, Move>> = {
+  end: [[0, 0], [150, 40, both], [200, 34.5, both], [250, STOP.end, both]],
+  highball: [[0, 0], [90, 36, inn], [185, 68.5, out], [220, 62.5, both], [250, STOP.highball, both]],
+  // It sticks, gives at Highball, and goes over with a clang.
+  wide: [[0, 0], [90, -3, out], [230, 36, inn], [300, 41, out], [420, 61.5, both], [500, 64, out], [660, 99, inn], [730, 91, out], [790, 95, both], [850, STOP.wide, both]],
+};
+/** When the fire breaks out along the rim, on the way to Wide open. */
+const BREAKS_OUT = 640;
+/** Home by its own weight, as shares of where it stood. */
+const FALL: Move = [[0, 1], [300, 0, inn], [360, 0.05, out], [420, 0, inn]];
+export const HOME_MS = 420;
+/** A press on a notch behind the strap: up against it, and back. */
+const knock = (from: number, strap: number): Move => [[0, from], [90, strap, inn], [140, strap - 7, out], [180, strap - 2, inn], [320, 0, both]];
+
+/** Where a move has the arm at `t`. */
+export function angleAt(move: Move, t: number): number {
+  for (let i = 1; i < move.length; i++) {
+    const [t1, b, ease = both] = move[i]!;
+    if (t > t1) continue;
+    const [t0, a] = move[i - 1]!;
+    return a + (b - a) * ease((t - t0) / (t1 - t0));
+  }
+  return move.at(-1)![1];
+}
+
+// ---- its look ---------------------------------------------------------------------------------------------------------
+
+const ink = (name: string): string => `var(--game-ink-${name})`;
+const CSS = `
+.lever svg{position:absolute;overflow:visible;pointer-events:none}
+.lever text{font-family:var(--font-display);font-weight:700;text-anchor:middle;fill:${ink("plum")}}
+.lever .rim{fill:${ink("steel")};stroke:${ink("plum")};stroke-width:3;stroke-linejoin:round}
+.lever .iron{fill:${ink("slate")};stroke:${ink("plum")};stroke-width:2;stroke-linejoin:round}
+.lever .hollow{fill:none;stroke-linecap:round;stroke:${ink("slate-deep")};stroke-width:12}
+.lever .hollow-line{fill:none;stroke-linecap:round;stroke:${ink("plum")};stroke-width:17}
+.lever .rivet{fill:${ink("steel")};stroke:${ink("plum")};stroke-width:2.2}
+.lever .steel{fill:${ink("steel")};stroke:${ink("plum")};stroke-width:2.6;stroke-linejoin:round}
+.lever .shine{fill:none;stroke:${ink("white")};stroke-width:2.6;stroke-linecap:round;opacity:.8}
+.lever .shine-dot{fill:${ink("white")}}
+.lever .groove{fill:none;stroke:${ink("slate")};stroke-width:3.4;stroke-linecap:round;opacity:.65}
+.lever .boss{fill:${ink("slate")};stroke:${ink("plum")};stroke-width:2.6}
+.lever .slot{stroke:${ink("steel")};stroke-width:2.4;stroke-linecap:round}
+.lever .way{fill:none;stroke:${ink("lemon")};stroke-width:6;stroke-linecap:round}
+.lever .grip{fill:${ink("raspberry")};stroke:${ink("plum")};stroke-width:3;stroke-linejoin:round}
+.lever .grip-shade{fill:${ink("plum")};opacity:.28}
+.lever .grip-shine{fill:none;stroke:${ink("white")};stroke-width:4.2;stroke-linecap:round;opacity:.75}
+.lever .latch{transition:transform .1s ease-out;transform-origin:-98px -6px}
+.lever[data-lit] .latch,.lever[data-pulled] .latch{transform:rotate(-6deg)}
+.lever .strap rect{fill:${ink("steel")};stroke:${ink("plum")};stroke-width:2.6}
+.lever .strap .bolt{fill:${ink("slate")};stroke:${ink("plum")};stroke-width:2}
+.lever .f-line{fill:${ink("brim")};stroke:${ink("plum")};stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+.lever .f-lemon{fill:${ink("lemon")}}
+.lever .f-white{fill:${ink("white")}}
+.lever .lined{stroke:${ink("plum")};stroke-width:2.4;stroke-linejoin:round}
+.lever .blaze{display:none}
+.lever[data-burning] .blaze{display:block}
+.lever .blaze>g{animation:lever-lick .42s steps(3) infinite alternate}
+.lever .blaze>g:nth-child(2){animation-duration:.33s}
+.lever .blaze>g:nth-child(3){animation-duration:.5s}
+.lever .sparks circle{fill:${ink("lemon")};stroke:${ink("plum")};stroke-width:1.6}
+@keyframes lever-lick{from{transform:none}to{transform:rotate(.9deg) scale(1.018)}}
+.lever-notch.lever-notch.lever-notch,.lever-notch.lever-notch.lever-notch:hover{position:absolute;min-width:0;min-height:0;padding:0;margin:0;border:none;border-radius:0;background:transparent;box-shadow:none;outline:none;opacity:1;text-transform:none;cursor:pointer}
+.lever-notch.lever-notch.lever-notch:disabled{cursor:not-allowed;opacity:1}
+.lever .notch{transition:transform .09s ease-out}
+.lever .notch .face{fill:${ink("bone")};stroke:${ink("plum")};stroke-width:2.6;transition:fill .09s}
+.lever .notch .edge{fill:none;stroke:${ink("plum")};stroke-width:2.6}
+.lever .notch .gloss{fill:none;stroke:${ink("white")};stroke-width:5;stroke-linecap:round;opacity:.95}
+.lever .notch .price{color:${ink("plum")}}
+.lever .notch[data-notch=wide] .face{fill:${ink("brim")}}
+.lever .notch .tag rect{fill:${ink("plum-deep")};stroke:${ink("bone")};stroke-width:1.6}
+.lever .notch .tag text{fill:${ink("bone")}}
+.lever .notch[data-lit]{transform:var(--out)}
+.lever .notch[data-lit] .face{fill:${ink("white")};stroke:${ink("lemon")};stroke-width:5;paint-order:stroke}
+.lever .notch[data-lit][data-notch=wide] .face{fill:${ink("lemon")}}
+.lever .notch[data-lit][data-notch=wide] .edge{stroke:none}
+.lever .notch[data-poor] .face{fill:${ink("slate-deep")};stroke:${ink("plum")}}
+.lever .notch[data-poor] text{fill:${ink("steel")}}
+.lever .notch[data-poor] .price{color:${ink("bone")}}
+.lever .notch[data-poor] .price text{fill:${ink("bone")}}
+.lever[data-past~=end] .notch[data-notch=end] .face,.lever[data-past~=highball] .notch[data-notch=highball] .face,.lever[data-past~=wide] .notch[data-notch=wide] .face{fill:${ink("lemon")}}
+@media (prefers-reduced-motion:reduce){.lever .blaze>g{animation:none}}
+`;
+
+/** The way the lit notch stands out along its own line. */
+const OUT: Readonly<Record<Notch, string>> = { end: "translate(-3px,-1px)", highball: "translate(-2.4px,-2.4px)", wide: "translate(-1px,-3px)" };
+const CONTROLS: Readonly<Record<Notch, string>> = { end: CONTROL.endTurn, highball: CONTROL.highball, wide: CONTROL.wideOpen };
+
+/** One of the game's glyphs, `size` units square, its top left corner at `x`, `y`. */
+const Mark = (props: { readonly name: "energy" | "cinder"; readonly x: number; readonly y: number; readonly size: number }) => <g transform={`translate(${props.x} ${props.y}) scale(${(props.size / 24).toFixed(3)})`} dangerouslySetInnerHTML={{ __html: glyphs[props.name].svg }} />;
+
+/** A notch's name, squeezed or stretched to its place whatever face the page has. */
+const Name = (props: { readonly x: number; readonly y: number; readonly size: number; readonly w: number; readonly children: string }) => (
+  <text x={props.x} y={props.y} fontSize={props.size} textLength={props.w} lengthAdjust="spacingAndGlyphs">
+    {props.children}
+  </text>
+);
+
+/** What a pull costs, about `x`: its energy, and on a desk the Cinders it throws. */
+function Price(props: { readonly x: number; readonly y: number; readonly size: number; readonly energy: number; readonly cinders: number }) {
+  const { x, y, size, cinders } = props;
+  const g = size * 1.12;
+  const digits = (n: number): number => String(n).length * size * 0.5;
+  const w = g + 2 + digits(props.energy) + (cinders === 0 ? 0 : 5 + g + 1 + digits(cinders));
+  const at = x - w / 2;
+  const next = at + g + 2 + digits(props.energy) + 5;
+  return (
+    <g className="price" data-energy={props.energy} data-cinders={cinders}>
+      <Mark name="energy" x={at} y={y - size * 0.92} size={g} />
+      <text x={at + g + 2} y={y} fontSize={size} style={{ textAnchor: "start" }}>
+        {props.energy}
+      </text>
+      {cinders > 0 && <Mark name="cinder" x={next} y={y - size * 0.96} size={g} />}
+      {cinders > 0 && (
+        <text x={next + g + 1} y={y} fontSize={size} style={{ textAnchor: "start" }}>
+          {cinders}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** What the Boiler burns Daisy for, hung on the notch whose end burns it. */
+function Burns(props: { readonly n: number; readonly x: number; readonly y: number; readonly size: number; readonly wide: boolean }) {
+  const { x, y, size } = props;
+  const w = props.wide ? size * 6 : size * 3.3;
+  const h = props.wide ? size * 1.42 : size * 2.36;
+  return (
+    <g className="tag" data-burns={props.n}>
+      <rect x={x - w / 2} y={y - h / 2} width={w} height={h} rx={7} />
+      {props.wide ? (
+        <text x={x} y={y + size * 0.34} fontSize={size}>{`burns you ${props.n}`}</text>
+      ) : (
+        <>
+          <text x={x} y={y - size * 0.18} fontSize={size}>burns</text>
+          <text x={x} y={y + size * 0.84} fontSize={size}>{`you ${props.n}`}</text>
+        </>
+      )}
+    </g>
+  );
+}
+
+/** What is written on a notch, in units. */
+function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean }) {
+  const { face: f, phone } = props;
+  const cinders = phone ? 0 : f.cinders;
+  const price = phone ? 19 : 16;
+  const small = phone ? 18.5 : 14;
+  switch (props.notch) {
+    // It shows no price: it is pressed every turn and costs nothing.
+    case "end":
+      return (
+        <>
+          {f.burns > 0 ? (
+            <>
+              <Name x={-131} y={-29} size={23} w={82}>END TURN</Name>
+              <Burns n={f.burns} x={-137} y={-65} size={phone ? 16.5 : 13} wide />
+            </>
+          ) : (
+            <>
+              <Name x={-143} y={-58} size={29} w={48}>END</Name>
+              <Name x={-130} y={-31} size={29} w={74}>TURN</Name>
+            </>
+          )}
+        </>
+      );
+    case "highball":
+      return (
+        <>
+          <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
+          <Price x={-101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} />
+          {f.burns > 0 && <Burns n={f.burns} x={-73} y={phone ? -74 : -79} size={small} wide={false} />}
+        </>
+      );
+    case "wide":
+      return (
+        <>
+          <Name x={-41} y={phone ? -169 : -170} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
+          <Name x={-38.5} y={phone ? -149 : -150.5} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
+          <Price x={-41} y={-129} size={price} energy={f.energy} cinders={cinders} />
+          {f.burns > 0 && <Burns n={f.burns} x={-32} y={phone ? -101 : -104} size={small} wide={false} />}
+        </>
+      );
+  }
+}
+
+/** The strap across the arm's way, bolted on the line where the first notch that can't be paid begins. */
+function Strap(props: { readonly before: Exclude<Notch, "end"> }) {
+  const [a, r, dy] = props.before === "highball" ? [ENDS.end, RIM.end, 1] : [ENDS.highball, RIM.highball, -3];
+  return (
+    <g className="strap" data-strap={props.before} transform={`rotate(${a}) translate(0 ${dy})`}>
+      <rect x={-r - 6} y={-6.5} width={r - 100} height={13} rx={4} />
+      <path className="shine" d={`M${-r + 13} -3H-128`} />
+      <circle className="bolt" cx={-r + 3} cy={0} r={4} />
+      <circle className="bolt" cx={-115} cy={0} r={4} />
+    </g>
+  );
+}
+
+const Flames = (props: { readonly paths: readonly [string, string, string] }) => (
+  <>
+    <path className="f-line" d={props.paths[0]} />
+    <path className="f-lemon" d={props.paths[1]} />
+    <path className="f-white" d={props.paths[2]} />
+  </>
+);
+
+/** The arm: its grip, its latch and its boss on the hub. */
+const Arm = () => (
+  <>
+    <g className="latch">
+      <path className="steel" d="M-90 -5L-99 -15Q-112 -21.5 -132 -21.5L-166 -22.5Q-171.5 -22.5 -171.5 -18.5Q-171.5 -15.2 -166 -15.2L-134 -14.5Q-116 -13.5 -106 -3Z" />
+    </g>
+    <path className="steel" d="M0 -18Q-28 -14.5 -50 -7.5Q-84 -4 -114 -5L-114 13Q-84 13 -50 10.5Q-28 15 0 18Z" />
+    <path className="groove" d="M-34 1Q-66 3 -98 4" />
+    <path className="shine" d="M-26 -10.2Q-56 -3.6 -96 -1.4" />
+    <circle className="steel" cx={-191} cy={4} r={9} />
+    <circle className="shine-dot" cx={-193.5} cy={1} r={2.6} />
+    <path className="grip" d="M-108 -7Q-124 -8 -142 -10.5Q-170 -14 -182 -9Q-187 4 -182 17Q-170 22 -142 18.5Q-124 16 -108 15Z" />
+    <path className="grip-shade" d="M-109 13.6Q-124 14.6 -142 17Q-169 20.3 -181 15.7Q-184 9 -184.3 5Q-146 13 -109 8.5Z" />
+    <path className="grip-shine" d="M-173 -5.2Q-148 -6.2 -124 -2.8" />
+    <rect className="steel" x={-116} y={-9.5} width={11} height={27} rx={4} />
+    <circle className="steel" cx={0} cy={0} r={20.5} />
+    <path className="shine" d="M-13.5 -5A14.4 14.4 0 0 1 4 -13.8" />
+    <circle className="boss" cx={0} cy={0} r={9.5} />
+    <path className="slot" d="M-4 0H4" />
+  </>
+);
+
+/** How far a mouse moves, in the window's pixels, before it has come to a notch again after its last press. */
+const MOVED = 3;
+
+export type LeverProps = {
+  readonly at: LeverPlace;
+  readonly phone: boolean;
+  readonly notches: Readonly<Record<Notch, NotchFace>>;
+  /** Where it was pulled to, while that end of the turn plays; null when the turn is the player's. */
+  readonly pulled: Notch | null;
+  /** The notch the page shows the turn of. */
+  readonly lit: Notch | null;
+  readonly onRest: (notch: Notch, on: boolean) => void;
+};
+
+export function Lever(props: LeverProps) {
+  const { at: place, phone, notches, pulled } = props;
+  const { k, hub } = place;
+  const store = useStore();
+  const snap = useSnap();
+  const still = levelOf(snap.shell.settings.motion) === "off" || store.clock.frozen();
+  const root = useRef<HTMLDivElement>(null);
+  const arm = useRef<SVGGElement>(null);
+  const angle = useRef(pulled === null ? 0 : STOP[pulled]);
+  const run = useRef(0);
+  /** The arm lies home, and a press may pull it. */
+  const [home, setHome] = useState(pulled === null);
+  const press = useRef<{ readonly x: number; readonly y: number } | null>(null);
+  // The strap stands before the first notch that can't be paid.
+  const strapped = NOTCHES.find((n): n is Exclude<Notch, "end"> => n !== "end" && notches[n].why !== null) ?? null;
+  const live = home && pulled === null;
+  const lit = live && props.lit !== null && notches[props.lit].key !== null ? props.lit : null;
+
+  /** The arm stands at `a`; what it has passed on the way of a pull lies lemon behind it. */
+  const stand = (a: number, to: Notch | null, t: number): void => {
+    angle.current = a;
+    arm.current?.setAttribute("transform", `rotate(${a.toFixed(2)})`);
+    const el = root.current;
+    if (el === null) return;
+    const past = to === null ? "" : NOTCHES.filter((n) => NOTCHES.indexOf(n) <= NOTCHES.indexOf(to) && a > STOP[n] - 8).join(" ");
+    if (past === "") delete el.dataset["past"];
+    else el.dataset["past"] = past;
+    if (to === "wide" && t >= BREAKS_OUT) el.dataset["burning"] = "";
+    else delete el.dataset["burning"];
+  };
+  /** Plays a move of the arm from where it is, or goes to its end where nothing moves. */
+  const play = (move: Move, to: Notch | null, then?: () => void): void => {
+    cancelAnimationFrame(run.current);
+    const last = move.at(-1)![0];
+    if (still) {
+      stand(angleAt(move, last), to, last);
+      then?.();
+      return;
+    }
+    const from = performance.now();
+    const step = (now: number): void => {
+      const t = Math.max(0, now - from);
+      stand(angleAt(move, t), to, t);
+      if (t < last) run.current = requestAnimationFrame(step);
+      else then?.();
+    };
+    run.current = requestAnimationFrame(step);
+  };
+
+  // Pulled, it goes over to its notch and stands there; the turn over, it falls home, and only then takes a press.
+  const was = useRef(pulled);
+  useLayoutEffect(() => {
+    if (was.current === pulled) return;
+    was.current = pulled;
+    if (pulled !== null) {
+      setHome(false);
+      const a = angle.current;
+      play(PULL[pulled].map(([t, to, ease], i) => (i === 0 ? [t, a] : [t, to, ease])), pulled);
+      return;
+    }
+    const a = angle.current;
+    play(FALL.map(([t, share, ease]) => [t, a * share, ease]), null);
+    const lies = setTimeout(() => setHome(true), HOME_MS);
+    return () => clearTimeout(lies);
+  }, [pulled]);
+  useEffect(() => () => cancelAnimationFrame(run.current), []);
+  // It leans toward the notch rested on.
+  const toward = live && props.lit !== null ? (notches[props.lit].key === null ? LEAN_NOT : LEAN[props.lit]) : 0;
+  useEffect(() => {
+    if (live) play([[0, angle.current], [110, toward, out]], null);
+  }, [toward, live]);
+
+  const h = HIT[phone ? "phone" : "desk"];
+  const svg = (children: ReactNode, style?: CSSProperties) => (
+    <svg aria-hidden="true" width={1} height={1} viewBox={`0 0 ${1 / k} ${1 / k}`} style={{ left: hub.x, top: hub.y, ...style }}>
+      {children}
+    </svg>
+  );
+  return (
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => (press.current = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: "calc(var(--z-live) - 1)" }}>
+      <style>{CSS}</style>
+      {svg(
+        <>
+          <g className="blaze">
+            {BLAZE.map((b, i) => (
+              <g key={i}>
+                <Flames paths={b} />
+              </g>
+            ))}
+            <g className="sparks">{SPARKS.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} />)}</g>
+          </g>
+          <path className="rim" d={frame(0)} />
+          <path className="iron" d={frame(5.5)} />
+          <path className="hollow-line" d={arc(40, 24, 76)} />
+          <path className="hollow" d={arc(40, 24, 76)} />
+          <circle className="rivet" cx={10} cy={-196} r={4} />
+          <circle className="rivet" cx={10} cy={-92} r={4} />
+        </>,
+      )}
+      <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", pointerEvents: "none", left: hub.x - LEVER.left * k, top: hub.y - LEVER.top * k, width: (LEVER.left + LEVER.right) * k, height: (LEVER.top + LEVER.foot) * k }} />
+      {/* The casting takes a press that no notch takes: while the turn plays it hurries the turn, and pulls nothing. */}
+      <span aria-hidden="true" style={{ position: "absolute", left: hub.x - LEVER.left * k, top: hub.y - GROUND_TOP * k, width: (LEVER.left + LEVER.right) * k, height: (GROUND_TOP + LEVER.foot) * k }} />
+      {NOTCHES.map((n) => (
+        <NotchButton key={n} notch={n} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={(e) => press.current === null || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > MOVED || e.pointerType !== "mouse"} onRest={props.onRest} onKnock={() => play(knock(angle.current, (strapped === "highball" ? ENDS.end : ENDS.highball) - 9), null)} />
+      ))}
+      {svg(
+        <>
+          <path className="steel" d={teeth} />
+          {lit !== null && <path className="way" d={arc(63.5, 2, STOP[lit] - 3)} />}
+          {pulled === null && strapped !== null && <Strap before={strapped} />}
+          <g ref={arm} data-arm="" transform={`rotate(${angle.current.toFixed(2)})`}>
+            <Arm />
+          </g>
+        </>,
+      )}
+    </div>
+  );
+}
+/** Where the casting's plain ground ends over the hub: the faces above it take their own presses. */
+const GROUND_TOP = 172;
+
+/** One notch: its face, its words and its button. */
+function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly place: LeverPlace; readonly hit: Hit; readonly lit: boolean; readonly live: boolean; readonly moved: (e: PointerEvent) => boolean; readonly onRest: (notch: Notch, on: boolean) => void; readonly onKnock: () => void }) {
+  const { notch, face: f, phone, live } = props;
+  const { k } = props.place;
+  const { box, clip } = props.hit;
+  const x = props.place.hub.x + box.x * k;
+  const y = props.place.hub.y + box.y * k;
+  const poor = f.why !== null;
+  const kind = useInputKind();
+  const tip = useTip({ title: f.title, line: f.why === null ? f.line : `${f.why} ${f.line}`, key: f.hotkey });
+  const rest = (on: boolean) => (e: PointerEvent) => props.onRest(notch, on && live && props.moved(e));
+  const id = `lever-window-${phone ? "phone" : "desk"}`;
+  return (
+    <span
+      style={{ display: "contents" }}
+      onPointerEnter={rest(true)}
+      onPointerMove={rest(true)}
+      onPointerLeave={rest(false)}
+      onFocus={(e) => e.target.matches(":focus-visible") && props.onRest(notch, live)}
+      onBlur={() => props.onRest(notch, false)}
+      onPointerDown={() => poor && live && props.onKnock()}
+    >
+      <ActionButton
+        actionKey={f.key}
+        tip={tip}
+        {...(poor && kind === "touch" ? { reason: f.why! } : {})}
+        control={CONTROLS[notch]}
+        {...(notch === "end" ? { moveOn: "end-turn" } : {})}
+        className="lever-notch"
+        attrs={poor ? { "data-poor": "" } : undefined}
+        style={{ left: x, top: y, width: box.w * k, height: box.h * k, clipPath: clip, pointerEvents: live ? "auto" : "none" }}
+      >
+        <svg aria-hidden="true" width={1} height={1} viewBox={`0 0 ${1 / k} ${1 / k}`} style={{ left: -box.x * k, top: -box.y * k }}>
+          <g className="notch" data-notch={notch} data-lit={props.lit ? "" : undefined} data-poor={poor ? "" : undefined} style={{ ["--out" as string]: OUT[notch] }}>
+            <path className="face" d={face[notch]} />
+            {notch === "wide" && f.burns === 0 && !poor && (
+              <>
+                <clipPath id={id}>
+                  <path d={face.wide} />
+                </clipPath>
+                <g clipPath={`url(#${id})`}>
+                  {props.lit ? (
+                    <path className="f-white lined" d={FLAME} transform={flameAt(0.85, 0.9)} />
+                  ) : (
+                    <>
+                      <path className="f-lemon lined" d={FLAME} transform={flameAt(0.76, 0.8)} />
+                      <path className="f-white" d={FLAME} transform={flameAt(0.46, 0.46)} />
+                    </>
+                  )}
+                </g>
+                <path className="edge" d={face.wide} />
+              </>
+            )}
+            {!poor && <path className="gloss" d={gloss[notch]} />}
+            <Words notch={notch} face={f} phone={phone} />
+          </g>
+        </svg>
+      </ActionButton>
+    </span>
+  );
+}
