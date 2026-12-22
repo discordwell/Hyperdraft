@@ -74,7 +74,7 @@ void main(){
  ${f ? `
  float d=ge.b*DM;if(d<7.)d=0.;vec2 W=C.xy+(p-C.xy)*(C.z+d)/C.z;
  float wn=smoothstep(WY-7.,WY-1.,W.y)*smoothstep(4.,12.,d),wet=step(.02,wn);
- vec2 w=b+wet*vec2((sin(W.y*.9-d*.21+t*1.7)+.7*sin(d*.11+t*1.1+p.x*.015))*2.2/PW.x*.8,sin(d*.13+p.x*.03+t*1.4)*.8/(PW.y*TT));w=clamp(w,vec2(.001),vec2(.999,.999/TT));
+ vec2 w=b+wet*(SIZE.x<900.?.3:1.)*vec2((sin(W.y*.9-d*.21+t*1.7)+.7*sin(d*.11+t*1.1+p.x*.015))*2.2/PW.x*.8,sin(d*.13+p.x*.03+t*1.4)*.8/(PW.y*TT));w=clamp(w,vec2(.001),vec2(.999,.999/TT));
  s=lit(w);
  ${door ? `vec2 k=vec2((p.x-CR.x)/PW.x,(PW.y+p.y-CR.y)/(PW.y*TT));
  s=mix(s,lit(k),D.x);al=mix(al,paint(k),D.x);ge=mix(ge,texture(G,k).rgb,D.x);k.y+=TS.x/TT;

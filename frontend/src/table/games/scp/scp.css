@@ -38,7 +38,7 @@
 .scp-near[data-side=guards] .t-then { color: #fff0a0; }
 .scp-red .t-then { color: #ff1f45; }
 /* What chance decides is no forecast: such a move says what it risks (`Stake`), not a row of question marks. */
-.scp .t-stat[data-change=unsure] .t-then, .scp .t-fate[data-kind=perhaps] { display: none; }
+.scp .t-stat[data-change=unsure] .t-then, .scp .t-fate[data-kind=perhaps], .scp-cell .t-fate { display: none; }
 .scp .t-stat[data-change=unsure] .t-now { font-size: inherit; opacity: 1; }
 
 /* ---- upstairs */
@@ -275,7 +275,8 @@
 .scp-way:nth-child(even) { rotate: .9deg; }
 .scp .scp-ways .scp-tape:hover { transform: translateY(-3px); }
 .scp-ways .scp-tape > .scp-sign { font-size: 1.35em; }
-.scp .scp-ways .scp-tape[aria-disabled] { filter: saturate(.1) brightness(.82); }
+.scp .scp-ways .scp-tape[aria-disabled] { opacity: 1; background: #b9b4a2; filter: none; }
+.scp-ways .scp-tape[aria-disabled] small { opacity: 1; }
 .scp-ways .scp-tape small { display: block; margin-top: .2em; font-size: .56em; opacity: .75; letter-spacing: 0; }
 .scp-price { display: inline-flex; align-items: center; gap: .1em; font-size: 1.3em; }
 .scp-price .scp-sign { font-size: .8em; }
@@ -397,12 +398,17 @@
 .scp[data-phone] .scp-controls .t-controls { height: calc(46 * var(--u)); gap: calc(6 * var(--u)); }
 .scp[data-phone] .scp-controls .t-button { min-height: 0; padding: 0 .4em; font-size: calc(14 * var(--u)); }
 .scp[data-phone] .scp-reminder { display: none; }
-.scp[data-phone] .scp-card-text { display: none; }
+.scp[data-phone] .t-hand .scp-card-text { display: none; }
+.scp[data-phone] .t-held .scp-card-text { font-size: 9.4cqw; line-height: 1.12; }
+.t-table:has(.scp[data-phone]) .t-float { font-size: 27px; -webkit-text-stroke-width: 4px; }
+.t-table:has(.scp[data-phone]) .t-strip-name { display: none; }
+.t-play[data-holding] .scp[data-phone] .scp-stake { inset: 0; padding: 0; background: rgb(30 5 12 / .8); }
 .scp[data-phone] .scp-card[data-size=hand] .scp-card-foot b { font-size: 11.5cqw; }
 .scp[data-phone] .scp-said { top: calc(6 * var(--u)); font-size: calc(16 * var(--u)); }
 .scp[data-phone] .scp-ours { left: calc(14 * var(--u)); top: calc(626 * var(--u)); display: flex; gap: calc(18 * var(--u)); }
 .scp[data-phone] :is(.scp-ours, .scp-guards) .scp-money { font-size: calc(32 * var(--u)); }
 .scp[data-phone] .scp-ours .scp-count { font-size: calc(26 * var(--u)); }
+.scp[data-phone] .scp-ours small { font-size: calc(11.5 * var(--u)); letter-spacing: 0; }
 .scp[data-phone] .scp-guards { left: 0; top: calc(42 * var(--u)); width: calc(390 * var(--u)); flex-flow: row wrap; align-items: center; gap: calc(12 * var(--u)); padding: 0 calc(14 * var(--u)); color: #f1ecdc; }
 .scp[data-phone] .scp-guards .scp-cut { color: #f1ecdc; }
 .scp[data-phone] .scp-place { position: static; order: -1; font-size: calc(14 * var(--u)); }
