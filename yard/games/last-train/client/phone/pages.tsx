@@ -216,28 +216,25 @@ export const PRICE_H = TAP;
 /**
  * The Cash Cow's shop on a phone: her picture and line at the column's head, LEAVE at its foot and over it the one
  * control that opens Daisy's deck to take a card off her hands, with its price (LN539); the crate in the content: each
- * card at the least face with its price under it, then her fittings, in one row that scrolls sideways. With the deck
- * open, its piles stand in the content (scrolling down) and BACK takes the removal's place.
+ * card at the least face with its price under it, then her fittings, in one row that scrolls sideways.
  */
-export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly open: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly remove: Rect | null; readonly lineBox: Rect } {
+export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly remove: Rect | null; readonly lineBox: Rect } {
   const f = phoneFrame(size);
-  // Over LEAVE, the removal's one control; with the deck open, BACK in its place.
+  // Over LEAVE, the removal's one control.
   const ways = phoneWays(f.column, need.removal ? 2 : 1);
   const remove = need.removal ? ways.ways[0]! : null;
   const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(ways.top - GAP - f.column.y, TRADER.h + GAP + (1 + wrap(`${castName("trader")}: ${need.line}`, 12, f.column.w).lines) * lineH(12))) };
-  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r) => part(r !== remove ? "leave" : need.open ? "back" : "remove a card", "control", r, { px: WAY_PX }))];
+  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r) => part(r !== remove ? "leave" : "remove a card", "control", r, { px: WAY_PX }))];
   const room = { w: f.content.w, h: f.content.h - PRICE_H };
   const n = need.cards + need.relics;
   const row = phoneFaces(n, room);
-  if (!need.open) {
-    for (let i = 0; i < n; i++) {
-      const r: Rect = { x: f.content.x + i * (row.face.w + GAP), y: f.content.y, w: row.face.w, h: row.face.h };
-      if (r.x + r.w > f.content.x + f.content.w + 0.5) break;
-      parts.push(part(`${i < need.cards ? "card" : "fitting"} ${i + 1}`, "control", r, { in: "content" }));
-      parts.push(part(`price ${i + 1}`, "explain", { x: r.x + (r.w - 72) / 2, y: r.y + r.h, w: 72, h: PRICE_H }, { in: "content", px: 14 }));
-    }
+  for (let i = 0; i < n; i++) {
+    const r: Rect = { x: f.content.x + i * (row.face.w + GAP), y: f.content.y, w: row.face.w, h: row.face.h };
+    if (r.x + r.w > f.content.x + f.content.w + 0.5) break;
+    parts.push(part(`${i < need.cards ? "card" : "fitting"} ${i + 1}`, "control", r, { in: "content" }));
+    parts.push(part(`price ${i + 1}`, "explain", { x: r.x + (r.w - 72) / 2, y: r.y + r.h, w: 72, h: PRICE_H }, { in: "content", px: 14 }));
   }
-  return { size, parts, frame: f, face: row.face, scrolls: !need.open && row.scrolls, remove, lineBox };
+  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, remove, lineBox };
 }
 
 /** The Cash Cow's picture at the column's head, beside her line's first words. */

@@ -735,7 +735,9 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const shut = onPhone(st, s).markup;
       const offer = tagsWith(shut, { "data-control": TAKE_OUT.open });
       expect(offer.length, at(s)).toBe(1);
-      expect(boxOf(offer[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
+      // The press is the whole of its tile, whose box is a finger's size.
+      expect(offer[0], at(s)).toContain("width:100%;height:100%");
+      expect(boxOf(tagsWith(shut, { "data-removal": "open" })[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
       expect(shut).not.toContain('data-region="take-out"');
       // The harness reaches a card of her deck through the tile, the first control of its gesture (gestures.tsx `via`).
       for (const l of removeKeys(st)) expect(client.gestures(l, engine.observe(st))).toMatchObject({ via: [`[data-control="${TAKE_OUT.open}"]`, expect.stringContaining("pick-out:")] });

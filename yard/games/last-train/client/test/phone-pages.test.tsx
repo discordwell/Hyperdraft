@@ -225,8 +225,8 @@ describe("the pages between fights on a phone", () => {
         const { markup, model } = onPhone(id, size);
         const where = `${id} ${size.w}x${size.h}`;
         expect(tagsWith(markup, { "data-region": region }).length, where).toBeGreaterThan(0);
-        // At the shop the deck's removal keys are drawn only once the deck is opened by its control (LN539).
-        const hidden = id === "shop" ? new Set(model.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").map((l) => l.key)) : new Set<string>();
+        // At the shop a card's removal is drawn only once the deck is open and the card picked (LN539; shop-removal.test.tsx).
+        const hidden = region === "shop" ? new Set(model.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").map((l) => l.key)) : new Set<string>();
         for (const l of model.legal) if (!hidden.has(l.key)) expect(markup, `${where}: ${l.key}`).toContain(`data-action-key="${l.key}"`);
         // No word a player reads is under the phone's least, and none is the workshop's.
         expect(smallText(markup, 11), where).toEqual([]);
@@ -297,7 +297,10 @@ describe("the pages between fights on a phone", () => {
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
         if (id === "reward" || id === "shop" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
-        for (const t of [...markup.matchAll(/<button [^>]*data-action-key="(?:removeCard|upgrade):[^"]*"[^>]*>/g)].map((m) => m[0])) expect(least(t), `${where}: ${attr(t, "aria-label")}`).toBeGreaterThanOrEqual(TAP);
+        for (const t of [...markup.matchAll(/<button [^>]*data-action-key="upgrade:[^"]*"[^>]*>/g)].map((m) => m[0])) expect(least(t), `${where}: ${attr(t, "aria-label")}`).toBeGreaterThanOrEqual(TAP);
+        const strips = [...markup.matchAll(/<button [^>]*data-control="pick-out:[^>]*[;"]width:(\d+)px[^>]*>/g)].map((m) => Number(m[1]));
+        expect(strips.length > 0, where).toBe(id === "shop-remove");
+        for (const w of strips) expect(w, where).toBeGreaterThanOrEqual(TAP);
       }
   });
 

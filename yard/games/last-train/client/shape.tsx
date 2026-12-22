@@ -212,7 +212,7 @@ export type Local = {
   readonly brief?: readonly EnemyView[];
   /**
    * The shop's deck open to take a card off Daisy's hands (LN539, the owner, 2026-12-19: the removal is one control with
-   * its price, the deck opens only on a press of it, and BACK leaves it without removing a card or paying); absent shut.
+   * its price, the deck opens only on a press of it, and its way back removes no card and takes no money); absent shut.
    */
   readonly removing?: true;
   /** The end of the turn being played out: its numbers stay on the page until the player's next choice (absent: none). */
@@ -382,11 +382,8 @@ export const DROP = {
   flatcar: (flatcar: number): string => `flatcar:${flatcar}`,
 } as const;
 
-/**
- * Named controls (`data-control`). The shop's way back from its open deck is the harness's way back (kit/harness-mend's
- * page.ts `WAY_BACK`, "back"), which it presses to prove a removal behind a click leaves the shop as it was (LN539).
- */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back", details: "details" } as const;
+/** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", details: "details" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
