@@ -553,7 +553,25 @@ export type Beat =
   /** The picture changes: a dip to dark while the stage is set again. */
   | { readonly beat: "cut" }
   /** The game's own moment, with no motion of the shell's: time for its view to show something. */
-  | { readonly beat: "hold"; readonly ms: number };
+  | { readonly beat: "hold"; readonly ms: number }
+  /**
+   * Heard and never seen: a sound of the game's table (`GameAudio.sounds`), asked for by the cue table, which knows what
+   * an event alone does not (whose card it is, how many came before it). It takes no time and moves no other beat.
+   */
+  | ({ readonly beat: "sound" } & SoundAsk);
+
+/** A sound asked for, and how it is played this time: one take serves a light blow and a heavy one. */
+export type SoundAsk = {
+  readonly sound: string;
+  /** How much faster than drawn it plays, its pitch with it: 2 is an octave up. Absent: 1. */
+  readonly rate?: number;
+  /** Louder or softer than drawn, dB. */
+  readonly gain?: number;
+  /** How long after its cue it starts, ms. */
+  readonly after?: number;
+  /** How far the beds sink under it, dB, coming back over about a second: a blow that is felt. */
+  readonly dip?: number;
+};
 
 export type BeatKind = Beat["beat"];
 
@@ -1082,7 +1100,12 @@ export type AudioTable = {
 };
 
 /** Where the run stands, as a bed is chosen by it: its act (null before a run) and whether the fight is a boss's. */
-export type BedAt = { readonly act: number | null; readonly boss: boolean };
+export type BedAt = {
+  readonly act: number | null;
+  readonly boss: boolean;
+  /** How far on the boss's fight is, for a game whose music follows it: the game's own count, absent for none. */
+  readonly part?: number;
+};
 
 /** The bus a sound plays on: the table's effects, or the interface's. Beds play on the music bus. */
 export type SoundBus = "effects" | "ui";
@@ -1103,9 +1126,13 @@ export type AudioSound = {
 
 /**
  * A bed, looped under a page: a built track (each file a format of it, the first the browser can play is played), or a
- * loop drawn in the page, `seconds` long.
+ * loop drawn in the page, `seconds` long. A drawn loop is drawn once and kept. With `tail`, it is drawn that much longer
+ * and what runs past its end is laid over its start, so a note let go at the end rings on into the next round and the
+ * loop has no join. `rate`: the sample rate it is drawn and kept at (absent, 48 kHz): a dark sound needs less.
  */
-export type AudioBed = { readonly files: readonly string[] } | { readonly seconds: number; draw(ctx: BaseAudioContext): void };
+export type AudioBed =
+  | { readonly files: readonly string[] }
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; draw(ctx: BaseAudioContext): void };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
 export type AudioMix = {
@@ -1119,6 +1146,8 @@ export type AudioMix = {
   readonly gain?: Partial<Readonly<Record<"master" | "music" | "effects" | "ui", number>>>;
   /** How long one bed fades into the next, ms. */
   readonly crossfadeMs?: number;
+  /** What sounds when a replay is skipped or overtaken by the next action rings out; absent, it stops at once. */
+  readonly ringOn?: boolean;
 };
 
 /**
@@ -1137,8 +1166,13 @@ export type GameAudio<G extends GameShape = GameShape> = {
   beat?(b: Beat): string | null;
   /** Where the run stands, read off the newest observation; absent, no act and no boss. */
   at?(obs: ObsOf<G>): BedAt;
-  /** The bed under a page; null for none. */
-  bed(page: PageKind, at: BedAt): string | null;
+  /**
+   * The bed under a page; null for none; a list plays together, each fading in and out on its own (the sea, and the
+   * music over it). A drawn loop as long as one already playing joins it in step.
+   */
+  bed(page: PageKind, at: BedAt): string | readonly string[] | null;
+  /** The sound the page makes as it turns from one kind to another; null for none. */
+  page?(from: PageKind, to: PageKind): SoundAsk | null;
   /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a

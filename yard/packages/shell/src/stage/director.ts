@@ -849,6 +849,7 @@ export class Director {
         return;
       case "card":
       case "hold":
+      case "sound":
         return;
     }
   }

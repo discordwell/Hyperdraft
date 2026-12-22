@@ -22,7 +22,7 @@ import { RecordingWorld } from "../../../packages/shell/node/audio-world.ts";
 const NO_RUN = { act: null, boss: false } as const;
 
 /**
- * The sounds the table names for a cue: its event's, else each of its beats'. A rule that throws names none: the shell
+ * The sounds the table names for a cue: those its cue table asks for, and its event's, else each of its beats'. A rule that throws names none: the shell
  * catches it and plays nothing for that cue (src/audio/install.ts), so it is told in `threw`, by what it was asked of
  * (the HV check, 2026-12-12: the second game's `soundOf` threw on the game's own row event, and the check threw with it).
  */
@@ -38,8 +38,8 @@ function askedOf<G extends GameShape>(a: GameAudio<G>, d: Delivered<EventOf<G>>,
   };
   const ev = d.cue.t === "event" ? d.cue.event : null;
   const e = ev !== null && a.event !== undefined ? asked(`event rule threw on the event ${String((ev as { readonly e?: unknown }).e)}`, () => a.event!(ev)) : null;
-  if (e !== null) return [e];
-  const out: string[] = [];
+  const out: string[] = [...new Set(d.beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : [])))];
+  if (e !== null) return [...out, e];
   for (const b of d.beats) {
     const s = asked(`beat rule threw on the beat ${b.beat}`, () => a.beat?.(b) ?? null);
     if (s !== null && !out.includes(s)) out.push(s);
@@ -49,6 +49,8 @@ function askedOf<G extends GameShape>(a: GameAudio<G>, d: Delivered<EventOf<G>>,
 
 /** Whether a bed the world says it hears is the table's bed `b`. */
 const isBed = (heard: string | object, b: AudioBed): boolean => ("files" in b ? typeof heard === "string" && b.files.includes(heard) : heard === b);
+
+const bedsOf = (b: string | readonly string[] | null): readonly string[] => (b === null ? [] : typeof b === "string" ? [b] : b);
 
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
@@ -120,10 +122,10 @@ export async function hear(client: GameClient<GameShape>, install: Install, acts
     const page = pageNow();
     const s = store.getSnapshot();
     const at = s.shell.screen === "game" && s.obs !== null && audio.at !== undefined ? audio.at(s.obs) : NO_RUN;
-    const wants = audio.bed(page, at);
+    const named = bedsOf(audio.bed(page, at));
     const heard = world.bedsHeard();
-    const bed = wants === null ? undefined : audio.beds[wants];
-    pages.push({ frame: f.id, page, act: at.act, boss: at.boss, wants, heard: wants === null ? heard.length === 0 : bed !== undefined && heard.some((h) => isBed(h, bed)), stray: heard.filter((h) => bed === undefined || !isBed(h, bed)).map((h) => (typeof h === "string" ? h : "a drawn bed")) });
+    const held = named.flatMap((id) => audio.beds[id] ?? []);
+    pages.push({ frame: f.id, page, act: at.act, boss: at.boss, wants: named[0] ?? null, heard: named.length === 0 ? heard.length === 0 : held.length === named.length && held.every((b) => heard.some((h) => isBed(h, b))), stray: heard.filter((h) => !held.some((b) => isBed(h, b))).map((h) => (typeof h === "string" ? h : "a drawn bed")) });
     if (page !== "fight") continue;
     const key = fightKey();
     if (key === null) continue;
@@ -140,8 +142,8 @@ export async function hear(client: GameClient<GameShape>, install: Install, acts
   for (const page of PAGE_KINDS)
     for (let act = 1; act <= acts; act++)
       for (const boss of page === "fight" ? [false, true] : [false]) {
-        const wants = audio.bed(page, { act, boss });
-        census.push({ page, act, boss, wants, held: wants !== null && audio.beds[wants] !== undefined });
+        const named = bedsOf(audio.bed(page, { act, boss }));
+        census.push({ page, act, boss, wants: named[0] ?? null, held: named.length > 0 && named.every((id) => audio.beds[id] !== undefined) });
       }
   return { kind: "read", early, steps, pages, census, threw };
 }

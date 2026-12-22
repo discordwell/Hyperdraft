@@ -82,6 +82,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   card: (_b, c) => (c.level === "off" ? fixed(0) : { dur: 200, gap: 90 }),
   cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
   hold: (b) => fixed(Math.max(0, b.ms)),
+  sound: () => fixed(0),
 };
 
 /** An attacker's walk home after its last hit, at a level: none at off, where nobody stepped out. */
