@@ -59,7 +59,7 @@ class Player:
             return ("pick", mind.worst(g, a))
         if a.kind == "respond":
             moves = sensible(g, self.seat, D.priority_moves(g, self.seat))
-            if not moves:
+            if not moves or self.level.get("own") and g.active != self.seat:
                 return PASS
             if a.window == "stack":
                 return mind.answer(moves)

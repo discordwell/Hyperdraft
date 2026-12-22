@@ -4,11 +4,11 @@ Fill the graveyard with creatures, then use what lies there: large creatures tha
 
 ## What to keep
 
-Lands and a two-mana creature that digs (Satyr Wayfinder, Glowspore Shaman, Stitcher's Supplier). The six-mana cards are for later.
+Lands and an early creature that digs (Stitcher's Supplier, Splinterfright) or throws creatures away for you (Lotleth Troll). The six-mana cards are for later.
 
 ## Lines
 
-Dig first, then cast what counts the yard: Rhizome Lurcher keeps the size it entered with, Splinterfright changes all the time.
+Splinterfright and Jarad are as large as the yard is full: dig first, then cast them. Deadbridge Goliath and Dreg Mangler work from the yard too: exiled from there, they put their size on another creature.
 
 Gurmag Angler and Scavenging Ooze eat the yard your other cards count. Pay with the spells and lands in it, not with the creatures.
 

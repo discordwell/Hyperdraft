@@ -38,7 +38,7 @@ Their creatures did their work already; what counts is Soulherder, which grows e
 
 ## Against Life
 
-Kill the ones that are paid for life (Ajani's Pridemate, Marauding Blight-Priest, Archangel of Thune), not the ones that gain it. Keep your life above what a Gray Merchant takes: at least 2 for itself, and one more for every black mana sign on their table.
+Kill the ones that are paid for life (Ajani's Pridemate, Indulging Patrician, Archangel of Thune), not the ones that gain it. Keep your life above what a Gray Merchant takes: at least 2 for itself, and one more for every black mana sign on their table.
 
 ## Against All out
 
