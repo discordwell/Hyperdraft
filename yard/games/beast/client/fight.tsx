@@ -410,7 +410,7 @@ function PlaysLeft(props: { readonly left: number; readonly limit: number; reado
 function BetterMark(props: { readonly name: string }) {
   const tip = useTip({ title: "Play it and it's made better", line: `${props.name} becomes ${props.name}+ for the rest of the run.` }, { focusable: false });
   return (
-    <span {...tip} data-better="" role="img" aria-label="Play it and it's made better" style={{ position: "absolute", left: 4, top: -10, display: "inline-flex", alignItems: "center", height: 22, borderRadius: 11, padding: "0 5px", background: CHALK, color: "var(--ink)" }}>
+    <span {...tip} data-better="" role="img" aria-label="Play it and it's made better" style={{ position: "absolute", left: 4, top: -10, display: "inline-flex", alignItems: "center", height: 22, borderRadius: 11, padding: "0 5px", background: CHALK, color: "var(--paper)" }}>
       <Glyph name="raised" size={18} />
     </span>
   );

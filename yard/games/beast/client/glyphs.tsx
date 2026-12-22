@@ -182,7 +182,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- G2 (the unit "look", 2026-12-17): a card's raised face, the cover's past videos and the Site's book, the gate ----
   // A card's raised face (screens.json "Card reward": the raised face shows wherever a card is inspected; "Deck view": on
   // a toggle): a card of paper with two chevrons rising on it. Ruth's page raises a card, so nothing of it is his pink.
-  raised: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 12.6L12 9.2l3.4 3.4M8.6 17.2L12 13.8l3.4 3.4", 2.2), title: "Raised face" },
+  raised: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 12.6L12 9.2l3.4 3.4M8.6 17.2L12 13.8l3.4 3.4", 2.2, PALETTE.ink), title: "Raised face" },
   // His past videos (screens.json "Run history"): a stack of them, the front one's picture a plain triangle in the
   // current colour, so it never reads as the cover's pink play button.
   videos: { svg: line("M7.4 3.4h13.2v10", 1.6) + inked("M3.4 7h13.4v13.6H3.4Z", PALETTE.paper) + solid("M8.4 10.6v6.4l5.4-3.2Z"), title: "Past videos" },

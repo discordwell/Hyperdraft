@@ -679,7 +679,7 @@ function Tab(props: { readonly h: HandCard; readonly better: boolean; readonly o
         <TabMarks numbers={handNumbers(props.o, h)} loud={loud !== null && loud > 0 ? loud : null} w={r.w - TAB_IN - (props.better ? BETTER_PX + 2 : 0)} most={2} />
       </span>
       {props.better && (
-        <span data-better="" style={{ position: "absolute", right: 1, bottom: 1, display: "inline-flex", borderRadius: 7, background: CHALK, color: "var(--ink)" }}>
+        <span data-better="" style={{ position: "absolute", right: 1, bottom: 1, display: "inline-flex", borderRadius: 7, background: CHALK, color: "var(--paper)" }}>
           <Glyph name="raised" size={BETTER_PX} />
         </span>
       )}
