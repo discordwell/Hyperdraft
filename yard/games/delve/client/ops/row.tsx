@@ -29,7 +29,7 @@ function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
 
 export const ROW_LINES: Lines<"again" | "acrossGap" | "drawNext" | "drawPer" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "guardStays" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk"> = {
   // Everything standing fires once more once the Work is done.
-  again: () => `${AFTER}${g("stands")}${g("work")}`,
+  again: (op) => `${AFTER}${g("stands")}${g("work")}${(op.up ?? 0) === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
   // An empty block, then the card past it fires twice, a tier up for each empty block.
   acrossGap: () => `${g("idle")}${NEXT}${g("twice")} ${g("tier")}+1/${g("idle")}`,
   drawNext: (op) => `+${op.n}${g("draw")}`,
@@ -43,7 +43,7 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "drawNext" | "drawPer" | "
   guardStays: () => `${AFTER}${g("guard")}`,
   reachToWalls: () => `${g("reach")}${g("wall")}`,
   oreOnFall: (op) => `${g("void")}+${op.n}${g("ore")}`,
-  forgeFree: (op) => `${g("forge")}${op.n}×0${g("ore")}`,
+  forgeFree: () => `${g("forge")}0${g("ore")}`,
   spendOre: (op, tier, t) => `-${op.n}${g("ore")}: ${op.then.map((x) => thenLine(x, tier, t)).join(" ")}`,
   mend: (op, tier, t) => `${g("health")}+${sizeAt(t, op.size, tier)}`,
   exhaustJunk: () => `${g("exhausted")}${g("card")}${NEXT}${g("draw")}`,

@@ -14,6 +14,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Game, HubActs, Observation, Sym } from "@yard/core";
+import { facesTaken } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
 import { cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
@@ -129,16 +130,33 @@ export function hubLeave(game: Game, id: string): NonNullable<HubActs["leave"]> 
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
-/** The id of the card or relic an action takes, buys or removes, or of the lead it follows, or null. */
-function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { id: string; card: boolean; removing: boolean } | null {
-  if (a.t === "takeCard" || a.t === "buyCard") return { id: a.card, card: true, removing: false };
-  if (a.t === "follow") return { id: a.lead, card: false, removing: false };
-  if (a.t === "takeRelic" || a.t === "buyRelic") return { id: a.relic, card: false, removing: false };
+/** The ids of the cards or the relic an action takes, buys or removes (a take with a partner brings two cards), or of the lead it follows, or null. */
+function itemOf(obs: Observation, a: Observation["legal"][number]["action"]): { ids: readonly string[]; card: boolean; removing: boolean } | null {
+  if (a.t === "takeCard") {
+    const got = facesTaken(obs, a.card);
+    return { ids: got.length === 0 ? [a.card] : got.map((c) => c.card), card: true, removing: false };
+  }
+  if (a.t === "buyCard") return { ids: [a.card], card: true, removing: false };
+  if (a.t === "follow") return { ids: [a.lead], card: false, removing: false };
+  if (a.t === "takeRelic" || a.t === "buyRelic") return { ids: [a.relic], card: false, removing: false };
   if (a.t === "removeCard") {
     const c = obs.run.deck.find((d) => d.uid === a.card);
-    return c === undefined ? null : { id: c.card, card: true, removing: true };
+    return c === undefined ? null : { ids: [c.card], card: true, removing: true };
   }
   return null;
+}
+
+/** The weight of having `held` in the deck when `card` is offered: a card's worth in the deck it joins, past its own. */
+export const withKey = (held: string, card: string): string => `with.${held}.${card}`;
+
+/**
+ * What the deck adds to a card's worth (2026-12-22; LN467, brief 5.81: a card is worth what it is worth in the deck it
+ * joins): the `withKey` weight of each different card held, once each. A table without such weights scores as before.
+ */
+function deckWorth(w: RunWeights, obs: Observation, card: string): number {
+  let v = 0;
+  for (const held of new Set(obs.run.deck.map((c) => c.card))) v += w[withKey(held, card)] ?? 0;
+  return v;
 }
 
 /** Every legal action outside an encounter, scored; the policy takes the best. */
@@ -174,16 +192,19 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
       const worth = leave.worth?.(game, legal.action.payload) ?? 0;
       return { legal, score: worth > 0 ? HUB_FIRST + worth : -1000 };
     }
-    let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: 1 } : x);
     const item = itemOf(obs, legal.action);
+    const named = (of: ReadonlySet<string>): boolean => item !== null && item.ids.some((id) => of.has(id));
+    let score = dot(w, strategic && legal.action.t === "takeCard" ? { ...x, take: item?.ids.length ?? 1 } : x);
     if (item !== null && !item.removing) {
-      if (v.archetype !== null && item.card) score += archetypeBonus(game, item.id, v.archetype, w);
-      if (v.line !== undefined && item.card) score += lineBonus(game, item.id, v.line, obs.run.deck, w);
-      if (v.omit.has(item.id)) score = -1000;
-      if (v.prefer.has(item.id)) score = 1000;
+      if (item.card) score += item.ids.reduce((n, id) => n + deckWorth(w, obs, id), 0);
+      const { archetype, line } = v;
+      if (archetype !== null && item.card) score += item.ids.reduce((n, id) => n + archetypeBonus(game, id, archetype, w), 0);
+      if (line !== undefined && item.card) score += item.ids.reduce((n, id) => n + lineBonus(game, id, line, obs.run.deck, w), 0);
+      if (named(v.omit)) score = -1000;
+      if (named(v.prefer)) score = 1000;
     }
-    if (item !== null && item.removing && v.prefer.has(item.id)) score = -1000;
-    if (v.archetype !== null && item !== null && !item.card && !v.omit.has(item.id) && !v.prefer.has(item.id) && relicText(obs, item.id).toLowerCase().includes(v.archetype)) score += w["home"] ?? 0;
+    if (item !== null && item.removing && named(v.prefer)) score = -1000;
+    if (v.archetype !== null && item !== null && !item.card && !named(v.omit) && !named(v.prefer) && item.ids.some((id) => relicText(obs, id).toLowerCase().includes(v.archetype!))) score += w["home"] ?? 0;
     return { legal, score };
   });
 }

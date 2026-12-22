@@ -19,7 +19,7 @@ const edge = { card: "pool_edge", data: { kind: "edge" as const, ops: [{ op: "hi
 const cast = move("cast", { op: "spread", at: "next" });
 const wallCard = { card: "pool_wall", data: { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(2), mend: size(1) } } };
 const fold = { card: "pool_fold", data: { kind: "spike" as const, ops: [{ op: "foldMend" as const, who: "front" as const, count: "wall" as const, from: 2 }], wall: { health: size(2), mend: size(1) }, spike: { grows: 0, ring: "ring" as const } } };
-const topple = move("topple", { op: "topple", who: "front" });
+const topple = move("topple", { op: "topple", who: "front", more: size(0) });
 const brittle = stands("brittle", { op: "statusOnHits", at: "right", by: "hit", status: "cracks", stacks: size(2), from: 1 });
 
 describe("A3 r2: strikes after Cast the Light, and the block a strike names (the true-text C1, C2)", () => {
