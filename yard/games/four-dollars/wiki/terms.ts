@@ -507,7 +507,7 @@ export const terms: GameTerms = {
       id: "spend-limit",
       forms: ["spend limit", "spend slots?"],
       short: `How many cards you can spend in a turn: ${tune.spendLimit}, and never less than 1.`,
-      page: ["Cards and relics can raise it or lower it.", "A change lasts for this turn, unless the card says this encounter.", "A card with Both that you played doesn't use a slot."],
+      page: ["Cards and relics can raise it or lower it.", "A change lasts for this turn, unless the card says this case.", "A card with Both that you played doesn't use a slot."],
     }),
     row({
       id: "hunch",

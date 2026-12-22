@@ -93,11 +93,11 @@ describe("bible part 4: cards that use section 10's additions", () => {
     ],
     ["Theory (V6, renamed count)", card([dmg(per({ count: "differentSymbols", in: "otherCards" }, 3))]), "Deal 3 damage for each different symbol among the other cards in your hand."],
     ["Fire Escape (V11)", card([block(5), delay(block(5))]), "Gain 5 Block. Next turn, gain 5 Block."],
-    ["Burned Bridges (V7)", card([dmg(per({ count: "exhausted" }, 3, 4))]), "Deal 4 damage, plus 3 for each card Exhausted this encounter."],
+    ["Burned Bridges (V7)", card([dmg(per({ count: "exhausted" }, 3, 4))]), "Deal 4 damage, plus 3 for each card Exhausted this case."],
     [
       "Clear Your Head (V13, V7)",
       card([{ op: "exhaustFromHand", n: 2 }, energy(per({ count: "exhausted" }))], { keywords: ["exhaust"] }),
-      "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust.",
+      "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this case. Exhaust.",
     ],
     ["Night Owl (V18, V11)", card([draw(1)], { spent: [delay(energy(1), draw(1))] }), "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
     ["Crowd Control (V4)", card([block(per({ count: "enemies" }, 3))]), "Gain 3 Block for each enemy on the board."],
@@ -183,7 +183,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile.",
     ],
     ["Switchblade (V28)", relic([on("statusApplied", [{ op: "damage", amount: 2, times: 1, target: { sel: "subject" } }], { to: "enemy", status: "bleeding" })]), "Whenever you apply Bleeding to an enemy, deal 2 damage to it."],
-    ["Forged Warrant (V17)", relic([cond("turnStart", { cond: "turnIs", turn: 1 }, [{ op: "changeIntent", target: allEnemies, to: "hesitate" }])]), "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate."],
+    ["Forged Warrant (V17)", relic([cond("turnStart", { cond: "turnIs", turn: 1 }, [{ op: "changeIntent", target: allEnemies, to: "hesitate" }])]), "At the start of each case, change every enemy's intent to Hesitate."],
     ["Marked Deck (V19, V11)", relic([cond("cardSpent", { cond: "paired" }, [delay(draw(1))])]), "Whenever you spend a Paired card, next turn, draw 1 card."],
     ["Sleeve Holdout (V31)", relic([], [{ mod: "endOfTurnKeep", which: "leftmost", to: "hand" }]), "At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand."],
     ["Reading Glasses (V21)", relic([on("hunch", [block(4)])]), "Whenever you get a Hunch, gain 4 Block."],
@@ -215,9 +215,9 @@ describe("bible part 4: relics that use section 10's additions", () => {
     ["Pawn Ticket (V27)", relic([on("caseClosed", [{ op: "reward", grant: { grant: "gold", amount: 10 } }])]), "When you close a case, gain 10 gold."],
     ["Shoeshine Kit (V27)", relic([on("caseClosed", [{ op: "heal", amount: 3 }])]), "When you close a case, heal 3."],
     ["Rabbit's Foot (V22)", relic([on("floor", [block(5)])]), "Whenever the Floor gives you a wild, gain 5 Block."],
-    ["Ashtray (V7, V8)", relic([cond("turnStart", atLeast({ count: "exhausted" }, 3), [energy(1)])]), "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy."],
+    ["Ashtray (V7, V8)", relic([cond("turnStart", atLeast({ count: "exhausted" }, 3), [energy(1)])]), "At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy."],
     ["Telephone Slug (V26, V11)", relic([on("playerStepFilled", [delay(energy(1))], { optional: false })]), "Whenever a step fills, next turn, gain 1 energy."],
-    ["Ward Boss's Card (V14)", relic([cond("turnStart", { cond: "turnIs", turn: 3 }, [{ op: "meter", n: 2 }])]), "At the start of your turn, if it is turn 3, take 2 boxes off the rival's meter."],
+    ["Ward Boss's Card (V14)", relic([cond("turnStart", { cond: "turnIs", turn: 3 }, [{ op: "meter", n: 2 }])]), "At the start of turn 3, take 2 boxes off the rival's meter."],
     ["Dime Novel (V26)", relic([on("playerStepFilled", [{ op: "heal", amount: 6 }], { optional: true })]), "Whenever the optional step fills, heal 6."],
     ["Rubber Stamp (V30)", relic([], [{ mod: "floorRule", wilds: 2 }]), "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards."],
     ["Getaway Car (V26)", relic([on("playerStepFilled", [shaken(1, allEnemies)], { optional: false })]), "Whenever a step fills, apply 1 Shaken to all enemies."],
@@ -253,7 +253,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
     [
       "Head Start (V32)",
       relic([on("encounterStart", [fill(2)])], [{ mod: "economy", field: "healAfterCase", set: 0 }]),
-      "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
+      "You heal no HP when you close a case. At the start of each case, Fill 2.",
     ],
     // The doubled pool's forms (its plan, section 5), on the plan's relics.
     ["Shot Glass (F1, V8)", relic([], [{ mod: "scryBonus", n: 2, when: atLeast({ count: "drunk" }, 2) }]), "If your Drunk is 2 or more, whenever you scry, scry 2 more."],
@@ -282,7 +282,7 @@ describe("text in combat (rule 47)", () => {
     let s = start(game, { case: "v_post", deck: ["v_combo", "v_boot", "v_boot", "v_boot", "v_boot", "v_boot"] });
     s = play(game, play(game, play(game, s, 2), 3), 4);
     const v = observe(game, s).screen;
-    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toBe("Deal 4 damage 3 times.");
+    expect(v.view === "encounter" && v.hand.find((h) => h.uid === 1)?.text).toMatch(/^Deal 4 damage 3 times \(once for each .+\)\.$/);
   });
 });
 
