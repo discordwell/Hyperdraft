@@ -14,7 +14,9 @@ import { FOE_HP, lineValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FoeLine, LineView } from "../mechanics/types.ts";
 import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { publicModel } from "../../../packages/sim/src/index.ts";
+import { playerOf } from "../players/rows.ts";
+import { act, edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 
@@ -161,7 +163,7 @@ describe("Act 3's hard fights and its boss, against a line that multiplies", () 
 });
 
 describe("a foe that gets back up", () => {
-  const TWICE = [["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
+  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"], ["a2-boss", "cook"], ["a3-oath", "oathless"], ["a3-boss", "lord"]] as const;
   const BIG = 90_000;
   const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
   const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);
@@ -232,6 +234,17 @@ describe("a foe that gets back up", () => {
     const l = (kinds: number) => landing(ofKinds(lined(fresh, BIG), kinds), "huntsman").takes;
     expect(l(3) - l(2)).toBe(Math.ceil(boss(fresh, "huntsman").maxHp / 2));
   });
+
+  it("is no worse to meet than to know of: clearing the room before him costs the test player nothing, and no more does it make what Dead Hang holds free", () => {
+    const worth = (s: GameState): number => lineValue(read(game, s), lineIn(game, s));
+    const before = lined(start("a2-boss"), 0);
+    const after = lined(cleared(before), 0);
+    expect(boss(after, "cook").hp).toBeGreaterThan(0);
+    expect(worth(after)).toBeCloseTo(worth(before), 6);
+    // A line that clears the room, with hits held: they land all the same, for there is somebody still to come.
+    const clears = lined(start("a2-boss"), BIG);
+    expect(worth(clears) - worth(edit(game, clears, (es) => void (lineOf(es)!.held = 40)))).toBe(40);
+  });
 });
 
 // 2026-12-22: a deck that fells one foe a turn behind Block that never goes met Crawlers who called one a turn, and the
@@ -249,5 +262,18 @@ describe("foes who call each other", () => {
       }
       expect([room, s.screen.screen]).toEqual([room, "reward"]);
     }
+  });
+});
+
+// Found in whole runs, 2026-12-22: at 83 health, five energy and five cards the test player let the lord's first room kill
+// her, for all three rooms still to beat counted for more than a loss.
+describe("the test player in a fight of three rooms", () => {
+  it("plays for her life, however much is still to beat", () => {
+    const HAND = ["brace", "brace", "brace"];
+    let s = plantHand(game, fightOf(game, fight("a3-boss") as string, [...STARTER, "brace"], { difficulty: "hard", hp: 20, act: 3 }), HAND);
+    expect(endTurn(game, s, "ride").state.run.hp, "a turn of nothing is her last").toBe(0);
+    const player = playerOf("careful");
+    for (let i = 0; i < 9 && s.screen.screen === "encounter" && s.screen.enc.turn === 1; i++) s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key as string).state;
+    expect(s.run.hp).toBeGreaterThan(0);
   });
 });
