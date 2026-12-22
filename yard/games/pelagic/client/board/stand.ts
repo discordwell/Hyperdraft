@@ -31,8 +31,8 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
   strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? 176 : 0), y: y((n < 2 ? 436 : 474 - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
-  // Eaters along the seabed, a second row over the first past three of them.
-  eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i % 3) * 178 + (i >= 3 ? 40 : 0), y: y(i < 3 ? 604 : 494) }));
+  // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
+  eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * 178 : ((i + 1) % 3) * 178 + 40), y: y(i < 3 ? 604 : 494) }));
   const feeding = Math.min(3, eats.length);
   const near = deep ? m.front + 300 : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;

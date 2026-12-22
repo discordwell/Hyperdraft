@@ -1,19 +1,21 @@
 // While a turn is only planned, the water plays it over softly, again and again, in the order END TURN will play it: what
-// her fish throw at the hunter, then each of the hunt's strikes in its turn. A swell runs down each current; whoever it
-// meets gives a little if it lives through it and is thrown if it dies; a hunter that strikes twice is two; a kin that
-// holds a fish and will strike is seen to go home first. So whose act it is, and what comes of it, is told by what moves
+// each of her fish throws, one after another as they will strike, then each of the hunt's strikes in its turn. A swell
+// runs down each current; whoever it meets gives a little if it lives through it and is thrown if it dies; one that
+// strikes twice is two; a kin that holds a fish and will strike is seen to go home first. So whose act it is, and what comes of it, is told by what moves
 // (the owner, 2026-12-21: "I want to make the mechanic something that a human will infer, without text, simply from how
 // the visual elements work"). It starts over whenever the plan changes. When each thing happens is all that is here; what
 // happens is the board's, the engine's own answer.
 
 import type { StrikeRef } from "../shape.tsx";
+import { clashesTold } from "../strikes.ts";
 import type { Board } from "./board.ts";
 import { clamp } from "./measure.ts";
 
-/** Seconds: a swell's way down a current, a kin's way home, between two strikes, the rest before it all starts over. */
+/** Seconds: a swell's way down a current, a kin's way home, between two strikes, all of one side's strikes at most, the rest before it all starts over. */
 const RUN = 0.62;
 const HOME = 0.72;
 const STEP = 0.5;
+const ALL = 2.4;
 const REST = 1.5;
 
 type Run = { readonly fish: number; readonly at: number };
@@ -24,17 +26,19 @@ export type Score = { readonly runs: readonly Run[]; readonly strikes: readonly 
 export const planKey = (b: Board): string => [b.key, b.turn, ...b.fish.map((f) => `${f.id}${f.order.kind}${f.order.guards ?? ""}${f.dies ?? ""}`), ...b.kin.map((k) => `${k.uid}${k.holds?.fish ?? ""}`), ...b.lanes.map((l) => `${l.ref}${l.comes ? l.reaches : "-"}`)].join();
 
 export function scoreOf(b: Board): Score {
-  const runs = b.fish.filter((f) => f.strike !== null).map((f): Run => ({ fish: f.id, at: 0 }));
+  // Her strikes as the engine tells them: one that strikes twice runs twice.
+  const hers = b.outcome === null ? [] : clashesTold(b.outcome.told, b.outcome.hunt).filter((c) => b.fish.some((f) => f.id === c.fish));
+  const runs = hers.map((c, i): Run => ({ fish: c.fish, at: i * Math.min(STEP, ALL / hers.length) }));
   const turn = b.outcome?.after.hunt.map((h) => h.ref) ?? [];
   const nth = (ref: StrikeRef): number => (turn.includes(ref) ? turn.indexOf(ref) : turn.length);
   const lanes = b.verdict === "wins" ? [] : b.lanes.filter((l) => l.comes && !l.hidden).sort((a, z) => nth(a.ref) - nth(z.ref));
-  let t = runs.length > 0 ? RUN + 0.45 : 0;
+  let t = runs.length > 0 ? runs.at(-1)!.at + RUN + 0.45 : 0;
   const strikes: Strike[] = [];
   for (const l of lanes) {
     const home = b.kin.some((k) => k.uid === l.foe && k.holds !== null);
     if (home) t += HOME * 0.6;
     strikes.push({ ref: l.ref, foe: l.foe, at: t, home });
-    t += Math.min(STEP, 2.4 / lanes.length);
+    t += Math.min(STEP, ALL / lanes.length);
   }
   return { runs, strikes, total: t + RUN + REST };
 }
@@ -51,11 +55,7 @@ export const swellsOf = (s: Score, ref: StrikeRef, t: number): readonly number[]
   const u = x === undefined ? null : come(t, x.at);
   return u === null ? [] : [u];
 };
-export const runOf = (s: Score, fish: number, t: number): readonly number[] => {
-  const x = s.runs.find((q) => q.fish === fish);
-  const u = x === undefined ? null : come(t, x.at);
-  return u === null ? [] : [u];
-};
+export const runOf = (s: Score, fish: number, t: number): readonly number[] => s.runs.flatMap((x) => (x.fish === fish ? (come(t, x.at) ?? []) : []));
 
 /** How far home the kin of a strike is, that has held a fish: 0 still there, 1 home. Null where it has not set out, or never held one. */
 export const homeward = (s: Score, foe: number, t: number): number | null => {
