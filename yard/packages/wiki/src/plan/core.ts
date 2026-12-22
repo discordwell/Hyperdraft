@@ -505,7 +505,10 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
     }),
   });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
-  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true))));
+  // A game that offers them `fresh` rests those it has shown for the act, while an offer has enough others (core `unseen`).
+  // Read by its name, for the core on this branch may not have it yet.
+  const rests = (game.content as { readonly offersRelics?: "fresh" }).offersRelics === "fresh" ? { rests: game.content.economy.offerSize } : {};
+  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)))), ...rests });
   const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" ? d.place.cases : [])))];
   const ofCards = (cards: readonly { readonly id: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id) })) });
   const { economy, firstChoice } = game.content;

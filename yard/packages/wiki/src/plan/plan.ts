@@ -52,6 +52,12 @@ export type Pool = {
    * nothing else. Absent: everything may come again.
    */
   readonly leaves?: "owned" | "seen";
+  /**
+   * In a pool that `leaves` what he has: a thing he has been shown, by any offer, does not come again in the same act
+   * while this many others are left as an offer is laid. Absent: it may (Only Skating, 2026-12-22: its parts, by core's
+   * `offersRelics`, and the plan's chances were 2 to 10 points low).
+   */
+  readonly rests?: number;
 };
 
 /** A thing in a pool. `weight`: how many times likelier it comes than another of its rarity (absent, 1). `acts`: the acts it is in the pool (absent, every act). */
@@ -247,6 +253,7 @@ export function planFaults(plan: RunPlan): string[] {
   }
   for (const [id, p] of Object.entries(plan.pools)) {
     if (p.holds.length === 0) out.push(`the pool ${id} holds nothing`);
+    if (p.rests !== undefined && p.leaves !== "owned") out.push(`the pool ${id} rests what it has shown and does not leave what he has`);
     for (const h of p.holds) {
       if (!things.has(h.id)) out.push(`the pool ${id} holds ${h.id}, which is no thing of the plan`);
       if (h.weight !== undefined && !(h.weight >= 0)) out.push(`${h.id} weighs ${h.weight} in the pool ${id}`);
