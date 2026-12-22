@@ -58,6 +58,17 @@ describe("the page a run is planned from", () => {
     expect(row).toMatch(/<mark>[^<]*twice[^<]*<\/mark>/);
   });
 
+  // Regression (2026-12-22): the cards stood in the content's order until the script had worked every chance out, and then
+  // went into another before his eyes; a page opened at one card was left at a different one.
+  it("writes a list in the order its script keeps it in, from the plainest rarity", () => {
+    const rows = [...html.matchAll(/<li class="pl-row"[^>]*>/g)].map((r) => r[0]).filter((r) => r.includes('data-id="c:'));
+    const rank = (r: string): number => Number(/data-rank="(\d+)"/.exec(r)![1]);
+    const name = (r: string): string => /data-name="([^"]*)"/.exec(r)![1]!;
+    expect(rows.map(name)).toEqual(["Bare Hands", "Push", "Heave"]);
+    expect([...rows].sort((a, b) => rank(a) - rank(b) || name(a).localeCompare(name(b)))).toEqual(rows);
+    expect([...html.matchAll(/<option value="([a-z]+)">(?:Starter|Common|Rare)<\/option>/g)].map((o) => o[1]).slice(0, 3)).toEqual(["starter", "common", "rare"]);
+  });
+
   it("says of each stop whether he chooses, and how often each rarity comes", () => {
     const stop = (name: string): string => words(new RegExp(`<article class="pl-stop"[^>]*><h2>(?:(?!</h2>).)*${name}</h2>[\\s\\S]*?</article>`).exec(html)![0]);
     expect(stop("Fight")).toContain("You choose 1 of 2 cards");

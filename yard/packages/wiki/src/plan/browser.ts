@@ -313,16 +313,32 @@ function start(root: HTMLElement): void {
     const thing = plan.things.find((t) => t.id === asked);
     const part = thing !== undefined || asked === "" ? null : one(`.pl-view #${CSS.escape(asked)}`);
     show(thing?.kind ?? part?.closest<HTMLElement>(".pl-view")!.dataset["view"] ?? (views.includes(asked) ? asked : views[0]!));
-    part?.scrollIntoView();
+    if (part !== null) bring(part);
     const row = root.querySelector<HTMLElement>(`.pl-row[data-id="${CSS.escape(asked)}"]`);
     if (thing === undefined || row === null) return;
     row.removeAttribute("data-open");
     choose(asked);
-    row.scrollIntoView({ block: "center" });
+    bring(row);
+  }
+  /**
+   * Scrolls to a part of the page and stays on it while the rows round it take their heights, which they have only once they
+   * are drawn (look.ts `content-visibility`). Regression (2026-12-22): a page opened at a card stood two screens off it.
+   */
+  function bring(el: HTMLElement): void {
+    const at = (): number => el.getBoundingClientRect().top;
+    let was = Number.NaN;
+    let left = 20;
+    const go = (): void => {
+      el.scrollIntoView();
+      if (at() === was || --left === 0) return;
+      was = at();
+      requestAnimationFrame(() => requestAnimationFrame(go));
+    };
+    go();
   }
   // How much of the window the tabs and the strip hold, for what sticks under them and what is scrolled to.
   const top = one(".pl-top");
-  const topped = (): void => root.style.setProperty("--pl-top", `${top!.offsetHeight}px`);
+  const topped = (): void => root.style.setProperty("--pl-top", `${getComputedStyle(top!).position === "sticky" ? top!.offsetHeight : 0}px`);
   if (top !== null && "ResizeObserver" in window) new ResizeObserver(topped).observe(top);
   paint();
   if (top !== null) topped();

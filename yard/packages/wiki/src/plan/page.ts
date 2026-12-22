@@ -236,8 +236,17 @@ function onlySold(plan: RunPlan): ReadonlySet<string> {
   return new Set([...brought(offers.filter(isWare))].filter((id) => !free.has(id)));
 }
 
+/** The rarities of core's games from the plainest; a plan's others follow as they come. */
+const RARITIES: readonly string[] = ["starter", "common", "uncommon", "rare", "boss"];
+
 function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string) => string): string {
-  const things = plan.things.filter((t) => t.kind === kind.id);
+  // As the script orders them by rarity (browser.ts `sort`), so that a list he has begun to read stays as it is. Regression
+  // (2026-12-22): it stood in the content's order, starters between uncommon cards, until the script had worked every
+  // chance out, and then went into another before his eyes.
+  const mine = plan.things.filter((t) => t.kind === kind.id);
+  const rarities = [...new Set([...RARITIES, ...mine.map((t) => t.rarity ?? "")])].filter((r) => r !== "" && mine.some((t) => t.rarity === r));
+  const rank = (t: Thing): number => Math.max(0, rarities.indexOf(t.rarity ?? ""));
+  const things = mine.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   const route = usualRoute(plan);
   const odds = new Map<string, { readonly odds: Odds; readonly along: readonly Point[] }>();
   for (const same of alike(plan, kind.id)) {
@@ -246,7 +255,6 @@ function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string)
     same.ids.forEach((id) => odds.set(id, { odds: o, along }));
   }
   const ends = route.reduce<number[]>((e, w) => [...e, (e.at(-1) ?? 0) + w.length], []);
-  const rarities = [...new Set(things.map((t) => t.rarity ?? ""))].filter((r) => r !== "");
   const steps = kind.steps ?? ["As found", "Upgraded"];
   const most = Math.max(1, ...things.map((t) => t.forms.length));
   const wide = most <= 3 ? most : 1;
@@ -259,7 +267,7 @@ function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string)
     const sale = sold.has(t.id);
     const cells = o === undefined ? `<p class="pl-from">${esc(t.from ?? "No stop offers it.")}</p>` : `<div class="pl-chance">${sale ? `<p>${W.sale}. ${W.seen}:</p>` : ""}<div class="pl-ends">${plan.acts.map((_, i) => `<span><small>${esc(i === plan.acts.length - 1 ? "End" : actWord(plan, i))}</small><b data-end="${i}">${percent(o.along[ends[i]!]![sale ? "seen" : "free"])}</b></span>`).join("")}</div></div>`;
     const picture = art(t);
-    return `<li class="pl-row" id="${esc(t.id)}" data-id="${esc(t.id)}"${sale ? " data-sale" : ""} data-name="${esc(t.name)}" data-rarity="${esc(t.rarity ?? "")}" data-rank="${Math.max(0, rarities.indexOf(t.rarity ?? ""))}" data-find="${esc(`${t.name} ${t.forms.map((f) => f.text).join(" ")} ${t.rarity ?? ""}`.toLowerCase())}">
+    return `<li class="pl-row" id="${esc(t.id)}" data-id="${esc(t.id)}"${sale ? " data-sale" : ""} data-name="${esc(t.name)}" data-rarity="${esc(t.rarity ?? "")}" data-rank="${rank(t)}" data-find="${esc(`${t.name} ${t.forms.map((f) => f.text).join(" ")} ${t.rarity ?? ""}`.toLowerCase())}">
 <div class="pl-name">${picture === "" ? "" : `<span class="pl-pic">${picture}</span>`}<span><b>${href === null ? esc(t.name) : `<a href="${esc(href)}">${esc(t.name)}</a>`}</b>${t.rarity === undefined || t.rarity === "" ? "" : `<small>${esc(cap(t.rarity))}</small>`}</span></div>
 <div class="pl-forms" style="--f:${wide}">${forms}</div>
 ${cells}${o === undefined ? "" : `<div class="pl-more">${sources(plan, o.odds, t.id)}${t.from === undefined ? "" : `<p>${esc(t.from)}</p>`}</div>`}</li>`;
