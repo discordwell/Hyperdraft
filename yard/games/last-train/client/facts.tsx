@@ -294,6 +294,17 @@ export function withHand(s: GameState, n: number): GameState {
   return out;
 }
 
+/** A fight with a hand of five whose first card is a new one of this kind, and that card's uid; null off a fight. */
+function holding(s: GameState, kind: string): { readonly at: GameState; readonly uid: number } | null {
+  const at = withHand(s, 5);
+  if (at.screen.screen !== "encounter") return null;
+  const deck = at.run.deck as unknown as Record<number, CardInstance>;
+  const uid = Math.max(...Object.values(deck).map((c) => c.uid as unknown as number)) + 1;
+  deck[uid] = { ...Object.values(deck)[0]!, uid: uid as never, card: kind as never, tier: 0 };
+  at.screen.enc.piles.hand[0] = { uid: uid as never, paired: false };
+  return { at, uid };
+}
+
 /**
  * A fight at rest with a choice from the hand open (L100: the hand-veil check reads the cards in reach under it), when a
  * card of the pack asks one: on a fight's first turn with energy to spare, each card kind of the pack in turn played
@@ -303,12 +314,10 @@ export function withHand(s: GameState, n: number): GameState {
 export function choiceAt(g: Game, s: GameState): GameState | null {
   if (fightOn(s) === null) return null;
   for (const kind of Object.keys(g.content.cards).sort()) {
-    const at = withHand(s, 5);
+    const held = holding(s, kind);
+    if (held === null) return null;
+    const { at, uid } = held;
     if (at.screen.screen !== "encounter") return null;
-    const deck = at.run.deck as unknown as Record<number, CardInstance>;
-    const uid = Math.max(...Object.values(deck).map((c) => c.uid as unknown as number)) + 1;
-    deck[uid] = { ...Object.values(deck)[0]!, uid: uid as never, card: kind as never, tier: 0 };
-    at.screen.enc.piles.hand[0] = { uid: uid as never, paired: false };
     at.screen.enc.player.energy = 99;
     const play = legalActions(g, at).find((l) => l.action.t === "play" && l.action.card === uid);
     const r = play === undefined ? null : go(g, at, play.action);
@@ -558,6 +567,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const opening = firstFight(g, first);
   if (!has("fight-hand-10")) push("fight-hand-10", lt(withHand(opening, 10)));
   push("fight-hand-15", lt(withHand(opening, 15)));
+  // A Mail Car laid: the card it draws as the turn ends is kept for the next one, said beside the draw pile.
+  const mail = holding(opening, "mail_car");
+  if (mail !== null) push("fight-kept", lt(mail.at, [{ card: mail.uid, flatcar: 1 }]));
   const choice = choiceAt(g, opening);
   if (choice !== null) push("fight-choice", lt(choice));
   const rare: readonly (readonly [string, string, (x: GameState) => boolean])[] = [
