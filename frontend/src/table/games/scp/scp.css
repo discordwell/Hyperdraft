@@ -346,7 +346,7 @@
 .scp-tear { position: absolute; top: 0; width: 56%; height: 100%; overflow: hidden; will-change: transform; }
 .scp-tear .scp-cloth { width: 178.6%; }
 .scp-tear-l { left: 0; clip-path: polygon(0 0, 88% 0, 94% 9%, 86% 17%, 95% 28%, 88% 39%, 97% 50%, 89% 61%, 96% 73%, 87% 84%, 95% 93%, 90% 100%, 0 100%); animation: scp-tear-l .62s .06s cubic-bezier(.7, 0, .5, 1) both; }
-.scp-tear-r { right: 0; clip-path: polygon(100% 0, 11.4% 0, 5.4% 9%, 13.4% 17%, 4.4% 28%, 11.4% 39%, 2.4% 50%, 10.4% 61%, 3.4% 73%, 12.4% 84%, 4.4% 93%, 9.4% 100%, 100% 100%); animation: scp-tear-r .62s .06s cubic-bezier(.7, 0, .5, 1) both; }
+.scp-tear-r { right: 0; clip-path: polygon(100% 0, 5.4% 0, 0 9%, 7.2% 17%, 0 28%, 5.4% 39%, 0 50%, 4.4% 61%, 0 73%, 6.2% 84%, 0 93%, 3.4% 100%, 100% 100%); animation: scp-tear-r .62s .06s cubic-bezier(.7, 0, .5, 1) both; }
 .scp-tear-r .scp-cloth { left: -78.6%; }
 .scp-bar { position: absolute; left: 0; right: 0; height: 13%; background: linear-gradient(#6fae9d, #3f8071 12%, #2d6356 88%, #1d443b); box-shadow: 0 0 40px rgb(0 0 0 / .7); }
 .scp-bar::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #dfe9df 0 calc(6 * var(--u)), #1d443b calc(7 * var(--u)) calc(9 * var(--u)), transparent calc(10 * var(--u))) 50% 50% / calc(190 * var(--u)) 100%; }

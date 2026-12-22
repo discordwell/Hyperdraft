@@ -110,7 +110,7 @@ function Room({ cell, place, s }: { cell: Cell; place: number; s: Site }) {
               <Sign is="heat" /><Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label={`Heat in cell ${place}`} />
               {monster && <i>/{card.need}</i>}
             </span>
-            {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0)}><Sign is="burn" />{cell.lie_burns}</span>}
+            {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="What this lie burns" /></span>}
             {!!card?.nights && <span className="scp-nights" data-say={SAYS.nights(card.nights)}>{Array.from({ length: Math.min(card.nights, 5) }, (_, i) => <Sign key={i} is="moon" />)}</span>}
           </>
         )}
