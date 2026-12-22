@@ -65,8 +65,9 @@ async function clickToPage(page: Page, t: Term): Promise<void> {
   }
   await page.mouse.click(t.x, t.y, { button: "right" });
   await expect.poll(() => page.evaluate(() => document.querySelector('#yard-tip[data-pinned="true"] [data-explain-card]') !== null), { message: "a right click on a term in a card holds the card's explanation" }).toBe(true);
+  // The first in sight: a skin may leave out the card's own sentence, where the card stands drawn beside it.
   const word = await page.evaluate((id) => {
-    const r = document.querySelector(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)!.getBoundingClientRect();
+    const r = [...document.querySelectorAll(`#yard-tip[data-pinned="true"] [data-in-page="t:${id}"]`)].find((e) => e.getClientRects().length > 0)!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }, t.id);
   await page.mouse.click(word.x, word.y);
