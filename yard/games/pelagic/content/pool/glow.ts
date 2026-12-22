@@ -122,12 +122,12 @@ export const GLOW: Cards = {
     name: "Light Up", rarity: "common", step: 3, builds: ["shoal", "ink"],
     cost: cost(1, "glow"),
     plain: {
-      text: "This turn, all followers have +1 power for each trick you have played, this one too.",
-      rule: ["cast: pumpall(tricks,0)"],
+      text: "This turn, all followers have +1 power for each trick you have played, this one too. Draw a card.",
+      rule: ["cast: pumpall(tricks,0); draw(1)"],
     },
     practised: {
-      text: "This turn, all followers have +1 power for each card you have played, this one too.",
-      rule: ["cast: pumpall(cards,0)"],
+      text: "This turn, all followers have +1 power for each card you have played, this one too. Draw a card.",
+      rule: ["cast: pumpall(cards,0); draw(1)"],
     },
   }),
 

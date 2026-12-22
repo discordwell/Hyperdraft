@@ -6,6 +6,8 @@ import { portrait, profile } from "../skin/profile.ts";
 import { figureOf } from "../skin/roster.ts";
 import { coast, floor, intro, sea, slope, svg } from "../skin/sea.ts";
 import { treasure } from "../skin/treasures.ts";
+import { frame } from "../skin/unknowns/frame.ts";
+import { unknownArt } from "../skin/unknowns/index.ts";
 import { windowArt } from "../skin/windows.ts";
 import { coloursOf } from "./cards.tsx";
 import { DEPTH_OF_ACT } from "./shape.tsx";
@@ -21,6 +23,8 @@ export function drawing(key: string): Drawn {
   }
   const panel = /^panel\/intro_([123])$/.exec(key);
   if (panel) return size => svg(size, 1600, 1000, intro(Number(panel[1])), "xMidYMid slice");
+  const met = key.startsWith("met/") ? unknownArt(id) : undefined;
+  if (met !== undefined) return size => svg(size, frame.w, frame.h, met, "xMinYMid slice");
   const map = /^map\/act([123])$/.exec(key);
   if (map) {
     const n = Number(map[1]);
