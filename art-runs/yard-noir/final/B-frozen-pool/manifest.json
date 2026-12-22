@@ -403,6 +403,24 @@
     0.0887
    ]
   },
+  "counselor_rooke": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5081,
+    0.213,
+    0.0753
+   ]
+  },
   "coyle": {
    "height": 0.4536,
    "canvas": [
@@ -416,6 +434,24 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "cyril_voss": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5232,
+    0.195,
+    0.0903
    ]
   },
   "debtor": {
@@ -554,6 +590,24 @@
     "contact"
    ]
   },
+  "deputy": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5206,
+    0.2009,
+    0.0723
+   ]
+  },
   "diver": {
    "height": 0.462,
    "canvas": [
@@ -652,6 +706,24 @@
     0.5093,
     0.2337,
     0.0791
+   ]
+  },
+  "fingers_farrow": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.539,
+    0.1701,
+    0.0766
    ]
   },
   "flatfoot": {
@@ -5241,6 +5313,12 @@
    "raining": false
   },
   "bg/case/the_wrong_husband": {
+   "raining": false
+  },
+  "bg/case/fingers_farrow_wants_your_best": {
+   "raining": false
+  },
+  "bg/case/the_wire_chief": {
    "raining": false
   }
  },

@@ -132,7 +132,7 @@ A boarding house, suppertime · a room of its own, `case/ma_mulcahys_table`
 - **Built** 2026-12-22. On Hard, days 2 to 11 (45 a row): 14 played blind, 7 played carefully (5, 7 and 8 by days 2 to 3, 4 to 7 and 8 to 11), in four to five turns; nobody lost. The owner's habits printed the careful row again. The spread is the supper: whoever pitches through it pays half. Nobody comes in late here, so with only the asking to do after a brawl the room stood empty: Little Pat on the floor does it too.
 
 #### 5. Fingers Farrow Wants Your Best
-The trolley barn · plate `case/dips_on_the_trolley_act1`
+The trolley barn · a room of its own, `case/fingers_farrow`
 
 *He lifts the dearest card you leave lying about.*
 
@@ -629,7 +629,7 @@ The coroner's inquest, County Building · plate `case/night_court`
 - **Built** 2026-12-22. The card shows its symbol twice while you are in the box, and his swing moves as you lay cards out. 6 played carefully, 16 blind, in about four turns, always by the answers. Nobody swings on T1, so that is the turn for a long answer.
 
 #### 34. The Wire Chief
-The cable vault under the exchange · plate `case/rats_in_the_coal_cellar_act1`
+The cable vault under the exchange · a room of its own, `case/the_wire_chief`
 
 *He has heard everything, and he hangs up when you repeat yourself.*
 
