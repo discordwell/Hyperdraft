@@ -140,7 +140,7 @@ describe("the rehearsal of a planned turn", () => {
 });
 
 describe("the turn as it plays", () => {
-  it("sinks whoever dies in the clash from where it was struck, and lets no food fall out of the mouth that has it", () => {
+  it("sinks whoever dies from where it was struck, for good, and lets no food fall out of the mouth that has it", () => {
     // Regression (the films of 2026-12-22): the dead swam back to their places before they sank, and what a fish ate
     // dropped from its mouth as it bit.
     let died = 0;
@@ -190,6 +190,20 @@ describe("the turn as it plays", () => {
         died++;
       }
     }
+    // Maren goes down and stays down (2026-12-22: she floated up again before the page turned).
+    const { b, u } = boards[0]!;
+    const scene = new Scene(b, u, new Map());
+    scene.settle();
+    scene.set({ ...b, playing: true, planning: false });
+    scene.play({ beat: "defeat", who: FIG.hero, how: "fall", weight: "heavy" }, 0.5);
+    const her = scene.actor(FIG.hero)!;
+    let low = her.y;
+    for (let t = 0; t < 2.6; t += 0.016) {
+      scene.step(0.016);
+      expect(her.y).toBeGreaterThan(low - 6);
+      low = Math.max(low, her.y);
+    }
+    expect(low).toBeGreaterThan(u.maren.y + 80);
     expect(died).toBeGreaterThan(3);
     expect(ate, "turns with two that eat").toBeGreaterThan(3);
   });

@@ -1005,7 +1005,9 @@ export class Scene {
     }
 
     const M = this.actor(FIG.hero);
-    if (M !== undefined) M.goal = { ...still(m.maren.x, m.maren.y), w: 6, z: 2, hit: b.verdict === "dies" && !b.playing ? 0.5 : 0 };
+    // Fallen, she stays down.
+    if (M !== undefined && past.dead.has(FIG.hero)) M.goal = { ...still(M.x, M.y), rot: M.rot };
+    else if (M !== undefined) M.goal = { ...still(m.maren.x, m.maren.y), w: 6, z: 2, hit: b.verdict === "dies" && !b.playing ? 0.5 : 0 };
     const h = b.hunter;
     const H = h === null ? undefined : this.actor(h.fig);
     if (h !== null && H !== undefined) {
