@@ -990,7 +990,7 @@ export class Scene {
     if (isNew && !this.calm) {
       const from = this.actor(by.from);
       // Kin come from where they were seen to wait, at the water's edge.
-      const p = kin ? (edgeOf(this.board.comes, m).kin[this.arrived++] ?? { x: m.W + 150, y: a.goal.y - 20 }) : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
+      const p = kin ? (edgeOf(this.board, m).kin[this.arrived++] ?? { x: m.W + 150, y: a.goal.y - 20 }) : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
       Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null });
       a.v = kin ? {} : { x: 260, y: -300 };
       if (from !== undefined && from.id !== FIG.hero) from.swell = -0.12;
