@@ -83,8 +83,9 @@ export function looseKeys(r: Rand, o: PgObs): ActionKey[] {
     const things: readonly Thing[] = [...aims.followers.map((id): Thing => ({ t: "f", id })), ...aims.cards.map((id): Thing => ({ t: "c", id })), ...aims.sources.map((id): Thing => ({ t: "s", id }))];
     return [mech(actText({ act: "act", follower: f.id, target: aims.foes.length > 0 ? pick(r, aims.foes) : null, things: things.length > 0 ? [pick(r, things)] : NO_THINGS }))];
   });
+  const rises = v.followers.flatMap((f) => (f.rise?.can === true ? [mech(actText({ act: "rise", follower: f.id }))] : []));
   const ink = inkKey(r, v);
-  return [...v.hand.map((h) => playKey(r, h)), ...acts, ...(ink === null ? [] : [ink])];
+  return [...v.hand.map((h) => playKey(r, h)), ...acts, ...rises, ...(ink === null ? [] : [ink])];
 }
 
 /** A whole set of orders at random: each follower one of the ways the page offers it, a wait among them. */

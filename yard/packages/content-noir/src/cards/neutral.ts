@@ -7,7 +7,7 @@
 // since 2026-12-08 (BRIEF 5.19; notes/tune-extra-loose.notes.md has each number's step from loose): the multi-hits and
 // the plain hits hit harder.
 
-import type { Amount, CardDef, Condition, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
+import type { CardDef, Condition, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
 import { ANY_NUMBER, allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy, player, scry, shows } from "../dsl.ts";
 
@@ -33,8 +33,6 @@ const when = (cond: Condition, ...then: Op[]): Op => ({ op: "if", cond, then, el
 const ifDefeated = (...then: Op[]): Op => when({ cond: "targetDefeated" }, ...then);
 const exhaustFromHand = (n: number): Op => ({ op: "exhaustFromHand", n });
 const raiseThisTurn: Op = { op: "spendLimit", delta: 1, lasts: "turn" };
-/** Form F3: your Block, the number on screen. */
-const yourBlock: Amount = per({ count: "block" });
 /** A Habit with a play text of its own (rule 5: in play before that text happens). */
 const habitWith = (cost: number, passives: Passives, effect: Effect = []): HabitFace => ({ ...face(cost, effect), passives });
 const ricochet = (...effect: Op[]): Passives => ({ triggers: [{ on: "cardMissed", when: null, effect }], statics: [] });
@@ -99,7 +97,7 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("walk_it_off"), name: "Walk It Off", rarity: "common", archetype: "neutral", type: "skill", symbols: ["book"],
     base: face(1, [block(7), { op: "shakeOff" }]),
-    upgraded: face(1, [block(7), { op: "shakeOff", onto: true }]),
+    upgraded: face(1, [block(9), { op: "shakeOff", onto: true }]),
   },
   {
     id: cardId("brass_tacks"), name: "Brass Tacks", rarity: "common", archetype: "neutral", type: "attack", symbols: ["lips"],
@@ -142,7 +140,7 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("burned_bridges"), name: "Burned Bridges", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["book"],
     base: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }]),
-    upgraded: face(1, [damage(20), { op: "spendLimit", delta: -1, lasts: "turn" }, delay({ op: "spendLimit", delta: 1, lasts: "turn" })]),
+    upgraded: face(1, [damage(24), { op: "spendLimit", delta: -1, lasts: "turn" }, delay({ op: "spendLimit", delta: 1, lasts: "turn" })]),
   },
   {
     id: cardId("clear_your_head"), name: "Clear Your Head", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -161,8 +159,9 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("closing_in"), name: "Closing In", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["lips"],
-    base: face(1, [damage(per({ count: "filledSteps" }, 5, 5))]),
-    upgraded: face(1, [damage(per({ count: "filledSteps" }, 5, 5))], ["pocket"]),
+    // Every step of the case brings it back for nothing, spent or played: it wants steps filled one at a time, and often.
+    base: { ...face(1, [damage(6)]), returns: "stepFilled" },
+    upgraded: { ...face(1, [damage(6, { target: allEnemies })]), returns: "stepFilled" },
   },
   {
     id: cardId("night_owl"), name: "Night Owl", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -244,8 +243,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("moonshine"), name: "Moonshine", rarity: "rare", archetype: "drink", type: "skill", symbols: ["wild"],
     base: face(0, [gainEnergy(per(drunk)), draw(2), drink(2)], ["exhaust"]),
-    // The doubled pool's review (2026-12-20): as Firewater, the upgrade keeps its Drink 2 and draws one more.
-    upgraded: face(0, [gainEnergy(per(drunk)), draw(per(drunk)), drink(2)], ["exhaust"]),
+    // Studied, the drink goes down first and counts.
+    upgraded: face(0, [drink(2), gainEnergy(per(drunk)), draw(per(drunk))], ["exhaust"]),
   },
   // The doubled pool's 17 others (U12).
   {
@@ -267,13 +266,14 @@ export const neutralCards: readonly CardDef[] = [
   {
     // The other common that adds to the count of cards Exhausted by being played.
     id: cardId("run_for_it"), name: "Run For It", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"],
-    base: face(1, [block(12)], ["exhaust"]),
-    upgraded: face(1, [block(12), delay(block(6))], ["exhaust"]),
+    base: face(1, [block(15), delay(gainEnergy(-1))]),
+    upgraded: face(0, [block(15), delay(gainEnergy(-1))]),
   },
   {
     id: cardId("dig_in"), name: "Dig In", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
-    base: face(1, [block(yourBlock)]),
-    upgraded: face(1, [block(5), block(yourBlock)]),
+    // Sandbag on sandbag: it is worth a second copy, a thin deck and a long fight.
+    base: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 8, 4))]),
+    upgraded: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 8, 4)), { op: "comeBack", to: "drawTop" }]),
   },
   {
     id: cardId("the_hard_way"), name: "The Hard Way", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["boot", "book"],

@@ -13,7 +13,7 @@ import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
-import { bossFoe, bossName, waitsView } from "../mechanics/noise/index.ts";
+import { bossFoe, bossName, grewView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
@@ -315,11 +315,17 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
 }
 
+/** On the page after a fight won, what its winning Work made of him who waits with the act's boss. */
+function grewOf(g: Game, state: GameState): Pick<AtBoss, "grew"> {
+  const grew = hubAtOf(state)?.screen === "reward" ? grewView(g, state.run) : null;
+  return grew === null ? {} : { grew };
+}
+
 /** Between fights, who waits with the act's boss (mechanics/noise/waits.ts); in a fight and at the run's end nobody. */
 function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
   const who = waitsView(g, state.run);
-  return who === null ? {} : { atBoss: { boss: bossName(g, state.run), foe: bossFoe(g, state.run), who } };
+  return who === null ? {} : { atBoss: { boss: bossName(g, state.run), foe: bossFoe(g, state.run), who, ...grewOf(g, state) } };
 }
 
 /** Between fights, who waits in the next one, and which stops that may be: the first fight on each way open to the run. */
@@ -343,7 +349,7 @@ function atNextOf(g: Game, state: GameState): { readonly atNext?: AtNext } {
 /** On the page after a fight won, the face she may dig on in (mechanics/course/digon.ts). */
 function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
-  return d === null ? {} : { face: { ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, boss: bossName(g, state.run), foe: bossFoe(g, state.run) } };
+  return d === null ? {} : { face: { ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, boss: bossName(g, state.run), foe: bossFoe(g, state.run), ...(d.made === 0 ? grewOf(g, state) : {}) } };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
@@ -464,8 +470,8 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * the cards it had, and she trades for them (core observe.ts).
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b", "dc4498bacb64a82b", "f4ea6938dd6d56ec", "f8ea50c97e6d107f", "425dcbb21a47dec2", "bfa2a5954ba42957", "f9fda399bc2ab25d", "67901e5635fc02a2", "a12c680d5d2b048d", "4b626f3c1648bc11", "f906a9d1f7a2b3a0", "dff3a726910db4e3", "7fde9445a16f37ae"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40", "5aad9d1d8abbfa46", "cb98fa3de2d4731c", "69b69f70cd1d2ee2", "a969eeed3ae3aef8", "e926ccd40bddccc4", "ca1c148ce68a10b2", "62dcfdaacdec29e9", "f4ea3bb18ddd41c0", "b494262f636693d4", "7091325eb95e052a", "fa5bd071054f6c74", "f4b5899a99a3883c"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b", "dc4498bacb64a82b", "f4ea6938dd6d56ec", "f8ea50c97e6d107f", "425dcbb21a47dec2", "bfa2a5954ba42957", "f9fda399bc2ab25d", "67901e5635fc02a2", "a12c680d5d2b048d", "4b626f3c1648bc11", "f906a9d1f7a2b3a0", "dff3a726910db4e3", "7fde9445a16f37ae", "525eb8bd5195d6a3", "35bb069a3b10e703", "e3c3d444da0ba2b1", "812bd824e4ad85db"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40", "5aad9d1d8abbfa46", "cb98fa3de2d4731c", "69b69f70cd1d2ee2", "a969eeed3ae3aef8", "e926ccd40bddccc4", "ca1c148ce68a10b2", "62dcfdaacdec29e9", "f4ea3bb18ddd41c0", "b494262f636693d4", "7091325eb95e052a", "fa5bd071054f6c74", "f4b5899a99a3883c", "10f8e0210cb06722", "8b99baa67e7b26ac", "e8c86c0d6b7d688b", "0baf86a86ef00f6a"]],
 ];
 
 /**
@@ -565,6 +571,27 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   return made;
 }
 
+/**
+ * The pages behind the ways on from here that offer cards as they open, each stepped only when it is called: their
+ * pictures are drawn before the player goes (offered.tsx). Of the map's stops only Tansy's does, and a reward's choice
+ * may go straight on to hers. Nothing is saved or recorded.
+ */
+export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+  const s = seen.get(o)?.state;
+  if (s === undefined) return [];
+  const kinds = gameOf(s).content.map?.kinds, stops = s.inner.run.map?.stops ?? [];
+  const offers = ({ action: a }: Legal<Shape>): boolean => {
+    if (a.t !== "inner") return false;
+    if (a.action.t === "skipCard") return (o.next ?? null) === null;
+    const { action } = a, stop = action.t === "travel" ? stops.find((x) => x.id === action.stop) : undefined;
+    return stop !== undefined && kinds?.[stop.kind]?.does.does === "fence";
+  };
+  return o.legal.filter(offers).map((l) => () => {
+    const r = stepOf(s, l.action);
+    return r.ok ? engine.observe(r.state) : null;
+  });
+}
+
 /** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
   if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
@@ -577,6 +604,14 @@ function wallStruckBy(e: GameEvent): { readonly uid: number; readonly how: "crac
   if (e.e !== "mech" || e.by !== COURSE || (e.ev !== "walled" && e.ev !== "broke" && e.ev !== "flat")) return null;
   const uid = e.about?.card as unknown as number | undefined;
   return uid === undefined ? null : { uid, how: e.ev === "walled" ? "cracks" : "falls" };
+}
+
+/** What an event does to the health of a wall of hers: so much more or less, or, for one that lay flat and `stood`, so much in all. */
+function wallMendedBy(e: GameEvent): { readonly uid: number; readonly n: number; readonly stood: boolean } | null {
+  const uid = e.e === "mech" && e.by === COURSE ? (e.about?.card as unknown as number | undefined) : undefined;
+  if (e.e !== "mech" || uid === undefined) return null;
+  if (e.ev === "mended" || e.ev === "stood") return { uid, n: e.n, stood: e.ev === "stood" };
+  return e.ev === "robbed" || e.ev === "walled" ? { uid, n: -e.n, stood: false } : null;
 }
 
 export const engine: Engine<Shape> = {
@@ -607,7 +642,7 @@ export const engine: Engine<Shape> = {
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
     const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...faceOf(g, s.inner) };
-    if (turn !== null) seen.set(o, { state: s, ifs: new Map() });
+    seen.set(o, { state: s, ifs: new Map() });
     return o;
   },
   legal: (o) => o.legal,
@@ -622,19 +657,30 @@ export const engine: Engine<Shape> = {
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, moves: _moves, ...rest } = v;
       v = rest;
     }
+    // A move lost is none: nobody makes it.
+    if (e.e === "intent" && e.actor !== null) v = { ...v, moves: { ...v.moves, [e.actor]: e.hesitate ? "" : e.action } };
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
     const wall = wallStruckBy(e as GameEvent);
     if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...(v.walls?.turn === turnIn(v) ? v.walls.hit : {}), [wall.uid]: wall.how } } };
+    if (e.e === "mech" && e.by === COURSE && e.ev === "wallHits" && e.about?.card !== undefined) {
+      const n = v.wallHits?.turn === turnIn(v) ? v.wallHits.n : {}, uid = e.about.card as unknown as number;
+      return { ...v, wallHits: { turn: turnIn(v), n: { ...n, [uid]: (n[uid] ?? 0) + 1 }, at: e.about.block ?? null } };
+    }
+    const mends = wallMendedBy(e as GameEvent);
+    if (mends !== null) {
+      const by = v.health?.turn === turnIn(v) ? v.health.by : {}, was = by[mends.uid];
+      v = { ...v, health: { turn: turnIn(v), by: { ...by, [mends.uid]: mends.stood ? { n: mends.n, stood: true } : { n: (was?.n ?? 0) + mends.n, stood: was?.stood ?? false } } } };
+    }
     const sign = signIn(e as GameEvent);
     const out = seamTakenBy(e as GameEvent, sign);
     if (out !== 0) v = { ...v, seam: { turn: turnIn(v), n: (v.seam?.turn === turnIn(v) ? v.seam.n : 0) + out } };
     if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }] };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) {
       const { worked: _worked, ...on } = v;
-      return { ...on, fired: v.fired + 1 };
+      return { ...on, fired: v.fired + 1, ...(v.wallHits === undefined ? {} : { wallHits: { ...v.wallHits, at: null } }) };
     }
     // The Work is over as the hand is let go: the row's own event is the step's last, after the foes have acted and the
     // next turn has started.

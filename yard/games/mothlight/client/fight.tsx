@@ -73,10 +73,11 @@ function Reminder(props: { readonly glyph: string; readonly title: string; reado
 }
 
 /** What the plays of this turn have left standing, beside what waits for the next. */
-function waitsNow(w: WickView | null): string[] {
+export function waitsNow(w: WickView | null): string[] {
   if (w === null) return [];
   return [
     ...(w.twice > 0 ? [w.twice === 1 ? "Your next card happens twice" : `Your next ${w.twice} cards happen twice`] : []),
+    ...(w.third > 0 ? [`${w.third === 1 ? "The next card" : w.third === 2 ? "The second card from now" : "The third card from now"} happens twice`] : []),
     ...(w.wave > 0 ? [`A foe takes ${w.wave === 1 ? "" : `${w.wave} times `}what your Block stops`] : []),
     ...(w.raft > 0 ? [w.raft === 1 ? "Your Block stays this turn" : `Your Block stays for ${w.raft} turns`] : []),
   ];
@@ -102,8 +103,8 @@ function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonl
 
 /** The health ending the turn now costs, on the button that ends it. */
 export function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
-  const lost = end.hits + end.bleeds + end.candle;
-  const parts = [...(end.candle > 0 ? [`${end.candle} from Black Candle`] : []), ...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
+  const lost = end.hits + end.bleeds;
+  const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";
   if (lost >= hp) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
   return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
@@ -118,7 +119,7 @@ export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<Encou
 }
 
 function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
-  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0, candle: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
+  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
   const wick = wickSaid(wickOf(enc), enc);
   const tip = useTip({ title: "End turn", line: `${cost.line} ${wick.line}` });
   return (
@@ -192,7 +193,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
         right={
           <>
-            <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+            <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
             <LanternItem lantern={o.lantern} />
             <Held o={o} />
             <BehindItem o={o} />

@@ -189,8 +189,11 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     open: () => freeBlocks(c, es.enc.turn, workRules(es.game, c.place)).flatMap((free, b) => (free && !c.built.some((t) => t.at <= b && b < t.at + t.width) ? [b] : [])),
     nth: line.slice(0, Math.max(0, line.findIndex((e) => e.uid === foe))).filter((e) => c.foes?.[e.uid]?.ask === me.ask).length,
     sign,
-    strike: (amount, flags) => {
-      if (amount > 0 && (was !== null || enemyByUid(es, foe as EnemyUid) !== null)) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
+    strike: (amount, flags, unmet) => {
+      if (amount <= 0 || (was === null && enemyByUid(es, foe as EnemyUid) === null)) return;
+      if (unmet !== undefined) c.unmet = unmet;
+      dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
+      delete c.unmet;
     },
     strikeWall: (uid) => {
       const stands = () => c.built.find((b) => b.uid === uid && !b.flat && b.health > 0);
@@ -217,15 +220,22 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       c.fallen = (c.fallen ?? 0) + 1;
       loseHp(es, { unit: "enemy", uid: e.uid }, e.hp, by.source);
     },
+    topple: (onto) => {
+      if (e === null || enemyByUid(es, onto as EnemyUid) === null) return;
+      sign("topples", { foe: onto }, e.maxHp);
+      dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, e.maxHp, false);
+    },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
     rise: e?.statuses[RISE] ?? 0,
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveNamed(es, e, name).id);
     },
-    make: (name) => {
+    make: (name, unmet) => {
       if (e === null || e.intent === null || enemyByUid(es, e.uid) === null) return;
       const { effect } = actionDef(patternOf(es, e), name === undefined ? e.intent.action : moveNamed(es, e, name).id, es.run.difficulty);
+      if (unmet !== undefined) c.unmet = unmet;
       runEffect(es, effect, by, null);
+      delete c.unmet;
     },
     stone: (block) => {
       if (!bare(c, block) || shutBlocks(c).has(block)) return false;

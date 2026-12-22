@@ -27,18 +27,18 @@ const lit = (s: GameState): number => lightsLit(courseIn(s, game), dataFn(game))
 const beside = (s: GameState): readonly number[] => courseIn(s, game).built.filter((b) => b.at < 0).map((b) => b.uid);
 
 describe("the Lamp-eater eats her newest light and grabs her", () => {
-  it("of two set in one Work the one further right, then the other, with a grasp of 14 each turn; then, with none, 28", () => {
+  it("of two set in one Work the one further right, then the other, with a grasp of 14, and 4 more for the one in it; then, with none, 28 and 8", () => {
     const f = fight(["lamp", null, "lamp"]);
     const [first, , second] = f.uids as readonly number[];
     expect(headOf(f)).toMatchObject({ name: "Feed", nothing: null, text: "Feed: 14 damage (reaches past your walls) and eats your newest light" });
     const one = asShown(f);
     expect([eaten(one), one.lost, beside(one.next), lit(one.next)]).toEqual([[second], 14, [first], 1]);
     const two = asShown({ ...f, s: one.next, payload: "" });
-    expect([eaten(two), two.lost, beside(two.next), lit(two.next)]).toEqual([[first], 14, [], 0]);
+    expect([eaten(two), two.lost, beside(two.next), lit(two.next)]).toEqual([[first], 18, [], 0]);
     expect(stateOfFoe(two.next, f.foes[0]!)?.holds).toEqual([second, first]);
     const three = { ...f, s: two.next, payload: "" };
-    expect(headOf(three)).toMatchObject({ name: "Reach", text: "Reach 28 (reaches past your walls)" });
-    expect(asShown(three).lost).toBe(28);
+    expect(headOf(three)).toMatchObject({ name: "Reach", text: "Reach 36 (reaches past your walls)" });
+    expect(asShown(three).lost).toBe(36);
   });
 
   it("two of them eat a light each, the first in the line the newest; with one light between them the second makes its whole move, and says so", () => {

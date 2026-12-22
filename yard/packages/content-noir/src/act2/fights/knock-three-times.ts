@@ -22,7 +22,7 @@ const people: readonly EnemyDef[] = [
 export const knockThreeTimes: Fight = {
   kase: {
     id: KNOCK, name: "Knock Three Times", act: 2, tier: "normal", street: false,
-    mech: says(`One knock a turn, and the door won't say which. Each symbol you pitch is a try. A wrong one is crossed off, and he hits ${NOISE} harder.`, "One knock a turn", { rule: { id: "knocks", enemy: DOORMAN, more: NOISE } }),
+    mech: says(`One knock a turn, and the door won't say which. Each symbol you spend is a try. A wrong one is crossed off, and he hits ${NOISE} harder.`, "One knock a turn", { rule: { id: "knocks", enemy: DOORMAN, more: NOISE } }),
     place: { plate: "bg/case/two_drunks_swinging_act1", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: DOORMAN }, says: "Everybody who belongs here knows it, pal." },
     people: [],

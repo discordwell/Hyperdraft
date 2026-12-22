@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { caseDef, drive, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
+import { caseDef, comeBackOnStep, drive, fireHook, lifeLeaves, lying, lyingLeave, mechState, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete, stepDone } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
@@ -68,6 +68,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
     lyingLeave(es, "anyStepFilled");
     // V26: the player's reactions come after the enemies' (rule 140).
+    comeBackOnStep(es);
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
     if (es.enc.outcome === null) refreshSwappedIntents(es);
   }
@@ -96,6 +97,14 @@ export function settle(es: EncSim): void {
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null || es.enc.progress.beats.length === 0) return;
   for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
+  if (ruleOf(es)?.holds?.(es, mechState(es, caseModule)) === true) return;
+  es.enc.outcome = "victory";
+}
+
+/** The rest of the case is not needed: what is open is over, and it closes as it does with every step filled. */
+export function closeNow(es: EncSim): void {
+  if (es.enc.outcome !== null) return;
+  for (const s of progressSteps(es.enc.progress)) if (!s.filled) s.filled = s.over = true;
   es.enc.outcome = "victory";
 }
 

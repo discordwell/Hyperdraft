@@ -81,6 +81,23 @@ const faces = cached(12, key => {
   for (const [y, z] of [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
   return sprite(m, k);
 });
+/** How high one course of the face that stands open after a fight is, in her cells. */
+export const COURSE_UP = 10;
+const open = cached(16, key => {
+  const [ink, made, of] = JSON.parse(key) as [string, number, number];
+  const m = new Model();
+  for (let i = 0; i < of; i++) {
+    // Dug from the top down: a course dug out leaves the rock behind it.
+    const y = (of-1-i)*COURSE_UP, dug = i < made, deep = i%2 ? I.slate : I.slateDeep;
+    m.add(deep, 9, y, -8, 8, COURSE_UP, 19, "rock", -2);
+    if (dug) continue;
+    m.add(I.slate, -2, y, -8, 11, COURSE_UP, 19, "rock", i%2);
+    for (const [up, z] of i%2 ? [[1, 3], [5, -5]] as const : [[2, -6], [4, 2]] as const) m.add(ink, -3, y+up, z, 3, 4, 6, "steel", 1);
+  }
+  return sprite(m, 1);
+});
+/** The face that stands open in the room after a fight, `made` of its `of` courses dug, one of its cells to one of the room's. */
+export const openFace = (ink: string, made: number, of: number) => open(JSON.stringify([ink, made, of]));
 
 /** Which cells of a step between two take the upper one: a four by four weave, so that light thins out with no rings. */
 const WEAVE = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
@@ -335,6 +352,27 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
     if (s <= 0 || s >= 1) continue;
     const a = chance(i, 3), down = clamp(s/.4), on = both(clamp((s-.5)/.5)), lies = o.x+(a-.35)*20*v.k*v.unit*down, foot = v.floor-v.k*v.unit;
     put(v, thing({ kind: "ore", size: .55+.15*a, ink: I.bluesilver }, down < 1 || on > 0 ? Math.floor(s*14)*30 : 0, v.k), [lies+(to-lies)*on, foot-o.up*(1-down*down)+(bag-foot)*on-o.up*2.4*on*(1-on)]);
+  }
+}
+
+/** A stone out of the top of a wall on the course at (`x`, `from`) to the one it hits at (`to`, `y`), in the air from `t0` to `t1`; what it leaves behind it is gone at `gone`. */
+export type Flung = { readonly x: number; readonly from: number; readonly to: number; readonly y: number; readonly t0: number; readonly t1: number; readonly gone: number };
+/** Its dust hangs along its way for a moment, so the eye has the wall it came from; and it breaks where it lands. */
+export function flungStone(v: View, o: Flung) {
+  const cell = v.k*v.unit, foot = o.from+4*cell, up = Math.max(6*cell, (foot-o.y)*.2), of = (t: number) => clamp((t-o.t0)/(o.t1-o.t0));
+  const at = (u: number): readonly [number, number] => [o.x+(o.to-o.x)*u, foot+(o.y-foot)*u-up*4*u*(1-u)];
+  const u = of(v.t), n = 12;
+  for (let i = 1; i < n; i++) {
+    const passed = o.t0+(o.t1-o.t0)*i/n, old = (v.t-passed)/(o.gone-passed);
+    if (old > 0 && old < 1) chip(v, i%3 === 0 ? I.slateLight : I.stone, [at(i/n)[0]+(chance(i, 4)-.5)*2*cell, at(i/n)[1]+(chance(i, 6)*3-1+old*4)*cell], 4-(i%2), 1-old*old);
+  }
+  if (u < 1) {
+    put(v, thing({ kind: "stone", size: 1 }, Math.floor(u*6)*30, v.k), at(u));
+    return;
+  }
+  for (let i = 0; i < 9; i++) {
+    const s = (v.t-o.t1)/(o.gone-o.t1), a = chance(i, 2)-.5, b = chance(i, 8);
+    if (s < 1) chip(v, i%3 === 0 ? I.granite : i%3 === 1 ? I.stone : I.slateLight, [o.to+a*26*s*cell, o.y+(22*s*s-(6+b*12)*s)*cell], 2+Math.round(b*2), 1-s*s);
   }
 }
 

@@ -4,7 +4,8 @@
 // it, CONTINUE goes on and SKIP leaves the rest. A press anywhere on a screen goes on, Escape skips (keys.ts), and the
 // go-on control takes focus as each screen is drawn, so Enter and Space go on as on the shell's other pages. The page
 // under it is inert (App.tsx): nothing of the game is reached through it. A game with a frame (game.ts `Frame`) has each
-// screen drawn in its window, the picture over its lines as captions, the page's own bar round it (ask T6-video-bar).
+// screen drawn in its window, the picture over its lines as captions, the page's own bar round it (ask T6-video-bar). A
+// game may draw the screen itself (`Intro.draw`): what goes on from it stays the shell's.
 
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -112,29 +113,42 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
     );
   const at = Math.max(0, Math.min(screens.length - 1, props.at));
   const screen = screens[at]!;
-  const skip = (
+  const skipButton = (
     <TipButton words={INTRO_SKIP} data-control="intro-skip" data-move-on="intro-skip" onClick={(e) => (e.stopPropagation(), props.onSkip())}>
       SKIP
     </TipButton>
   );
+  const skip = terms ? (
+    <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "stretch" }}>
+      {skipButton}
+      <RulesControl stop />
+    </div>
+  ) : (
+    skipButton
+  );
+  const dots = (
+    <div aria-hidden="true" data-intro-dots="" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+      {screens.map((_, i) => (
+        <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
+      ))}
+    </div>
+  );
+  const goOn = (
+    <TipButton buttonRef={go} focusOpens={false} words={at === screens.length - 1 ? INTRO_GO_LAST : INTRO_GO} data-control="intro-continue" data-move-on="intro" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.onGo())}>
+      CONTINUE
+    </TipButton>
+  );
+  if (props.intro.draw !== undefined)
+    return (
+      <div data-region="intro" data-intro-screen={at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0 }}>
+        {props.intro.draw({ screen, box: props.box, level: props.level, skip, dots, go: goOn })}
+      </div>
+    );
   const controls = (
     <>
-      {terms ? (
-        <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "stretch" }}>
-          {skip}
-          <RulesControl stop />
-        </div>
-      ) : (
-        skip
-      )}
-      <div aria-hidden="true" data-intro-dots="" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
-        {screens.map((_, i) => (
-          <span key={i} style={{ width: 10, height: 10, borderRadius: 5, background: i === at ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
-        ))}
-      </div>
-      <TipButton buttonRef={go} focusOpens={false} words={at === screens.length - 1 ? INTRO_GO_LAST : INTRO_GO} data-control="intro-continue" data-move-on="intro" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), props.onGo())}>
-        CONTINUE
-      </TipButton>
+      {skip}
+      {dots}
+      {goOn}
     </>
   );
   if (props.frame !== undefined && props.frame !== null)

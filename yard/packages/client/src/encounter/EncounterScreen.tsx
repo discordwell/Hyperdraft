@@ -49,7 +49,7 @@ import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { aimOf, clearTags, hpCuts, playAfter, statusGhosts } from "./targeting.ts";
+import { aimOf, clearTags, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
 import { WayChips, sceneIntent } from "./WayChips.tsx";
 import { comingRewrites } from "./band.ts";
 
@@ -88,6 +88,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // VERIFY-client defect 9): every plate showed its cut and none looked focused.
   const shownOptions = snap.aiming !== null ? options.filter((o) => o.target === aim.focus) : dragging?.target != null ? options.filter((o) => o.target === dragging.target) : options;
   const cuts = hpCuts(settled ? session : null, shownOptions);
+  const off = sentOff(settled ? session : null, shownOptions);
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
   const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
@@ -98,8 +99,8 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent })),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion, roomIntent],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent, intents: snap.intents })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion, roomIntent, snap.intents],
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
@@ -122,7 +123,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
       {settled && dragging === null && <RoomTake m={m} />}
-      <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
+      <Enemies m={m} aim={aim} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
       <WayChips m={m} plan={plan} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />

@@ -36,6 +36,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe}'s pick fires on ${at}${for_}.`;
     case "stops":
       return `${foe} stops ${at}.`;
+    case "ring":
+      return `${foe} stops ${at}, and a ring of its shell breaks.`;
     case "cap":
       return `${at} takes ${n} from ${foe} and no more. The coil ends there.`;
     case "sticks":
@@ -56,6 +58,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} comes up through ${at}.`;
     case "gnaws":
       return `${foe} brings down ${at}.`;
+    case "past":
+      return `${foe}'s pick comes up from under ${at}, which does not meet it.`;
     case "pushes":
       return `${foe} pushes ${at}.`;
     case "takes":
@@ -66,6 +70,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe}'s shock runs ${at}${for_}.`;
     case "drops":
       return `${foe} drops on you${for_} as it falls.`;
+    case "topples":
+      return `${foe} goes over onto ${at}${for_}.`;
     case "runs":
       return `${foe}'s last shock runs ${at}${for_}.`;
     case "calls":
@@ -74,6 +80,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} gets ${at} up.`;
     case "comes":
       return `${foe} comes to ${at}.`;
+    case "nears":
+      return `${foe} runs on to ${at}.`;
     case "shakes":
       return `${at} shakes a light out of ${foe}'s sack.`;
     case "turns":

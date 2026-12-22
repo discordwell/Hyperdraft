@@ -5,32 +5,32 @@ import { hit, sweep, block, draw, oil, grit, next, nextTurns, does, onTop, pause
 
 const lines = own("lines");
 /** One blow, so that Flame counts once, and it takes the 1 energy your lantern wants. */
-const poured = just(own("spent"), 12);
+const poured = just(own("spent"), 14);
 /** One blow, and how great waits for the turn's end. */
 const comet: Op = { op: "delay", fixed: "turnEnd", effect: [sweep(just(plays, 7))] };
 
 export const tideCards: CardDef[] = [
-  card("dusk", "Dusk Oil", "common", 1, (up) => [block(8), next(oil(2), ...(up ? [draw(2)] : []))],
+  card("dusk", "Dusk Oil", "common", 1, (up) => [block(7), next(oil(2), ...(up ? [draw(2)] : []))],
     ["Gain $0. @1, gain $1.0.",
     "Gain $0. @1, gain $1.0 and draw $1.1."], { burns: true }),
-  card("flare", "Signal Flare", "common", 1, (up) => [hit(16), next(draw(2), ...(up ? [oil(1)] : []))],
+  card("flare", "Signal Flare", "common", 1, (up) => [hit(14), next(draw(2), ...(up ? [oil(1)] : []))],
     ["Deal $0. @1, draw $1.0.",
     "Deal $0. @1, draw $1.0 and gain $1.1."]),
-  card("ripples", "Ripples", "common", 1, (up) => [sweep(14), nextTurns(1 + up, sweep(14))],
+  card("ripples", "Ripples", "common", 1, (up) => [sweep(12), nextTurns(1 + up, sweep(12))],
     "Deal $0. @1, deal it again."),
   card("mooring", "Mooring Line", "common", 1, (up) => [block(5), nextTurns(1 + up, block(7))],
     "Gain $0. @1, gain $1.0."),
-  card("soundings", "Soundings", "common", 1, (up) => [draw(3 + up), block(8), onTop(1 + up)],
+  card("soundings", "Soundings", "common", 1, (up) => [draw(3 + up), block(7), onTop(1 + up)],
     ["Draw $0 and gain $1. Put one from your hand on top of your draw pile.",
     "Draw $0 and gain $1. Put #2 from your hand on top of your draw pile."]),
-  card("swell", "Long Swell", "common", 1, (up) => [hit(up ? just(own("doubled"), 11) : scale(own("stayed"), 12, 8))],
+  card("swell", "Long Swell", "common", 1, (up) => [hit(up ? just(own("doubled"), 12) : scale(own("stayed"), 12, 8))],
     "Deal $0.", { stays: true }),
-  card("under", "Undertow", "common", 1, (up) => [hit(scale(lines, 15, 9)), ...(up ? [next(hit(scale(lines, 15, 9)))] : [])],
+  card("under", "Undertow", "common", 1, (up) => [hit(scale(lines, 12, 10)), ...(up ? [next(hit(scale(lines, 12, 10)))] : [])],
     ["Deal $0.",
     "Deal $0. @1, deal it again."]),
-  card("low", "Low Water", "common", 1, (up) => [hit(scale(own("pile"), 13), up ? scale(own("pileEmpty"), 1) : 1)],
-    ["Deal $0. Costs nothing while that pile is empty.",
-    "Deal $0~once. While it is empty, costs nothing and hits twice."], { less: () => ({ free: atLeast(own("pileEmpty"), 1) }) }),
+  card("low", "Low Water", "common", 1, (up) => [hit(scale(own("pile"), 11), up ? scale(own("pileEmpty"), 1) : 1)],
+    ["Deal $0. Costs nothing while your draw pile is empty.",
+    "Deal $0~once. While your draw pile is empty, costs nothing and hits twice."], { less: () => ({ free: atLeast(own("pileEmpty"), 1) }) }),
   card("sluice", "Open the Sluice", "uncommon", 0, (up) => [does("spend", 0), sweep(poured), ...(up ? [next(sweep(poured))] : [])],
     ["Spend all your energy. Deal $1.",
     "Spend all your energy. Deal $1. @2, deal it again."], { needs: () => ({ is: atLeast(energy, 1), why: "It needs energy to spend." }) }),
@@ -43,8 +43,8 @@ export const tideCards: CardDef[] = [
   card("hush", "Hush", "uncommon", 2, (up) => [pause("chosen"), ...(up ? [draw(2)] : [])],
     ["A foe loses its next move. Costs 1 less for each thing set for next turn.",
     "A foe loses its next move. Draw $1. Costs 1 less for each thing set for next turn."], { burns: true, less: () => ({ by: just(lines) }) }),
-  card("still", "Dead Calm", "rare", (up) => 3 - up, () => [block(9), pause("allEnemies"), does("calm")],
-    "Gain $0. No foe moves this turn. Your hand and your Block stay for your next turn.", { burns: true }),
+  card("still", "Dead Calm", "rare", 3, () => [block(9), pause("allEnemies"), does("calm")],
+    "Gain $0. No foe moves this turn. Your hand and your Block stay for your next turn.", { burns: true, stays: (up) => up === 1 }),
   card("spring", "Spring Tide", "rare", 0, () => [draw(2), does("spring")],
     "Draw $0. Everything set for next turn happens now, and again next turn.", {
     burns: true, stays: (up) => up === 1,

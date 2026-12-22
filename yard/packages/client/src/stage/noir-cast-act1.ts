@@ -28,5 +28,23 @@ export const act1Bodies: Readonly<Record<string, Body>> = {
   visitor: { like: "torpedo", cut: [0x3c4a63, 0xe8e2d4, 1, "felt", 0.03] },
   pick_hanratty: { like: "professor", cut: [0xb5533a, 0xf4e2a8, 0.92, "derby", 0.04] },
   silk_dunphy: { like: "bookkeeper", cut: [0x2f3a36, 0xf0ece0, 0.86, "shade", 0.04] },
+  // Two who roll, two with a saw between them, and the Packard's three.
+  nickels: { like: "pickpocket", cut: [0x6b4a7a, 0xe6d28a, 0.86, "derby", 0.12] },
+  the_butcher: { like: "gus", cut: [0xd9d2c4, 0xd9938a, 1.6, "bald", 0.08] },
+  sawyer: { like: "bootlegger", cut: [0x4d6b52, 0xd9b45a, 1.12, "cap", 0.1] },
+  lester: { like: "debtor", cut: [0x2b2a33, 0xb9b2a4, 0.9, "cap", 0.04] },
+  stitch: { like: "torpedo" },
+  deaf_lou: { like: "goon" },
+  // A lady with a hatchet and the two she goes for, the five on the El's stairs, a janitor and a house detective, two movers and a marshal.
+  mrs_abernathy: { like: "chorister", cut: [0x24242c, 0xf2efe8, 0.96, "bun", 0.02] },
+  the_doorman: { like: "bouncer" },
+  stumpy_regan: { like: "debtor" },
+  cable_street_tough: { like: "mugger" },
+  cable_street_heavy: { like: "goon" },
+  tiny_roarke: { like: "gus", cut: [0x4a5a3c, 0xc9b48a, 1.6, "cap", 0.06] },
+  pops_wetzel: { like: "ragpicker" },
+  gil_haskett: { like: "precinct_dick" },
+  nowak_cousin: { like: "bootlegger" },
+  marshal_odom: { like: "usher" },
   victor: { like: "gus", cut: [0x54351f, 0x8a5c36, 1.75, "bear", 0.26], beast: true },
 };

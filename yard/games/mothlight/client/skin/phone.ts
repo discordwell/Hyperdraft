@@ -107,7 +107,7 @@ const CSS = `
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
 .ph-stake { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: ${SMALL}; line-height: 1.15; white-space: nowrap; color: var(--line); }
 .ph-stake > span:last-child { max-width: calc(100% - 6px); white-space: normal; text-align: right; }
-.ph-stake[data-lit] { color: rgb(${LAMP}); }
+.ph-stake > [data-now] { color: rgb(${LAMP}); }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }
 .ph-end span { font-size: 14px; }
@@ -189,10 +189,10 @@ const CSS = `
 .ph-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
 .ph-line[data-cost] { color: #ffb0a6; }
 .ph-answer:has(> i) > :not(i) { padding-right: 58px; }
-.ph-two > div { position: relative; display: grid; }
-[data-form="phone"] .shore .ph-two button.go { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); min-width: 150px; min-height: 50px; font-size: 18px; }
-.ph-two { display: grid; grid-template-columns: repeat(2, minmax(0, 290px)); gap: 24px; justify-content: center; width: 100%; padding: 0 12px 6px; }
-[data-form="phone"] .ph-two button.ph-answer { text-align: center; padding: 12px; }
+.ph-three > div { position: relative; display: grid; }
+[data-form="phone"] .shore .ph-three button.go { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); min-width: 150px; min-height: 50px; font-size: 18px; }
+.ph-three { display: grid; grid-template-columns: repeat(3, minmax(0, 250px)); gap: 14px; justify-content: center; width: 100%; padding: 0 12px 6px; }
+[data-form="phone"] .ph-three button.ph-answer { text-align: center; padding: 12px; }
 .shore-page[data-wide]:has(.ph-dark) { grid-template-rows: 0 minmax(0, 1fr) 0; }
 .ph-dark { width: 100%; height: 100%; display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); gap: 12px; }
 .ph-dark-gives { min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 0 10px 10px; }

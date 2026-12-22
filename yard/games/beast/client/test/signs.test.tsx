@@ -202,7 +202,7 @@ describe("a field's price of the next card", () => {
 });
 
 // Regression (the fresh player, 2026-12-22, on the build of 018a6b393): with a card held over SCP-173 its hit for 14
-// stood as it was, and the play then made it "Skips its move"; SCP-096's hits went up with the look and nothing said so.
+// stood as it was, and the play then made it "Skips its move"; what SCP-096 does once it is looked at went unsaid too.
 describe("the sign over a thing while a card is held", () => {
   // A look, a noise at all of them, Block and Quiet, bars, a prize, a mark that softens hits.
   const HAND: readonly KindKey[] = ["surprise", "hello", "duck", "put_up_bars", "free_samples", "selfie"];
@@ -346,7 +346,7 @@ describe("what the Clerk cuts for", () => {
   const f = foeFight(["clerk", "kennel_dog"], ["surprise", "hello", "duck", "put_up_bars"], { bars: 8, hard: true });
 
   it("is stamped on every card in the hand with its number, a card held loses its own, and a card played takes it along", () => {
-    expect(stamped(f, page(f))).toEqual([[0, 2], [1, 2], [2, 2], [3, 2]]);
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) expect(stamped(f, page(f, null, w, h)), `${w}`).toEqual([[0, 2], [1, 2], [2, 2], [3, 2]]);
     expect(stamped(f, page(f, 2))).toEqual([[0, 2], [1, 2], [3, 2]]);
     expect(stamped(f, page(playIn(f, 2)))).toEqual([[0, 2], [1, 2], [3, 2]]);
     // Two Clerks, one of them in the cage: one stamp, both cuts.

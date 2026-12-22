@@ -39,6 +39,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
   let replays = 0;
   let seq = 0;
   const cueFns = new Set<(d: Delivered<EventOf<G>>) => void>();
+  const afterFns = new Set<() => void>();
   const settleFns = new Set<(s: Settled) => void>();
   const errors: string[] = [];
 
@@ -52,7 +53,9 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
   const end = () => {
     const p = playing;
     if (p === null) return;
+    const had = p.next;
     for (; p.next < p.cues.length; p.next++) deliver(p.cues[p.next]!, true);
+    if (p.next > had) for (const f of [...afterFns]) f();
     playing = null;
     const mismatch = view === null ? "no view" : deps.engine.differ(view, p.replay.expected);
     if (mismatch !== null) {
@@ -69,7 +72,9 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
     const now = clock.now();
     p.t += (now - p.last) / Math.max(p.factor, 1e-9);
     p.last = now;
+    const had = p.next;
     while (p.next < p.cues.length && p.cues[p.next]!.d.at <= p.t) deliver(p.cues[p.next++]!, false);
+    if (p.next > had) for (const f of [...afterFns]) f();
     const total = p.cues.length === 0 ? 0 : p.cues[p.cues.length - 1]!.end;
     if (p.t >= total) {
       end();
@@ -119,9 +124,13 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
     setSpeed(s) {
       speed = s;
     },
-    subscribe(fn) {
+    subscribe(fn, after = () => {}) {
       cueFns.add(fn);
-      return () => cueFns.delete(fn);
+      afterFns.add(after);
+      return () => {
+        cueFns.delete(fn);
+        afterFns.delete(after);
+      };
     },
     onSettle(fn) {
       settleFns.add(fn);

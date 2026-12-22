@@ -464,6 +464,8 @@ export type StageProbe = {
     readonly box: Rect | null;
     /** The move of its own it is in the middle of, and how far through (stage/director.ts `Act`), on a stage that has it. */
     readonly act?: { readonly name: string; readonly at: number };
+    /** Where its place is across the canvas now, whatever its own act does there, on a stage that has such acts. */
+    readonly place?: number;
   }[];
   /** Whether a move other than the idles is under way. */
   readonly moving: boolean;
@@ -574,9 +576,11 @@ export type ShellHooks = {
   idle(): boolean;
   /**
    * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
-   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere. Absent on a page with no such rule.
+   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere, as does the second of two quick presses in
+   * one place (ui/click.ts `swallowAgain`). With `at`, a point of the window: whether what is drawn there does, which a
+   * card of a hand always does. Absent on a page of before these rules, and one of the first of them asks of every control.
    */
-  pressable?(): boolean;
+  pressable?(at?: { readonly x: number; readonly y: number }): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

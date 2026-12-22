@@ -2,7 +2,7 @@
 // turn's work, or tell him to win it. Out of it any other way, and the men who paid him come over the ropes.
 
 import type { Condition } from "@yard/core";
-import { caseId, enemyId, leadId, stepKey } from "@yard/core";
+import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
 import { KID_DONNELLY } from "../../favors.ts";
 import { action, anyOf, apply, attack, cycle, deed, fleeAll, rewritten, says, self, step, symbols, wave } from "../../dsl.ts";
 import { GOON, MUGGER } from "../enemies.ts";
@@ -10,6 +10,8 @@ import type { Fight } from "./fight.ts";
 import { GROWS, slot } from "./fight.ts";
 
 const KID = enemyId("kid_donnelly");
+/** He owns part of the Kid, and has bought a hat on the third. */
+const LASZLO = personId("mr_laszlo");
 const CASE = caseId("down_in_the_third");
 const THIRD = "down_in_round_three";
 const WIN = "tell_him_to_win";
@@ -34,7 +36,7 @@ export const downInTheThird: Fight = {
     }),
     place: { plate: "bg/case/soldier_dace", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: KID }, says: "Hit me where it shows, all right?" },
-    people: [],
+    people: [{ who: LASZLO, at: 0.08 }],
     enemies: [slot(KID)],
     waves: [wave([slot(MUGGER), slot(GOON)], null)],
     scene: { name: "The Ring at Kessler's Gym", pattern: null },
@@ -51,6 +53,7 @@ export const downInTheThird: Fight = {
       { when: [], says: "Any other way", gold: { min: 10, max: 14 }, card: false },
     ],
   },
+  people: [{ id: LASZLO, name: "Mr. Laszlo" }],
   lead: {
     id: leadId("a1_down_in_the_third"), act: 1, kind: "pool", title: "Down in the Third",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],

@@ -10,7 +10,7 @@ import type { Game, WikiData } from "@yard/core";
 import * as noirIndex from "@yard/content-noir";
 import type { EnemyId } from "@yard/core";
 import { ALT_FIGURES, BUST_OF, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS, WEARS } from "../../client/src/assets/cast.ts";
-import { DERIVED_ENEMY } from "../../client/src/shared/assets/catalog.ts";
+import { DERIVED_ENEMY, hasOwnFace, ownPainting } from "../../client/src/shared/assets/catalog.ts";
 import type { SymbolName } from "../../client/src/shared/theme/symbols.ts";
 import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/theme/symbols.ts";
 import { SHADE } from "../../client/src/stage/figure-shade.ts";
@@ -170,7 +170,7 @@ export const noirArt: GameArt = {
   relic: (id) => `relic/${id}`,
   enemy: enemyLook,
   place: (caseId) => `bg/case/${caseId}`,
-  person: (person) => (busted.has(person) ? { art: `bust/${person}`, kind: "portrait" } : figured.has(person) ? { art: `person/${person}`, kind: "figure" } : null),
+  person: (person) => (busted.has(person) || hasOwnFace(person) ? { art: `bust/${person}`, kind: "portrait" } : figured.has(person) ? { art: `person/${person}`, kind: "figure" } : ownPainting(person) !== null ? { art: `own/${person}`, kind: "figure" } : null),
   // Where each is painted (the plate as art-acts painted it: the trapped sandhog's arm in Section Four's upper right).
   paintedIn: Object.fromEntries(PAINTED_IN.map((p) => [p, PAINTED_AT[p] ?? [50, 50]])),
   castBust: (name) => {

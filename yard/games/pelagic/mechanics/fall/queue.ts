@@ -17,7 +17,7 @@ import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallEv, FallState, Follower, Kept, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
 import { keepsakeWords, owns, wordsOf } from "./data.ts";
-import { allMine, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
+import { allMine, borrowing, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
 import { DID, countFight, countTurn } from "./ledger.ts";
 import type { Bearer, Body, CardLine, CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
@@ -87,7 +87,7 @@ export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldO
   const f = own.who !== undefined && "f" in own.who ? own.who.f : undefined;
   const foe = own.foe !== undefined && "e" in own.foe ? own.foe.e : own.who !== undefined && "e" in own.who ? own.who.e : undefined;
   const card = own.who !== undefined && "c" in own.who ? own.who.c : undefined;
-  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(card === undefined ? {} : { card: card as CardUid }), ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), own });
+  emitMech(es, FALL, ev, n, () => saidOf(es, s, { ev, n, ...own }) ?? undefined, { ...(card === undefined ? {} : { card: card as CardUid }), ...(f === undefined ? {} : { block: f }), ...(foe === undefined ? {} : { foe: foe as EnemyUid }), own, retells: true });
 }
 
 /** Events that are about a creature: a line's WHOM says whose. The rest are about her turn, and everyone who waits hears them. */
@@ -246,6 +246,7 @@ export const atOnce = (es: EncSim, s: FallState, ev: Ev, x: Told = {}): void => 
 export function oneThing(es: EncSim, s: FallState, run: () => void): void {
   const q = queueOf(s);
   const { busy, items, head } = q;
+  const had = busy || !es.log.enabled ? null : borrowing(es, s);
   Object.assign(q, { busy: true, items: [], head: 0, steps: busy ? q.steps : 0, deep: q.deep + 1 });
   try {
     run();
@@ -267,6 +268,9 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
   } finally {
     Object.assign(q, { busy, items, head, deep: q.deep - 1 });
   }
+  // What it has of the others comes and goes with them, and nobody does it: so it is told once all is done.
+  if (had !== null && es.enc.outcome === null)
+    for (const [id, words] of borrowing(es, s)) if (words !== (had.get(id) ?? "")) tell(es, s, FALL_EV.borrows, words === "" ? 0 : words.split(" ").length, { who: { f: id }, cause: { by: "rule", key: "borrows" } });
 }
 
 /**

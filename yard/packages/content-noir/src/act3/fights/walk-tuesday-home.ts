@@ -14,7 +14,7 @@ const CASE = caseId("walk_tuesday_home");
 const HIM = enemyId("old_tuesday");
 const MAN = enemyId("lamplighter_after_tuesday");
 
-const POLE = 10;
+const POLE = 13;
 
 const turns = action("turns_on_you", "Turns on You", [attack(POLE)], "club");
 const swings = until("hit", turns, action("swings_at_the_old_man", "Swings at the Old Man", [damage(POLE, { target: { sel: "named", enemy: HIM } })], "club"));
@@ -25,7 +25,7 @@ const people: readonly EnemyDef[] = [
     traits: [{ id: "beside_you", name: "Beside you", says: "Your Block covers him, not you. If he goes down, they take him, and nobody pays." }],
     pattern: cycle([], [action("keeps_walking", "Keeps Walking", [])]),
   },
-  { id: MAN, name: "Lamplighter", acts: [3], role: "hitter", hp: 38, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [swings]), turns) },
+  { id: MAN, name: "Lamplighter", acts: [3], role: "hitter", hp: 58, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [swings]), turns) },
 ];
 
 export const walkTuesdayHome: Fight = {
@@ -40,8 +40,8 @@ export const walkTuesdayHome: Fight = {
     waves: [wave([slot(MAN)], 3), wave([slot(MAN)], 6)],
     scene: { name: "Under the Viaduct", pattern: null },
     beats: inOrder(
-      step("keep_walking", "Keep walking", [symbols(4, "boot", "lips")], { at: 0.2, pose: "boot" }),
-      step("the_mission_door", "The mission door", [symbols(4, "key", "boot")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the mission door", at: 0.03 } }),
+      step("keep_walking", "Keep walking", [symbols(5, "boot", "lips")], { at: 0.2, pose: "boot" }),
+      step("the_mission_door", "The mission door", [symbols(5, "key", "boot")], { at: 0.12, pose: "boot", faces: "left", subject: { thing: "the mission door", at: 0.03 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "He's home", gold: { min: 10, max: 14 }, card: true, owes: OLD_TUESDAY }],

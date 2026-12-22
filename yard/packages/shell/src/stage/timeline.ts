@@ -193,7 +193,7 @@ const paceOf = (c: { readonly beats: readonly Beat[] }): Pace | null => c.beats.
  */
 export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replayer<G> {
   const clock: Clock = deps.clock;
-  const listeners = new Set<(d: Delivered<EventOf<G>>) => void>();
+  const listeners = new Set<{ readonly cue: (d: Delivered<EventOf<G>>) => void; readonly after: (() => void) | undefined }>();
   const settleListeners = new Set<(s: Settled) => void>();
   const errors: string[] = [];
   let presented: { readonly v: ViewOf<G> } | null = null;
@@ -236,18 +236,22 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
 
   /** Delivers the cues up to `until`; `stop` leaves the rest where the page waits. */
   function deliverUntil(until: number, snap: boolean, stop = true): void {
+    const had = next;
     while (next < cues.length && cues[next]!.at <= until) {
       const c = cues[next]!;
       next++;
       pace = paceOf(c) ?? pace;
       presented = { v: c.view };
       const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }) };
-      for (const fn of listeners) fn(d);
+      for (const l of listeners) l.cue(d);
       if (stop && next < cues.length && waits()) {
         t = c.at;
-        return;
+        break;
       }
     }
+    // Regression (the kit, 2026-12-22): a stage drew a whole picture for each cue, so the press that ends a foe's turn
+    // drew one for every cue left before the page answered: 37 in one press, 12 s where a machine draws by software.
+    if (next > had) for (const l of listeners) l.after?.();
   }
 
   function settle(): void {
@@ -384,9 +388,10 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     setSpeed(s: Speed): void {
       speed = s;
     },
-    subscribe(fn) {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
+    subscribe(fn, after) {
+      const l = { cue: fn, after };
+      listeners.add(l);
+      return () => listeners.delete(l);
     },
     onSettle(fn) {
       settleListeners.add(fn);

@@ -17,8 +17,8 @@ import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
 import { amountAt, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { SCALE_OF, countAtLeaf, countWords, works } from "./counts.ts";
-import { is } from "./family.ts";
+import { SCALE_OF, countAtLeaf, countWords, reachedAtLeaf, works } from "./counts.ts";
+import { REACHED, is, reachesBlock } from "./family.ts";
 import type { Family, FireCtx, PortSlice, StandCtx } from "./family.ts";
 
 // ---- what a status is, by its word ------------------------------------------------------------------------------------
@@ -155,7 +155,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { who: is.who, status: is.status, count: is.counted, per: is.size },
     fire: (op, x) => {
-      const n = sizeAt(x.r.t, op.per, x.tier) * x.count(op.count, { built: x.self, end: x.end });
+      const n = sizeAt(x.r.t, op.per, x.tier) * x.count(op.count, { built: x.self });
       if (n <= 0) return;
       for (const f of x.foes(op.who)) x.port.status(f, op.status, n, x.s.uid);
     },
@@ -302,19 +302,19 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     // holds `from` of it, so the starter's own hits feed nothing until a card the player takes has cracked the foe.
     onHit: (op, x, hit) => {
       const t = x.thing;
-      if (t.at < 0 || hit.block <= t.at + t.width - 1 || !x.port.foes().includes(hit.foe)) return;
+      if (!reachesBlock(op.at, t, hit.block) || !x.port.foes().includes(hit.foe)) return;
       if (op.from !== undefined && x.port.stacks(hit.foe, op.status) < op.from) return;
       const n = sizeAt(x.r.t, op.stacks, standingTier(t));
       if (n > 0) x.port.status(hit.foe, op.status, n, t.uid);
     },
-    words: (op, s) =>
-      op.from === undefined
-        ? `each hit a card to its right lands gives its foe ${s.n(op.stacks)} ${statusName(op.status)}`
-        : `each hit a card to its right lands on a foe with ${statusName(op.status)} gives it ${s.n(op.stacks)} more`,
+    words: (op, s) => {
+      const who = op.at === "next" ? "the next card" : "a card to its right";
+      return op.from === undefined ? `each hit ${who} lands gives its foe ${s.n(op.stacks)} ${statusName(op.status)}` : `each hit ${who} lands on a foe with ${statusName(op.status)} gives it ${s.n(op.stacks)} more`;
+    },
     // Each block to its right a hit at each Work, each giving its size to one foe; with
     // `from`, on a foe already cracked, which the leaf cannot see (ops/counts.ts `countAtLeaf`), so at half the hits.
     worth: (op, _n, thing, r) =>
-      thing.at < 0 ? 0 : stacksWorth(op.status, sizeAt(r.t, op.stacks, thing.tier) * Math.max(0, r.c.len - (thing.at + thing.width)) * (op.from === undefined ? 1 : 0.5), Math.min(1, r.b.foes), false, r),
+      thing.at < 0 ? 0 : stacksWorth(op.status, sizeAt(r.t, op.stacks, thing.tier) * reachedAtLeaf(op.at, thing, r.c.len) * (op.from === undefined ? 1 : 0.5), Math.min(1, r.b.foes), false, r),
     // A3 r2 (bold R5): it grows with the Cracks on the foes, so the routes measure reads it as a scaler.
     scales: (op) => cracksScale(op.status),
   },
@@ -325,11 +325,11 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { at: is.word("right"), status: is.status, per: is.whole },
     fire: () => undefined,
-    liftsHit: (op, x, hit) => (x.thing.at < 0 || hit.block <= x.thing.at + x.thing.width - 1 || !hit.edge ? 0 : stepsAt(op.per, x.thing.tier) * x.port.stacks(hit.foe, op.status)),
-    words: (op, s) => `edges to its right hit for ${s.n(op.per)} more for each ${statusName(op.status)} on the foe`,
+    liftsHit: (op, x, hit) => (!reachesBlock(op.at, x.thing, hit.block) || !hit.edge ? 0 : stepsAt(op.per, x.thing.tier) * x.port.stacks(hit.foe, op.status)),
+    words: (op, s) => `${op.at === "next" ? "if the next card is an edge, it hits" : "edges to its right hit"} for ${s.n(op.per)} more for each ${statusName(op.status)} on the foe`,
     // An edge on half the blocks to its right, each hit more by what the front foe holds now, or by one card's worth of it
     // while it holds none (the deck that took the Bar cracks it).
-    worth: (op, _n, thing, r) => (thing.at < 0 || r.b.foes === 0 ? 0 : FOE_HP * stepsAt(op.per, thing.tier) * Math.max(r.b.m, op.status === "cracks" ? (r.b.cracks ?? 0) : 0) * 0.5 * Math.max(0, r.c.len - (thing.at + thing.width))),
+    worth: (op, _n, thing, r) => (thing.at < 0 || r.b.foes === 0 ? 0 : FOE_HP * stepsAt(op.per, thing.tier) * Math.max(r.b.m, op.status === "cracks" ? (r.b.cracks ?? 0) : 0) * 0.5 * reachedAtLeaf(op.at, thing, r.c.len)),
     scales: (op) => cracksScale(op.status),
   },
   // 2026-12-22 (Wedge, Scoring Iron): the hits of the next card give their foes the status (work.ts `give`): Wedge's size on
@@ -341,7 +341,12 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       const stacks = op.stacks === "dealt" ? op.stacks : sizeAt(x.r.t, op.stacks, x.tier);
       for (const b of x.reach(op.at, x.end)) x.w.onHits[b]!.push({ by: x.s.uid, status: op.status, stacks });
     },
-    words: (op, s) => (op.stacks === "dealt" ? `the next card's first hit gives the foe as many ${statusName(op.status)} as it deals` : `each hit of the next card gives the foe it lands on ${s.n(op.stacks)} ${statusName(op.status)}`),
+    words: (op, s) =>
+      op.stacks !== "dealt"
+        ? `each hit of ${REACHED[op.at]} gives the foe it lands on ${s.n(op.stacks)} ${statusName(op.status)}`
+        : op.at === "next"
+          ? `the next card's first hit gives the foe as many ${statusName(op.status)} as it deals`
+          : `the first hit of every card to the right gives the foe as many ${statusName(op.status)} as it deals`,
     worth: () => 0,
     scales: () => [],
   },

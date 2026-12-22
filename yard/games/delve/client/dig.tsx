@@ -23,6 +23,7 @@ import type { DigBlock, DigSleeper, DigView, EventPage } from "./event.ts";
 import { placeOfAct } from "./grid.tsx";
 import { Drawing } from "./course.tsx";
 import { BAR_H, TAP } from "./phone/rect.tsx";
+import { Named, namedIn } from "./named.tsx";
 import type { Place, Shape } from "./shape.tsx";
 import { keepsakeArt } from "./shape.tsx";
 import { SIDE } from "./skin/digface.ts";
@@ -197,7 +198,7 @@ function Shut(props: { readonly words: { readonly title: string; readonly line: 
   return <span {...tip} {...props.attrs} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: props.r.x, top: props.r.y, width: props.r.w, height: props.r.h }} />;
 }
 
-/** The act's noise, as a fight draws its own: rings on a block, four of three noises each, and whom the next level makes heavier. */
+/** The act's noise: rings on a block, four of three noises each, and whom the next level makes heavier. */
 function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place; readonly size: number }) {
   const { noise, size } = props;
   const tip = useTip({ title: "Noise", line: noiseLine(noise) });
@@ -233,7 +234,7 @@ function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h:
 /** The keepsake a chest held. */
 function Found(props: { readonly got: { readonly relic: string; readonly name: string; readonly text: string }; readonly size: number }) {
   const { got, size } = props;
-  const tip = useTip({ title: got.name, line: got.text });
+  const tip = useTip({ title: got.name, line: got.text, ...namedIn(got.text) });
   return (
     <span {...tip} data-dig-got={got.relic} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
       <Art artKey={keepsakeArt(got.relic)} w={size} h={size} fit="contain" />
@@ -318,7 +319,7 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
           {ev.name}
         </h2>
         <p data-words="story" style={{ margin: 0, fontSize: phone ? 13 : "var(--fs-lg)", lineHeight: 1.32 }}>
-          {props.story}
+          <Named text={props.story} story />
         </p>
         <Noise noise={noise} place={place} size={mark} />
         {v.next !== null && <InNext who={v.next} h={phone ? 34 : 60} />}

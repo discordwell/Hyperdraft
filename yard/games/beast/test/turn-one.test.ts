@@ -1,5 +1,5 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones and in Over the Fence
-// (content/act3 `Piece.hitFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones, First One Out and
+// Over the Fence (content/act3 `Piece.hitFirst`, `Piece.twoOnTwo`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
@@ -100,6 +100,36 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
   });
 });
 
+// Regression (the players' runs, 2026-12-22): on First One Out's second turn the big one rolled over as the moth dived, 25
+// at once with no more warning than any move has. The room cost 18 health and ended 12 of the 113 runs that met it.
+describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) => {
+  it("has the Thing from the Bottom say its roll a whole turn before it, in a turn only the moth hits in", () => {
+    const seen: (readonly [string, number, number | null])[] = [];
+    let s = enter("a3_first_out", difficulty);
+    for (let t = 0; t < 3; t++) {
+      const big = signs(s)[0]!;
+      seen.push([big.name, big.hits, big.winds]);
+      s = endTurn(s);
+    }
+    expect(seen).toEqual([["Squeeze Past", 8, null], ["Heave Itself Up", 0, 15], ["Roll Over", 15, null]]);
+  });
+});
+
+// 2026-12-22: a room where a run lost most of its health on turn two, as everything in it struck together.
+describe.each(["regular", "hard"] as const)("one after the other on %s", (difficulty) => {
+  it.each([
+    ["barricade", [0, 15, 21]],
+  ] as const)("%s has one more thing strike each turn", (key, hits) => {
+    const came: number[] = [];
+    let s = enter(key, difficulty);
+    for (let t = 0; t < 3; t++) {
+      came.push(signs(s).reduce((n, x) => n + x.hits, 0));
+      s = endTurn(s);
+    }
+    expect(came).toEqual(hits);
+  });
+});
+
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
     const s = enter("guards", "regular");
@@ -152,18 +182,17 @@ describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s"
 
 // 2026-12-22: both walkers hit every turn, for 18 and 28 in turn, and the room took 15 health in hits from test players' Hard runs.
 describe.each(["regular", "hard"] as const)("Over the Fence on %s", (difficulty) => {
-  it("has its two hit one at a time for three turns, each for what the sign over it said the turn before", () => {
-    const coming: number[] = [];
+  it("hits with one on turn one and with both on turn two, the bigger blow said a turn ahead", () => {
+    const hits: number[][] = [];
     let s = enter("a3_fence", difficulty);
-    for (let t = 0; t < 3; t++) {
+    for (let t = 0; t < 4; t++) {
       const said = signs(s);
       const hp = s.run.hp;
-      coming.push(view(s).incoming.total);
-      expect(said.filter((x) => x.hits > 0)).toHaveLength(1);
+      hits.push(said.map((x) => x.hits));
       s = endTurn(s);
-      expect(hp - s.run.hp).toBe(coming[t]);
+      expect(hp - s.run.hp).toBe(said.reduce((n, x) => n + x.hits, 0));
       for (const [i, x] of said.entries()) if (x.winds !== null) expect(signs(s)[i]!.hits).toBe(x.winds);
     }
-    expect(coming).toEqual([9, 9, 14]);
+    expect(hits).toEqual([[9, 0], [9, 14], [0, 9], [14, 0]]);
   });
 });

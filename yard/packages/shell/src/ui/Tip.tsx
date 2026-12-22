@@ -1093,8 +1093,6 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   const open = (rows: readonly number[], cols: readonly number[]): readonly At[] => rows.flatMap((y) => cols.map((x) => ({ x: inX(x), y: inY(y) }))).filter(free);
   const away = (at: At): number => Math.hypot(Math.max(0, anchor.x - at.x - tip.w, at.x - anchor.x - anchor.w), Math.max(0, anchor.y - at.y - tip.h, at.y - anchor.y - anchor.h));
   const fits = (y: number): boolean => inY(y) === y;
-  const near = open(ys.slice(0, 1).filter(fits), xs)[0];
-  if (near !== undefined) return near;
   // Beside the anchor, where a side has the room, before the other of above and below, which would stand over what is
   // next to it: HIGHBALL's words stood over a foe's plate, whose number after the turn it was changing, or over END TURN.
   // Where the other is taken too, a side comes after the places past what is kept clear: beside a card of the hand or a
@@ -1103,6 +1101,11 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
     .filter((x) => x >= GAP && x + tip.w <= room.w - GAP)
     .flatMap((x) => [anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h].map((y) => ({ x, y: inY(y) })))
     .find(free);
+  // A thing taller than its words, with no room over it, has them at its side before they lean out under it. Regression (a
+  // first-time player, 2026-12-22): the Grey Man's lay over three cards of the hand while the stage beside him was empty.
+  if (above < GAP && anchor.h >= tip.h && side !== undefined && !free(first)) return side;
+  const near = open(ys.slice(0, 1).filter(fits), xs)[0];
+  if (near !== undefined) return near;
   const other = open(ys.slice(1).filter(fits), xs)[0];
   if (other !== undefined) return side ?? other;
   // Past a part is farther than the anchor's own rows: a row between them lies over the anchor's neighbours (the hand).
@@ -1112,8 +1115,15 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   // Nowhere by the anchor is clear (a phone's short box, a tall explanation): against the box's edge, or along its top while
   // the anchor is still in the same look, before it stands over what is kept clear. Regression (a player's run,
   // 2026-12-22): a finger held on HIGHBALL opened its words over the foes' plates, whose health after a highball is what
-  // the finger was asking.
-  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? first;
+  // the finger was asking. And where that covers one too, against the box's nearer side, level with the
+  // anchor: a long explanation at 1024 by 768 lay over what the hovered thing would do next, and over the line that
+  // opened the fight (a first-time player, 2026-12-22).
+  const mid = anchor.y + anchor.h / 2;
+  const level = [GAP, room.w - tip.w - GAP]
+    .sort((a, b) => Math.abs(a + tip.w / 2 - anchor.x - anchor.w / 2) - Math.abs(b + tip.w / 2 - anchor.x - anchor.w / 2))
+    .flatMap((x) => [mid - tip.h / 2, ...clear.flatMap((c) => [c.y + c.h + GAP, c.y - GAP - tip.h])].map((y) => ({ x, y })).sort((a, b) => Math.abs(a.y + tip.h / 2 - mid) - Math.abs(b.y + tip.h / 2 - mid)))
+    .find((at) => fits(at.y) && at.y < anchor.y + anchor.h && at.y + tip.h > anchor.y && free(at));
+  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? level ?? first;
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */

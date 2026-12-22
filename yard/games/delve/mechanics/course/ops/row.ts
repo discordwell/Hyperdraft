@@ -29,7 +29,7 @@ import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { allOps, countWords, leftInHand, onCourse } from "./counts.ts";
 import { packOre } from "./dig.ts";
-import { is } from "./family.ts";
+import { REACHED, is } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
 
 type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk";
@@ -92,12 +92,16 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
     .filter((h) => !h.junk && !laid.has(h.uid))
     .slice(0, n)
     .map((h) => h.uid);
-  const more = first.filter((uid) => !handStays(c).includes(uid));
-  if (more.length > 0) {
-    mark(c, { stay: [...handStays(c), ...more] });
-    port.emit("stayed", more.length);
-  }
+  stay(c, port, first);
   return first;
+}
+
+/** These cards of the hand stay there as the turn ends, said once. */
+export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[]): void {
+  const more = uids.filter((uid) => !handStays(c).includes(uid));
+  if (more.length === 0) return;
+  mark(c, { stay: [...handStays(c), ...more] });
+  port.emit("stayed", more.length);
 }
 
 /** No block freezes now (Sand the Blocks): foes/frost.ts `freeze` freezes nothing while it holds. */
@@ -150,7 +154,7 @@ const thrownNext = (x: FireCtx): readonly InHand[] =>
   leftInHand(x)
     .filter((h) => !h.junk && isAttack(x.r.data(h.card)))
     .sort((a, b) => b.width - a.width)
-    .slice(0, x.count("light", { built: x.self, end: x.end }));
+    .slice(0, x.count("light", { built: x.self }));
 
 /** Set Aside: the first `n` cards left in the hand stay for next turn, each a tier higher for the rest of the fight. */
 function keepFirst(x: WorkCtx, n: number): void {
@@ -179,7 +183,7 @@ function fireThen(o: CourseOp, x: FireCtx): void {
     case "guard":
       return x.port.guard(sizeAt(x.r.t, o.size, x.tier));
     case "hitPer": {
-      const count = x.count(o.count, { built: x.self, end: x.end });
+      const count = x.count(o.count, { built: x.self });
       const per = typeof o.per === "number" ? o.per : sizeAt(x.r.t, o.per, x.tier);
       return x.hit(x.foes(o.who), () => count * per);
     }
@@ -328,13 +332,14 @@ export const ROW_OPS: Family<RowOp> = {
   // coming back every turn would make Keld's Commission and Crust of Bread a loop a stalled fight farms).
   returnNext: op<"returnNext">(
     { at: is.word("next") },
-    (_op, x) => {
-      const [b] = x.reach("next", x.end);
-      const s = b === undefined ? null : (x.slots[b] ?? null);
-      if (s === null || !s.laid || s.data.kind === "stands" || s.data.kind === "spike" || s.data.usedUp === true) return;
-      x.later(() => x.port.returnNext(s.uid));
+    (op, x) => {
+      for (const b of x.reach(op.at, x.end)) {
+        const s = x.slots[b] ?? null;
+        if (s === null || !s.laid || s.data.kind === "stands" || s.data.kind === "spike" || s.data.usedUp === true) continue;
+        x.later(() => x.port.returnNext(s.uid));
+      }
     },
-    () => "after this Work, the next card comes back to your hand next turn instead of going to your discard pile",
+    (op) => `after this Work, ${REACHED[op.at]} comes back to your hand next turn instead of going to your discard pile`,
   ),
 
   // S37 Hail of Stones: separate hits, each on the foes `who` names as it lands, so a hit that fells the front foe passes
