@@ -8,7 +8,7 @@ import type { CardSymbol, Content } from "@yard/core";
 import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
 import { artIdOf, parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
-import { HASHES, MANIFEST, at } from "./carried.ts";
+import { HASHES, MANIFEST, fileAt } from "./carried.ts";
 import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
 import { dutySvg, panelSvg } from "./draw/plate.ts";
@@ -116,7 +116,7 @@ export function personEntry(who: string): ManifestPerson | undefined {
 export function leftFacing(pose: string): string | null {
   if (manifest?.characters["augie"]?.poses.includes(`${pose}.left`) !== true) return null;
   const file = status.real[`char.augie.${pose}.left`];
-  return file === undefined ? null : at(`${artBase()}${file}`);
+  return file === undefined ? null : fileAt(`${artBase()}${file}`);
 }
 
 /**
@@ -132,7 +132,7 @@ export function morePoses(id: string): readonly string[] {
 /** The URL of one of a figure's `morePoses`, or null when the manifest does not list it or its file is not on disk. */
 export function morePoseUrl(id: string, pose: string): string | null {
   if (!morePoses(id).includes(pose)) return null;
-  return at(`${artBase()}${status.real[`char.${artIdOf(id)}.${pose}`]!}`);
+  return fileAt(`${artBase()}${status.real[`char.${artIdOf(id)}.${pose}`]!}`);
 }
 
 /** The pose the stage draws for Augie at a step: the left-facing one where the art has it and the step faces left. */
@@ -285,13 +285,13 @@ export function resolveAsset(key: string, act: number): Resolved | null {
     return null;
   }
   const real = status.real[row.file] ?? (row.parent === null ? undefined : status.real[rows.get(row.parent)?.file ?? ""]);
-  if (real !== undefined) return { row, status: "real", url: at(`${artBase()}${real}`) };
+  if (real !== undefined) return { row, status: "real", url: fileAt(`${artBase()}${real}`) };
   // Nothing is mirrored (the maintainer's ruling, 2026-12-03: B's light comes from the upper left in screen space, so
   // every pose is painted facing the way it is shown). A stand-in that faces the wrong way is drawn in code instead.
   if (row.standin !== null && row.standinFacing === row.facing) {
     const name = recolour(row.standin, act);
     const file = status.standins[name];
-    if (file !== undefined) return { row, status: "standin", url: at(`${artBase()}standin/${file}`) };
+    if (file !== undefined) return { row, status: "standin", url: fileAt(`${artBase()}standin/${file}`) };
   }
   return { row, status: "drawn", url: drawing(row, act) };
 }

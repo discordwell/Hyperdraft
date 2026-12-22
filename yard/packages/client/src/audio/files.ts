@@ -4,7 +4,7 @@
 // there. A build holds the index and names the files by their content
 // (shared/assets/carried.ts).
 
-import { SOUNDS, at } from "../shared/assets/carried.ts";
+import { SOUNDS, fileAt } from "../shared/assets/carried.ts";
 import type { BedId } from "./beds.ts";
 
 export type BedFormat = "webm" | "m4a";
@@ -51,9 +51,9 @@ export const audioIndex = async (): Promise<AudioIndex> => {
   return r?.ok === true ? ((await r.json().catch(() => NOTHING)) as AudioIndex) : NOTHING;
 };
 
-export const sfxUrl = (id: string, variant: number): string => at(`audio/sfx/${id}.${variant}.wav`);
+export const sfxUrl = (id: string, variant: number): string => fileAt(`audio/sfx/${id}.${variant}.wav`);
 
-export const bedUrl = (id: string, format: BedFormat): string => at(`audio/music/${id}.${format}`);
+export const bedUrl = (id: string, format: BedFormat): string => fileAt(`audio/music/${id}.${format}`);
 
 /** WebM Opus first, AAC in .m4a where the browser cannot play it (SPEC §8.8), by canPlayType. */
 export const BED_TYPES: Readonly<Record<BedFormat, string>> = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.40.2"' };

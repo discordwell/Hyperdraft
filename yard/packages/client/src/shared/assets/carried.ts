@@ -12,7 +12,7 @@ export const SOUNDS: unknown = null;
 const NAMED = /^(.*?)(?:-[0-9a-f]{8})?\.(\w+)$/;
 
 /** The address to ask for the file that public/ has at `path`. */
-export function at(path: string): string {
+export function fileAt(path: string): string {
   const hash = HASHES[path];
   return hash === undefined ? path : hashed(path, hash);
 }

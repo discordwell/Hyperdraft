@@ -11,7 +11,7 @@ import type { BrowserClock } from "../timeline/clock.ts";
 import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
 import { artBase, artManifest, artStatus, assetErrors } from "../assets/resolve.ts";
-import { at } from "../assets/carried.ts";
+import { fileAt } from "../assets/carried.ts";
 import type { FixtureSpec } from "./fixtures.ts";
 import { cellarSession, endingSession, exampleSession, firstTurnSession, referenceSession, saveSession, seamSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
@@ -274,7 +274,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     foldOk: () => store.timeline.lastFoldOk,
     log: () => store.getSnapshot().journal.flatMap((j) => j.lines),
     errors: () => [...consoleErrors, ...store.errors, ...store.timeline.errors, ...assetErrors],
-    art: () => ({ real: Object.fromEntries(Object.entries(artStatus().real).map(([k, f]) => [k, at(`${artBase()}${f}`)])), manifest: artManifest() }),
+    art: () => ({ real: Object.fromEntries(Object.entries(artStatus().real).map(([k, f]) => [k, fileAt(`${artBase()}${f}`)])), manifest: artManifest() }),
     cues: () => ({ ...shownCues }),
     gallery: (sizes, leadSizes) => mountGallery(store, sizes, leadSizes),
     symbols: (u) => mountSymbolSheet(u),
