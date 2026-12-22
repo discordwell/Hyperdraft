@@ -123,10 +123,11 @@ function Receipt(props: Planned) {
 
 /**
  * Over END TURN while a choice is pending: it cannot be pressed, and why is its tooltip (a disabled button takes no
- * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06.
+ * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06. A mouse's press on it is a
+ * press on a button that waits, and opens no page: the wiki came out over the scry's own DONE.
  */
 function EndTurnWaits() {
-  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." });
+  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." }, { holderClicks: true });
   return <span {...tip} data-end-turn-waits="true" role="note" aria-label="End turn: finish the choice first. Your turn goes on after it." style={{ position: "absolute", inset: 0, zIndex: 3, cursor: "not-allowed" }} />;
 }
 
