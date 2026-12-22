@@ -50,6 +50,15 @@ describe("the kit's files", () => {
     }
   });
 
+  it("and the mends lean only on files of the build's sim that every build has", () => {
+    const sure = ["eval.ts", "model.ts", "policy.ts", "run-policy.ts", ...MENDS];
+    for (const f of MENDS) {
+      const code = readFileSync(join(SRC, f), "utf8").replace(/^import type [^;]*;$/gm, "").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
+      const from = [...code.matchAll(/^(?:import\b[^;"]*|export [*{][^;"]* from )"\.\/([^"]+)"/gm)].map((m) => m[1]!);
+      expect([f, from.filter((x) => !sure.includes(x))]).toEqual([f, []]);
+    }
+  });
+
   it("go into a folder of their own, once, whoever lays them; another kit goes beside it, and the build's files stay as they were", () => {
     const yard = testDir("yard-kit-");
     const src = join(yard, "packages/sim/src");
