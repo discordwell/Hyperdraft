@@ -17,6 +17,22 @@ const GIVEN: Readonly<Record<string, Said>> = {
   "one more source": [{ hand: ["flapjack-octopus"] }, (w) => w.cast("flapjack-octopus"), "Flapjack Octopus 200: you may lay one more source this turn."],
   "two halves": [{ floor: ["splitting-star"] }, (w) => w.act("splitting-star"), "Splitting Star 100 is 1/1 now."],
   "growth in her hand": [{ floor: ["lanternfish"] }, (w) => w.end([["lanternfish", "r"]]), "Lanternfish 100: Lanternfish #1 grows 1, to 2/2 in your hand."],
+  // Regression (four who played the rares by hand, 2026-12-22): these said nothing in the log, or too little.
+  "two that become one": [{ hand: ["one-body"], floor: ["ocean-sunfish", "frilled-shark"] }, (w) => w.cast("one-body", { name: ["ocean-sunfish", "frilled-shark"] }), "One Body: Ocean Sunfish 100 and Frilled Shark 101 become one: 9/13, strikes 3 times."],
+  "a keyword Siphonophore gets": [{ hand: ["siphonophore", "snipe-eel"], floor: ["rockfish"] }, (w) => w.cast("siphonophore").cast("snipe-eel"), "Siphonophore 200 has Rise from the others now, 4/5."],
+  "and one it loses": [{ hand: ["siphonophore", "sinking"], floor: ["snipe-eel"] }, (w) => w.cast("siphonophore").cast("sinking", { name: ["snipe-eel"] }), "Siphonophore 200 has no keyword from the others now, 2/3."],
+  "who can rise under Night Rise": [{ hand: ["night-rise"], floor: ["rockfish", "krill", "fry"] }, (w) => w.cast("night-rise"), "The Night Rise: Rockfish 100 and Krill 101 can rise now."],
+  "what costs less under it": [{ hand: ["night-rise", "grouper", "jet-away"] }, (w) => w.cast("grouper").cast("jet-away", { name: ["grouper"] }).cast("night-rise"), "The Night Rise: Bosun #2 costs 1 mana now."],
+  "a trick held twice": [{ hand: ["eight-arms", "marine-snow"] }, (w) => w.cast("eight-arms").cast("marine-snow"), "Marine Snow stays in your arms, and all it does happens twice."],
+  "a trick that comes back": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: Scraps #10 comes to your hand."],
+  "that the next trick alone is free": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows: the next trick you play that costs mana costs nothing."],
+  "the mana of a source as it is laid": [{ hand: ["whale-ribs"] }, (w) => w.cast("whale-ribs"), "Whale Ribs is laid and gives 1 mana of any colour."],
+  "a source that gives none yet": [{ hand: ["drop-off"] }, (w) => w.cast("drop-off"), "Drop-off is laid, and gives no mana this turn."],
+  "what a card grows for the run": [{ floor: ["greenland-shark"], health: 3 }, (w) => w.end([["greenland-shark", "s"]]), "Greenland Shark 100 grows 2 for the rest of the run, and joins as 5/7."],
+  "a kin swallowed": [{ hand: ["black-swallower"], kin: ["kin-squid-1"] }, (w) => w.cast("black-swallower", { at: "kin-squid-1" }), "Black Swallower 200 swallows Squid 2."],
+  "what a copy of a young one still needs": [{ hand: ["ocean-sunfish", "mimic-octopus"] }, (w) => w.cast("ocean-sunfish", { young: true }).cast("mimic-octopus", { name: ["ocean-sunfish"] }), "Mimic Octopus 201 becomes Ocean Sunfish 201, 1/1, and is young until it has eaten 2 more food."],
+  "one that leaves to join again": [{ hand: ["beaked-whale"], floor: ["rockfish"] }, (w) => w.cast("beaked-whale"), "Beaked Whale 200: Rockfish 100 leaves your floor."],
+  "a card taken by a look nobody is asked about": [{ floor: ["feather-star", "beaked-whale+"], deck: ["krill", "grouper", "nip"] }, (w) => w.end([["beaked-whale", "s"]]), "Feather Star 200: Bosun #4 comes to your hand."],
   "who sank a guard, though it sank first": [{ kin: ["kin-squid-1"], floor: ["rockfish"] }, (w) => w.end([["rockfish", "g>kin-squid-1"]]), "Squid 2: Rockfish 100 sinks."],
 };
 
@@ -42,6 +58,18 @@ describe("the text game shows a thing as it is", () => {
     const w = new Water({ floor: ["lanternfish"] });
     w.end([["lanternfish", "r"]]);
     expect(screen(w)).toMatch(/Lanternfish #\d+ \([^)]*2\/2 follower, grown 1\)/);
+  });
+
+  // Regression (four who played the rares by hand, 2026-12-22): every trick read "costs nothing now", and the Sunfish 6 food.
+  it("a cost and a need as they are: only the next trick is free, and each food counts three times for a Sunfish", () => {
+    const w = new Water({ hand: ["everything-she-knows+", "nip", "ocean-sunfish"] }).cast("everything-she-knows+").cast("ocean-sunfish", { young: true });
+    expect(screen(w)).toMatch(/Nip #\d+: costs nothing now, if it is the next trick you play that costs mana\./);
+    expect(screen(w)).toMatch(/Ocean Sunfish 200, 1\/1 \(young, needs 2 more food/);
+  });
+
+  it("whom a Black Swallower holds", () => {
+    const w = new Water({ hand: ["black-swallower"], kin: ["kin-squid-1"] }).cast("black-swallower", { at: "kin-squid-1" });
+    expect(screen(w)).toMatch(/Black Swallower 200, 4\/5 \([^)]*holds Squid 2\/2/);
   });
 
   it("who makes room is said ahead, whatever the cards drawn before it", () => {
@@ -84,6 +112,17 @@ describe("what comes past a card nobody has seen is said ahead", () => {
     const said = ahead(w, "end turn: Rockfish 100 strikes, Krill 101 eats");
     const drew = said.indexOf("You draw 2 unseen cards.");
     expect([drew > 0, said.slice(drew).some((l) => l.startsWith("The hunter's strike reaches you for"))]).toEqual([true, true]);
+  });
+
+  it("that nothing would change, where nothing would", () => {
+    expect(ahead(new Water({ hand: ["hatching"], floor: ["rockfish"] }), "play Hatching")).toEqual(["Nothing would change."]);
+  });
+
+  it("a kin that joins or is swallowed flees nobody, and one hers for the run is a card of her deck", () => {
+    const w = new Water({ hand: ["open-arms+", "black-swallower"], kin: ["kin-squid-1"] });
+    const said = [...ahead(w, "play Open Arms on Squid 2"), ...ahead(w, "play Black Swallower on Squid 2")];
+    expect(said.filter((l) => l.includes("flees"))).toEqual([]);
+    expect(said).toContain("Squid joins your deck.");
   });
 
   it("and never what the player could not know: a card's name, or a strike hidden by the dark", () => {

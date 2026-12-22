@@ -617,6 +617,8 @@ export function Fight(props: Props) {
   const goes = t !== null && aiming?.view != null && cardOfHand(aiming.uid)?.playable === true ? { t, view: aiming.view, was: aiming.was } : null;
   /** What the play she holds comes to at once. */
   const after = t === null || aiming?.key == null ? null : (ahead(t, { t: "key", key: aiming.key })?.now ?? null);
+  /** The play she holds tells nothing, so it does nothing (test/ahead.test.ts holds the two to be one). */
+  const idle = after !== null && after.told.length === 0 && after.unknown.draws === 0;
   /** The card picked up that no play takes now. */
   const dead = t !== null && goes === null && aim !== null && cardOfHand(aim)?.playable === false ? cardOfHand(aim) : null;
   const onWater = goes !== null && dropOn(goes.t, goes.view, goes.was, DROP.stage).do === "act";
@@ -785,7 +787,7 @@ export function Fight(props: Props) {
       {onWater && colourAt(aiming?.over ?? null) === undefined && <div data-region="water-asks" aria-hidden="true" style={{ ...at(l.stage), zIndex: 1, pointerEvents: "none", boxShadow: "inset 0 0 0 4px var(--game-glow), inset 0 0 70px var(--game-lit)" }} />}
       {/* One no play takes now, picked up for its ink: a press on the water says why, and puts it back. */}
       {dead !== null && <WaterButton name={aimName} line={`${sentence(dead.why)}. Press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
-      {goes !== null && aim !== null && <WaterButton name={aimName} line={onWater ? `Press the water to play ${aimName}, or press the card again to put it back.` : `Press what ${aimName} is for, or press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
+      {goes !== null && aim !== null && <WaterButton name={aimName} line={onWater ? `${idle ? "Nothing would change now. " : ""}Press the water to play ${aimName}, or press the card again to put it back.` : `Press what ${aimName} is for, or press the card again to put it back.`} rect={l.stage} onPress={() => press(DROP.stage)} />}
       {/* Over the open water's own button, and under whoever swims there. */}
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={t === null || spending || aiming?.view == null ? null : { view: aiming.view, over: aiming.over }} onPress={aiming?.dragged === true ? null : press} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
       {/* While a look waits, its panel stands over the water: what lies under it takes no press (inert) until she picks. */}

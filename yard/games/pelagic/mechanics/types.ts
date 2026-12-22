@@ -381,6 +381,10 @@ export const FALL_EV = {
   most: "most", // a line has happened LINE_MOST times and does no more this turn, n: LINE_MOST; or a chain was too long and nothing more answers it, n: 0
   becomes: "becomes", // a creature that stands is another now, in size or in kind; n: 0; `was` in own
   given: "given", // she, or a follower, may do more than before, or a strike at her will do less: `gives` in own says what; n: how often
+  fused: "fused", // several are one from now on; n: how many bodies it has
+  borrows: "borrows", // one that has what the others have (Siphonophore) has more or less of it than before; n: how many keywords
+  swallows: "swallows", // a follower swallows a kin whole: about.foe; n: the kin's power
+  back: "back", // a card comes to her hand from her spent pile, or from a look nobody was asked about; who: it, n: 1
   heals: "heals", // Maren gets health back; n: how much
   sounds: "sounds", // a line of a creature, a held trick or a keepsake happens; n: 0. Its cause is who did it
   // the round
@@ -409,9 +413,10 @@ export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number }; readonly past?: true };
 /**
  * What `given` gives. A follower: strikes once more, can strike or act and still guard, Rise. She: a source more to lay,
- * strikes at her that miss, the next trick again, her next follower to sink back. A foe: its Sting off its strikes.
+ * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
+ * A card in her hand: another cost, `n` mana in all; one whose follower stands as a fight is won: growth for the rest of the run, or for the next fight it joins. A foe: its Sting off its strikes.
  */
-export type Gives = "strikes" | "guards" | "rise" | "lays" | "misses" | "again" | "saves" | "weaker";
+export type Gives = "strikes" | "guards" | "rise" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next";
 
 // ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 

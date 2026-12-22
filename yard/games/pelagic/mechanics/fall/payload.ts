@@ -32,15 +32,13 @@ const floorOf = (s: FallState): readonly Follower[] => [...s.followers].sort(byJ
 
 // ---- what is legal ------------------------------------------------------------------------------------------------------------
 
-const canRise = (es: EncSim, s: FallState, f: Follower): boolean => has(es, s, f, "rise");
-
 /** Why this order cannot be taken now, or null. */
 function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownStrike[]): string | null {
   const f = s.followers.find((x) => x.id === o.follower);
   if (f === undefined) return `No follower ${o.follower} stands on the floor.`;
   const who = `${followerName(es.game, f)} ${f.id}`;
   if (o.kind === "w") return null;
-  if (o.kind === "r") return canRise(es, s, f) ? null : `${who} has no Rise, or no card to rise as.`;
+  if (o.kind === "r") return has(es, s, f, "rise") ? null : `${who} has no Rise, or no card to rise as.`;
   if (o.guards !== undefined) {
     // A dark hunter's strikes are not known to the last, so any of them may be guarded.
     const dark = shown.some((x) => x.hidden === true);
@@ -158,7 +156,7 @@ function orderPlans(fl: Floor): readonly Plan[] {
   eatWhileFood(fl, can, "s", eatFirst);
   const gorge = new Map(can.filter((f) => gulpOf(es, s, f) > 0).map((f) => [f.id, order(f, "s")]));
   eatWhileFood(fl, can.filter((f) => !gorge.has(f.id)), "s", gorge);
-  const risers = [...can, ...fl.rest].filter((f) => canRise(es, s, f));
+  const risers = [...can, ...fl.rest].filter((f) => has(es, s, f, "rise"));
   const rise = new Map([...[...safe].filter(([id]) => !risers.some((f) => f.id === id)), ...risers.map((f) => [f.id, order(f, "r")] as const)]);
   eatWhileFood(fl, can.filter((f) => !safe.has(f.id)), null, safe);
   const hold = new Map<number, Order>();

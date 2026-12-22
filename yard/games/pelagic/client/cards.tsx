@@ -11,6 +11,7 @@ import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { plateOf } from "../mechanics/fall/observe.ts";
 import { cardOf, faceAt } from "../mechanics/fall/data.ts";
+import { grownIn } from "../mechanics/fall/words.ts";
 import type { CardHead, CardKind, Colour, ManaCost, PgFace } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
@@ -60,6 +61,9 @@ export const KIND_WORD: Readonly<Record<CardKind, string>> = { follower: "follow
 export function faceOf(c: CardFaceView, uid: number): PgFace {
   const head = headOf(c.card, c.tier);
   const words = c.head ?? head?.words ?? null;
+  // Regression (the player of 2026-12-22): a Greenland Shark was 5/7 in the hand and 3/5 among the deck's top cards.
+  const grown = words === null ? 0 : grownIn(words);
+  const body = head?.body == null || grown === 0 ? (head?.body ?? null) : plateOf(head.body, { power: head.body.power + grown, toughness: head.body.toughness + grown }, 0);
   return {
     uid,
     title: c.name,
@@ -73,7 +77,7 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
     // Its pack id and tier, for the wiki's card page (`c:<id>`) and the upgrades a held card shows (LN2094).
     id: c.card,
     tier: c.tier,
-    head: head === null ? null : { ...head, words: words ?? head.words },
+    head: head === null ? null : { ...head, body, words: words ?? head.words },
     card: c.card,
   };
 }

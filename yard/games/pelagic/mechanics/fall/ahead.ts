@@ -16,7 +16,7 @@ import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnT
 import { fallOf } from "../state.ts";
 import type { Ahead, FallEv, FallState, Playing, StingAhead, Told, ToldOf } from "../types.ts";
 import { FALL, FALL_EV } from "../types.ts";
-import { cardOf, faceAt } from "./data.ts";
+import { cardOf, faceAt, wholeCost } from "./data.ts";
 import { allMine } from "./floor.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallPlays } from "./play.ts";
@@ -91,7 +91,7 @@ const OTHERS = 6;
 const kindIn = (game: Game): UnseenKind => (c) => {
   const card = cardOf(game, c.card);
   const cost = card === null ? null : faceAt(card, c.tier).cost;
-  return cost === null ? "" : `${card!.kind} ${cost.generic + Object.values(cost.pips).reduce((n, k) => n + k, 0)}`;
+  return cost === null ? "" : `${card!.kind} ${wholeCost(cost)}`;
 };
 
 /**
