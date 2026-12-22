@@ -36,7 +36,26 @@ from src.cards.hearthstone.basic import (
 from src.cards.hearthstone.priest import AUCHENAI_SOULPRIEST
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -67,7 +86,8 @@ def activate_hero_power(game, player, hp_effect):
     """Activate a hero power by calling its effect and emitting events."""
     hp_obj = game.state.objects.get(player.hero_power_id)
     if hp_obj:
-        events = hp_effect(hp_obj, game.state)
+        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
+            events = hp_effect(hp_obj, game.state)
         for e in events:
             game.emit(e)
     return hp_obj
@@ -107,7 +127,8 @@ class TestFireblast:
         game, p1, p2 = new_hs_game_classes("Mage", "Warrior")
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        events = fireblast_effect(hp_obj, game.state)
+        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
+            events = fireblast_effect(hp_obj, game.state)
 
         assert len(events) == 1, f"Fireblast should produce 1 event, got {len(events)}"
         assert events[0].type == EventType.DAMAGE
@@ -458,7 +479,7 @@ class TestHeroPowerOncePerTurn:
         p1.mana_crystals_available = 10
 
         result = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert result is True, "First use_hero_power should succeed"
         assert p1.hero_power_used is True, "hero_power_used should be True after use"
@@ -470,12 +491,12 @@ class TestHeroPowerOncePerTurn:
         p1.mana_crystals_available = 10
 
         result1 = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert result1 is True
 
         result2 = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert result2 is False, "Second hero power use should fail"
 
@@ -515,7 +536,7 @@ class TestHeroPowerResetNextTurn:
 
         # Use hero power
         result1 = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert result1 is True
         assert p1.hero_power_used is True
@@ -526,7 +547,7 @@ class TestHeroPowerResetNextTurn:
 
         # Should be usable again
         result2 = asyncio.get_event_loop().run_until_complete(
-            game.use_hero_power(p1.id)
+            game.use_hero_power(p1.id, _power_target(game, p1.id))
         )
         assert result2 is True, "Hero power should be usable after turn reset"
 
@@ -645,7 +666,8 @@ class TestFireblastWithSpellDamage:
         game, p1, p2 = new_hs_game_classes("Mage", "Warrior")
 
         hp_obj = game.state.objects.get(p1.hero_power_id)
-        events = fireblast_effect(hp_obj, game.state)
+        with playing(game.state, hp_obj.id, *_named(game.state, hp_obj)):
+            events = fireblast_effect(hp_obj, game.state)
 
         assert len(events) == 1
         assert events[0].payload.get('from_spell', False) is False, (

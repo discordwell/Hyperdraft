@@ -14,6 +14,8 @@ import { Backdrops, backdropSource, coverRect, shadeTexture } from "./backdrop.t
 import { StageDriver } from "./driver.ts";
 import type { Fills, Spot, StageTokens } from "./effects.ts";
 import { FxLayer, makeFills, pixiColor } from "./effects.ts";
+import type { Graphics as CanvasGraphics } from "./graphics.ts";
+import { graphicsOf } from "./graphics.ts";
 import { shadeStops } from "./shade.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Camera, Scenery } from "./scenery.ts";
@@ -38,6 +40,8 @@ export type StageDeps = {
   readonly level: () => MotionLevel;
   /** Told who stands in their place whenever that changes (StageProps.onPresent). */
   readonly onPresent: (ids: readonly FigureId[]) => void;
+  /** Told once, when this stage can draw no more (its renderer threw, or the browser took the graphics and kept them): the page draws the scene without it. */
+  readonly onFail: () => void;
 };
 
 /** A stage drawn no further than its scene. */
@@ -111,7 +115,8 @@ export class StageApp {
   private told = "";
   /** When, on the page's clock, the page was last told a figure came to stand: its parts fade in from then. */
   private toldAt = Number.NEGATIVE_INFINITY;
-  private readonly back = (): void => this.invalidate();
+  private readonly graphics: CanvasGraphics;
+  private failed = false;
 
   private constructor(app: Application, deps: StageDeps, size: { readonly width: number; readonly height: number; readonly resolution: number }) {
     this.app = app;
@@ -142,6 +147,9 @@ export class StageApp {
     this.dip.rect(0, 0, 1, 1).fill({ color: pixiColor(deps.tokens.shade) });
     this.dip.visible = false;
     this.shade.visible = false;
+    // The canvas is blank when the browser gives back the graphics it took (Pixi has built its own on them again by
+    // then). Regression (the kit, 2026-12-22): a still stage, its motion off, stayed blank.
+    this.graphics = graphicsOf(app.canvas, deps.clock, () => this.invalidate());
     this.world.addChild(this.backdrop, this.floor, this.figures);
     this.root.addChild(this.world, this.shade, this.fx.root, this.dip);
     app.stage.addChild(this.root);
@@ -161,21 +169,32 @@ export class StageApp {
     }
     // The page's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes.
     deps.clock.loop(() => {
-      if (this.destroyed) return false;
+      if (this.destroyed || this.failed) return false;
+      if (this.graphics.gone()) {
+        this.fail("the browser took the graphics away and kept them");
+        return false;
+      }
       this.tickLate();
       return true;
     });
-    // The canvas is blank when the browser gives back the graphics it took (Pixi has built its own on them again by
-    // then: its listener is the first). Regression (the kit, 2026-12-22): a still stage, its motion off, stayed blank.
-    app.canvas.addEventListener("webglcontextrestored", this.back);
+  }
+
+  /** This stage draws no more, and the page is told, once. */
+  private fail(why: unknown): void {
+    if (this.failed || this.destroyed) return;
+    this.failed = true;
+    console.warn("The stage can draw no more; drawing its still pictures", why);
+    this.deps.onFail();
   }
 
   /** A stage on the canvas, or null when WebGL is missing or fails (the fallback draws). */
   static async create(canvas: HTMLCanvasElement, size: { readonly width: number; readonly height: number; readonly resolution: number }, deps: StageDeps): Promise<StageApp | null> {
     try {
       const app = new Application();
-      // No ticker: the stage renders itself when its picture changes.
-      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false });
+      // No ticker: the stage renders itself when its picture changes. Only a renderer that draws a figure's mesh: Pixi's
+      // canvas one has none and threw on every frame. Regression (2026-12-22): a browser with no WebGL was given that
+      // one, asked for by no name, so its fights showed plates over an empty floor.
+      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: ["webgl", "webgpu"], autoStart: false });
       return new StageApp(app, deps, size);
     } catch {
       return null;
@@ -421,7 +440,7 @@ export class StageApp {
   /** One tick: lays the frame out and renders it when anything shown changed. */
   private tick(): void {
     const scene = this.scene;
-    if (scene === null || this.hidden || this.destroyed) return;
+    if (scene === null || this.hidden || this.destroyed || this.failed) return;
     const t = this.driver.time.now();
     const level = this.deps.level();
     const moving = this.driver.director.moving(t);
@@ -434,7 +453,12 @@ export class StageApp {
     if (!this.dirty && !moving && !this.deps.clock.frozen() && started - this.renderedAt < AMBIENT_MS) return;
     const idles = this.layoutFrame(t, level);
     if (!this.dirty && !moving && !this.rolling && idles === this.idleKey) return;
-    this.app.render();
+    try {
+      this.app.render();
+    } catch (error) {
+      this.fail(error);
+      return;
+    }
     this.drawnAt = t;
     this.idleKey = idles;
     this.dirty = false;
@@ -571,7 +595,12 @@ export class StageApp {
     for (const v of this.views.values()) v.destroyed = true;
     this.backdrops.destroy();
     this.scenery?.destroy();
-    this.app.canvas.removeEventListener("webglcontextrestored", this.back);
-    this.app.destroy(false, { children: true });
+    this.graphics.stop();
+    try {
+      this.app.destroy(false, { children: true });
+    } catch (error) {
+      // A renderer that failed may fail again as it is taken down; the page has let it go already.
+      if (!this.failed) throw error;
+    }
   }
 }

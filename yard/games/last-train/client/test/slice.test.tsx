@@ -129,6 +129,6 @@ describe("the act seam", () => {
     const o = engine.observe(s);
     const local: Local = { aim: 5, rest: { heal: 4 }, seamAt: 1, picked: 4 };
     const shell = {} as ShellState;
-    expect(slice.model({ obs: o, shown: o, view: engine.present(s), legal: o.legal, local, shell })).toEqual({ obs: o, shown: o, view: engine.present(s), legal: o.legal, aim: 5, rest: { heal: 4 }, seamAt: 1, picked: 4, shell });
+    expect(slice.model({ obs: o, shown: o, view: engine.present(s), legal: o.legal, local, shell, profile: engine.profiles.fresh })).toEqual({ obs: o, shown: o, view: engine.present(s), legal: o.legal, aim: 5, rest: { heal: 4 }, seamAt: 1, picked: 4, shell });
   });
 });

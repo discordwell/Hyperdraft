@@ -21,6 +21,12 @@ export function backdropSource(table: Pick<StageTable, "backdrop">, art: ArtTabl
   return url === null ? { kind: "drawn", svg: art.standIn(b.picture)(size) } : { kind: "picture", url };
 }
 
+/** The drawing that stands in for a backdrop's picture while it comes, as an address; for a drawing, the drawing. */
+export function underBackdrop(table: Pick<StageTable, "backdrop">, art: ArtTable, key: string, size: Size): string {
+  const b = table.backdrop(key);
+  return svgUrl("drawn" in b ? b.drawn(size) : art.standIn(b.picture)(size));
+}
+
 /** The cache's key for a source: a picture by its address, a drawing by its markup (a drawing is its size's own). */
 export function sourceKey(s: BackdropSource): string {
   return s.kind === "picture" ? `p:${s.url}` : `d:${s.svg.length}:${s.svg}`;

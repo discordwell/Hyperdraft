@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { ROOMS } from "../../content/fights.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
@@ -21,7 +22,7 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { END_W, PLACE, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import { END_W, PLACE, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { mapGeometry } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
@@ -274,6 +275,8 @@ describe("the hand on a phone", () => {
         const px = sheetHolds(sheet.words, face.title, face.text);
         if (px === null) throw new Error(`${size.w}x${size.h}: ${face.title}'s words do not stand whole in the sheet: ${face.text}`);
         expect(px).toBeGreaterThanOrEqual(12);
+        // What a picked card says to do next stands beside its name, on its one line (LN4015).
+        expect(textW(face.title.length, SHEET_TITLE_PX, "display") + GAP + textW(WHERE_IT_GOES.touch.length, TEXT_LEAST), `${size.w}x${size.h}: ${face.title}`).toBeLessThanOrEqual(sheet.words.w);
       }
     }
   });

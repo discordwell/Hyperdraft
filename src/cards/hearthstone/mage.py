@@ -1,8 +1,9 @@
 """Hearthstone Mage Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_secret
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, new_id
 from src.engine.types import Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare
 from src.cards.interceptor_helpers import (
     make_spell_damage_boost, make_end_of_turn_trigger,
     get_enemy_targets, get_enemy_minions, get_all_minions,
@@ -445,13 +446,12 @@ def cone_of_cold_effect(obj: GameObject, state: GameState, targets=None) -> list
         }, source=obj.id))
     return events
 
-CONE_OF_COLD = make_spell(
+CONE_OF_COLD = declare(make_spell(
     name="Cone of Cold",
     mana_cost="{3}",
     text="Freeze a minion and the minions next to it, and deal 1 damage to them.",
-    requires_target=True,
     spell_effect=cone_of_cold_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 def blizzard_effect(obj: GameObject, state: GameState, targets=None) -> list[Event]:
     """Deal 2 damage to all enemy minions and Freeze them."""
@@ -484,7 +484,7 @@ def pyroblast_effect(obj: GameObject, state: GameState, targets=None) -> list[Ev
         enemy_targets = get_enemy_targets(obj, state)
         if not enemy_targets:
             return []
-        target = random.choice(enemy_targets)
+        target = _get_rng(state).choice(enemy_targets)
     return [Event(type=EventType.DAMAGE, payload={
         'target': target,
         'amount': 10,
@@ -542,7 +542,7 @@ def ice_lance_effect(obj: GameObject, state: GameState, targets=None) -> list[Ev
     enemy_targets = get_enemy_targets(obj, state)
     if not enemy_targets:
         return []
-    target_id = random.choice(enemy_targets)
+    target_id = _get_rng(state).choice(enemy_targets)
     target = state.objects.get(target_id)
     if target and getattr(target.state, 'frozen', False):
         # Already frozen, deal 4 damage

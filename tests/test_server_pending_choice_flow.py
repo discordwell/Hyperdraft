@@ -1,6 +1,6 @@
 import asyncio
 
-from src.engine import Game, ZoneType, ActionType as EngineActionType
+from src.engine import Game, ZoneType
 from src.server.models import PlayerActionRequest, ActionType as ApiActionType
 from src.server.session import GameSession
 
@@ -9,6 +9,8 @@ def test_session_human_pending_choice_unblocks_human_action_handler():
     """
     When the engine raises a PendingChoice for a human player, the session should
     block in _get_human_action until /choice is submitted, then continue the loop.
+    It returns None, not an action: the person answered the choice and did not
+    pass, so the priority loop asks the same person again (CR 117.3c).
     """
     session = GameSession(id="test", game=Game(), mode="human_vs_bot")
     p1_id = session.add_player("P1", is_ai=False)
@@ -37,7 +39,8 @@ def test_session_human_pending_choice_unblocks_human_action_handler():
         assert success, message
 
         action = await asyncio.wait_for(waiter, timeout=1.0)
-        assert action.type == EngineActionType.SPECIAL_ACTION
+        assert action is None
+        assert game.get_pending_choice_for_player(p1_id) is None
 
     asyncio.run(_run())
 
@@ -73,5 +76,5 @@ def test_session_rejects_action_requests_while_waiting_for_choice():
     success, message = asyncio.run(session.handle_action(req))
 
     assert success is False
-    assert "pending choice" in message.lower()
+    assert message == "Choose first: Scry 2"
 

@@ -40,6 +40,9 @@ function footfall(t: number, w: Rig["walk"]): number {
 }
 
 /** A waiting figure sways 0.75 px either way over 5 s and breathes at half depth. */
+/** How far a figure that has acted lies over the way it faces (StageFigure.turned), in radians, and how much of its light it keeps. */
+export const TURNED = { lean: 0.62, light: 0.6 } as const;
+
 export const IDLE = { swayPx: 1.5, swayPeriod: 5000, waitingShare: 0.5 } as const;
 
 const DEG = Math.PI / 180;
@@ -248,6 +251,9 @@ function poseLean(r: Rig, t: number, pose: string): number {
   return from + (to - from) * smooth(0, 1, (t - cut.t) / (cut.blend ?? STAND_IN_BLEND));
 }
 
+/** The light a figure keeps as it lies over: 1 upright, `TURNED.light` all the way. */
+const dimmed = (turn: number): number => 1 - (1 - TURNED.light) * turn;
+
 /** The rig at stage time `t`. Reduced motion (off) keeps the cuts (pose, ink, stone) and drops every move. */
 export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
@@ -255,7 +261,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const raised = (r.lifts[pose] ?? 0) * r.height;
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end.
-    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: 0, skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final(), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), skew: 0, sx: 1, sy: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final() };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
@@ -293,7 +299,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift + (o.carry?.dx ?? 0),
     y: r.feetY - raised + r.dy.at(t) + r.lift.at(t) + r.leap.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale + (o.carry?.dy ?? 0),
     ground: r.feetY + r.dy.at(t) + (o.carry?.dy ?? 0),
-    rotation: r.side * r.spin.at(t),
+    rotation: r.side * (r.spin.at(t) + TURNED.lean * r.turn.at(t)),
     skew: lean + (idle?.sway ?? 0),
     sx: (1 + (squash + (idle?.squash ?? 0)) * 0.6) * grow * (idle?.grow ?? 1),
     sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * (idle?.grow ?? 1),
@@ -306,7 +312,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     drain: r.drain.at(t),
     split: r.split.at(t),
     pool: r.pool.at(t),
-    value: r.value.at(t),
+    value: r.value.at(t) * dimmed(r.turn.at(t)),
     rim: r.rim.at(t),
     alpha: r.alpha.at(t),
   };

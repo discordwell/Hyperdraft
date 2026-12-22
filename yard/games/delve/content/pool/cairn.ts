@@ -29,8 +29,9 @@ export const CAIRN_KINDS = {
   // A Cairn that is a light: every foe is lit while it stands, and the light count (S10) reads it beside the Cairns, so
   // it bridges to the lamplight road; the dark's answer for a cairn deck.
   waymark: { name: "Waymark", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: [1, 1, 2, 2, 3], ops: [{ op: "light", n: [1, 1, 1, 2, 2] }] } },
-  // The road's guard: a Cairn that gives Guard M at every Work, the only Cairn that defends.
-  standing: { name: "Standing Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "guard", size: s(1) }] } },
+  // The road's guard: a Cairn that gives Guard M at every Work, the only Cairn that defends, and half of what Guard Wren
+  // holds stays to her next turn, for the cards that spend or double it (2026-12-22).
+  standing: { name: "Standing Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "guard", size: s(1) }, { op: "halfGuard" }] } },
   // A4 r3 (2026-12-19; LN467, LN479: one to three cards made to join two roads): a bridge of the Cairns and the Cracks.
   // Standing Stone's shape with Cracks in place of Guard: at every Work it stands the front foe gains M Cracks, and it
   // counts as a Cairn, so a cairn deck starts Cracks for the quarry's readers and a quarry deck feeds Drive Home.
@@ -39,8 +40,9 @@ export const CAIRN_KINDS = {
   heaped: { name: "Heaped Cairn", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "cairn", feeds: "cairn", feedsAs: 2, ops: [{ op: "tier", at: "next", n: [1, 1, 2, 3, 4] }] } },
   // A Cairn that makes the next card fire twice at every Work: the block before the payload.
   guide: { name: "Guide Stone", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "twice", at: "next" }, LIFT_NEXT] } },
-  // A footing (S14): a move that counts as a Cairn for the Work it is laid in, and holds no block after it.
-  foot: { name: "Set the Foot", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "cairn", footing: "cairn", ops: [] } },
+  // A footing (S14): for the Work it is laid in it counts as a Cairn, and so does everything else that stands, a wall, a
+  // Temper, a Buttress (2026-12-22; it counted alone), so a course full of other roads' things pays Drive Home once.
+  foot: { name: "Set the Foot", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "cairn", footing: "cairn", ops: [LIFT_NEXT] } },
   // Not a Cairn: every card to its right fires a tier higher for each Cairn standing (S11), so it weighs its block
   // against one more Cairn.
   capstone: { name: "Capstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }, LIFT_NEXT] } },
@@ -48,8 +50,9 @@ export const CAIRN_KINDS = {
   landslide: { name: "Landslide", width: 1, type: "attack", rarity: "rare", course: { kind: "move", arch: "cairn", ops: [{ op: "cairnfall", who: "every", size: s(2) }] } },
   // The payload when the intents are large: Guard M x (1 + rise(c)) (S13).
   behindstones: { name: "Stand Behind the Stones", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "cairn", ops: [{ op: "guardRise", count: "cairn", size: s(1), base: 1 }] } },
-  // A card more next turn for each Cairn standing (S34): the road's late draw, read beside the distinct-reward draw.
-  counting: { name: "Counting Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "cairn", ops: [{ op: "drawPer", count: "cairn", per: 1 }] } },
+  // A Cairn that counts the cards laid to its right, from Work to Work, and fires every fourth of them more (2026-12-22; it
+  // was a move that drew a card for each Cairn): the row is laid so that the fourth is the card worth it.
+  counting: { name: "Counting Stones", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "cairn", feeds: "cairn", ops: [{ op: "countLaid", every: 4, times: [2, 2, 3, 4, 5] }] } },
   // The next card fires a tier higher for each Cairn standing (S11): Capstone's lift for one card, with no block kept.
   // A6 r1 builder (2026-12-21; LN749, census.no-dud): every card to its right also gains a tier this Work, so it does a
   // block's work before the road has a Cairn. Taking no card, the reference with it added fought 1.07 more fights a run,

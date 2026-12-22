@@ -30,7 +30,8 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/words.ts";
 import type { Act, ActKind, FoeData, Hears, Tally } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { QUESTIONS } from "./questions.ts";
+import { runLines } from "./parts.ts";
+import { QUESTIONS, STARTS_WITH } from "./questions.ts";
 
 const GAME = "last-train";
 
@@ -71,6 +72,7 @@ export const T = {
   backCar: "carriage-short",
   model: "model",
   smoke: "smoke",
+  deck: "deck",
   drawPile: "draw-pile",
   discard: "discard-pile",
   pastHand: "past-your-hand",
@@ -85,6 +87,10 @@ export const T = {
   offer: "the-offer",
   hardFight: "hard-fight",
   hard: "hard",
+  map: "map",
+  fight: "fight",
+  boss: "boss",
+  health: "health",
 } as const;
 type TermId = (typeof T)[keyof typeof T];
 
@@ -255,7 +261,8 @@ export const terms: GameTerms = {
       id: T.carriage,
       name: "carriage",
       kind: "keyword",
-      forms: ["carriages?", "flatcars?", "cars?"],
+      // "The hook car falls" (words.ts `drop`) names the foe, not a carriage of yours.
+      forms: ["carriages?", "flatcars?", "(?<![Hh]ook )cars?"],
       short: "A place on your train for one card. Lay a card on an empty one and it couples when you end your turn. It does its Couple line then, and again in every pass.",
       page: [
         `You start a run with ${START}, numbered from the locomotive back. Each Pick-up adds one, up to ${MOST}.`,
@@ -493,6 +500,20 @@ export const terms: GameTerms = {
       short: `What you spend to play cards, lay them and call a highball. You get ${eco.energy} each turn, and what you don't use is gone.`,
       page: [`It goes back to ${eco.energy} at the start of each turn.`, `Playing a card costs the number on the card. Laying it costs the same, and never less than ${t.layFloor}.`, `A highball costs ${t.highball}.`, "A carriage costs nothing after you have laid it."],
       rules: ["train.lay", "train.highball"],
+    }),
+    row({
+      id: T.deck,
+      name: "deck",
+      kind: "term",
+      forms: ["(?<=[Yy]our )deck"],
+      short: "Every card you own. Each fight starts with all of them in your draw pile, and you have them all back when it ends.",
+      page: [
+        `You start a run with ${STARTS_WITH}.`,
+        `After a fight you can take one of ${numberWord(eco.offerSize ?? 0)} cards. The shop sells more.`,
+        "The shop takes a card out for a price, and The Offer in Act 2 pays you for one. The engine shed at Water makes one better.",
+        "A Cinder is yours only until the fight ends.",
+      ],
+      rules: [],
     }),
     row({
       id: T.drawPile,
@@ -807,6 +828,55 @@ export const terms: GameTerms = {
       ],
       rules: [],
     }),
+    // ---- the run ----------------------------------------------------------------------------------------------------
+    // 2026-12-22: the four a player meets on every screen between fights and the wiki in the game had no page for (its
+    // hosted twin says them on its front page). None marks the bare word: "for the rest of this fight" is no rule.
+    row({
+      id: T.map,
+      name: "map",
+      kind: "term",
+      forms: ["(?<=[Tt]he )map", "Day(?= \\d)"],
+      short: "Where the train can go next. You take one stop a day, and the lines from it show which stops you can take after it.",
+      page: [`A row is a day, and day ${eco.daysPerAct} of an act is its boss.`, ...runLines("The map")],
+      rules: [],
+    }),
+    row({
+      id: T.fight,
+      name: "fight",
+      kind: "term",
+      forms: ["(?<=[Aa]fter (?:a|each) )fight", "(?<=[Aa] plain )fight"],
+      short: `A stop with foes. Beat them all, and you heal ${eco.healAfterCase.regular} health, get ${pays("normal")} scrip and pick a card.`,
+      page: ["The map shows where a fight's foes will be before you choose it: ahead, alongside or aboard.", ...runLines("After a fight")],
+      rules: ["train.end"],
+    }),
+    row({
+      id: T.boss,
+      name: "boss",
+      kind: "term",
+      forms: ["[Bb]oss(?:es)?"],
+      short: "The foe at the end of an act. Beat it, and the train rolls on to the next act.",
+      page: [
+        `${foe("hangman")} waits at the end of Act 1, and ${inside(foe("company_town"))} at the end of Act 2. Beat the last one, in Act 3, and you have won the run.`,
+        `A boss pays ${pays("boss")} scrip and offers you rare cards only. The last one pays nothing.`,
+        `After it you heal ${mended(eco.bossHealMissing.regular)}.`,
+        `On Hard a boss has ${(eco.hard.eliteBossHp - 10000) / 100}% more health.`,
+      ],
+      rules: [],
+    }),
+    row({
+      id: T.health,
+      name: "health",
+      kind: "term",
+      forms: ["Health(?= \\d)"],
+      short: "Yours lasts the whole run, and the run ends when it reaches 0. A foe falls when its own does.",
+      page: [
+        `You start a run with ${eco.maxHp}. A new fight doesn't fill it up.`,
+        `You heal ${eco.healAfterCase.regular} after a fight, ${REST} of your full health at Water, and ${mended(eco.bossHealMissing.regular)} after a boss.`,
+        `Block takes a hit first. If the hit names a carriage, the carriage takes up to ${t.hold} of what is left, and you take the rest.`,
+        `Each Cinder you still hold when you end your turn costs you ${ash.burn}.`,
+      ],
+      rules: [],
+    }),
   ],
   questions: QUESTIONS,
   /**
@@ -829,6 +899,7 @@ export const terms: GameTerms = {
     [`t:${T.energy}`]: ["mana", "action points", "energy points"],
     [`t:${T.turnStart}`]: ["hand size", "how many cards", "draw each turn", "beginning of the turn"],
     [`t:${T.turnEnd}`]: ["order of events", "turn order", "when do foes act", "when do enemies act", "after my turn"],
+    [`t:${T.deck}`]: ["my cards", "all my cards", "starting deck", "starter deck", "starting cards", "deck size"],
     [`t:${T.drawPile}`]: ["deck runs out", "run out of cards", "reshuffle", "shuffled", "shuffle"],
     [`t:${T.block}`]: ["shield", "shields", "armor", "armour", "defend", "defense", "defence", "protect", "block damage"],
     [`t:${T.loose}`]: ["lost my card", "lost a card", "lose a carriage", "lost a carriage", "fell off", "falls off", "knocked off", "broken", "breaks", "car destroyed", "destroy a car", "soak", "soaks"],
@@ -853,6 +924,19 @@ export const terms: GameTerms = {
     [`t:${T.offer}`]: ["sell", "sell a card", "selling"],
     [`t:${T.hardFight}`]: ["elite", "elites"],
     [`t:${T.hard}`]: ["difficulty", "hard mode", "harder"],
+    [`t:${T.map}`]: ["chart", "route", "path", "which way", "rows", "where am I", "day"],
+    [`t:${T.fight}`]: ["reward", "rewards", "prize", "what do I get", "card choice", "skip the card"],
+    [`t:${T.boss}`]: ["end of the line", "end of the act", "next act", "final boss", "last boss"],
+    [`t:${T.health}`]: ["hp", "life", "hit points", "die", "dying", "game over", "lose the run"],
     "u:train.end": ["win a fight", "beat a fight", "fight end", "win the fight"],
+    // A foe by the short of its name, as a player asks of it. The Devil has none: the wiki keeps the last act to itself.
+    "e:yard_bull": ["bull", "the bull"],
+    "e:rail_gang": ["gang", "the gang"],
+    "e:committee_man": ["committee"],
+    "e:repo_man": ["repo man", "repo"],
+    "e:brand_inspector": ["inspector", "the inspector"],
+    "e:hangman": ["hangman"],
+    "e:company_town": ["the town"],
+    "e:town_model": ["model t", "t-bone", "t bone"],
   },
 };

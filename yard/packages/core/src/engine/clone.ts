@@ -62,6 +62,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
   const pr = enc.progress;
   return {
     ...enc,
+    ...(enc.lots === undefined ? {} : { lots: Object.fromEntries(Object.entries(enc.lots).map(([unit, by]) => [unit, Object.fromEntries(Object.entries(by).map(([status, lots]) => [status, lots.map((l) => ({ ...l }))]))])) }),
     player: { ...enc.player, statuses: { ...enc.player.statuses } },
     piles: {
       ...p,
@@ -73,6 +74,8 @@ function cloneEncounter(enc: EncounterState): EncounterState {
       habits: [...p.habits],
     },
     enemies: enc.enemies.map(cloneEnemy),
+    ...(enc.down === undefined ? {} : { down: enc.down.map((d) => ({ ...d, enemy: cloneEnemy(d.enemy) })) }),
+    ...(enc.rack === undefined ? {} : { rack: [...enc.rack] }),
     arrived: [...enc.arrived],
     defeated: [...enc.defeated],
     scene: { ...enc.scene, cursor: { ...enc.scene.cursor }, intent: enc.scene.intent === null ? null : { ...enc.scene.intent } },
@@ -119,6 +122,7 @@ function cloneScreen(s: Screen): Screen {
     case "fence":
       return { ...s, stock: cloneFence(s.stock) };
     case "study":
+      return s.then === undefined ? { ...s } : { ...s, then: { ...s.then, queue: [...s.then.queue] } };
     case "board":
     case "over":
       return { ...s };

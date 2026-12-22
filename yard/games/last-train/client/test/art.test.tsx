@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
 import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
@@ -29,7 +30,7 @@ import type { CardData } from "../../mechanics/types.ts";
 import { PAINTS, TRAIN } from "../../mechanics/types.ts";
 import { FINAL_DIR, readSizesFile, sizeFaults, sizesFile, webpSize } from "../../art/sizes.ts";
 import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
-import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, paintedId, stage, standInKind } from "../art.tsx";
+import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, paintedId, stage, standInKind } from "../art.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
@@ -327,18 +328,20 @@ describe("the stand-ins", () => {
 
   // Regression (G1 r1, art.screens): the intro's second picture, unpainted, stood in as a flat desk on a flat ground
   // drawn in code, and every new run's second screen held 2.09 to 2.23 hues, under the style's own scenes' least 2.40.
-  it("stands in for the Devil's desk with the style's own painted place, Devil, Daisy and herd, each held whole in the drawing", () => {
+  it("stands in for the Devil's desk with the style's own painted place, Devil, Daisy and herd, each named by its file for the shell to write in", () => {
     expect(art.picture("panel/devil_desk")).toBeNull();
     const svg = art.standIn("panel/devil_desk")({ w: 1000, h: 560 });
-    const held = [...svg.matchAll(/<image href="data:image\/webp;base64,([A-Za-z0-9+/=]+)"/g)].map((m) => Buffer.from(m[1]!, "base64"));
-    const files = ["bg.low_country.line", "char.herd.idle", "char.villain.idle", "char.player.idle"].map((f) => readFileSync(join(FINALS_DIR, `${f}.webp`)));
     // the plate first, then the herd behind, the Devil, and Daisy in front of his desk
-    expect(held.map((b) => files.findIndex((f) => f.equals(b)))).toEqual([0, 1, 2, 3]);
-    // nothing loaded from outside the drawing, every drawn ink the skin's
-    expect(svg).not.toMatch(/href="(?!data:)/);
+    const files = [...svg.matchAll(/<image href="([^"]+)"/g)].map((m) => m[1]!);
+    expect(files).toEqual(["bg.low_country.line", "char.herd.idle", "char.villain.idle", "char.player.idle"].map((f) => finalUrl(f)));
+    // Regression (ADDENDUM-24, 2026-12-22): held in the script, the four were 195 KB of the first page, two seconds and a
+    // half of the owner's line before the title could show. The shell reads them as the page nears them (art/held.ts).
+    expect(files.filter((f) => f.startsWith("data:"))).toEqual([]);
+    // the place in code under the plate, for as long as the plate is on its way; every drawn ink the skin's
+    expect(svg.indexOf("<image")).toBeGreaterThan(svg.indexOf("<path"));
     expect(coloursIn(svg).filter((c) => !ALL_INKS.has(c))).toEqual([]);
     // Daisy faces the Devil across the desk: she stands right of him, both on the ground under the rail
-    const xs = [...svg.matchAll(/<image href="data:[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), w: Number(m[3]), y: Number(m[2]), h: Number(m[4]) }));
+    const xs = [...svg.matchAll(/<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), w: Number(m[3]), y: Number(m[2]), h: Number(m[4]) }));
     const [, , devil, daisy] = xs;
     expect(daisy!.x + daisy!.w / 2).toBeGreaterThan(devil!.x + devil!.w / 2);
     expect(art.standIn("panel/devil_desk")({ w: 1000, h: 560 })).toBe(svg);
@@ -463,7 +466,7 @@ describe("the skin", () => {
 
 describe("the title page", () => {
   const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
-    const store = { game: { art, words: { title: "Last Train", credits } } } as unknown as Store<GameShape>;
+    const store = { game: { art, words: { title: "Last Train", credits } }, past: NO_PAST } as unknown as Store<GameShape>;
     const box = boxFor({ w: 1440, h: 900 }, "desk", true);
     if (!box.ok) throw new Error("no box");
     const model = { shell: { save } } as unknown as Model;

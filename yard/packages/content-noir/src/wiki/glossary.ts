@@ -88,14 +88,14 @@ export const glossary: readonly WikiTerm[] = [
   // The run
   { id: "lead", name: "Lead", kind: "term", short: "A case on the board you may follow on a day: its hint, hint symbol, reward and last day are shown.", forms: ["leads?"], rules: [112, 113, 119] },
   { id: "day", name: "Day", kind: "term", short: "An act has 12. Each day you follow one lead or take one off-duty action.", forms: ["days?"], rules: [106, 107, 108] },
-  { id: "off-duty", name: "Off duty", kind: "term", canonical: "restSite", short: "A day of Rest, Study or the Fence instead of a lead: at most 4 an act, none before your first lead of the act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
+  { id: "off-duty", name: "Off duty", kind: "term", canonical: "restSite", short: "A day of Rest, Study or the shop instead of a lead: at most 4 an act, none before your first lead of the act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
   { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 30% of your max HP.", rules: [110] },
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
-  { id: "fence", name: "Fence", kind: "term", canonical: "shop", short: "Off duty: the shop. Cards, relics and a card removal, new stock every visit.", forms: ["Fence"], rules: [110, 126, 127] },
-  { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the Fence sells them.", forms: ["relics?"], rules: [100, 101, 126] },
+  { id: "fence", name: "Shop", kind: "term", canonical: "shop", short: "Off duty: cards, relics and a card removal, new stock every visit.", forms: ["shop"], rules: [110, 126, 127] },
+  { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },
   { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: "A harder case ringed on its lead in red pencil. It pays 30 gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.", forms: ["elites?"], rules: [100, 112, 121, 132] },
   { id: "boss", name: "Boss", kind: "term", canonical: "boss", short: "Day 12's case, which ends the act.", forms: ["boss", "bosses", "boss's"], rules: [107, 101, 102] },
-  { id: "cold-open", name: "Cold open", kind: "term", short: "Day 1's fixed case.", forms: ["cold open", "cold-open"], rules: [107] },
+  { id: "cold-open", name: "Cold open", kind: "term", short: "Act 1's first case, on day 1.", forms: ["cold open", "cold-open"], rules: [107] },
   { id: "follow-up", name: "Follow-up lead", kind: "term", short: "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.", forms: ["follow-ups?"], rules: [96, 117] },
   // The hot tip (story v2 BUILD R7; story v3 10.3's words, 2026-12-09).
   { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: an elite lead tomorrow, for one day. Follow it that day, or it is gone for the rest of the act. With no elite left, 15 gold.", forms: ["hot tips?"], rules: [187] },
@@ -113,7 +113,7 @@ export const glossary: readonly WikiTerm[] = [
   // "the book" in the kit's rules is the piece, not the symbol, so the piece's entry takes those words whole.
   { id: "kit", name: "Kit", kind: "term", short: "The last act's ritual pieces: the book and up to three others, one of each kind.", forms: ["(?:kits?)"], rules: [189, 190, 191, 192, 193] },
   { id: "piece", name: "Piece", kind: "term", short: "Part of the kit: the book, a bell (boot), a candle (lens), a chant (lips) or chalk (key).", forms: ["(?:pieces?)", "(?:the book)"], rules: [189, 190, 193] },
-  { id: "gold", name: "Gold", kind: "term", glyph: "coin", canonical: "gold", short: "Money for the Fence. You start with 99.", forms: ["gold"], rules: [100, 127, 128] },
+  { id: "gold", name: "Gold", kind: "term", glyph: "coin", canonical: "gold", short: "Money for the shop. You start with 99.", forms: ["gold"], rules: [100, 127, 128] },
   { id: "rare-pity", name: "Rare pity", kind: "term", short: "Each common card offered makes a rare more likely, until a rare is offered.", rules: [124] },
   { id: "hard", name: "Hard", kind: "term", short: "The harder difficulty, chosen as a run starts: shorter leads, a third elite, less healing, earlier waves, Hangover in your deck, tougher elites and bosses.", rules: [130, 131, 132, 133, 134, 135, 136, 137] },
   { id: "profile", name: "Profile", kind: "term", short: "Your record of finished runs. It picks only which story scenes you see, never what a seed deals.", forms: ["profile"], rules: [150, 161] },

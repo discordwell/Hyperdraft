@@ -33,9 +33,11 @@ import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
+import type { Lying } from "../stage/scene.ts";
 import { at, plateAt } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
+import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
 
 type PlatesProps = {
@@ -86,7 +88,37 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
+      {props.m.lying.map((d) => (
+        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} reduced={props.reduced} />
+      ))}
     </>
+  );
+}
+
+/** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. */
+function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly reduced: boolean }) {
+  const { m, d } = props;
+  const store = useStore();
+  // Only somebody who takes a person away can be thrown at one lying down.
+  const key = props.aim.keys.get(d.uid);
+  const snap = useSnap();
+  const u = m.layout.u;
+  const who = m.enc.down?.find((x) => x.uid === d.uid);
+  const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
+  const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
+  const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
+  const turns = d.up - m.pv.turn;
+  const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
+  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${who === undefined ? "" : `, with ${who.hp} health`}.` }, { reduced: props.reduced });
+  return (
+    <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} {...(key === undefined ? {} : { onClick: () => store.press(key), onPointerEnter: () => store.setAimAt(d.uid) })} style={plateAt(m.layout, d.plate, { ...(key === undefined ? {} : { cursor: "crosshair", outline: "3px dashed var(--aim-ring)", outlineOffset: 3 }), display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
+      <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
+        {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null ? <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" /> : known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />}
+      </span>
+      <span className="display" style={{ padding: `${2 * u}px ${7 * u}px`, borderRadius: 5 * u, background: "var(--plate)", color: "var(--on-plate)", fontSize: 17 * u, whiteSpace: "nowrap" }}>
+        {when}
+      </span>
+    </div>
   );
 }
 
@@ -269,19 +301,6 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
       style={at(props.r, { zIndex: 1, cursor: key !== undefined ? "crosshair" : "pointer" })}
     />
   );
-}
-
-/**
- * On a phone, the play of the raised card on the enemy `uid`, where it has one: a tap on the enemy's plate or figure
- * plays it, so a card that takes a target plays by a tap on the card, then a tap on the enemy (LN503; the guided
- * cellar's beat 2 says "press the card and then the rat"). Regression (unit hermark-phone, verify r1): with the card
- * raised, that tap opened the enemy's panel and the card stayed raised. While aimed, the plates carry their own keys
- * (`aimOf`); on the desk a click on a plate opens its panel, as before.
- */
-export function raisedPlayOn(m: EncounterModel, snap: { readonly selected: number | null; readonly aiming: number | null }, uid: number): string | null {
-  if (m.layout.phone !== true || snap.aiming !== null || snap.selected === null) return null;
-  if (m.hand.find((h) => h.uid === snap.selected)?.staged !== false) return null;
-  return m.playsOf(snap.selected).find((o) => o.target === uid)?.key ?? null;
 }
 
 /** An enemy's tooltip: who, its HP line and, until the profile has pressed one, a click's promise; its pattern under the words (Pattern.tsx). */

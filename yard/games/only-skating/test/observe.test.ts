@@ -16,7 +16,10 @@ import { lineNarrate, lineTell } from "../mechanics/line/observe.ts";
 import type { BarRead, DebtRun, DebtState, LineState, LineView } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, LINE_EV, emptyBar, packBar } from "../mechanics/types.ts";
 import { edit, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
-import { FX, failsAsExample, fixture, foesOn, lineState, plantHand, withLine } from "./helpers/fixture.ts";
+import { FX, NO_ADDS, failsAsExample, fixture as packFixture, foesOn, lineState, plantHand, withLine, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const fixture = withTuning(NO_ADDS, packFixture);
 import { testFight, withTestFoes } from "./helpers/foes.ts";
 
 // ---- helpers ---------------------------------------------------------------------------------------------------------
@@ -145,15 +148,15 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
     expect(first!.landing.items.map((i) => i.what)).toEqual(["tricks", "spin"]);
   });
 
-  it("promise 3: a 720 and the signature line, item by item: 14 × 4 = 56, a 720. Signature line, a fifth more: 67", () => {
+  it("promise 3: a 720, item by item: 14 × 4 = 56, a 720", () => {
     // 7.1's second turn on a fresh fight: Frontside 180, the 540 and the Boardslide, owing nothing.
     const s = lined(fixture, FX.hard, [...DECK_71], ["frontside_180", "five_forty", "boardslide"], { energy: 3 });
     expect(lineState(fixture, s).bar).toEqual({ spin: 4, grind: 1, hands: 0, flip: 0 });
-    expect(viewOf(fixture, s).lands[0]!.words).toMatch(/^14 × 4 = 56, a 720\. Signature line, a fifth more: 67\./);
+    expect(viewOf(fixture, s).lands[0]!.words).toMatch(/^14 × 4 = 56, a 720\./);
     landsAsShown(fixture, s);
     // At a spin spot spin's step is a third: the same line at the bowl.
     const bowl = lined(fixture, FX.boss, [...DECK_71], ["frontside_180", "five_forty", "boardslide"], { energy: 3 });
-    expect(viewOf(fixture, bowl).lands[0]!.words).toMatch(/^14 × 4\.67 = 65, a 720\. Signature line, a fifth more: 78\./);
+    expect(viewOf(fixture, bowl).lands[0]!.words).toMatch(/^14 × 4\.67 = 65, a 720\./);
     landsAsShown(fixture, bowl);
   });
 
@@ -164,10 +167,10 @@ describe("promise 3: what the Land button shows a landing would deal, item by it
     expect(landsAsShown(fixture, s)).toBe(2);
   });
 
-  it("promise 3: 7.3's bill: 26. Signature line, a fifth more: 31. The sergeant stands at 39. The 2 hanging lands on you.", () => {
+  it("promise 3: 7.3's bill: 26. The sergeant stands at 44. The 2 hanging lands on you.", () => {
     const s = floor73b();
     const [sergeant] = viewOf(fixture, s).lands;
-    expect(sergeant!.words).toBe("26. Signature line, a fifth more: 31. Fixture Sergeant stands at 39. The 2 hanging lands on you.");
+    expect(sergeant!.words).toBe("26. Fixture Sergeant stands at 44. The 2 hanging lands on you.");
     landsAsShown(fixture, s);
   });
 
@@ -250,14 +253,14 @@ describe("promise 4: what the Ride on button shows their turn would take is what
     expect(price.held).toBe(0);
   });
 
-  it("promise 4: with nothing in the line the button is End turn, and they close in all the same", () => {
+  it("promise 4: with nothing in the line she can only ride on, and they close in all the same", () => {
     const s = plantHand(fixture, fightOf(fixture, FX.rail, STARTER), ["brace", "brace"], 3);
     const covered = playAll(fixture, s, ["brace", "brace"]);
     const price = ridesAsShown(fixture, covered);
-    expect(price.words).toBe("End turn: they close in for 2.");
+    expect(price.words).toBe("Ride on: they close in for 2.");
     expect(price.takes).toBe(0);
     const bare = ridesAsShown(fixture, s);
-    expect(bare.words).toBe("End turn: they close in for 2, and you take 8.");
+    expect(bare.words).toBe("Ride on: they close in for 2, and you take 8.");
   });
 
   it("promise 4: Death Grip's first wipe-out costs nothing, and the button says so", () => {

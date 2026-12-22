@@ -7,7 +7,7 @@ import type { ActionDef, ActionId, CardDef, CaseDef, CaseStepDef, Condition, Con
 import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, cardId, drunkFree, enemiesOfCase, grownStep, mulBps, opsIn as opsInAll, relicId, triggerFeedsItself, triggerText } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content, noir } from "../src/index.ts";
-import { FIRE_UNANSWERED } from "../src/flags.ts";
+import { FIRE_UNANSWERED } from "../src/act1/flags.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
 import type { FlagRuns } from "./flag-runs.ts";

@@ -25,7 +25,7 @@ import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, actOf, c, can, canLayOver, car, couples, end, events, exampleOf, fightOf, fires, flatcars, forecast, healthOf, heat, layOver, many, now, play, seen, swaps } from "../helpers/proof.ts";
-import { signsOf } from "../helpers/signs.ts";
+import { clientEngine, signsOf } from "../helpers/signs.ts";
 
 const t = trainTuning(game);
 const ENERGY = game.content.economy.energy;
@@ -334,6 +334,42 @@ export const PROOFS: Proofs = {
   },
 
   // ---- laying and coupling ----------------------------------------------------------------------------------------------
+  "play-cant": {
+    says: "fact",
+    shows: "With 3 energy a Headbutt can be played, and neither a Cinder nor Hard's Ear Tag can, though both can be laid. With no energy left the Headbutt can't, and says so when pointed at.",
+    run: async () => {
+      const tag: DeckEntry = { label: "Tag", card: game.content.hardJunk, upgraded: false };
+      const start = buildExampleState(game, drovers([...many("Head", "headbutt", 3), cinder("Ash"), tag, ...spares(10)]));
+      expect([1, 4, 5].map((uid) => playKey(start, uid) !== null)).toEqual([true, false, false]);
+      for (const uid of [4, 5]) expect(fightTrain(take(start, `endTurn:${uid}@1`).state).cars).toMatchObject({ "1": uid });
+      const one = buildExampleState(game, drovers([...many("Head", "headbutt", 4), ...spares(6)]));
+      const out = [1, 2, 3].reduce((s, uid) => take(s, playKey(s, uid)!).state, one);
+      expect(handOf(out).map((uid) => playKey(out, uid))).toEqual([null, null]);
+      const said = async (s: GameState): Promise<string> => (await signsOf(s)).says(KINDS.headbutt.name) ?? "";
+      expect(await said(one)).not.toContain("energy");
+      expect(await said(out)).toBe(`${KINDS.headbutt.name} costs 1 energy, and you have none left.`);
+    },
+  },
+  "lay-back": {
+    says: "yes",
+    shows: "A Headbutt laid on flatcar 1 is out of the hand and 1 energy is gone. Pressed there, it is back in the hand with its energy, and the page is as it was. Once the turn has ended it can't be taken back.",
+    run: async () => {
+      const engine = await clientEngine();
+      const after = (s: unknown, key: string): unknown => {
+        const r = engine.step(s as never, key as never);
+        if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+        return r.state;
+      };
+      type Seen = { readonly fight: { readonly energy: number }; readonly lays: readonly unknown[] };
+      const on = (s: unknown): Seen => engine.observe(s as never) as unknown as Seen;
+      const lifts = (s: unknown): readonly string[] => engine.legal(engine.observe(s as never)).map((l) => l.key as string).filter((k) => k.startsWith("lift:"));
+      const start = { inner: buildExampleState(game, drovers([c("Head", "headbutt"), ...spares(14)])), lays: [], seam: [] };
+      const laid = after(start, "lay:1@1");
+      expect([on(start).fight.energy, on(laid).fight.energy, on(laid).lays, lifts(laid)]).toEqual([ENERGY, ENERGY - 1, [{ card: 1, flatcar: 1 }], ["lift:1"]]);
+      expect(on(after(laid, "lift:1"))).toEqual(on(start));
+      expect(lifts(after(laid, "endTurn:1@1"))).toEqual([]);
+    },
+  },
   "lay-zero": {
     says: "yes",
     shows: `Pressure Valve costs ${VALVE.cost[0]} to play. With no energy left it can be played and can't be laid, and with ${t.layFloor} left it can be laid.`,

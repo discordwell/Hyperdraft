@@ -17,21 +17,22 @@ import type { Action, ActionKey, LegalAction, RejectReason } from "../actions.ts
 import type { BlockKind, EventBlock } from "../events.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { GameState } from "../state.ts";
-import { cardUid } from "../ids.ts";
+import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
-import { aimable, canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
+import { cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
+import { drive } from "./interpreter.ts";
 import { endTurn } from "./turn.ts";
-import type { Json, Mechanic } from "../mechanic.ts";
-import { modulesOf, payloadsOf } from "../mechanic.ts";
+import type { HubAt } from "../mechanic.ts";
+import { applySetting, hubAtOf, mechAct, mechActName, mechActProblem, mechActs, mechPlayProblem, mechPlayWays, payloadsOf, settingOffers } from "../mechanic.ts";
 import { placeScried, scryAnswerProblem, scryMenu } from "./scry.ts";
 import { chooseCard, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
 import { rewardAction, rewardActions } from "../run/rewards.ts";
 import { fenceAction, fenceActions } from "../run/fence.ts";
 import { studyAction, studyActions } from "../run/off-duty.ts";
-import { passRowScenes } from "../run/map.ts";
+import { passRowScenes, settleEvent } from "../run/map.ts";
 import { clearLine } from "./staging.ts";
 
 export type StepOptions = {
@@ -55,22 +56,22 @@ function inBlock(sim: Sim, block: BlockKind, label: string, body: () => void): v
   sim.log.close();
 }
 
-/** The module that acts inside a turn by this id (mechanic.ts `inTurn`), with its fight's state, or null. */
-function inTurnOf(es: EncSim, id: string): { readonly act: NonNullable<Mechanic["inTurn"]>; readonly state: Json } | null {
-  const m = modulesOf(es.game).find((x) => x.id === id);
-  const state = es.enc.mech?.[id];
-  return m?.inTurn === undefined || state === undefined ? null : { act: m.inTurn, state };
-}
-
 function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => void): void {
   // Rule 175: a line shows until your next action.
   clearLine(es.enc);
   switch (action.t) {
     case "play": {
       const name = defOf(es.game, es.run, action.card).name;
-      inBlock(es, "play", name, () => playCard(es, action.card, action.target));
+      inBlock(es, "play", name, () => playCard(es, action.card, action.target, action.how));
       return;
     }
+    case "mech":
+      inBlock(es, "play", mechActName(es, action.id, action.payload), () => {
+        mechAct(es, action.id, action.payload);
+        settle(es);
+        drive(es);
+      });
+      return;
     case "scryPlace":
       inBlock(es, "play", "scry", () => placeScried(es, action.window));
       return;
@@ -83,12 +84,6 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
     case "endTurn":
       endTurn(es, action.payload, between);
       return;
-    case "mech": {
-      const m = inTurnOf(es, action.id);
-      if (m === null) throw new Error(`no module ${action.id} acts inside a turn`);
-      inBlock(es, "play", action.id, () => m.act.apply(es, m.state, action.payload));
-      return;
-    }
     default:
       throw new Error(`action ${action.t} is not an encounter action`);
   }
@@ -97,17 +92,30 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
 /** Applies one action. Never mutates `state`. Throws only on a bug, never on an illegal action. */
 export function step(game: Game, state: GameState, action: Action, opts?: StepOptions): StepResult {
   if (state.screen.screen === "over") return { ok: false, rejected: { reason: "over" }, legal: [] };
-  const legal = legalActions(game, state);
   const key = actionKey(action);
-  if (!legal.some((l) => l.key === key) && !scryAnswerLegal(state, action) && !payloadLegal(game, state, action)) {
-    const why = payloadProblem(game, state, action);
-    return { ok: false, rejected: { reason: "illegal", key, ...(why === null ? {} : { why }) }, legal };
+  // What a module or a choice answers for is asked first: the list of all that is legal costs more than the answer.
+  if (!scryAnswerLegal(state, action) && !moduleLegal(game, state, action) && !settingLegal(game, state, action)) {
+    const legal = legalActions(game, state);
+    if (!legal.some((l) => l.key === key)) {
+      const why = moduleProblem(game, state, action);
+      return { ok: false, rejected: { reason: "illegal", key, ...(why === null ? {} : { why }) }, legal };
+    }
   }
 
   const sim: Sim = { game, state: cloneState(state), log: createLog(opts?.events ?? true) };
   // A scene of a map's row shows until the player's next action (run/map.ts): this one.
   passRowScenes(sim.state);
   const screen = sim.state.screen.screen;
+  // A module's setting (ask T3-settings) is taken on the screen it is listed on, which stays; but at an event stop whose
+  // ways the setting took away, the stop's day ends as its last way's would (run/map.ts settleEvent), so no board is
+  // left with nothing to do.
+  if (action.t === "setting") {
+    inBlock(sim, SETTING_BLOCK[screen as keyof typeof SETTING_BLOCK], action.t, () => {
+      applySetting(sim, action.id, action.payload);
+      settleEvent(sim);
+    });
+    return { ok: true, state: sim.state, events: sim.log.take() };
+  }
   switch (screen) {
     case "encounter":
       encounterAction(encSim(sim), action, opts?.betweenTurns);
@@ -145,14 +153,19 @@ export function finishEndedEncounters(sim: Sim): void {
 }
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
-/** The plays a player-phase encounter allows (rules 15, 71), in hand order then target order: encounterActions without the spends, for a search that expands plays only. */
+/** The plays a player-phase encounter allows (rules 15, 71), in hand order, then the rack's favors, each in target order: encounterActions without the spends, for a search that expands plays only. */
 export function playActionsOf(es: EncSim): Action[] {
   const out: Action[] = [];
-  for (const { uid } of es.enc.piles.hand) {
+  for (const uid of [...es.enc.piles.hand.map((h) => h.uid), ...(es.enc.rack ?? []).map((r) => r.card)]) {
     if (!canPlayCard(es, uid)) continue;
+    const ways = mechPlayWays(es, uid);
+    if (ways !== null) {
+      for (const w of ways) out.push({ t: "play", card: uid, target: w.target, ...(w.how === "" ? {} : { how: w.how }) });
+      continue;
+    }
     const face = faceOf(es.game, es.run, uid);
     if (face !== null && needsTarget(face)) {
-      for (const e of aimable(es)) out.push({ t: "play", card: uid, target: e.uid });
+      for (const target of targetsOf(es, uid, face)) out.push({ t: "play", card: uid, target });
     } else {
       out.push({ t: "play", card: uid, target: null });
     }
@@ -167,7 +180,7 @@ function encounterActions(es: EncSim): LegalAction[] {
     if (enc.pending.choice.choice === "scryPlace") return scryMenu(enc).map((window) => legal({ t: "scryPlace", window }));
     return handChoiceOptions(enc).map(legal);
   }
-  const out: LegalAction[] = playActionsOf(es).map(legal);
+  const out: LegalAction[] = [...playActionsOf(es), ...mechActs(es)].map(legal);
   for (const payload of payloadsOf(es.game).menu(es)) out.push(legal({ t: "endTurn", payload }));
   return out;
 }
@@ -207,52 +220,85 @@ function scryAnswerLegal(state: GameState, action: Action): boolean {
   return action.t === "scryPlace" && state.screen.screen === "encounter" && state.screen.enc.outcome === null && scryAnswerProblem(state.screen.enc, action.window) === null;
 }
 
+/** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens; a stop's offers stand on the board). */
+const SETTING_BLOCK = { board: "day", stop: "day", reward: "reward", fence: "fence" } as const satisfies Readonly<Record<HubAt["screen"], BlockKind>>;
+
 /**
- * Whether `action` ends the turn with a payload the defining module takes though its menu does not list it (mechanic.ts
- * EndTurnPayloads.problem), or is a module's act inside the turn (`Mechanic.inTurn`), on a player turn with no choice open.
+ * Whether `action` is a module's setting listed on this screen now (mechanic.ts Settings; ask T3-settings): legal though
+ * legalActions never lists one.
  */
-function payloadLegal(game: Game, state: GameState, action: Action): boolean {
-  if ((action.t !== "endTurn" && action.t !== "mech") || state.screen.screen !== "encounter") return false;
+function settingLegal(game: Game, state: GameState, action: Action): boolean {
+  if (action.t !== "setting") return false;
+  const at = hubAtOf(state);
+  return at !== null && settingOffers(game, state.run, at).some((o) => o.action.id === action.id && o.action.payload === action.payload);
+}
+
+/** Whether a module is the one to say if this action of a fight is legal: an end of the turn, an act, a play where it states `plays`. */
+function modulesSay(game: Game, action: Action): boolean {
+  return action.t === "endTurn" || action.t === "mech" || (action.t === "play" && game.rules.mechanics.defining.plays !== undefined);
+}
+
+/** Whether a module takes `action` on the player's turn with no choice open, its menu listing it or not (mechanic.ts EndTurnPayloads, Plays, Acts). */
+function moduleLegal(game: Game, state: GameState, action: Action): boolean {
+  if (state.screen.screen !== "encounter" || !modulesSay(game, action)) return false;
   const enc = state.screen.enc;
-  if (enc.outcome !== null || enc.pending !== null || enc.phase !== "player") return false;
-  if (action.t === "mech") {
-    const es = encSim({ game, state, log: createLog(false) });
-    const m = inTurnOf(es, action.id);
-    return m !== null && m.act.problem(es, m.state, action.payload) === null;
-  }
-  return payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), action.payload) === null;
+  return enc.outcome === null && enc.pending === null && enc.phase === "player" && moduleProblem(game, state, action) === null;
 }
 
 /**
- * Why the defining module does not take this end of the turn, in its words, or null: the reason a refused row gives
- * (T5 r1 finding F6: a refused row said only "illegal").
+ * Why the module does not take this action of a fight, in its words, or null: the reason a refused row gives (T5 r1
+ * finding F6: a refused row said only "illegal").
  */
-function payloadProblem(game: Game, state: GameState, action: Action): string | null {
-  if (action.t !== "endTurn" || state.screen.screen !== "encounter") return null;
+function moduleProblem(game: Game, state: GameState, action: Action): string | null {
+  if (state.screen.screen !== "encounter" || !modulesSay(game, action)) return null;
   const enc = state.screen.enc;
   if (enc.outcome !== null || enc.phase !== "player") return null;
   if (enc.pending !== null) return "a choice is open: answer it first";
-  return payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), action.payload);
+  const es = encSim({ game, state, log: createLog(false) });
+  if (action.t === "endTurn") return payloadsOf(game).problem(es, action.payload);
+  if (action.t === "mech") return mechActProblem(es, action.id, action.payload);
+  if (action.t !== "play") return null;
+  if (action.how === "") return "a play that names nothing more has no how";
+  return cannotPlay(es, action.card) ?? mechPlayProblem(es, action.card, { target: action.target, how: action.how ?? "" });
 }
+
+const PLAY_KEY = new RegExp("^play:([1-9][0-9]{0,8})(?::e([1-9][0-9]{0,8}))?(?:>(.+))?$");
+const ACT_KEY = new RegExp("^mech:([^:]+):(.*)$");
 
 /**
  * The legal action with this key, or null: one legalActions lists, a scry
  * answer `step` takes that it does not list (`scryPlace:` and the window's
- * uids, front first, joined by commas), or an end of the turn with a payload
- * the defining module takes (`endTurn:` and the payload). A replay or a bot's
- * decision is looked up here, not in legalActions.
+ * uids, front first, joined by commas), an end of the turn with a payload
+ * the defining module takes (`endTurn:` and the payload), a play or an act of
+ * a fight a module takes, or a module's setting listed on this screen (`setting:<id>:<payload>`, never in
+ * legalActions). A replay or a bot's decision is looked up here, not in
+ * legalActions.
  */
 export function legalAction(game: Game, state: GameState, key: string): LegalAction | null {
   const listed = legalActions(game, state).find((l) => l.key === key);
   if (listed !== undefined) return listed;
   if (key.startsWith("endTurn:")) {
     const action: Action = { t: "endTurn", payload: key.slice("endTurn:".length) };
-    return payloadLegal(game, state, action) ? legal(action) : null;
+    return moduleLegal(game, state, action) ? legal(action) : null;
   }
-  if (state.screen.screen === "encounter" && key.startsWith("mech:")) {
-    const [, id = "", ...payload] = key.split(":");
-    const action: Action = { t: "mech", id, payload: payload.join(":") };
-    return payloadLegal(game, state, action) ? legal(action) : null;
+  // A play or an act a module takes though its menu does not list it: `play:12:e3>how`, `mech:<id>:<payload>`.
+  const played = PLAY_KEY.exec(key);
+  if (played !== null) {
+    const action: Action = { t: "play", card: cardUid(Number(played[1])), target: played[2] === undefined ? null : enemyUid(Number(played[2])), ...(played[3] === undefined ? {} : { how: played[3] }) };
+    return moduleLegal(game, state, action) ? legal(action) : null;
+  }
+  const act = ACT_KEY.exec(key);
+  if (act !== null) {
+    const action: Action = { t: "mech", id: act[1]!, payload: act[2]! };
+    return moduleLegal(game, state, action) ? legal(action) : null;
+  }
+  // A module's setting, `setting:<id>:<payload>` (a module's id holds no colon; its payload may).
+  if (key.startsWith("setting:")) {
+    const rest = key.slice("setting:".length);
+    const colon = rest.indexOf(":");
+    if (colon < 1) return null;
+    const action: Action = { t: "setting", id: rest.slice(0, colon), payload: rest.slice(colon + 1) };
+    return settingLegal(game, state, action) ? legal(action) : null;
   }
   const prefix = "scryPlace:";
   if (!key.startsWith(prefix)) return null;
@@ -271,7 +317,7 @@ export function actionKey(action: Action): ActionKey {
 function keyText(a: Action): string {
   switch (a.t) {
     case "play":
-      return a.target === null ? `play:${a.card}` : `play:${a.card}:e${a.target}`;
+      return `play:${a.card}${a.target === null ? "" : `:e${a.target}`}${a.how === undefined ? "" : `>${a.how}`}`;
     case "endTurn":
       return `endTurn:${a.payload}`;
     case "scryPlace":
@@ -295,11 +341,16 @@ function keyText(a: Action): string {
     case "takeRelic":
     case "buyRelic":
       return `${a.t}:${a.relic}`;
+    case "letGo":
+      return `letGo:${a.favor}`;
     case "removeCard":
+    case "copyCard":
     case "upgrade":
       return `${a.t}:${a.card}`;
     case "mech":
       return `mech:${a.id}:${a.payload}`;
+    case "setting":
+      return `setting:${a.id}:${a.payload}`;
     case "travel":
       return `travel:${a.stop}`;
   }

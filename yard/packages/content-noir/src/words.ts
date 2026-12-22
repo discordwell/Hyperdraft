@@ -66,6 +66,7 @@ export const noirWords: Words = {
   finishUpgrades: "finish studying",
   leaveShop: "leave the shop",
   passDay: "go out",
+  ahead: "Ahead",
   power: "Habit",
   powers: "Habits",
   // The narration's lines as the first game's players read them (HG): a foe's act led by its kind, a total as ", to 8" (the

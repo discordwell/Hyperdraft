@@ -132,6 +132,9 @@ export function typeNames(game: Game): Readonly<Record<CardDef["type"], string>>
 
 export const RARITY_ORDER = ["starter", "common", "uncommon", "rare", "special", "boss", "fence"] as const;
 
+/** A relic's rarity as the game says it: one only the shop sells is a shop relic (the content's word for the shop is the older `fence`). */
+export const relicRarity = (rarity: string): string => (rarity === "fence" ? "shop" : rarity);
+
 export function textCtx(game: Game): TextCtx {
   return withVoice({ game, combat: null }, "you");
 }
@@ -314,7 +317,8 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);
-  const cards = Object.values(game.content.cards).map((c) => cardFacts(game, art, terms, c));
+  // A card a favor is thrown as is no card of a deck: people.html tells what each does.
+  const cards = Object.values(game.content.cards).filter((c) => c.type === "junk" || c.favor !== true).map((c) => cardFacts(game, art, terms, c));
   const relics = Object.values(game.content.relics).map((r) => {
     const text = relicText(tc, r);
     return { def: r, slug: slugOf(r.id), text, terms: termsIn(terms, text), art: art.relic(r.id) };

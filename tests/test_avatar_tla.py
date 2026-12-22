@@ -1295,7 +1295,10 @@ def _real_tla_resolve_top_of_stack(game):
     item = game.stack.items[-1]
     if not item.resolve_fn:
         return []
-    return item.resolve_fn(item.chosen_targets, game.state)
+    events = item.resolve_fn(item.chosen_targets, game.state)
+    while (choice := game.state.pending_choice) is not None:  # earthbend asks which land
+        events += game.submit_choice(choice.id, choice.player, [choice.options[0]["id"]])[2]
+    return events
 
 
 def test_mai_jaded_edge_exhaust_double_strike():

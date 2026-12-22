@@ -3,12 +3,13 @@
 // state refers to it by id. Rule numbers are bible part 1.
 
 import type { Json, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
+import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
 
-export type ActNo = 1 | 2 | 3;
+/** An act's number. A game has as many of them as its content's `acts` lists; most have three. */
+export type ActNo = 1 | 2 | 3 | 4;
 export type Difficulty = "regular" | "hard";
 
 // ---------------------------------------------------------------------------
@@ -55,6 +56,18 @@ type CardCommon = {
    */
   readonly kept?: true;
   /**
+   * A basic card, which a module's setting adds to the deck and takes out of it, free, between fights (mechanic.ts
+   * `Settings`; ask T3-settings, LN2030: pelagic's basic sources). The shop's paid removal never offers it and the
+   * Study never practises it (run/fence.ts `removableAt`, run/off-duty.ts). Absent: a card as any other.
+   */
+  readonly basic?: true;
+  /**
+   * A card with one form, which the Study never practises: pelagic's sources beyond the basic ones have no practised
+   * form, so a Rest practised one and nothing changed (the T4 fixer, 2026-12-19; the integrator's open item 5). Absent:
+   * a card as any other.
+   */
+  readonly oneForm?: true;
+  /**
    * Sold only at the shop (ask only-skating T3-coin-shop, LN538: a shop offers a wider and different selection than a
    * fight's reward): a fight's, an elite's, a boss's or a prize's card offer never draws it (run/rewards.ts
    * `rewardCards`), and the shop stocks `Economy.fence.shopOnly` of such cards (run/fence.ts), the last slots of its
@@ -70,6 +83,8 @@ type CardCommon = {
    * offer may draw it, as before.
    */
   readonly fenceOnly?: true;
+  /** What somebody who owes you one does tonight (`FavorDef`): thrown from the rack, never offered, sold or in a deck. */
+  readonly favor?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -129,6 +144,16 @@ export type RelicDef = {
    * moves. Absent: a relic the chassis words from its passives, or one whose `says` the pack writes.
    */
   readonly mech?: Json;
+  /**
+   * Max HP the relic adds as it is given, with the HP to match (pelagic's Mussel Shell, "+6 most health"; the T4 fixer,
+   * 2026-12-19: no rule of core raised a run's max HP, so the relic was worded and priced and did nothing). Absent: none.
+   */
+  readonly maxHp?: number;
+  /**
+   * The acts whose rolls may offer it: a boss's own relic at its act's boss (pelagic's Bill Chip, Broadbill's, at Act 1;
+   * the T4 fixer, 2026-12-19: each boss gave either boss's keepsake). Absent: every act.
+   */
+  readonly acts?: readonly ActNo[];
 };
 
 // ---------------------------------------------------------------------------
@@ -187,8 +212,8 @@ export type PatternDef = {
   readonly swaps: readonly PatternSwap[];
 };
 
-/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text). */
-export type TraitDef = { readonly id: string; readonly name: string; readonly says: string };
+/** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). */
+export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string };
 
 export type EnemyDef = {
   readonly id: EnemyId;
@@ -203,6 +228,11 @@ export type EnemyDef = {
   readonly mech?: MechData;
   /** Rule 188: shown from turn 1. Absent: none. */
   readonly traits?: readonly TraitDef[];
+  /**
+   * Beaten, he lies still for your next `after` turns, then stands with this share of his full health, until his part in
+   * the case is done (engine/down.ts). Absent: beaten is beaten.
+   */
+  readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -464,6 +494,8 @@ export type EnemySlot = {
   readonly ownStep: StepKey | null;
   /** The enemy is there only if this flag is set when its wave comes in, the first wave as the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
   readonly ifFlag?: FlagId;
+  /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
+  readonly late?: true;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -501,6 +533,8 @@ export type CaseDef = {
   readonly act: ActNo;
   /** Rule 100 sets the gold and relic from the tier; rule 123 the card odds. */
   readonly tier: CaseTier;
+  /** It pays its tier's gold this many times over (only-skating's undercity pays double, 2026-12-22); absent, once. */
+  readonly goldTimes?: number;
   /** Rule 122: street cases may be played more than once. */
   readonly street: boolean;
   /**
@@ -599,6 +633,17 @@ export type ActDef = {
   readonly name: string;
   /** Rules 107, 150: the profile picks one; a seeded replay names it. */
   readonly coldOpens: NonEmpty<CaseId>;
+  /**
+   * The cold open of a player's very first run, in place of the others: a softer fight a newcomer learns in. It stands in
+   * no pool and is dealt to no later run. The first act's only.
+   */
+  readonly firstRun?: CaseId;
+  /**
+   * Rule 107: the lead that brings the act's first case to its board. With it the act starts on a choice: day 1 is a
+   * board day with this lead among its three, and day 2 brings a new lead as every later day does. Absent, day 1 starts
+   * the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
+   */
+  readonly opensOn?: LeadId;
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;
@@ -622,8 +667,7 @@ export type ActDef = {
   /** Rule 186: the act's opening cutscene, after its card and before its office. The first act has none (its intro). */
   readonly opening?: readonly EndingSlot[];
   /**
-   * The anchor build's act-card line (content-anchor writes it, and its content hash is pinned). Nothing reads it: the
-   * act card shows its number and name alone (rule 186). Her Mark's acts carry none.
+   * An act-card line, which nothing reads: the act card shows its number and name alone (rule 186).
    */
   readonly card?: { readonly line: string };
   /**
@@ -634,16 +678,26 @@ export type ActDef = {
   /** Rule 107: the act's late case, fixed on day daysPerAct - 1 (Act 2's Last Rally on day 11). Absent: that day is free. */
   readonly lateCase?: CaseId;
   /**
+   * Who else may stand in the act's fixed places: a run is dealt one for each (run/deal.ts), and two runs in a row never
+   * the same. Absent, or a place not named: the one above, every run.
+   */
+  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[] };
+  /**
    * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
    */
   readonly carried?: readonly { readonly when: readonly Condition[]; readonly find: FindDef }[];
+  /**
+   * On a map: the act has no page of paths to choose from, only this one road, a stop of each of these kinds in order,
+   * and then its boss (Only Skating's fourth act, a rest and the last park). The kinds are the map's own (`MapRules.kinds`);
+   * the map's rows, widths, spacing and counts are not read for it. Absent: the act's map is made by the map's rules.
+   */
+  readonly road?: NonEmpty<StopKind>;
 };
 
 /**
  * What a picture of the ending says: at most two lines in order, so one picture can carry two speakers (Her Mark's
- * doorstep: Ida asks, Dot answers), or none. A single line or null says the same as a list of it or an empty one: the
- * anchor build (content-anchor) writes them so, and its content hash is pinned (harness/fixtures/index.json).
+ * doorstep: Ida asks, Dot answers), or none. A single line or null says the same as a list of it or an empty one.
  */
 export type EndingSays = readonly [] | readonly [Line] | readonly [Line, Line] | Line | null;
 
@@ -705,11 +759,20 @@ export type FenceDef = {
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
   readonly stays?: "open";
+  /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
+  readonly removal?: "none";
   /**
    * How many of the first shelf's `cards` are drawn from the cards sold only at the shop (`CardDef.shopOnly`), its last
    * slots (ask only-skating T3-coin-shop, LN538); absent, none.
    */
   readonly shopOnly?: number;
+  /**
+   * How many of the first shelf's reward cards come a tier up already, its slots just before the shop's own; absent,
+   * none. No fight offers a card made better, so a shop sells something else than a fight's three (LN538). Each costs
+   * `fixedMarkup` (basis points) more than its rarity's price.
+   */
+  readonly fixed?: number;
+  readonly fixedMarkup?: Bps;
   /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
@@ -757,7 +820,7 @@ export type Economy = {
   readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
-  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
+  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125); an act past the third reads the third's
   /**
    * A4 r2 (2026-12-18; the second game's LN439, LN440, LN461: "an upgradeable card offered late arrives near the tier the
    * deck has reached"): the tier a card a reward or the fence offers arrives at in each act, and the share (bps) of them
@@ -802,9 +865,15 @@ export type Economy = {
  * or a flat `gold` and `Economy.goldSpread` each way (ask only-skating T3-coin-shop, LN540). One number, `lo` equal to
  * `hi`, where the game states neither. The fight draws its gold with run/rewards.ts `caseGold`, and a screen that says a
  * fight's pay before the fight says this range. Throws for a spread that is not a whole number from 0 to the tier's
- * gold, which would pay a fraction or take gold, and for a tier that states a range both ways.
+ * gold, which would pay a fraction or take gold, and for a tier that states a range both ways. `times` is the case's own
+ * (`CaseDef.goldTimes`).
  */
-export function goldRange(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
+export function goldRange(eco: Economy, tier: CaseTier, times = 1): { readonly lo: number; readonly hi: number } {
+  const once = tierGold(eco, tier);
+  return { lo: once.lo * times, hi: once.hi * times };
+}
+
+function tierGold(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
   const gold = eco.gold[tier];
   const spread = eco.goldSpread?.[tier] ?? 0;
   if (typeof gold !== "number") {
@@ -950,7 +1019,8 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
- *   then its card (`PrizeCard`). At least one of them.
+ *   then its card (`PrizeCard`). With none of them it is an event stop (run/map.ts `eventAt`; ask T3-ways): its ways are
+ *   the modules' forced acts between fights, taken on the board before the next row.
  * - `event`: no fight and nothing of the chassis's own (delve's events, A4 r3, 2026-12-19; LN469, LN480): the day ends as
  *   the stop is entered, and what happens there is the game's modules' acts between fights (`HubActs`), which a module
  *   lists while the run stands on the stop, as acts the game gives (`HubOffer.forced`) so the board waits on one. `says`
@@ -967,8 +1037,12 @@ export type StopDoes =
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
    * that kind does.
+   *
+   * `acts`: the game's modules have choices of their own there too (delve's bunk, 2026-12-22: sleep, or a night at the
+   * forge), each an act between fights its module lists while the stop waits and marks as one of the stop's choices
+   * (mechanic.ts `HubOffer.instead`). The words are what the map says of them, beside what it says of `of`.
    */
-  | { readonly does: "either"; readonly of: readonly EitherDoes[] }
+  | { readonly does: "either"; readonly of: readonly EitherDoes[]; readonly acts?: string }
   /**
    * A module's act at the stop (last-train A1; asks T2-herd-count and T2-scene-stop): entering it, the module `id` lists
    * what the stop offers (its `hub.menu` at `{ screen: "stop", act, stop, opening: false }`, mechanic.ts `HubAt`). One
@@ -1072,6 +1146,13 @@ export type MapRules = {
    */
   readonly once?: true;
   /**
+   * No fight stands beside one with the same foes on its row, or right after one with the same foes on a road, whatever
+   * stands between them that is no fight. The foes are the case's own as the room opens, so two cases of one room are
+   * the same fight here. A stop dealt as it is entered keeps to it too; `mapFaults` names a map that does not. Absent:
+   * cases are told apart by their id alone.
+   */
+  readonly apart?: true;
+  /**
    * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
    * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
    * it with it the one stop to take; "idle", a rest that would mend nothing, shown as a stop the player passes by choice.
@@ -1091,7 +1172,21 @@ export type MapRules = {
    * the run's own cold open (rule 150). Absent: one stop in every act, which the run goes straight on to.
    */
   readonly opens?: "fork";
+  /**
+   * The acts' side roads (only-skating's undercity, the owner, 2026-12-22): each a line of stops of its own beside the
+   * page's rows, right of them all, entered from the last stop of the row before it and coming out on the last stop of the
+   * row after it. Its kinds are its own (weight 0, so the page never draws them), and the page's widths, spacing and
+   * counts do not read it: the page beside it is the same page with it or without it.
+   */
+  readonly detours?: readonly Detour[];
 };
+
+/**
+ * A side road of an act (`MapRules.detours`): the row its first stop stands on, from 1 (rows count from 0), and the kind
+ * of each of its stops in order. `ways`: the places in `road` (from 0) with a way out to the page's next row too, beside
+ * the road's own next stop, so a player may leave before its end.
+ */
+export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind>; readonly ways?: readonly number[] };
 
 /**
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
@@ -1130,12 +1225,27 @@ export type RowScene = {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * Somebody who owes you one (docs/yard/four-dollars/fights.md section 8; engine/favors.ts): what he does for you once, on
+ * your turn, for nothing.
+ */
+export type FavorDef = {
+  readonly id: FavorId;
+  readonly name: string;
+  /** The card it is thrown as, act by act, the last for every act after it. */
+  readonly cards: NonEmpty<CardId>;
+  /** What he says as he does it. */
+  readonly says: string;
+};
+
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
   readonly tuning: Tuning;
   readonly cards: Readonly<Record<CardId, CardDef>>;
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
+  /** The people who can owe you one; absent in a game with none. */
+  readonly favors?: Readonly<Record<FavorId, FavorDef>>;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */

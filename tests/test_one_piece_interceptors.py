@@ -18,20 +18,12 @@ in ``src/cards/custom/one_piece.py``. The original audit (2026-05-27) reported
 slice-22 SCRY+drain stubs deleted, replaced with real implementations or
 reverted to vanilla per card text).
 
-Run: ``PYTHONPATH=. python tests/test_one_piece_interceptors.py``
+Run: ``python3 -m pytest tests/test_one_piece_interceptors.py``
 """
 
 from __future__ import annotations
 
-import os
-import sys
-import traceback
-from typing import Callable, Optional
-
-# Worktree-portable sys.path.
-_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
-if _REPO_ROOT not in sys.path:
-    sys.path.insert(0, _REPO_ROOT)
+import pytest
 
 from src.engine import (
     Game,
@@ -142,7 +134,6 @@ def _test_etb_emits_or_registers(card_name: str, *, min_interceptors: int = 1) -
 
     before = len(game.state.event_log)
     obj = _put_on_battlefield(game, p1, card_name)
-    after = len(game.state.event_log)
     new = game.state.event_log[before:]
 
     # Either it registered interceptors or it emitted real events.
@@ -196,7 +187,7 @@ def _test_death_trigger(card_name: str) -> bool:
     """For cards with death triggers: emit ZONE_CHANGE → graveyard."""
     game = Game()
     p1 = game.add_player("A")
-    p2 = game.add_player("B")
+    game.add_player("B")
     game.state.active_player = p1.id
 
     obj = _put_on_battlefield(game, p1, card_name)
@@ -227,11 +218,11 @@ def _test_resolve(card_name: str) -> bool:
     """Instants / sorceries: call card_def.resolve([], game.state)."""
     game = Game()
     p1 = game.add_player("A")
-    p2 = game.add_player("B")
+    game.add_player("B")
     game.state.active_player = p1.id
     # Place card on stack so the resolve fn can attribute its source.
     card_def = ONE_PIECE_CARDS[card_name]
-    obj = game.create_object(
+    game.create_object(
         name=card_name,
         owner_id=p1.id,
         zone=ZoneType.STACK,
@@ -268,60 +259,26 @@ def _classify(card_def) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Test runner
+# One test per wired card
 # ---------------------------------------------------------------------------
 
-def main():
-    passes = 0
-    fails = 0
-    skips = 0
-    failures = []
-
-    wired = [(n, c) for n, c in ONE_PIECE_CARDS.items() if c.setup_interceptors or c.resolve]
-    print(f"Auditing {len(wired)} wired OPC cards...\n")
-
-    for name, card_def in sorted(wired, key=lambda x: x[0]):
-        if name in SKIPPED_CARDS:
-            skips += 1
-            print(f"[SKIP] {name}: {SKIPPED_CARDS[name]}")
-            continue
-
-        try:
-            classifier = _classify(card_def)
-            if classifier == "resolve":
-                _test_resolve(name)
-            elif classifier == "attack":
-                _test_attack_trigger(name)
-            elif classifier == "death":
-                _test_death_trigger(name)
-            else:
-                _test_etb_emits_or_registers(name)
-            passes += 1
-        except AssertionError as e:
-            fails += 1
-            failures.append((name, str(e)))
-            print(f"[FAIL] {name}: {e}")
-        except Exception as e:
-            fails += 1
-            failures.append((name, f"{type(e).__name__}: {e}"))
-            print(f"[FAIL] {name}: {type(e).__name__}: {e}")
-            traceback.print_exc()
-
-    total = passes + fails + skips
-    print("\n" + "=" * 60)
-    print(
-        f"RESULTS: {passes} pass / {fails} fail / {skips} skip "
-        f"(total wired: {total}; net pass rate: "
-        f"{(passes/(passes+fails)*100 if (passes+fails) else 100):.1f}%)"
-    )
-    print("=" * 60)
-
-    if failures:
-        print("\nFAILURES:")
-        for n, e in failures:
-            print(f"  - {n}: {e}")
-        sys.exit(1)
+_CHECKS = {
+    "resolve": _test_resolve,
+    "attack": _test_attack_trigger,
+    "death": _test_death_trigger,
+    "etb": _test_etb_emits_or_registers,
+}
 
 
-if __name__ == "__main__":
-    main()
+def _card_param(name: str):
+    if name in SKIPPED_CARDS:
+        return pytest.param(name, id=name, marks=pytest.mark.skip(reason=SKIPPED_CARDS[name]))
+    return pytest.param(name, id=name)
+
+
+@pytest.mark.parametrize("card_name", [
+    _card_param(n) for n, c in sorted(ONE_PIECE_CARDS.items())
+    if c.setup_interceptors or c.resolve
+])
+def test_wired_card(card_name: str):
+    _CHECKS[_classify(ONE_PIECE_CARDS[card_name])](card_name)

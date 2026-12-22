@@ -37,7 +37,7 @@ const hall = (built: Built[], litAlways = false): CourseState => courseOf("hall"
 /** The course's CountDef by id, read as the screen reads it. */
 const readCount = (id: string, c: CourseState): number => {
   const def = courseCounts().find((d) => d.id === id)!;
-  const n = def.read({ game } as unknown as EncSim, c as unknown as Json);
+  const n = def.read({ game, run: { relics: [] } } as unknown as EncSim, c as unknown as Json);
   if (typeof n !== "number") throw new Error(`count ${id} read per side, not one number`);
   return n;
 };
@@ -79,7 +79,7 @@ describe("LN444: one count of light, the lights lit", () => {
 
   it("every card that makes a light says it is one, and every card whose words say it is a light is one", () => {
     expect(lights.length).toBeGreaterThan(0);
-    for (const k of lights) expect([k, words(k)]).toEqual([k, expect.stringMatching(/It (is a light|counts as two lights): every foe is lit\./)]);
+    for (const k of lights) expect([k, words(k)]).toEqual([k, expect.stringMatching(/It (is a light|counts as two lights)(: every foe is lit|, and one more for each foe fallen this fight)\./)]);
     for (const k of Object.keys(KINDS) as KindKey[]) if (words(k).includes("every foe is lit")) expect([k, isLight(KINDS[k].course)]).toEqual([k, true]);
   });
 
@@ -100,7 +100,7 @@ describe("LN444: one count of light, the lights lit", () => {
   // stayed at the lamped walls' count. Taken away, a wall's light goes dark and the wall stands.
   it("taking the lights away darkens a wall's Lamp Niche light, and the wall still stands", () => {
     const set = (c: CourseState, n: number): CourseState => {
-      courseCounts().find((d) => d.id === "lights")!.set!({ game } as unknown as EncSim, c as unknown as Json, n);
+      courseCounts().find((d) => d.id === "lights")!.set!({ game, run: { relics: [] } } as unknown as EncSim, c as unknown as Json, n);
       return c;
     };
     const lamped = (uid: number, block: number): Built => ({ ...standing(uid, "wall", block), health: 10, lamp: true });

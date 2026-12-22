@@ -92,26 +92,27 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
   | undefined;
 
 /**
- * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each held
- * whole in the drawing: a drawing in code is an SVG shown as a picture, which loads no file but one it holds.
+ * The painted figures a story picture drawn in code stands in its room (a scene's stand-in, the lost ending), each named
+ * by its file: the shell writes them into the drawing as the page shows it (packages/shell/src/art/held.ts). Held in the
+ * script, they and the plates below were 858 KB of the first page (2026-12-22).
  */
-const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
+const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
   // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
   // the shut locker (story a1-mid) and Cell Nine (a1-late): the glob names each, so no other picture is held. G2 adds
   // the Porter holding his door, the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
   // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading).
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,trader.idle,keeper.idle,villain.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,trader.idle,keeper.idle,villain.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
 
 /**
- * The style's plates a story picture of a later act stands on, held whole (packet section 6): Act 2's filing room, Act
+ * The style's plates a story picture of a later act stands on, named by their files (packet section 6): Act 2's filing room, Act
  * 3's yard at the gate, and his block (the end card's cell). Each is 1672 by 941 (`PLATE`), as compose/grounds.py makes
  * every plate.
  */
 const PLATES: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.png$/, ""), url] as const,
   ),
 );
@@ -401,11 +402,13 @@ function moth(l: FigureLook): Drawing {
 }
 
 /**
- * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the left, one arm flung out:
+ * A fallen person of the Site (LN203 to LN208), lying on the floor on their back, head to the right (their
+ * legs lie behind the last thing of a full row, fallen.tsx `fallenLaid`), one arm flung out:
  * a D-class in a faded jumpsuit with a number on the chest, a scientist in a white coat with a clipboard dropped by the
  * hand, a soldier in the guards' slate blue with a helmet rolled off. Out cold in the comic way, two crosses for eyes;
  * nothing of a wound or of blood (packet "Caged, not killed": nothing shows a death). The box is tight round the body,
- * so its reach either side of its feet is its length over its height (`figureReach`).
+ * so its reach either side of its feet is its length over its height (`figureReach`); the stage takes the middle of its
+ * lowest part for its feet, so the lowest thing, the clipboard, lies by the middle of it.
  */
 function fallen(l: FigureLook, role: FallenRole): Drawing {
   const legs = inked("M92 36C112 34 136 34 160 36L160 46C136 48 112 48 92 46Z", l.second) + inked("M92 44C114 44 138 46 158 50L156 58C136 56 112 54 92 54Z", l.second);
@@ -420,10 +423,13 @@ function fallen(l: FigureLook, role: FallenRole): Drawing {
     role === "dclass"
       ? flat(box(60, 38, 16, 10), PALETTE.paper) + stroke("M64 40v6M68 40h4v3h-4v3h4", PALETTE.ink, 1.4)
       : role === "scientist"
-        ? inked(poly([[104, 62], [126, 58], [130, 70], [108, 74]]), PALETTE.cream, 2) + stroke("M110 64l14-3M111 68l14-3", PALETTE.steelDark, 1.4)
+        ? inked(poly([[80, 62], [102, 58], [106, 70], [84, 74]]), PALETTE.cream, 2) + stroke("M86 64l14-3M87 68l14-3", PALETTE.steelDark, 1.4)
         : inked("M2 58C2 46 18 44 26 50C28 56 26 62 22 64H2Z", l.accent, 2.4);
   const hair = role === "soldier" ? "" : inked("M12 34C14 26 30 24 36 34C30 30 18 30 12 34Z", role === "scientist" ? PALETTE.steelDark : PALETTE.plum, 1.6);
-  return { box: "0 -2 182 78", body: legs + shoes + coatTail + torso + armDown + armOut + mark + head + hair + out };
+  // Drawn from its head at 0, then turned about; the number on a chest reads the right way round.
+  const turned = (inner: string) => `<g transform="translate(182 0) scale(-1 1)">${inner}</g>`;
+  const number = role === "dclass" ? `<g transform="translate(46 0)">${mark}</g>` : "";
+  return { box: "0 -2 182 78", body: turned(legs + shoes + coatTail + torso + armDown + armOut + (role === "dclass" ? "" : mark) + head + hair + out) + number };
 }
 
 /** Each fallen role's inks: its coat or jumpsuit, its trousers, and the one thing by it (packet "Character colours"). */
@@ -834,12 +840,12 @@ function person(who: string, x: number, foot: number, s: number): string {
 }
 
 /**
- * A painted figure stood in a story picture drawn in code: its picture held whole, its feet at (`x`, `foot`), at `s`
+ * A painted figure stood in a story picture drawn in code: its picture named by its file, its feet at (`x`, `foot`), at `s`
  * drawing units a unit of the style's stage (the manifest's heights), turned toward screen-left when `left`. Null where
  * the figure is not painted: the drawing in code stands for it.
  */
 function painted(id: string, pose: string, x: number, foot: number, s: number, left = false): string | null {
-  const href = INLINE[`char.${id}.${pose}`];
+  const href = PAINTED[`char.${id}.${pose}`];
   const c = MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
   if (href === undefined || c?.canvas === undefined || c.anchor === undefined || perUnit === undefined) return null;
@@ -944,11 +950,11 @@ export function groundOf(scene: Scene | undefined): string | null {
   return PLATES[plate] === undefined ? null : plate;
 }
 
-/** A plate held whole, laid over a picture of `size` from its foot: the floor stays at the foot at every shape. */
+/** A plate laid over a picture of `size` from its foot: the floor stays at the foot at every shape. Its dark ground shows until the plate is here. */
 const plateOver =
   (plate: string): Drawn =>
   (size) =>
-    svg(size, `<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
+    svg(size, `${flat(box(0, 0, size.w, size.h), PALETTE.wallDark)}<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
 
 /** A drawing's SVG body alone, to lay inside another. */
 const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
@@ -1445,6 +1451,12 @@ const camera: Drawn = (size) => {
   return svg(size, `<g transform="translate(120 0) scale(-1 1)">${hood + body + shade + lens + stub + joint + foot}</g>`, "0 0 120 88", "xMidYMax meet");
 };
 
+/** The Cardboard Box's front, its two side flaps folded out, drawn over the cards that stand in it (fight.tsx `CardBox`). */
+const cardBox: Drawn = (size) => {
+  const flaps = inked("M8 12L0 2L13 2L20 12Z", PALETTE.creamLight, 2.4) + inked("M52 12L60 2L47 2L40 12Z", PALETTE.creamLight, 2.4);
+  return svg(size, flaps + inked(box(8, 12, 44, 26), PALETTE.cream, 2.4) + flat(box(27, 13.2, 6, 5), PALETTE.creamLight), "-1 0 62 40", "xMidYMax meet");
+};
+
 // ---- the tables -------------------------------------------------------------------------------------------------------
 
 // ---- what the later acts name with no picture of their own, on the nearest the game has (G2; LN193, LN200) -----------
@@ -1629,4 +1641,5 @@ export const look: Look = {
   cagePainted: (figure) => cagePainted(figure),
   tally,
   camera,
+  cardBox,
 };

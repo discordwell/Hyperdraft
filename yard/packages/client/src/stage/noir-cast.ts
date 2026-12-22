@@ -1,13 +1,25 @@
+import { act1Bodies } from "./noir-cast-act1.ts";
+import { act2Bodies } from "./noir-cast-act2.ts";
+import { act3Bodies } from "./noir-cast-act3.ts";
 import * as THREE from "three";
 
 const ink = 0x100f1b, soot = 0x252331, slate = 0x494858, paper = 0xffedca, brass = 0xe3a54b;
 const red = 0xc43432, plum = 0x522338, smoke = 0x928794, bone = 0xd6c4ad;
+/** A person whose figure is another's: whose clothes and things he wears, and his own cloth, build, hat and stoop where he has them. */
+export type Body = { readonly like: string; readonly cut?: Cut };
+/** Each act's own people, in its own file (noir-cast-act1.ts to -act3.ts). */
+const bodies: Readonly<Record<string, Body>> = {
+  ...act1Bodies,
+  ...act2Bodies,
+  ...act3Bodies,
+};
 const aliases: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(bodies).map(([id, body]) => [id, body.like])),
   augie: "hero", benny_lusk: "benny", mayor_hale: "hale", graves: "butler",
   pale_crawler_act2: "pale_crawler", ashworths_reflection: "ashworth",
 };
 
-type Cut = [cloth: number, light: number, width: number, hat: string, stoop: number];
+export type Cut = [cloth: number, light: number, width: number, hat: string, stoop: number];
 const cuts: Record<string, Cut> = {
   hero: [0xbb7c43, 0xffda8b, 1, "felt", .135],
   pickpocket: [0x415c59, 0x93ac91, .78, "cap", .24],
@@ -237,8 +249,8 @@ function animal(parent: THREE.Group, rat: boolean): Motion {
   };
 }
 
-function person(parent: THREE.Group, role: string): Motion {
-  const [cloth, light, width, hat, stoop] = Object.hasOwn(cuts,role) ? cuts[role]! : cuts["goon"]!;
+function person(parent: THREE.Group, role: string, own?: Cut): Motion {
+  const [cloth, light, width, hat, stoop] = own ?? (Object.hasOwn(cuts,role) ? cuts[role]! : cuts["goon"]!);
   const hero = role === "hero", gown = role === "vail" || role === "nightbird";
   const long = hero || gown || /ragman|peacoat|precinct_dick|ashworth|lamplighter|coyle|chorister|professor|hales_shadow/.test(role);
   const formal = /butler|hale|bouncer|masked_guest/.test(role);
@@ -391,7 +403,7 @@ export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
   root.name = key;
   const model = new THREE.Group();
   root.add(model);
-  const move = role === "sewer_rat" || role === "pale_crawler" ? animal(model,role === "sewer_rat") : person(model,role);
+  const move = role === "sewer_rat" || role === "pale_crawler" ? animal(model,role === "sewer_rat") : person(model,role,bodies[id]?.cut);
   const material = new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide, flatShading:true});
   if (id === "ashworths_reflection") material.color.setHex(0x9bdfff);
   const panels: Panel[] = [];

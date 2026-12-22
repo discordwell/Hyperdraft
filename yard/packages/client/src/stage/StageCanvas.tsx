@@ -17,6 +17,7 @@ import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import { stageFit } from "./fit.ts";
+import { loadPlate, tinyOf } from "./plate.ts";
 import { stageReach } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
@@ -94,6 +95,17 @@ function frozenPage(): boolean {
   return hooked() && new URLSearchParams(location.search).has("frozen");
 }
 
+/**
+ * The place as its small copy (shared/assets/tiny.ts), where the stage draws the painting over it: what the room shows while
+ * the painting, or the stage itself, is still on its way.
+ */
+function SoftPlace(props: { readonly scene: StageScene }) {
+  const s = props.scene;
+  const tiny = tinyOf(s.plateKey, s.act);
+  if (tiny === null) return null;
+  return <div data-soft-place={s.plateKey} style={{ position: "absolute", left: s.picture.x, top: s.picture.y, width: s.picture.w, height: s.picture.h, background: `center / 100% 100% no-repeat url(${tiny})`, transform: s.mirror ? "scaleX(-1)" : undefined }} />;
+}
+
 /** `form`: the design box's form; the phone's caps the buffer lower (resolution.ts). */
 export function StageCanvas(props: { readonly rect: Rect; readonly scale: number; readonly form?: Form | undefined; readonly scene: StageScene }) {
   const store = useStore();
@@ -106,6 +118,11 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   // The newest size and scene, for a stage that finishes starting after them.
   const latest = useRef({ w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" });
   latest.current = { w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" };
+
+  // The place is asked for before the drawing library is: on a slow line the library's parts took their turns first.
+  useEffect(() => {
+    if (!failed) void loadPlate(props.scene.plateKey, props.scene.act);
+  }, [failed, props.scene.plateKey, props.scene.act]);
 
   useEffect(() => {
     if (failed || canvas.current === null) return;
@@ -157,7 +174,9 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   return (
     <div data-region="backdrop" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>
       {failed ? <StageFallback scene={props.scene} /> : <>
-        <canvas data-cinema="fight" ref={street} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+        <SoftPlace scene={props.scene} />
+        {/* Never seen itself: the stage takes its picture up each frame (app.ts `castFrom`). */}
+        <canvas data-cinema="fight" ref={street} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: "hidden" }} />
         <canvas ref={canvas} style={{ position: "relative", width: props.rect.w, height: props.rect.h, display: "block" }} />
       </>}
     </div>

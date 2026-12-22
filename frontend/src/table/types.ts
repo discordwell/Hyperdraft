@@ -1,0 +1,131 @@
+/** What the server's table says (`src/server/routes/table.py`). One shape, `Page`, answers every request. */
+
+export type Who = 'you' | 'foe';
+
+/** A value in a previewed board that something hidden decides. */
+export interface Unsure {
+  unsure: true;
+}
+export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v !== null && (v as Unsure).unsure === true;
+
+/** Every game's board has the two sides and its cards by id; the rest is the game's own (`src/table/games/<id>.py`). */
+export interface Board {
+  turn: number;
+  you: Record<string, unknown>;
+  foe: Record<string, unknown>;
+  cards: Record<string, { name: string } & Record<string, unknown>>;
+}
+
+export interface Move {
+  id: string;
+  label: string;
+  kind: string;
+  source: string | null;
+  targets: string[];
+  modes: number[];
+  placement: string | null;
+  x: number | null;
+  /** Why it cannot be made now; null when it can. */
+  why_not: string | null;
+  /** It turns something up: it cannot be taken back, and its preview has `Unsure` parts. */
+  chance: boolean;
+  attackers: string[];
+  blocks: [string, string][];
+}
+
+/**
+ * Something that happened inside one step, shown in order before the step's board is. The kinds are the game's own; the
+ * frame draws these fields of any of them, and a game that sends others says how they read (`GameModule.beat`).
+ */
+export type Beat = {
+  kind: string;
+  /** A line goes from here to each of the targets. */
+  source?: string | null;
+  targets?: string[];
+  /** Said at the targets: "Countered", "Guarded". A number that `set` changes says so by itself. */
+  words?: string;
+  /** It is good for whom it happens to: green instead of red. */
+  good?: boolean;
+  /** The board from this beat on, by path: `{ 'c12.health': 2, 'foe.minions': [...] }`. */
+  set?: Record<string, unknown>;
+} & Record<string, unknown>;
+
+export interface Step<B extends Board = Board> {
+  n: number;
+  by: Who | null;
+  /** The move's kind, or the table's own: `deal`, `undo`, `fault`, `over`. */
+  kind: string;
+  label: string;
+  source: string | null;
+  targets: string[];
+  placement: string | null;
+  board: B;
+  beats: Beat[];
+  undoes: number | null;
+}
+
+export interface Deck {
+  id: string;
+  name: string;
+  line?: string;
+  art?: string | null;
+  side?: string | null;
+}
+
+export type Level = 'regular' | 'hard';
+
+/** The seat of an AI from outside. `code` lets it in; `name` is null until it has sat down. */
+export interface Guest {
+  side: Who;
+  code: string;
+  name: string | null;
+  /** Heard from in the last two minutes. */
+  here: boolean;
+  /** Its last remark, made at that step. */
+  said: { at: number; text: string } | null;
+}
+
+export interface Page<B extends Board = Board> {
+  id: string;
+  game: string;
+  level: Level;
+  decks: Record<Who, Deck>;
+  /** The number of the last step there is; `steps` holds those after the one asked from. */
+  last: number;
+  steps: Step<B>[];
+  turn: Who | null;
+  /** Nobody at this page moves: it looks over the shoulder of the AI in `you`. `turn` stays `foe` until the end. */
+  watch: boolean;
+  /** Whose move it is, also in a watched match. */
+  moving: Who | null;
+  guest: Guest | null;
+  /** The kind of decision you owe: `main`, `block`, `target`, `choice`, ... */
+  ask: string | null;
+  moves: Move[];
+  undo: { can: boolean; why: string | null };
+  over: { won: boolean | null; cause: string; turns: number } | null;
+  /** Answers to a move or an undo: why it was not done. */
+  refused?: string | null;
+  /** The move was made against an older step; look again. */
+  late?: boolean;
+}
+
+export type Preview<B extends Board = Board> = { ok: true; sure: boolean; board: B } | { ok: false; reason: string };
+
+export interface GameOnTable {
+  id: string;
+  name: string;
+  decks: Deck[];
+  first: Record<Who, string>;
+  levels: Level[];
+}
+
+export interface OpenMatch {
+  game: string;
+  deck?: string;
+  foe_deck?: string;
+  level?: Level;
+  /** The side an AI from outside plays; with `you`, the page watches it. */
+  guest?: Who;
+  options?: Record<string, unknown>;
+}

@@ -1,0 +1,9 @@
+# Delve!: the build of 22 December 2026, 07:20 (ebfc43dcd), read by 07:45
+
+- **This build is much easier than the one of 06:14 (08fe50136), and it is the game, not the player.** With cards drawn at random a quick test player won 55 of 100 runs, and 26 of the same 100 before (sure). With its own picks the strongest won 53 of 58 and 36 of 51 before; the player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) 48 of 57 and 38 of 58.
+- **On Hard, two fights in three take no health at all** (985 of 1479), as many in Act 3 as in Act 1. The Shield-bearer asks most, 18 of 68 health, then the Mason, 13. No fight ended more than 4 runs of either player.
+- **Light the Room carries runs.** Taken in Act 1 it won 62 of 63, without it 39 of 49 (likely; the build before leaned the same way). With it the lights feed the walls: in one fight a wall had 7 health on turn 3, 343 on turn 6 and 823 on turn 8.
+- **A fight can stand still for ever.** Caught Out (Act 1), seed 2000150 on Hard: behind such a wall nobody can hurt anybody, wolf after wolf comes, and turn 101 is like turn 8. A person might find a way to hit; the test player found none in 100 turns. Worth a limit on a wall's health, or foes that give up.
+- **Raise the Fold went from a mainstay to a trap:** 7 of 13 runs that took it in Act 1 won, 94 of 99 that did not (likely).
+- **Two of six kinds of deck win about as often as a free choice; the bar is three.** Forced, lamplight won 30 of 37 and edge 38 of 47; quarry 25 of 40 and lode 23 of 37 fall short (likely), mason 21 of 37 and cairn 26 of 47 (sure). Free choice: 53 of 58.
+- How: 375 runs on Hard in 17 minutes and 200 more with random cards, by test players that see only what a player sees; both skip playing ahead between fights, which on 13 runs played both ways changed nothing on balance. "Sure" is something luck does less than once in 1000 tries, "likely" less than once in 20.
