@@ -36,7 +36,9 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     return true;
   }
   if (e.key === "Escape") {
-    if (h.at === "district") store.goHub({ at: "map" });
+    // What somebody at the office door has, open on the page (run/hub/AtTheDoor.tsx): he puts it back under his coat.
+    if (snap.pickedUp !== null) store.pickUp(null);
+    else if (h.at === "district") store.goHub({ at: "map" });
     else if (h.at === "map" || h.at === "file") store.goHub({ at: "office" });
     else if (unread) store.readPassage(true);
     else return false;

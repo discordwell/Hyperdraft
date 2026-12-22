@@ -222,8 +222,9 @@ function measured(): Drawn {
   // The guided cellar's panel too: it stands in the left margin, where the first case's speaker does (screen fix 3: it
   // covered Bridget's opening line).
   // The IN PLAY rail's label and cards too, which stand under the band at the left where a voice speaks (voicePlace),
-  // and the odd rule's line at the picture's foot (Says.tsx), which a line beside a low face would lie on.
-  const walls = [...document.querySelectorAll("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says] > *")].map((e) => rect([e.getBoundingClientRect()]));
+  // and the odd rule's line at the picture's foot (Says.tsx), which a line beside a low face would lie on, with what it is
+  // read beside: the list of what the case pays with, and the next card where it lies face up (FaceUp.tsx).
+  const walls = [...document.querySelectorAll("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says] > *, [data-region=pays], [data-face-up] > *")].map((e) => rect([e.getBoundingClientRect()]));
   const rows = [...new Set(document.querySelectorAll(ROWS))].flatMap((e) => {
     const rs = [e, ...e.querySelectorAll("*")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
     return rs.length === 0 ? [] : [rect(rs)];

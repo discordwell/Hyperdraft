@@ -4,7 +4,7 @@
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, callersHub, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -187,6 +187,8 @@ export const caseModule: Mechanic = {
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
+  beforeBlock: (es, s, hit) => ruleOf(es)?.beforeBlock?.(es, s, hit) ?? { pass: hit.amount, block: true },
+  afterHit: (es, s, hit) => ruleOf(es)?.afterHit?.(es, s, hit),
   afterFoeHit: (es, s, hit) => {
     ruleOf(es)?.afterFoeHit?.(es, s, hit);
     const who = es.enc.enemies.find((e) => e.uid === hit.foe);
@@ -231,7 +233,7 @@ export const caseModule: Mechanic = {
   },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],
-  hub: callersHub,
+  hub: officeHub,
   acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
   endTurn: {
     none: () => "",

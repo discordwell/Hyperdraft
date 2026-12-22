@@ -882,10 +882,12 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // The owner, 2026-12-19: "hovering over something should bring up a tooltip and clicking should bring up the wiki."
       if (by.current !== "mouse" || opts.holderClicks === true || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
       const to = pageOf(wordsRef.current);
-      if (to === null) return;
+      // A picture that opens (the card in the office's door) has no page: a click holds it open, as a tap does.
+      if (to === null && wordsRef.current.extra === undefined) return;
       e.stopPropagation();
       e.preventDefault();
-      tips.wiki(to);
+      if (to === null) tips.hold(held(e.currentTarget), "mouse");
+      else tips.wiki(to);
     },
   };
 }

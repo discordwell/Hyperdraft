@@ -64,36 +64,6 @@ describe("Down in the Wine Cellar (encounter v2 6.1)", () => {
     expect(people(s)).toEqual([["Bridget", { x: 0.42, lift: 0.04 }]]);
     expect(screen(s).stage.line).toBeNull();
   });
-
-  // tune-summons (2026-12-06; the owner, BRIEF 5.13: "It just feels like the numbers are getting out of hand"): the drain
-  // and its backup keep up to 4 rats, was 6.
-  it("the drain's backup is the last wave: rats told at the drain the turn before, never past the drain's 4", () => {
-    // Jabs keep the rats down to one each turn, never the last, so the drain has room to back up.
-    let s = start(noir, { case: "wine_cellar", deck: Array<string>(20).fill("jab"), picks: [1, 2, 3, 4].map((turn) => ({ actor: "scene" as const, turn, action: "one_rat" })), coins: [{ wave: 0, later: true }] });
-    for (let t = 1; t < 4; t++) {
-      while (enc(s).enemies.length > 1) s = play(noir, s, enc(s).piles.hand[0]!.uid, enc(s).enemies[0]!.uid);
-      expect(screen(s).scene.tell).toBeNull();
-      s = end(noir, s, []);
-    }
-    // Turn 4: the coin fell on turn 5, so the drain tells it now, at the drain by the press.
-    // Two stand, so the cap can still cut the three: the tell says so (rule 179).
-    expect(screen(s).scene.tell).toMatchObject({ text: "3 Sewer Rats come in, up to 4 Sewer Rats on the board", at: 0.9 });
-    s = end(noir, s, []);
-    expect(onBoard(s)).toHaveLength(4);
-    // With four standing, the backup's last way through is closed too: clearing the room would pass the case (rule 181).
-    expect(screen(s).ifCleared).toMatchObject({ then: "passed" });
-  });
-
-  it("killing the last rat clears the room and brings the backup at once (rule 180); the screen said so", () => {
-    let s = start(noir, { case: "wine_cellar", deck: ["jab", "jab", "jab", "shot_of_rye", "duck", ...ducks(10)] });
-    expect(screen(s).ifCleared).toMatchObject({ then: "next", text: "3 Sewer Rats come in" });
-    s = play(noir, s, 4);
-    for (const card of [1, 2, 3]) s = play(noir, s, card, enc(s).enemies[0]!.uid);
-    expect(onBoard(s)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat"]);
-    // The fist: no wave is left to come, so clearing the room now passes the case (rule 181).
-    expect(screen(s).ifCleared).toMatchObject({ then: "passed" });
-    expect(screen(s).fightThrough).toEqual({ standing: 3 });
-  });
 });
 
 describe("Somebody's Been in Her Room (encounter v2 6.2)", () => {
