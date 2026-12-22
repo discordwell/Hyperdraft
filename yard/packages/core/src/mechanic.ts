@@ -82,6 +82,8 @@ export type FoeRules<S = Json> = {
   readonly came?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** It has left the board, felled or fled, whatever felled it; `was` is all the board held of it, for `raiseFallen`. */
   readonly gone?: (es: EncSim, s: S, foe: EnemyUid, was: FallenFoe) => void;
+  /** Who picks up what it held of yours (engine/taken.ts) as it leaves the board; null, and it comes back to you. Asked once it is off. */
+  readonly heir?: (es: EncSim, s: S, foe: EnemyUid) => EnemyUid | null;
   /** The move it shows for the turn to come, given the one its pattern chose. The pattern has moved on either way. */
   readonly move?: (es: EncSim, s: S, foe: EnemyUid, picked: ActionId) => ActionId;
   /**
@@ -1730,6 +1732,13 @@ export const runFoeCame = (es: EncSim, foe: EnemyUid): void => foeRule(es, "came
 
 /** A foe has left the board (`FoeRules.gone`). */
 export const runFoeGone = (es: EncSim, was: FallenFoe): void => foeRule(es, "gone", (rule, s) => rule(es, s, was.was.uid, was));
+
+/** Who picks up what a foe held of yours as it leaves the board (`FoeRules.heir`); null where it comes back to you. */
+export function mechHeir(es: EncSim, foe: EnemyUid): EnemyUid | null {
+  let heir: EnemyUid | null = null;
+  foeRule(es, "heir", (rule, s) => void (heir ??= rule(es, s, foe)));
+  return heir;
+}
 
 /** The move a foe shows, given the one its pattern chose (`FoeRules.move`). */
 export function mechFoeMove(es: EncSim, foe: EnemyUid, picked: ActionId): ActionId {

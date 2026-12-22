@@ -12,7 +12,7 @@ import { COYLE_PAGES, HILL_SIGNED, DROWNED_MEN, LAPEL_LAMP, PAYROLL_FIGURE, PLAT
 import { JOE_NAMED, LETTER_FOUND, MARK_COPIED, SAL_PAGE, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { BLACK_GLASS_SLAB, FELDS_NAMES, KIND_EXHIBITS, MERCHANTS_LETTERS, TONIC_BOTTLE } from "../exhibits.ts";
 import { JOE_PUT_DOWN, LEAGUE_KNOWS, TENANTS_OUT, TUESDAY_TAKEN } from "./flags.ts";
-import { LAST_WAVE_TURN, call, later, rewrite, rewritten, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, call, later, rewrite, rewritten, says, setFlag, step, summon, symbols, together, wave } from "../dsl.ts";
 import { GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, USHER } from "./enemies.ts";
 
 export const THE_CIVIC_IMPROVEMENT_BALL = caseId("the_civic_improvement_ball");
@@ -95,7 +95,15 @@ const readingRoom: Place = { plate: "bg/case/the_reading_room", mirror: false, w
 /** Story v2 C8 (the split's ruling 14): Dot at the long table with the Trust's ledgers, on her own figure, where the art run staged her. */
 const dotAtTheTable = { who: DOT, at: 0.08, figure: "person.dot_ledgers" } as const;
 
+/** The books on Dot's table, what each that comes out pays, and what the case pays with none of them. */
+const BOOKS = 3;
+const A_BOOK = 10;
+const PAY = 10;
+
 /**
+ * They burn a card you kept, or a book: a hand with something worthless left in it feeds the fire, and a hand pitched
+ * empty costs a book.
+ *
  * Act3-staged.md section 3.2, with run-whole.md R1 and R5 (2026-12-06), as story v2 C8 rebuilds it (Her Mark 4c): the
  * court's order opens the Trust's books. A race against the reading lamps lit one at a time in the picture (the rival,
  * which only Lamplighters fill, lint 18). Dot will not let go of the books until the porter has seen the order; then
@@ -104,6 +112,7 @@ const dotAtTheTable = { who: DOT, at: 0.08, figure: "person.dot_ledgers" } as co
  */
 export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
+  mech: says("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest card you keep burns", { rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS } }),
   place: readingRoom,
   opening: { who: { by: "person", person: DOT }, says: "They've come to burn the books. Don't let them near the table." },
   people: [dotAtTheTable],
@@ -129,6 +138,7 @@ export const theReadingRoom: CaseDef = {
   optional: { key: stepKey("page_nine"), name: "Read one more page", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED), { op: "reward", grant: { grant: "card", tier: "normal" } }] },
   rival: { name: "The reading lamps", meter: 4, advancedBy: [LAMPLIGHTER], result: [summon(GUEST_FROM_BELOW, 1, 1)] },
   onClose: [], followUps: [],
+  pays: [{ when: [], says: `${A_BOOK} for every book left`, gold: { min: PAY, max: PAY + BOOKS * A_BOOK }, counts: { base: PAY, per: A_BOOK, of: { count: "mech", id: "case", of: "books left" } }, card: true }],
   // Story v2 C8 and BUILD-WORDS C8: the book, its find shown as page one's picture, with no words (the split's ruling 17).
   find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
 };

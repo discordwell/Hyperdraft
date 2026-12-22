@@ -429,20 +429,23 @@ describe("Act 3's rooms", () => {
     }
   };
 
-  it("Ten Cards: ten in hand and no more, what you keep you keep, the man put down takes six off the nails, and only the steps open the lid", () => {
+  it("Ten Cards: ten in hand and no more; he takes the one on the right as each turn ends, and put down he gives them all back, free; only the steps open the lid", () => {
     let s = start("ten_cards", SWEEP);
     expect(seen(s).hand.length).toBe(10);
     expect(seen(s).unseenCount).toBe(0);
-    const asks = (x: GameState) => seen(x).beats[0]!.steps[0]!.size!;
-    const before = asks(s);
-    s = sweep(s);
-    expect(asks(s)).toBe(before - 6);
-    expect(s.screen.screen).toBe("encounter");
     const hp = s.run.hp;
+    const right = seen(s).hand.at(-1)!.uid;
     s = act(s, "endTurn:");
     expect([seen(s).hand.length, s.run.hp]).toEqual([9, hp]);
+    expect(seen(s).enemies[0]!.holds?.map((c) => c.uid)).toEqual([right]);
     s = act(s, "endTurn:");
-    expect([seen(s).hand.length, s.run.hp]).toEqual([9, hp - 8]);
+    expect(seen(s).hand.length).toBe(8);
+    expect(s.run.hp).toBeLessThan(hp);
+    s = sweep(s);
+    const free = s.screen.screen === "encounter" ? s.screen.enc.piles.hand.filter((c) => c.free === true).length : -1;
+    expect([seen(s).hand.length, free]).toEqual([9, 2]);
+    s = act(s, "endTurn:");
+    expect(seen(s).hand.length).toBe(9);
     while (s.screen.screen === "encounter") s = push(s);
     expect(s.run.lastEncounter).toMatchObject({ result: "victory" });
   });
@@ -477,6 +480,19 @@ describe("Act 3's rooms", () => {
     expect(swings(s)).toEqual([true, true, false, false, false]);
     for (let t = 0; t < 2; t++) s = act(s, "endTurn:");
     expect(swings(s)).toEqual([true, true, true, false, false]);
+  });
+
+  it("the Wake: beat a mourner and the next along the row takes what he held, and a word to that one gets both back", () => {
+    let s = buildExampleState(game, { case: caseId("the_wake_for_augie_sloane"), difficulty: "regular", act: 3, hp: 900, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: (i < 5 ? HEAVY : PUNCH).id, upgraded: false })), relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
+    const beat = (x: GameState, i: number): GameState => { const uid = seen(x).enemies[i]!.uid; return punch(punch(x, uid), uid); };
+    s = beat(s, 1);
+    expect(seen(s).hand.filter((c) => c.card === HEAVY.id)).toEqual([]);
+    expect(seen(s).enemies.map((e) => e.holds?.length)).toEqual([1, 2, 1, 1]);
+    // The last of the row hands on to the front of it.
+    const round = beat(s, 3);
+    expect(seen(round).enemies.map((e) => e.holds?.length)).toEqual([2, 2, 1]);
+    const said = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
+    expect(seen(said).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0, 0]);
   });
 
   it("Lot Thirty-One: a card pays what it costs until the lot is sold, and its own symbols after", () => {
@@ -587,6 +603,9 @@ describe("Act 3's rooms", () => {
     // Two whatever the run did.
     let s = start("grudge_night", SWEEP);
     expect(seen(s).enemies.length).toBe(2);
+    // Each has a brother, who comes in where he went down, and a brother has none.
+    s = sweep(s);
+    expect(seen(s).enemies.map((e) => [e.enemy as string, e.cast])).toEqual([["somebodys_brother", "his brother"], ["somebodys_cousin", "his brother"]]);
     s = sweep(s);
     expect([s.run.lastEncounter?.way, s.run.gold, s.run.byFists]).toEqual(["passed", 18, 1]);
     // One closed by its steps is held against nobody.
@@ -614,16 +633,84 @@ describe("Act 3's rooms", () => {
   });
 });
 
+describe("the Reading Room", () => {
+  const size = (x: GameState): number => Object.keys(x.run.deck).length;
+  const books = (x: GameState): number => (seen(x).mech!["case"] as { now: { left: { n: number } } }).now.left.n;
+
+  it("burns the cheapest card you kept as your turn ends, for good, or a book when you kept none; with every Lamplighter down it is out", () => {
+    const s = start("the_reading_room", PUNCH);
+    const kept = act(s, "endTurn:");
+    expect([books(kept), seen(kept).exhausted.length]).toEqual([3, 1]);
+    // All of them played: nothing is left in the hand to burn.
+    const none = { ...s, screen: structuredClone(s.screen) } as GameState;
+    (none.screen as { enc: { piles: { hand: unknown[]; discard: number[] } } }).enc.piles.discard.push(...(none.screen as { enc: { piles: { hand: { uid: number }[] } } }).enc.piles.hand.splice(0).map((h) => h.uid));
+    expect(books(act(none, "endTurn:"))).toBe(2);
+    const lamp = seen(s).enemies.find((e) => e.enemy === "lamplighter")!.uid;
+    const out = act(punch(s, lamp), "endTurn:");
+    expect([books(out), seen(out).exhausted.length]).toEqual([3, 0]);
+  });
+
+  it("pays ten for every book left, and the burned card is out of the deck", () => {
+    let s = start("the_reading_room", PUNCH);
+    const before = size(s);
+    s = act(s, "endTurn:");
+    for (let t = 0; t < 30 && s.screen.screen === "encounter"; t++) s = pitch(s, Math.min(3, seen(s).spendLimit));
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+    expect(s.run.gold).toBe(40);
+    expect(size(s)).toBeLessThan(before);
+  });
+});
+
+describe("the Last Car Up the Hill", () => {
+  const hat = (x: GameState): number | undefined => seen(x).hand.find((c) => c.card === "chalked_hat")?.uid;
+  const grits = (x: GameState): number[] => seen(x).enemies.map((e) => e.statuses.grit ?? 0);
+
+  it("puts the hat in your hand every turn; on one of them the others swing at him and not at you, and held it draws them all", () => {
+    let s = start("the_last_car_up_the_hill_act3", NOTHING);
+    expect(hat(s)).toBeDefined();
+    const [singer, usher] = seen(s).enemies.map((e) => e.uid);
+    // Pitched, it is any symbol, and out of the way.
+    const spent = act(s, `endTurn:${hat(s)}`);
+    const held = act(s, "endTurn:");
+    expect(grits(held).map((g, i) => g - grits(spent)[i]!)).toEqual([2, 2]);
+    // The Usher shows his swing now: on the singer's head, it is the singer who gets it.
+    s = spent;
+    expect(seen(s).enemies.find((e) => e.uid === usher)!.intent?.parts.some((p) => p.part === "hit")).toBe(true);
+    const before = seen(s).enemies.find((e) => e.uid === singer)!.hp;
+    s = act(s, `play:${hat(s)}:e${singer}`);
+    expect(seen(s).incoming.total).toBe(0);
+    const hp = s.run.hp;
+    s = act(s, "endTurn:");
+    expect(s.run.hp).toBe(hp);
+    expect(seen(s).enemies.find((e) => e.uid === singer)?.hp ?? 0).toBeLessThan(before);
+    expect(hat(s)).toBeDefined();
+  });
+});
+
 describe("the Dead Cart", () => {
-  it("takes whoever is down as your turn ends, for good and for gold, while its driver is up, and nobody once he is down", () => {
+  const uid = (x: GameState, enemy: string): number => seen(x).enemies.find((e) => e.enemy === enemy)!.uid;
+  const here = (x: GameState): string[] => seen(x).enemies.map((e) => e.enemy as string);
+
+  it("lets one off as each turn ends while its driver is up, and takes whoever is down then, for good and for gold", () => {
     const s = start("the_dead_cart_act3", PUNCH);
-    const uid = (x: GameState, enemy: string): number => seen(x).enemies.find((e) => e.enemy === enemy)!.uid;
-    const gent = act(punch(s, uid(s, "masked_guest")), "endTurn:");
-    expect(gent.run.gold).toBe(10);
-    expect(seen(gent).down).toBeUndefined();
-    expect(seen(gent).enemies.map((e) => e.enemy)).not.toContain("masked_guest");
-    const both = act(punch(punch(s, uid(s, "lamplighter")), uid(s, "masked_guest")), "endTurn:");
+    const one = act(s, "endTurn:");
+    expect(here(one)).toEqual(["lamplighter", "masked_guest", "cart_passenger"]);
+    // He has only just got off: he swings from your next turn's end.
+    expect(seen(one).enemies[2]!.intent).not.toBeNull();
+    const back = act(punch(one, uid(one, "cart_passenger")), "endTurn:");
+    expect([back.run.gold, seen(back).down]).toEqual([10, undefined]);
+    // The one you put back stays there, and the next one gets off.
+    expect(here(back).filter((e) => e === "cart_passenger").length).toBe(1);
+  });
+
+  it("has five aboard, and lets nobody off and pays nothing once its driver is down", () => {
+    let s = start("the_dead_cart_act3", NOTHING);
+    for (let t = 0; t < 7; t++) s = act(s, "endTurn:");
+    expect(here(s).filter((e) => e === "cart_passenger").length).toBe(5);
+    const t = start("the_dead_cart_act3", PUNCH);
+    const both = act(punch(punch(t, uid(t, "lamplighter")), uid(t, "masked_guest")), "endTurn:");
     expect(both.run.gold).toBe(0);
+    expect(here(both)).not.toContain("cart_passenger");
     expect(seen(both).down?.map((d) => d.enemy)).toContain("masked_guest");
   });
 });

@@ -242,6 +242,17 @@ describe("Knock Three Times", () => {
     expect(filled(pitch(last, "snoop"))).toBe(filled(last) + 1);
   });
 
+  it("counts his head on the door as the knock that is open, sends out the next man, and opens on the third", () => {
+    const jabs = Array<string>(14).fill("jab");
+    const beat = (x: GameState): GameState => play(noir, weak(x, "the_owls_doorman"), uidOf(x, "jab"), man(x, "the_owls_doorman")!.uid as number);
+    const one = beat(start(noir, { case: "knock_three_times", deck: jabs }));
+    expect([filled(one), here(one), hpOf(one, "the_owls_doorman")]).toEqual([1, ["the_owls_doorman"], 34]);
+    // He has only just come out, and swings at nobody this turn.
+    expect(swing(one)).toBe(0);
+    const three = beat(beat(one));
+    expect(three.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+  });
+
   it("shows nobody what the door wants before it is tried", () => {
     // Two doors that want different things look the same with the same cards laid down.
     const s = start(noir, { case: "knock_three_times", deck });
@@ -735,5 +746,27 @@ describe("What you overhear at the Wire Chief's board", () => {
       const picked = take(t, at);
       expect([picked.run.leads.some((l) => l.lead === heard[at]), picked.run.nextLead]).toEqual([true, undefined]);
     }
+  });
+});
+
+describe("Down Number Nine", () => {
+  const deck = Array<string>(16).fill("jab");
+  const men = (x: GameState): number => here(x).filter((e) => e === "deep_shift").length;
+
+  it("brings one more out of the dark as each turn ends, three in all, and never more than five in the light", () => {
+    let s = well(end(noir, start(noir, { case: "down_number_nine", deck })));
+    expect(men(s)).toBe(2);
+    for (let t = 0; t < 3; t++) s = well(end(noir, s));
+    expect(here(s).length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("is worth two max health for each on his feet as the cage goes up, and nothing for one you put down", () => {
+    const s = end(noir, start(noir, { case: "down_number_nine", deck, hp: 60 }));
+    const last = (x: GameState): GameState => edit(x, (y) => { const steps = enc(y).progress.beats.flatMap((b) => b.steps); for (const st of steps.slice(0, -1)) (st as { filled: boolean }).filled = true; const g = steps.at(-1)!.def.goals[0]!; if (g.goal === "symbols") (steps.at(-1)! as { placed: number }).placed = g.count - 1; });
+    const all = pitch(last(s), "jab");
+    expect(all.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+    expect(all.run.maxHp - s.run.maxHp).toBe(2 * 3);
+    const one = last(play(noir, weak(s, "sandhog"), uidOf(s, "jab"), man(s, "sandhog")!.uid as number));
+    expect(pitch(one, "jab").run.maxHp - s.run.maxHp).toBe(2 * 2);
   });
 });

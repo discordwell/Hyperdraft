@@ -1,17 +1,29 @@
-// Grudge Night (fights.md 67): a man for each case the run has closed with its fists. Who they are and when they come in
-// is the case's own data (waves whose slots ask for so many, `EnemySlot.ifFists`); this counts them for the screen.
+// Grudge Night (fights.md 67): a man for each case the run has closed with its fists, and every one of them has a brother,
+// who comes in where he went down. A brother has none. Who the men are and when they come is the case's own data (waves
+// whose slots ask for so many, `EnemySlot.ifFists`); this counts them for the screen.
 
 import type { EncSim } from "@yard/core";
-import { caseDef, slotComes } from "@yard/core";
+import { addEnemy, arrivalOrigin, caseDef, slotComes } from "@yard/core";
+import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
+
+/** What a brother goes by, and so who has none himself. */
+const brotherOf = (es: EncSim): string => (roomOf(es).rule as unknown as { readonly brother: string }).brother;
 
 export const grudgeRule: RoomRule = {
   id: "grudge",
+  foes: {
+    gone: (es, _s, _foe, { was, behind }) => {
+      const cast = brotherOf(es);
+      if (was.hp > 0 || was.cast === cast) return;
+      const at = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
+      addEnemy(es, was.enemy, { origin: arrivalOrigin(es, was.enemy), cast, ownStep: null, from: null, ...(at === -1 ? {} : { at }) });
+    },
+  },
   observe: (es: EncSim) => {
     const kase = caseDef(es.game.content, es.enc.caseId);
-    const waves = kase.waves.map((w) => w.enemies.filter((slot) => slotComes(es.run, slot)).length);
-    const left = waves.reduce((n, w, i) => n + (es.enc.waves[i]?.came === 0 ? w : 0), 0);
-    const all = kase.enemies.filter((slot) => slotComes(es.run, slot)).length + waves.reduce((n, w) => n + w, 0);
-    return { short: left === 0 ? `${all} men, all here` : `${all} men, ${left} to come` };
+    const toCome = kase.waves.reduce((n, w, i) => n + (es.enc.waves[i]?.came === 0 ? w.enemies.filter((slot) => slotComes(es.run, slot)).length : 0), 0);
+    const brothers = toCome + es.enc.enemies.filter((e) => e.cast !== brotherOf(es)).length;
+    return { short: brothers === 0 ? "No more brothers" : `${brothers} ${brothers === 1 ? "brother" : "brothers"} to come` };
   },
 };
