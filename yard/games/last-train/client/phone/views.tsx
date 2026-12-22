@@ -32,7 +32,7 @@ import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, sellsOf, shedOut, WithRemoval } from "../pages.tsx";
+import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, sellsOf, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -415,6 +415,7 @@ export function PhoneShed(props: Props) {
   const lt = pageObs(m);
   const o = lt?.inner;
   if (o === undefined || o.screen.view !== "study") return <TrainBar model={m} send={props.send} />;
+  if (takesOut(m)) return <><TakenOut {...props} top={BAR_H} /><TrainBar model={m} send={props.send} /></>;
   const ups = o.screen.upgrades;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
   const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;

@@ -166,13 +166,14 @@ export function answerStaging(o: LtObs, id: string): Staging | null {
   const by = linesAt(id)[0]?.by;
   const figure = by === undefined ? undefined : LOOKS[by];
   const stood: readonly Stood[] = figure === undefined ? [] : [{ art: figure, x: 0.3, feet: 0.86, h: 0.36 * (TALL[figure] ?? 0.8) }];
-  return { picture: backdropOf(act), low: 0.3, focus: 0.3, stood: [...lyingBy({ kind: key === "" ? "wreck" : "unknown", key }, { from: 0, w: 1 }), ...trainWith(train, { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.16 }), ...stood] };
+  return { picture: backdropOf(act), low: 0.3, focus: 0.05, stood: [...lyingBy({ kind: key === "" ? "wreck" : "unknown", key }, { from: 0, w: 1 }), ...trainWith(train, { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.16 }), ...stood] };
 }
 
 /** The train on its way with who it took aboard it, and who it passed left standing by the line behind it. */
 export function ridingOn(o: LtObs): Staging {
-  const passed = (o.road?.passed ?? []).map((key, i): Stood => ({ art: key, x: 0.86 - 0.2 * i, feet: 0.76, h: 0.12 + 0.36 * RIDER_TALL[key], dusk: 0.2, goes: "left" }));
-  return { picture: backdropOf(o.inner.run.act), low: 0.3, focus: 0.5, stood: [...trainWith(trainNow(o), { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.22 }), ...passed] };
+  const passed = (o.road?.passed ?? []).map((key, i): Stood => ({ art: key, x: 0.7 - 0.2 * i, feet: 0.76, h: 0.12 + 0.36 * RIDER_TALL[key], dusk: 0.2, goes: "left" }));
+  // A narrow window keeps the engine, where some of them sit.
+  return { picture: backdropOf(o.inner.run.act), low: 0.3, focus: 0, stood: [...trainWith(trainNow(o), { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.22 }), ...passed] };
 }
 
 /** The Devil takes what is his (Act 3's opening): the carriages with his bills on let go by themselves and roll away behind the train, and he rides beside it. */
@@ -583,7 +584,8 @@ export function WhichOne(props: { readonly model: Model; readonly box: DesignBox
       words={{ ask: whichWords(stop), gone: "", take: "" }}
       price={null}
       back={{ key: wayKey(past), word: past.name, tip: { title: past.name, line: past.name === "Go back" ? "Back to his other offers." : "And roll on." } }}
-      onBack={() => props.send({ kind: "act", key: wayKey(past) })}
+      // A press beside the deck, or Escape, goes back only while nothing is given: after that it would end what she is at.
+      onBack={() => (past.name === "Go back" ? props.send({ kind: "act", key: wayKey(past) }) : undefined)}
       draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} />}
     />
   );

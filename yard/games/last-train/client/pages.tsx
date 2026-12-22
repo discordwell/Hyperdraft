@@ -559,6 +559,55 @@ const SHUT_REMOVAL = { kind: "local", msg: { t: "removing", open: false } } as c
 /** Over Daisy's opened deck, under the card picked, and on the button that takes it. */
 export const REMOVE_WORDS = { ask: "Pick a card to remove", gone: "Gone for good.", take: "Remove it" } as const;
 
+/** Her whole deck as it opens for a card to be taken out: each card's key, or why it stays in; copies in one pile. `price`: what taking one costs, on its button. */
+function outCards(o: LtObs, keyOf: (uid: number) => ActionKey | null, price: ReactNode): readonly TakeOutCard[] {
+  const bills = o.billed ?? [];
+  return o.inner.run.deck.map((c) => {
+    const uid = c.uid as unknown as number;
+    return { uid, face: faceOf(c), key: keyOf(uid), why: c.type === "junk" ? "It never leaves your deck." : "It's your last attack.", copy: `${copyOf(c, berthOfCard(o, uid))}${bills.includes(uid) ? ":billed" : ""}`, ...(bills.includes(uid) ? { says: { gone: `${REMOVE_WORDS.gone} ${HIS_BILL}`, take: REMOVE_WORDS.take, price } } : {}) };
+  });
+}
+
+/** Whether the stop just answered takes cards out of her deck (core `StudyView.does`): the shed's screen, but none of its work. */
+export const takesOut = (m: Model): boolean => {
+  const screen = pageObs(m)?.inner.screen;
+  return screen?.view === "study" && screen.does === "remove";
+};
+
+/**
+ * The page of a stop that takes cards out of her deck, on either form: her deck opened as the shop opens it, over the train on its
+ * way, and a way on for one who keeps the rest. A press beside the deck does nothing here, for what it cost is paid.
+ * Regression (a run played on the page, 2026-12-22): "Strike a line out" took 5 health and led to the engine shed, every card of it dim and none to take out.
+ */
+export function TakenOut(props: Props & { readonly top: number }) {
+  const m = props.model;
+  const o = pageObs(m);
+  if (o === null || o.inner.screen.view !== "study") return null;
+  const { left } = o.inner.screen;
+  const keys = new Map(m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "removeCard" ? [[l.action.action.card as unknown as number, l.key] as const] : [])));
+  const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;
+  const { left: l, right: r } = props.box.bleed ?? { left: 0, right: 0 };
+  const phone = props.box.form === "phone";
+  return (
+    <>
+      <div aria-hidden="true" style={{ position: "absolute", left: -l, right: -r, top: props.top, bottom: 0 }}>
+        <Front s={ridingOn(o)} />
+      </div>
+      <TakeOut
+        top={props.top}
+        zone={ZONE.remove}
+        wide
+        cards={outCards(o, (uid) => keys.get(uid) ?? null, null)}
+        words={{ ...REMOVE_WORDS, ask: left > 1 ? `Pick up to ${left} cards to remove` : REMOVE_WORDS.ask }}
+        price={null}
+        {...(done === null ? {} : { back: { key: done, word: "Done", tip: { title: "Done", line: "Keep the rest, and roll on." } } })}
+        onBack={() => undefined}
+        draw={(card, at) => <OutCard card={card} at={at} berth={berthOfCard(o, card.uid)} billed={o.billed?.includes(card.uid) === true} phone={phone} />}
+      />
+    </>
+  );
+}
+
 /**
  * The shop on either form, and over it Daisy's deck once the removal's control opened it (the shell's `TakeOut`; LN539):
  * a card is picked, read large and only then paid for, its copies in one pile. The page under it is out of reach.
@@ -582,10 +631,7 @@ export function WithRemoval(props: Props & { readonly top: number; readonly chil
           top={props.top}
           zone={ZONE.remove}
           wide
-          cards={o.inner.run.deck.map((c) => {
-            const uid = c.uid as unknown as number;
-            return { uid, face: faceOf(c), key: removal.keyOf(uid), why: c.type === "junk" ? "It never leaves your deck." : "It's your last attack.", copy: `${copyOf(c, berth(uid))}${bills.includes(uid) ? ":billed" : ""}`, ...(bills.includes(uid) ? { says: { gone: `${REMOVE_WORDS.gone} ${HIS_BILL}`, take: REMOVE_WORDS.take, price: <Scrip n={removal.price} /> } } : {}) };
-          })}
+          cards={outCards(o, removal.keyOf, <Scrip n={removal.price} />)}
           words={REMOVE_WORDS}
           price={<Scrip n={removal.price} />}
           onBack={() => props.send(SHUT_REMOVAL)}
@@ -767,6 +813,7 @@ export function Shed(props: Props) {
   const lt = pageObs(m);
   const o = lt?.inner;
   if (o === undefined || o.screen.view !== "study") return <Page {...props} region="shed">{null}</Page>;
+  if (takesOut(m)) return <><TakenOut {...props} top={BAR_H} /><TrainBar model={m} send={props.send} /></>;
   const ups = o.screen.upgrades;
   const key = (uid: number): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "upgrade" && (l.action.action.card as unknown as number) === uid)?.key ?? null;
   const done = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "finishStudy")?.key ?? null;

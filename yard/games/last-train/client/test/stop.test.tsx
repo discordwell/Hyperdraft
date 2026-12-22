@@ -149,6 +149,28 @@ describe("a stop on its page", () => {
   });
 });
 
+describe("what a choice opens", () => {
+  // "Strike a line out" took 5 health and led to the engine shed, where every card stood dim: the page knew one kind of work on a deck.
+  it("draws everything she may do there: a card to take out, one to choose, one to make better, a fitting", () => {
+    const kinds = new Set<string>();
+    for (const [name, s] of stops(PLAY))
+      for (const w of waysOf(asks(s)).choices) {
+        const after = choose(s, w.payload.slice("road:".length)).state;
+        if (after.screen.screen === "encounter") continue;
+        kinds.add(after.screen.screen);
+        for (const [form, size] of [BOXES[0]!, BOXES[2]!]) {
+          const { markup, model } = at(after, form, size);
+          for (const l of model.legal) {
+            const g = gestures(l, model.obs!);
+            if (g.kind !== "click") throw new Error(`${l.key} is no click`);
+            expect(markup.includes((g.via?.[0] ?? g.at).slice(1, -1)), `${name}, ${w.name}, on ${form}: ${l.key}`).toBe(true);
+          }
+        }
+      }
+    expect([...kinds].sort()).toEqual(["board", "reward", "study"]);
+  });
+});
+
 describe("the riders", () => {
   const met = (s: GameState): readonly RiderKey[] => waysOf(asks(s)).choices.map((w) => w.payload.slice("road:".length) as RiderKey);
 

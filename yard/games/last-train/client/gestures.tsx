@@ -33,13 +33,13 @@ import { givenUid } from "./stop.tsx";
 const SELLS = "road:sell/";
 const GIVES = "road:it/";
 
-export const gestures: Gestures<Shape> = (l) => {
+export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   if (a.t === "lay") return { kind: "drag", from: SEL.handCard(a.card), to: SEL.drop(DROP.flatcar(a.flatcar)) };
   if (a.t === "inner") {
     const x = a.action;
-    // At the shop REMOVE A CARD opens her deck, a card of it is picked, and the button under it takes it (page.ts, `via`).
-    if (x.t === "removeCard") return { kind: "click", at: SEL.action(l.key), via: [TAKE_OUT.open, TAKE_OUT.pick(x.card as unknown as number)].map(SEL.control) };
+    // At the shop REMOVE A CARD opens her deck, a card of it is picked, and the button under it takes it (page.ts, `via`). At a stop it is open.
+    if (x.t === "removeCard") return { kind: "click", at: SEL.action(l.key), via: [...(o.inner.screen.view === "study" ? [] : [TAKE_OUT.open]), TAKE_OUT.pick(x.card as unknown as number)].map(SEL.control) };
     if (x.t === "mech" && x.payload.startsWith(SELLS)) return { kind: "click", at: SEL.action(l.key), via: [SELL_OPEN, TAKE_OUT.pick(Number(x.payload.slice(SELLS.length)))].map(SEL.control) };
     if (x.t === "mech" && x.payload.startsWith(GIVES)) return { kind: "click", at: SEL.action(l.key), via: [SEL.control(TAKE_OUT.pick(givenUid(x.payload.slice(GIVES.length))))] };
     if (x.t === "endTurn") return { kind: "click", at: SEL.control(x.payload.endsWith(":wo") ? CONTROL.wideOpen : x.payload.endsWith(":hb") ? CONTROL.highball : CONTROL.endTurn) };
