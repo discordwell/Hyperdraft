@@ -42,9 +42,9 @@ export function kindOf(id: string): Kind {
   if (c.tier === "boss") return "boss";
   if (c.tier === "elite") return "hard";
   const act = acts.find((a) => a.act === c.act)!;
-  if (act.lateCase === id) return "late";
+  if (act.lateCase === id || act.others?.lateCases?.some((x) => x === id) === true) return "late";
   const kind = Object.values(leads).filter((l) => l.target.kind === "case" && l.target.case === id).map((l) => l.kind);
-  if (act.coldOpens.includes(id as CaseId)) return "opening";
+  if (act.coldOpens.includes(id as CaseId) || act.opensOn?.some((x) => leads[x]?.target.kind === "case" && leads[x].target.case === id) === true) return "opening";
   return kind.includes("midpoint") ? "midpoint" : "ordinary";
 }
 
@@ -95,9 +95,9 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
 const hash = (id: string): number => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 1);
 
 /** The run stands at this board, and the case begins. */
-function begun(b: Board, id: string): GameState {
+function begun(b: Board, id: string, deal = 0): GameState {
   const run = structuredClone(b.run) as { -readonly [K in keyof RunState]: RunState[K] };
-  run.seed = seed((b.s * 7919 + b.day * 131 + hash(id)) >>> 0);
+  run.seed = seed((b.s * 7919 + b.day * 131 + hash(id) + deal * 104729) >>> 0);
   run.lastEncounter = null; run.difficulty = difficulty;
   const state = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } } as unknown as GameState;
   const sim = { game: noir, state, log: createLog(false) } as Parameters<typeof startEncounter>[0];
@@ -163,11 +163,15 @@ if (mode === "take") {
   const bot = player(row); const all = boardsIn(file);
   casesOf(what).flatMap((id) => {
     const own = boardsOf(all, id);
-    const take = Math.min(Number(n), own.length); const from = hash(id) % own.length;
-    return Array.from({ length: take }, (_, i) => ({ id, b: own[(from + Math.floor((i * own.length) / take)) % own.length]! }));
-  }).filter((_, i) => i % of === k).forEach(({ id, b }) => {
+    const from = hash(id) % own.length;
+    // More fights than boards: every board again, dealt otherwise.
+    return Array.from({ length: Number(n) }, (_, i) => {
+      const deal = Math.floor(i / own.length); const take = Math.min(own.length, Number(n) - deal * own.length);
+      return { id, deal, b: own[(from + Math.floor(((i % own.length) * own.length) / take)) % own.length]! };
+    });
+  }).filter((_, i) => i % of === k).forEach(({ id, b, deal }) => {
     bot.reset();
-    const [, line] = fight(begun(b, id === HOUSE ? houseOf(b) : id), bot, b.s);
+    const [, line] = fight(begun(b, id === HOUSE ? houseOf(b) : id, deal), bot, b.s);
     print({ row, ...line });
   });
 } else if (mode === "state") {
@@ -192,15 +196,17 @@ if (mode === "take") {
   for (const o of out) console.log(`${o.k.padEnd(52)} n ${String(o.n).padStart(3)}  cost ${o.cost.toFixed(1).padStart(5)} (${o.q})  lost ${o.lost}  turns ${o.turns.toFixed(1)}  arrive ${o.arrive.toFixed(0)}  worst turn ${o.most.toFixed(0)}  ${o.ways}  ${o.src}`);
 } else if (mode === "page") {
   type Played = Line & { row: Row };
-  const read = (files: string): Played[] => files.split(",").flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Played & { end?: string })).filter((l) => l.end === undefined);
+  /** A fight this long is one that a player could not end: it is no cost. */
+  const UNENDED = 100;
+  const read = (files: string): Played[] => files.split(",").flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Played & { end?: string })).filter((l) => l.end === undefined && l.act > 1 && l.turns < UNENDED);
   const [before, after] = [read(rest[0]!), read(rest[1]!)];
   const id = (l: Line): string => (l.c.startsWith(HOUSE) ? HOUSE : l.c);
   const mean = (v: readonly number[]): number => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
   const of = (all: readonly Played[], c: string, row?: Row): Played[] => all.filter((l) => id(l) === c && (row === undefined ? l.row !== "blind" : l.row === row));
   const cost = (v: readonly Played[]): number => mean(v.map((l) => l.hp0 - l.hp1));
-  const health = (all: readonly Played[], c: string): string => (["blind", "habits", "careful"] as const).map((r) => { const v = of(all, c, r); return v.length === 0 ? "-" : cost(v).toFixed(0); }).join(" / ");
+  const health = (all: readonly Played[], c: string): string => (["blind", "habits", "careful"] as const).map((r) => { const v = of(all, c, r); return v.length === 0 ? "-" : String(Math.round(cost(v))); }).join(" / ");
   const ends = (v: readonly Played[]): string => ["cracked", "passed", "lost"].map((w) => [w, v.filter((l) => (w === "lost" ? l.lost : l.way === w && !l.lost)).length] as const).filter(([, n]) => n > 0).map(([w, n]) => `${w} ${n}`).join(", ");
-  const cell = (all: readonly Played[], c: string): string => { const v = of(all, c); return `${health(all, c)} | ${mean(v.map((l) => l.turns)).toFixed(1)} | ${ends(v)}`; };
+  const cell = (all: readonly Played[], c: string): string => { const v = of(all, c); return v.length === 0 ? `${health(all, c)} | - | -` : `${health(all, c)} | ${mean(v.map((l) => l.turns)).toFixed(1)} | ${ends(v)}`; };
   console.log("| Fight | Act | Kind | Health before | Turns | Ends | Health now | Turns | Ends |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
   const cases = [...new Map([...before, ...after].map((l) => [id(l), l])).values()];
   for (const l of cases.sort((a, b) => cost(of(after, id(a))) - cost(of(after, id(b))))) console.log(`| ${id(l) === HOUSE ? "Ashworth House" : l.name} | ${l.act} | ${l.kind} | ${cell(before, id(l))} | ${cell(after, id(l))} |`);

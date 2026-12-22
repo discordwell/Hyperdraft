@@ -15,6 +15,8 @@ import type { Gesture } from "../../src/page.ts";
 import { ATTR } from "../../src/page.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
+// A 3D game drawn by the processor alone takes a minute over a page a real card draws at once.
+test.beforeEach(() => test.setTimeout(150_000));
 
 /** Whether the game gives its cards' upgrades: the kit's fixtures that do (game.ts `GameClient.upgradesOf`). */
 const UPGRADES = process.env["YARD_GAME"] !== "stub";

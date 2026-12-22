@@ -9,12 +9,13 @@
 // glossary, which are the sections every manual shares (below). It holds nothing met only after Act 1.
 
 import type { Rarity } from "@yard/core";
-import { andList, hasEnergyPool, healthWord, mechFoeBody, pluralOf, relicWord, wordsOf } from "@yard/core";
+import { hasEnergyPool, mechFoeBody, pluralOf, relicWord, wordsOf } from "@yard/core";
 import { besides, plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
 import type { CaseFacts } from "./cases.ts";
 import { healthSaid, roleSaid } from "./cases.ts";
 import { slugOf } from "./glossary.ts";
+import { hardJunkName, startsWith } from "./hard.ts";
 import { RARITY_ORDER, relicRarity } from "./model.ts";
 import type { OwnPart } from "./own.ts";
 import { placed } from "./own.ts";
@@ -178,15 +179,7 @@ export function glossarySection(model: Model): ManualSection {
  */
 export function packManual(model: Model): Manual {
   const words = wordsOf(model.game);
-  const eco = model.game.content.economy;
-  const starter = model.game.content.starterDeck.map((id) => model.game.content.cards[id]?.name ?? id);
-  const counts = new Map<string, number>();
-  for (const n of starter) counts.set(n, (counts.get(n) ?? 0) + 1);
-  // Every card with its count and the last after "and", so a name with a comma in it stays one card (W1 r2, looker-rules
-  // F10: "2 Duck, Hello, Everybody!." read as two cards).
-  const deckText = andList([...counts].map(([n, k]) => (k === 1 ? n : `${n} ×${k}`)));
-  const hardJunk = model.game.content.cards[model.game.content.hardJunk]?.name;
-  const health = healthWord(words);
+  const hardJunk = hardJunkName(model.game);
   const chapters: ManualSection[] = model.book.sections.map((s) => {
     const live = rulesInForce(model).filter((r) => s.rules.includes(r.n));
     return { id: slugOf(s.title), title: s.title, blocks: [{ kind: "rules", rules: live }] };
@@ -205,8 +198,7 @@ export function packManual(model: Model): Manual {
           { kind: "p", text: `You play ${words.hero.replace(/^The /, "the ")}.` },
           {
             kind: "terms",
-            // The hero's health and the money by the game's words for them (a thing's health word is not the hero's).
-            items: [["You start with", `${eco.maxHp} ${words.heroHealth ?? health} (also your maximum), ${eco.startGold} ${words.money ?? "gold"} and ${starter.length} cards: ${deckText}.${hardJunk === undefined ? "" : ` On Hard the deck also holds ${hardJunk}.`}`]],
+            items: [["You start with", `${startsWith(model.game)}${hardJunk === undefined ? "" : ` On Hard the deck also holds ${hardJunk}.`}`]],
           },
         ],
       },

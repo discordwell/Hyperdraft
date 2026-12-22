@@ -33,7 +33,7 @@ export const PROMISES = [
   "Each Hands symbol played gives 1 Grip. Decay never takes Grip and no feat reads it.",
   "After a turn she rides, the bar loses one symbol of each kind it holds, less what her flips save. Points never decay.",
   "The line's multiplier works on the points of tricks only; a plain card's points add after. It is spin's figure, with 0.25 more for each symbol on the bar and 0.5, 1 or 2 more for two, three or four kinds (LN665, LN666).",
-  "Four spins on the bar when she lands is a 720: the landing takes the arm's jump.",
+  "Four spins on the bar when she lands is a 720: the landing takes the jump to four times.",
   "Ride with four grinds leading and her Block does not fall at her next turn's start: Last Rail.",
   "Ride with four Hands leading and the closing-in hit is held, its count still doubling: Dead Hang. Everything held lands when she rides without Hands leading, or lands with a foe still standing. A landing that ends the fight pays none of it.",
   "Ride with four flips leading and nothing comes off the bar that turn, by decay or by a foe: Four Under.",
