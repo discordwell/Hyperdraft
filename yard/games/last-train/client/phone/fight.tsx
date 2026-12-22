@@ -49,6 +49,12 @@ export const PLATE_FULL_H = 55;
 export const plateOver = (plate: Rect, band: Rect, h: number): Rect => (plate.y + h > band.y ? { ...plate, y: plate.y + plate.h - h } : plate);
 export const HERO_PLATE = { most: 176, least: 120 } as const;
 export const FOE_PLATE = { most: 176, least: 96 } as const;
+/**
+ * The least plate of a foe ahead on the rail, by how many stand there: its marks (a tap wide each) side by side under
+ * its health, and for one alone the forecast beside them. Regression (Burning Ties at 750 by 340, 2026-12-22): at 96 px
+ * Strength and Exposed stood one over the other, and the lower lay under the gauge.
+ */
+export const AHEAD_PLATE = [140, 104] as const;
 /** Between two plates of one row, and between a plate and the feet or rail over it. */
 export const PLATE_GAP = 6;
 export const PLATE_UNDER = 4;
@@ -311,7 +317,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
         const p = f.place;
         if (p.at === "aboard") return { centre: carCentre(p.flatcar) + (chipW + PLATE_GAP) / 2, w: boarderW };
         const i = past.indexOf(f);
-        return plateWish(aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!, FOE_PLATE);
+        return plateWish(aheadLeft[i]! + aheadW[i]! / 2, aheadW[i]!, { ...FOE_PLATE, least: AHEAD_PLATE[past.length - 1] ?? FOE_PLATE.least });
       }),
       ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
     ],
