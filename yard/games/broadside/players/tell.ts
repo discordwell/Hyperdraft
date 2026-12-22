@@ -29,8 +29,9 @@ function scene(s: Fight): string {
   const held = SIDES.map((side) => `${WORDS[side]}: ${s.ports[side].map((l) => card(s, l.c) + (l.g === undefined ? "" : ` ${l.g}`)).join(", ") || "-"}`).join("   ");
   return [
     `\nTURN ${s.turn}   hull ${s.hp} of ${s.max}   you ${at(s.me)}, drove ${s.me.len}`,
-    ...s.foes.map((f) => `   ${f.id} ${f.kind} ${f.hp}/${f.max}${f.burn ? ` burning ${f.burn}` : ""}${f.tar === s.turn ? " stuck" : ""} ${at(f)}, will drive ${f.plan.len} bending ${f.plan.turn}`),
+    ...s.foes.map((f) => `   ${f.id} ${f.kind} ${f.hp}/${f.max}${f.burn ? ` burning ${f.burn}` : ""}${f.tar === s.turn ? " stuck" : ""} ${at(f)}, ${f.open === 0 ? "shut, " : ""}will drive ${f.plan.len} bending ${f.plan.turn}`),
     ...s.due.map((f) => `   ${f.kind} comes in on turn ${f.turn}`),
+    ...(s.item.done === "open" ? [`   the examiner asks: ${fight.asks(s).what} ${s.item.kind === "pass" ? "" : `(${s.item.x.toFixed(1)}, ${s.item.y.toFixed(1)}) `}${fight.asks(s).by}, for ${fight.asks(s).pays}`] : []),
     `   hand: ${s.hand.map((u) => card(s, u)).join(", ")}`,
     `   loaded: ${held}`,
   ].join("\n");
@@ -48,13 +49,15 @@ const act = (s: Fight, key: string): string => {
 function happened(s: Fight, events: readonly Ev[]): string {
   const who = (id: string | undefined): string => (id === "me" ? "you" : `${id} ${[...s.foes, ...s.due].find((f) => f.id === id)?.kind ?? ""}`.trim());
   return events.flatMap((e): string[] => {
-    const why = `${e.close ? " door to door" : ""}${e.rake ? " along its length" : ""}${e.wake ? " on the road behind" : ""}${e.answer ? " in answer" : ""}`;
+    const why = `${e.close ? " door to door" : ""}${e.aims ? " as it aims at you" : ""}${e.wake ? " on the road behind" : ""}${e.answer ? " in answer" : ""}`;
     switch (e.t) {
       case "pass": return [`pass ${who(e.to)} on the ${WORDS[e.side as string]}, ${e.gap} off`];
       case "hit": return [`  ${e.by === "me" ? "" : `${who(e.by)}: `}${card(s, e.card)} takes ${e.dmg} off ${who(e.to)} (${e.hp} left)${why}`];
       case "hurt": return [`! ${e.by === "me" ? card(s, e.card) : who(e.by ?? e.from)} takes ${e.dmg} off you on the ${WORDS[e.side as string] ?? "hull"}${e.stopped ? `, ${e.stopped} stopped` : ""} (${e.hp} left)${why}`];
       case "burn": return [`  ${card(s, e.card)} sets ${who(e.to)} burning ${e.burn}`];
       case "dies": return [`  ${who(e.to)} is wrecked`];
+      case "test": return [`  the examiner: ${e.id} ${e.done ? "done" : "missed"}`];
+      case "cover": return [`  ${who(e.to)} stands before ${who(e.from)}`];
       case "yields": return [`  ${who(e.to)} gives up`];
       case "push": case "crash": case "ram": case "stop": case "mute": case "hook": case "boom": case "smoked": return [`  ${e.t} ${who(e.to)}`];
       default: return [];

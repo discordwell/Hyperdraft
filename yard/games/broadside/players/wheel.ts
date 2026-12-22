@@ -9,7 +9,8 @@
 import { fight } from "../content/index.ts";
 import { abeam, ahead, beside, type Drive, drive, newDrive, RAD, type Side, SIDES, sideOf } from "../fight/geo.ts";
 import type { Fight, Foe, Kit } from "../fight/index.ts";
-import { PARTS, tow } from "../fight/plot.ts";
+import { bendTo, goal } from "../fight/item.ts";
+import { bearing, PARTS, tow } from "../fight/plot.ts";
 import type { Die } from "../rules/dice.ts";
 
 const { K } = fight;
@@ -42,7 +43,7 @@ function paint(s: Fight): void {
   });
 }
 
-type Pass = { readonly foe: Foe; readonly gap: number; readonly rake: boolean; readonly run: number };
+type Pass = { readonly foe: Foe; readonly gap: number; /** It aims at where the course ends, so it is hit harder. */ readonly aims: boolean; readonly run: number };
 /** A course as an eye takes it in: whom it passes on which side, who stands before the front, who will cross the road behind. */
 type Eye = { readonly port: readonly Pass[]; readonly starboard: readonly Pass[]; readonly bow: readonly Pass[]; readonly behind: readonly Foe[]; readonly crash: boolean; /** What is painted over its end, by the side it comes from. */ readonly threat: Record<Side, number> };
 
@@ -50,29 +51,23 @@ function look(s: Fight, c: Course, back = false): Eye {
   const b = drive(MINE, s.me.x, s.me.y, s.me.h, c.len, c.turn, back);
   const eye = { port: [] as Pass[], starboard: [] as Pass[], bow: [] as Pass[], behind: [] as Foe[], crash: false, threat: { port: 0, starboard: 0, bow: 0, stern: 0 } };
   const [ex, ey, eh] = [b.x[b.n]!, b.y[b.n]!, b.h[b.n]!];
-  const rakes = (f: Foe, x: number, y: number): boolean => Math.abs(Math.cos(Math.atan2(f.y - y, f.x - x) - f.h * RAD)) > 0.8;
+  const aims = fight.aims({ ...s, plan: { ...c, swing: 0 }, helm: { ...s.helm, back: back ? 1 : 0 } });
   s.foes.forEach((f, i) => {
-    const { r, guns } = fight.kindOf(f);
-    for (let k = 0; k <= b.n && !eye.crash; k++) {
-      const [dx, dy] = [f.x - b.x[k]!, f.y - b.y[k]!];
-      if (Math.hypot(dx, dy) < r * 0.9 + K.ME && dx * b.c[k]! + dy * b.s[k]! > 0) eye.crash = true;
+    const k = fight.kindOf(f);
+    const { r } = k;
+    const at = aims.has(f.id);
+    for (let n = 0; n <= b.n && !eye.crash; n++) {
+      const [dx, dy] = [f.x - b.x[n]!, f.y - b.y[n]!];
+      if (Math.hypot(dx, dy) < r * 0.9 + K.ME && dx * b.c[n]! + dy * b.s[n]! > 0) eye.crash = true;
     }
-    const at = abeam(b, f.x, f.y);
-    if (at >= 0) eye[beside.side === 0 ? "port" : "starboard"].push({ foe: f, gap: beside.gap - r, rake: rakes(f, b.x[at]!, b.y[at]!), run: at * b.ds });
+    const n = abeam(b, f.x, f.y);
+    if (n >= 0) eye[beside.side === 0 ? "port" : "starboard"].push({ foe: f, gap: beside.gap - r, aims: at, run: n * b.ds });
     const front = ahead(ex, ey, eh, f.x, f.y, r, K.FRONT);
-    if (front > 0) eye.bow.push({ foe: f, gap: front, rake: rakes(f, ex, ey), run: c.len });
+    if (front > 0) eye.bow.push({ foe: f, gap: front, aims: at, run: c.len });
     const p = FOES[i];
     if (!p) return;
-    cross: for (let k = 0; k <= p.n; k += 2) for (let j = 0; j <= b.n; j += 2) if (Math.hypot(p.x[k]! - b.x[j]!, p.y[k]! - b.y[j]!) < r + K.WAKE) { eye.behind.push(f); break cross; }
-    if (f.open === 0) return;
-    for (const u of guns) {
-      const far = u.reach ?? 0;
-      let from = -1;
-      if (u.side === "touch") { for (let k = 1; k <= p.n && from < 0; k++) if (Math.hypot(p.x[k]! - ex, p.y[k]! - ey) < r + K.BODY) from = k - 1; }
-      else if (u.side === "bow") { if (ahead(p.x[p.n]!, p.y[p.n]!, p.h[p.n]!, ex, ey, K.BODY, far) > 0) from = p.n; }
-      else { const k = abeam(p, ex, ey); if (k >= 0 && beside.side === (u.side === "port" ? 0 : 1) && beside.gap - K.BODY <= far) from = k; }
-      if (from >= 0) eye.threat[sideOf(ex, ey, eh / RAD, p.x[from]!, p.y[from]!)] += fight.bite(s, u);
-    }
+    cross: for (let n = 0; n <= p.n; n += 2) for (let j = 0; j <= b.n; j += 2) if (Math.hypot(p.x[n]! - b.x[j]!, p.y[n]! - b.y[j]!) < r + K.WAKE) { eye.behind.push(f); break cross; }
+    if (at) eye.threat[sideOf(ex, ey, eh / RAD, p.x[p.n]!, p.y[p.n]!)] += Math.max(0, ...bearing(f, k).map((u) => fight.bite(s, u)));
   });
   eye.port.sort((p, q) => p.run - q.run);
   eye.starboard.sort((p, q) => p.run - q.run);
@@ -102,7 +97,7 @@ function fits(s: Fight, eye: Eye, uid: string, side: Side, wheels: number, guard
   if (side === "stern") return eye.behind.reduce((n, f) => n + (k.mines > 0 ? k.mines : harm(s, k, 0, wheels, f, 1, 0, 0)), 0) + (k.smoke ? 3 : 0);
   return eye[side].reduce((n, p, i) => {
     if (side !== "bow" && p.gap > K.REACH * k.far) return n;
-    const m = (p.rake ? 2 : 1) * (p.foe.tar === s.turn ? (p.foe.tarBy ?? 2) : 1) * (side !== "bow" && p.gap <= K.CLOSE ? k.close : 1);
+    const m = (p.aims ? K.AIMS : 1) * (p.foe.tar === s.turn ? (p.foe.tarBy ?? 2) : 1) * (side !== "bow" && p.gap <= K.CLOSE ? k.close : 1);
     const mute = k.mute > 0 ? fight.kindOf(p.foe).guns.reduce((x, u) => Math.max(x, fight.bite(s, u)), 0) * 0.4 : 0;
     return n + harm(s, k, 0, wheels, p.foe, m, i, p.run) + mute;
   }, 0);
@@ -203,14 +198,23 @@ function towards(s: Fight, f: Foe | undefined, len: number): number {
   return Math.max(-most, Math.min(most, turn));
 }
 
+/** The course to the examiner's item, if the wheel goes that far this turn. */
+function toItem(at: Fight): Course | null {
+  if (at.item.done !== "open" || at.item.kind === "pass") return null;
+  const to = goal(at, at.item);
+  const way = bendTo(at.me, to.x, to.y);
+  const c = fight.clamp(at, way.len, way.turn);
+  return Math.abs(c.len - way.len) < 1 && Math.abs(c.turn - way.turn) < 15 ? c : null;
+}
+
 // ---------------------------------------------------------------------------
 // The person.
 
 /** What the page foretells, as a person reads it: the hulls, the wrecks, the fires, and whether the ship ends near them and facing them. */
 function read(next: Fight): number {
   const over = fight.over(next);
-  if (over !== null) return over === "won" ? 1000 + next.hp : -1000;
-  let v = next.hp * (next.hp < next.max * 0.35 ? 1.5 : 1);
+  if (over !== null) return over === "won" ? 1000 + next.hp + fight.owed(next) : -1000;
+  let v = next.hp * (next.hp < next.max * 0.35 ? 1.5 : 1) + fight.owed(next) + next.drill * 3;
   for (const side of SIDES) for (const l of next.ports[side]) v += (l.g ?? 0) * 0.4;
   for (const f of [...next.foes, ...next.due]) v -= Math.max(1, f.hp - Math.min(3, f.burn) * 1.5) * 0.8 + 6;
   const f = near(next, next.me.x, next.me.y);
@@ -234,12 +238,14 @@ function person(s: Fight, d: Die): Turn {
   };
   const best = (): Tried => tried.reduce((a, b) => (b.worth > a.worth ? b : a));
 
-  // 1 to 4: on as she goes, a little either way, round to the nearest driver.
+  // 1 to 4: on as she goes, a little either way, round to the nearest driver. The examiner's item, once it can be reached, takes the place of the way that leads off from it.
   const { len } = s.me;
   const some = 0.5 * fight.most(at, len);
+  const item = toItem(at);
   consider({ len, turn: 0 });
-  consider({ len, turn: some });
-  consider({ len, turn: -some });
+  if (!item || item.turn >= 0) consider({ len, turn: some });
+  if (!item || item.turn < 0) consider({ len, turn: -some });
+  if (item) consider(item);
   const { lo, hi } = fight.reach(at);
   const chase = near(s, s.me.x, s.me.y);
   const far = chase && Math.hypot(chase.x - s.me.x, chase.y - s.me.y) > 6 ? hi : len;
@@ -300,6 +306,8 @@ function fan(at: Fight, l: number, q: number): Course[] {
       seen.set(`${c.len}:${c.turn}`, c);
     }
   }
+  const item = toItem(at);
+  if (item) seen.set(`${item.len}:${item.turn}`, item);
   return [...seen.values()];
 }
 
