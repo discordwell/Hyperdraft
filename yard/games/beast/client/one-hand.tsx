@@ -92,8 +92,8 @@ function Bed(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"; re
   const { r, now, phone } = props;
   const tip = useTip(rungTip(r, props.name), { focusable: false });
   return (
-    <div {...tip} role="img" aria-label={`${rungTip(r, props.name).title}: ${rungPays(r)}`} data-sleeps-on={r.on ?? ""} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -100%)", padding: 2, fontSize: phone ? 13 : 24, zIndex: 2 }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}><Pays r={r} size={phone ? 26 : 54} /></span>
+    <div {...tip} role="img" aria-label={`${rungTip(r, props.name).title}: ${rungPays(r)}`} data-sleeps-on={r.on ?? ""} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -100%)", padding: phone ? 1 : 2, fontSize: phone ? 11 : 24, zIndex: 2 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}><Pays r={r} size={phone ? 15 : 54} /></span>
     </div>
   );
 }

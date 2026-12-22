@@ -131,7 +131,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
   { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
   // One hand long: three asleep on the post.
-  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "quiet", "vents"] },
+  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "typewriter", "head"] },
   // Row 4. The typewriters on her row, and a clerk filing what they type.
   { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
   // What eats every sound, and two of Lab Four's small things hiding behind it.

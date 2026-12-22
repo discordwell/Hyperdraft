@@ -63,7 +63,8 @@ describe("act two's encounters", () => {
   // of the case's calls comes once (mechanics/cage/index.ts `call`), so a call in a cycle would promise one more on a
   // turn nothing comes. Every call is in its thing's opener, names a call its case lists, and no two moves call the same.
   it("call only in a thing's opener, each of its case's calls once, and each call the case lists is made", () => {
-    for (const p of ACT_TWO_PIECES) {
+    // In a room one hand long everything is asleep, so nobody in it calls.
+    for (const p of ACT_TWO_PIECES.filter((x) => x.oneHand === undefined)) {
       const c = ACT_TWO.cases.find((x) => x.id === pieceCaseId(p))!;
       const listed = ((c.mech?.[CAGE] as { readonly calls?: readonly string[] } | undefined)?.calls ?? []).length;
       const made: number[] = [];

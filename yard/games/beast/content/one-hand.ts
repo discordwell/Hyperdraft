@@ -3,7 +3,7 @@
 // room of each, with its own things: Feeding Time asks how many he dares, Lost Property asks which.
 
 import type { CaseId, EnemyId } from "../../../packages/core/src/index.ts";
-import type { CaseData, OneHand } from "../mechanics/types.ts";
+import type { CaseData, OneHand, RungPay } from "../mechanics/types.ts";
 
 export type OneHandRoom = "feeding" | "lost";
 
@@ -20,8 +20,13 @@ const FEEDING: OneHand = {
   ],
 };
 
-/** Three asleep on what they found: a purse under the first, a trophy under each of the other two. */
-const lost = (on: readonly EnemyId[]): OneHand => ({ rungs: on.map((at, i) => ({ at, pays: i === 0 ? { pays: "money", n: PURSE } : { pays: "trophy", of: 1 } })) });
+/**
+ * Three asleep on what they found, each on another prize, and the trophy under the one that takes the best hand. With a
+ * trophy under both big ones the Thing in the Wall gave its own to 12 of 20 boards of real runs for no health at all,
+ * which is a gift (counted 2026-12-22).
+ */
+const LOST: readonly RungPay[] = [{ pays: "money", n: PURSE }, { pays: "off" }, { pays: "trophy", of: 1 }];
+const lost = (on: readonly EnemyId[]): OneHand => ({ rungs: LOST.map((pays, i) => ({ at: on[i]!, pays })) });
 
 /** A one-hand room's cage data. In Feeding Time only nerve and push count; in Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none. */
 export const oneHandData = (room: OneHandRoom, things: readonly EnemyId[]): Pick<CaseData, "oneHand" | "plain"> =>

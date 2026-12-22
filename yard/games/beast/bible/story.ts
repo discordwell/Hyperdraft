@@ -643,7 +643,7 @@ const act3: Scene[] = [
   fight("a3-kennels", 3, 3, "The Kennels", host("The tracking dogs are out, and one of them is walking on its back legs."), host("I've counted them back in, and there's one too many."),
     { optional: { name: "Read the kennel chart", pays: [{ kind: "tip" }] } }),
   { ...fight("a3-extra-dog", 3, 5, "The Extra Dog", host("The extra dog's sitting in the middle of the yard, waiting for me."), host("It's walked into a kennel of its own and lain down.")), slot: "follow-up", follows: "a3-kennels" },
-  find("a3-kept", 3, 3, "Left at the Gate", host("Three things have come over the fence, and gone to sleep on what the gate took off people. I get one hand, and then the door shuts."), host("They can have the rest back when they ask nicely.")),
+  find("a3-kept", 3, 3, "Left at the Gate", host("Three things are asleep on what the gate took off people. I get one hand, and then the door shuts."), host("They can have the rest back when they ask nicely.")),
   fight("a3-storm-drains", 3, 4, "The Storm Drains", host("Out by the motor pool, there are hands coming up out of a storm drain as wide as a car."), host("The hands have let go of the grate."),
     { optional: { name: "Feel down the drain", pays: [{ kind: "gold" }] } }),
   fight("a3-gatehouse", 3, 4, "The Gatehouse", host("The last guards are holding the gatehouse with a dog, and they've been told I'm the worst thing in the yard."), host("The guards are in cages. From there they can see who's holding the gate."),
