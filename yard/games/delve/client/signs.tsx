@@ -276,21 +276,6 @@ const Rime = (props: { readonly cell: Rect; readonly phone: boolean }) => {
   return <Svg name="frost" r={{ x: cell.x - out, y: cell.y - out, w, h }} style={{ zIndex: 3 }} html={svg(w, h, `<path d="${d}" fill="${INK.azure}" fill-rule="evenodd" transform="translate(0 ${props.phone ? 1 : 2})"/><path d="${d}" fill="${INK.ice}" fill-rule="evenodd"/><rect x="1" y="1" width="${w - 2}" height="${h - 2}" fill="none" stroke="${INK.rime}" stroke-width="${props.phone ? 1.5 : 3}"/>`)} />;
 };
 
-/**
- * A Crawler over a block, in a box 132 by 84 over a cell 116 wide: its body above the cell's top and its legs down both
- * its sides, so it is seen round a card laid there and covers none of it. `next`: where it hangs after its move, its body's outline alone.
- */
-const LEGS = "M46 20L26 6L13 40M44 25L18 22L5 62M86 20L106 6L119 40M88 25L114 22L127 62";
-const CRAWLER_BODY = "M36 16L46 5H86L96 16L88 29H44Z";
-const Crawler = (props: { readonly cell: Rect; readonly next: boolean; readonly phone: boolean }) => {
-  const k = props.cell.w / 116;
-  const r: Rect = { x: props.cell.x - 8 * k, y: props.cell.y - 24 * k, w: 132 * k, h: 84 * k };
-  const body = props.next
-    ? `<path d="${CRAWLER_BODY}" stroke="${INK.coal}" stroke-width="5"/><path d="${CRAWLER_BODY}" stroke="${INK.rose}" stroke-width="2.5" stroke-dasharray="7 5"/><path d="M58 15H63V21H58ZM70 15H75V21H70Z" fill="${INK.rose}"/>`
-    : `<path d="${LEGS}" stroke="${INK.coal}" stroke-width="9"/><path d="${CRAWLER_BODY}" stroke="${INK.coal}" stroke-width="5"/><path d="${LEGS}" stroke="${INK.rose}" stroke-width="4.5"/><path d="${CRAWLER_BODY}" fill="${INK.rose}"/><path d="M58 15H63V21H58ZM70 15H75V21H70Z" fill="${INK.coal}"/>`;
-  return <Svg name={props.next ? "comes" : "hangs"} r={r} style={{ zIndex: 3, ...(props.next ? { opacity: 0.7 } : {}) }} html={svg(132, 84, `<g stroke-linejoin="round" stroke-linecap="round" fill="none">${body}</g>`)} />;
-};
-
 /** The box a mark along several blocks takes: from its first cell to its last. */
 function spanBox(sign: Sign, course: CourseBox): Rect | null {
   const span = spanOf(sign);
@@ -320,15 +305,14 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
 /** A phone's hand stands close under the course: a line's number there lies over the blank top of a hand card, not under it. A course that slides (`slides`) is cut at its foot, so its number stands higher. */
 const OVER_HAND = "calc(var(--z-live) + 1)";
 
-/** A shield over the blocks it covers: its rim round them, over the cards' edges. `next`: the half it turns to, dashed, with the turn's arrow. */
-function Shield(props: { readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
+/** The half of her course a shield turns to: a dashed rim round its blocks, over the cards' edges, with the turn's arrow. The shield itself is foe-things.tsx's. */
+function Turning(props: { readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const r = spanBox(props.sign, props.course);
   if (r === null) return null;
-  const next = props.sign.kind === "turns";
-  const [over, rim, round] = props.phone ? [3, 3, 9] : [9, 6, 22];
+  const [over, rim, round] = props.phone ? [3, 1.8, 9] : [9, 3.6, 22];
   return (
-    <span data-sign-range={props.sign.kind} aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: next ? `${rim * 0.6}px dashed ${INK.rose}` : `${rim}px solid ${INK.iron}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, ...(next ? {} : { boxShadow: `0 0 0 2px ${INK.coal}, inset 0 0 0 2px ${INK.coal}` }), zIndex: next && props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      {next && <SignTag sign={props.sign} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />}
+    <span data-sign-range="turns" aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: `${rim}px dashed ${INK.rose}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
+      <SignTag sign={props.sign} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />
     </span>
   );
 }
@@ -388,9 +372,8 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
-      {[...on.block].flatMap(([at, signs]) => signs.filter((s) => s.kind === "hangs" || s.kind === "comes").map((s) => <Crawler key={`${s.kind}-${s.foe}`} cell={cellAt(course, at)} next={s.kind === "comes"} phone={phone} />))}
       {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={signs.map((s) => s.n ?? 0).join(" + ")} course={course} phone={phone} slides={slides} />)}
-      {on.range.map((s) => (s.kind === "stretch" ? null : <Shield key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} />))}
+      {on.range.map((s) => (s.kind === "turns" ? <Turning key={`turns-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
       {tags.map((t) => (
         <span key={t.key} style={{ ...place(t.r), display: "grid", placeItems: "center", zIndex: 4, pointerEvents: "none" }}>
           <SignTag sign={t.sign} phone={phone} k={k} />
