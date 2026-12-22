@@ -307,6 +307,7 @@ def _choose_targets(state: GameState, stack_manager: 'StackManager', trig: Trigg
 
 def _aimed(trig: TriggeredStackItem, stack_manager: 'StackManager', choice: PendingChoice, selected: list,
            state: GameState) -> list[Event]:
+    trig.id = f"{trig.source_id}-{state.next_timestamp()}"  # TARGET_CHOSEN names it in the event log: no random id there
     trig.aimed_at = [_picked(picked) for picked in selected]
     trig.chosen_targets = [[Target(id=target, is_player=target in state.players) for target in trig.aimed_at]]
     stack_manager.push_triggered_ability(trig)

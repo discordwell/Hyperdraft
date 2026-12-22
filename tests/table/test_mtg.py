@@ -257,7 +257,7 @@ def test_restless_lands_become_creatures_and_attack():
     match = table({"board": ["Hallowed Fountain"] * 3 + ["Restless Anchorage"]}, {"board": ["Sentinel of the Nameless City"]})
     for start in ("Restless Anchorage", "Attack them with Restless Anchorage", "Declare the attack"):
         do(match, start)
-    assert match.board()["foe"]["life"] == 18 and names(match, "you", "others") == ["Map Token"]
+    assert match.board()["foe"]["life"] == 18 and names(match, "you", "others") == ["Map"]
 
 
 def test_the_tokens_every_set_makes_do_what_such_a_token_does():
@@ -355,8 +355,9 @@ def test_ugins_exile_waits_on_the_stack_above_him():
     match = table({"board": ["Mountain"] * 7, "hand": ["Ugin, Eye of the Storms"]},
                   {"board": ["Llanowar Elves"]})
     do(match, "Cast Ugin")
-    assert [s.kind for s in match.steps[2:4]] == ["trigger", "resolve"]
+    since = len(match.steps)
     do(match, "Choose their Llanowar Elves")
+    assert [s.kind for s in match.steps[since:]] == ["choose", "trigger", "resolve", "resolve"]
     assert names(match, "foe", "exile") == ["Llanowar Elves"] and names(match, "you", "others") == ["Ugin, Eye of the Storms"]
 
 

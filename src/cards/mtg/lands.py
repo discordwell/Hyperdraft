@@ -6,7 +6,7 @@ from src.cards.card_factories import make_land
 from src.cards.interceptor_helpers import (
     basic_land_filter, create_target_choice, CREATURE_TYPES, discard_a_card, make_activated_ability,
     make_animate_ability, make_as_enters, make_attack_trigger, make_etb_trigger, make_shockland_setup,
-    open_library_search, target_ids,
+    map_token, open_library_search, target_ids,
 )
 from src.engine import (
     CardType, Color, Event, EventType, GameObject, GameState, Interceptor, InterceptorAction, InterceptorPriority,
@@ -426,17 +426,7 @@ def restless_anchorage_setup(obj: GameObject, state: GameState) -> list[Intercep
                          description="{1}{W}{U}: This land becomes a 2/3 Bird creature with flying until end of turn.")
 
     def attack_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.OBJECT_CREATED,
-            payload={
-                'name': 'Map Token',
-                'controller': obj.controller,
-                'types': [CardType.ARTIFACT],
-                'subtypes': ['Map'],
-                'colors': []
-            },
-            source=obj.id
-        )]
+        return [map_token(obj.controller, obj.id)]
     return [make_attack_trigger(obj, attack_effect)]
 
 

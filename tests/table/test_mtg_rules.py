@@ -152,7 +152,7 @@ def test_the_cards_as_the_wiki_tells_it():
     do(match, "Cast Boomerang Basics on your Sentinel"), do(match, f"Cast {SENTINEL}")
     again = card(match, SENTINEL)
     assert again["power"] == 3 and not again.get("counters") and not may(match, "Attack them")
-    assert names(match, "you", "others") == ["Map Token"], "what it does when it enters, it does again"
+    assert names(match, "you", "others") == ["Map"], "what it does when it enters, it does again"
 
     match = table({"board": ["Swamp"] * 8, "hand": ["Unholy Annex"]}, {})
     do(match, "Cast Unholy Annex")
