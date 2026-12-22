@@ -111,22 +111,40 @@ export const CSS = `
 .bs-strip-large .bs-strip-text { font-size: 20px; gap: 6px; }
 .bs-strip-large .bs-strip-text > b { font-size: 31px; }
 
-/* Offers. */
-.bs-offer { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; padding-bottom: 60px; }
+/* What you are offered: cards stand on the dash, souvenirs hang from the mirror. */
+.bs-offer { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding-bottom: 88px; }
 .bs-row { display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 24px; }
-.bs-offer-cards { display: flex; flex-direction: column; align-items: center; gap: 28px; }
-.bs button.bs-pass { gap: 16px; font-size: 22px; min-height: 50px; }
-.bs-offer-artifacts { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(720px, 80%); }
-.bs-offer[data-both="true"] { gap: 20px; }
-.bs-offer h2 { font-size: 24px; color: var(--game-ink); }
-.bs-offer[data-both="true"] .bs-offer-artifacts h2 { grid-column: 1 / -1; justify-self: center; }
-.bs-offer[data-both="true"] .bs-offer-cards { gap: 14px; }
-.bs-offer[data-both="true"] .bs-offer-artifacts { display: grid; grid-template-columns: repeat(3, 1fr); width: calc(100% - 128px); align-items: stretch; justify-items: stretch; }
-.bs-offer[data-both="true"] .bs-offer-artifacts .bs-pass { grid-column: 2; justify-self: center; }
-.bs-spoils { display: inline-flex; align-items: center; gap: 28px; font-size: 32px; }
-.bs-gained { display: inline-flex; align-items: center; gap: 12px; text-align: left; font-size: 17px; }
-.bs-gained > span:last-child { display: grid; }
-.bs-gained b { font: 700 23px/1.1 var(--font-display); }
+.bs-offer-cards { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.bs-offer-cards .bs-card { box-shadow: 0 0 0 2px var(--game-ink), 0 4px 0 1px color-mix(in srgb, var(--game-ink) 40%, transparent), 0 30px 22px -8px color-mix(in srgb, var(--game-ink) 55%, transparent); }
+.bs button.bs-pass { position: relative; z-index: 1; gap: 16px; font-size: 22px; min-height: 50px; }
+.bs-hangs { display: flex; justify-content: center; align-items: flex-start; gap: 36px; }
+.bs button.bs-hang, .bs-hang { position: relative; display: flex; flex-direction: column; align-items: center; padding: 0; background: none; border: none; min-width: 0; transform-origin: 50% -40px; }
+.bs-hang::before { content: ""; width: 4px; height: var(--chain, 34px); margin-bottom: -5px; background: repeating-linear-gradient(var(--game-ink) 0 5px, var(--game-paper) 5px 8px); }
+.bs-hang .bs-badge { z-index: 1; filter: drop-shadow(0 5px 0 color-mix(in srgb, var(--game-ink) 35%, transparent)); }
+.bs-tagged { display: grid; align-content: center; gap: 5px; margin-top: -12px; padding: 20px 16px 14px; ${PLATE} text-align: center; font: 500 16px/1.25 var(--font-body); text-wrap: balance; color: var(--game-buff); }
+.bs-tagged b { font: 700 23px/1 var(--font-display); color: var(--game-ink); }
+.bs button.bs-hang { animation: bs-sway 4.6s ease-in-out infinite alternate; }
+.bs button.bs-hang:nth-of-type(2) { animation-duration: 5.4s; animation-delay: -2s; }
+.bs button.bs-hang:nth-of-type(3) { animation-duration: 5s; animation-delay: -3.4s; }
+@keyframes bs-sway { from { transform: rotate(-1.1deg); } to { transform: rotate(1.1deg); } }
+@media (prefers-reduced-motion: reduce) { .bs button.bs-hang { animation: none; } }
+.bs button.bs-hang:hover:not(:disabled) { animation-play-state: paused; }
+.bs button.bs-hang:hover:not(:disabled) .bs-tagged, .bs button.bs-hang:focus-visible .bs-tagged { background: var(--game-gold); color: var(--game-ink); }
+.bs button.bs-hang:focus-visible { outline: none; }
+.bs-offer:is([data-from="opening"], [data-both="true"]), .bs-offer:not(:has(.bs-offer-cards)) { justify-content: flex-start; padding: 0; gap: 0; }
+.bs-offer:not(:has(.bs-offer-cards)) .bs-hangs { position: absolute; top: calc(var(--mirror) - 6px); left: 0; right: 0; gap: 60px; }
+.bs-offer:not(:has(.bs-offer-cards)) .bs-hang { width: 300px; --chain: 62px; }
+.bs-offer:not(:has(.bs-offer-cards)) .bs-tagged { width: 100%; padding: 26px 20px 20px; font-size: 20px; }
+.bs-offer:not(:has(.bs-offer-cards)) .bs-tagged b { font-size: 30px; }
+.bs-offer:not(:has(.bs-offer-cards)) .bs-head { position: absolute; bottom: 26px; left: 0; right: 0; }
+.bs-offer:not(:has(.bs-offer-cards)) .bs-pass { position: absolute; top: calc(100% + 34px); }
+.bs-offer[data-both="true"] .bs-head { position: absolute; left: 24px; top: 96px; }
+.bs-offer[data-both="true"] .bs-hangs { position: absolute; top: calc(var(--mirror) - 6px); left: 0; right: 0; gap: 40px; }
+.bs-offer[data-both="true"] .bs-hang { width: 270px; --chain: 26px; }
+.bs-offer[data-both="true"] .bs-hangs .bs-pass { position: absolute; right: 24px; top: 40px; }
+.bs-offer[data-both="true"] .bs-offer-cards { position: absolute; bottom: 92px; left: 0; right: 0; gap: 16px; }
+.bs-gained { position: absolute; transform: translateX(-50%); width: 300px; }
+.bs-spoils { position: absolute; display: flex; align-items: center; gap: 18px; white-space: nowrap; transform: translate(-50%, 52px); ${PLATE} padding: 4px 16px 6px 11px; font-size: 32px; }
 
 /* A pile, and a pick from one. */
 .bs-pick { flex: 1; display: flex; align-items: center; justify-content: center; gap: 24px; width: 100%; padding: 0 40px 90px; }
@@ -208,8 +226,6 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs-deal .bs-strip-text > b { grid-column: 1 / -1; }
 .bs-price { color: var(--game-coral); }
 .bs-gain { color: var(--game-mint); display: flex; align-items: center; gap: 8px; }
-.bs-seam { flex: 1; display: grid; place-content: center; justify-items: center; gap: 30px; padding-bottom: 60px; }
-.bs-seam .bs-head p { max-width: 620px; }
 .bs-end { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding-bottom: 90px; }
 .bs-end[data-won="false"] h1 { ${sign("coral")} }
 .bs-facts { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, auto); gap: 14px 46px; }
@@ -265,22 +281,25 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs[data-form="phone"] button.bs-strip-large { min-height: 62px; }
 .bs[data-form="phone"] .bs-strip-large .bs-strip-text > b { font-size: 20px; }
 .bs[data-form="phone"] .bs-offer { gap: 8px; padding-bottom: 6px; }
-.bs[data-form="phone"] .bs-row { gap: 12px; }
+.bs[data-form="phone"] .bs-row { gap: 10px; }
 .bs[data-form="phone"] .bs-offer-cards { gap: 8px; }
-.bs[data-form="phone"] .bs-offer h2 { font-size: 16px; }
-.bs[data-form="phone"] .bs-offer .bs-head { display: flex; align-items: center; gap: 10px; }
-.bs[data-form="phone"] .bs-offer .bs-head p { margin-top: 0; }
-.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-offer-artifacts h2 { justify-self: start; }
-.bs[data-form="phone"] .bs-offer-artifacts { gap: 8px; width: min(520px, 74%); }
-.bs[data-form="phone"] .bs-offer[data-both="true"] { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; align-items: start; justify-items: center; gap: 8px 14px; padding: 4px 12px 0; }
-.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-head { grid-column: 1 / -1; }
-.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-row { gap: 6px; }
-.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-offer-artifacts { grid-template-columns: 1fr; width: 100%; gap: 6px; }
-.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-offer-artifacts .bs-pass { grid-column: 1; justify-self: start; }
-.bs[data-form="phone"] button.bs-pass { font-size: 17px; }
-.bs[data-form="phone"] .bs-spoils { font-size: 24px; gap: 16px; }
-.bs[data-form="phone"] .bs-gained { font-size: 13px; }
-.bs[data-form="phone"] .bs-gained b { font-size: 17px; }
+.bs[data-form="phone"] button.bs-pass { font-size: 17px; min-height: 44px; }
+.bs[data-form="phone"] .bs-tagged { font-size: 12.5px; line-height: 1.15; padding: 12px 8px 8px; margin-top: -8px; gap: 2px; }
+.bs[data-form="phone"] .bs-tagged b { font-size: 16px; }
+.bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-hangs { gap: 16px; }
+.bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-hang { width: 236px; --chain: 22px; }
+.bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-tagged { font-size: 14.5px; padding: 14px 10px 10px; }
+.bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-tagged b { font-size: 20px; }
+.bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-head { bottom: 10px; }
+.bs[data-form="phone"] .bs-offer:not(:has(.bs-offer-cards)) .bs-pass { top: calc(100% + 10px); }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-head { left: 8px; top: auto; bottom: 10px; }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-hangs { gap: 8px; top: calc(var(--mirror) - 4px); }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-hang { width: 200px; --chain: 8px; flex-direction: column; }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-hangs .bs-pass { right: 8px; top: 44px; padding: 2px 10px; }
+.bs[data-form="phone"] .bs-offer[data-both="true"] .bs-offer-cards { bottom: 6px; flex-direction: row; justify-content: center; align-items: flex-end; }
+.bs[data-form="phone"] .bs-gained { width: 178px; }
+.bs[data-form="phone"] .bs-gained .bs-hang { --chain: 12px; }
+.bs[data-form="phone"] .bs-spoils { gap: 11px; font-size: 21px; padding: 2px 11px 4px 8px; transform: translate(-50%, calc(-100% - 24px)); }
 .bs[data-form="phone"] .bs-pick { padding: 0 12px 4px; gap: 12px; }
 .bs[data-form="phone"] .bs-main > .bs-head:first-child { padding-top: 4px; }
 .bs[data-form="phone"] .bs-side { min-height: 200px; gap: 8px; align-self: flex-start; justify-content: flex-start; }
@@ -308,7 +327,6 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs[data-form="phone"] main > .bs-place { grid-template-columns: 2fr 3fr; gap: 14px; padding: 0 14px 48px; }
 .bs[data-form="phone"] .bs-place-side { gap: 8px; }
 .bs[data-form="phone"] .bs-place-list { gap: 8px; }
-.bs[data-form="phone"] .bs-seam { gap: 10px; padding-bottom: 30px; }
 .bs[data-form="phone"] .bs-end { gap: 8px; padding: 0 12px 54px; }
 .bs[data-form="phone"] .bs-facts { gap: 3px 18px; }
 .bs[data-form="phone"] .bs-facts li { font-size: 13px; gap: 5px; }

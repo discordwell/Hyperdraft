@@ -54,6 +54,12 @@ The Freeway and the Coast Road (branch `broadside/roads`)
 - Each road has a rule of the ground, and its drivers are made for it. The Freeway: lanes, traffic off one end and in at the other, wrecks that stay (`ACTS[].wrecks`). A driver that keeps lanes changes them without turning (`merge` in `geo.ts`), so its course reads at a glance.
 - A wreck is a plain disc with the driver's id. It stops everybody alike, takes a shove like a ship and passes one on, and is gone when it is rammed with a prow. So where you wreck somebody is a choice.
 - On the Phone goes seven spaces straight, every turn, and hits the first thing in its lane. It is harmless to whoever crosses in time, and a weapon for whoever shoves something into its lane.
+- The last one left that drives off the end does not come back. Before that rule a lone phone driver was chased for ten turns.
+- Lane Hog drives your course from where it stands. Straight on it stays where it is beside you, so it is beaten by bends, by braking behind it and by what stands in its way. It crashes into things because it looks only at you.
+- Weaver ends just before you, on the lane or on the line, and its only gun is its back. What it does to you is the turn after: 4 spaces and no more, with a phone driver in the next lane.
+- Snowplow does no harm. It shoves whatever is in its way for the rest of its drive, by the rule every shove goes by, so what you stand before is the danger. It goes first in a line-up, for the others honk at where it leaves you.
+- Tanker blows up when the one who drives has stopped, not when it is wrecked: with way left you are out of its circle by then. It hits everybody alike, so it is the player's to use. It leaves no wreck.
+- `players/fair.ts` counts the seeds in which a first turn hurts whatever free course is driven. It has to say 0. (`tail` and `picketThree`, older line-ups, say 10 of 40.)
 - A new driver is one property that the rules read. No rule knows a driver's name.
 
 The pool, second batch (twelve)
@@ -73,3 +79,10 @@ The pool, third batch (thirteen), and the tune-ups
 - Cut Them Off was Merge with a bigger number. It now shoves the way you drive: you choose by your course what the ship is driven into.
 - Twelve tune-ups were only a number. Each now does or multiplies something else; Foghorn needs less room and Insurance Claim pays more, and that is all they need.
 - The order in which drivers go has no card: the page does not show it, so a player could not aim at it.
+
+Souvenirs that change how you drive (twelve), and the sea names
+- Each makes another drive the good one: slow (Cup Holder), the same again (Cruise Control), into a ship (Bobblehead), up to a ship (Parking Sensor), past at some distance (Side Mirrors), to the examiner's item (Gold Star), after a wreck (Siphon Hose), over your own cones (Hole in the Trunk), end facing where you like (Bald Tires).
+- Three come from bosses and cut both ways: Stop Sign on an Arm (all pay for every space, each third turn), Porch Light (all come early, and near ones make you loud), Stuck Turn Signal (all aim at your hard left and hit harder).
+- A Parking Sensor does not work right before a ship: she stood there for ever, wedged between two wrecks.
+- The same 60 runs with and without these twelve came out the same (39 and 36 through Act 1, 7 and 6 through Act 2).
+- The souvenirs and odd things of the old sea game have names from this road now; their ids stay.

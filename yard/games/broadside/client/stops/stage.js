@@ -67,15 +67,21 @@ export function mountScene(canvas, { id, phone, still, act, facts, drawn }) {
   }
 }
 
-/** Scenes as pictures that stand still: each drawn once into a canvas of its own. Returns where the speaker is in each. */
-export function takePictures(list, { phone, facts }) {
+/** The top of a panel is left for what is said in it. */
+const SAID = 0.25
+/** Scenes as pictures that stand still, each in a canvas of its own, drawn one after another so that the first is there at once. `onTaken(i, mouth)`. Returns what stops it. */
+export function takePictures(list, { phone, facts, act, whole = false, onTaken }) {
   if (phone) setSoft(6, 10)
-  const mine = document.createElement('canvas'), R = renderer(mine), fin = makeFinish(R, { levels: 4 }), cam = new T.PerspectiveCamera(FOV, 1, 2, 900)
-  const out = list.map(({ id, canvas, w, h }) => {
-    const scale = Math.min(devicePixelRatio || 1, 2), scene = open(R, id, phone, { facts }); canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale)
-    R.setSize(canvas.width, canvas.height, false); fin.size(canvas.width, canvas.height); aimed(cam, scene.f, w, h, { x: 0, y: 0, w, h })
+  const mine = document.createElement('canvas'), R = renderer(mine), fin = makeFinish(R, { levels: 4 }), cam = new T.PerspectiveCamera(FOV, 1, 2, 900), scale = Math.min(devicePixelRatio || 1, 2)
+  let i = 0, timer = 0
+  const take = () => {
+    const { id, canvas, w, h } = list[i], scene = open(R, id, phone, { facts, act }); canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale)
+    R.setSize(canvas.width, canvas.height, false); fin.size(canvas.width, canvas.height); aimed(cam, scene.f, w, h, whole ? { x: 0, y: 0, w, h } : { x: 0, y: h * SAID, w, h: h * (1 - SAID) })
     clearFlashes(); scene.st.look(scene.f.aim[0], scene.f.aim[2]); scene.tick(1.6, cam); scene.st.render(fin, cam, 1.6)
-    canvas.getContext('2d').drawImage(mine, 0, 0); scene.free(); return where(cam, scene, w, h, phone)
-  })
-  drop(R); return out
+    canvas.getContext('2d').drawImage(mine, 0, 0); const mouth = where(cam, scene, w, h, phone); scene.free(); i++
+    if (i < list.length) timer = setTimeout(take, 30); else { timer = 0; drop(R) }
+    onTaken?.(i - 1, mouth)
+  }
+  timer = setTimeout(take, 30)
+  return () => { if (timer) { clearTimeout(timer); drop(R) } }
 }

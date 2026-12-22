@@ -1,7 +1,7 @@
 // How drivers choose their courses. They know where your last drive can carry you without a card, the straight way
 // first, and spread their guns over those places. They never know what you will steer.
 
-import { abeam, ahead, beside, bendFor, bit, course, type Drive, drive, newDrive, norm, r3, RAD, rim } from "./geo.ts";
+import { abeam, ahead, beside, bendFor, bit, course, type Drive, drive, LOOKS, newDrive, norm, r3, RAD, rim } from "./geo.ts";
 import { goal } from "./item.ts";
 import { K } from "./numbers.ts";
 import type { Fight, Foe, Gun, Kind, Plan } from "./state.ts";
@@ -20,6 +20,8 @@ const HERS = newDrive();
 /** The parts of a long ship as it is towed round its course; the first is its head. */
 export const PARTS: readonly Drive[] = Array.from({ length: 8 }, newDrive);
 
+const atEnd = (u: Gun): u is Gun & { readonly side: "bow" | "stern" } => u.side === "bow" || u.side === "stern";
+
 export type Wheel = { reach(s: Fight): { readonly lo: number; readonly hi: number }; most(s: Fight, len: number): number };
 
 /** Whether a gun hits a ship of that size at a place, when its driver drives so. */
@@ -34,7 +36,7 @@ export function covers(b: Drive, r: number, u: Gun, x: number, y: number, size: 
     return false;
   }
   if (u.side === "round") return Math.hypot(b.x[b.n]! - x, b.y[b.n]! - y) - size <= far;
-  if (u.side === "bow") return ahead(b.x[b.n]!, b.y[b.n]!, b.h[b.n]!, x, y, size, far) > 0;
+  if (atEnd(u)) return ahead(b.x[b.n]!, b.y[b.n]!, b.h[b.n]! + LOOKS[u.side], x, y, size, far) > 0;
   return abeam(b, x, y) >= 0 && beside.side === (u.side === "port" ? 0 : 1) && beside.gap - size <= far;
 }
 /** The guns of a driver that can honk this turn. */
@@ -49,6 +51,17 @@ export function chase(f: Foe, k: Kind, x: number, y: number): Plan {
   return { len: r3(len), turn: Math.round(Math.max(-k.turn, Math.min(k.turn, turn))) + 0 };
 }
 
+/** Whether a driver has no course of its own: it answers the one you draw. */
+export const answers = (k: Kind): boolean => k.wish === "follow" || k.wish === "copy";
+/** The course of a driver when you drive this one and end there. */
+export function answer(f: Foe, k: Kind, end: { readonly x: number; readonly y: number }, mine: { readonly len: number; readonly turn: number }): Plan {
+  if (k.wish === "follow") return chase(f, k, end.x, end.y);
+  if (k.wish === "copy") return { len: Math.max(k.run[0], Math.min(k.run[1], mine.len)), turn: mine.turn };
+  return f.plan;
+}
+/** Whether a driver never looks where it goes. */
+export const blind = (k: Kind): boolean => answers(k) || k.wish === "on";
+
 /** The courses a driver can take at a length: even bends, or the lanes it can be in by the end of it. */
 function ways(f: Foe, k: Kind, len: number, most: number): Plan[] {
   if (!k.lanes) return BENDS.map((q) => ({ len, turn: Math.round(q * (k.turn + (most - len) * 14)) + 0 }));
@@ -58,7 +71,9 @@ function ways(f: Foe, k: Kind, len: number, most: number): Plan[] {
   // Turned out of its lane, it first turns back along the road.
   if (off !== 0) return [{ len, turn: Math.max(-90, Math.min(90, off)) }];
   if (k.wish === "on") return [on];
-  return K.LANES.filter((y) => Math.abs(y - f.y) < 3.3).map((y) => ({ ...on, turn: bendFor((y - f.y) * (away ? -1 : 1), len) }));
+  // Who wants to be where you are drives on the lines as well.
+  const at = k.wish === "lead" || k.wish === "plow" ? K.LANES.flatMap((y) => [y, y + 1.5]).slice(0, -1) : K.LANES;
+  return at.filter((y) => Math.abs(y - f.y) < 3.3).map((y) => ({ ...on, turn: bendFor((y - f.y) * (away ? -1 : 1), len) }));
 }
 
 /** `at`: they aim again in the middle of a turn, all at one place, and what is shut stays shut. */
@@ -92,8 +107,8 @@ export function plot(s: Fight, kinds: Readonly<Record<string, Kind>>, wheel: Whe
       done.set(f.id, { x: f.x, y: f.y });
       continue;
     }
-    if (k.wish === "follow") {
-      f.plan = chase(f, k, g.x, g.y);
+    if (answers(k)) {
+      f.plan = answer(f, k, g, s.plan);
       continue;
     }
     const lead = k.chain !== undefined;
@@ -150,8 +165,15 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
   } else if (k.wish === "park") {
     // Where you would be a turn later, for that is when its sides are open.
     v -= Math.hypot(g.x + g.c * s.me.len - ex, g.y + g.s * s.me.len - ey) * 1.2;
+  } else if (k.wish === "lead") {
+    v -= Math.abs((ex - g.x) * g.c + (ey - g.y) * g.s - want) * 0.9 + Math.abs((ey - g.y) * g.c - (ex - g.x) * g.s) * 0.7;
+  } else if (k.wish === "plow") {
+    // The more way it has left when it meets you, the farther you go.
+    let m = 0;
+    for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - g.x, b.y[i]! - g.y) < Math.hypot(b.x[m]! - g.x, b.y[m]! - g.y)) m = i;
+    v += (b.n - m) * b.ds * 0.6 - Math.hypot(b.x[m]! - g.x, b.y[m]! - g.y) * 1.5;
   } else if (k.wish === "curl") v += -Math.abs(d - want) * 0.8 - (d < 1.8 ? 6 : 0);
-  if (d < k.r + K.BODY + 0.3) v -= 8;
+  if (d < k.r + K.BODY + 0.3 && !k.plow) v -= 8;
   for (const o of s.foes) {
     if (o === f) continue;
     const ok = kinds[o.kind] as Kind;
@@ -159,15 +181,16 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     const at = done.get(o.id) ?? o;
     if (Math.hypot(at.x - ex, at.y - ey) < k.r + ok.r + 0.5) v -= 9;
     for (const u of k.guns) {
+      if (k.plow) continue;
       if (u.side === "touch") {
         for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - at.x, b.y[i]! - at.y) < k.r + ok.r) { v -= 8; break; }
-      } else if (u.side === "bow") {
-        if (ahead(ex, ey, eh, at.x, at.y, ok.r, u.reach ?? 0) > 0) v -= 6;
+      } else if (atEnd(u)) {
+        if (ahead(ex, ey, eh + LOOKS[u.side], at.x, at.y, ok.r, u.reach ?? 0) > 0) v -= 6;
       } else if (abeam(b, at.x, at.y) >= 0 && beside.side === (u.side === "port" ? 0 : 1) && beside.gap - ok.r <= (u.reach ?? 0)) v -= 6;
     }
   }
   for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < k.r + 0.35) { v -= 5; break; }
-  for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
+  if (!k.plow) for (const q of s.blocks) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - q.x, b.y[i]! - q.y) < k.r + q.r) { v -= 12; break; }
   return v;
 }
 

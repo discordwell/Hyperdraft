@@ -27,7 +27,7 @@ type Choice = EventPage["choices"][number];
 const ROADS = ["dawn", "noon", "sunset"] as const;
 export const roadOf = (act: number): string => ROADS[act - 1] ?? "dawn";
 /** For a harness that looks at one picture at a time. */
-const still = (): boolean => new URLSearchParams(location.search).has("still");
+export const still = (): boolean => new URLSearchParams(location.search).has("still");
 
 // ---------------------------------------------------------------------------
 // The scene, in the window's own layer.

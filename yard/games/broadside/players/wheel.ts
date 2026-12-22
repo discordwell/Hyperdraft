@@ -138,7 +138,7 @@ function fits(s: Fight, eye: Eye, uid: string, side: Side, wheels: number, guard
   if (side === "stern" && !k.rear) return eye.behind.reduce((n, f) => n + (k.mines > 0 ? k.mines : harm(s, k, 0, wheels, f, 1, 0, 0, aims) + k.slick * 2), 0) + (k.smoke ? 3 : 0);
   return (side === "stern" ? eye.aft : eye[side]).reduce((n, p, i) => {
     if (side !== "bow" && side !== "stern" && p.gap > K.REACH * k.far) return n;
-    const m = (p.aims ? K.AIMS : 1) * (p.foe.tar === s.turn ? (p.foe.tarBy ?? 2) : 1) * (side !== "bow" && p.gap <= K.CLOSE ? k.close : 1) * (p.blind ? k.blind : 1) * (p.foe.hp === p.foe.max ? k.hello : 1);
+    const m = (p.aims ? K.AIMS : 1) * (p.foe.tar === s.turn ? (p.foe.tarBy ?? 2) : 1) * (side !== "bow" && p.gap <= fight.close(s) ? k.close : 1) * (p.blind ? k.blind : 1) * (p.foe.hp === p.foe.max ? k.hello : 1);
     const bites = k.mute > 0 || k.spin > 0 ? fight.kindOf(p.foe).guns.reduce((x, u) => Math.max(x, fight.bite(s, u)), 0) * 0.4 : 0;
     const by = k.push + slung(s, k);
     const crash = by > 0 ? bumped(s, k.along ? { ...p, dir: p.h } : p, by + heavier(s), k.crash) : 0;
@@ -237,6 +237,14 @@ function opener(s: Fight): string | null {
   if ((s.rules["bell"] ?? 0) === 0 || s.helm.n > 0) return null;
   const spare = s.hand.filter((u) => fight.steers(s, u) && !kit(s, u).once);
   return spare.sort((a, b) => plain(s, a) - plain(s, b))[0] ?? null;
+}
+/** With both sides full of cards that stay nothing honks any more: the one missed least goes to the wheel, for a card in hand that honks. */
+function clogged(s: Fight): string | null {
+  const beam = ["port", "starboard"] as const;
+  if (s.helm.n > 0 || !beam.every((side) => s.ports[side].length > 0 && s.ports[side].every((l) => l.old && kit(s, l.c).stays) && fight.used(s, side) >= fight.room(s, side))) return null;
+  if (!s.hand.some((u) => !kit(s, u).stays && kit(s, u).sides.includes("port"))) return null;
+  const [least] = beam.flatMap((side) => s.ports[side].map((l, i) => ({ key: `unload:${side}:${i}`, missed: plain(s, l.c) }))).sort((a, b) => a.missed - b.missed);
+  return least?.key ?? null;
 }
 /** How much a card is missed when it goes to the wheel. */
 const plain = (s: Fight, uid: string): number => {
@@ -465,6 +473,8 @@ function strong(s: Fight): Turn {
 export function turn(f: Fight, wheel: Wheel, d: Die): Turn {
   const s = fight.guess(f, Math.floor(d() * 1e6));
   paint(s);
+  const full = clogged(s);
+  if (full !== null) return [full];
   const first = opener(s);
   if (first !== null) return [`helm:${first}`];
   return wheel === "person" ? person(s, d) : strong(s);

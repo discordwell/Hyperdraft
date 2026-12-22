@@ -12,6 +12,7 @@ import { K, SIDES, endsOf } from "../fight/index.ts";
 import type { CardInDeck } from "../rules/types.ts";
 import { namespaceOf } from "../../../packages/shell/src/game.ts";
 import { readSettings } from "../../../packages/shell/src/session/save.ts";
+import { loadsOf } from "./board/loads.ts";
 import type { Box, Mounted } from "./board/fight.js";
 import { mountFight } from "./board/fight.js";
 import { timeline } from "./board/turn.js";
@@ -94,12 +95,12 @@ function View(props: BoardProps) {
       page.style.setProperty("--turn-tone", tone);
     };
     const it = mountFight(host, canvas.current, {
-      rules: { ...fight, SIDES, endsOf }, phone, still: still(), svg, card, words: BOARD_WORDS, sound, calm, ...HANDS,
+      rules: { ...fight, SIDES, endsOf, loadsOf }, phone, still: still(), svg, card, words: BOARD_WORDS, sound, calm, ...HANDS,
       name: (kind) => (FOE_NAMES as Readonly<Record<string, string>>)[kind] ?? kind,
       pay: ({ item: { pay: [u] } }) => ({ pic: pictureOf(u?.v ?? "") ?? "gold", n: `${u?.v === "loud" ? "+" : ""}${typeof u?.["n"] === "number" ? u["n"] : 1}` }),
       act: (key) => newest.current.act(key),
       clock: () => newest.current.clock(),
-      onPlan: (_s, fc, sums) => cost(fc.over === "won" ? "✓" : `−${sums.me.n}`, fc.over === "won" || sums.me.n === 0 ? "#0a7a4c" : "#e0143c"),
+      onPlan: (_s, fc, sums) => cost(fc.over === "won" ? "✓" : sums.me.n === 0 ? "0" : `−${sums.me.n}`, fc.over === "won" || sums.me.n === 0 ? "#0a7a4c" : "#e0143c"),
     });
     board.current = it;
     (globalThis as { board?: Mounted }).board = it;
@@ -127,7 +128,7 @@ function View(props: BoardProps) {
     const begun = played !== null && played.n !== n.current && played.step.kind === "end" && props.clock() !== null;
     n.current = played?.n ?? 0;
     if (before !== see || !begun) it.show(see, { where: ROADS[(see.act - 1) % ROADS.length] ?? "dawn", fresh: before === null || before.fight !== see.fight || see.turn < before.turn });
-    if (begun) it.play(see, played.step.events as readonly Ev[], props.next as Fight | null);
+    if (begun) it.play(see, played.step.events as readonly Ev[], played.step.loads, props.next as Fight | null);
     was.current = { see, phone };
   }, [see, played?.n, phone]);
 
@@ -153,7 +154,7 @@ const piled = (s: Fight, uids: readonly string[]): CardInDeck[] => uids.flatMap(
 
 export const board: FightBoard = {
   View,
-  ms: (step) => (step.kind === "end" ? Math.round(timeline(step.events as readonly Ev[]).total * 1000) : 0),
+  ms: (step) => (step.kind === "end" ? Math.round(timeline(step.events as readonly Ev[], step.loads).total * 1000) : 0),
   piles(see) {
     const s = see as Fight;
     return { draw: piled(s, s.draw), gone: piled(s, s.gone) };

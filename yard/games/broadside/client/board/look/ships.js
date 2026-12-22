@@ -44,7 +44,7 @@ export class Ship extends T.Group {
     this.state = { head: 0, brake: 0, left: 0, right: 0, beacon: 0, red: 0, engine: 0.5, home: 1 }
     this.body = many(o.body.isBufferGeometry ? o.body : o.body.bake(o.bake), 1); this.body.name = 'body'; this.bodies = [this.body]; this.sway.add(this.body)
     for (const k in this.parts) if (!this.parts[k].parent) this.sway.add(this.parts[k])
-    this.guns = []; this.sets = []; this.count = { left: 0, right: 0, front: 0 }
+    this.guns = []; this.sets = []; this.count = { left: 0, right: 0, front: 0, back: 0 }
     this.addGuns(this.sway, o.guns ?? [], o.gunKind)
     this.plates = []; this.addPlates(this.sway, o.plates ?? [])
     this.lampSets = []; this.addLamps(this.sway, o.lamps ?? [])
@@ -53,11 +53,11 @@ export class Ship extends T.Group {
   addGuns(parent, list, kind = 'horn') {
     if (!list.length) return
     const m = many(horn(kind), list.length); m.name = 'guns'; parent.add(m)
-    list.forEach((q, i) => { const side = q.side === 0 ? 'front' : q.side < 0 ? 'left' : 'right', G = { m, i, side, n: this.count[side]++, p: X(q.x, q.y, q.z), q: new T.Quaternion().setFromEuler(new T.Euler(0, (q.side === 0 ? Math.PI / 2 : q.side < 0 ? Math.PI : 0) + (q.yaw ?? 0), 0)), s: q.s ?? 1, parent }; this.guns.push(G); this.setGun(G, 0, 0) })
+    list.forEach((q, i) => { const side = q.side === 0 ? 'front' : q.side === 2 ? 'back' : q.side < 0 ? 'left' : 'right', G = { m, i, side, n: this.count[side]++, p: X(q.x, q.y, q.z), q: new T.Quaternion().setFromEuler(new T.Euler(0, (q.side === 0 ? Math.PI / 2 : q.side === 2 ? -Math.PI / 2 : q.side < 0 ? Math.PI : 0) + (q.yaw ?? 0), 0)), s: q.s ?? 1, parent }; this.guns.push(G); this.setGun(G, 0, 0) })
     return m
   }
-  /** other horns than the ones she was built with. side: -1 left, 1 right, 0 the front */
-  refit(list, kind) { for (const m of new Set(this.guns.map((g) => g.m))) m.parent.remove(m); this.guns = []; this.count = { left: 0, right: 0, front: 0 }; this.addGuns(this.sway, list, kind); return this }
+  /** other horns than the ones she was built with. side: -1 left, 1 right, 0 the front, 2 the back */
+  refit(list, kind) { for (const m of new Set(this.guns.map((g) => g.m))) m.parent.remove(m); this.guns = []; this.count = { left: 0, right: 0, front: 0, back: 0 }; this.addGuns(this.sway, list, kind); return this }
   /** out: 0 folded against the hull, 1 as she carries it */
   setGun(G, recoil, heat, out = 1) {
     const M = new T.Matrix4().compose(G.p.clone().add(X(0, 0, -0.42 * recoil * G.s).applyQuaternion(G.q)), G.q, X(G.s, G.s, G.s).multiplyScalar(0.42 + 0.58 * out))

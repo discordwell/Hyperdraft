@@ -171,6 +171,18 @@ export const FIGHT_WORDS: FightWords = {
   hot: (n) => `Every card that hits also burns ${n}`,
   spark: () => "A burning ship that is wrecked throws its burn on every ship within 4",
   parade: (n) => `Pass 3 ships in one drive and you draw ${n} more next turn`,
+  nod: (n) => `Crash into a ship and you draw ${n} more next turn`,
+  cruise: (n) => `Drive exactly as far as last turn and your honks are ${n} louder on the way`,
+  cup: () => `Drive ${K.SLOW} or less without a crash and you keep the cards in your hand`,
+  siphon: (n) => `For each ship that is wrecked you can go faster or slower next turn${n === 1 ? "" : `, ${times(n)}`}`,
+  sensor: () => "You stop right before a ship and do not crash, unless you stood right before it already",
+  mirror: (n) => `Door to door starts ${n} farther away, for both of you`,
+  star: (n) => `Do the examiner's item and all your honks are ${n} louder this fight`,
+  hole: (n) => `Every drive loses a cone halfway. A cone hits for ${n}`,
+  sign: (n) => `Every third turn, every ship loses ${n} hull for each space it drives, yours too`,
+  gather: () => "Drivers who would come later are all there on turn 2",
+  porch: (n) => `For each driver within ${K.PORCH} of you when a turn begins, your honks are ${n} louder that turn`,
+  signal: (percent) => `Every driver aims at where a hard left would take you, and hits ${percent}% harder`,
   bell: (n) => `The first card at the wheel each turn draws ${n === 1 ? "a card" : `${n} cards`}`,
 };
 
@@ -186,6 +198,7 @@ export const ROADSIDE_WORDS: RoadsideWords = {
 /** What each driver does. "You" is the student; it hits its friends just as hard. */
 export const DRIVER_WORDS: DriverWords = {
   ahead: (reach, hit) => `Honks ahead at everything in line within ${reach}, for ${hit}`,
+  back: (reach, hit, brakes) => `Honks out of its back at everything in line within ${reach}, for ${hit}${brakes ? `, and steps on the brakes. If that hits you, you can drive no more than ${K.SLOW} next turn` : ""}`,
   sides: (reach, hit) => `Honks both ways at every ship it passes within ${reach}, for ${hit}`,
   oneSide: (reach, hit) => `Honks at every ship it passes within ${reach}, for ${hit}: from its left side one turn, from its right side the next`,
   everyOther: () => "Its sides are open every other turn",
@@ -197,7 +210,10 @@ export const DRIVER_WORDS: DriverWords = {
   straight: () => "Never turns",
   heavy: () => "Too heavy to shove, and a crash hurts it half as much",
   left: () => "Is left behind when the ship in front is wrecked",
-  lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end",
+  lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end, unless it is the last one left",
+  blows: (reach, hit) => `Wrecked, it blows up as soon as whoever is driving has stopped, and hits everything within ${reach} for ${hit}, drivers too`,
+  plows: (hit) => `Hits nobody. What is in its way it shoves along for the rest of its drive, ships, wrecks and you. You lose ${hit} for each space left when you can be shoved no farther`,
+  copies: (most) => `Drives the way you drive: as far, up to ${most}, and with the same bend. It looks only at you, and what gets in its way it crashes into. That takes ${K.CRASH} off both for each space it had left`,
   on: (hit) => `Never looks up. It goes straight on and crashes into the first thing in its lane, for ${hit}. It takes ${K.CRASH} for each space it had left`,
 };
 
@@ -278,12 +294,6 @@ export const EVENT_WORDS: { readonly [E in keyof typeof EVENTS]: StopWords<E> } 
   sea: { who: "Wes", says: "I thought it'd be about the size of a parking lot.", choices: { drive: "Let him drive for a bit", stay: "Stay until the sun's down" } },
   house: { who: "Jo", says: "She got the good cups out.", choices: { tea: "Sit down and have some tea", cups: "Take the good cups" } },
 };
-
-/** The page between two acts: what ended, and why the next begins. */
-export const SEAMS: readonly { readonly title: string; readonly says: string }[] = [
-  { title: "The freeway", says: "Everybody is already going very fast." },
-  { title: "The coast road", says: "The gate opened at last. Behind it there is no traffic at all." },
-];
 
 export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Tune up", overhaul: "Overhaul" };
 

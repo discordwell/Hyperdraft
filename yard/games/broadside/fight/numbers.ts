@@ -12,6 +12,10 @@ export const K = {
   FRONT: 8,
   /** How far behind the ship it hits a honk still goes. */
   BEHIND: 6,
+  /** Every how many turns the stop sign swings out. */
+  SIGN: 3,
+  /** From how near a driver can see a porch light. */
+  PORCH: 4,
   /** So many ships passed in one drive teach her something. */
   HANG: 2,
   /** How near a ship must be to where your drive ends to be shoved off. */

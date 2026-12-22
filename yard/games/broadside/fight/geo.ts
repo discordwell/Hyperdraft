@@ -121,6 +121,9 @@ export function ahead(x: number, y: number, h: number, tx: number, ty: number, t
   return along > 0 && along - tr <= reach && Math.abs(dy * c - dx * s) <= 0.25 + tr ? along : -1;
 }
 
+/** Where a front or a back looks, against the way a ship goes. */
+export const LOOKS = { bow: 0, stern: Math.PI } as const;
+
 export type Side = "port" | "starboard" | "bow" | "stern";
 export const SIDES: readonly Side[] = ["port", "starboard", "bow", "stern"];
 

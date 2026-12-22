@@ -4,8 +4,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect } from "react";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
-import type { Pin, Shown, Win } from "./place/place.js";
-import { makePlace, pin, pinsOf, spot } from "./place/place.js";
+import type { P3, Pin, Shown, Win } from "./place/place.js";
+import { makePlace, marksOf, pin, pinsOf, spot } from "./place/place.js";
 
 export const ROADS = ["dawn", "noon", "sunset"] as const;
 export type Road = (typeof ROADS)[number];
@@ -74,8 +74,11 @@ export function Pinned(props: { readonly box: DesignBox; readonly place: string;
   return <div className={`bs-pin ${props.className ?? ""}`} style={{ width: w, height: h, transform: pin(place, win(), phone, box, plane, w, h) } as CSSProperties}>{props.children}</div>;
 }
 
-/** Where a point of the place is, in the page's own pixels. */
-export function spotOf(box: DesignBox, place: string, p: readonly [number, number, number]): { readonly x: number; readonly y: number } {
-  const [x, y] = spot(place, win(), box.form === "phone", p);
+/** Where a point of the place is, or a mark it has by name, in the page's own pixels. */
+export function spotOf(box: DesignBox, place: string, at: string | P3): { readonly x: number; readonly y: number } {
+  const phone = box.form === "phone";
+  const p = typeof at === "string" ? marksOf(place, phone)[at] : at;
+  if (p === undefined) throw new Error(`${place} has no mark ${String(at)}`);
+  const [x, y] = spot(place, win(), phone, p);
   return { x: (x - box.offset.x) / box.scale, y: (y - box.offset.y) / box.scale };
 }
