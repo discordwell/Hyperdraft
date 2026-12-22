@@ -366,9 +366,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     ends,
     undo: slots.undo,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
-    // the hand is its choices; DONE is the whole ends' column, where END TURN was.
+    // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,
-    done: ends,
+    done: { x: endsX, y: plateTop - GAP - TAP, w: endsW, h: TAP },
     exhausted: slots.discard,
     piles: { draw: slots.draw, discard: slots.discard, played: slots.discard },
     refusal,

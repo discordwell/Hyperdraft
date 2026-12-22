@@ -250,7 +250,9 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </div>
       )}
       {/* The columns a tap reads, and plays a picked card on. */}
-      <Columns bits={b} picked={aim !== null ? inHand(aim) : null} heroX={hero.feet.x} thingCol={thingCol} act={act} chips={(uid) => chipsFor(b, uid, blockWords)} />
+      <div data-at-once="" style={{ display: "contents" }}>
+        <Columns bits={b} picked={aim !== null ? inHand(aim) : null} heroX={hero.feet.x} thingCol={thingCol} act={act} chips={(uid) => chipsFor(b, uid, blockWords)} />
+      </div>
       {b.refusal !== null && (
         <span data-region="refusal" role="status" className="display" style={{ ...box(l.refusal), display: "flex", alignItems: "flex-start", justifyContent: "center", fontSize: 13, zIndex: "calc(var(--z-live) + 3)", pointerEvents: "none" }}>
           <span style={{ padding: "3px 10px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)", textAlign: "center" }}><Words text={b.refusal.why} /></span>
@@ -773,7 +775,7 @@ function ReadBand(props: { readonly bits: PhoneFightBits; readonly card: HandCar
         </div>
       </div>
       {props.play !== null && r.play !== null && (
-        <ActionButton actionKey={props.play.key} tip={playTip} control="band-play" moveOn="play" style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
+        <ActionButton actionKey={props.play.key} tip={playTip} control="band-play" moveOn="play" attrs={{ "data-at-once": "" }} style={{ ...box({ ...r.play, x: r.play.x - room.x, y: r.play.y - room.y }), fontSize: 15, minHeight: TAP }}>
           PLAY
         </ActionButton>
       )}

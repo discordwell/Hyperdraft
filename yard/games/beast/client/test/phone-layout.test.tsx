@@ -203,6 +203,15 @@ describe("the fight on a phone", () => {
         }
   });
 
+  // Regression (the fresh player, 2026-12-22): DONE of a card's choice lay where END TURN stands. The pick closed the choice,
+  // and the click he meant for DONE ended his turn.
+  it("a choice's DONE stands on no part of END TURN's place", () => {
+    for (const s of SIZES) for (let n = 1; n <= MOST_THINGS; n++) {
+      const l = fightAt(s, n, PATTERNS[0]!);
+      expect(overlap(l.done, l.ends, 0), `${at(s)}, ${n} things`).toBe(false);
+    }
+  });
+
   it("stands every figure on the stage under the captions, clear of him, the cage, each other and the corner", () => {
     for (const s of SIZES)
       for (let n = 1; n <= MOST_THINGS; n++)
