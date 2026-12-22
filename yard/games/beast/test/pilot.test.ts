@@ -178,16 +178,16 @@ both(
 both(
   "Surprise! aimed where it runs a thing in",
   {
-    what: "a moth 5 from its nerve and a fresh moth, 6 bars up: aimed at the first it runs in (push 4 and 1 panic) and the door shuts",
-    at: { fight: "moths", hand: ["surprise"], things: [{ fright: 3 }, { fright: 0 }], bars: 6 },
+    what: "a specimen 5 from its nerve and a fresh one, 6 bars up: aimed at the first it runs in (push 3 and 1 panic) and the door shuts",
+    at: { fight: "a2_lab", hand: ["surprise"], things: [{ fright: 4 }, { fright: 0 }], bars: 6 },
     holds: (t) => {
       expect(t.plays).toEqual(["surprise@1"]);
       expect(cellsAfter(t)).toBe(1);
     },
   },
   {
-    what: "the same moth with no bars up and none in hand: run in, it is 5 short, held for 10 or let out Cornered",
-    at: { fight: "moths", hand: ["surprise"], things: [{ fright: 3 }, { fright: 0 }], bars: 0 },
+    what: "the same one with no bars up and none in hand: run in, it is 4 short, held for 8 or let out Cornered",
+    at: { fight: "a2_lab", hand: ["surprise"], things: [{ fright: 4 }, { fright: 0 }], bars: 0 },
     holds: (t) => expect(t.plays).not.toContain("surprise@1"),
   },
 );
@@ -197,8 +197,8 @@ both(
 both(
   "a loud card before the run-in",
   {
-    what: "Hello, Everybody! (Loud 2) and Surprise! with a moth 4 from its nerve on 4 bars and two fresh: the noise runs it in calm and the door shuts free",
-    at: { fight: "moths", hand: ["hello", "surprise"], things: [{ fright: 4 }, { fright: 0 }, { fright: 0 }], bars: 4 },
+    what: "Hello, Everybody! (Loud 2) and Surprise! with a Clerk 4 from his nerve on 4 bars and two fresh: the noise runs him in calm and the door shuts free",
+    at: { fight: "a2_overtime", hand: ["hello", "surprise"], things: [{ fright: 8 }, { fright: 0 }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       expect(t.plays[0]).toBe("hello");
       expect(t.end).toBe("press");
@@ -473,16 +473,16 @@ both(
 both(
   "the turn's order (the search's polish, A2 r1)",
   {
-    what: "two fresh Night Guards, Duck, Hello, Everybody!, Put Up Bars and two Surprise!: Duck last, and the door shuts without a hold",
+    what: "two fresh Night Guards, Duck, Hello, Everybody!, Put Up Bars and two Surprise!: Duck after the last loud card and the bars after the run-in, which the guard still loose would cut, and the door shuts without a hold",
     at: { fight: "guards", hand: ["duck", "hello", "surprise", "put_up_bars", "surprise"], pile: ["surprise", "surprise", "put_up_bars", "put_up_bars", "duck"], things: [{ fright: 0 }, { fright: 0 }] },
     holds: (t) => {
       expect(t.end).toBe("press");
-      expect(placeOf(t, "duck")).toBe(t.plays.length - 1);
+      expect(kinds(t).slice(-2).sort()).toEqual(["duck", "put_up_bars"]);
     },
   },
   {
     what: "three fresh moths, Hello, Everybody!, Lean on It and three Surprise!: Hello's noise on the run-ins costs 24 more to hold",
-    at: { fight: "moths", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 0 }, { fright: 0 }, { fright: 0 }] },
+    at: { fight: process.env["PF"] ?? "moths", hand: ["hello", "lean_on_it", "surprise", "surprise", "surprise"], pile: ["put_up_bars", "put_up_bars", "duck", "duck", "surprise"], things: [{ fright: 0 }, { fright: 0 }, { fright: 0 }] },
     holds: (t) => {
       expect(t.plays).not.toContain("hello");
       expect(hpAfter(t)).toBeGreaterThanOrEqual(54);

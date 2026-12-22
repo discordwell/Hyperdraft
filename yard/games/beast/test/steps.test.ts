@@ -84,19 +84,19 @@ describe("judging a step from the cells the fight shut", () => {
   });
 
   it("a first step wants the kind alone in the first cell: shut in with another kind, it is not first", () => {
-    const j = stepIn("coat_rack").judge as { readonly thing: string };
-    const other = game.content.cases[CASE("coat_rack")]!.enemies.map((x) => x.enemy as string).find((e) => e !== j.thing)!;
-    expect(nowOf(judged(fightIn("coat_rack"), [[j.thing]], 0, false))).toBe("kept");
-    expect(nowOf(judged(fightIn("coat_rack"), [[j.thing, other]], 0, false))).toBe("lost");
-    expect(nowOf(judged(fightIn("coat_rack"), [[other], [j.thing]]))).toBe("lost");
-    expect(nowOf(judged(fightIn("coat_rack"), [[j.thing], [other]]))).toBe("met");
+    const j = stepIn("gym").judge as { readonly thing: string };
+    const other = game.content.cases[CASE("gym")]!.enemies.map((x) => x.enemy as string).find((e) => e !== j.thing)!;
+    expect(nowOf(judged(fightIn("gym"), [[j.thing]], 0, false))).toBe("kept");
+    expect(nowOf(judged(fightIn("gym"), [[j.thing, other]], 0, false))).toBe("lost");
+    expect(nowOf(judged(fightIn("gym"), [[other], [j.thing]]))).toBe("lost");
+    expect(nowOf(judged(fightIn("gym"), [[j.thing], [other]]))).toBe("met");
   });
 
   it("a one-door step is lost at the first door of a fight still going, and met by one cell", () => {
-    const room = game.content.cases[CASE("drains")]!.enemies.map((x) => x.enemy as string);
-    expect(nowOf(judged(fightIn("drains"), [room.slice(0, 1)], 0, false))).toBe("lost");
-    expect(nowOf(judged(fightIn("drains"), [room]))).toBe("met");
-    expect(nowOf(judged(fightIn("drains"), [room.slice(0, 1), room.slice(1)]))).toBe("lost");
+    const room = game.content.cases[CASE("drain")]!.enemies.map((x) => x.enemy as string);
+    expect(nowOf(judged(fightIn("drain"), [room.slice(0, 1)], 0, false))).toBe("lost");
+    expect(nowOf(judged(fightIn("drain"), [room]))).toBe("met");
+    expect(nowOf(judged(fightIn("drain"), [room.slice(0, 1), room.slice(1)]))).toBe("lost");
   });
 
   it("a last step is met by the last cell holding the kind", () => {
@@ -122,9 +122,9 @@ describe("paying a step as the fight is won", () => {
   });
 
   it("a step that pays a card adds one more card to pick after the room's own", () => {
-    const j = stepIn("coat_rack").judge as { readonly thing: string };
-    const others = game.content.cases[CASE("coat_rack")]!.enemies.map((x) => x.enemy as string).filter((e) => e !== j.thing);
-    expect(choicesOf(paid(fightIn("coat_rack"), [[j.thing], others]))).toBe(choicesOf(paid(fightIn("coat_rack"), [others, [j.thing]])) + 1);
+    const j = stepIn("crates").judge as { readonly thing: string };
+    const others = game.content.cases[CASE("crates")]!.enemies.map((x) => x.enemy as string).filter((e) => e !== j.thing);
+    expect(choicesOf(paid(fightIn("crates"), [others, [j.thing]]))).toBe(choicesOf(paid(fightIn("crates"), [[j.thing], others])) + 1);
   });
 
   it("tells the text game what it asks and pays while the fight goes on", () => {

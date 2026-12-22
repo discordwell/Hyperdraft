@@ -1253,7 +1253,7 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
 
 /**
  * One part of a thing's intent as its chips, with its own words (the move's name and what this part does): a blow, a
- * status, a word to the cage (a guard's Cut the Bars), a call. The frames' facts read the intent from the observation,
+ * status, a word to the cage (a cut of the bars), a call. The frames' facts read the intent from the observation,
  * so a part of any other kind (none of beast's things has one) is not drawn. `waiting`: the line behind the Doorman's
  * doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning, 2026-12-22): that part drew
  * nothing, so no page said on the turn before that anyone was coming in.

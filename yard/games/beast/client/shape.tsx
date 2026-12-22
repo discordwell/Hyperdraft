@@ -531,7 +531,7 @@ export const GLYPHS = [
   "creeped", "jittery", "onCamera", "guest",
   // 2026-12-22: what a card counts of a thing: any kind of mark on it, and the cards aimed at it this turn
   "mark", "aimed",
-  // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
+  // intents: a blow, a cut of the bars, a boss's call, a move lost, unread
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
   "swing", "parts",

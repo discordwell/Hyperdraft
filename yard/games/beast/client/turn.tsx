@@ -49,7 +49,7 @@ export function barsAfterEnd(game: Game, state: GameState, payload: EndPayload):
 
 /**
  * The bars an end leaves standing on his next turn where no door is shut and nothing gets out: its press stepped on a
- * copy, so a guard's Cut the Bars has taken its own. A move he cannot see is not told: the bars are then those of now
+ * copy, so a move that cuts the bars has taken its own. A move he cannot see is not told: the bars are then those of now
  * less the cuts he is shown.
  */
 function barsStanding(game: Game, state: GameState, o: Observation, l: LegalAction, unknown: boolean): number {

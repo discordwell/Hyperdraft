@@ -429,7 +429,7 @@ export const POWER_EVS: readonly CageCardEv[] = [
 ];
 
 /**
- * An enemy's word to the cage (13.1 `enemyOp`, n a whole number): `cut` (a guard's Cut the Bars: n bars down), `call`
+ * An enemy's word to the cage (13.1 `enemyOp`, n a whole number): `cut` (n bars down), `call`
  * (a boss calls a thing in: core `addEnemy`, just in, n the index of the case's `mech.cage` call list; built at T4 for
  * the arrival path, 13.4), `open` (the gate's After you: the next thing waiting at the gate comes through while
  * fewer than n things are on the board; `CaseData.queue`) and `forget` (SCP-3125: on a turn no card was aimed at it, n

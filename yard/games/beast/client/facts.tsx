@@ -1228,15 +1228,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("block-hundred", pastScenes(s));
   });
 
-  // A guard's Cut the Bars (2.7, 13.1 `cut`): his second move, shown over bars put up in an empty cage.
-  moment("Cut the Bars", () => {
-    let s = enter(fight("guards"), { variant, seed: OPENING_SEED });
-    for (let i = 0; i < 3 && inFight(s) && !cuts(s); i++) {
-      s = playBy(s, (x) => (cageIn(x)?.things.some((t) => t.inCage) ?? false));
-      s = press(s, bestEnd(s).payload === "hold" ? HOLD : PRESS);
-    }
-    if (!cuts(s)) throw new Missed("no guard showed Cut the Bars");
-    push("guard-cut", playBy(s, (x) => (cageIn(x)?.bars ?? 0) > 0 || (cageIn(x)?.things.some((t) => t.inCage) ?? false)));
+  // A move that cuts the bars (2.7, 13.1 `cut`): SCP-106's first, shown over bars put up in an empty cage. (The night
+  // guard's second until 2026-12-22, when his cut came to answer a run-in.)
+  moment("a cut of the bars", () => {
+    const s = enterLater(fight("a2_rot"), variant);
+    if (!cuts(s)) throw new Missed("SCP-106 showed no cut");
+    push("bars-cut", playBy(s, (x) => (cageIn(x)?.bars ?? 0) > 0 || (cageIn(x)?.things.some((t) => t.inCage) ?? false)));
   });
 
   // The Grey Man's room, his first turn (his line is the dress's caption), and his second, his count on.
@@ -1342,7 +1339,7 @@ export function script(variant: string | null = null): { readonly frames: readon
   return { frames: out, missed, history };
 }
 
-/** Whether a guard of the room shows Cut the Bars now. */
+/** Whether a thing of the room shows a cut of the bars now. */
 function cuts(s: S): boolean {
   return (fightOf(packObs(s))?.enemies ?? []).some((x) => x.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut") === true);
 }

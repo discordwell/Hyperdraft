@@ -7,9 +7,13 @@
 // `ACT_ONE.caseRows` and `ACT_ONE.follows` its rows of the plan (content/map.ts `PLAN`), with each map kind's pool in
 // `ACT_ONE.kinds`. Nothing here imports content/fights.ts or content/map.ts, so either may re-export it.
 //
-// The eight measured fights keep their ids and their things (content/keys.ts `FIGHT_KEYS`; the forks unit and every
-// fixture that plays one still plays it), but for the boss, the Grey Man in the Counting Man's place at his size (LN701,
-// LN716). Every other piece keeps its id, so a save of the probe still finds its case.
+// The eight measured fights keep their ids (content/keys.ts `FIGHT_KEYS`; the forks unit and every fixture that plays one
+// still plays it) and their things, but for the boss, the Grey Man in the Counting Man's place at his size (LN701,
+// LN716), and The Drains. Every other piece keeps its id, so a save of the probe still finds its case.
+//
+// Casts (2026-12-22): each common thing asks a question of its own now (mechanics/cage/foes), so a room's cast is its
+// question. The run's first fight is one where nothing breaks "a thing runs in at its nerve" before he has learnt it:
+// Hall Moths and Drain Hands start on row 2. The Rat Swarm stands in one room, the last guard post.
 //
 // The Hard rooms (A4 r3, the act-one author, 2026-12-21; LN703, LN729, LN730, LN738): SCP-173 before the middle room,
 // its own row 3 (the bible's day 4), so the plan (content/map.ts `counts.hard.before`) stands it one or two rows before
@@ -114,15 +118,23 @@ const DRYERS: Way = { id: wayId("dryers"), at: { x: 0.95, lift: 0.1 } };
 /** The way the showers' last hands come up by: a plughole in the floor behind the first two. */
 const PLUGHOLE: Way = { id: wayId("plughole"), at: 0.8 };
 
+/** The way the last guard and his moth come in by: the door at the back of the boiler room. */
+const BOILER_DOOR: Way = { id: wayId("boiler_door"), at: 0.95 };
+
 /** Act 1's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_ONE.caseRows`). */
 export const ACT_ONE_PIECES: readonly Piece[] = [
-  // The cold opens, one a run: his own block, the first fight, before Ruth is back. Together.
-  { key: "moths", scene: "a1-first-moths", kind: "open", things: ["moth", "moth", "moth"] },
+  // The cold opens, one a run: his own block, the first fight, before Ruth is back. Together. A new player's first is the
+  // first listed.
   { key: "guards", scene: "a1-first-guards", kind: "open", things: ["guard", "guard"] },
-  // The hands at the drain, the moth over them at the light.
-  { key: "drain", scene: "a1-first-drain", kind: "open", things: ["hands", "hands", "moth"] },
+  // The guard riding the front chair, the second chair beside it.
+  { key: "chairs", scene: "a1-first-chairs", kind: "open", things: ["chair", "chair", "guard"] },
+  // The chair he slept in, and the guard behind it.
+  { key: "drains", scene: "a1-first-drains", kind: "open", things: ["chair", "guard"] },
 
   // Row 2 (the bible's day 2): before Ruth is back, so no one stands behind him.
+  { key: "moths", scene: "a1-moths", kind: "fight", things: ["moth", "moth", "moth"] },
+  // The hands at the drain, the moth over them at the light.
+  { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"] },
   // The moth in front of the tenant's chair, the tenant reading at the back of his cell.
   { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
   // The chair hides among its coats, the coats' moths in front of it (story 12).
@@ -131,24 +143,22 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "laundry", scene: "a1-laundry", kind: "fight", things: ["moth", "moth"], then: { things: ["moth"], via: DRYERS } },
 
   // Row 3 on: Ruth is back, behind him.
-  { key: "drains", scene: "a1-drains", kind: "fight", things: ["rats", "moth"], people: [RUTH_BEHIND] },
-  // The guard riding the front chair, the second chair beside it.
-  { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], people: [RUTH_BEHIND] },
-  // The story's four guards are three here: four hit 44 a turn against his 70, past Act 1's two or three heads (10.5).
-  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard", "guard"], people: [RUTH_BEHIND] },
+  // In order: two guards, then the third out of the back of the boiler room with the moth from their lamp.
+  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // In order: two hands up the plugholes, then a third.
   { key: "showers", scene: "a1-showers", kind: "fight", things: ["hands", "hands"], then: { things: ["hands"], via: PLUGHOLE }, people: [RUTH_BEHIND] },
-  // Moths round the fire door's sign.
-  { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "moth"], people: [RUTH_BEHIND] },
+  // The moth round the fire door's sign, the guard behind it at the door.
+  { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone; it hides by its own data.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
-  // A thousand crates: the moths in front, the chair hiding in a crate behind them.
-  { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"], people: [RUTH_BEHIND] },
-  { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["moth", "moth"], people: [RUTH_BEHIND] },
-  // The thing in gold in front of its drain, its grey hands behind it.
-  { key: "wish", scene: "a1-wish", kind: "odd", things: ["gold", "hands"], people: [RUTH_BEHIND] },
+  // A thousand crates: the moths in front, the shoes hiding in a crate behind them.
+  { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
+  // The hands on the mirror's frame, the moth on its glass.
+  { key: "mirror", scene: "a1-mirror", kind: "odd", things: ["hands", "moth"], people: [RUTH_BEHIND] },
+  // The grey hands out of the drain, the thing in gold behind them.
+  { key: "wish", scene: "a1-wish", kind: "odd", things: ["hands", "gold"], people: [RUTH_BEHIND] },
   // The middle room: things crowding round the last shut locker, where Gus is (he is met after the fight, a1-locker).
   { key: "lockers", scene: "a1-mid", kind: "middle", things: ["chair", "hands", "moth"], people: [RUTH_BEHIND] },
   // The Third Chair, the guard riding it.
@@ -164,11 +174,11 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "room_1048", scene: "a1-bears", kind: "hard", things: ["scp_1048", "bear"], calls: ["bear", "bear"], people: [RUTH_BEHIND] },
   // The same thing in both doorways: two of it, side by side. A plain fight since A4 r3.
   { key: "pair", scene: "a1-pair", kind: "fight", things: ["twin", "twin"], people: [RUTH_BEHIND] },
-  { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "rats"], people: [RUTH_BEHIND] },
+  { key: "gym", scene: "a1-gym", kind: "fight", things: ["guard", "shoes", "shoes"], people: [RUTH_BEHIND] },
   // The thing in the old wing, alone at its bars.
   { key: "years", scene: "a1-years", kind: "odd", things: ["old_wing"], people: [RUTH_BEHIND] },
   // The last guard post, by Cell Nine: what moved into the Grey Man's empty cell.
-  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["rats", "hands", "hands"], people: [RUTH_BEHIND] },
+  { key: "cell_nine", scene: "a1-late", kind: "post", things: ["hands", "hands", "rats"], people: [RUTH_BEHIND] },
   // The stair: the Grey Man at the end of the block, alone; Ruth behind him. 2026-12-22: two hall moths stood with him, so
   // the room asked three things at once (the crowd, his count, his field), and it cost more health than any other of the
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26

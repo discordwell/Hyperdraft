@@ -292,9 +292,9 @@ const hypeHolds: ModuleExample = {
     end(),
     expect({ check: "turn", is: 2 }, { check: "hp", is: 63 }, shown("hype", 2 * WAIT)),
     play("Duck2"),
-    // Two Cut the Bars, 18 into 5 Block, and 4 of the 6 bars cut.
+    // Two nets, 18 into 5 Block. Nothing has run in, so nobody cuts a bar.
     end(),
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 50 }, shown("bars", 2), shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 50 }, shown("bars", 6), shown("hype", 2 * WAIT)),
   ],
 };
 
@@ -434,10 +434,11 @@ const hundredDays: ModuleExample = {
   teaches: [],
   setup: room("chairs", [LO(1), LO(2), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
   script: [
-    play("Bars1"),
     // Loud 5 twice: each chair takes 8 of its 10, and the 4 they roll on bring the guard to 14 of 14 (foes/chair.ts).
     play("LightsOut1"),
     play("LightsOut2"),
+    // Up after they are in, so the guard has cut none.
+    play("Bars1"),
     expect(shown("things.0.inCage", true), shown("things.1.inCage", true), shown("things.2.inCage", true)),
     expect(shown("push", 11), shown("bars", 6), shown("picks.lockOne", 3)),
     play("Hundred"),

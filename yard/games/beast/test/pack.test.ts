@@ -5,7 +5,7 @@
 // by the sim's players.
 
 import { describe, expect, it } from "vitest";
-import type { ActionCardDef, CardId, Difficulty, Game, GameState, LegalAction, Op, RelicId } from "../../../packages/core/src/index.ts";
+import type { ActionCardDef, CardId, Difficulty, Game, GameState, LegalAction, RelicId } from "../../../packages/core/src/index.ts";
 import { cardDef, cloneState, createLog, defOf, encSim, legalAction, legalActions, moduleRelicText, newRun, observe, restHealOf, seed, statusTableFaults, step, unusedParts } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import type { Bot } from "../../../packages/sim/src/index.ts";
@@ -91,22 +91,19 @@ const SIM_FOES: Readonly<Record<ThingKey, readonly [number, number, ThingData["c
   monitor: [34, 13, "keter", [[11, 1], [6, 1], [14, 1]]],
   grey: [68, 23, "keter", [[6, 1], [8, 1], [4, 2], [14, 1]]],
 };
-/** The words the things say to the cage beside their hits (12.1): the guard's second move cuts 2 bars. */
-const CAGE_MOVES: readonly (readonly [ThingKey, number, string, number])[] = [["guard", 1, "cut", 2]];
-/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys. */
+/** sim.py `FIGHTS`: the eight fights and their things, by keys.ts's keys; but The Drains, recast as a first fight (2026-12-22). */
 const SIM_FIGHTS: Readonly<Record<FightKey, readonly ThingKey[]>> = {
   moths: ["moth", "moth", "moth"],
   guards: ["guard", "guard"],
   drain: ["hands", "hands", "moth"],
   chairs: ["chair", "chair", "guard"],
-  drains: ["rats", "moth"],
+  drains: ["chair", "guard"],
   eyes: ["eyes", "moth"],
   monitor: ["monitor", "guard"],
   boss: ["grey"],
 };
 
 const thing = (k: ThingKey) => game.content.enemies[thingId(k)]!;
-const cageOps = (effect: readonly Op[]) => effect.flatMap((op) => (op.op === "mech" && op.id === CAGE ? [[op.ev, op.n] as const] : []));
 
 describe("the probe pack", () => {
   it("is beast's own: named beast-probe, every key of its tables beast's, with no scaffold mark left", () => {
@@ -136,7 +133,7 @@ describe("the probe pack", () => {
     expect(Object.keys(game.content.relics).filter((id) => !TROPHY_KEYS.map(trophyId).includes(id as never))).toEqual([]);
   });
 
-  it("each thing at the simulation's nerve, push, class and hits, with the guard's cut and the Grey Man's count", () => {
+  it("each thing at the simulation's nerve, push, class and hits, with the Grey Man's count", () => {
     for (const k of THING_KEYS) {
       const e = thing(k);
       const [nerve, push, cls, hits] = SIM_FOES[k];
@@ -145,8 +142,8 @@ describe("the probe pack", () => {
       expect([k, e.hp, data?.push, data?.cls, moves]).toEqual([k, nerve, push, cls, hits.map((h) => [h])]);
       expect([k, e.pattern.then.kind, e.pattern.opener, data?.hides]).toEqual([k, "cycle", [], undefined]);
     }
-    const said = THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a, i) => cageOps(a.effect).map(([ev, n]) => [k, i, ev, n] as const)));
-    expect(said).toEqual(CAGE_MOVES);
+    // No move of theirs says a word to the cage (12.1): what each asks is a rule of its own (mechanics/cage/foes).
+    expect(THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "mech")))).toEqual([]);
     // 12.4 and LN249: he counts 1 a move, and the cage writes it, so no move of his carries a status of its own.
     expect(THING_KEYS.flatMap((k) => ((thing(k).mech?.[CAGE] as ThingData).counts === undefined ? [] : [[k, (thing(k).mech?.[CAGE] as ThingData).counts]]))).toEqual([["grey", 1]]);
     expect(THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "applyStatus")))).toEqual([]);
@@ -158,7 +155,7 @@ describe("the probe pack", () => {
       expect([f, c?.enemies.map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
     }
     // Act 1's cold opens and boss are the measured fights; the later acts' are their own (A4: three acts).
-    const opens = [fightId("moths"), fightId("guards"), fightId("drain")];
+    const opens = [fightId("guards"), fightId("chairs"), fightId("drains")];
     expect(game.content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
     expect([game.content.acts[0].coldOpens, game.content.acts[0].boss.fallback]).toEqual([opens, fightId("boss")]);
     // The plan's first row deals each act's cold opens, and no other.
