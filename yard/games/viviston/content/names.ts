@@ -41,7 +41,7 @@ export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
   bloodBank: "The Blood Bank", butcherArrears: "A Butcher in Arrears", volunteers: "The Volunteers", tiredRegiment: "A Tired Regiment", soupKitchen: "The Soup Kitchen", generousWhale: "A Generous Whale",
 };
 
-export const STOP_NAMES: Record<StopKind, string> = { gate: "Open water", fight: "Fight", hard: "Hard fight", port: "Port", quiet: "Quiet water", lifeboat: "Lifeboat", graveyard: "Graveyard", signal: "Signal", boss: "The way out" };
+export const STOP_NAMES: Record<StopKind, string> = { gate: "Open water", fight: "Fight", hard: "Prison ship", port: "Port", quiet: "Quiet water", lifeboat: "Lifeboat", graveyard: "Graveyard", signal: "Signal", boss: "The way out" };
 export const ACT_NAMES = ["The Lanes", "The Ring", "The Roads"] as const;
 
 /** But for the signals and the foes, no id is used twice, so one table serves them all. */

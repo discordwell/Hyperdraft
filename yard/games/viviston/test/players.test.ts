@@ -39,3 +39,11 @@ describe("the quick player", () => {
     expect(s.foes).toEqual([]);
   });
 });
+
+it("sees that a ship can be caught and thrown at another in one turn, whichever hand is the strongest", () => {
+  let s = board({ hand: ["greatArm", "sling+metal", "palm", "palm", "seam"], deck: ["palm", "palm", "sling"], crates: 9, foes: ["picket", "picket"], turn: 1 });
+  const play = player(K, PLAYERS.TWO, 1), did: string[] = [];
+  while (s.turn === 1 && s.over === null) { const key = play(s); did.push(key); s = press(s, key); }
+  expect(did.some((key) => /^throw:f\d:f\d$/.test(key))).toBe(true);
+  expect(s.over).toBe("won");
+});

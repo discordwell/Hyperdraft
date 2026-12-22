@@ -7,7 +7,7 @@
 
 import type { Known } from "./engine.ts";
 import { can, copy, Fight, guess, heldBy, holds, RULES, step } from "./engine.ts";
-import type { Arm, State } from "./types.ts";
+import type { Arm, Foe, State } from "./types.ts";
 
 // ---------------------------------------------------------------------------
 // What a position is worth.
@@ -128,6 +128,8 @@ function dusk(k: Known, s: State): number {
 }
 /** Whether some hand has words for letting go: then a drop may be the best thing to do. */
 const answersDrops = (f: Fight): boolean => f.s.arms.some((a) => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.letGo !== undefined || d.on.otherLetGo !== undefined));
+/** Whether a hand has words for throwing a foe that it has just taken hold of. */
+const throwsAtOnce = (f: Fight, a: Arm): boolean => [f.def(a), ...a.learned.map((l) => f.def(l))].some((d) => d.on.again !== undefined && d.on.flies !== undefined);
 /** Otherwise taking an act back is worth no look. */
 const idle = (f: Fight, key: string, answers: boolean): boolean => !answers && key.startsWith("drop:") && f.hand(key.slice(5))?.acted === true;
 
@@ -173,16 +175,27 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
   }
   const free = s.arms.filter((a) => a.on === null && !a.acted && !a.limp);
-  if (free.length > 1) for (const x of s.foes) {
-    if (f.caught(x)) continue;
+  /** As many hands on a foe as catch it, the strongest first, or this one before all others; and how much grip is wanting still. */
+  const lay = (x: Foe, first?: Arm): { readonly gang: string[]; readonly need: number } => {
     let need = f.pullOf(x) - f.gripOn(x.id);
     const gang: string[] = [];
-    for (const { a, g } of free.map((a) => ({ a, g: f.power(a, x.id) })).sort((p, q) => q.g - p.g)) {
+    for (const { a, g } of free.map((a) => ({ a, g: f.power(a, x.id) })).sort((p, q) => Number(q.a === first) - Number(p.a === first) || q.g - p.g)) {
       if (need <= 0) break;
       if (!f.can(`grab:${a.id}:${x.id}`)) continue;
       gang.push(`grab:${a.id}:${x.id}`);
       need -= g;
     }
+    return { gang, need };
+  };
+  // Caught, and thrown in the same turn: with a hand that can do that the whole hull of one ship goes at another.
+  for (const a of free) if (throwsAtOnce(f, a)) for (const x of s.foes) {
+    if (f.caught(x)) continue;
+    const { gang, need } = lay(x, a);
+    if (need <= 0) for (const g of s.foes) if (g !== x) out.push([...gang, `throw:${x.id}:${g.id}`]);
+  }
+  if (free.length > 1) for (const x of s.foes) {
+    if (f.caught(x)) continue;
+    const { gang, need } = lay(x);
     // What bars the way goes by hands, not by grip: all of them at once, then.
     if (gang.length < 2 || (need > 0 && !f.kind(x).bars)) continue;
     out.push(gang);
