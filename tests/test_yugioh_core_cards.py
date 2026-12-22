@@ -312,8 +312,8 @@ def _():
     for name, good, bad in (("Mystic Tomato", ["Sangan", "Spirit Reaper"], ["Vorse Raider", "Marshmallon"]),
                             ("Masked Dragon", ["Armed Dragon LV3", "Masked Dragon"], ["Luster Dragon", "Sangan"])):
         s = Scene(mine=[name], theirs=["Blue-Eyes White Dragon"], deck=good + bad).do("attack", name, "their Blue-Eyes White Dragon")
-        assert {s.d.name[c] for c in s.options} == set(good)
-        first = sorted(s.options)[0]
+        assert {s.d.name[c] for c in s.options - {None}} == set(good) and None in s.options
+        first = sorted(s.options - {None})[0]
         assert s.pick(first).stands(first) == "atk"
         assert Scene(mine=[name], hand=["Dark Hole"], deck=good).do("play", "Dark Hole").asked == (0, "main")
 
@@ -334,7 +334,7 @@ def _():
     lady = "Warrior Lady of the Wasteland"
     s = Scene(mine=[lady], theirs=["Luster Dragon"], deck=["Obnoxious Celtic Guard", lady, "Don Zaloog", "Goblin Attack Force"])
     s.do("attack", lady, "their Luster Dragon")
-    assert {s.d.name[c] for c in s.options} == {"Obnoxious Celtic Guard", lady}  # earth, and 1500 or less
+    assert {s.d.name[c] for c in s.options - {None}} == {"Obnoxious Celtic Guard", lady}  # earth, and 1500 or less
     assert s.pick("Obnoxious Celtic Guard").stands("Obnoxious Celtic Guard") == "atk"
 
 
@@ -478,6 +478,8 @@ def _():
 @plays("Giant Germ")
 def _():
     s = Scene(mine=["Giant Germ"], theirs=["Luster Dragon"], deck=["Giant Germ", "Giant Germ", "Sangan"]).do("attack", "Giant Germ", "their Luster Dragon")
+    while s.asked[1] == "choice":
+        s.pick(*s.moves("pick")[0][2])
     assert s.life == (7100, 7500) and len(s.d.up(0)) == 2
 
 

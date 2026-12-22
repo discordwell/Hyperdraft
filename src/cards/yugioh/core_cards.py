@@ -159,7 +159,7 @@ def _envoy_killed(d: Duel, me: int, cid: str, fallen: str) -> None:
 monster("Black Luster Soldier - Envoy of the Beginning", 72989439, 8, "LIGHT", "Warrior", 3000, 2500,
         "Summon it only by banishing 1 LIGHT and 1 DARK monster from your graveyard. Once a turn: banish 1 monster "
         "instead of attacking. When it destroys a monster on your turn, it may attack once more.",
-        tags="no_normal no_special", call=_envoy_call, called=_envoy_called, use=_envoy_use, used=_envoy_used,
+        tags="no_normal no_special again", call=_envoy_call, called=_envoy_called, use=_envoy_use, used=_envoy_used,
         on={"killed": _envoy_killed})
 
 
@@ -461,9 +461,10 @@ monster("Cyber Dragon", 70095154, 5, "LIGHT", "Machine", 2100, 1600,
 
 
 @step
-def summon_atk(d: Duel, me: int, pick: str) -> None:
-    Y.summon(d, me, pick, ATK)
-    Y.shuffle(d, d.deck[me])
+def summon_atk(d: Duel, me: int, pick: Optional[str]) -> None:
+    if pick is not None:
+        Y.summon(d, me, pick, ATK)
+        Y.shuffle(d, d.deck[me])
 
 
 @step
@@ -472,16 +473,16 @@ def summon_def(d: Duel, me: int, pick: str) -> None:
     Y.shuffle(d, d.deck[me])
 
 
-def recruit(want: Callable[[Card], bool], how: str = "summon_atk") -> Callable[..., None]:
+def recruit(want: Callable[[Card], bool], how: str = "summon_atk", may: bool = True) -> Callable[..., None]:
     def hook(d: Duel, me: int, cid: str, *_: Any) -> None:
         if d.room(me):
-            Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], want)), how, me)
+            Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], want)), how, me, may=may)
     return hook
 
 
 monster("Gravekeeper's Spy", 63695531, 4, "DARK", "Spellcaster", 1200, 2000,
         "Flip: summon a Gravekeeper with 1500 ATK or less from your deck, in defence.", sub="flip",
-        on={"flip": recruit(lambda c: c.name.startswith("Gravekeeper's") and c.atk <= 1500, "summon_def")})
+        on={"flip": recruit(lambda c: c.name.startswith("Gravekeeper's") and c.atk <= 1500, "summon_def", may=False)})
 
 monster("Gravekeeper's Guard", 37101832, 4, "DARK", "Spellcaster", 1000, 1900,
         "Flip: return 1 of their monsters to the hand.", sub="flip",
@@ -495,7 +496,7 @@ def bounce_picks(d: Duel, me: int, cid: str, picks: tuple) -> None:
 
 
 monster("Mystic Tomato", 83011278, 4, "DARK", "Plant", 1400, 1100,
-        "When battle destroys it: summon a DARK monster with 1500 ATK or less from your deck, in attack.",
+        "When battle destroys it: you may summon a DARK monster with 1500 ATK or less from your deck, in attack.",
         on={"slain": recruit(lambda c: c.attribute == "DARK" and c.atk <= 1500 and "no_special" not in c.tags)})
 
 
@@ -535,15 +536,30 @@ monster("Des Koala", 69579761, 3, "DARK", "Beast", 1100, 1800,
 
 def _germ(d: Duel, me: int, cid: str) -> None:
     Y.hurt(d, 1 - me, 500, cid)
-    more = sorted(c for c in d.deck[me] if d.name[c] == "Giant Germ")[:2]
-    for c in more:
-        Y.summon(d, me, c, ATK)
-    if more:
-        Y.shuffle(d, d.deck[me])
+    if d.over is None:
+        _next_germ(d, me, cid)
+
+
+def _next_germ(d: Duel, me: int, cid: str) -> None:
+    if d.room(me):
+        Y.choose(d, me, cid, "summon", by_name(d, monsters_in(d, d.deck[me], lambda c: c.name == "Giant Germ")), "germ_spreads",
+                 me, cid, may=True)
+
+
+@step
+def germ_spreads(d: Duel, me: int, cid: str, pick: Optional[str]) -> None:
+    if pick is not None:
+        Y.later(d, "germ_again", me, cid)
+        summon_atk(d, me, pick)
+
+
+@step
+def germ_again(d: Duel, me: int, cid: str) -> None:
+    _next_germ(d, me, cid)
 
 
 monster("Giant Germ", 95178994, 2, "DARK", "Fiend", 1000, 100,
-        "When battle destroys it: they take 500, and the other Giant Germs in your deck come out in attack.",
+        "When battle destroys it: they take 500, and you may summon the other Giant Germs from your deck, in attack.",
         on={"slain": _germ})
 
 
@@ -724,7 +740,7 @@ monster("Cave Dragon", 93220472, 4, "WIND", "Dragon", 2000, 100, "It cannot atta
         tags="own_lock", lock=lambda d, side, seat, m: sum(1 for x in d.up(seat) if x.card.race == "Dragon") < 2)
 
 monster("Masked Dragon", 39191307, 3, "FIRE", "Dragon", 1400, 1100,
-        "When battle destroys it: summon a Dragon with 1500 ATK or less from your deck, in attack.",
+        "When battle destroys it: you may summon a Dragon with 1500 ATK or less from your deck, in attack.",
         on={"slain": recruit(lambda c: c.race == "Dragon" and c.atk <= 1500 and "no_special" not in c.tags)})
 
 
@@ -901,7 +917,7 @@ monster("Amazoness Swords Woman", 94004268, 4, "EARTH", "Warrior", 1500, 1600,
 
 
 monster("Warrior Lady of the Wasteland", 5438492, 4, "EARTH", "Warrior", 1100, 1200,
-        "When battle destroys it: summon an EARTH Warrior with 1500 ATK or less from your deck, in attack.",
+        "When battle destroys it: you may summon an EARTH Warrior with 1500 ATK or less from your deck, in attack.",
         on={"slain": recruit(lambda c: c.race == "Warrior" and c.attribute == "EARTH" and c.atk <= 1500
                              and "no_special" not in c.tags)})
 
