@@ -40,11 +40,19 @@ export const KINDS = {
   hulk: { size: 3, hit: 0, still: true },
   mine: { size: 1, hit: 0, still: true, low: true, crash: 2 },
 }
+// foes: [kind, the turn it comes, and from which of her sides if that is fixed: 0 dead ahead, 3 dead astern]. hard: who comes on Hard instead.
+// On Hard a second heavy ship comes from the other end of her, for the wheel answers only what is aimed ahead of time, and small ones choose their side after she has swung. Counted 2026-12-22, voyages with cards of one plan:
+// three turns ahead 42 of 100 come home, with 9, 7 and 7 lights after the fights they won; one turn ahead 8 of 60, this turn only none of 100, and nobody won a fight without the wheel. Before: a first fight was won 26 times of 30 without it.
 export const LINEUPS = [
-  { id: 'first', name: 'Four small ones', about: 'Two Toll Boats, a Chaser, and a Freighter after them. The first fight.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]] },
-  { id: 'rush', name: 'Morning Tolls', about: 'Five Toll Boats, two Torpedo Boats, an Icebreaker.', foes: [['tollBoat', 0], ['tollBoat', 0], ['torpedoBoat', 0], ['tollBoat', 1], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 3], ['tollBoat', 3]] },
-  { id: 'wide', name: 'The Freighter', about: 'A Freighter, an Icebreaker, three Toll Boats, a Torpedo Boat.', foes: [['freighter', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]] },
-  { id: 'close', name: 'Close Behind', about: 'Three Chasers, a Minelayer, an Icebreaker, a Torpedo Boat.', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1], ['chaser', 2], ['torpedoBoat', 3], ['chaser', 3]] },
+  { id: 'first', name: 'The first fight', about: 'Two Toll Boats, a Chaser, and a Freighter after them.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]],
+    // The two do not come together: whoever orders nothing to the wheel for two turns can still win it, and nobody can without it.
+    hard: { about: 'Three Toll Boats, a Chaser, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['tollBoat', 0], ['chaser', 0], ['icebreaker', 1, 0], ['tollBoat', 1], ['icebreaker', 2, 3], ['tollBoat', 3]] } },
+  { id: 'rush', name: 'Morning Tolls', about: 'Five Toll Boats, two Torpedo Boats, an Icebreaker.', foes: [['tollBoat', 0], ['tollBoat', 0], ['torpedoBoat', 0], ['tollBoat', 1], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 3], ['tollBoat', 3]],
+    hard: { about: 'Four Toll Boats, a Torpedo Boat, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['tollBoat', 0], ['tollBoat', 0], ['icebreaker', 1, 0], ['tollBoat', 1], ['icebreaker', 2, 3], ['tollBoat', 3], ['torpedoBoat', 3]] } },
+  { id: 'wide', name: 'The Freighter', about: 'A Freighter, an Icebreaker, three Toll Boats, a Torpedo Boat.', foes: [['freighter', 0], ['tollBoat', 0], ['icebreaker', 1], ['tollBoat', 2], ['torpedoBoat', 2], ['tollBoat', 2]],
+    hard: { about: 'A Freighter from dead astern, an Icebreaker from dead ahead, two Toll Boats, and then another Freighter.', foes: [['tollBoat', 0], ['freighter', 0, 3], ['icebreaker', 1, 0], ['tollBoat', 1], ['freighter', 3]] } },
+  { id: 'close', name: 'Close Behind', about: 'Three Chasers, a Minelayer, an Icebreaker, a Torpedo Boat.', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1], ['chaser', 2], ['torpedoBoat', 3], ['chaser', 3]],
+    hard: { about: 'Three Chasers, a Minelayer, and two Icebreakers: one from dead ahead, then one from dead astern.', foes: [['chaser', 0], ['minelayer', 0], ['icebreaker', 1, 0], ['chaser', 1], ['icebreaker', 2, 3], ['chaser', 3]] } },
 ]
 // holds: hits it takes before it is out, from the turn after it is laid; new, it takes one as any card does (who looks at this turn only won 45 of 100 hard fights with the first deck, and with this 34; who plans, 81 and 75). mute: it does not fire, and stays when its side does. now: it works when it is played and lies on no side; boat: and is gone for the fight. wheel: it goes to the wheel only; ahead: and may also hold her course.
 export const CARDS = {
@@ -95,7 +103,7 @@ export function start(seed, lineup = 'first', difficulty = 'hard', deck = 'first
   const L = LINEUPS.find((l) => l.id === lineup), charges = (n) => Array.from({ length: n }, () => ({ id: 'charge', fresh: false }))
   const s = { lineup, turn: 1, delay: 2, q: 0, r: 0, h: 0, helm: 0, wheel: 0, reply: 0, parts: [...(has.parts ?? [])], still: false, stood: false, over: 0, left: ORDERS, hull: HULL[difficulty] ?? 12, whole: HULL[difficulty] ?? 12, side: [0, 1, 1, 0, 1, 1].map(charges), fires: 0, guard: 1, fighter: 1, aid: null, foes: [], torps: [], due: [], next: 1, hand: [], draw: [...has.deck].sort(), spent: [], struck: 0, soft: false, eased: false, spot: null, lure: null, dice: (seed * 7919 + lineup.length * 31) >>> 0 }
   for (let i = 0; i < HULKS; i++) { let q, r; do { q = Math.floor(dice(s) * 31) - 15; r = Math.floor(dice(s) * 31) - 15 } while (far(q, r) < 6 || s.foes.some((f) => f.q === q && f.r === r)); s.foes.push({ id: `i${s.next++}`, kind: 'hulk', q, r, h: 0, wait: 99, aim: false }) }
-  s.due = L.foes.map(([kind, turn]) => ({ kind, turn, way: Math.floor(dice(s) * 6), off: Math.floor(dice(s) * 7) - 3, far: 7 + Math.floor(dice(s) * 2) }))
+  s.due = (difficulty === 'hard' && L.hard || L).foes.map(([kind, turn, from]) => ({ kind, turn, from, way: Math.floor(dice(s) * 6), off: Math.floor(dice(s) * 7) - 3, far: 7 + Math.floor(dice(s) * 2) }))
   s.hull = has.lights ?? s.hull; arrive(s, 0, []); plan(s); fill(s)
   return s
 }
@@ -103,10 +111,10 @@ export function start(seed, lineup = 'first', difficulty = 'hard', deck = 'first
 function arrive(s, turn, out) {
   s.due = s.due.filter((d) => {
     if (d.turn > turn) return true
-    const [a, b] = D[d.way], [c, e] = D[mod(d.way + (d.off < 0 ? -2 : 2))], n = Math.abs(d.off)
+    const set = d.from !== undefined, way = set ? mod(s.h + d.from) : d.way, off = set ? 0 : d.off, [a, b] = D[way], [c, e] = D[mod(way + (off < 0 ? -2 : 2))], n = Math.abs(off)
     let q = s.q + a * d.far + c * n, r = s.r + b * d.far + e * n
     while (s.foes.some((f) => f.q === q && f.r === r) || body(s, q, r)) { q += a; r += b }
-    const f = { id: `f${s.next++}`, kind: d.kind, q, r, h: mod(d.way + 3), wait: 1, aim: false }
+    const f = { id: `f${s.next++}`, kind: d.kind, q, r, h: mod(way + 3), wait: 1, aim: false }
     s.foes.push(f); out.push({ t: 'new', piece: piece(f) })
     return false
   })
