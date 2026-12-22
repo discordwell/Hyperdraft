@@ -21,7 +21,7 @@ export const CARDS = {
   shutter: { count: () => 1, holds: 2 },
   double: { count: (s) => (s.came ? 3 : 1), shoots: 1 }, // Hard Over, the card for the wheel: the order is given before the need. When it paid at once, a player who only looks at this turn won 4 in 10 hard fights, now 2 to 3 (2026-12-22, README.md)
   breath: { count: (s, c) => Math.min(6, 1 + c.waited), shoots: 1, open: 1 },
-  lamp: { count: (s) => ships(s), open: 1 },
+  lamp: { count: () => 0, calls: 1 }, // Roll Call: when its side fires, everybody who is away comes home (the lead, 2026-12-22). Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
   grudge: { count: (s) => Math.min(5, s.lost), shoots: 1 },
   trap: { count: () => 0, bites: 5 },
   barge: { ship: 1 }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1 },
@@ -134,7 +134,8 @@ export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(
 /** i: which card of the hand. A gun card into gun g of side S; a barge beside that gun; fighters and bombers onto x; a torpedo out past gun g of side S; a tow of x along by g. */
 export function lay(s, i, S, g, x) {
   const card = s.hand[i]?.id, C = CARDS[card]
-  if (!card || s.orders < 1 || s.over) return false
+  const { free } = s.hand[i] ?? {}
+  if (!card || (s.orders < 1 && !free) || s.over) return false
   const t = x !== undefined && s.pieces.find((p) => p.id === x)
   if (card === 'tow') {
     if (!t || t.side !== 'foe' || !beside(zone(t)) || !g || Math.abs(g) > 2 || Math.abs(t.f + g) > 2 || taken(s, t, t.f + g, t.l)) return false
@@ -159,7 +160,7 @@ export function lay(s, i, S, g, x) {
     if (s.guns[S][g] || s.open[S + g] || s.parts[g] === 'deck') return false
     s.guns[S][g] = { card, ready: s.parts[g] === 'magazine', holds: C.holds ?? 1, waited: 0 }; say({ t: 'use', id: card })
   }
-  s.hand.splice(i, 1); s.orders--
+  s.hand.splice(i, 1); if (!free) s.orders--
   return true
 }
 
@@ -168,6 +169,20 @@ const across = (s, S) => s.parts.map((p, g) => { const c = s.guns[other[S]][g]; 
 /** How strong each shot is if this side fires now; 0 if it cannot: a card that only counts does not fire by itself. */
 export const strength = (s, S) => (s.guns[S].some((c) => c?.ready && CARDS[c.card].shoots) ? count(s, S) + across(s, S).reduce((n, [, , c]) => n + value(s, c), 0) : 0)
 export const fires = (s, S) => strength(s, S) > 0
+/** Small ships of hers that are away: out on the board, or lost in this fight. */
+const SMALL = ['barge', 'fighters', 'bombers']
+export const away = (s) => s.out.filter((c) => SMALL.includes(c)).length + s.pieces.reduce((n, p) => n + (p.kind === 'barge') + !!p.fighters + !!p.bombers, 0)
+/** All of them come back to the hand, and cost no order this turn. (Counted 2026-12-22: orders are scarce here and cards are not. When each still cost one, the card did nothing for The Boats.) */
+function callHome(s) {
+  const back = (id) => s.hand.push({ uid: `${s.turn}h${s.next++}`, id, free: 1 })
+  for (const p of s.pieces.slice()) {
+    if (p.kind === 'barge') { s.pieces = s.pieces.filter((q) => q !== p); say({ t: 'gone', id: name(p), at: at(s, p), why: 'home' }); back('barge') }
+    if (p.fighters) { p.fighters = 0; back('fighters') }
+    if (p.bombers) { p.bombers = 0; back('bombers') }
+  }
+  for (const c of s.out) if (SMALL.includes(c)) back(c)
+  s.out = s.out.filter((c) => !SMALL.includes(c))
+}
 /** Every ready gun of the side fires, bow first, each as strong as the whole side; what a wreck leaves of a shot flies on. Then those guns stand open; a card that does not fire has counted, and stays.
  *  (The design's model spends that one too. Counted 2026-12-22: the dull ones win as little as before, NEXT 12 of 42 and not 5, and the three toys keep one rule.) */
 export function fire(s, S) {
@@ -175,6 +190,7 @@ export function fire(s, S) {
   if (s.over || !fires(s, S)) return false
   let hits = 0
   const n = strength(s, S)
+  guns.forEach((c, g) => { if (c?.ready && CARDS[c.card].calls) { guns[g] = null; s.out.push(c.card); s.open[S + g] = 1; callHome(s) } }) // first, so that a Tug is out of the way of the shots
   const crew = guns.map((c, g) => c?.ready && CARDS[c.card].shoots && [S, g, c]).filter(Boolean).concat(across(s, S))
   const side = S === 'L' ? 'port' : 'starboard'
   for (const [T, g, c] of crew) {

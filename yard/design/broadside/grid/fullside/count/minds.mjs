@@ -8,7 +8,7 @@ import * as C from '../core.mjs'
 const said = (s, k, ok) => { if (ok) s.log = [...(s.log ?? []), k]; return ok }
 const M = { ...C,
   dist: (p) => { const z = C.zone(p); return z === 'corner' ? 99 : C.ring(p) - 3 },
-  lay: (s, card, S, g, x) => { if (card === 'torpedo' && S !== 'L' && S !== 'R') return false; const c = s.hand.find((q) => q.id === card); return said(s, x === undefined ? `card:${c?.uid}:${S}${g}` : card === 'tow' ? `card:${c?.uid}:#${x}:${g}` : `card:${c?.uid}:#${x}`, C.lay(s, s.hand.indexOf(c), S, g, x)) },
+  lay: (s, card, S, g, x) => { if (card === 'torpedo' && S !== 'L' && S !== 'R') return false; const c = s.hand.find((q) => q.id === card && q.free) ?? s.hand.find((q) => q.id === card); return said(s, x === undefined ? `card:${c?.uid}:${S}${g}` : card === 'tow' ? `card:${c?.uid}:#${x}:${g}` : `card:${c?.uid}:#${x}`, C.lay(s, s.hand.indexOf(c), S, g, x)) },
   fire: (s, S) => said(s, `fire:${S === 'L' ? 'port' : 'starboard'}`, C.fire(s, S)),
   wheel: (s, o, how) => said(s, how === 'engine' ? 'fires' : `${how ?? 'wheel'}:${o === 'left' ? -1 : 1}`, C.wheel(s, o === 'left' ? -1 : 1, how === 'engine' ? 'fires' : how)),
 }
@@ -21,7 +21,7 @@ function hot(s) { const h = {}, add = (S, g, n) => { if (g >= 0 && g < 5) h[S + 
   for (const p of s.pieces) { if (p.kind === 'torpedo' && p.side === 'foe' && Math.abs(p.f) <= 3 && p.dl) for (const d of [-1, 0, 1]) add(p.dl > 0 ? 'L' : 'R', 2 - p.f + d, 2); if (p.kind === 'breaker' && Math.abs(p.l) === 4 && p.f === 0) for (const g of [1, 2, 3]) add(p.l < 0 ? 'L' : 'R', g, 2); } return h; }
 function ahead(s) { const t = M.clone(s); M.end(t); const n = { at: [] }; if (!t.over) { for (const S of S2) for (const g of G5) { const x = M.inLane(t, S, g)[0]; if (x) n[S + g] = x.side === 'foe' ? 1 : .3; } n.at = foes(t).map(p => [M.zone(p), p.f, p.l, p.needs, M.dist(p)]); } return n; } // where everybody will be, if she does no more
 function layBy(s, w, H, N) { // one way to spend the orders: ships first if this way likes them, then guns by their worth under its weights
-  if (w.ship) for (const c of s.hand.map(c => c.id).sort(() => nr() - .5)) { if (!M.CARDS[c].ship || !s.orders || nr() > w.ship) continue;
+  if (w.ship) for (const c of s.hand.map(c => c.id).sort(() => nr() - .5)) { if (!M.CARDS[c].ship || !(s.orders || s.hand.some(q => q.id === c && q.free)) || nr() > w.ship) continue;
     if (c === 'fighters') { const t = s.pieces.filter(p => p.kind === 'torpedo' && p.side === 'foe')[0] || M.shots(s).filter(a => a.hits.length && !a.p.fighters).sort((a, b) => b.hits.length - a.hits.length)[0]?.p; if (t) M.lay(s, c, s.parts.includes('deck') ? s.parts.indexOf('deck') : 0, 0, t.id); }
     else if (c === 'bombers') { const t = foes(s).filter(p => !p.bombers && !G5.some(g => S2.some(S => M.inLane(s, S, g)[0] === p))).sort((a, b) => (b.needs === 4) - (a.needs === 4) || (M.zone(b) === 'back') - (M.zone(a) === 'back') || nr() - .5)[0]; if (t) M.lay(s, c, s.parts.includes('deck') ? s.parts.indexOf('deck') : 0, 0, t.id); }
     else if (c === 'torpedo') { const t = N.at.filter(a => a[0] !== 'corner' && (a[4] <= 2 || nr() < .3)).sort((a, b) => b[3] - a[3])[0]; if (t) M.lay(s, c, t[0], t[0] === 'L' || t[0] === 'R' ? 2 - t[1] : t[2] + 1); }
@@ -63,5 +63,13 @@ function plain(s) {
   const near = foes(s).sort((a, z) => M.dist(a) - M.dist(z))[0], full = loaded(s, 'L') >= loaded(s, 'R') ? 'L' : 'R', z = (o) => { const [t] = turned({ ...s, pieces: [near] }, o).pieces; return t.l < 0 ? 'L' : 'R' };
   return three(s, { depth: 1, helms: [z('left') === full ? 'left' : 'right'] });
 }
-export const PLAYERS = { PLAIN: plain, THREE: s => three(s), HIDE: s => hide(s), TAIL: tail, NEXT: s => hide(s, true), PARK: s => park(s, false), SPIN: s => park(s, true), WHIRL: s => greedy(s, !s.helm ? 'left' : 'ahead'),
+/** LOOP: the way to abuse a Roll Call, if there is one. She never turns. A side with a Roll Call fires to call everybody home, and they all go out again; what orders are left load that side. */
+function loop(s) {
+  const a = M.clone(s), side = ['L', 'R'].map((S) => [S, a.guns[S].filter((c) => c?.card === 'lamp').length * 9 + loaded(a, S)]).sort((p, q) => q[1] - p[1])[0][0]
+  const gone = a.out.filter((c) => ['barge', 'fighters', 'bombers'].includes(c)).length + a.pieces.filter((p) => p.kind === 'barge' || p.fighters).length, calls = a.guns[side].some((c) => c?.card === 'lamp' && c.ready)
+  if ((calls && gone > 0) || couldHit(a, side)) M.fire(a, side); if (a.over) return a
+  const other = side === 'L' ? 'R' : 'L'; if (couldHit(a, other)) M.fire(a, other); if (a.over) return a
+  const H = hot(a); for (const id of ['lamp', 'shell']) if (id === 'lamp' ? !a.guns[side].some((c) => c?.card === 'lamp') : !a.guns[side].some((c) => shoots(c))) for (const g of G5) if (a.hand.some((c) => c.id === id) && M.lay(a, id, side, g)) break
+  layBy(a, { block: 3, aim: 1, left: side === 'L' ? 1 : -1, full: 0, any: .1, ship: 1 }, H, ahead(a)); return a }
+export const PLAYERS = { PLAIN: plain, LOOP: loop, THREE: s => three(s), HIDE: s => hide(s), TAIL: tail, NEXT: s => hide(s, true), PARK: s => park(s, false), SPIN: s => park(s, true), WHIRL: s => greedy(s, !s.helm ? 'left' : 'ahead'),
   ONLYFULL: s => three(s, { only: 'full' }), ATONCE: s => three(s, { only: 'at once' }), ATEASE: s => three(s, { depth: 1 }), NOWHEEL: s => three(s, { helms: ['ahead'] }), TWO: s => three(s, { depth: 2 }) };

@@ -16,11 +16,11 @@ export function deckOf(spec) {
   for (const [, sign, n, id] of rest.matchAll(/([+-])(\d+)([a-z]+)/g)) { if (!C.CARDS[id]) throw Error(`no card ${id}`); for (let i = 0; i < +n; i++) if (sign === '+') deck.push(id); else deck.splice(deck.indexOf(id), 1) }
   return { deck, parts: parts !== undefined ? parts.split('~').filter(Boolean) : (R.PARTS[name] ?? []).filter(Boolean) }
 }
-/** One fight to its end: { won, turns, wheel: in how many turns the wheel was put over }. */
+/** One fight to its end, or to turn 30: { won, open: it was not over by then, turns, wheel: in how many turns the wheel was put over }. */
 export function play(s, who) {
   let turns = 0, wheel = 0
   while (!s.over && turns++ < 30) { const t = PLAYERS[who](s); if ((t.helm && !s.helm) || t.now) wheel++; delete t.did; delete t.log; C.listen(null); C.end(t); s = t }
-  return { won: s.over === 'won', turns, wheel }
+  return { won: s.over === 'won', open: !s.over, turns, wheel }
 }
 /** Runs `file job ...args` for every job, one for each core, and gives what each printed. */
 export async function queue(file, jobs, each) {
@@ -39,5 +39,5 @@ if (process.argv[1] === HERE) {
   for (const d of decks.split(',')) for (const w of whos.split(',')) for (const l of L) for (let a = 1; a <= +seeds; a += 4) jobs.push([d, w, l, from + a, from + Math.min(+seeds, a + 3)])
   await queue(HERE, jobs, (out, [d, w, l]) => ((got[`${d}  ${w}`] ??= {})[l] ??= []).push(...out))
   const pc = (a) => Math.round(100 * a.filter((q) => q.won).length / a.length), sum = (a, k) => a.reduce((n, q) => n + q[k], 0)
-  for (const [k, by] of Object.entries(got)) { const all = Object.values(by).flat(); console.log(`${k}: ${pc(all)} of 100, ${all.length} fights;`, L.map((l) => `${l} ${pc(by[l])}`).join(', '), `; ${(sum(all, 'turns') / all.length).toFixed(1)} turns, the wheel put over in ${Math.round(100 * sum(all, 'wheel') / sum(all, 'turns'))} of 100`) }
+  for (const [k, by] of Object.entries(got)) { const all = Object.values(by).flat(); console.log(`${k}: ${pc(all)} of 100, ${all.length} fights;`, L.map((l) => `${l} ${pc(by[l])}`).join(', '), `${all.some((q) => q.open) ? `; ${all.filter((q) => q.open).length} not over by turn 30` : ''}; ${(sum(all, 'turns') / all.length).toFixed(1)} turns, the wheel put over in ${Math.round(100 * sum(all, 'wheel') / sum(all, 'turns'))} of 100`) }
 }
