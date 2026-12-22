@@ -5,6 +5,7 @@ export { Hand } from './Hand';
 export { Pile } from './Pile';
 export { Choice } from './Choice';
 export { Sheet } from './Sheet';
+export { Arrow } from './Over';
 export { CardFace, CardBack, Painting, pic } from './face';
 export { Words } from './Words';
 export { Skull } from './icons';

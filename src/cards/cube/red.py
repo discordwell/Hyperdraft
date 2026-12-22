@@ -147,4 +147,11 @@ rule("Pia and Kiran Nalaar", etb(tokens("Thopter", 2)),
                can=lambda g, me, seat: any("Artifact" in o.card.types for o in mine(g, seat))),))
 rule("Hellrider", Trigger("attacks", lambda g, me, e: g.obj[e["id"]].ctl == me.ctl, lambda c: c.hurt(("p1", "p2")[c.foe], 1)))
 rule("Kiln Fiend", magecraft(lambda c: c.pump(c.me if c.src else None, 3, 0)))
-rule("Ripscale Predator")
+
+
+def _sun(c):
+    c.hurt(("p1", "p2")[c.foe], 3)
+    c.hurt(c.t(), 3)
+
+
+rule("Burning Sun's Avatar", etb(_sun, aim(_creature, "3 damage to a creature too", optional=True)))

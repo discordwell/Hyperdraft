@@ -24,7 +24,6 @@ import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout, getMode } from '../components/brand';
 import { CONCEDED_CAUSE, EndScreen, useConcede, type Outcome } from '../components/draft';
-import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 import type { GameState } from '../types';
 
@@ -54,7 +53,6 @@ function outcomeOf(gameState: GameState, playerId: string): Outcome {
 }
 
 export function FinanceGameView() {
-  useEffect(() => useDiscoveryStore.getState().markPlayed('finance'), []);
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
   const location = useLocation();

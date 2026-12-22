@@ -47,11 +47,15 @@ class Bot:
     @staticmethod
     def _told(world: Any, line: Any) -> tuple[Action, ...]:
         g, told = world.copy(), []
+        g.quiet = True                                 # told as it goes when no face-down order springs
         moves = [move for step in line.moves for move in step] + [("end",)]
         stay = [("back", cid) for cid in world.sent if ("send", cid) not in moves]
         for move in stay + [move for move in moves if move[0] != "send" or move[1] not in world.sent]:
             wanted = move_id(move)
-            told.append(next(a for a in PORT.legal(g, PORT.decision(g)) if a.id == wanted))
-            if told[-1].chance or move[0] == "fight" or C.apply(g, move) is not None or g.winner is not None:
+            here = next((a for a in PORT.legal(g, PORT.decision(g)) if a.id == wanted), None)
+            if here is None:
+                break
+            told.append(here)
+            if here.chance or move[0] == "fight" or C.apply(g, move) is not None or g.winner is not None:
                 break
         return tuple(told)

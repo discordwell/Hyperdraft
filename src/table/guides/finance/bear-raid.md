@@ -1,0 +1,25 @@
+## The plan
+
+Make their Debt the thing that kills them. Trade evenly early, lend them money, and strike the Traders that owe: every one that dies takes its Debt out of their Capital.
+
+You owe little yourself, so high Rates are yours. Rate Hike belongs to the turn in which they have borrowed most.
+
+## What to keep
+
+Bear Cub, Weasel, Hedgehog, one Bloodhound. Compound Interest early against a deck that borrows.
+
+## Lines
+
+Toxic Loan, then Foreclose: 2 Cash, any Trader dead, 3 Capital, and a card drawn.
+
+Bloodhound deals 1 and 1 more for each Debt: after a Toxic Loan it deals 4.
+
+Weasel bets on a Trader you are about to kill: 4 Capital on top.
+
+Grizzly on the floor makes each kill 3 Capital more: play it before the Margin Call, not after.
+
+## Traps
+
+A Toxic Loan is 3 Attack for them this turn and the next. Lend to a Trader that is spent, or that you kill at once.
+
+Black Swan kills your own that owe, too. Repay first, or have nothing but clean Traders.

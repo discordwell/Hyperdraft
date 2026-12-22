@@ -35,9 +35,20 @@ export interface Move {
 
 /**
  * Something that happened inside one step, shown in order before the step's board is. The kinds are the game's own; the
- * frame draws what these say of any of them: a line from `source` to each of `targets`, and `words` ("-3", "Countered") there.
+ * frame draws these fields of any of them, and a game that sends others says how they read (`GameModule.beat`).
  */
-export type Beat = { kind: string; source?: string | null; targets?: string[]; words?: string; good?: boolean } & Record<string, unknown>;
+export type Beat = {
+  kind: string;
+  /** A line goes from here to each of the targets. */
+  source?: string | null;
+  targets?: string[];
+  /** Said at the targets: "Countered", "Guarded". A number that `set` changes says so by itself. */
+  words?: string;
+  /** It is good for whom it happens to: green instead of red. */
+  good?: boolean;
+  /** The board from this beat on, by path: `{ 'c12.health': 2, 'foe.minions': [...] }`. */
+  set?: Record<string, unknown>;
+} & Record<string, unknown>;
 
 export interface Step<B extends Board = Board> {
   n: number;

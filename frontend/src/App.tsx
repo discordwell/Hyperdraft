@@ -7,13 +7,8 @@
 
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
-import { Home } from './pages';
-import { FrontDoor } from './pages/FrontDoor';
+import { CardShelfPage, ShelfPage } from './shelf/Shelf';
 import { DOOR, DRAFT, ROGUELIKE } from './routes';
-import { EnginePicker } from './components/lab/EnginePicker';
-import { RulesSheet } from './components/lab/RulesSheet';
-import CardInspector from './components/cards/CardInspector';
-import DropChoicePopup from './components/cards/DropChoicePopup';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(() => import('./pages/GameView'));
@@ -40,6 +35,7 @@ const ClankersGameView = lazy(() => import('./pages/ClankersGameView').then(m =>
 const DraftWiki = lazy(() => import('./pages/DraftWiki'));
 const CardGameDoor = lazy(() => import('./table/Door'));
 const CardGameMatch = lazy(() => import('./table/Match'));
+const OldRooms = lazy(() => import('./OldRooms'));
 
 function LoadingFallback() {
   return (
@@ -54,7 +50,7 @@ function LoadingFallback() {
 
 /**
  * A page opened by a link starts at its top. The router keeps the window's scroll from page to page, so without this
- * a link far down one page (the front door's link to Draft, after every game) opens the next page as far down. Back
+ * a link far down one page (the shelf's link to the card games, after every roguelike) opens the next page as far down. Back
  * and Forward are left to the browser, which returns the visitor to where they were. A change of query alone (a
  * filter) is not a new page and keeps its place.
  */
@@ -70,22 +66,26 @@ function NewPageAtTop() {
   return null;
 }
 
+/** The shelf, a game's door and a match on the table need none of it. */
+function OldRoomsWhereNeeded() {
+  const { pathname } = useLocation();
+  const without = pathname === DOOR || pathname === DRAFT || pathname.startsWith('/play/') || /^\/draft\/[^/]+\/?$/.test(pathname);
+  return without ? null : <Suspense fallback={null}><OldRooms /></Suspense>;
+}
+
 export function App() {
   return (
     <BrowserRouter>
       <NewPageAtTop />
-      <EnginePicker />
-      <RulesSheet />
-      <CardInspector />
-      <DropChoicePopup />
+      <OldRoomsWhereNeeded />
       <Suspense fallback={<LoadingFallback />}>
         <Routes>
-          <Route path={DOOR} element={<FrontDoor />} />
-          <Route path={DRAFT} element={<Home />} />
+          <Route path={DOOR} element={<ShelfPage />} />
+          <Route path={DRAFT} element={<CardShelfPage />} />
           <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
           <Route path={`${DRAFT}/:game`} element={<CardGameDoor />} />
           <Route path="/play/:matchId" element={<CardGameMatch />} />
-          {/* The shelf's own page until 2026-12-19; the front door now shows the games first. */}
+          {/* An old address of the roguelikes. */}
           <Route path={ROGUELIKE} element={<Navigate to={DOOR} replace />} />
           <Route path="/game/:matchId" element={<GameView />} />
           <Route path="/game/:matchId/hs" element={<HSGameView />} />
