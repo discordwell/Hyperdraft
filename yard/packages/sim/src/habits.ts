@@ -18,6 +18,9 @@
 //         from the others
 //   meet  does not know a foe's own rule in its first fight against it (first-meeting.ts)
 //
+// `--habits full-gift` is the whole person without one of these, or more ("full-pass-meets"): there the player under it
+// does as it likes, so two rows of runs say what that habit costs.
+//
 // The habits pick nothing themselves. At those decisions they take the other side out of the legal actions, and the
 // player under them chooses among what is left by its own lights (which hard fight, which gift, which card), so they sit
 // on any player the flags name, `--bot random`, `--route random` and the lookahead's module acts among them. That
@@ -44,15 +47,13 @@ import { mix, mixString, publicModel, unit } from "../src/model.ts";
 import * as runPolicy from "../src/run-policy.ts";
 import { Meetings } from "./first-meeting.ts";
 import type { Habit, Habits, HabitsName } from "./habits-rule.ts";
-import { HABITS, isCareful, knows, passes, placeOf } from "./habits-rule.ts";
+import { habitsOf, isCareful, knows, passes, placeOf } from "./habits-rule.ts";
 
 export type { Habit, HabitsName } from "./habits-rule.ts";
 export { HABITS, isHabits } from "./habits-rule.ts";
 
 /** The build's own `stopActs`. A build from before it has no act that stands in a rest's place, so there are none to find (this is a kit file, kit.ts). */
 const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { readonly stopActs?: typeof runPolicy.stopActs }).stopActs?.(obs) ?? [];
-
-const habitsOf = (name: HabitsName): Habits => HABITS[name];
 
 /** A decision a habit is about, with both its sides open: the bold acts and the careful ones. The screen's other acts are in neither. */
 export type Crossing = { readonly habit: Habit; readonly bold: readonly LegalAction[]; readonly careful: readonly LegalAction[] };
@@ -61,9 +62,14 @@ const NONE: ReadonlySet<string> = new Set();
 
 /** The decision a habit is about on this screen; null where there is none, or only one side of it is open. `held`: the names of the gifts the run took. */
 export function crossingAt(game: Game, obs: Observation, habits: HabitsName = "bold", held: ReadonlySet<string> = NONE): Crossing | null {
-  const everywhere = habitsOf(habits).everywhere === true;
+  const who = habitsOf(habits);
+  const everywhere = who.everywhere === true;
   const onBoard = everywhere && obs.run.map === undefined;
-  return (everywhere ? anyGiftAt(game, obs, held) : null) ?? giftAt(game, obs) ?? (onBoard ? null : restAt(obs)) ?? (onBoard ? leadAt(obs) : forkAt(game, obs));
+  return (
+    (who.gift === undefined ? null : ((everywhere ? anyGiftAt(game, obs, held) : null) ?? giftAt(game, obs))) ??
+    (who.rest === undefined || onBoard ? null : restAt(obs)) ??
+    (who.hard === undefined ? null : onBoard ? leadAt(obs) : forkAt(game, obs))
+  );
 }
 
 const crossing = (habit: Habit, bold: readonly LegalAction[], careful: readonly LegalAction[]): Crossing | null => (bold.length > 0 && careful.length > 0 ? { habit, bold, careful } : null);
@@ -253,14 +259,14 @@ export class HabitBot implements Bot {
     if (obs.screen.view === "encounter") return this.fight(obs, model);
     let screen: number | null = null;
     const roll: Roll = (choice) => unit(mix((screen ??= mixString(JSON.stringify(obs))), this.salt, mixString(choice)));
-    const { gifts, backs } = this.who.everywhere === true ? offeredAt(this.game, obs, this.held) : NOTHING;
+    const { gifts, backs } = this.who.everywhere === true && this.who.gift !== undefined ? offeredAt(this.game, obs, this.held) : NOTHING;
     const kept = without(obs, new Set(obs.legal.filter((l) => backs.some((h) => h.key === l.key))));
     const seen = this.withPasses(withHabits(this.game, kept, this.habits, roll, this.held), model, roll);
     const own = this.inner.decide(seen, model);
     const gift = gifts.find((h) => h.key === own.key);
     if (gift !== undefined) this.held.add(gift.name);
     // On a board a day off is one way to spend the day among others: that is the player's choice, and what it does with it the habit's.
-    const dayOff = this.who.everywhere === true && obs.run.map === undefined ? healOrImprove(seen) : null;
+    const dayOff = this.who.everywhere === true && this.who.rest !== undefined && obs.run.map === undefined ? healOrImprove(seen) : null;
     if (dayOff === null || ![...dayOff.bold, ...dayOff.careful].some((l) => l.key === own.key)) return own;
     return this.inner.decide(crossed({ ...seen, legal: [...dayOff.bold, ...dayOff.careful] }, dayOff, this.habits, roll), model);
   }

@@ -5,7 +5,7 @@ import { copyFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Habit, Habits } from "../src/habits-rule.ts";
-import { HABITS, isCareful, isHabits, knows, passes, placeOf } from "../src/habits-rule.ts";
+import { HABITS, habitsOf, isCareful, isHabits, knows, passes, placeOf } from "../src/habits-rule.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
 const FILE = join(import.meta.dirname, "../src/habits-rule.ts");
@@ -59,5 +59,13 @@ describe("the habits' rules, with no game", () => {
 
   it("are asked for by name", () => {
     expect(["bold", "full", "toString", ""].map(isHabits)).toEqual([true, true, false, false]);
+  });
+
+  it("are left out by name, one or more, and only those a player has", () => {
+    const { gift: _, ...others } = HABITS.full;
+    expect(habitsOf("full-gift")).toEqual(others);
+    const calm = habitsOf("full-pass-meets");
+    expect([passes(calm, { act: 3, place: 0 }), knows(calm, { met: false, hides: true }), careful(calm, "rest", 10)]).toEqual([false, true, 70]);
+    expect(["full-gift", "bold-rest-hard", "full-gift-gift", "bold-pass", "full-everywhere", "full-", "-gift"].map(isHabits)).toEqual([true, true, false, false, false, false, false]);
   });
 });

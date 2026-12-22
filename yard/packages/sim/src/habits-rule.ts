@@ -21,7 +21,8 @@ export type Habit = "rest" | "hard" | "gift";
  */
 export type Careful = number | readonly (readonly [under: number, chance: number])[];
 
-export type Habits = Readonly<Record<Habit, Careful>> & {
+/** What one player does. A decision left out is no habit's: the player under it takes it by its own lights. */
+export type Habits = { readonly [K in Habit]?: Careful } & {
   /** Every gift that may be left is one, and a board of leads has its rests and hard fights too. Absent: the gifts a game names, on a map. */
   readonly everywhere?: true;
   /** The share of card rewards passed, by act; a later act's is the last. Absent: the habits have no say in cards. */
@@ -46,13 +47,27 @@ export const HABITS = {
   },
 } as const satisfies Record<string, Habits>;
 
-export type HabitsName = keyof typeof HABITS;
+/** One of `HABITS`, and after it the habits to leave out: "full-gift", "full-pass-meets". It shows what a habit costs. */
+export type HabitsName = keyof typeof HABITS | `${keyof typeof HABITS}-${string}`;
 
-export const isHabits = (s: string): s is HabitsName => Object.hasOwn(HABITS, s);
+export const isHabits = (s: string): s is HabitsName => named(s) !== null;
 
-/** Whether the player does the careful thing here: heals, goes round the hard fight, leaves the gift. */
+export const habitsOf = (name: HabitsName): Habits => named(name)!;
+
+/** The habits a player has or lacks one by one. */
+const EACH = ["rest", "hard", "gift", "pass", "meets"] as const;
+
+function named(name: string): Habits | null {
+  const [whole = "", ...out] = name.split("-");
+  if (!Object.hasOwn(HABITS, whole)) return null;
+  const who: Habits = HABITS[whole as keyof typeof HABITS];
+  if (new Set(out).size < out.length || !out.every((o) => EACH.some((h) => h === o && who[h] !== undefined))) return null;
+  return Object.fromEntries(Object.entries(who).filter(([k]) => !out.includes(k)));
+}
+
+/** Whether the player does the careful thing here: heals, goes round the hard fight, leaves the gift. Ask it of a habit the player has. */
 export function isCareful(who: Habits, habit: Habit, at: { readonly hp: number; readonly maxHp: number; readonly roll: number }): boolean {
-  const careful = who[habit];
+  const careful = who[habit] ?? 0;
   if (typeof careful === "number") return at.hp < careful * at.maxHp;
   return at.roll < (careful.find(([under]) => at.hp < under * at.maxHp)?.[1] ?? 0);
 }

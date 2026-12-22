@@ -345,6 +345,23 @@ describe("--habits full: a foe never met", () => {
   });
 });
 
+describe("--habits full without a habit", () => {
+  it("leaves that decision to the player under it, and every other to the habits", () => {
+    const gift = withGift(false);
+    // Hurt, greedy heals, goes round the hard fight and leaves the gift; so each habit shows.
+    const screens = { rest: { game: eitherRest, at: onMap(eitherRest, "rest", ["fight"], 0.4) }, hard: { game: stubMap, at: onMap(stubMap, "fight", ["rest", "elite"], 0.4) }, gift: { game: gift, at: onMap(gift, "fight", ["fight", "rest"], 0.4) } };
+    for (const [habit, { game, at }] of Object.entries(screens)) {
+      const chosen = (flags: string): string[] => {
+        const bot = player(game, `--bot greedy${flags}`);
+        return Array.from({ length: 60 }, (_, i) => decide(bot, game, withGold(at, i)));
+      };
+      const [own, full] = [chosen(""), chosen(" --habits full")];
+      expect([habit, full]).not.toEqual([habit, own]);
+      for (const out of Object.keys(screens)) expect([habit, out, chosen(` --habits full-${out}`)]).toEqual([habit, out, out === habit ? own : full]);
+    }
+  });
+});
+
 describe("--habits full: a run", () => {
   const keys = (game: Game, flags: string, seeds = 3): string[] => {
     const out: string[] = [];

@@ -282,7 +282,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
       }
       case "--habits": {
         const v = next();
-        if (!isHabits(v)) throw new Error(`--habits takes ${Object.keys(HABITS).join(", ")}`);
+        if (!isHabits(v)) throw new Error(`--habits takes ${Object.keys(HABITS).join(", ")}, or one of them without a habit of its own (full-gift)`);
         habits = v;
         break;
       }

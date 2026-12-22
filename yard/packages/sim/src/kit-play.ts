@@ -69,7 +69,7 @@ const LAYS: readonly Lay[] = [
     flag: "habits",
     on: async (game, inner, name, { salt, make }) => {
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
-      if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, not ${name}`);
+      if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, or one of them without a habit of its own (full-gift), not ${name}`);
       return new HabitBot(game, inner, name, { salt, make });
     },
   },
