@@ -12,7 +12,7 @@ export const AT_ONCE = 3;
 /** The page's own pictures are looked at again this often while they hold the line (ms). */
 const LOOK_MS = 120;
 /** Longest a bed of music waits for the scene it plays under (ms). */
-const PATIENCE_MS = 8000;
+const PATIENCE_MS = 30_000;
 
 export class Ahead {
   private near: readonly Errand[] = [];
@@ -20,6 +20,8 @@ export class Ahead {
   private sounds: readonly Errand[] = [];
   private moreSounds: readonly Errand[] = [];
   private readonly asked = new Set<string>();
+  /** Whether it has been told what comes next: until then no sound goes, and no music. */
+  private told = false;
   private running = 0;
   private alone = false;
   private nearRunning = 0;
@@ -35,6 +37,7 @@ export class Ahead {
 
   /** What is wanted next, in place of what was: `near` before any sound, `far` between the first sounds and the rest. */
   want(near: readonly Errand[], far: readonly Errand[]): void {
+    this.told = true;
     this.near = near;
     this.far = far;
     this.pump();
@@ -58,7 +61,7 @@ export class Ahead {
     return p;
   }
 
-  /** Resolves once the page's own pictures and the near ones have come, or after a few seconds: what music waits for. */
+  /** Resolves once the page's own pictures and the near ones have come, or after half a minute: what music waits for. */
   settled(): Promise<void> {
     this.pump();
     if (this.quiet()) return Promise.resolve();
@@ -69,7 +72,7 @@ export class Ahead {
   }
 
   private busy(): boolean {
-    return this.own > 0 || this.shows();
+    return !this.told || this.own > 0 || this.shows();
   }
 
   private quiet(): boolean {

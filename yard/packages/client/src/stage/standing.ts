@@ -10,9 +10,9 @@ import * as THREE from "three";
 import type { Body } from "./rig.ts";
 import type { PoseArt, Stance } from "./actors.ts";
 import { raster, RIM_PX } from "./actors.ts";
-import { fileAt } from "../shared/assets/carried.ts";
+import { carries, fileAt } from "../shared/assets/carried.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
-import { bodyOf, JOINTS, pose, turnsOf } from "./body.ts";
+import { bodyOf, bodyState, JOINTS, loadBody, pose, turnsOf } from "./body.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie.ts";
 
 /** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
@@ -33,7 +33,7 @@ const read = new Map<string, Relief | null>();
 export function loadRelief(key: string): Promise<Relief | null> {
   let p = reliefs.get(key);
   if (p === undefined) {
-    p = raster(fileAt(`relief/${key}.webp`))
+    p = (carries(`relief/${key}.webp`) ? raster(fileAt(`relief/${key}.webp`)) : Promise.reject(new Error(`no relief of ${key}`)))
       .then((c) => {
         const w = Math.floor(c.width / 3);
         const h = c.height;
@@ -64,6 +64,15 @@ export function loadRelief(key: string): Promise<Relief | null> {
     reliefs.set(key, p);
   }
   return p;
+}
+
+/**
+ * What a fighter's own body needs of the server for one painted pose: the body, and the relief its folds are read from.
+ * Nothing where nobody made him one: he is the cast's then, and his painting's relief is never drawn. Regression (the
+ * owner's line, 2026-12-22): 23 reliefs of Augie and the first foe, half a megabyte, came before the scene stood whole.
+ */
+export function dress(file: string, feet: { readonly x: number; readonly y: number }): readonly Promise<unknown>[] {
+  return bodyState(file) === "coming" ? [loadBody(file, feet), loadRelief(file)] : [];
 }
 
 const maps = new WeakMap<PoseArt, THREE.CanvasTexture>();

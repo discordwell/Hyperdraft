@@ -38,8 +38,8 @@ import type { MotionLevel } from "./rig.ts";
 import { sample } from "./rig.ts";
 import { street } from "./cinema.ts";
 import type { Shown } from "./standing.ts";
-import { Foreground, inkOf, loadRelief, Standing, standsAt } from "./standing.ts";
-import { BODIES, bodyState, loadBody } from "./body.ts";
+import { dress, Foreground, inkOf, loadRelief, Standing, standsAt } from "./standing.ts";
+import { BODIES, bodyState } from "./body.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { SHADE } from "./figure-shade.ts";
 import type { StageScene } from "./scene.ts";
@@ -601,7 +601,7 @@ export class StageApp {
       const height = r.height * (inRow(r) ? rowK : 1);
       const upright = city ? v.stance(r, s) : null;
       const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
-      if (city && r.kind === "fighter") v.askBodies((file, feet) => void this.track(Promise.all([loadBody(file, feet), loadRelief(file)])));
+      if (city && r.kind === "fighter") v.askBodies((file, feet) => { for (const p of dress(file, feet)) void this.track(p); });
       // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
       // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone waiting at a door or a window
       // is still drawn as painted.

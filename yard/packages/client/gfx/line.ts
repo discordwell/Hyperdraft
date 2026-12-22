@@ -12,7 +12,8 @@
 // painting (`place`: when the page first shows it, before its stage has come), every figure it stands is drawn, and every picture on the page has come. The server gzips what the site's
 // proxy gzips (caddy.conf) and nothing else, and says of keeping a file what the site's server says
 // (src/server/cache_headers.py on main). `--mbit 0` holds the line to nothing: what is left is the machine's own
-// time. `--list` prints every file in the order it was asked for.
+// time. `--list` prints every file in the order it was asked for. `--no-fight` stops at the scene, and reads the page as a
+// player's comes, without the test hooks' code.
 
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { mkdirSync } from "node:fs";
@@ -127,7 +128,7 @@ async function reading(url: string, wait: number, shots: string | null) {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message.slice(0, 200)));
     const t0 = Date.now();
-    await page.goto(`${url}?hooks=1&sharp=${opt.sharp}`, { waitUntil: "commit" });
+    await page.goto(`${url}?hooks=${opt["no-fight"] ? "stage" : "1"}&sharp=${opt.sharp}`, { waitUntil: "commit" });
     await page.locator("[data-control=new-run]").waitFor({ timeout: 300_000 });
     const title = (Date.now() - t0) / 1000;
     const titleBytes = total();
@@ -177,7 +178,7 @@ async function reading(url: string, wait: number, shots: string | null) {
     if (opt.again) {
       const n = got.size;
       const t = Date.now();
-      await page.goto(`${url}?hooks=1&sharp=${opt.sharp}`, { waitUntil: "commit" });
+      await page.goto(`${url}?hooks=${opt["no-fight"] ? "stage" : "1"}&sharp=${opt.sharp}`, { waitUntil: "commit" });
       await page.locator("[data-control=new-run]").waitFor({ timeout: 300_000 });
       const up = (Date.now() - t) / 1000;
       await page.waitForTimeout(wait * 1000);

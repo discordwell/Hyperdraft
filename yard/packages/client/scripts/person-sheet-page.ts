@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { noir } from "@yard/content-noir";
 import { light } from "../../shell/src/cinema/scene.tsx";
+import "../src/shared/assets/drawings.ts";
 import { initAssets } from "../src/shared/assets/resolve.ts";
 import type { PoseArt } from "../src/stage/actors.ts";
 import { loadPose, paintingFile } from "../src/stage/actors.ts";

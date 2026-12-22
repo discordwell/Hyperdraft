@@ -3,7 +3,7 @@
 // three pieces of music and forty paintings nobody was looking at, all ahead of the place itself.
 
 import { noir } from "@yard/content-noir";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
 import type { Errand } from "../../src/shared/assets/ahead.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
@@ -12,6 +12,7 @@ import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ActorView, posesOf, poseShape } from "../../src/stage/actors.ts";
+import { dress } from "../../src/stage/standing.ts";
 import { GEO, realArt } from "../stage/art-geometry.ts";
 
 /** Errands that end when told to, and the order they were started in. */
@@ -73,10 +74,12 @@ describe("what comes next", () => {
 
   it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", async () => {
     await painted();
-    const next = nextFrom({ content: noir.content } as typeof noir, title);
+    const next = nextFrom(noir, title);
     const near = filesOf(next.near, 1);
     expect(near[0]).toContain("bg.case.somebodys_been_in_her_room");
-    expect(near.findIndex((f) => f.includes("person.landlady"))).toBeLessThan(near.findIndex((f) => f.includes("card.")));
+    expect(near.findIndex((f) => f.includes("person.landlady_word"))).toBeLessThan(near.findIndex((f) => f.includes("card.")));
+    // Nobody who is not in the picture yet: 135 KB of a man of the third wave's stood before the first scene.
+    for (const f of near) expect(f).not.toMatch(/mugger|person\.landlady\./);
     for (const c of new Set(noir.content.starterDeck)) expect(near.some((f) => f.includes(`card.${c}.`)), c).toBe(true);
     expect(filesOf(next.far, 1).some((f) => f.includes("map.harrow"))).toBe(true);
   });
@@ -92,6 +95,21 @@ describe("what comes next", () => {
 });
 
 describe("a fighter in the 3D fight", () => {
+  it("asks for the reliefs of a body made for him, and for none where he is the cast's", () => {
+    const asked: string[] = [];
+    vi.stubGlobal("Image", class { set src(url: string) { asked.push(url); } });
+    vi.stubGlobal("fetch", async (url: string) => { asked.push(url); return new Response(null, { status: 404 }); });
+    try {
+      for (const pose of ["idle", "boot", "hurt"]) expect(dress(`char.augie.${pose}`, { x: 0, y: 0 })).toEqual([]);
+      expect(asked).toEqual([]);
+      for (const p of dress("char.big_sal.idle", { x: 0, y: 0 })) p.catch(() => {});
+      expect(asked).toContain("relief/char.big_sal.idle.webp");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+
   it("stands by the measures the build took of his paintings, the same the stage takes, and asks for none of them", async () => {
     await realArt(noir.content);
     let same = 0;
