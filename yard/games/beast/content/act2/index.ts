@@ -107,7 +107,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // 2026-12-22: the second guard comes in once the first is shut in; side by side they hit for 14 on the first
   // turn. On the same decks the room costs 11 health on Hard where it cost 15.
   { key: "a2_nets", scene: "a2-first-nets", kind: "open", things: ["security"], then: { things: ["security"], via: STAIR_TOP }, people: [RUTH_BEHIND] },
-  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
+  // Two rats. 2026-12-22: there were three. On the same decks the room costs 9 health on Hard where it cost 20.
+  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
 
   // Row 2 (the bible's day 2). Three typewriters typing the same page.
   { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
