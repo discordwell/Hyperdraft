@@ -15,7 +15,7 @@
 //   module.
 //
 // 2026-12-13, LN216 and LN217: the owner's words, "carriage" and "activate", as in terms.ts. The rules, the cards and the
-// fittings are shown in the game's own lines, which say "car" and "fire" in places.
+// fittings are shown in the game's own lines.
 
 import { fileURLToPath } from "node:url";
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
@@ -51,8 +51,19 @@ const TITLES: Readonly<Record<string, string>> = {
   "aboard-boards": "Two foes leap aboard at the back: the first stands on your rear carriage, the second on the carriage nearest it",
 };
 
+/**
+ * An example's own title in the game's words of 2026-12-21: the titles (examples/*.ts) still say "flatcar", "car" and
+ * "fires" for a carriage and what it does. It changes nothing in a title that says neither.
+ */
+const inWords = (title: string): string =>
+  title
+    .replace(/\bThe Back Car\b/g, "The Back Carriage")
+    .replace(/\bhook car\b/g, "Hook Car")
+    .replace(/\b(?:flat)?car(s?)\b/g, "carriage$1")
+    .replace(/\bfire(s?)\b/g, "activate$1");
+
 /** The rules' examples, each naming the rules it shows by their numbers in the wiki's book. */
-const EXAMPLES: readonly ModuleExample[] = examples.map((e) => ({ ...e, title: TITLES[e.id] ?? e.title, teaches: e.teaches.length > 0 ? e.teaches : taught(e.id) }));
+const EXAMPLES: readonly ModuleExample[] = examples.map((e) => ({ ...e, title: TITLES[e.id] ?? inWords(e.title), teaches: e.teaches.length > 0 ? e.teaches : taught(e.id) }));
 
 /** The rule numbers a front-page item cites, by rule id. */
 const rules = (...ids: string[]): number[] =>
@@ -102,7 +113,7 @@ const hitGlyph: HitGlyph = (flags) => (flags.some((f) => f.startsWith("car:")) ?
 export const wikiData: PackWikiData = {
   lastAct: "left out",
   differ: {
-    lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you lay on a flatcar becomes a carriage, and it works for you every turn.",
+    lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you lay on a carriage works for you every turn.",
     standard: [
       `You start with ${numberWord(STARTER.length)} cards: ${DECK}.${JUNK === undefined ? "" : ` On Hard the deck also holds the ${JUNK}, which never leaves it.`}`,
       `Each turn you have ${numberWord(eco.energy)} energy and draw ${numberWord(game.content.tuning.draw)} cards. When you end your turn, the cards left in your hand go to your discard pile.`,
@@ -114,7 +125,7 @@ export const wikiData: PackWikiData = {
     different: [
       {
         title: "Your cards become a train",
-        text: `You can lay a card on a free flatcar instead of playing it. It couples when you end your turn, and from then on it is a carriage. It stays on your train, out of your draw, until the fight ends or something takes it off.`,
+        text: `You can lay a card on an empty carriage instead of playing it. It couples when you end your turn, and does its Couple line then and every turn after. It stays on your train, out of your draw, until the fight ends or something takes it off.`,
         rules: rules("train.cars", "train.lay", "train.coupled"),
       },
       {
@@ -154,7 +165,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The train grows",
-        text: `You start a run with ${numberWord(t.startFlatcars)} flatcars. Each Pick-up on the map adds one, up to ${numberWord(t.cap)}. A Berth is a fitting that starts every fight with a card you chose on its flatcar.`,
+        text: `You start a run with ${numberWord(t.startFlatcars)} empty carriages. Each Pick-up on the map adds one, up to ${numberWord(t.cap)}. A Berth is a fitting that starts every fight with a card you chose on its carriage.`,
         rules: rules("train.cars", "train.pick-up-cap", "train.berth"),
       },
     ],

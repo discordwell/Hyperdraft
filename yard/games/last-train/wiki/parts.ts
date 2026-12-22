@@ -72,7 +72,7 @@ export function foeParts(id: string): OwnPart[] {
     lines.push(`Each card its hook holds gives ${inside(FOES.hangman.name)} ${t.hangmanStep} Strength.`);
     lines.push("Beat it, and every card it holds drops into your discard pile.");
   }
-  if (d.role === "hangman") lines.push(`${foe.name} takes a flatcar off your train late in Act ${foe.act}. Beat it, and the flatcar comes back.`);
+  if (d.role === "hangman") lines.push(`${foe.name} takes a carriage off your train late in Act ${foe.act}. Beat it, and the carriage comes back.`);
   return [{ title: "On the line", lines }];
 }
 
@@ -93,7 +93,7 @@ export function fightParts(id: string): OwnPart[] {
       lines: [
         ...(data === undefined || c.tier === "boss" ? [] : [`The map marks this fight “${markOf(data.trouble)}”.`]),
         ...who,
-        ...(data?.bringsBackCar === true ? ["Win, and the flatcar it took comes back."] : []),
+        ...(data?.bringsBackCar === true ? ["Win, and the carriage it took comes back."] : []),
       ],
     },
   ];
@@ -125,7 +125,7 @@ const OFFER_ACT = kind("deal").acts?.[0];
 export const STOPS: readonly OwnStop[] = [
   { id: "fight", name: kind("fight").word, line: `A fight. It pays ${pays("normal")} scrip and a card.`, said: [] },
   { id: "hard-fight", name: kind("hard").word, line: `A harder fight. It pays ${pays("elite")} scrip, a card and a fitting.`, said: [] },
-  { id: "pick-up", name: kind("pickup").word, line: "One more flatcar for your train.", said: [] },
+  { id: "pick-up", name: kind("pickup").word, line: "One more carriage for your train.", said: [] },
   { id: "find", name: kind("find").word, line: `${cap(numberWord(FITTINGS_FOUND))} fittings. You take one, or leave both.`, said: [] },
   { id: "water", name: kind("water").word, line: "Heal, or make a card better.", said: [] },
   { id: "shop", name: kind("shop").word, line: "Cards and fittings for scrip. For scrip it also takes a card out of your deck.", said: [] },
@@ -145,8 +145,8 @@ export function runParts(): OwnPart[] {
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
         `The first row is always a fight. The last is always Water.`,
         `Each act has ${counted("pickup")} Pick-ups. Acts ${and(HARD_ACTS.map(String))} have ${counted("hard")} hard fights each. Act ${OFFER_ACT} has The Offer.`,
-        `On row ${rowOf("a1-switch")} of Act 1 you get one flatcar, whichever stop you take.`,
-        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes a flatcar off your train. It comes back when you beat it.`,
+        `On row ${rowOf("a1-switch")} of Act 1 you get one carriage, whichever stop you take.`,
+        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes a carriage off your train. It comes back when you beat it.`,
       ],
     },
     {

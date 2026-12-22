@@ -172,7 +172,7 @@ export const PROOFS: Proofs = {
       await flame(BELLOWS_PLAYED - HAMMER_SPENDS);
     },
   },
-  "flatcar-gap": {
+  "carriage-gap": {
     says: "no",
     shows: "With every flatcar free a card can go on any of them. A Double Shift on flatcar 3 activates the Coal Shovel on flatcar 1 past the empty one, and makes the same Heat as right behind it.",
     plays: [3, 2].map((behind): Play => ({
@@ -184,7 +184,7 @@ export const PROOFS: Proofs = {
       ],
     })),
   },
-  "flatcar-full": {
+  "carriage-full": {
     says: "fact",
     shows: "On a full train a card can be played and not laid, and Cut Loose frees the rear flatcar. With Swing Coupling a card can be laid on a carriage, whose card is back in the hand at once.",
     plays: [
@@ -210,7 +210,7 @@ export const PROOFS: Proofs = {
       },
     ],
   },
-  "flatcar-more": {
+  "carriage-more": {
     says: "fact",
     shows: `A Pick-up makes ${t.startFlatcars} flatcars ${t.startFlatcars + 1}, in the next fight too. At ${t.cap} it adds none, and Long Siding still adds its ${t.longSiding}.`,
     plays: [

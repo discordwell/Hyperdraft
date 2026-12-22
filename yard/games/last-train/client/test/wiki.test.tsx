@@ -88,15 +88,15 @@ describe("a thing's wiki page", () => {
 
   it("is found by the words its tooltip opens with", () => {
     for (const [title, page] of [
-      ["Flatcar 3: free", "t:flatcar"],
-      ["Flatcar 2: car lost", "t:flatcar"],
-      ["Put Brace on flatcar 2", "c:brace"],
+      ["Carriage 3: empty", "t:carriage"],
+      ["Carriage 2: carriage lost", "t:carriage"],
+      ["Put Brace on carriage 2", "c:brace"],
       ["Taken by the hook: Brace", "t:hook"],
       ["Money: 30", "t:scrip"],
       ["Highball: 2 energy", "t:highball"],
       ["Draw pile", "t:draw-pile"],
       ["End turn", "t:end-of-turn"],
-      ["Hits a car", "u:train.car-hit"],
+      ["Hits a carriage", "u:train.car-hit"],
       ["The Hangman Express", "e:hangman"],
       ["Cowbell costs 150", "r:brass_bell"],
       ["The Drovers", null],
@@ -106,7 +106,7 @@ describe("a thing's wiki page", () => {
   });
 
   /** The tooltips with no page of their own: a control that only moves the page on, a count the wiki has no page for. */
-  const NO_PAGE = /^(Back|Close|Continue|Done|Leave|Leave it|New run|Regular|Rules|Settings|Skip|Start|Title|Undo|Unknown|Daisy|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Day \d+ of .*|Health \d+ of \d+|Healed \d+|Your deck, \d+ cards)$/;
+  const NO_PAGE = /^(Back|Close|Continue|Done|Leave|Leave it|New run|Regular|Rules|Settings|Skip|Start|Title|Undo|Unknown|Daisy|CowTrain|CowTrans|Common|Uncommon|Rare|attack|skill|junk|The chart's key|Day \d+ of .*|Health \d+ of \d+|Healed \d+|(?:Show|Hide) the details|Your deck, \d+ cards)$/;
 
   it("stands behind every tooltip on every page the game draws, but a control's that only moves the page on", () => {
     const hidden = Object.entries(game.content.enemies).flatMap(([id, d]) => (foePage(id) === null ? [d.name] : []));
@@ -160,10 +160,10 @@ describe("the game's terms", () => {
     // Each surface: its frame, its region, and a term its sentence says.
     for (const [frame, region, term] of [
       ["run-offer", "offer-head", "the-offer"],
-      ["run-berth", "berth-head", "flatcar"],
-      ["reward-berth", "berth-head", "flatcar"],
-      ["reward-berth-set", "berth-set", "flatcar"],
-      ["run-picked", "picked", "flatcar"],
+      ["run-berth", "berth-head", "carriage"],
+      ["reward-berth", "berth-head", "carriage"],
+      ["reward-berth-set", "berth-set", "carriage"],
+      ["run-picked", "picked", "carriage"],
       ["run-offDuty", "stop-choice", "water"],
     ] as const)
       for (const form of ["desk", "phone"] as const) {
@@ -198,7 +198,7 @@ describe("a refused card's Why", () => {
     expect(table).toMatchObject({ heat: o.train.heat, drag: o.train.drag, energy: o.energy });
     expect(table.train).toHaveLength(o.train.flatcars.length);
     expect(table.foes.map((f) => f.name)).toEqual(enc.enemies.map((e) => e.name));
-    expect(table.foes.some((f) => /^aboard flatcar \d+$/.test(f.stands))).toBe(true);
+    expect(table.foes.some((f) => /^aboard carriage \d+$/.test(f.stands))).toBe(true);
     expect(why(drawnAt("run-ways", { w: 1440, h: 900 }, "desk").model)).toBeNull();
   });
 

@@ -3,7 +3,7 @@
 // every card and foe by its name.
 //
 // - 2026-12-13, LN216 and LN217: the owner's words, "carriage" and "activate", as in terms.ts. The lines of what happened
-//   under each act are the game's own narration (mechanics/train/words.ts `TRAIN_TELLS`), which says "car" and "fires".
+//   under each act are the game's own narration (mechanics/train/words.ts `TRAIN_TELLS`).
 // - The events of an act are told by those lines, so a check of them adds the order the carriages activated in and
 //   nothing else.
 
@@ -32,16 +32,16 @@ function endOf(payload: string, m: ExampleMoment): { readonly lays: readonly Lay
   const lays = [...payload.matchAll(/(?:\{([^}]+)\}|(\d+))@(\d+)/g)].map((x) => ({ card: m.card(x[1] ?? `#${x[2]}`), flatcar: Number(x[3]) }));
   return { lays, highball: payload.endsWith(":hb") };
 }
-const laid = (lays: readonly Lay[]): string => listed(lays.map((l) => `${l.card} on flatcar ${l.flatcar}`));
+const laid = (lays: readonly Lay[]): string => listed(lays.map((l) => `${l.card} on carriage ${l.flatcar}`));
 
-/** An end of the turn as a player does it: "Lay Coal Shovel on flatcar 1, then end the turn and highball." */
+/** An end of the turn as a player does it: "Lay Coal Shovel on carriage 1, then end the turn and highball." */
 function endSaid(payload: string, m: ExampleMoment): string {
   const { lays, highball } = endOf(payload, m);
   const end = highball ? "end the turn with a highball" : "end the turn";
   return `${lays.length === 0 ? cap(end) : `Lay ${laid(lays)}, then ${end}`}.`;
 }
 
-/** Whether an end of the turn can be made: "You can lay Brace 1 on flatcar 3." */
+/** Whether an end of the turn can be made: "You can lay Brace 1 on carriage 3." */
 function canEnd(payload: string, is: boolean, m: ExampleMoment): string {
   const { lays, highball } = endOf(payload, m);
   const can = is ? "can" : "can't";
@@ -51,9 +51,9 @@ function canEnd(payload: string, is: boolean, m: ExampleMoment): string {
 
 /** Why a carriage sits out the pass, as the view gives it. */
 function sitsSaid(n: number, why: Json): string {
-  if (why === "boarder") return `The carriage on flatcar ${n} sits out: a foe stands on it.`;
-  if (why === "drag") return `The carriage on flatcar ${n} sits out: Drag holds it.`;
-  return `The carriage on flatcar ${n} doesn't sit out.`;
+  if (why === "boarder") return `Carriage ${n} sits out: a foe stands on it.`;
+  if (why === "drag") return `Carriage ${n} sits out: Drag holds it.`;
+  return `Carriage ${n} doesn't sit out.`;
 }
 
 /** What the train shows at a path of its view (words.ts `TrainView`), as a sentence; null for a path no example reads. */
@@ -64,18 +64,18 @@ function trainShown(path: string, is: Json, m: ExampleMoment): string | null {
     const seen = trainAt(m)?.flatcars[n - 1];
     switch (on[2]) {
       case undefined:
-        return is === null ? `There is no flatcar ${n}.` : null;
+        return is === null ? `There is no carriage ${n}.` : null;
       case "flatcar":
-        return `Your train has a flatcar ${n}.`;
+        return `Your train has a carriage ${n}.`;
       case "card":
-        return is === null ? `Flatcar ${n} is free.` : null;
+        return is === null ? `Carriage ${n} is empty.` : null;
       case "card.key":
       case "card.uid":
-        return `${seen?.card?.name ?? KINDS[is as keyof typeof KINDS]?.name ?? "A card"} is on flatcar ${n}.`;
+        return `${seen?.card?.name ?? KINDS[is as keyof typeof KINDS]?.name ?? "A card"} is on carriage ${n}.`;
       case "sits":
         return sitsSaid(n, is);
       case "boarded":
-        return is === true ? `A foe stands on the carriage on flatcar ${n}.` : `No foe stands on flatcar ${n}.`;
+        return is === true ? `A foe stands on carriage ${n}.` : `No foe stands on carriage ${n}.`;
       default:
         return null;
     }
@@ -86,7 +86,7 @@ function trainShown(path: string, is: Json, m: ExampleMoment): string | null {
     case "drag":
       return `You have ${is === 0 ? "no" : is} Drag.`;
     case "free":
-      return is === 0 ? "No flatcar is free." : `${count(is as number, "flatcar")} ${is === 1 ? "is" : "are"} free.`;
+      return is === 0 ? "No carriage is empty." : `${count(is as number, "carriage")} ${is === 1 ? "is" : "are"} empty.`;
     case "built":
       return `The Company Town has built ${count(is as number, "model")}.`;
     case "hook": {
@@ -94,9 +94,9 @@ function trainShown(path: string, is: Json, m: ExampleMoment): string | null {
       return held.length === 0 ? "The hook holds no card." : `The hook holds ${listed(held)}.`;
     }
     case "named":
-      return (is as readonly number[]).length === 0 ? "No intent names a carriage." : `An intent names the carriage on flatcar ${listed((is as readonly number[]).map(String))}.`;
+      return (is as readonly number[]).length === 0 ? "No intent names a carriage." : `An intent names carriage ${listed((is as readonly number[]).map(String))}.`;
     case "repeats":
-      return `${count(is as number, "repeat activation")} this turn.`;
+      return `${count(is as number, "repeat")} this turn.`;
     case "drawnPast":
       return `You have drawn ${count(is as number, "card")} past your hand this turn.`;
     default:
@@ -122,9 +122,9 @@ function ashShown(path: string, is: Json): string | null {
 function carriedSaid(path: string, is: Json): string | null {
   switch (path) {
     case "flatcars":
-      return `Your train has ${count(is as number, "flatcar")} for the run.`;
+      return `Your train has ${count(is as number, "carriage")} for the run.`;
     case "backCar":
-      return is === "home" ? "Your train has all its flatcars." : "The Hangman Express has one of your flatcars.";
+      return is === "home" ? "Your train has all its carriages." : "The Hangman Express has one of your carriages.";
     default:
       return null;
   }
