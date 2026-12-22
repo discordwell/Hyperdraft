@@ -15,7 +15,7 @@ export const RECIPES = {
   'only-skating': { pick: 'fight-land-light' },
   hearthstone: { seed: 42, pick: 'turn8', unready: '.hs-glass:not([data-ready])' },
   mtg: { seed: 11, pick: 'turn8-played' },
-  cats: { pick: 'turn8' },
+  cats: { pick: 'turn7' },
   pokemon: { pick: 'turn8' },
   draft: { pick: 'pack3' },
   kindling: { seed: 7, decks: { deck: 'tent', foe_deck: 'orchard' }, turns: [2, 3, 4, 5], pick: 'turn7' },
