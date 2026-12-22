@@ -263,3 +263,26 @@ def test_each_program_makes_the_next_one_cheaper_for_ethos_and_a_loop_engine_run
     C.do(s, again)
     C.do(s, ("pick", target.id))
     assert C.body(target) < had and len(s.seats[0].spent) == 2 and s.seats[0].programs == 3
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_the_opponents_choose_only_moves_the_table_offers(level):
+    """A bot putting back the second of two alike asked for a move the table lists once, and the match stopped."""
+    from src.ai.clankers import registry
+
+    for seed, (a, b) in enumerate(registry.pairings()):
+        match = registry.build_match(seed, a, b, *(registry.BOTS[level](seed + k, d) for k, d in enumerate((a, b))))
+        while (d := PORT.decision(match.game)) is not None and match.game.state.turn < 6:
+            assert PORT.apply(match.game, match.bots[d.seat].decide(match.game, d, PORT)).ok
+
+
+def test_the_search_goes_on_from_an_attack_half_sent(s):
+    """The lines an AI is shown were empty once a robot had been sent."""
+    from src.ai.clankers.bot import HARD, Bot
+
+    first, _ = stand(s, 0, "Heavy Assembly", "Forge-Cannon"), stand(s, 0, "Sparkbot")
+    C.do(s, ("send", first.id))
+    lines = Bot("p1", HARD, random.Random(1)).lines(s, 4)
+    from src.ai.clankers.port import parse
+    assert lines and all(parse(line[0]) in C.moves(s) for line in lines)
+    assert any("fight" in line for line in lines)

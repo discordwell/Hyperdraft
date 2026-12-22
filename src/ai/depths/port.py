@@ -6,8 +6,8 @@ hear it ("launches a boat at Mid for 2 Torpedoes").
 An action's id names the move and nothing hidden: ``launch:a7@2``, ``fire:a7:b3``, ``fire:a7:b3:dark``, ``look:b3``.
 A move the seat cannot make now is listed once per card or boat, with the reason.
 
-``chance``: the move turns something up that the seat does not know: it draws, it shows what a dark shape is, or it
-brings a boat to a depth where a dark shape might be a mine.
+``chance``: the move turns something up that the seat does not know: it draws, it shows what a dark shape is, it brings
+a boat to a depth where a dark shape might be a mine, or it fires past one that may or may not be able to guard.
 """
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ def words(sea: Sea, move: Move, viewer: int) -> str:
         hand = sea.sides[who].hand
         held = next(h for h in hand if h.id == move.source)
         name = _in_hand(hand, held) if own else held.card.name
-        if not own and kind == "launch" and not sea.lit[move.depth]:
+        if not own and kind == "launch" and not sea.lit[who][move.depth]:
             name = "a boat"
         said = f"{'Launch' if own else 'launches'} {name} {_at(move.depth)}" if kind == "launch" else f"{'Play' if own else 'plays'} {name}"
         if not own and kind == "launch":
@@ -150,6 +150,22 @@ def move_id(move: Move) -> str:
     return ":".join(parts + ["dark"] * move.dark)
 
 
+def in_the_way(sea: Sea, shooter: Boat, target: Boat) -> list[Boat]:
+    """The boats that may guard this shot as far as the shooter's side can tell: a dark shape counts where it lies."""
+    low, high = sorted((shooter.depth, target.depth))
+    return [b for b in sea.boats.values() if b.side != shooter.side and b.loaded and
+            ((low <= b.depth <= high or b.has("tether")) and b.card.kind == C.BOAT and not b.has("aircraft") if b.known
+             else low <= b.depth <= high or b.depth == C.SURFACE)]
+
+
+def _guard_unsure(sea: Sea, move: Move, me: int) -> bool:
+    """Whether a dark shape decides if anybody can guard: then what happens next tells what it is."""
+    if sea.sides[me].unanswerable or sea.boats[move.source].has("drone") and sea.standing(me, "air cover"):
+        return False
+    near = in_the_way(sea, sea.boats[move.source], sea.boats[move.targets[0]])
+    return bool(near) and not any(b.known for b in near)
+
+
 def _turns_up(sea: Sea, move: Move) -> bool:
     """Whether the move shows the seat something it does not know."""
     if move.kind == "end":
@@ -158,6 +174,8 @@ def _turns_up(sea: Sea, move: Move) -> bool:
         return False
     me = sea.active if sea.shot is None else 1 - sea.active
     if move.depth is not None and any(b.side != me and b.depth == move.depth and not b.known for b in sea.boats.values()):
+        return True
+    if move.kind == "fire" and _guard_unsure(sea, move, me):
         return True
     unknown = {b.id for b in sea.boats.values() if b.side != me and not b.known}
     after = sea.copy()

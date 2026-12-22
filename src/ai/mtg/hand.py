@@ -209,21 +209,26 @@ def _sending(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     can = game.combat_manager._get_legal_attackers(seat)
     aims = P._defenders_of(game, seat) if can else []
     at = {a: t for a, t in me["placed"]}
-    out = [Action(f"send:{c}>{t}", f"Attack {words.thing(t)} with {words.card(c)}", "send",
-                  source=c, targets=(t,)) for c in can for t in aims if at.get(c) != t]
-    out += [Action(f"home:{c}", f"Keep {words.card(c)} home", "home", source=c) for c in at]
+    out = [_send(game, words, c, t) for c in can for t in aims if at.get(c) != t]
+    out += [Action(f"home:{c}", f"Keep {words.card(c)} home", "home", source=c, placement="home") for c in at]
     if len(can) - len(at) > 1:
         out.append(Action("send_all", "Attack with everything", "send_all"))
     if at:
-        out.append(Action("go:attack", f"Declare the attack: {listed([words.card(c) for c in at])}", "attack", attackers=tuple(at), targets=tuple(at.values())))
+        out.append(Action("go:attack", f"Declare the attack: {listed([words.card(c) for c in at])}", "attack", attackers=tuple(at)))
     return out
+
+
+def _send(game: Any, words: Words, creature: str, at: str) -> Action:
+    """An attacker put forward: at a planeswalker it is aimed, at the player it only steps to the front."""
+    where = {"placement": "front"} if at in game.state.players else {"targets": (at,)}
+    return Action(f"send:{creature}>{at}", f"Attack {words.thing(at)} with {words.card(creature)}", "send", source=creature, **where)
 
 
 def _guarding(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     at = {b: a for b, a in me["placed"]}
     out = [Action(f"guard:{b}>{a}", f"{words.card(b)} blocks {words.card(a)}", "guard", source=b, targets=(a,))
            for b, a in P._block_pairs(game, seat) if at.get(b) != a]
-    out += [Action(f"unguard:{b}", f"{words.card(b)} does not block", "unguard", source=b) for b in at]
+    out += [Action(f"unguard:{b}", f"{words.card(b)} does not block", "unguard", source=b, placement="home") for b in at]
     refused = game.combat_manager.check_blocks(seat, [BlockDeclaration(b, a) for b, a in me["placed"]])[1]
     out.append(Action("go:block", f"Declare the blocks: {listed([words.card(b) for b in at])}" if at else "No blocks", "block",
                       blocks=tuple((b, a) for b, a in at.items()), disabled_reason=refused[0][1] if refused else None))
