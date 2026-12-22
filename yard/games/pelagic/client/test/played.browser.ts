@@ -1,15 +1,18 @@
 // A fight from its first turn to the card it pays, all of it by a real mouse at 1728 by 934: a source laid and cards cast
 // by a drag onto the water or a foe, fish carried to their places, END TURN, and the reward's card taken; then a fight of
 // Act 2, whose stones are chosen first. The sim's player plays on a headless copy of the engine, and the page's observation is
-// held to it after each. With --loose, random fights in their place, by their seeds: any cards, plays, Acts and orders (loose.ts). On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
-//   node games/pelagic/client/test/played.browser.ts [--url http://127.0.0.1:5301/] [--shots DIR] [--frame encounter-…] [--turns 30] [--fast] [--loose 4]
+// held to it after each. With --loose, random fights in their place, by their seeds: any cards, plays, Acts and orders (loose.ts).
+// With --phone, by a finger on a phone held on its side. On a page served by `pnpm yard play --game pelagic --live --port 5301`, from yard/:
+//   node games/pelagic/client/test/played.browser.ts [--url http://127.0.0.1:5301/] [--shots DIR] [--frame encounter-…] [--turns 30] [--fast] [--loose 4] [--phone]
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { launch } from "../../../../packages/shell/gfx/browser.ts";
-import { perform, still } from "../../../../packages/shell/gfx/drive.ts";
+import type { By } from "../../../../packages/shell/gfx/drive.ts";
+import { DESK, perform, still } from "../../../../packages/shell/gfx/drive.ts";
+import { finger } from "../../../../packages/shell/gfx/input/finger.ts";
 import { loadClientWith } from "../../../../packages/shell/node/load.ts";
 import type { ActionKey, GameClient } from "../../../../packages/shell/src/game.ts";
 import type { FrameRecord, ShellHooks } from "../../../../packages/shell/src/page.ts";
@@ -17,16 +20,17 @@ import { enginePlayer } from "../../../../loops/player.ts";
 import { gameRefOf, loadGame, makeBot } from "../../../../packages/sim/src/index.ts";
 import type { PgState, Shape } from "../shape.tsx";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, shots: { type: "string" }, frame: { type: "string", multiple: true }, turns: { type: "string", default: "30" }, fast: { type: "boolean", default: false }, loose: { type: "string", multiple: true } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, shots: { type: "string" }, frame: { type: "string", multiple: true }, turns: { type: "string", default: "30" }, fast: { type: "boolean", default: false }, loose: { type: "string", multiple: true }, phone: { type: "boolean", default: false } } });
 const manifest = readManifest("pelagic");
 const loaded = await loadClientWith<typeof import("./loose.ts")>(manifest, join(import.meta.dirname, "loose.ts"));
 const { engine } = loaded.client as unknown as GameClient<Shape>;
-const { dice, looseFight, looseKeys } = loaded.other;
+const { anyhow, looseFight } = loaded.other;
 const pack = await loadGame(gameRefOf(manifest));
 type Win = { __yard: ShellHooks };
 
 const browser = await launch();
-const page = await (await browser.newContext({ viewport: { width: 1728, height: 934 } })).newPage();
+const page = await (await browser.newContext(o.phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1728, height: 934 } })).newPage();
+const by: By = o.phone ? { kind: "touch", finger: await finger(page, "chromium") } : DESK;
 let faults = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
 page.on("pageerror", (e) => fault("page error", e.message));
@@ -50,39 +54,11 @@ function differs(a: unknown, b: unknown, at = ""): string {
   return at;
 }
 
-
 type Player = (s: PgState) => readonly ActionKey[];
 const bot = (): Player => {
   const player = enginePlayer(engine, pack, makeBot(pack, { bot: "greedy" }));
   return (s) => player.next(s);
 };
-/** Anything the engine takes: two or three plays, Acts and inks a turn, then an order for each of hers, then the turn's end. */
-function anyhow(seed: number): Player {
-  const r = dice(seed);
-  let plays = 3;
-  return (s) => {
-    const o = engine.observe(s);
-    const sent = looseKeys(r, o).filter((k) => engine.step(s, k).ok);
-    if (sent.length > 0 && (plays > 0 || o.turn === null || o.turn.end.why !== null)) {
-      plays--;
-      return [sent[r(sent.length)]!];
-    }
-    if (o.turn === null) return [];
-    plays = 2 + r(2);
-    const keys: ActionKey[] = [];
-    let q = s;
-    const send = (k: ActionKey): void => {
-      const next = engine.step(q, k);
-      if (next.ok) q = (keys.push(k), next.state);
-    };
-    for (const id of Object.keys(o.turn.choices)) {
-      const ways = (engine.observe(q).turn?.choices[Number(id)] ?? []).flatMap((w) => (w.key === null ? [] : [w.key]));
-      if (ways.length > 0) send(ways[r(ways.length)]!);
-    }
-    if (engine.observe(q).turn!.end.key === "spend:open") send("spend:open" as ActionKey);
-    return [...keys, engine.observe(q).turn!.end.key];
-  };
-}
 
 async function playFrom(name: string, start: PgState, next: Player): Promise<void> {
   let s = start;
@@ -99,7 +75,7 @@ async function playFrom(name: string, start: PgState, next: Player): Promise<voi
       const r = engine.step(s, key);
       if (!r.ok) { fault(name, key, "the copy refused", r); over = true; break; }
       try {
-        const how = await perform(page, key);
+        const how = await perform(page, key, by);
         await still(page);
         const what = `${key.split(":").slice(0, key.startsWith("mech") ? 3 : 1).join(":")} by ${how}`;
         made[what] = (made[what] ?? 0) + 1;
