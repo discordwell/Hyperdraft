@@ -150,8 +150,8 @@ export type CaseData = { readonly oneHand?: OneHand; readonly plain?: readonly s
 export type RungPay = { readonly pays: "money"; readonly n: number } | { readonly pays: "page" } | { readonly pays: "off" } | { readonly pays: "trophy"; readonly of: number } | { readonly pays: "copy" };
 /** A rung of a one-hand room: reached by so many shut in, by shutting in the thing of this enemy id, or by one door that shuts on so much push; and what it pays. */
 export type Rung = { readonly at: number | string | { readonly push: number }; readonly pays: RungPay };
-/** A room one hand long (cage/one-hand.ts): how many of its things, the first of them, are in the cage as he walks in; the bars that stand there, over the push of those; and its rungs, all asking how many, all asking which, or all asking how much push. */
-export type OneHand = { readonly bars: number; readonly inside?: number; readonly rungs: readonly Rung[] };
+/** A room one hand long (cage/one-hand.ts): how many of its things, the first of them, are in the cage as he walks in; the bars that stand there, over the push of those; and its rungs, all asking how many, all asking which, or all asking how much push. `dreams`: the first of those asleep has a bad dream, and so much of its nerve is gone already. */
+export type OneHand = { readonly bars: number; readonly inside?: number; readonly dreams?: number; readonly rungs: readonly Rung[] };
 
 /**
  * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts

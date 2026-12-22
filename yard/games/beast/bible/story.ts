@@ -456,7 +456,7 @@ const act2: Scene[] = [
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
   find("a2-filing", 2, 2, "The Filing Room", host("There are two clerks in with the files, and neither of them will tell me what he's about to do."), host("Every drawer with a clerk in it has my chalk on it now."),
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
-  find("a2-canteen", 2, 2, "The Canteen", host("A clerk and a guard are asleep in the lunch queue, with a rat and something small from Lab Four. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
+  find("a2-canteen", 2, 2, "The Canteen", host("Something small from Lab Four is having a bad dream in the lunch queue. A clerk, a rat and the thing from the White Room are asleep behind it. I get one hand, and then the door shuts."), host("Whoever's still asleep can have the pudding.")),
   find("a2-lift", 2, 2, "The Goods Lift", host("The goods lift says it's out of order, but it still goes up if enough of them push. A rat, a guard and whatever's been waiting in the White Room are asleep in front of its doors. One go."), host("I've put the sign back. It says Out of Order.")),
   find("a2-copies", 2, 2, "Two of Everything", host("Somebody's left the photocopier on, and there's a copy of me asleep next to it. Whatever I do last in here, I get two of. A typewriter and one of Lab Four's small things were ahead of me in the queue."), host("It's out of paper.")),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the Head of the Table says it isn't over."), host("The meeting's over."),

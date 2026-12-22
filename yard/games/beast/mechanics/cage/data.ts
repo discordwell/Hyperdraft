@@ -116,7 +116,7 @@ export function readCase(raw: Json | undefined): CaseData | string {
 function readOneHand(raw: Json): OneHand | string {
   if (!isObj(raw)) return "is not a record";
   const rungs = raw["rungs"];
-  if (extra(raw, ["bars", "inside", "rungs"]) !== null || !isCount(raw["bars"]) || !(raw["inside"] === undefined || isCount(raw["inside"])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
+  if (extra(raw, ["bars", "inside", "dreams", "rungs"]) !== null || !isCount(raw["bars"]) || !["inside", "dreams"].every((k) => raw[k] === undefined || isCount(raw[k])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
   for (const r of rungs as readonly Json[]) {
     if (!isObj(r) || extra(r, ["at", "pays"]) !== null || !isObj(r["pays"])) return "has a rung with something other than what it asks and what it pays";
     const { at } = r;
