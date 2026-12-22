@@ -7,45 +7,88 @@ import type { Amount, Condition } from "../../../packages/core/src/index.ts";
 export const MOULT = "moult";
 
 export type Does =
-  /** Moult now, beside the turn's own. */
-  | "moult"
-  /** Straight after her next moult she gains n Shell. */
-  | "eyes"
-  /** A shell holds n more, or less, for the rest of the fight; or n at most. */
-  | "holds" | "holdsAtMost"
+  /** Moult now, beside the turn's own; at 1 Might for every n Shell. */
+  | "moult" | "moultAt"
+  /** Moult because Shell was gained, at 1 Might for every n Shell (Can't Keep a Thing On). */
+  | "moultAgain"
+  /** Half her Shell is shed for 1 Might for every n, and it is no moult. */
+  | "shedHalf"
+  /** Straight after her next moult she gains n Shell; or half of what she shed, and n at least. */
+  | "eyes" | "eyesHalf"
+  /** The next time she is hit she moults first and the empty shell takes the hit (n 1), and falls on whoever threw it (n 2). */
+  | "decoy"
+  /** A shell holds n more, or less, for the rest of the fight; n at most from now on; n times as much, and no moult until it is full. */
+  | "holds" | "holdsAtMost" | "straps"
   /** She loses n Shell; all of it (`dropped` is what went). No moult: no Might. */
   | "strip" | "stripAll"
+  /** What the card made her lose is her cast now. */
+  | "dropCast"
+  /** n Shell, or 9 where it finds her Soft (Buckram). */
+  | "buckram"
   /** The next n hits on her miss. */
   | "slip"
+  /** A foe whose hit costs her no health this turn is Cracked n; for each such hit. */
+  | "elbow" | "elbowEach"
   /** She loses n limbs, or grows n back. */
   | "limb" | "regrow"
-  /** A lost limb of hers takes hold of the foe and does n damage to it at the end of each turn. */
-  | "grip"
-  /** The cast: it stands in front of her; what stands falls on every foe; it is eaten; she wears it again; it is gone. */
-  | "stand" | "topple" | "eat" | "wear"
+  /** A lost limb of hers takes hold of the foe and does n damage to it at the end of each turn; with her Might. */
+  | "grip" | "gripMight"
+  /** She holds on to the foe: n damage at the end of every turn until another attack is played; n more each time. */
+  | "hold" | "holdMore"
+  /** The cast: it stands in front of her; what stands falls on every foe; it is eaten; she wears it again; she wears it and it is still there; it loses n. */
+  | "stand" | "topple" | "eat" | "wear" | "wearKeep" | "chip"
+  /** What stands is tied to her: while it stands her attacks hit twice (n 1), and what she sheds goes on to it (n 2). */
+  | "rope"
   /** n more Shell in what stands in front of her. */
   | "prop"
+  /** A foe is busy with the cast and makes no move: the cast is gone; and half of what was in it is damage to that foe. */
+  | "bait" | "baitHurt"
+  /** A foe eats a limb of hers and makes no move; every foe, a limb each. */
+  | "feed" | "feedAll"
   /** n damage to the foe, or to every foe, past Shell. */
   | "pierce" | "pierceAll"
+  /** A hit of hers for n, her Might and all, on the foe a trigger is about; on a foe; on every foe. */
+  | "hitBack" | "jab" | "jabAll"
   /** Every foe does its lunge this turn in place of what it was going to do. */
   | "smell"
+  /** Her next attack this turn happens n times more. Her next attack this turn hits once more. */
+  | "again" | "twice"
+  /** Her Might is gone; half of it. */
+  | "mightGone" | "mightHalf"
+  /** This card is back in her hand, wherever it lies. */
+  | "fetch"
+  /** Her turn ends once this card is done; her hand and her energy stay. */
+  | "endTurn"
   /** The rules' own step, which no card says. */
   | "react";
 
 export type CountOf =
   /** Might she has; what her shell holds; what it could still take. */
   | "might" | "holds" | "room"
-  /** Shell shed: this turn; in the last moult; in the biggest of the fight. Shell lost to the card being played. */
-  | "shedNow" | "shedLast" | "shedMost" | "dropped"
-  /** Moults this turn and this fight. */
-  | "moultsNow" | "moults"
-  | "limbsLost" | "limbsLeft"
-  /** The Shell in the cast that lies there; in the one that stands. */
-  | "cast" | "standing"
+  /** Shell shed: this turn; in the last moult; in the biggest of the fight; in the whole fight. Shell lost to the card being played, for every 5 of it, and half as much again. */
+  | "shedNow" | "shedLast" | "shedMost" | "shedFight" | "dropped" | "droppedFives" | "droppedHalfAgain"
+  /** Cards for a stretch: 1 for every 6 Shell shed this turn; the same with what was knocked off her. */
+  | "stretch" | "stretchFar"
+  /** The Shell knocked off her since her last turn; the Shell and the health. */
+  | "knocked" | "knockedAll"
+  /** Half the Shell she wears. */
+  | "halfWorn"
+  /** Moults this turn and this fight; 1 where she has moulted this turn. */
+  | "moultsNow" | "moults" | "moulted"
+  /** Limbs she lacks; has; has lost in the whole fight. 1 where she lacked one before the one just lost. */
+  | "limbsLost" | "limbsLeft" | "limbsFight" | "already"
+  /** The Shell in the cast that lies there; 1 for every 10 of it; half of it; in the one that stands; 1 where there is a cast, lying or standing. */
+  | "cast" | "castTens" | "castHalf" | "standing" | "anyCast"
   /** 1 while she has no Shell; 1 while she has some. */
   | "soft" | "shelled"
   /** Hits of the next blows that will miss; limbs holding on to foes. */
   | "slips" | "grips"
+  /** Damage that every foe is showing; hits. */
+  | "coming" | "hitsComing"
+  /** 1 where the foe aimed at is Cracked; the Numb on her. */
+  | "aimCracked" | "numb"
+  /** The Might a moult gives now, half of her Shell shed for it, at 1 for every 5 or for every 3. */
+  | "mightAtThree" | "halfAtFive" | "halfAtThree"
   /** The number that came with what just happened: Shell shed, Shell gained, health lost. */
   | "came";
 
@@ -55,10 +98,10 @@ export type Happened =
   | "moulted"
   /** She has lost a limb; one has grown back. */
   | "limb" | "regrown"
-  /** A hit on her missed; one took health from her (`came`); her Shell was broken by one. */
-  | "missed" | "hurt" | "broken"
-  /** The cast that stood in front of her has been broken; pushed over; one has been eaten. */
-  | "castBroken" | "toppled" | "ate"
+  /** A hit on her missed; one took health from her (`came`); one took none; her Shell was broken by one. */
+  | "missed" | "hurt" | "shrugged" | "broken"
+  /** The cast that stood in front of her has been broken; pushed over; one has been eaten; a cast, a limb or a card is gone. */
+  | "castBroken" | "toppled" | "ate" | "gone"
   /** She gained Shell (`came`); some of it went over what her shell holds and was lost (`came`). */
   | "shell" | "over"
   /** Her turn is ending. */
@@ -69,8 +112,8 @@ export type Rule =
   | "moults" | "freeMoult" | "rate" | "keeps"
   /** Her shell holds n more from the start of a fight. Her first moult of a fight gives no Might. */
   | "holds" | "borrowed"
-  /** While she is Soft her attacks cost n less; every hit on her does n more. */
-  | "softCheap" | "softHurt"
+  /** While she is Soft her attacks cost n less; the first of them each turn costs nothing; every hit on her does n more. */
+  | "softCheap" | "softFree" | "softHurt"
   /** The first card after a moult costs nothing. */
   | "oil"
   /** The first n limbs she loses in a fight cost her no card. */
@@ -80,12 +123,26 @@ export type Rule =
   /** What breaks a standing cast is stopped whole. */
   | "stout"
   /** Foes do not smell a moult. */
-  | "unsmelt";
+  | "unsmelt"
+  /** A new cast keeps the Shell of the one before it; Shell knocked off her goes into the cast. */
+  | "nest" | "nestKnocked"
+  /** For each limb a moult grows back, her next n attacks hit once more. */
+  | "milk"
+  /** Hits no bigger than her Might do nothing to her (n 1), and land on whoever threw them (n 2). */
+  | "barely";
 
 /** What a card's cost comes down by: an amount, or all of it while something holds. */
 export type Less = { readonly by: Amount } | { readonly free: Condition };
 /** What must hold for the card to be played, and what it says where it does not. */
 export type Need = { readonly is: Condition; readonly why: string };
-export type Side = { readonly less?: Less; readonly needs?: Need };
+export type Side = {
+  readonly less?: Less;
+  readonly needs?: Need;
+  /** It takes a limb, so she must have one to spare; it makes her moult, so nothing may stop her. */
+  readonly limb?: true;
+  readonly moults?: true;
+  /** When she moults it comes back to her hand from the discard pile. */
+  readonly returns?: true;
+};
 /** A card's own data under `mech.moult`: each side of it with its words (words.ts). */
 export type CardData = { readonly sides: readonly [Side, Side]; readonly says: readonly [string, string] };

@@ -1,0 +1,23 @@
+// Gunnora's cards, in a file each by how they are used, and which of the five ways of playing her each one serves.
+
+import type { CardDef } from "../../../../packages/core/src/index.ts";
+import { blowCards } from "./blows.ts";
+import { castCards } from "./casts.ts";
+import { limbCards } from "./limbs.ts";
+import { moultCards } from "./moults.ts";
+import { shellCards } from "./shell.ts";
+import { softCards } from "./soft.ts";
+
+export const cards: CardDef[] = [...blowCards, ...shellCards, ...moultCards, ...softCards, ...limbCards, ...castCards];
+
+/** The long shell, quick change, butter, short-handed, empty suits (DESIGN.md). For what is offered and for the test players: no page says it. */
+export type Way = "long" | "quick" | "butter" | "short" | "suits";
+export const leans: Readonly<Record<string, readonly Way[]>> = {
+  crusher: ["long"], eyes: ["quick"], cut: [], plate: [],
+  joint: [], nut: [], dead: [], show: [], grip: ["butter"], comeon: ["butter"], notyet: ["long"], backout: ["long"], door: ["quick", "butter"],
+  brace: ["long"], cover: ["quick"], elbow: ["long"], buckram: ["butter"], pick: ["long", "butter"], shoulder: ["long", "suits"], back: ["long"], sit: ["long"], nail: ["long", "butter"], straps: ["long"], rivets: ["long"], isthat: ["long"], barely: ["long"],
+  stretch: ["quick", "long"], first: ["quick"], swing: ["quick"], split: ["quick"], half: ["long"], holdit: ["quick"], spall: ["quick"], lot: ["quick", "long"], cant: ["quick", "butter"],
+  slip: ["butter"], left: ["butter"], under: ["butter"], stripped: ["butter"], teneral: ["butter"],
+  arm: ["short"], eatone: ["short"], four: ["short"], makedo: ["short"], chew: ["short"], one: ["short"], after: ["short"], holding: ["short"], milk: ["short", "quick"],
+  claw: ["suits"], worry: ["suits"], eat: ["suits"], stand: ["suits"], topple: ["suits"], climb: ["suits", "long"], inside: ["suits"], rope: ["suits"],
+};

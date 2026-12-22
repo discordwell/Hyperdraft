@@ -1,8 +1,8 @@
 // The words the card files are written in: one short name for each thing a card does or counts. A card is
 //
-//   card("arm", "Leave Him the Arm", "common", 0, (up) => [does("limb"), hit(9)], "Lose a limb. Deal $1.")
+//   card("arm", "Leave Him the Arm", "common", 0, (up) => [does("limb"), hit(9)], "Lose a limb. Deal #1 damage.", { limb: true })
 //
-// `up` is 0, or 1 for the upgraded side. `$1` in its words is filled with what the second thing it does comes to
+// `up` is 0, or 1 for the upgraded side. `#1` in its words is filled with what the second thing it does comes to
 // (mechanics/words.ts has every kind of place), so a number is written once and is the number of this moment in the hand.
 
 import type { ActionCardDef, Amount, CardFace, Condition, Count, HabitCardDef, HabitFace, Json, Keyword, MechData, MechOp, Op, StaticMod, Trigger } from "../../../../packages/core/src/index.ts";
@@ -19,7 +19,6 @@ export const draw = (n: Amount): Op => ({ op: "draw", n });
 export const energy = (n: Amount): Op => ({ op: "gainEnergy", n });
 export const might = (n: Amount): Op => ({ op: "gainGrit", n });
 export const heal = (amount: Amount): Op => ({ op: "heal", amount });
-/** She pays with her own health, past her Shell. */
 export const cracked = (n: Amount, sel: "chosen" | "allEnemies" | "player" = "chosen"): Op => ({ op: "applyStatus", status: "exposed", stacks: n, target: { sel } });
 export const numb = (n: Amount, sel: "chosen" | "allEnemies" | "player" = "chosen"): Op => ({ op: "applyStatus", status: "shaken", stacks: n, target: { sel } });
 export const leaking = (n: Amount, sel: "chosen" | "allEnemies" | "player" = "chosen"): Op => ({ op: "applyStatus", status: "bleeding", stacks: n, target: { sel } });
@@ -28,6 +27,8 @@ export const stun = (sel: "chosen" | "allEnemies" = "chosen"): Op => ({ op: "cha
 export const look = (n: Amount): Op => ({ op: "scry", n });
 export const onTop = (n: number): Op => ({ op: "topdeck", n });
 export const spend = (n: number): Op => ({ op: "exhaustFromHand", n });
+/** The card goes back to her hand as its play ends. */
+export const comesBack: Op = { op: "comeBack", to: "hand" };
 /** What Moult's own rules do (mechanics/kinds.ts `Does`). `aimed`: the card needs a foe chosen for it. */
 export const does = (ev: Does, n: Amount = 1, aimed = false): MechOp => ({ op: "mech", id: MOULT, ev, n, ...(aimed ? { target: { sel: "chosen" } as const } : {}) });
 
@@ -52,7 +53,6 @@ export const gone: Count = { count: "exhausted" };
 export const blow: Count = { count: "blow", target: { sel: "chosen" } };
 export const blows: Count = { count: "blows" };
 export const isSoft: Condition = exactly(own("soft"), 1);
-export const isShelled: Condition = exactly(own("shelled"), 1);
 export const kill: Condition = { cond: "targetDefeated" };
 /** `base` and `per` for each of what is counted; or `per` for each alone. */
 export const scale = (of: Count, base: number, per = 1): Amount => ({ base, per, of });
@@ -64,6 +64,10 @@ type More = {
   readonly stays?: true | ((up: number) => boolean);
   readonly less?: (up: number) => Less | null;
   readonly needs?: (up: number) => Need | null;
+  /** It takes a limb; it makes her moult; it comes back to her hand when she moults (mechanics/kinds.ts `Side`). */
+  readonly limb?: true;
+  readonly moults?: true;
+  readonly returns?: true;
   readonly type?: "attack" | "skill";
 };
 type Says = string | readonly [string, string];
@@ -73,7 +77,8 @@ const costOf = (cost: number | ((up: number) => number), up: number): number => 
 const side = (more: More, up: number): Side => {
   const less = more.less?.(up) ?? null;
   const needs = more.needs?.(up) ?? null;
-  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }) };
+  const { limb, moults, returns } = more;
+  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(moults && { moults }), ...(returns && { returns }) };
 };
 
 export function card(key: string, name: string, rarity: ActionCardDef["rarity"], cost: number | ((up: number) => number), effects: (up: number) => Op[], says: Says, more: More = {}): ActionCardDef {
