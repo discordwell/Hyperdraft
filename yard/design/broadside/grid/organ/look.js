@@ -164,3 +164,11 @@ export function ice() {
   const size = new T.Vector2(); m.onBeforeRender = (R, scene, cam) => { R.getDrawingBufferSize(size); U.uPx.value = cam.projectionMatrix.elements[5] * size.y / 2 } // it is drawn first
   m.position.y = ICE; m.receiveShadow = true; m.frustumCulled = false; m.renderOrder = -20; return m
 }
+
+/** Corners that are the same are kept once: a corner is worked out for every triangle it is named in, and on a ship of a quarter of a million triangles that is most of the work of a picture */
+export function weld(g) {
+  const l = Object.entries(g.attributes), n = g.attributes.position.count, seen = new Map(), index = new Uint32Array(n), keep = []
+  for (let i = 0; i < n; i++) { let key = ''; for (const [, a] of l) for (let j = 0; j < a.itemSize; j++) key += `${Math.round(a.array[i * a.itemSize + j] * 1e4)},`; let k = seen.get(key); if (k === undefined) { seen.set(key, k = keep.length); keep.push(i) } index[i] = k }
+  for (const [name, a] of l) { const b = new Float32Array(keep.length * a.itemSize); keep.forEach((i, k) => { for (let j = 0; j < a.itemSize; j++) b[k * a.itemSize + j] = a.array[i * a.itemSize + j] }); g.setAttribute(name, new T.BufferAttribute(b, a.itemSize)) }
+  g.setIndex(new T.BufferAttribute(index, 1)); return g
+}
