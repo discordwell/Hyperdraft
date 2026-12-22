@@ -24,6 +24,7 @@ import { AimLayer } from "./AimLayer.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { RoomTake } from "./RoomTake.tsx";
+import { Favors } from "./Favors.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
 import { PhoneHand } from "./PhoneHand.tsx";
@@ -108,6 +109,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar, m.layout.phone === true ? { zIndex: "var(--z-preview)" } : undefined)} />
       <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents), snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <InPlayRail m={m} />
+      <Favors m={m} />
       <Standers m={m} reduced={reducedMotion} />
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}

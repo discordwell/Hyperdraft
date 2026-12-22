@@ -1214,7 +1214,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 
 **All of them** play by rules 1 to 8, and:
 
-- **The asks come down.** In Acts 2 and 3 an ordinary case asks 9 at most, all steps together, as Hard shows it, and no step more than 5. An opening, a midpoint or an elite asks 11 at most. Today those of Act 3 ask 11 to 15.
+- **The asks come down.** In Act 2 an ordinary case asks 9 at most, all steps together, as Hard shows it, and no step more than 5. An opening, a midpoint or an elite asks 11 at most. In Act 3 an ordinary case asks 11 at most too, and no step more than 6; Stop the Presses, the last car, the Dead Cart, Two Drunks, the Paddy Wagon and Coffee in the Jungle ask 9. (They asked 11 to 15. Played at 9, every one was closed in about two turns by careful and careless players alike, before anybody they put down could stand up again, for 6 health where 10 was hoped. At 11 it is three turns.)
 - **They stop arriving on the same turns.** 41 of 46 ordinary cases send their people on the same turns today.
   - *Somebody comes late,* on T4 or T5, as now: Closing Time at the Anchor, Ninth Street Shakedown, Sorkin Writes Everything Down, Two Drunks Swinging, The Ragman's Cart, Crates Off the Molly B., Rosa Hears Things, Glass Plates, The New Lamp, The Dead Cart.
   - *Everybody is here when you walk in,* the biggest of the late ones with them, and nobody comes later: Down in the Wine Cellar, The Shell Game, The Paddy Wagon, Coffee in the Jungle, Dips on the Trolley, The Hill Account, The Numbers Man, The Man in the Rain, The Last Car Up the Hill.

@@ -112,7 +112,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
     if (obs.screen.view === "board") for (const l of obs.screen.leads) leads.set(l.lead, l.title);
     if (obs.screen.view === "encounter") {
-      for (const f of obs.screen.rack ?? []) cards.set(f.uid, f.name);
+      for (const f of obs.screen.rack ?? []) cards.set(f.card.uid, f.card.name);
       for (const e of obs.screen.down ?? []) enemies.set(e.uid, foeName(e, both, w));
       cases.set(obs.screen.case.id, obs.screen.case.name);
       for (const w of obs.screen.stage.waiting) kinds.set(w.enemy, w.name);

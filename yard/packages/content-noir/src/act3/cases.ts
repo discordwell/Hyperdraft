@@ -47,8 +47,8 @@ export const manInTheRain: CaseDef = {
   scene: { name: "Under the Viaduct", pattern: null },
   // In order: the name is read off the palms.
   beats: inOrder(
-    step("his_chalked_palms", "Look at his hands", [symbols(4, "lens", "lips")], { at: 0.32, pose: "look" }),
-    step("say_his_name", "Say his name", [defeat({ cast: MAN_IN_THE_RAIN_NAME }), symbols(4, "lips")], {
+    step("his_chalked_palms", "Look at his hands", [symbols(5, "lens", "lips")], { at: 0.32, pose: "look" }),
+    step("say_his_name", "Say his name", [defeat({ cast: MAN_IN_THE_RAIN_NAME }), symbols(5, "lips")], {
       at: 0.34, pose: "lips", names: { cast: MAN_IN_THE_RAIN_NAME }, startProgress: [{ flag: JOE_NAMED, amount: 2 }],
       onFill: [{ op: "if", cond: { cond: "compare", of: { count: "enemiesNamed", enemy: HOLLOW_MAN }, atLeast: 1 }, then: [fleeAll(HOLLOW_MAN)], else: [setFlag(JOE_PUT_DOWN)] }],
     }),
@@ -81,8 +81,8 @@ export const lamplightersRound: CaseDef = {
   scene: { name: "The Lamp Post", pattern: cycle([], [lamplight], [{ when: { swap: "stepFilled", step: stepKey("put_out_the_lamp") }, from: lamplight, to: action("dark", "The Lamp Is Out", []) }]), at: THE_LAMP_POST },
   // In order: the lamp is why they came.
   beats: inOrder(
-    step("put_out_the_lamp", "Put out the lamp", [symbols(4, "boot", "key")], { at: 0.16, pose: "force", faces: "left", subject: { thing: "the lamp post", at: { x: 0.07, lift: 0.35 } } }),
-    step("break_up_the_round", "Run off the lamplighters", [symbols(4, "boot", "lips")], { at: 0.32, pose: "boot" }),
+    step("put_out_the_lamp", "Put out the lamp", [symbols(5, "boot", "key")], { at: 0.16, pose: "force", faces: "left", subject: { thing: "the lamp post", at: { x: 0.07, lift: 0.35 } } }),
+    step("break_up_the_round", "Run off the lamplighters", [symbols(5, "boot", "lips")], { at: 0.32, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
   find: { kind: "candle", name: "A lamplighter's taper", picture: "piece/taper" },

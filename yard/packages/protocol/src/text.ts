@@ -364,7 +364,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
-  if (v.rack !== undefined) lines.push("Owes you one (ask any time on your turn, once, for nothing):", ...v.rack.map((f) => `  ${f.name}: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
+  if (v.rack !== undefined) lines.push("Owes you one (ask any time on your turn, once, for nothing):", ...v.rack.map(({ card: f }) => `  ${f.name}: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));

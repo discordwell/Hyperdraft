@@ -89,15 +89,18 @@ export function Enemies(props: PlatesProps) {
         </Fragment>
       ))}
       {props.m.lying.map((d) => (
-        <LyingPlate key={d.uid} m={props.m} d={d} reduced={props.reduced} />
+        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} reduced={props.reduced} />
       ))}
     </>
   );
 }
 
 /** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. */
-function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly reduced: boolean }) {
+function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly reduced: boolean }) {
   const { m, d } = props;
+  const store = useStore();
+  // Only somebody who takes a person away can be thrown at one lying down.
+  const key = props.aim.keys.get(d.uid);
   const snap = useSnap();
   const u = m.layout.u;
   const who = m.enc.down?.find((x) => x.uid === d.uid);
@@ -108,7 +111,7 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
   const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${who === undefined ? "" : `, with ${who.hp} health`}.` }, { reduced: props.reduced });
   return (
-    <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} style={plateAt(m.layout, d.plate, { display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
+    <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} {...(key === undefined ? {} : { onClick: () => store.press(key), onPointerEnter: () => store.setAimAt(d.uid) })} style={plateAt(m.layout, d.plate, { ...(key === undefined ? {} : { cursor: "crosshair", outline: "3px dashed var(--aim-ring)", outlineOffset: 3 }), display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
       <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
         {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null ? <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" /> : known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />}
       </span>

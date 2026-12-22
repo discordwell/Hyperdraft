@@ -19,7 +19,7 @@ import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
-import { cannotPlay, defeatEnemies, needsTarget } from "./engine/encounter.ts";
+import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { lying, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
@@ -268,13 +268,13 @@ export type StepView = {
 /** Somebody who owes you one: his name, what he says as he does it, and what it does in this act. */
 export type FavorView = { readonly favor: FavorId; readonly name: string; readonly says: string; readonly text: string };
 
-/** One on the rack of a fight: the card he is thrown as (`play:<uid>`), what it does now, and why it cannot be thrown now, or null. */
-export type RackView = FavorView & { readonly uid: CardUid; readonly playable: boolean; readonly why: string | null; readonly aimed: boolean };
+/** One on the rack of a fight: what he does, as the card he is thrown as (`play:<uid>`), with why he cannot be asked now, if he cannot. */
+export type RackView = { readonly favor: FavorId; readonly says: string; readonly card: HandCardView };
 
-function favorView(game: Game, run: RunState, favor: FavorId, text?: string): FavorView {
+function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
   const def = favorDef(game.content, favor);
   const card = cardDef(game.content, favorCard(game.content, favor, run.act));
-  return { favor, name: def.name, says: def.says, text: text ?? cardTextAt({ game, combat: null }, card, 0) };
+  return { favor, name: def.name, says: def.says, text: cardTextAt({ game, combat: null }, card, 0) };
 }
 
 /** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
@@ -1303,8 +1303,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     }),
     ...((rack) => (rack.length === 0 ? {} : { rack }))(
       (enc.rack ?? []).map(({ favor, card }): RackView => {
-        const face = faceOf(game, es.run, card)!;
-        return { ...favorView(game, es.run, favor, handCardText(es, card)), uid: card, playable: playable.has(card), why: cannotPlay(es, card), aimed: needsTarget(face) };
+        const why = cannotPlay(es, card);
+        return { favor, says: favorDef(game.content, favor).says, card: { ...combatCardView(es, card, "hand"), cost: 0, symbols: [], paired: false, miss: null, deadSymbols: [], refused: false, playable: playable.has(card), why } };
       }),
     ),
     window: enc.piles.window.map(cview),

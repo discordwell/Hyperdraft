@@ -38,7 +38,7 @@ function lookupOf(obs: Observation): Lookup {
   if (obs.screen.view === "encounter") {
     for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
     for (const e of obs.screen.down ?? []) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid} (down)`);
-    for (const f of obs.screen.rack ?? []) cards.set(f.uid, f.name);
+    for (const f of obs.screen.rack ?? []) cards.set(f.card.uid, f.card.name);
   }
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
@@ -51,7 +51,7 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
   const a = legal.action;
   switch (a.t) {
     case "play":
-      return `${screen.view === "encounter" && screen.rack?.some((f) => f.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
+      return `${screen.view === "encounter" && screen.rack?.some((f) => f.card.uid === a.card) === true ? "ask" : "play"} ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
     case "endTurn":
       // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
       return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);

@@ -119,6 +119,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   for (const src of [enc, live ? (obs.screen as EncounterView) : null]) {
     if (src === null) continue;
     for (const c of [...src.discard, ...src.exhausted, ...src.habits, ...src.window, ...src.bothSpends, ...src.hand]) faces.set(c.uid, c);
+    for (const f of src.rack ?? []) faces.set(f.card.uid, f.card);
     if (src.pending?.choice === "scryPlace") for (const c of src.pending.revealed) faces.set(c.uid, c);
   }
   const staged = new Set<number>(snap.staging.spend);

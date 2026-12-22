@@ -44,8 +44,8 @@ export const shellGame3: CaseDef = {
   waves: [tenantOut, wave([slot(LAMPLIGHTER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
   scene: { name: "Crown Hill Steps", pattern: null },
   beats: inOrder(
-    step("watch_the_shells", "Watch the shells", [symbols(4, "lens", "key")], { at: 0.34, pose: "look", onFill: [fleeCast(MASKED_GUEST, SHELL_MAN)] }),
-    step("the_chalked_hands", "Stop the game", [symbols(4, "lips", "key")], { at: 0.3, pose: "lips" }),
+    step("watch_the_shells", "Watch the shells", [symbols(5, "lens", "key")], { at: 0.34, pose: "look", onFill: [fleeCast(MASKED_GUEST, SHELL_MAN)] }),
+    step("the_chalked_hands", "Stop the game", [symbols(5, "lips", "key")], { at: 0.3, pose: "lips" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -70,8 +70,8 @@ export const coalCellar3: CaseDef = {
     at: CHUTE_MOUTH,
   },
   beats: inOrder(
-    step("block_the_chute", "Block the chute", [symbols(4, "boot", "key")], { at: 0.15, pose: "force", faces: "left", subject: { thing: "the chute", at: CHUTE_MOUTH } }),
-    step("the_furnace", "Light the furnace", [symbols(4, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
+    step("block_the_chute", "Block the chute", [symbols(5, "boot", "key")], { at: 0.15, pose: "force", faces: "left", subject: { thing: "the chute", at: CHUTE_MOUTH } }),
+    step("the_furnace", "Light the furnace", [symbols(5, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
   find: { kind: "candle", name: "A tallow candle", picture: "piece/tallow" },
@@ -94,8 +94,8 @@ export const truck3: CaseDef = {
   scene: { name: "The Lake", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in_act3", "Rising water", [damage(14, { target: player })], "water") }]) },
   beats: [
     together(step("the_cab_door", "Force the cab door", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
-    { steps: [step("the_drivers_belt", "Haul the driver out", [symbols(2, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: IN_THE_CAB }] },
-    { steps: [step("up_the_ladder", "Up the ladder", [symbols(3, "boot", "book")], { at: 0.16, pose: "lips", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: 0.3 }] },
+    { steps: [step("the_drivers_belt", "Haul the driver out", [symbols(3, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: IN_THE_CAB }] },
+    { steps: [step("up_the_ladder", "Up the ladder", [symbols(4, "boot", "book")], { at: 0.16, pose: "lips", subject: { person: LAUNDRY_DRIVER } })], people: [{ who: LAUNDRY_DRIVER, at: 0.3 }] },
   ],
   optional: { key: stepKey("the_glovebox"), name: "Search the glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 15 } }] },
   rival: null, onClose: [], followUps: [],
