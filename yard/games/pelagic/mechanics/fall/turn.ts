@@ -6,17 +6,17 @@
 import type { EncSim } from "../../../../packages/core/src/index.ts";
 import type { FallState } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { arrive, drawHunt, huntRests, ruleCause, stageTurns, tell } from "./foes.ts";
+import { arrive, drawHunt, huntRests, ruleCause, stageTurns } from "./foes.ts";
 import { allMine } from "./floor.ts";
 import { sureDraw } from "./hand.ts";
 import { turnOver } from "./ledger.ts";
 import { refillMana } from "./mana.ts";
-import { happen, oneThing } from "./queue.ts";
+import { ENDED, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 
-/** Everything that was for one turn ends, and her side is ready again. */
+/** Everything that was for one turn ends, she may be asked again, and her side is ready. */
 function rests(s: FallState): void {
   turnOver(s.ledger);
-  for (const k of Object.keys(s.flags)) if (k.startsWith("turn.")) delete s.flags[k];
+  for (const k of Object.keys(s.flags)) if (k === ENDED || k.startsWith("turn.")) delete s.flags[k];
   s.orders = [];
   s.floorPump = { power: 0, toughness: 0 };
   for (const f of allMine(s)) {
@@ -34,13 +34,15 @@ function rests(s: FallState): void {
 
 /** Each of her Stung followers takes its Sting, which then falls by 1. */
 function stings(es: EncSim, s: FallState): void {
+  const cause = ruleCause("sting");
   oneThing(es, s, () => {
     for (const f of allMine(s)) {
       if (f.stung <= 0) continue;
       const n = f.stung;
       f.damage += n;
+      hurtFrom(f, cause);
       f.stung -= 1;
-      tell(es, s, FALL_EV.stung, n, { who: { f: f.id }, cause: ruleCause("sting") });
+      tell(es, FALL_EV.stung, n, { who: { f: f.id }, cause });
     }
   });
 }
@@ -52,7 +54,7 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
   arrive(es, s);
   stageTurns(es, s);
   drawHunt(es, s);
-  oneThing(es, s, () => happen(es, s, { what: "starts", who: null, n: 0, cause: ruleCause("starts") }));
+  happen(es, s, { what: "starts", who: null, n: 0, cause: ruleCause("starts") });
   if (es.enc.outcome !== null) return;
   refillMana(es, s);
   sureDraw(es, s);
@@ -64,5 +66,5 @@ export function fallAfterDraw(es: EncSim, s: FallState): void {
   const held = s.flags["turn.hand"] ?? 0;
   delete s.flags["turn.hand"];
   if (es.enc.turn <= 1) return;
-  for (const h of es.enc.piles.hand.slice(held)) oneThing(es, s, () => happen(es, s, { what: "draws", who: { c: h.uid }, n: 1, cause: ruleCause("draw") }));
+  for (const h of es.enc.piles.hand.slice(held)) happen(es, s, { what: "draws", who: { c: h.uid }, n: 1, cause: ruleCause("draw") });
 }
