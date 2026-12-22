@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, fire, fires, free, gunCell, hides, inLane, last, lay, listen, newFight, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, shoots, shuffle, strength, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
@@ -52,7 +52,7 @@ const PLACES = {
   gun: (s) => guns((S, g) => !s.guns[S][g] && !s.open[S + g] && [S + g, { own: gunCell(s, S, g) }]),
   barge: (s) => guns((S, g) => clear(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]),
   torpedo: (s) => guns((S, g) => s.guns[S].some((c) => c?.ready) && clear(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]),
-  fighters: (s) => there(s, (p) => !p.fighters && [`#${p.id}`, { id: bodyOf(s, p).id }]),
+  fighters: (s) => there(s, (p) => !p.fighters && shoots(p) && [`#${p.id}`, { id: bodyOf(s, p).id }]),
   bombers: (s) => there(s, (p) => { const t = clone(s); t.hand = [{ uid: 'x', id: 'bombers' }]; t.orders = 1; return quiet(() => lay(t, 0, 'L', 0, p.id)) && [`#${p.id}`, { id: bodyOf(s, p).id }] }),
   tow: (s) => {
     const to = new Map()
@@ -66,7 +66,7 @@ export function legal(s) {
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
   for (const S of ['L', 'R']) if (fires(s, S)) keys.push({ key: `fire:${SIDE[S]}`, kind: 'fire', text: `Fire ${SIDE[S]}`, n: strength(s, S), to: { side: SIDE[S] } })
-  if (s.orders > 0 && !s.helm) {
+  if ((s.orders > 0 || helmFree(s)) && !s.helm) {
     keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Wheel to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Wheel to starboard', to: { wheel: 1 } })
   }
   if (s.orders > 0 && s.parts.includes('fires') && s.ran !== s.turn) keys.push({ key: 'fires', kind: 'helm', text: 'Second Engine' })

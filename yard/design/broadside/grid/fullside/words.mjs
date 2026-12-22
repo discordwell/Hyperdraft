@@ -12,11 +12,11 @@ const { turn } = given
 /** Asked for on 2026-12-22: a part names the guns it is for. ("I chose half blind": the page did not say which guns are beside it, or across the passage.) */
 const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].row + 1}`
 const SITS = {
-  battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her, not sideways.`,
+  battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them.`,
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready.`,
-  deck: 'Every third turn, Fighters fly from it and cost no order. Small ships come home to your hand.',
+  deck: 'Every fourth turn, Fighters fly from it and cost no order. Small ships come home to your hand.',
   magazine: `Between ${guns('magazine')}. Cards there are ready at once, and stop nothing of a hit.`,
-  anchor: 'The wheel answers at once: she swings at the end of this turn, not of the next.',
+  anchor: 'The wheel costs no order and answers at once: she swings at the end of this turn, not of the next.',
   fires: 'Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot.',
 }
 

@@ -81,9 +81,9 @@ export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.
   plans(s); draw(s, RULES.hand); fly(s)
   return s
 }
-/** Flight Deck: every third turn, from the first, Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
- *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
-const fly = (s) => { if (s.parts.includes('deck') && s.turn % 3 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
+/** Flight Deck: every fourth turn, from the first, Fighters stand on it that cost no order. They are the deck's own, and go to no pile.
+ *  (Counted 2026-12-22 on Hard, the last fight won of 100: every turn 89 against 32 without a part, every second turn 80 against 51, every third 80 against 20. When the deck only brought ships home, it did nothing in 100 of 100 fights with the first deck. That the two guns beside it held no cards changed little, 80 and 84, and is gone.) */
+const fly = (s) => { if (s.parts.includes('deck') && s.turn % 4 === 1) s.hand.push({ uid: `${s.turn}d`, id: 'fighters', free: 1, own: 1 }) }
 function come(s, kind, f, l, wait, quiet) {
   const p = { id: s.next++, kind, side: 'foe', f, l, needs: FOES[kind].needs, wait, home: l < 0 ? -1 : 1, to: null, ...(quiet ? { quiet } : {}) };
   [p.f, p.l] = room(s, p, f, l); if (kind === 'fireboat') p.row = Math.max(-1, Math.min(2, p.f))
@@ -97,14 +97,18 @@ export function faceOf(s, p) {
 export const bodyOf = (s, p) => { const face = faceOf(s, p); return { id: name(p), kind: p.kind, n: p.id, at: at(s, p), face, facing: [...SQUARE.dirs[face]], cells: cellsOf(p).map(([f, l]) => cell(s, f, l)), hull: p.needs, hullMax: Math.max(p.needs, FOES[p.kind]?.needs ?? (p.kind === 'barge' ? 2 : 1)), mine: p.side === 'mine' } }
 export const name = (p) => `${p.side === 'foe' ? 'f' : 's'}${p.id}`
 
-/** What a gun looks at, nearest first. An End Battery's two guns look out of that end of her. */
+const beam = (s, S, g) => s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p)).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
+/** End Guns: their two guns fire out over that end of her when nobody is beside them.
+ *  (Counted 2026-12-22 on Hard: while they never fired sideways they were used in 65 of 100 last fights and won none more than no part at all.) */
+const overBow = (s, S, g) => s.parts[g] === 'battery' && !beam(s, S, g).length
+/** What a gun looks at, nearest first. */
 export function inLane(s, S, g) {
-  if (s.parts[g] === 'battery') { const z = g === 0 ? 'front' : 'back'; return s.pieces.filter((p) => zone(p) === z && Math.abs(p.l - OUT[S]) <= wide(p)).sort((a, b) => ring(a) - ring(b)) }
-  return s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p)).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
+  if (overBow(s, S, g)) { const z = g === 0 ? 'front' : 'back'; return s.pieces.filter((p) => zone(p) === z && Math.abs(p.l - OUT[S]) <= wide(p)).sort((a, b) => ring(a) - ring(b)) }
+  return beam(s, S, g)
 }
 /** The cells a gun's shot flies over, and which way. */
 function lane(s, S, g) {
-  const end = s.parts[g] === 'battery', to = g === 0 ? 1 : -1
+  const end = overBow(s, S, g), to = g === 0 ? 1 : -1
   return { from: gunCell(s, S, g), face: (s.face + (end ? (g === 0 ? 0 : 2) : S === 'L' ? 3 : 1)) % 4, cells: Array.from({ length: end ? FAR - 3 : FAR - 1 }, (_, i) => (end ? cell(s, (4 + i) * to, OUT[S]) : cell(s, 2 - g, (2 + i) * OUT[S]))) }
 }
 const watched = (s, p) => ['L', 'R'].some((S) => GUNS.some((g) => inLane(s, S, g)[0] === p))
@@ -139,6 +143,8 @@ function hitGun(s, S, g, n, by, who) {
 export const value = (s, c) => CARDS[c.card].count(s, c)
 export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(s, c) : 0), 0)
 
+/** Fighters have something to take from it. A Freighter does not shoot, it comes on. */
+export const shoots = (p) => p.side === 'foe' && FOES[p.kind]?.shot !== 'crash'
 /** Costs no order: a small ship that has just been called home, or a card whose own words say so. */
 export const free = (s, c) => !!(c.free || CARDS[c.id].free?.(s))
 /** i: which card of the hand. A gun card into gun g of side S; a barge beside that gun; fighters and bombers onto x; a torpedo out past gun g of side S; a tow of x along by g. */
@@ -152,7 +158,7 @@ export function lay(s, i, S, g, x) {
     t.f += g; if (t.kind === 'fireboat') { t.row = t.f; t.to = [t.f, t.to[1]] }
     say({ t: 'use', id: card }); say({ t: 'shove', id: name(t), at: at(s, t), by: 'tow' }); s.pile.push(card)
   } else if (card === 'fighters') {
-    if (!t || t.side !== 'foe' || t.fighters) return false
+    if (!t || !shoots(t) || t.fighters) return false
     say({ t: 'use', id: card }); if (t.kind === 'torpedo') { say({ t: 'hit', by: card, to: name(t), dmg: 1, stopped: 0, cell: at(s, t) }); gone(s, t); if (!own) home(s, card) } else t.fighters = own ? 2 : 1
   } else if (card === 'bombers') {
     if (!t || t.side !== 'foe' || t.kind === 'torpedo' || t.bombers || watched(s, t)) return false // only where no gun of hers can look
@@ -222,14 +228,17 @@ export function fire(s, S) {
 function slide(s, n) {
   for (const p of s.pieces.slice().sort((a, b) => a.f - b.f)) if (beside(zone(p)) && p.kind !== 'barge') { const [f, l] = room(s, p, p.f - n, p.l); p.f = f; p.l = l; if (p.kind === 'fireboat') p.row = Math.max(-1, Math.min(2, f)); say({ t: 'go', id: name(p), at: at(s, p) }) }
 }
+/** With an Anchor the wheel costs no order. (Counted 2026-12-22 on Hard: when it only answered at once, it won 13 last fights of 100 more than no part; now 22.) */
+export const helmFree = (s) => s.parts.includes('anchor')
 /** She swings at the end of the next turn; with an Anchor at the end of this one. how 'fires': the Second Engine, at once, once a turn.
  *  (The lead, 2026-12-22: "A part must change what she does in the very next fight". Counted: an Anchor that was good for once a fight and shook every loaded card was used in 1 of 100 fights, now in all; an engine that drew ahead only after the shots in 11, now in 80.) */
 export function wheel(s, by, how) {
-  if (s.over || s.orders < 1) return false
+  const paid = how || !helmFree(s)
+  if (s.over || (s.orders < 1 && paid)) return false
   if (how === 'fires') { if (!s.parts.includes('fires') || s.ran === s.turn) return false; s.ran = s.turn; s.orders--; say({ t: 'order', is: 'done', what: 'ahead' }); slide(s, 2); return true }
   if (s.helm) return false
   s.helm = { by, in: s.delay }
-  s.orders--
+  if (paid) s.orders--
   say({ t: 'order', is: 'given', what: 'wheel', by, in: s.delay })
   return true
 }
