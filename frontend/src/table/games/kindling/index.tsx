@@ -21,6 +21,7 @@ export default defineGame<KinBoard>({
   fonts: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Young+Serif&display=swap',
   Board: KinTable,
   Face: Slip,
+  reminder: 'What you feed it is what it becomes',
   intro: [
     { title: 'What you feed it is what it becomes', text: 'Burn any card at a creature and its light stays there. When all the cups in a shadow are full, the creature steps into it.', picture: <Shadows /> },
     { title: 'Six candles', text: 'When one of yours falls, one, two or three of your candles go out: the larger it was, the more. The fallen stay as ghosts, and either side may feed on them.', picture: <Lights /> },

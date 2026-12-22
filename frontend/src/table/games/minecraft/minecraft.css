@@ -245,3 +245,5 @@
 .mc-intro-hit { position: absolute; left: 62%; bottom: 50%; display: flex; align-items: center; gap: 5px; padding: 4px 9px; background: #231a33; color: #fffaf0; font-size: 20px; }
 .mc-intro-hit .mc-sign { color: #ff6a74; }
 .mc-intro-light { position: absolute; left: 4%; bottom: 4%; width: 50%; height: 78%; background: radial-gradient(closest-side, rgb(255 180 80 / .62), rgb(255 150 60 / .22) 60%, transparent); }
+.mc:not([data-phone]) .t-reminder { bottom: calc(100% + 58px); } /* over Undo */
+.mc[data-phone] .t-reminder { max-width: 158px; padding: 3px 7px; font-size: 11.5px; } /* clear of your bed */
