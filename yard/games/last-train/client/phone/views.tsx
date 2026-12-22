@@ -30,9 +30,9 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
-import { BerthAnother, BerthCards, BerthHead, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
+import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, TrainBar, berthAsks, berthFitting, bible } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
-import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, sellsOf, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
+import { Lines, OPEN_REMOVAL, OfferedCard, Paid, Plain, Price, RelicDim, RemoveCard, OPEN_SALE, SellCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, drinkOf, panelKey, TrainAtRest, trainBuilt, pilesOf, removalOf, sellsOf, shedOut, TakenOut, takesOut, WithRemoval } from "../pages.tsx";
 import { AGAIN } from "../ran.ts";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
@@ -244,6 +244,8 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
         <BerthAnother berth={props.berth} style={{ minHeight: TAP }} />
       </div>
       <div data-zone="berth" style={{ display: "flex", gap: GAP, alignSelf: "stretch", ...SCROLLS_ALONG }}>
+        <BerthTrain berth={props.berth} o={props.o} />
+        <BerthPicked berth={props.berth} o={props.o} w={PHONE_FACE.w} h={PHONE_FACE.h} />
         <BerthCards berth={props.berth} o={props.o} w={PHONE_FACE.w} h={PHONE_FACE.h} />
       </div>
     </div>
@@ -499,31 +501,12 @@ export function PhoneEnding(props: Props) {
 
 // ---- the water tower ---------------------------------------------------------------------------------------------------
 
-/** A drink just taken at Water, on a phone: what it healed, Clinker and his line, in the row over the chart whose ways go on. */
+/** A drink just taken at Water, on a phone: the chart whose ways go on, and the board beside her (pages.tsx `Rest`). */
 export function PhoneRest(props: Props) {
-  const heal = props.model.rest?.heal ?? 0;
-  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." }, { page: "t:water" });
-  const note = (
-    <>
-      <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: TAP, minHeight: TAP, flex: "none", fontSize: 22, color: "var(--game-chart-creek, currentColor)" }}>
-        <Glyph name="water" size={28} />
-        <span>+{heal}</span>
-      </span>
-      <span data-region="rest-stoker" style={{ display: "block", width: TAP, height: TAP, flex: "none" }}>
-        <Art artKey="char/stoker/idle" w={TAP} h={TAP} fit="contain" alt="" />
-      </span>
-      <p data-said="rest" style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3 }}>
-        <span className="display" data-words="screen" style={{ marginRight: 6 }}>
-          {castName("stoker")}
-        </span>
-        <span data-words="story">{bible("water/line")}</span>
-      </p>
-    </>
-  );
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
-      <PhoneRunBody model={props.model} size={props.box.size} note={note} />
-      <TrainBar model={props.model} send={props.send} />
+      <PhoneRunBody model={props.model} size={props.box.size} drink={drinkOf(props.model)} />
+      <TrainBar model={props.model} send={props.send} train />
     </div>
   );
 }

@@ -156,10 +156,8 @@ export function stripScene(o: LtObs, box: DesignBox, high: number): StageScene {
   const lo = -(box.bleed?.left ?? 0) + STRIP.edge;
   const hi = w + (box.bleed?.right ?? 0) - STRIP.edge;
   const { units } = trainUnits(cars);
-  // Drawn a little smaller where that clears the key over the strip's right end (chart.tsx `ChartHead`), where Ezra's horns come up.
-  const engine = Math.min(STRIP.engine * aspectOf(ART.engine), (hi - lo) / units, Math.max(STRIP.least * aspectOf(ART.engine), (hi - lo - STRIP.key) / units));
-  // In the middle, or as far left of it as clears the key.
-  const x = Math.max(lo, Math.min(lo + (hi - lo - engine * units) / 2, hi - STRIP.key - engine * units));
+  const engine = Math.min(STRIP.engine * aspectOf(ART.engine), (hi - lo) / units);
+  const x = lo + (hi - lo - engine * units) / 2;
   const at = { cars, rail: STRIP.top + (high || STRIP.high) - STRIP.foot, engine, x };
   const scene = runningScene(box, "run", actOf(o), at);
   const { aboard, bills } = onBoard(run, bareTrain(at, aspectOf));
@@ -185,5 +183,5 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   if (page === "fight") return sceneOf(m, box, aspectOf);
   const o = pageObs(m);
   if (o !== null && startPage(m) !== null) return startScene(o, m, box);
-  return o === null ? null : stripScene(o, box, box.form === "phone" ? 0 : page === "run" ? stripOf(m, box) : page === "reward" ? rewardStrip(m) : 0);
+  return o === null ? null : stripScene(o, box, box.form === "phone" ? 0 : page === "run" || page === "rest" ? stripOf(m, box) : page === "reward" ? rewardStrip(m) : 0);
 }
