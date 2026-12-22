@@ -1318,7 +1318,8 @@ describe("a card's line of glyphs, op by op", () => {
     for (const def of Object.values(game.content.cards)) {
       const d = cardData(game, def.id);
       if (d === null) continue;
-      for (const op of d.ops) expect(opLine(op, 1, t), `${def.name} ${op.op}`).toContain("{glyph:");
+      // At salt-iron, where no count of a card's own metal is still nothing or nothing any more (2026-12-22).
+      for (const op of d.ops) expect(opLine(op, 3, t), `${def.name} ${op.op}`).toContain("{glyph:");
     }
   });
 });

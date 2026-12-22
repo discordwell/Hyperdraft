@@ -16,7 +16,7 @@ import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const site = testDir("yard-play-site-");
 const logs = testDir("yard-play-logs-");
-writeFileSync(join(site, "index.html"), "<!doctype html><title>Her Mark</title>");
+writeFileSync(join(site, "index.html"), "<!doctype html><title>Harrow, 1931</title>");
 let server: Awaited<ReturnType<typeof startPlayServer>>;
 
 beforeAll(async () => {
@@ -50,7 +50,7 @@ describe("the play server", () => {
   it("serves the built client", async () => {
     const r = await fetch(new URL("index.html", server.url));
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain("Her Mark");
+    expect(await r.text()).toContain("Harrow, 1931");
     expect((await fetch(new URL("missing.js", server.url))).status).toBe(404);
   });
 

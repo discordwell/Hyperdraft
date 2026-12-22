@@ -30,6 +30,7 @@ const TERMS: GameTerms = {
       { id: "block-wagon", q: "Does Block protect my wagons?", a: "Yes. A hit takes your Block first." },
       { id: "block-stays", q: "Does Block carry over to the next turn?", a: "No. It goes as your turn begins.", also: ["how long does Block last", "do I keep my Block"] },
     ],
+    "t:wagon": [{ id: "wagon-why", q: "Why didn't my wagon hit anything?", a: "Mud stopped it.", also: ["what's stopping my wagons"] }],
   },
 };
 const compiled = compileTerms(TERMS, "Stub");
@@ -47,6 +48,11 @@ describe("a question the game has answered", () => {
       ["Which wagon will Mud stop", "mud-count"],
     ] as const)
       expect(asked(q), q).toBe(id);
+  });
+
+  // Regression (2026-12-22): "why didnt my card fill the step" was only offered the question that "why didn't ..." has answered at once.
+  it("is known with the apostrophes a phone's typing leaves out or bends", () => {
+    for (const q of ["why didnt my wagon hit anything", "Why Didnt my wagon hit anything?", "why didn’t my wagon hit anything", "whats stopping my wagons"]) expect(asked(q), q).toBe("wagon-why");
   });
 
   // Regression (2026-12-22): how alike the words were took a question for its neighbour, and gave its answer.
@@ -68,6 +74,20 @@ describe("a question the game has answered", () => {
       "why is the sky blue",
     ])
       expect(asked(q), q).toBeUndefined();
+  });
+
+  // Regression (the check of the third game's wiki, 2026-12-22): "How do I heal?" had no answer of its own, since "heal"
+  // and "make a card better" both name the page they stand on, and so asked the same of it.
+  it("is known by its own words where two of them name one page by different words", () => {
+    const water: GameTerms = {
+      game: "stub",
+      terms: [term("water", "Water", "You heal, or make a card better.")],
+      asks: { "t:water": ["heal", "make a card better"] },
+      questions: { "t:water": [{ id: "heal", q: "How do I heal?", a: "Stop there." }, { id: "better", q: "How do I make a card better?", a: "Stop there, and choose the shed." }] },
+    };
+    const ask = (q: string) => questionAsked(q, termPages(water), compileTerms(water, "Stub"))?.question.id;
+    expect([ask("how do i heal"), ask("how can I make a card better?")]).toEqual(["heal", "better"]);
+    expect(ask("how do I use Water"), "the page's name, which either might ask of").toBeUndefined();
   });
 
   it("is known by no wording that two of them share", () => {

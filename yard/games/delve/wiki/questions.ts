@@ -93,6 +93,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "How do I see in the dark?",
       ],
     },
+    {
+      id: "next-move",
+      q: "How does a foe choose its next move?",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      also: [
+        "How does the enemy decide what to do?",
+        "Do foes attack at random?",
+        "What will the foe do after this move?",
+        "What order do a foe's moves come in?",
+        "What is this foe's attack pattern?",
+        "Do enemies repeat their moves?",
+        "Does a foe always start with the same move?",
+        "What happens when a foe loses its next move?",
+      ],
+    },
   ],
   "t:cairn": [
     {

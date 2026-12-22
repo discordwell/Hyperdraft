@@ -87,7 +87,7 @@ const SCALES_SAID = {
   // A3 r1's integrator (2026-12-17; the parts' reports): Superfan's "for each Hype it gives" is the Hype a card gives,
   // not your Hype; Going Live and Ringing Ears read a share of the big noise.
   "your Hype": /\bfor each Hype\b(?! it gives)|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
-  "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
+  "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|one and a half times|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
   "the push in the cage": "the push in the cage",
@@ -104,7 +104,7 @@ const SCALES_SAID = {
   // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
-  "its Creeped Out": /\b(?:double|twice|half|all|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
+  "its Creeped Out": /\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
   "Creeped Out on what is loose": "the Creeped Out on every loose thing",
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   "heads in the cage": "for each head in the cage",
@@ -141,15 +141,18 @@ export const WAITING = {
 } as const;
 
 /**
- * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (35
- * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 62 trophies (17 common, 19 uncommon, 12 rare, 12 boss,
- * 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds Feedback Loop, judge-bold B19, and Everything Must Go, its
- * referee's G2); 61 scalers (2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop
- * pay by the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the referee's G3; the probe's 22, Lean In Hard now reading heads, and 33
- * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250). A5
- * (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her second shelf and never by a fight (2 uncommon, 2 rare).
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (36
+ * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
+ * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
+ * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 62 scalers (2026-12-22: Selfie's better face
+ * reads Starstruck; 2026-12-21, LN743: the found calms Hold Still, Quiet on Set!, Bump in the Night and Mic Drop pay by
+ * the panic they take off, as Mosh Pit and Reaction Shot did; A3 r2: Thumbnail Face reads Hype, as Block since the
+ * referee's G3; the probe's 22, Lean In Hard now reading heads, and 33 new cards; the probe's: 8.7's eighteen, Go Viral,
+ * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
+ * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 61 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 62 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

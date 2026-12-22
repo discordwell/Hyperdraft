@@ -478,18 +478,18 @@ describe("P-dread: words and worth", () => {
     const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
       under_bed: ["Give a thing Creeped Out 4.", "Give a thing Creeped Out 6."],
       cold_spot: ["Give every loose thing Creeped Out 2.", "Give every loose thing Creeped Out 3."],
-      look_behind: ["Give every other loose thing Creeped Out 2.", "Give every other loose thing Creeped Out 3."],
+      look_behind: ["Give every other loose thing Creeped Out 2.", "Give every other loose thing Creeped Out 4."],
       overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "Give every loose thing Creeped Out 2."],
       night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
       flicker: ["then turn all Creeped Out into three times as much Fright.", "then turn all Creeped Out into four times as much Fright."],
-      boo: ["Frighten it by twice its Creeped Out.", "Frighten a thing 6."],
+      boo: ["Frighten it by twice its Creeped Out.", "Frighten it by three times its Creeped Out."],
       ghost_story: ["equal to half its Fright", "equal to three quarters of its Fright"],
       monster_vents: ["Give a thing Creeped Out 3.", "Give a thing Creeped Out 5."],
       under_covers: ["Gain Block equal to half the Creeped Out on every loose thing, added up.", "three quarters of the Creeped Out on every loose thing"],
       across_hall: ["Copy half its Creeped Out onto every other loose thing.", "Copy three quarters of its Creeped Out"],
-      contagious: ["each thing that runs into the cage copies all its Creeped Out onto every loose thing", "Give every loose thing Creeped Out 2."],
+      contagious: ["each thing that runs in copies all its Creeped Out onto every loose thing", "each thing that runs in copies one and a half times its Creeped Out onto every loose thing"],
       nightmare_fuel: ["each door that shuts gives every loose thing Creeped Out 2", "Creeped Out 3"],
-      double_feature: ["the Creeped Out on every loose thing frightens it once more each turn", "Give every loose thing Creeped Out 2."],
+      double_feature: ["the Creeped Out on every loose thing frightens it once more each turn", "Give every loose thing Creeped Out 3."],
     };
     for (const [k, [base, better]] of Object.entries(said)) {
       expect(text(k as KindKey, 0), k).toContain(base);
