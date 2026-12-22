@@ -40,15 +40,16 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
  * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
  * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
  * A move lost shows nothing. Regression (a first-time player, 2026-12-22): no card aimed at SCP-173, which loses its next
- * move each time, could be taken back, "because it showed you something you hadn't seen".
+ * move each time, could be taken back, "because it showed you something you hadn't seen". Nor does a move a play itself
+ * changes (SCP-914's copy, SCP-682's growth): the card held showed it on the thing's sign before it was played.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
-function reveals(e: GameEvent): boolean {
+const reveals = (by: Action["t"]) => (e: GameEvent): boolean => {
   switch (e.e) {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
     case "intent":
-      return !e.hesitate;
+      return !e.hesitate && by !== "play";
     case "shuffled":
     case "arrived":
     case "turnStarted":
@@ -58,7 +59,7 @@ function reveals(e: GameEvent): boolean {
     default:
       return false;
   }
-}
+};
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
@@ -226,7 +227,7 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),
-  undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals),
+  undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals(action.t)),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {
