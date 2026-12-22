@@ -61,11 +61,10 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household", "household", "household"] },
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
   { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"] },
-  // Two Lamp-eaters in order: reach past every wall. The second comes in as the room is cleared (A4 r1, the fixer):
-  // together, from the decks the reference player brought into act three (Hard dev seeds), this ordinary cold open took
-  // 38.5 health on a win (90th percentile 60) and ended 2 of 16 decks' runs, more than either elite (the Lamp-thief
-  // 24.7, the Shield-bearer 24.6); in order it takes 12.4 and ends none (L7: one ordinary fight does not end a healthy run).
-  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry"], then: ["hungry"] },
+  // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
+  // order, one light a turn bought the whole fight and nobody lost any health in it). Not sized yet: on Hard the searching
+  // player loses 457 health to the pair over act3.soak.test.ts's eight fights, 124 to the two in order.
+  { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry", "hungry"] },
   // The middle: one of the King's Miners comes for the keystone, and the moment he is felled another and a Mender.
   { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["household", "tender"] },
   // The pool.

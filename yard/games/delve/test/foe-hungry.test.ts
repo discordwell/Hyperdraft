@@ -1,10 +1,13 @@
-// The Lamp-eater's question (mechanics/course/foes/hungry.ts; 2026-12-22): "Each turn it eats your newest light and does
-// nothing else. With none to eat, it grabs you." Each turn is played as it was shown (`asShown`).
+// The Lamp-eater's question (mechanics/course/foes/hungry.ts; 2026-12-22): "Each turn it eats your newest light and grabs
+// you. With none to eat, it grabs twice as hard." Each turn is played as it was shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import type { EnemyUid, GameState } from "../../../packages/core/src/index.ts";
-import { defeatEnemies } from "../../../packages/core/src/index.ts";
+import { changeStacks, defeatEnemies, observe } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { act3FightId } from "../content/act3/fights.ts";
 import { game } from "../content/index.ts";
+import { CRACKS } from "../content/statuses.ts";
 import { dataFn } from "../mechanics/course/data.ts";
 import { fedCount, lightsLit } from "../mechanics/course/ops/counts.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
@@ -22,19 +25,36 @@ const given = lightsOf("gives");
 const lit = (s: GameState): number => lightsLit(courseIn(s, game), dataFn(game));
 const beside = (s: GameState): readonly number[] => courseIn(s, game).built.filter((b) => b.at < 0).map((b) => b.uid);
 
-describe("the Lamp-eater eats her newest light", () => {
-  it("of two set in one Work the one further right, then the other, and does nothing else those turns; then it grabs her", () => {
+describe("the Lamp-eater eats her newest light and grabs her", () => {
+  it("of two set in one Work the one further right, then the other, with a grasp of 14 each turn; then, with none, 28", () => {
     const f = fight(["lamp", null, "lamp"]);
     const [first, , second] = f.uids as readonly number[];
-    expect(headOf(f)).toMatchObject({ name: "Feed", nothing: null, text: "Feed: eats your newest light" });
+    expect(headOf(f)).toMatchObject({ name: "Feed", nothing: null, text: "Feed: 14 damage (reaches past your walls) and eats your newest light" });
     const one = asShown(f);
-    expect([eaten(one), one.lost, beside(one.next), lit(one.next)]).toEqual([[second], 0, [first], 1]);
+    expect([eaten(one), one.lost, beside(one.next), lit(one.next)]).toEqual([[second], 14, [first], 1]);
     const two = asShown({ ...f, s: one.next, payload: "" });
-    expect([eaten(two), two.lost, beside(two.next), lit(two.next)]).toEqual([[first], 0, [], 0]);
+    expect([eaten(two), two.lost, beside(two.next), lit(two.next)]).toEqual([[first], 14, [], 0]);
     expect(stateOfFoe(two.next, f.foes[0]!)?.holds).toEqual([second, first]);
     const three = { ...f, s: two.next, payload: "" };
     expect(headOf(three)).toMatchObject({ name: "Reach", text: "Reach 28 (reaches past your walls)" });
     expect(asShown(three).lost).toBe(28);
+  });
+
+  it("two of them eat a light each, the first in the line the newest; with one light between them the second makes its whole move, and says so", () => {
+    const pair = (row: Row, first: Partial<FoePut> = {}) => fight(row, { foes: [{ ...EATER, ...first }, EATER] });
+    const heads = (f: ReturnType<typeof fight>) => f.foes.map((uid) => headOf(f, uid)?.name);
+    const both = pair(["lamp", "lamp"]);
+    const t = asShown(both);
+    expect([heads(both), eaten(t), t.lost]).toEqual([["Feed", "Feed"], [both.uids[1], both.uids[0]], 28]);
+    const one = pair(["lamp"]);
+    const u = asShown(one);
+    expect([heads(one), eaten(u), u.lost]).toEqual([["Feed", "Reach"], [one.uids[0]], 42]);
+    // The first has lost its move, or falls to its Cracks as its turn starts: the light is the second's.
+    const still = asShown(pair(["lamp"], { stilled: true }));
+    expect([eaten(still), still.lost]).toEqual([[one.uids[0]], 14]);
+    const cracked = pair(["lamp"], { hp: 1 });
+    const v = asShown({ ...cracked, s: edit(cracked.s, (es) => void changeStacks(es, { unit: "enemy", uid: cracked.foes[0]! as EnemyUid }, CRACKS, 5), game) });
+    expect([eaten(v), v.lost]).toEqual([[one.uids[0]], 14]);
   });
 
   it.each([["Reach", 22, 28], ["Grasp", 22, 28]] as const)("with no light its %s reaches her past a wall", (move, regular, hard) => {
@@ -52,8 +72,7 @@ describe("the Lamp-eater eats her newest light", () => {
   });
 
   it("the moment it falls every light it ate is lit again beside the course, and the rest of that Work counts it", () => {
-    // Behind it a foe that gets nobody up again: a Mender would.
-    const f = fight([{ stands: "lamp" }, "pick", "ineyes"], { foes: [{ ...EATER, hp: 1 }, { key: "gnawer" }] });
+    const f = fight([{ stands: "lamp" }, "pick", "ineyes"], { foes: [{ ...EATER, hp: 1 }, { key: "tender" }] });
     const lamp = f.uids[0]!;
     const ate = edit(f.s, (_es, c) => void (c.foes![f.foes[0]!] = { ask: "hungry", holds: [lamp], own: { held: [takeLight(c, dataFn(game), c.built[0]!)] as never } }), game);
     expect([beside(ate), lit(ate)]).toEqual([[], 0]);
@@ -61,8 +80,8 @@ describe("the Lamp-eater eats her newest light", () => {
     // The Mender gets it up again in the same turn, with nothing in it (2026-12-22, course/foes/tender.ts).
     expect([given(t), beside(t.next), lit(t.next), stateOfFoe(t.next, f.foes[0]!)]).toEqual([[lamp], [lamp], 1, { ask: "hungry" }]);
     const none = press({ ...f, s: edit(ate, (_es, c) => void (c.foes![f.foes[0]!] = { ask: "hungry" }), game) });
-    const onSecond = (turn: { readonly hits: readonly (readonly [number, number])[] }) => turn.hits.filter(([foe]) => foe === f.foes[1]).length;
-    expect([onSecond(t), onSecond(none)], "Lamp in the Eyes strikes once for each light").toEqual([1, 0]);
+    const onMender = (turn: { readonly hits: readonly (readonly [number, number])[] }) => turn.hits.filter(([foe]) => foe === f.foes[1]).length;
+    expect([onMender(t), onMender(none)], "Lamp in the Eyes strikes once for each light").toEqual([1, 0]);
   });
 
   it("a Waymark's light goes out and the Cairn stays and counts; it burns there again when the eater falls", () => {
@@ -78,7 +97,7 @@ describe("the Lamp-eater eats her newest light", () => {
     const f = fight([{ stands: { kind: "wall", tier: 3 } }]);
     const s = edit(f.s, (_es, c) => void (c.built[0]!.lamp = true), game);
     const t = asShown({ ...f, s });
-    expect([eaten(t), t.lost, courseIn(t.next, game).built.map((b) => [b.uid, b.lamp]), lit(t.next)]).toEqual([[f.uids[0]], 0, [[f.uids[0], undefined]], 0]);
+    expect([eaten(t), t.lost, courseIn(t.next, game).built.map((b) => [b.uid, b.lamp]), lit(t.next)]).toEqual([[f.uids[0]], 14, [[f.uids[0], undefined]], 0]);
   });
 
   it("the light of a fight lit from the start cannot be eaten, and one that has lost its move eats nothing", () => {
@@ -87,13 +106,13 @@ describe("the Lamp-eater eats her newest light", () => {
     expect([eaten(still), still.lost, lit(still.next)]).toEqual([[], 0, 1]);
   });
 
-  it("a Dry Fountain, the design's first turn, with a light lit before it: the pick is lifted to 24, the Miner falls, and the eater, at 59, spends its turn on the Lampstone", () => {
+  it("a Dry Fountain, the design's first turn, with a light lit before it: the pick is lifted to 24, the Miner falls, and the eater, at 59, eats the Lampstone and grabs for 14", () => {
     const f = foeFight([{ key: "household" }, EATER], [{ kind: "lightroom", tier: 2 }, "lamp", { kind: "ineyes", tier: 3 }, null, { kind: "swing", tier: 2 }, { kind: "hail", tier: 2 }], {
       hard: true,
       before: (_es, c) => void c.built.push({ uid: 9001, card: kindId("lamp"), tier: 1, at: -1, width: 0, health: 0, flat: false, n: 0 }),
     });
     const t = asShown(f);
-    expect([t.lost, eaten(t), read(t.next, game).enc.enemies.map((e) => [e.enemy, e.hp])]).toEqual([24, [f.uids[1]], [["delve_hungry", 59]]]);
+    expect([t.lost, eaten(t), read(t.next, game).enc.enemies.map((e) => [e.enemy, e.hp])]).toEqual([24 + 14, [f.uids[1]], [["delve_hungry", 59]]]);
   });
 
   it("a fight saved before it had a question goes on: it eats the light that stands", () => {
@@ -102,5 +121,13 @@ describe("the Lamp-eater eats her newest light", () => {
     const one = press({ ...f, s: old });
     const two = press({ ...f, s: one.next, payload: "" });
     expect([...eaten(one), ...eaten(two)]).toEqual([f.uids[0]]);
+  });
+
+  it("Lamp-eaters, saved when the second came after the first, goes on: with the first felled the room is cleared", () => {
+    const s = encounterState(game, { caseId: act3FightId(17), difficulty: "hard", soured: false, deck: [{ card: kindId("pick"), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+    expect(read(s, game).enc.enemies.map((e) => e.enemy)).toEqual(["delve_hungry", "delve_hungry"]);
+    const old = edit(s, (es) => void (es.enc.enemies.splice(1), (es.enc.enemies[0]!.hp = 1), es.enc.waves.push({ came: 0, due: null })), game);
+    expect(observe(game, old).screen.view).toBe("encounter");
+    expect(press({ ...fight([]), s: old, payload: `${read(old, game).enc.piles.hand[0]!.uid}@0` }).next.screen.screen).toBe("reward");
   });
 });

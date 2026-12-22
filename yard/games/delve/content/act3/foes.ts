@@ -49,8 +49,8 @@ type Part =
   /** Guard on every foe of a kind (core gainBlock `named`): the Hall Miners close ranks round the King. */
   | { readonly k: "guardFor"; readonly n: Num; readonly foe: Act3Key }
   | { readonly k: "rise"; readonly n: Num }
-  /** What a foe's own rule does in its move's place, for the move's words alone (the course's `enemyOp`). */
-  | { readonly k: "own"; readonly ev: "eats" | "raises" }
+  /** What a foe's own rule does beside its move, for the move's words alone (the course's `enemyOp`). */
+  | { readonly k: "own"; readonly ev: "eats" }
   /** One foe called in, right in front of its caller, up to `upTo` of its kind standing (core summon; B5.13-summons: one a call). */
   | { readonly k: "call"; readonly foe: Act3Key; readonly upTo: number }
   /** A part one way while the kit holds `piece`, the other way while it does not. */
@@ -135,7 +135,7 @@ const FOES = {
   hungry: {
     name: "Lamp-eater", hp: [138, 155], role: "regular",
     moves: [move("Reach", "reach", reach([22, 28])), move("Grasp", "reach", reach([11, 14], 2))],
-    asides: [move("Feed", null, { k: "own", ev: "eats" })],
+    asides: [move("Feed", "reach", reach([11, 14]), { k: "own", ev: "eats" })],
   },
   // New. The King's kennels (story a3.hounds), and what the Old Country's noise wakes: a light kind, so a long fight's
   // arrivals grow from a small one. Its bay raises it and still bites.

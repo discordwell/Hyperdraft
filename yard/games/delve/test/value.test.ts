@@ -235,7 +235,8 @@ const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", 
 /**
  * The game as the read was taken on it, at the trace's fight: A4 (2026-12-18) raised the Old Country's Mender's Hammer
  * (19 to 22) and the King's Miner's Strike and Two Blows (14 to 17, 8 to 10) by about a fifth, and the trace is a
- * position the read recorded, so it is played at the hits it had.
+ * position the read recorded, so it is played at the hits it had, and with the Mender in front, where he stood until the
+ * foes' round (2026-12-22).
  */
 function asRead(game: Game): Game {
   const amounts: Readonly<Record<string, Readonly<Record<string, number>>>> = { delve_tender: { Hammer: 19 }, delve_household: { Strike: 14, "Two Blows": 8 } };
@@ -246,7 +247,10 @@ function asRead(game: Game): Game {
     const actions = e.pattern.actions.map((a) => (byMove[a.name] === undefined ? a : { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: byMove[a.name]! } : op)) }));
     enemies[id] = { ...e, pattern: { ...e.pattern, actions: actions as unknown as typeof e.pattern.actions } };
   }
-  return { ...game, content: { ...game.content, enemies: enemies as Game["content"]["enemies"] } };
+  const yard = game.content.cases[fightId(18)]!;
+  const front = yard.enemies.filter((e) => e.enemy === "delve_tender");
+  const cases = { ...game.content.cases, [yard.id]: { ...yard, enemies: [...front, ...yard.enemies.filter((e) => !front.includes(e))] } };
+  return { ...game, content: { ...game.content, cases, enemies: enemies as Game["content"]["enemies"] } };
 }
 
 /** The pack at the trace, as the read had it. */

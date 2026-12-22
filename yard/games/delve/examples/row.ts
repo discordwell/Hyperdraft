@@ -119,13 +119,13 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "tier-stacks",
     title: "One roots-metal Pick gains no tier and the other gains three, past roots-metal, and in the next Work both fire at their own tier",
     teaches: [],
-    // Lamp-eaters: one stands at a time, so every hit lands on it.
+    // Two Lamp-eaters stand: the Picks strike the first, the Chisel the one behind it.
     setup: fight(17, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Eater: 1 } }),
     script: [
       // Read the Grain lifts the Chisel a tier and PickB two; the Chisel lifts PickB once more. 24, 8 and 60: past
       // roots-metal each tier adds 12, as the step into it did (promise 4: a later gained tier adds no less than the first).
       work("{Grain}@0,{PickA}@1,{Chisel}@2,{PickB}@3"),
-      { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Eater", is: 46 }] },
+      { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Eater", is: 54 }] },
       work("{PickA}@0,{PickB}@1"),
       {
         expect: [
