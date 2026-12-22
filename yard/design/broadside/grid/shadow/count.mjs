@@ -1,8 +1,8 @@
 // Counts on whole fights, faster than ../players/table.mjs because it plays core.mjs directly. What it found stands in README.md.
 //   node shadow/count.mjs fights [who=three,once+,shot+,park] [deck=first] [lineup=convoy,last] [seeds=80]
 //   node shadow/count.mjs cards  [plan=side,under,boats] [seeds=80]     a built deck, and with one more card: what the middle and the best card of an offer do
-//   node shadow/count.mjs parts  [who=three] [plan=side,under,boats] [seeds=80]     whole voyages, the last fight with each part and with none
-// Also: from=100 (first seed), left=10 (her lights at the start), cores=4.
+//   node shadow/count.mjs parts  [who=three] [plan=side,under,boats] [seeds=80] [part=none,vent]     whole voyages, the last fight with each part and with none
+// Also: add=hook,hook less=fighters (for fights: cards more, and kinds left out), from=100 (first seed), left=10 (her lights at the start), cores=4.
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
 import * as C from './core.mjs'
@@ -40,7 +40,7 @@ function places(s, id) {
 function plans(s, score, width, keep, ways = helms(s)) {
   const out = []
   for (const w of ways) for (const h of [0, 1]) {
-    const left = RULES.orders - COST[Math.abs(w)] - h; if (left < 0) continue
+    const left = s.orders - COST[Math.abs(w)] - h; if (left < 0) continue
     const run = (cards) => { const p = { cards, w, h }, c = go(s, p); return c && { ...p, s: c, v: score(c) } }
     let front = [run([])]; if (front[0]) out.push(front[0]); else front = [{ cards: [], w, h, v: -1e9 }]
     for (let k = 0; k < left; k++) {
@@ -110,7 +110,6 @@ for (const who of ['once', 'shot', 'twice']) PLAYERS[`${who}+`] = turns(PLAYERS[
 
 // ------------------------------------------------ jobs: { who, seeds: [first, how many], and a fight { lineup, deck, parts, left } or a voyage { own } }
 const play = (who, s) => { while (!s.over && s.turn <= 40) s = go(s, PLAYERS[who](s)); return s }
-const PARTS = [null, ...R.VOYAGE.parts.map((p) => p.id)]
 const JOBS = {
   fight({ who, lineup, deck, parts, left, seeds: [from, n] }) {
     const t = { n, won: 0, lights: 0, turns: 0, late: 0 }
@@ -118,13 +117,13 @@ const JOBS = {
     return t
   },
   /** The first two fights once a seed, taking what is in `own` or nothing; then the last one with each part. */
-  voyage({ who, own, seeds: [from, n] }) {
-    const t = { n, came: 0, ...Object.fromEntries(PARTS.map((p) => [p, 0])) }
+  voyage({ who, own, parts, seeds: [from, n] }) {
+    const t = { n, came: 0, ...Object.fromEntries(parts.map((p) => [p, 0])) }
     for (let i = from; i < from + n; i++) {
       let v = V.sail(R, i), card = null
       for (let leg = 0; v && leg < 2; leg++) { if (leg) v = V.take(v, card, null); const s = play(who, V.fight(R, v)); v = s.over === 'won' && V.beaten(R, v, s); card = v && (own.find((c) => v.offer.cards.includes(c)) ?? null) }
       if (!v) continue; t.came++
-      for (const p of PARTS) if (play(who, V.fight(R, V.take(v, card, p))).over === 'won') t[p]++
+      for (const p of parts) if (play(who, V.fight(R, V.take(v, card, p === 'none' ? null : p))).over === 'won') t[p]++
     }
     return t
   },
@@ -150,7 +149,8 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [what, ...rest] = process.argv.slice(2), o = { who: what === 'fights' ? 'three,once+,shot+,park' : 'three', deck: 'first', lineup: 'convoy,last', plan: 'side,under,boats', seeds: 80, from: 100, left: 10, cores: 4, ...Object.fromEntries(rest.map((q) => q.split('='))) }
   const seeds = [+o.from, +o.seeds], ups = o.lineup.split(','), cores = +o.cores, pc = (a, b) => Math.round((100 * a) / (b || 1))
   if (what === 'fights') {
-    const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck: R.DECKS[o.deck], left: +o.left || undefined, seeds }))), out = await count(jobs, cores)
+    const less = (o.less ?? '').split(','), deck = [...R.DECKS[o.deck].filter((c) => !less.includes(c)), ...(o.add ?? '').split(',').filter(Boolean)]
+    const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck, left: +o.left || undefined, seeds }))), out = await count(jobs, cores)
     jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who.padEnd(6)} ${j.lineup.padEnd(8)} wins ${pc(t.won, t.n)} of 100, ${(t.lights / (t.won || 1)).toFixed(1)} lights left, ${(t.turns / t.n).toFixed(1)} turns${t.late ? `, ${t.late} of ${t.n} never end` : ''}`) })
   } else if (what === 'cards') {
     const pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? [c] : [])], left: +o.left, seeds, p, c })))), out = await count(jobs, cores)
@@ -160,7 +160,7 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.log(`${p}: wins ${none.toFixed(0)} of 100. One more: ${by.map(([c, v]) => `${c} ${v > 0 ? '+' : ''}${v.toFixed(0)}`).join(', ')}\n  the middle card of an offer costs in ${pc(offers.filter((q) => q[1] < 0).length, offers.length)} of 100 offers, the best one helps in ${pc(offers.filter((q) => q[0] > 0).length, offers.length)}`)
     }
   } else if (what === 'parts') {
-    const jobs = o.who.split(',').flatMap((who) => o.plan.split(',').map((p) => ({ who, own: PLANS[p].own, seeds, p }))), out = await count(jobs, cores)
-    jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who} ${j.p}: ${t.came} of ${t.n} voyages came to the last fight. Won with ${PARTS.map((p) => `${p ?? 'none'} ${t[p]}`).join(', ')}`) })
+    const parts = o.part ? o.part.split(',') : ['none', ...R.VOYAGE.parts.map((p) => p.id)], jobs = o.who.split(',').flatMap((who) => o.plan.split(',').map((p) => ({ who, own: PLANS[p].own, parts, seeds, p }))), out = await count(jobs, cores)
+    jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who} ${j.p}: ${t.came} of ${t.n} voyages came to the last fight. Won with ${parts.map((p) => `${p} ${t[p]}`).join(', ')}`) })
   } else console.log('fights, cards or parts: see the first lines of this file')
 }
