@@ -48,9 +48,9 @@ export type MoveGain = {
 };
 
 export type Growth = {
-  /** Each of its hits, times this. */
-  readonly hits: number;
-  /** Its health, times this. */
+  /** Each of its hits, times this; as they are without it. */
+  readonly hits?: number;
+  /** Its health on Hard, times this. */
   readonly health?: number;
   /** Rise added to each raise it already gives itself. */
   readonly rise?: number;
@@ -67,26 +67,29 @@ export type Growth = {
  * named here is as its own file has it.
  */
 const GROWS: Partial<Record<FoeKey, Growth>> = {
-  // ---- act one: as Regular has it, every foe of it (the owner, 2026-12-10: "Act One being a pushover when you know what
-  // you're doing ... I think the balance there, at least, is fine"; asked for again on 2026-12-22). The Ice Cave, the
-  // Standing Stones and the Great Tor stood here at 1.28, 1.32 and 1.32 from commit 0d6caf663, only because the reference
-  // player died there in 15% of its runs: with his habits 16 of 55 runs then ended in act one, and 5 of 31 without the rows.
-
-  // ---- act two: a strong deck lost no health in three plain fights of four, or to either harder foe. A foe whose turn
-  // was only its Guard now rises as it holds, so a fight a player draws out gets worse and not safer (LN563: Muffle with
-  // Shake Loose dug ore for as long as a slow foe let them).
-
-  // ---- act three. Its dark hides every foe's next move until a light stands, so no blow takes more than about half of
-  // Wren's 70 health past her walls (2026-12-22, a rule asked for; test/hard.test.ts holds it). As first grown, the King's
-  // Great Blow took 67 past them on his second turn, the Lamp-thief's Snatch 42 on its first and the Lamp-eater's Grasp
-  // 38: a loss nobody could explain. Half of the Great Blow now meets the walls (act3/foes.ts): 29 past them and 40 at them
-  // on that turn. What these foes gave up they have in the hits that walls and Guard answer.
+  eel: { health: 1.4 },
+  shell: { health: 1.4 },
+  crawler: { health: 1.7 },
+  watch: { health: 1.9 },
+  hod: { health: 2 },
+  climber: { health: 2 },
+  foreman: { health: 1.6 },
+  maren: { health: 1.6 },
+  household: { health: 2.5 },
+  tender: { health: 2.2 },
+  tender2: { health: 2.5 },
+  hungry: { health: 2 },
+  hound: { health: 2 },
+  thief: { health: 1.8 },
+  bearer: { health: 2.5 },
+  hallminer: { health: 1.9 },
+  stowe: { health: 2.2 },
 };
 
 function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
   return ops.map((op): Op => {
     if (op.op === "attack" && typeof op.amount === "number") {
-      const times = (op.flags?.includes("reach") === true ? gain.past : undefined) ?? gain.hits ?? g.hits;
+      const times = (op.flags?.includes("reach") === true ? gain.past : undefined) ?? gain.hits ?? g.hits ?? 1;
       const hit = { ...op, amount: Math.round(op.amount * times) };
       return gain.reach === true ? { ...hit, flags: [...(op.flags ?? []), "reach"] } : hit;
     }
@@ -104,9 +107,9 @@ export function onHard(key: FoeKey, def: EnemyDef): EnemyDef {
   for (const m of Object.keys(g.moves ?? {})) if (!names.has(m)) throw new Error(`content/hard.ts: ${def.name} has no move ${m}`);
   const actions = def.pattern.actions.map((a): ActionDef => {
     const gain = g.moves?.[a.name] ?? {};
-    const effect = grown(a.effect, g, gain);
+    const effect = grown(a.hardEffect ?? a.effect, g, gain);
     if (gain.rise !== undefined) effect.push({ op: "applyStatus", status: RISE, stacks: gain.rise, target: { sel: "self" } });
-    return { ...a, hardEffect: effect };
+    return JSON.stringify(effect) === JSON.stringify(a.hardEffect ?? a.effect) ? a : { ...a, hardEffect: effect };
   }) as [ActionDef, ...ActionDef[]];
-  return { ...def, ...(g.health === undefined ? {} : { hardBaseHp: Math.round(def.hp * g.health) }), pattern: { ...def.pattern, actions } };
+  return { ...def, ...(g.health === undefined ? {} : { hardBaseHp: Math.round((def.hardBaseHp ?? def.hp) * g.health) }), pattern: { ...def.pattern, actions } };
 }
