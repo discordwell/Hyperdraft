@@ -308,6 +308,7 @@ class Depths(TableGame):
         """On the core, and with the other side's answer to each shot: the port's way ends a line at its first shot that somebody
         may guard."""
         sea, me = game.sea.copy(), SIDE[seat]
+        until = sea.turn + (2 if sea.shot is None else 1)  # when its next turn begins, also for a line that does not end this one
         redeal(sea, me, random.Random(seed))
         for action in line:
             if C.to_move(sea) != me:
@@ -316,7 +317,7 @@ class Depths(TableGame):
             if move is None:
                 break
             C.do(sea, move)
-        return carry_on(sea, me, AHEAD)
+        return carry_on(sea, me, until - sea.turn)
 
     def lines(self, game: DepthsGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """Whole turns, each up to the first card that it turns up. What a shot does is said as if nobody stepped in."""

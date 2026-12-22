@@ -208,7 +208,7 @@ class Thinker:
             return [[move] for move in self.answers(sea, late)[:n]]
         root = self.world(sea)
         ends = sorted(self._beam(root, late), key=lambda e: -e[0])[:self.effort.ends]
-        if ends[0][2].winner == self.seat:
+        if n == 1 and ends[0][2].winner == self.seat:  # in this deal: who asks for more lines weighs it against them
             return [ends[0][1]]
         others = [self.world(sea) for _ in range(self.effort.worlds - 1)]
         judged = []

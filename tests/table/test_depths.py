@@ -609,3 +609,14 @@ def test_a_dark_shape_stays_in_the_list_of_what_is_unseen_and_is_named_when_only
     assert "[b90] Contact 1 can only be Phantom" in told
     assert all(name in told.splitlines()[1] for name in ("[b91] Contact 2 may be", "Stalker", "Snorkel Boat", "Diesel Whisper"))
     assert "Jammer Boat" not in told.splitlines()[1]  # everybody always sees that it is one
+
+
+def test_a_line_that_stops_at_a_look_is_judged_after_their_answer_too():
+    """It was judged at the end of the own turn, the others after the enemy's: before the blow, not after it."""
+    s = sea({}, {"Hammerhead": MID, "Stalker": DEEP, "Triton": MID}, torpedoes=0, sonar=1)
+    s.boats["f0"].damage = s.boats["f0"].card.hull - 1
+    for i in ("f0", "f1", "Hammerhead", "Triton"):
+        s.boats[i].found = s.boats[i].known = True
+    game = DepthsGame(s)
+    look, end = (next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == id_) for id_ in ("look:Stalker", "end"))
+    assert GAME.try_line(game, "p1", [end], 1) == GAME.try_line(game, "p1", [look], 1) == 0
