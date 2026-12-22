@@ -55,6 +55,19 @@ const nothing: Send<TinyShape> = () => undefined;
 describe("the new-run page of a game with deals", () => {
   const page = (store: ReturnType<typeof after>) => render(store, createElement(NewRun));
 
+  // Regression (a first player of the second game, 2026-12-22): HARD laid the wall in, the column was centred anew, and
+  // START jumped 38 px from under the pointer; the click that followed missed it.
+  it("keeps the wall's room on Regular, with nothing in it to see or to reach, so START stands still as HARD is pressed", () => {
+    const fresh = page(testStore({ game: dealt, storage: memoryStore() }).store);
+    const hard = page(after(LOST));
+    const marks = (markup: string) => markup.match(/data-deal-mark=/g)?.length ?? 0;
+    expect([marks(fresh), marks(hard)]).toEqual([LIST.length, LIST.length]);
+    expect(tagsWith(fresh, { "data-region": "deal-wall" })).toHaveLength(0);
+    expect(tagsWith(hard, { "data-region": "deal-wall" })).toHaveLength(1);
+    expect(fresh).toMatch(/<div aria-hidden="true" inert="" class="row" style="visibility:hidden/);
+    expect(page(testStore({ storage: memoryStore() }).store), "a game with none keeps no room").not.toContain("visibility:hidden");
+  });
+
   it("shows a player of Hard who has not won the wall alone, no name on it", () => {
     const markup = page(after(LOST));
     expect(laid(markup)).toEqual([]);
