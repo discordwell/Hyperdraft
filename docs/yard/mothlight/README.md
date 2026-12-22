@@ -75,3 +75,5 @@ It walks past the dark water where it can (less than one choice an act) and meet
 The seed deals each act its boss, and the one the last run met goes to the bottom of the pile (`packages/core/src/run/deal.ts`). The hard fights are the chart's.
 
 What makes a foe of a later act cost something, in the order it helped: its hits (`HARDER` in `content/foes.ts`), Flame at the start where it stands alone (`ALONE` in `content/coasts.ts`), and only then health (`more`). More health alone makes a fight longer and hardly dearer.
+
+The two bosses of Act 1 ask the same of a run. Against the decks that 60 runs on Hard brought to them, each took about 2.9 turns and 1.6 to 1.7 health. Against decks with only three cards found, played looking one card ahead, each took about 6 turns and 12 to 13 health.
