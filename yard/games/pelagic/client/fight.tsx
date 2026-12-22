@@ -830,7 +830,7 @@ export function Fight(props: Props) {
           {choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} <span data-value-of="choice-left">{choice.remaining}</span>
         </span>
       )}
-      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={{ ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
+      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={phone ? { x: l.stage.x + l.stage.w * 0.61, y: l.bandTop, w: 0, h: 0 } : { ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
       {spending && t?.spend !== null && t?.spend !== undefined && (
         <div data-region="spend" className="row display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "4px 6px 4px 12px", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
           <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>

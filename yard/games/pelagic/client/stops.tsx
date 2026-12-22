@@ -160,19 +160,19 @@ export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { reado
 /** A pair's arrow, its gaps and its button's edge, beside its two faces. */
 const PAIR_ROOM = 44;
 
-const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
+export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
 
 /**
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
  */
-function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number }) {
+function Water(props: { readonly o: Observation | null; readonly box: DesignBox; readonly top: number; readonly behind: string | undefined }) {
   if (props.o === null) return null;
   const w = props.box.size.w;
   const h = props.box.size.h - props.top;
   return (
     <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: 0.28 }}>
-      <Art artKey={placeOf(props.o)} w={w} h={h} fit="cover" />
+      <Art artKey={props.behind ?? placeOf(props.o)} w={w} h={h} fit="cover" />
     </div>
   );
 }
@@ -184,14 +184,14 @@ type Met = MetLayout & { readonly art: string };
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
  */
-export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; readonly children: ReactNode }) {
+export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; /** The picture behind it all, by its art key, where it is not the act's own water. */ readonly behind?: string; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
   const l = stopLayout(props.box, o, props.foot !== null);
   const met = props.met;
   return (
     <>
-      <Water o={o} box={props.box} top={barHeight(props.box, o)} />
+      <Water o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
           <Art artKey={met.art} w={met.picture.w} h={met.picture.h} style={{ objectPosition: "left center" }} />
@@ -458,126 +458,6 @@ export function Treasure(props: Props) {
     <StopPage m={m} box={props.box} send={props.send} region="treasure" foot={foot} head={<Title glyph="stop-treasure" word={STOP_WORDS.treasure} thing={THING.term(TERM.treasure)} box={props.box} />}>
       <Keepsakes offers={offers} box={props.box} gap={l.gap} />
     </StopPage>
-  );
-}
-
-// ---- a Rest, and its practice -------------------------------------------------------------------------------------------------
-
-/** A Rest's page: rest or practise while they are chosen at (the board), and the practice once chosen (core's Study). */
-export function Rest(props: Props) {
-  const o = pageObs(props.model);
-  if (o?.screen.view === "study") return <Practise {...props} />;
-  return <RestChoice {...props} />;
-}
-
-/**
- * A Rest (screens.json: a den in the slope): rest, with the health it gives back, or practise, which improves one card.
- * Each is a large control with its word and what it gives.
- */
-function RestChoice(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  if (o === null) return null;
-  const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
-  const rest = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "rest");
-  const study = keyWhere(m.legal, (a) => a.t === "offDuty" && a.what === "study");
-  const drawn = new Set<string>([...(rest === null ? [] : [rest]), ...(study === null ? [] : [study])]);
-  const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, others.length > 0);
-  // The two stand side by side, as large as the body leaves room for under the title.
-  const side = Math.max(l.tap * 2, Math.min(isWide(props.box) ? 280 : 196, l.body.h - 2 * l.pad - l.head - l.gap));
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="rest" foot={others.length === 0 ? null : <Foot box={props.box} others={others} />} head={<Title glyph="stop-rest" word={STOP_WORDS.rest} thing={THING.term(TERM.rest)} box={props.box} />}>
-      <div className="row" style={{ gap: l.gap * 2, justifyContent: "center", flexWrap: "nowrap" }}>
-        {rest !== null && (
-          <Choice k={rest} side={side} glyph="stop-rest" word={STOP_WORDS.rest} tip={STOP_WORDS.restTip(heal)} claim={heal > 0 ? saysAttrs({ what: "gains", of: VALUE.hp, n: heal, on: [rest] }) : {}}>
-            {STOP_WORDS.heal(heal)}
-          </Choice>
-        )}
-        {study !== null && (
-          <Choice k={study} side={side} glyph="practise" word={STOP_WORDS.practise} tip={STOP_WORDS.practiseTip} claim={{}}>
-            {STOP_WORDS.practiseLine}
-          </Choice>
-        )}
-      </div>
-    </StopPage>
-  );
-}
-
-/** One of a Rest's two things: its mark, its word and what it gives, the whole of it the control that takes it. */
-function Choice(props: { readonly k: ActionKey; readonly side: number; readonly glyph?: GlyphName; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip(props.tip);
-  const big = props.side >= 160;
-  const huge = props.side >= 240;
-  return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn={props.word.toLowerCase()} control={`rest-${props.word.toLowerCase()}`} style={{ width: props.side, height: props.side, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: 8, textTransform: "none", whiteSpace: "normal" }}>
-      {props.glyph !== undefined && <Glyph name={props.glyph} size={huge ? 104 : big ? 64 : 36} />}
-      <span className="display" style={{ fontSize: big ? "var(--fs-xl)" : "var(--fs-lg)" }}>
-        {props.word}
-      </span>
-      <span {...props.claim} style={{ fontSize: big ? "var(--fs-lg)" : "var(--fs-md)", minHeight: "1.2em" }}>
-        {props.children}
-      </span>
-    </ActionButton>
-  );
-}
-
-/**
- * The practice (core's Study): each card that can be improved, shown beside what it becomes before it is chosen
- * (screens.json "Rest site"), the pair the button that improves it; DONE goes on, or BACK to rest or practise while no
- * card is improved yet (StudyView.back).
- */
-function Practise(props: Props) {
-  const m = props.model;
-  const o = pageObs(m);
-  if (o === null || o.screen.view !== "study") return null;
-  const s = o.screen;
-  const finish = keyWhere(m.legal, (a) => a.t === "finishStudy");
-  const drawn = new Set<string>(finish === null ? [] : [finish]);
-  const pairs = s.upgrades.flatMap((up) => {
-    const was = o.run.deck.find((c) => c.uid === up.uid);
-    if (was === undefined) return [];
-    const key = keyWhere(m.legal, (a) => a.t === "upgrade" && a.card === up.uid);
-    if (key !== null) drawn.add(key);
-    return [{ was, up, key }];
-  });
-  const others = othersOf(m, drawn);
-  const l = stopLayout(props.box, o, true);
-  const size = props.box.form === "phone" ? CARD : facesFor(props.box, l, pairs.length, { under: 24, pair: true });
-  const back = s.back === true;
-  const foot = (
-    <Foot box={props.box} others={others}>
-      {finish !== null && <MoveOn k={finish} word={back ? STOP_WORDS.back : STOP_WORDS.done} moveOn={back ? "back" : "done"} tip={back ? STOP_WORDS.backTip : STOP_WORDS.doneTip} box={props.box} />}
-    </Foot>
-  );
-  return (
-    <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
-      <div className="row" data-zone="study" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
-        {pairs.map((p) => (
-          // Each pair at the printed size or over, the page scrolling past the box: a practised card's longer name and
-          // words were cut at the deck's small size (the slice's fixer, 2026-12-20, screen.clipping's 121 on this page).
-          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={size} />
-        ))}
-      </div>
-    </StopPage>
-  );
-}
-
-/** A card beside what practice makes it, the pair the button that improves it. */
-function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k: ActionKey | null; readonly size: Size }) {
-  const tip = useTip({ title: `Practise ${props.was.name}`, line: props.up.text }, { page: THING.card(props.was.card) });
-  const tips = useForm() !== "phone";
-  return (
-    <span style={{ display: "inline-flex" }}>
-      <ActionButton actionKey={props.k} tip={tip} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
-        <span aria-hidden="true" className="display">
-          →
-        </span>
-        <StaysHome uid={props.was.uid} />
-        <Card face={faceOf(props.up, -props.up.uid)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
-      </ActionButton>
-    </span>
   );
 }
 
