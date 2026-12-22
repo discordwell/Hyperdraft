@@ -96,7 +96,9 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
   );
 }
 
-type FaceAt = { readonly face: CardFace; readonly at: Fit["face"]; readonly size: number; readonly zone: string };
+type FaceAt = { readonly face: CardFace; readonly at: Fit["face"]; readonly size: number; readonly zone: string; /** No word of its rule is laid out smaller. */ readonly least?: number };
+/** 12 px of the glass on the narrowest phone, whose box is drawn a little smaller than it is laid out. */
+export const PHONE_LEAST = 13;
 
 /** One of them: its tooltip says how to see it upgraded, where it can be. */
 function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under">) {
@@ -108,7 +110,7 @@ function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under">) {
   if (read !== null)
     return (
       <button type="button" className="deal-card" data-opens={k ?? undefined} aria-label={f.face.title} data-gone={k === null ? "" : undefined} style={{ display: "block", width: f.at.w * f.size, height: f.at.h * f.size }} onClick={() => read({ face: f.face, now, k, deed: k === null ? undefined : (deed ?? "Take it") })}>
-        <Face {...f} face={plainFace(f.face)} />
+        <Face {...f} face={plainFace(f.face)} least={PHONE_LEAST} />
       </button>
     );
   return (
@@ -122,7 +124,7 @@ function DealCard({ k, deed, now, ...f }: FaceAt & Omit<Dealt, "under">) {
 export function Face(props: FaceAt) {
   return (
     <div className="deal-face" style={{ width: props.at.w, height: props.at.h, transform: `scale(${props.size})` }}>
-      <Card face={props.face} w={props.at.w} h={props.at.h} zone={props.zone} tips />
+      <Card face={props.face} w={props.at.w} h={props.at.h} zone={props.zone} tips textLeast={props.least} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import type { Model } from "../engine.tsx";
 import type { ShoreProps } from "../shore.tsx";
 import { plainFace } from "../phone/face.tsx";
+import { PHONE_LEAST } from "./offers.tsx";
 import { ReadFirst, useReading } from "../phone/sheet.tsx";
 import { faceOf } from "../table.tsx";
 
@@ -46,7 +47,7 @@ function Piles({ model, box }: DeckProps) {
             <Card face={faceOf(card)} w={w} h={h} zone="deck" tips />
           ) : (
             <button type="button" className="ph-card" aria-label={card.name} onClick={() => read({ face: faceOf(card), k: null })}>
-              <Card face={plainFace(faceOf(card))} w={w} h={h} zone="deck" />
+              <Card face={plainFace(faceOf(card))} w={w} h={h} zone="deck" textLeast={PHONE_LEAST} />
             </button>
           )}
           {uids.length > 1 && (

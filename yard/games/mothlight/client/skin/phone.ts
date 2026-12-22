@@ -39,6 +39,8 @@ const CSS = `
 .ph-plate { display: flex; flex-direction: column; gap: 2px; justify-content: flex-start; pointer-events: none; z-index: var(--z-live); }
 .ph-health { display: flex; align-items: center; gap: 4px; height: 20px; }
 .ph-health > .display:not(.ph-block) { background: rgba(${NIGHT}, 0.72) !important; font-size: 16px !important; padding: 1px 5px !important; }
+/* The most health after its slash, and how many hits. */
+.ph-health > .display > span + span, .ph [data-chip-glyph] > span > span { font-size: ${SMALL} !important; }
 .ph-block { position: relative; flex: none; width: 24px; height: 25px; display: grid; place-items: center; font-size: 14px; line-height: 1; color: #06182c; font-weight: 700; }
 .ph-block[data-long] { width: 32px; }
 .ph-block svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -94,7 +96,7 @@ const CSS = `
 .ph-piles > span { display: inline-flex; align-items: center; gap: 2px; }
 
 /* Under the right thumb */
-.ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL}; }
+.ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${SMALL} !important; }
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
 .ph-stake { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: ${SMALL}; line-height: 1.15; white-space: nowrap; color: var(--line); }
 .ph-stake[data-lit] { color: rgb(${LAMP}); }
@@ -220,6 +222,10 @@ const CSS = `
 [data-form="phone"] .shore .thing { transition: opacity 140ms; border-radius: 16px; }
 [data-form="phone"] .shore .things:has([data-picked]) .thing:not([data-picked]) { opacity: 0.5; }
 [data-form="phone"] .shore .thing[data-picked] .thing-words b { color: rgb(${LAMP}); }
+
+/* The title, and what the shell stands in its corner, outside the box that says --k. */
+[data-form="phone"] .harbour nav button { min-height: ${TAP}; }
+[data-form="phone"] [data-region="page-rules"] button { min-height: 47px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
 
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] :is([data-region="intro"], [data-wiki-scrim]) { ${OVER("var(--ground)")} }
