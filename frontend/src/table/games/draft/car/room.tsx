@@ -23,17 +23,15 @@ function placeIn(el: HTMLElement, room: Element): { x: number; y: number; w: num
 }
 
 // ---- the countries go by: one clock for every pane on the page
-interface View { of: Colour; canvas: HTMLCanvasElement; x: number; u: number }
+interface View { of: Colour; canvas: HTMLCanvasElement; pane: HTMLElement; x: number; u: number; row: Element }
 const views = new Set<View>();
 let ticking = 0;
 function paint(v: View, t: number) {
-  const { canvas } = v, k = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
+  const { canvas } = v, k = Math.min(devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * k), h = Math.round(canvas.clientHeight * k);
   if (!w || !h) return;
-  const [W, H] = [Math.round(w * k), Math.round(h * k)];
-  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-  const g = canvas.getContext('2d')!;
-  g.setTransform(k, 0, 0, k, 0, 0);
-  drawCountry(g, v.of, v.x, w, h, t, [mix('#4fbccd', '#74b0d8', v.u), mix('#fff0c4', '#ffdcb0', v.u)]);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const g = canvas.getContext('2d', { alpha: false })!;
+  drawCountry(g, v.of, v.x * k, w, h, t, [mix('#4fbccd', '#74b0d8', v.u), mix('#fff0c4', '#ffdcb0', v.u)]);
   const shine = g.createLinearGradient(0, 0, w, h);
   shine.addColorStop(0, 'rgba(255,255,255,.34)');
   shine.addColorStop(0.3, 'rgba(255,255,255,.06)');
@@ -42,24 +40,36 @@ function paint(v: View, t: number) {
   g.fillRect(0, 0, w, h);
 }
 const START = 40;
-let drawnAt = 0;
+/** The time of the journey, in seconds: it stands while the train does. */
+let journey = START, drawnAt = 0, frames = 0, countedAt = 0, waits = 0, turn = 0;
+/** One window at a time, so that never the whole page has to be put together anew. Where even that is too much for the
+ *  machine, the train stands for a while: a hand on a card comes before a view. */
 function tick(now: number) {
   ticking = views.size ? requestAnimationFrame(tick) : 0;
-  if (now - drawnAt < 45) return;
+  frames++;
+  if (now - countedAt > 1500) {
+    const quick = countedAt && now - countedAt < 4000 ? frames * 1000 / (now - countedAt) : 60;
+    waits = waits ? waits - 1 : quick < 24 ? 14 : 0;
+    frames = 0;
+    countedAt = now;
+  }
+  if (waits || now - drawnAt < 33) return;
+  journey += Math.min(0.1, (now - drawnAt) / 1000);
   drawnAt = now;
-  views.forEach((v) => paint(v, START + now / 1000));
+  const rows = [...new Set([...views].map((v) => v.row))], row = rows[++turn % rows.length];
+  views.forEach((v) => { if (v.row === row && v.pane.dataset.lit !== '0') paint(v, journey); });
 }
 
 function Country({ of }: { of: Colour }) {
   const own = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const canvas = own.current!, pane = canvas.closest<HTMLElement>('[data-pane]')!;
-    const view: View = { of, canvas, x: 0, u: 0.5 };
+    const row = pane.closest<HTMLElement>('[data-panes]') ?? pane.parentElement!;
+    const view: View = { of, canvas, pane, x: 0, u: 0.5, row: pane.closest('[data-window]') ?? row };
     const look = () => {
-      const row = pane.closest<HTMLElement>('[data-panes]') ?? pane.parentElement!;
       view.x = placeIn(pane, document.body).x - placeIn(row, document.body).x;
       view.u = Math.min(1, view.x / Math.max(1, row.clientWidth));
-      paint(view, START + (quiet() ? 0 : performance.now() / 1000));
+      paint(view, journey);
     };
     look();
     const watch = new ResizeObserver(look);
@@ -195,13 +205,12 @@ function drawCloth(g: CanvasRenderingContext2D, w: number, sill: number, h: numb
   g.restore();
 }
 
-/** Lies behind everything in the place it is put into. `at` says when the light may have changed. `runner`: a woven band across the middle. */
+/** Lies behind everything in the place it is put into: one sheet with the light painted into it, so that the page has nothing to blend. `at` says when the light may have changed. `runner`: a woven band across the middle. */
 export function Cloth({ at, runner = false }: { at: string; runner?: boolean }) {
-  const light = useRef<HTMLCanvasElement>(null);
-  const cloth = useRef<HTMLCanvasElement>(null);
+  const own = useRef<HTMLCanvasElement>(null);
   const again = useRef<(jump: boolean) => void>(() => undefined);
   useLayoutEffect(() => {
-    const room = cloth.current!.parentElement!;
+    const room = own.current!.parentElement!, light = document.createElement('canvas'), cloth = document.createElement('canvas');
     let frame = 0, laid = '', lit: number[] = [];
     again.current = (jump) => {
       const w = room.clientWidth, h = room.clientHeight, k = Math.min(devicePixelRatio || 1, 2);
@@ -212,9 +221,9 @@ export function Cloth({ at, runner = false }: { at: string; runner?: boolean }) 
       const now = [w, h, k, sill, foot].join();
       if (now !== laid) {
         laid = now;
-        Object.assign(light.current!, { width: Math.ceil(w / ROUGH), height: Math.ceil(h / ROUGH) });
-        Object.assign(cloth.current!, { width: Math.round(w * k), height: Math.round(h * k) });
-        drawCloth(cloth.current!.getContext('2d')!, w, sill, foot, runner ? (sill + foot) / 2 : null, k);
+        Object.assign(light, { width: Math.ceil(w / ROUGH), height: Math.ceil(h / ROUGH) });
+        for (const sheet of [cloth, own.current!]) Object.assign(sheet, { width: Math.round(w * k), height: Math.round(h * k) });
+        drawCloth(cloth.getContext('2d')!, w, sill, foot, runner ? (sill + foot) / 2 : null, k);
         jump = true;
       }
       const goal: Beam[] = windows.flatMap(({ el, up }) => {
@@ -222,11 +231,13 @@ export function Cloth({ at, runner = false }: { at: string; runner?: boolean }) 
         return [...el.querySelectorAll<HTMLElement>('[data-pane]')].map((pane) => ({ ...placeIn(pane, room), from, lit: Number(pane.dataset.lit ?? 0) }));
       });
       cancelAnimationFrame(frame);
-      const was = lit, start = performance.now(), g = light.current!.getContext('2d')!;
+      const was = lit, start = performance.now(), g = light.getContext('2d')!, page = own.current!.getContext('2d', { alpha: false })!;
       const step = (time: number) => {
         const p = jump || quiet() ? 1 : Math.min(1, Math.max(0, time - start) / 420);
         lit = goal.map((one, i) => (was[i] ?? 0) + (one.lit - (was[i] ?? 0)) * p);
         drawLight(g, w, h, goal.map((one, i) => ({ ...one, lit: lit[i] })));
+        page.drawImage(light, 0, 0, light.width * ROUGH * k, light.height * ROUGH * k);
+        page.drawImage(cloth, 0, 0);
         if (p < 1) frame = requestAnimationFrame(step);
       };
       step(start);
@@ -236,5 +247,5 @@ export function Cloth({ at, runner = false }: { at: string; runner?: boolean }) 
     return () => { watch.disconnect(); cancelAnimationFrame(frame); };
   }, [runner]);
   useLayoutEffect(() => again.current(false), [at]);
-  return <><canvas ref={light} className="dr-light" aria-hidden /><canvas ref={cloth} className="dr-cloth" aria-hidden /></>;
+  return <canvas ref={own} className="dr-cloth" aria-hidden />;
 }

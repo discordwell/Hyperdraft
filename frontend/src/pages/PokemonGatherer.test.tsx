@@ -105,14 +105,8 @@ describe('PokemonGatherer (lab posture)', () => {
     // Caption rail
     expect(screen.getByText('HD-PKM-GATHERER')).toBeInTheDocument();
 
-    // Masthead — HYPERDRAFT mark + the italic "Gatherer" slash. The masthead
-    // headline splits "/ Pokémon" + an <em>Gatherer</em> across two nodes;
-    // the caption rail also matches /Gatherer/ via HD-PKM-GATHERER, so use
-    // getAllByText and just assert both nodes are present.
+    // Masthead: the HYPERDRAFT mark, and the italic <em>Gatherer</em> on its own.
     expect(screen.getByText('HYPERDRAFT')).toBeInTheDocument();
-    expect(screen.getAllByText(/Gatherer/).length).toBeGreaterThanOrEqual(2);
-    // Exact-match assertion on the italic word — the <em>Gatherer</em> in
-    // the masthead title is the only node where the bare word appears alone.
     expect(screen.getByText('Gatherer')).toBeInTheDocument();
   });
 

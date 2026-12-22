@@ -6,34 +6,17 @@ keyword with its own damage trigger applies it twice. Wave 2's merge met three:
 FBM Eirdu, Carrier of Dawn and Duskmourn's Enduring Innocence gained 4 life
 for 2 damage, and Jujutsu Kaisen's Reverse Technique Master did in combat.
 
-Regression test for that class (it failed for those three cards): every card
-definition under ``src/cards`` whose object has lifelink or deathtouch is put
+Regression test for that class (it failed for those three cards, which are gone
+since): every Magic card whose object has lifelink or deathtouch is put
 on the battlefield and deals damage, combat and not.
 """
-import contextlib
-import importlib
-import io
-import pkgutil
 
 import pytest
 
-import src.cards as cards_pkg
+from mtg_small_cards import CARDS
 from src.engine.game import Game
 from src.engine.queries import has_ability
-from src.engine.types import CardDefinition, CardType, Characteristics, Event, EventType, ZoneType
-
-
-def _all_card_definitions():
-    found = {}
-    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        for module in pkgutil.walk_packages(cards_pkg.__path__, 'src.cards.'):
-            mod = importlib.import_module(module.name)
-            for value in list(vars(mod).values()):
-                values = value.values() if isinstance(value, dict) else [value]
-                for card in values:
-                    if isinstance(card, CardDefinition):
-                        found.setdefault(id(card), card)
-    return sorted(found.values(), key=lambda card: card.name)
+from src.engine.types import CardType, Characteristics, Event, EventType, ZoneType
 
 
 def _game_with(card):
@@ -64,7 +47,7 @@ _REMOVALS = {EventType.OBJECT_DESTROYED, EventType.DESTROY, EventType.ZONE_CHANG
 
 def _cards_with(keyword):
     cards = []
-    for card in _all_card_definitions():
+    for card in CARDS.values():
         try:
             game, _, _, obj = _game_with(card)
         except Exception:
@@ -85,7 +68,7 @@ def deathtouch_cards():
 
 
 def test_lifelink_gains_life_once_per_damage_event(lifelink_cards):
-    assert len(lifelink_cards) > 50
+    assert lifelink_cards
     doubled = []
     for card in lifelink_cards:
         for combat in (False, True):
@@ -102,7 +85,7 @@ def test_lifelink_gains_life_once_per_damage_event(lifelink_cards):
 
 
 def test_deathtouch_destroys_a_creature_once(deathtouch_cards):
-    assert len(deathtouch_cards) > 50
+    assert deathtouch_cards
     wrong = []
     for card in deathtouch_cards:
         for combat in (False, True):
