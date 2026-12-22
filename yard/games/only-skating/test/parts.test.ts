@@ -410,6 +410,9 @@ describe("the parts at work", () => {
     // What she holds already changes what a part would do.
     expect(fit("twin_tail", {}, tricks)!.lit).toBe(1);
     expect(fit("twin_tail", { blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(3);
+    // It goes by what she pays: under the Flat Bar nothing is free, and with something Up the Sleeve every first trick is.
+    expect(fit("twin_tail", { parts: ["flat_bar"] }, tricks)!.lit).toBe(0);
+    expect(fit("twin_tail", { parts: ["flat_bar"], blessings: ["upTheSleeve"] }, tricks)!.lit).toBe(tricks.length);
     expect(fit("bell_metal_bearings", { parts: ["locals_only"] }, ["ollie", "ollie", "fifty_fifty"])!.lit).toBe(3);
     // A share is said as a share, and nothing as nothing.
     expect(fit("gods_wheels", { blessings: ["edge", "again"] })!.now).toBe(`Now: +${200 * P.wheelsShare}%`);

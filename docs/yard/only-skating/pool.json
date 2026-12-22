@@ -5193,7 +5193,7 @@
   "name": "Hat on the Ground",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "Fights pay no coin. The landing that wins one pays 40, and 10 more for each time it could have won the whole fight.",
+  "text": "Fights pay no coin. The landing that wins one pays 60, and 10 more for each time it could have won the whole fight.",
   "job": "Showing off is the wage.",
   "enables": [
    "coin"

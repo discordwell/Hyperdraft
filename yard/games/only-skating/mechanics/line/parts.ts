@@ -90,6 +90,8 @@ const plainNow = (c: HeldCard): boolean => c.card.style !== true && c.card.point
 const trickNow = (c: HeldCard, h: Held): boolean => isTrick(c.card) || (has(h, "locals_only") && plainNow(c));
 /** A card of the kind she holds most of; the plain ones too under Locals Only, which are all of one kind wherever she is. */
 const mostHeld = (c: HeldCard, h: Held): boolean => isOf(h.kinds[0]!)(c.card) || (has(h, "locals_only") && plainNow(c));
+/** What she pays for a card by her parts (`cardop.ts` `lineCosts`), before anything makes it cheaper. */
+const paidFor = (c: HeldCard, h: Held): number => (has(h, "razor_tail") && plainNow(c) ? 0 : has(h, "flat_bar") ? 1 : costOf(c));
 const plus = (n: number): string => `+${n}`;
 /** What the Hat on the Ground pays for a landing that could have won the whole fight `over` times: so much for winning it, and more each time over. */
 export const hatPays = (over: number, p: LineTuning["parts"]): number => p.hatWin + p.hatPer * over;
@@ -470,7 +472,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   twin_tail: {
     // The first card of a turn costs one less with something Up the Sleeve, so a trick for 1 is one of these too.
-    works: (c, h) => trickNow(c, h) && costOf(c) <= (h.blessings.includes("upTheSleeve") ? 1 : 0),
+    works: (c, h) => trickNow(c, h) && paidFor(c, h) <= (h.blessings.includes("upTheSleeve") ? 1 : 0),
     says: () => "Your tricks that cost 0 happen twice.",
     did: () => "Twice",
     // One such trick a turn, more once she drafts for it.
