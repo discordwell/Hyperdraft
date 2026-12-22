@@ -16,7 +16,8 @@ const HER = D.map((_, h) => {
   const row = [[0, 0], [1, 0], [2, 0], [3, 0], [-1, 0], [-2, 0], [-3, 0]]; for (let i = 0; i < 6; i++) row.push([i - 2, -1], [i - 3, 1])
   const spin = (c) => { for (let i = 0; i < h; i++) c = [c[0] + c[1], -c[0]]; return [c[0] + 0, c[1] + 0] }, cells = row.map(spin), body = new Uint8Array(N * N), lane = new Uint8Array(N * N)
   for (const [q, r] of cells) body[at(q, r)] = 1
-  const lines = D.map((_, i) => { const [a, b] = D[mod(h + i)]; return cells.filter(([q, r]) => !body[at(q + a, r + b)]).map((from) => ({ from, cells: Array.from({ length: REACH }, (_, k) => [from[0] + a * (k + 1), from[1] + b * (k + 1)]) })) })
+  // listed from bow to stern: a side that fires walks down her length
+  const lines = D.map((_, i) => { const [a, b] = D[mod(h + i)]; return cells.map((c, k) => [c, row[k][0] + row[k][1] / 2, row[k][1]]).filter(([[q, r]]) => !body[at(q + a, r + b)]).sort((x, y) => y[1] - x[1] || x[2] - y[2]).map(([from]) => ({ from, cells: Array.from({ length: REACH }, (_, k) => [from[0] + a * (k + 1), from[1] + b * (k + 1)]) })) })
   lines.forEach((all, i) => { for (const l of all) for (const [q, r] of l.cells) lane[at(q, r)] |= 1 << i })
   // Eighteen of her nineteen cells are the places of the cards, three for a side, the bridge is the one in the middle.
   const slots = [[[3, 0], [2, 0], [1, 0]], [[3, -1], [2, -1], [1, -1]], [[-2, -1], [-1, -1], [0, -1]], [[-3, 0], [-2, 0], [-1, 0]], [[-3, 1], [-2, 1], [-1, 1]], [[2, 1], [1, 1], [0, 1]]].map((s) => s.map(spin))
