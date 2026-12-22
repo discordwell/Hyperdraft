@@ -450,7 +450,7 @@ describe("the story's paintings", () => {
   // Regression (2026-12-22, the live build at his window and on a phone): the window cut them, the Devil's lifted hat on the desk, Clinker in half on a phone.
   it("each stand whole in the window, and a place with the run's train on it fills it", () => {
     const front = (s: Staging): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: { game: { art } } as unknown as Store<GameShape> }, createElement(Front, { s })));
-    const scenes = readdirSync(FINALS_DIR).filter((f) => /^panel\.a[1-3]_.*\.webp$/.test(f)).map((f) => painted(`panel/${f.slice("panel.".length, -".webp".length)}`));
+    const scenes = readdirSync(FINALS_DIR).filter((f) => /^panel\.(a[1-3]_|act3_).*\.webp$/.test(f)).map((f) => painted(`panel/${f.slice("panel.".length, -".webp".length)}`));
     expect(scenes.length).toBeGreaterThanOrEqual(10);
     for (const s of [...scenes, STAGINGS["a1-switch"]!]) {
       const size = webpSize(readFileSync(join(FINALS_DIR, `${s.picture.replace("/", ".")}.webp`)))!;

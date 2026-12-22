@@ -748,10 +748,11 @@ function picturedOf(panel: string, lines: readonly Said[], o: LtObs | null = nul
     const s = actStaging(panelKey(panel), trainNow(o));
     return { picture: s.picture, lines, front: <Front s={s} /> };
   }
-  const own = art.picture(`panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`) !== null;
+  const picture = panelKey(panel);
+  const own = picture === `panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`;
   // A painted scene is laid again whole (staged.tsx `painted`): the window's own drawing of it is cut to the window.
-  const s = own ? painted(panelKey(panel)) : stagingOf(panel);
-  return s === null ? { picture: panelKey(panel), lines } : { picture: s.picture, lines, front: <Front s={s} /> };
+  const s = (own ? null : stagingOf(panel)) ?? (picture.startsWith("panel/") ? painted(picture) : null);
+  return s === null ? { picture, lines } : { picture: s.picture, lines, front: <Front s={s} /> };
 }
 
 /** The train at rest in the field, on the last page of a run won. */
