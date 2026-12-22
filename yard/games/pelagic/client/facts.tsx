@@ -3,7 +3,7 @@
 // shape.tsx, the page that explains it the run's run/results/T7/r1/p0/architect.md).
 //
 // - The facts read the client's observation (`PgObs`): the pack's, the turn being set (`turn`) and the fall's own view
-//   (`mech.fall`, `mech.ink`). Every number the page marks with `data-value-of` (shape.tsx `VALUE`, the plates'
+//   (`mech.fall`). Every number the page marks with `data-value-of` (shape.tsx `VALUE`, the plates'
 //   `valueField`) is given here from the observation, never from a view. A card is where the state holds it: in the
 //   hand, spent, out of the fight, or standing on Maren's side, a follower's card on the floor and a laid source among
 //   the sources (the module's `standing`; LN222's check reads each such card drawn there).
@@ -12,7 +12,8 @@
 //   descent and drawn at her own health, with the first page of each kind it meets, and the run won; a run at her own
 //   health to its loss; every case's first turn, with a blow staged at each motion level; the composed screens T6
 //   rendered (shape.tsx `COMPOSED`, `compose:<name>`); and fights changed to show what the pack seldom deals (statuses,
-//   a hand of fifteen, the spend step).
+//   a hand of fifteen, the spend step), and the new rules' own (stones waiting, an Act, a fish that rises, an ink,
+//   a full floor, a crowded round, a hunter in the dark).
 
 import type { CaseDef, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
@@ -434,7 +435,9 @@ const made = new Map<string | null, readonly FrameRecord[]>();
  * screens; a seeded run walked by the fixed policy, Maren tough and drawn at her own health, with the first page of
  * each kind it meets (the board of each act, the Gang and the keepsakes over it, each stop's page, the shop and its
  * clean-out opened, the reward, a keepsake offered and taken, a boss's keepsake, Study; in a fight, its first turn,
- * the map and the Gang over it, a card played, followers on the floor, the fish at work, one picked up, the ink set, a card picked up with its foes ringed, a scry, the turn's strikes held where they land at each motion level),
+ * the map and the Gang over it, a card played, followers on the floor, the fish at work, one picked up, a card picked up
+ * with its foes ringed, a scry, the stones waiting for their colours, an ink, an Act and a rise, a full floor, a dark
+ * strike, the most crowded turn, the turn's strikes held where they land at each motion level),
  * the run won, and the same policy at her own health to its loss; every case's first turn, a blow staged on
  * the first case of each act and each boss's; the composed screens; and fights changed (statuses, fifteen in hand,
  * the spend step). Under a variant (the graphics loop's `--variant`), every state is that variant's.
@@ -470,6 +473,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   let s = enter(withHealth(first.inner, TOUGH, TOUGH));
   let played = false;
   let alive = s;
+  let crowd: { readonly n: number; readonly at: PgState | null } = { n: 0, at: null };
   for (let i = 0; i < WALK && s.inner.screen.screen !== "over"; i++) {
     const o = engine.observe(s);
     const legal = engine.legal(o);
@@ -487,6 +491,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       const t = onTurn(o);
       if (sc.pending?.choice === "scryPlace") push("fight-scry", at);
       else if (sc.pending !== null) push("fight-choice", at);
+      else if (legal.some((l) => l.key.startsWith(`mech:${FALL}:stones:`))) push("fight-stones", at);
       else if (t !== null) {
         push("fight", at);
         push("fight-map", at, ["drawer:map"]);
@@ -507,6 +512,17 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         const aimed = legal.flatMap((l) => { const a = packOf(l); return a?.t === "play" && a.target !== null ? [a.card as number] : []; });
         const many = aimed.find((c) => aimed.filter((x) => x === c).length > 1);
         if (many !== undefined) push("fight-aim", at, [`hand:${many}`]);
+        // The rules of 2026-12-22, each the first time the walk could use it: an ink and an Act done, a fish told to
+        // rise, a floor with no place left, a strike in the dark; and the most crowded turn of all.
+        const done = (what: string): PgState | null => go(at, legal.find((l) => l.key.startsWith(`mech:${FALL}:${what}:`))?.key);
+        if (!has("fight-ink")) push("fight-ink", done("ink"));
+        if (!has("fight-act")) push("fight-act", done("act"));
+        if (!has("fight-rise")) push("fight-rise", go(at, Object.values(t.choices).flat().find((w) => w.order.kind === "r")?.key));
+        const fall = mechOf(o)!.fall;
+        if (fall.followers.length >= fall.floor) push("fight-full", at);
+        if (fall.strikes.some((x) => x.n === null)) push("fight-dark", at);
+        const here = fall.strikes.length * 2 + fall.kin.length + fall.followers.length;
+        if (here > crowd.n) crowd = { n: here, at };
         // The turn's end with a follower set to strike, held where the blows land at each motion level.
         if (!has("fight-strike-light") && t.draft.orders.some((x) => x.kind === "s") && t.end.key.startsWith("endTurn:"))
           for (const level of LEVELS) push(`fight-strike-${level}`, at, [`${MOMENT_TAG}:${t.end.key}`, `${MOTION_TAG}:${level}`]);
@@ -552,6 +568,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     played = sc.view === "encounter" && taken !== undefined && packOf(taken)?.t === "play";
     s = next;
   }
+  push("fight-crowd", crowd.at);
   // The run won: the walk's own ending when it wins. The policy is no player and loses to the deep's growing packs
   // (seed 1 falls in act 3), so else its last state before the end with the run won (core state.ts `over`): the page
   // the pack draws when the last hunter falls.

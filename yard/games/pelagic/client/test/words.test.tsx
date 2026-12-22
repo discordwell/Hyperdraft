@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { RunState, Seed } from "../../../../packages/core/src/index.ts";
 import { effectiveCase, enemyMaxHp, initialRun } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
+import type { GameTerms } from "../../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { periodWordsIn, readVoice } from "../../../../harness/readers/voice.ts";
 import { story } from "../../bible/story.ts";
@@ -36,6 +37,10 @@ const names: readonly string[] = [
   ...game.content.acts.map((a) => a.name),
   ...story.cast.map((p) => p.name),
 ];
+
+/** A word two terms share, told apart by its case: a stand-in, for no two terms of the pack's share one today. */
+const PAIR = [{ word: "Brood", short: "It hatches fry." }, { word: "brood", short: "A clutch of eggs." }] as const;
+const shared: GameTerms = { ...terms, terms: [...terms.terms, ...PAIR.map((p, i) => ({ ...terms.terms[0]!, id: `pair-${i}`, name: p.word, forms: [p.word], short: p.short }))] };
 
 describe("the keywords", () => {
   it("are the game's own terms, each meaning what its popout says", () => {
@@ -73,9 +78,10 @@ describe("the keywords", () => {
   });
 
   it("give a word two terms share in two cases the meaning the texts give it most", () => {
-    const k = keywordsOf(["Tend 2.", "Tend 1. Rich 1.", "Each tend puts 1 more into the fall."], terms, manifest.title);
-    expect(k.keywords["Tend"]).toBe(term("tend").short);
-    expect(Object.keys(k.keywords).filter((w) => w.toLowerCase() === "tend")).toEqual(["Tend"]);
+    const [a, b] = PAIR;
+    const k = keywordsOf([`${a.word} 2.`, `${a.word} 1.`, `Each ${b.word} puts 1 more in.`], shared, manifest.title);
+    expect(k.keywords[a.word]).toBe(a.short);
+    expect(Object.keys(k.keywords).filter((w) => w.toLowerCase() === b.word)).toEqual([a.word]);
   });
 
   it("follow a card the probes add: its terms come with it", () => {
@@ -122,18 +128,23 @@ describe("HARD", () => {
 
   it("says harder fights and less healing where a pack's Hard has them", () => {
     const e = game.content.economy;
-    expect(hardLine({ ...game.content, economy: { ...e, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights\. You start with/);
-    expect(hardLine({ ...game.content, economy: { ...e, bossHealMissing: { regular: 9000, hard: 7500 } } })).toMatch(/^Less healing between depths\. You start with/);
-    expect(hardLine({ ...game.content, economy: { ...e, healAfterCase: { regular: 10, hard: 5 }, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights, and less healing after fights\./);
+    // The pack's own Hard changes fights too (a foe's `hardBaseHp`, a strike's `hardEffect`): each part is said apart
+    // from it, over no foes.
+    const pack = { ...game.content, enemies: {} };
+    expect(hardLine(pack)).toMatch(/^You start with/);
+    expect(hardLine({ ...pack, economy: { ...e, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights\. You start with/);
+    expect(hardLine({ ...pack, economy: { ...e, bossHealMissing: { regular: 9000, hard: 7500 } } })).toMatch(/^Less healing between depths\. You start with/);
+    expect(hardLine({ ...pack, economy: { ...e, healAfterCase: { regular: 10, hard: 5 }, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights, and less healing after fights\./);
   });
 });
 
 describe("the title and the forms", () => {
   // 2026-12-19, LN2064d: the title says the hook alone, with no second sentence.
-  it("says the manifest's title and its hook, one sentence", () => {
+  // The manifest's line goes on for the shelf (2026-12-22), so the title takes its first sentence.
+  it("says the manifest's title and the first sentence of its hook, alone", () => {
     expect(words.title).toBe(manifest.title);
-    expect(words.hook).toBe(manifest.hook);
-    expect(words.hook?.match(/[.!?](\s|$)/g)).toHaveLength(1);
+    expect(words.hook).toBe("You are an octopus fighting your way down to a dead whale.");
+    expect(manifest.hook.startsWith(words.hook!)).toBe(true);
   });
 
   it("is drawn for the desk and for a phone (LN2009)", () => {
