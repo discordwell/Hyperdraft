@@ -119,6 +119,9 @@ const economy: Economy = {
   offerSize: 3,
   // A harder fight offers one keepsake (common to rare) beside its card.
   eliteRelicOffer: 1,
+  // 2026-12-22 (a first-time player, whom the second boss offered the Mason's Plumb he had passed over at the first): a
+  // keepsake left comes again only when the others are too few.
+  leftLast: true,
   // The lead board's parts, which a run on the map does not read: the map's rows set an act's length (map.ts).
   daysPerAct: 6,
   // No day off: the house's rest, bench and trader are stops of the map (map.ts), and the forge is the only raise (4.2;

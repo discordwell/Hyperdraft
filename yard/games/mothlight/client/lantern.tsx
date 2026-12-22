@@ -47,7 +47,8 @@ export function stakeTip(wick: WickView | null, on: string): { readonly title: s
 export function stakes({ beacon, warms }: WickView, won: Won, lantern: Lantern, on: string): readonly { readonly says: string; readonly glyph?: string; readonly now: boolean }[] {
   const now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
   if (warms === 0) return [{ says: now ? "Win now" : `Win on ${on}`, now }, { says: beacon > 0 ? `+${most} max health` : `+${flame} next fight`, now }];
-  const win = `${on.length > 1 ? "On" : "Win on"} ${on}`;
+  // A beacon's line says "max" as well, and with "Win" before it stands wider than its column.
+  const win = `${on.length > 1 || beacon > 0 ? "On" : "Win on"} ${on}`;
   return [beacon > 0 ? { says: `${win}: +${most} max`, glyph: "health", now } : { says: `${win}: +${flame}`, glyph: "grit", now }, { says: `If not: heal ${warms}`, now: !now }];
 }
 

@@ -1062,6 +1062,11 @@ export type Economy = {
   readonly powers?: readonly CardId[];
   /** Rule 100 (the maintainer's ruling 23, 2026-12-04: "An elite pays a strong player"): the relics an elite case offers to choose from. */
   readonly eliteRelicOffer: number; // 2
+  /**
+   * A relic offered in a choice and left is drawn into another only when those not left are too few to fill it
+   * (`RunState.leftBehind`). Absent: it is drawn as any other.
+   */
+  readonly leftLast?: true;
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
   /**

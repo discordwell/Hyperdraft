@@ -1,13 +1,15 @@
 // What a run of Delve! is planned from beside its pack (packages/wiki/src/plan/core.ts `OwnPlan`): the ore in a fight's
-// seam and what Keld raises a card for, what a Rest's raise reaches, and what an Event may be. The words and the numbers
-// are the course's own (mechanics/course) and the events' (content/events.ts).
+// seam and what Keld raises a card for, what a Rest's raise reaches, what an Event may be, and of each act what its dark
+// does, what digging on gives and costs, and who stands in each of its fights. The words and the numbers are the course's
+// own (mechanics/course), the events' (content/events.ts) and the foes' (foes.ts).
 
 import type { CardId, CaseTier } from "../../../packages/core/src/index.ts";
-import { rewardCards } from "../../../packages/core/src/index.ts";
+import { cardTextAt, rewardCards, starterTier } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
+import type { Hidden } from "../../../packages/wiki/src/plan/plan.ts";
 import { EVENTS, EVENT_BY_ID, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
-import { cardData, caseData } from "../mechanics/course/data.ts";
+import { cardData, caseData, placeOf } from "../mechanics/course/data.ts";
 import { outPayload } from "../mechanics/course/digsite.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
 import { isWall } from "../mechanics/course/ops/counts.ts";
@@ -15,7 +17,9 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import type { CourseRun } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { eventLine } from "./index.ts";
+import { fightsOf, foesNaming, inLastAct, nightThings } from "./foes.ts";
+import { DARK, eventLine } from "./index.ts";
+import { said } from "./run.ts";
 
 const t = courseTuning(game);
 const ACTS = game.content.acts.map((a) => a.act);
@@ -37,6 +41,79 @@ function seams(tier: CaseTier): string {
 /** Whether a card is one the course's draw brings likelier (tuning `wallOffers`). */
 const walls = (id: CardId): boolean => ((d) => d !== null && isWall(d))(cardData(game, id));
 
+const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
+const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : joined(xs));
+
+/**
+ * What an act does to a deck (2026-12-22, a reader who planned two runs from the page): its dark, digging on, and who
+ * stands in each of its fights with their health, which was seventeen pages for Act 1. What stands on the press of the
+ * first two is the fact itself, since no surprise is in it; the last act keeps its dark and its foes shut.
+ */
+function actSays(act: number): readonly Hidden[] {
+  const last = act === LAST, night = nightThings(act);
+  const dark = DARK[placeOf(game, Object.values(game.content.cases).find((c) => c.act === act)!.id, act)];
+  const things = [
+    ...(night.length === 0 ? [] : [`The night things first met here: ${listed(night)}.`]),
+    "One light lights every foe while it stands.",
+  ];
+  const named = (["cracks", "light", "wall", "ore"] as const).flatMap((k) => {
+    const foes = foesNaming(k, inLastAct);
+    return foes.length === 0 ? [] : [`${{ cracks: "Cracks", light: "A light", wall: "A wall", ore: "Ore" }[k]}: ${listed(foes)}.`];
+  });
+  return [
+    { title: last ? "Each fight's foes, their health, and what is won from a keeper" : "Each fight's foes and their health", lines: [], named: fightsOf(act) },
+    last ? { title: "What the dark does here", lines: [dark, ...things] } : { title: `The dark here: ${lower(dark)}`, lines: things },
+    {
+      title: `Dig on after a fight won: ${t.digOnOre[act - 1]} ore a dig, at most ${said(t.digOnMost)} times.`,
+      lines: [
+        "The ore is of that fight's seam. The boss's own fight has no digging on.",
+        "Where nobody waits with the act's boss yet, a dig wakes one who goes to wait there.",
+        `Where one waits, a dig gives him ${t.digOnHealth[act - 1]} more health for every dig of the act so far, itself counted.`,
+      ],
+    },
+    ...(last && named.length > 0 ? [{ title: "Whose own rule names Cracks, a light or a wall", lines: named }] : []),
+  ];
+}
+
+// ---- what a page of cards names ----------------------------------------------------------------------------------------
+
+/** What a deck is made of, as a card's words name it: the words a reader finds the cards by on this page. */
+const MADE_OF = { "a wall": /\bwalls?\b/i, "an edge": /\bedges?\b/i, Cracks: /\bCracks\b/, "a light": /\b(?:lights?|lit)\b/, "a Cairn": /\bCairns?\b/, "digging or ore": /\b(?:digs?|ore)\b/ } as const;
+export type MadeOf = keyof typeof MADE_OF;
+export const NAMES = Object.keys(MADE_OF) as MadeOf[];
+/** Whether a card's words name it, at stone, as a card is found in Act 1. */
+export const names = (id: CardId, thing: MadeOf): boolean => MADE_OF[thing].test(cardTextAt({ game, combat: null }, game.content.cards[id]!, starterTier(game)));
+
+/**
+ * How often a page of `size` cards has at least one whose words name a thing, before any common card has raised the
+ * chance of a rare: every page followed through as core deals it (run/rewards.ts `rollOffer`), no card twice in it.
+ */
+export function pageNames(tier: "normal" | "elite", thing: MadeOf, size: number): number {
+  const eco = game.content.economy, odds = eco.offerOdds[tier], pool = rewardCards(game);
+  type Left = Readonly<Record<string, number>>;
+  const key = (c: { readonly id: CardId; readonly rarity: string }): string => `${c.rarity}|${names(c.id, thing) ? 1 : 0}|${walls(c.id) ? t.wallOffers : 1}`;
+  const all: Record<string, number> = {};
+  for (const c of pool) all[key(c)] = (all[key(c)] ?? 0) + 1;
+  const none = (n: number, left: Left, pity: number): number => {
+    if (n === 0) return 1;
+    const rare = Math.max(0, Math.min(odds.rare + pity, 10000 - odds.uncommon));
+    return Object.entries({ rare, uncommon: odds.uncommon, common: 10000 - rare - odds.uncommon }).reduce((sum, [rarity, p]) => {
+      const here = Object.entries(left).filter(([k, had]) => had > 0 && k.startsWith(`${rarity}|`));
+      const weight = here.reduce((w, [k, had]) => w + had * Number(k.split("|")[2]), 0);
+      const next = rarity === "rare" ? eco.rarePity.start : pity + (rarity === "common" ? eco.rarePity.perCommon : 0);
+      return sum + (p / 10000) * here.filter(([k]) => k.split("|")[1] === "0").reduce((q, [k, had]) => q + ((had * Number(k.split("|")[2])) / weight) * none(n - 1, { ...left, [k]: had - 1 }, next), 0);
+    }, 0);
+  };
+  return 1 - none(size, all, eco.rarePity.start);
+}
+
+/** Of a fight's page of cards, how often at least one names each thing, the likeliest first. */
+function pageLine(tier: "normal" | "elite"): string {
+  const size = game.content.economy.offerSize!;
+  const all = NAMES.map((n) => [n, pageNames(tier, n, size)] as const).sort((a, b) => b[1] - a[1]);
+  return `About how often, in a hundred, at least one of the ${said(size)} cards names it: ${listed(all.map(([n, p]) => `${n} ${Math.round(100 * p)}`))}.`;
+}
+
 export const own: OwnPlan = {
   // A fight's page weighs its walls (the course's `offerWeight`); the Trader's shelf does not. Their weight is said on the run's page (index.ts).
   pools: { cards: { holds: rewardCards(game).map(({ id }) => ({ id: `c:${id}`, ...(walls(id) ? { weight: t.wallOffers } : {}) })) } },
@@ -44,11 +121,12 @@ export const own: OwnPlan = {
   stops: {
     hollow: {
       gives: [
+        pageLine("normal"),
         seams("normal"),
         `Between stops Keld raises a card one tier for ${joined(t.seamMetal.map((m) => `${forgePrice(t, m)} ${tierName(m)}`)).replace(" and ", " or ")} ore, no higher than the ore's own metal, and as often as you can pay.`,
       ],
     },
-    vein: { gives: [seams("elite")] },
+    vein: { gives: [pageLine("elite"), seams("elite")] },
     bunk: { gives: [`Keld raises it one tier, no higher than ${inActs((act) => tierName(metal(act)))}.`] },
     // Drawn evenly from the act's own that the run has not met and can do something at (mechanics/course/events.ts `drawable`).
     bench: {
@@ -59,6 +137,7 @@ export const own: OwnPlan = {
       }),
     },
   },
+  hidden: Object.fromEntries(ACTS.map((act) => [act, actSays(act)])),
   // By then he holds ore of the last seams, so what a forge does with it is still offered (course/offers.ts).
   late: (run) => ({ ...run, mech: { ...run.mech, [COURSE]: { ore: { [metal(LAST)]: 1 } } satisfies CourseRun } }),
   taken: "What an Event gives is not counted.",

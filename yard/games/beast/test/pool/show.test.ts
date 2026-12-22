@@ -273,9 +273,9 @@ describe("Superfan: each card that gives Hype is Loud 1 more for each Hype it gi
     expect(r.fright(1) - f).toBe(num("surprise", "base", "scare") + loudOf("surprise"));
     playKind(r, "superfan");
     f = r.fright(1);
-    playKind(r, "wait_for_it");
-    expect(r.fright(1) - f).toBe(2 * num("wait_for_it", "base", "hype"));
-    expect(ownEvents(r)).toContain(`show:fan:${2 * num("wait_for_it", "base", "hype")}`);
+    playKind(r, "reaction_shot");
+    expect(r.fright(1) - f).toBe(2 * num("reaction_shot", "base", "hype"));
+    expect(ownEvents(r)).toContain(`show:fan:${2 * num("reaction_shot", "base", "hype")}`);
   });
 
   it("reads the Hype a card gave by its own operations, On Camera's among them", () => {
@@ -294,7 +294,7 @@ describe("Superfan's better face: each card that gives Hype gives 1 more, and is
     expect(hypeOf(r, () => playKind(r, "superfan", null, undefined, "upgraded"))).toBe(2 + 1);
     expect(r.fright(1)).toBe(loudOf("superfan", "upgraded") + 2 + 1);
     let f = r.fright(1);
-    expect(hypeOf(r, () => playKind(r, "wait_for_it"))).toBe(2 + 1);
+    expect(hypeOf(r, () => playKind(r, "reaction_shot"))).toBe(2 + 1);
     expect(r.fright(1) - f).toBe(2 + 1);
     // Two Hype words on one card are one card's.
     f = r.fright(1);
@@ -312,7 +312,7 @@ describe("Superfan's better face: each card that gives Hype gives 1 more, and is
     expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 2))).toBe(2);
     showOf(r).cam = {};
     playKind(r, "superfan", null, undefined, "upgraded");
-    expect(hypeOf(r, () => playKind(r, "wait_for_it"))).toBe(2 + 2);
+    expect(hypeOf(r, () => playKind(r, "reaction_shot"))).toBe(2 + 2);
   });
 });
 
@@ -357,7 +357,7 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
     // Regression (2026-12-22): a Quiet Hype card frightens by the Loud the trophy adds, and drew a card for it, so the
     // trophy's price paid for itself. It frightens still, and draws nothing.
     const before = r.fright(1);
-    playKind(r, "wait_for_it");
+    playKind(r, "reaction_shot");
     expect([r.fright(1) - before, r.hero.hand - hand]).toEqual([COMMENTARY.loud, COMMENTARY.draw]);
     expect(ownEvents(r)).toEqual(["show:price:2", "show:drew:1", "show:price:2"]);
   });
@@ -366,7 +366,7 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
     const r = room([BIG], { ctx: held });
     showOf(r).fan = 1;
     const hand = r.hero.hand;
-    playKind(r, "wait_for_it");
+    playKind(r, "reaction_shot");
     expect(r.hero.hand - hand).toBe(COMMENTARY.draw);
   });
 

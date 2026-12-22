@@ -49,9 +49,10 @@ export type Pool = {
   readonly holds: readonly Held[];
   /**
    * What does not come again: `owned`, a thing he already has; `seen`, a thing he has been offered, until the pool holds
-   * nothing else. Absent: everything may come again.
+   * nothing else; `left`, a thing he already has, and one he was offered in a choice and left, until the pool holds
+   * nothing else (a shop may still sell it). Absent: everything may come again.
    */
-  readonly leaves?: "owned" | "seen";
+  readonly leaves?: "owned" | "seen" | "left";
 };
 
 /** A thing in a pool. `weight`: how many times likelier it comes than another of its rarity (absent, 1). `acts`: the acts it is in the pool (absent, every act). */

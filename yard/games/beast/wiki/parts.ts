@@ -81,7 +81,7 @@ function firstHit(game: Game, id: string): number {
 }
 
 /** A room one hand long: who is in the cage already, who wakes, and who hits him and for how much (mechanics/cage/one-hand.ts). What it pays is `oneHandPays`. */
-function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, rungs }: OneHand): OwnPart {
+function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, rungs }: OneHand): OwnPart {
   const byPush = rungs.some((r) => typeof r.at === "object");
   const names = c.enemies.map((s) => thingSaid(game, s.enemy));
   const outside = c.enemies.slice(inside);
@@ -91,6 +91,7 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, rungs }: OneHan
       inside === 0
         ? `You play one hand, and the room is over. Everything here is asleep, and ${numberWord(bars)} bars already stand in your cage.`
         : `You play one hand, and the room is over. ${cap(and(names.slice(0, inside)))} are in your cage already, with ${bars === 0 ? "just the bars that hold them" : `the bars that hold them and ${numberWord(bars)} more`}. ${cap(and(names.slice(inside)))} are asleep outside.`,
+      ...(dreams === 0 ? [] : [`${cap(names[inside]!)} is having a bad dream, with ${dreams} Fright on it already.`]),
       "A card of yours that frightens a thing wakes it, and noise doesn't.",
       `As the door shuts, the hardest of those awake outside your cage hits you once: ${and(outside.map((s) => `${thingSaid(game, s.enemy)} for ${firstHit(game, s.enemy)}`))}.`,
       ...(byPush ? ["Everything in your cage pushes, and your noise makes it push harder. Here that is what wins the prizes, so long as your bars hold."] : inside === 0 ? [] : ["Noise makes those in your cage push harder, as in any fight."]),
