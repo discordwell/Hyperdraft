@@ -57,7 +57,7 @@ function firstInReach(from: GameState): boolean {
   for (let s = todo.pop(); s !== undefined; s = todo.pop()) {
     const { door, bars, push, things, oneHand } = cageOf(s);
     if (oneHand!.rungs[0]!.now === "held" && door.press !== "burst") return true;
-    const key = JSON.stringify([bars, push, things.map((t) => t.fright), encSim({ game, state: s, log: createLog(false) }).enc.hand]);
+    const key = JSON.stringify([bars, push, things.map((t) => t.fright), encSim({ game, state: s, log: createLog(false) }).enc.piles.hand]);
     if (seen.has(key)) continue;
     seen.add(key);
     for (const { action } of legalActions(game, s)) {
