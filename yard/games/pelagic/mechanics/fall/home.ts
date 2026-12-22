@@ -9,7 +9,7 @@ import { cardDef, deckCards, emitMech, gainedOnTheWay } from "../../../../packag
 import type { FallRun } from "../types.ts";
 import { FALL } from "../types.ts";
 import { sourcesLine } from "./button.ts";
-import { cardOf } from "./data.ts";
+import { cardOf, faceAt } from "./data.ts";
 import { fallTuning } from "./tuning.ts";
 
 /** The cards she took last that no new card sends home: one just taken has not had a fight to be cast in. */
@@ -31,6 +31,13 @@ const canStay = (game: Game, c: CardInstance): boolean => {
 /** Her cards, in the order she came by them. */
 const owned = (run: RunState): CardInstance[] => deckCards(run).sort((a, b) => a.uid - b.uid);
 const castOf = (r: FallRun, c: CardInstance): number => r.cast[c.uid] ?? 0;
+/** All the mana a card asks as it is, whole. */
+const costOf = (game: Game, c: CardInstance): number => {
+  const card = cardOf(game, c.card);
+  if (card === null) return 0;
+  const { generic, pips } = faceAt(card, c.tier).cost;
+  return generic + Object.values(pips).reduce((n, x) => n + x, 0);
+};
 
 /** A row for each follower and trick she starts with, so none of them reads as just taken. */
 export const firstRows = (game: Game, run: RunState): Record<string, number> => Object.fromEntries(owned(run).filter((c) => counts(game, c)).map((c) => [c.uid, 0]));
@@ -38,8 +45,8 @@ export const firstRows = (game: Game, run: RunState): Record<string, number> => 
 /**
  * The run's state with every card in its place: a card just taken goes in, and where the deck then holds more than the
  * least, the card cast least goes home, never one of the last two taken before it; of those cast alike, one that has the
- * most of its like beside it (a third Rockfish before the only Bosun), then the oldest. A deck below the least, as an act
- * begins or a card is given up, is filled from home: the most cast first, then the newest.
+ * most of its like beside it (a third Rockfish before the only Bosun), then the cheapest, then the oldest. A deck below
+ * the least, as an act begins or a card is given up, is filled from home: the most cast first, then the newest.
  */
 export function placed(game: Game, run: RunState, r: FallRun): FallRun {
   const all = owned(run);
@@ -55,7 +62,7 @@ export function placed(game: Game, run: RunState, r: FallRun): FallRun {
     const like = (c: CardInstance): number => down().filter((x) => x.card === c.card && x.tier === c.tier).length;
     const out = down()
       .filter((c) => c.uid < one.uid && !fresh.has(c))
-      .sort((a, b) => castOf(r, a) - castOf(r, b) || like(b) - like(a) || a.uid - b.uid)[0];
+      .sort((a, b) => castOf(r, a) - castOf(r, b) || like(b) - like(a) || costOf(game, a) - costOf(game, b) || a.uid - b.uid)[0];
     if (out !== undefined && down().length > least) home.add(out.uid);
   }
   const back = mine.filter((c) => home.has(c.uid)).sort((a, b) => castOf(r, b) - castOf(r, a) || b.uid - a.uid);

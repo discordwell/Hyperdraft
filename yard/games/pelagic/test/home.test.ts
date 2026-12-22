@@ -41,6 +41,11 @@ describe("a card taken", () => {
     expect(deckCards(s.run).filter((c) => c.card === gone!.card).length).toBeGreaterThan(1);
   });
 
+  it("sends home the cheaper of those cast alike, so a dear card is not the first to go for being cast seldom", () => {
+    const s = taking(g, cast(start, { wreckfish: 1, nip: 1 }), ["lanternfish"]);
+    expect(runOf(s).home).toEqual([uidOf(s, "nip")]);
+  });
+
   it("says which card stays at home for it", () => {
     const at = offered(cast(start, { scraps: 1 }), ["lanternfish"], ["lanternfish"]);
     const r = step(g, at, legalAction(g, at, `takeCard:${id("lanternfish")}`)!.action, { events: true });
