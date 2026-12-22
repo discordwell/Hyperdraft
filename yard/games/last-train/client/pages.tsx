@@ -449,9 +449,12 @@ const DECK_PILES = 6;
 
 /**
  * Her crate in one row at every width of the grid: its cards and fittings at their full size, shrunk together to fit a
- * narrow page, a card never under the least face (at 1024 by 768 the five cards and two fittings stand at 127 px).
+ * narrow page, a card never under the least face (at 1024 by 768 the five cards and two fittings stand at 127 px). In a
+ * window wide and tall enough they stand at the reward's size. Regression (played at 1728 by 934, 2026-12-21): the Ash
+ * Hopper's words stood 11 px tall over half an empty page.
  */
 export function crateOf(box: DesignBox, cards: number, relics: number): { readonly card: { readonly w: number; readonly h: number }; readonly relicW: number } {
+  if (box.size.h >= 900 && (cards + relics) * (REWARD_CARD.w + SHOP_GAP) <= box.size.w - 48) return { card: REWARD_CARD, relicW: REWARD_CARD.w };
   const natural = cards * (SHOP_CARD.w + SHOP_GAP) + relics * (SHOP_RELIC + SHOP_GAP);
   const fit = Math.max(FACE_LEAST.w / SHOP_CARD.w, Math.min(1, (box.size.w - 48) / Math.max(1, natural)));
   return { card: { w: Math.floor(SHOP_CARD.w * fit), h: Math.floor(SHOP_CARD.h * fit) }, relicW: Math.floor(SHOP_RELIC * fit) };

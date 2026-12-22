@@ -186,7 +186,7 @@ export const nightLine: Skin = {
     ember: "#D86C9C",
     "ox-hide": "#B5ACA9",
     "ox-shade": "#A0969A",
-    "ox-line": "#3A2038",
+    "ox-line": "#46284A",
     // ---- rarity marks (finding 7) ----
     "rarity-uncommon": RARITY.uncommon,
     "rarity-rare": RARITY.rare,

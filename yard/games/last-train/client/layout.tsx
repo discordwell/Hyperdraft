@@ -174,6 +174,21 @@ export const SLOTS = 5;
  * lines) and every other three quarters or more.
  */
 export const SLOT = { w: 134, h: 196, gap: 10 } as const;
+/**
+ * The hand's cards in a window wider than the desk box (index.tsx `fillsWindow`): the widest of these, each a width the
+ * face table measures, that stands the whole hand side by side; the band is as tall as ever. Regression (played at 1728
+ * by 934, 2026-12-21): a hand of five stood 134 px wide with half its row empty, the Ear Tag's words at 11 px.
+ */
+export const SLOT_WIDE = [167, 150] as const;
+/** The least size the words of a card grown so are kept at while its picture has height to give (Card `textLeast`). */
+export const SLOT_WORDS = 13;
+/** A hand card's size for a hand of `n` in a row `room` px wide. */
+export function slotOf(n: number, room: number): { readonly w: number; readonly h: number } {
+  const w = room < WIDE_ROW ? undefined : SLOT_WIDE.find((x) => Math.max(n, SLOTS) * (x + SLOT.gap) - SLOT.gap <= room);
+  return { w: w ?? SLOT.w, h: SLOT.h };
+}
+/** A row past the desk box's own at 1440 (`HAND_X`, `END_COLUMN`). */
+const WIDE_ROW = 1100;
 /** The hand's row: its top under the band's edge, room under it for a picked card's outline. */
 const HAND_TOP = 8;
 const HAND_H = 200;
@@ -490,7 +505,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     heat: { x: heatAt.x - COUNT.w / 2, y: heatAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     drag: { x: Math.min(HI - COUNT.w, dragAt.x - COUNT.w / 2), y: dragAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     hand,
-    slots: (n: number): readonly HandSlot[] => handRow(n, hand.w, SLOT, SLOT.gap, SLOTS),
+    slots: (n: number): readonly HandSlot[] => handRow(n, hand.w, slotOf(n, hand.w), SLOT.gap, SLOTS),
     counters: { x: 0, y: bandTop, w: HAND_X, h: BAND },
     endColumn: { x: W - END_COLUMN, y: bandTop, w: END_COLUMN, h: BAND },
   };
