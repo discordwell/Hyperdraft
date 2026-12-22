@@ -55,14 +55,14 @@ describe("the Clerk", () => {
   });
 
   it("one that hides cuts too", () => {
-    const f = foeFight(["clerk", "security"], ["put_up_bars", "duck"], { before: (es) => void (es.enc.caseId = pieceCaseId({ key: "a2_department" })) });
+    const f = foeFight(["clerk", "security"], ["put_up_bars", "duck"], { before: (es) => void Object.assign(es.enc, { caseId: pieceCaseId({ key: "a2_department" }) }) });
     expect(lineOf(f, 0).marks.map((m) => m.id)).toContain("hiding");
     expect(cuts(playIn(playIn(f, 0), 1))).toEqual([1]);
   });
 
   it("its number is the hit as it lands: softer Starstruck, harder Cornered", () => {
     const f = foeFight(["clerk", "security"], ["put_up_bars", "duck"], { hard: true });
-    const starred = edit(f.s, (es) => void (es.enc.enemies[0]!.statuses["starstruck"] = 1), f.game);
+    const starred = edit(f.s, (es) => void Object.assign(es.enc.enemies[0]!.statuses, { starstruck: 1 }), f.game);
     const soft = playIn(playIn({ ...f, s: starred }, 0), 1);
     expect([cuts(soft), hits(soft)]).toEqual([[1], [1]]);
     const burst = press(foeFight([{ key: "clerk", in: true }, "security"], [], { hard: true, pile: ["put_up_bars", "duck", "duck", "duck", "duck"] })).after;
