@@ -23,11 +23,11 @@ Which of their cards to walk into, and with what. A weak attack first may draw t
 
 | Deck | What it wants |
 |---|---|
-| Warriors | Many cheap fighters that raise each other, one no trap touches, and a shield against the answer that would sweep them away |
+| Warriors | Many cheap fighters that bring and raise each other, two no trap touches, and two traps that wait for a summon |
 | Goat Control | Four sheep to hide behind, trades that leave it a card ahead, and Thousand-Eyes Restrict to swallow the one big monster |
-| Monarchs | A small monster given up for a king that breaks something as it lands, again and again |
-| Burn | Nobody may attack while everything they own costs them life points |
-| Dragons | Blue-Eyes fetched by a stone, Blue-Eyes and Red-Eyes straight from the hand, then five dead dragons made into one with 5000 ATK |
+| Monarchs | A small monster, or one of theirs, given up for a king that breaks something as it lands, again and again |
+| Burn | Few may attack while everything they own costs them life points, and two Solar Flare Dragons that guard each other |
+| Dragons | Blue-Eyes fetched by a stone, thrown away for cards, and back again: out of the hand, out of the graveyard, or in the way of an attack on a Decoy |
 
 The first match is Warriors against Goat Control.
 

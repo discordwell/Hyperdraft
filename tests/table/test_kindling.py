@@ -141,3 +141,13 @@ def test_the_opponent_plans_no_further_than_the_next_card_it_draws():
     assert any(m.kind == "power" for line in lines for m in line)
     drawn = {id for id, _ in st.sides[0].deck}
     assert not any(m.source in drawn - held or drawn & set(m.targets) for line in lines for m in line)
+
+
+def test_the_opponent_does_not_change_its_front_and_change_it_back():
+    st = scene("flitter", "acornguard", bench=["capelet"])
+    there = next(m for m in C.moves(st) if m.kind == "power")
+    after = st.copy()
+    C.do(after, there)
+    back = next(m for m in C.moves(after) if m.kind == "step")
+    attack = next(m for m in C.moves(st) if m.kind == "attack")
+    assert Bot("p1", HARD, random.Random(1)).tidied(st, (there, back, attack)) == (attack,)
