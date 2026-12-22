@@ -159,7 +159,7 @@ function ActionWay(props: { readonly l: Legal<Shape>; readonly moveOn: string | 
 }
 
 /** What each way on does, said on its tooltip. */
-const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of these parts.", leaveFence: "Leave the shop and go on.", finishStudy: "You're done here." };
+const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of these cards.", leaveRelic: "Take none of them.", leaveFence: "Leave the shop and go on.", finishStudy: "You're done here." };
 /** Said on a way on beside the gods' offer: it stays open (core: moving on turns it down). */
 export const OFFER_STAYS = "The dark gods' offer stays open until you move on.";
 

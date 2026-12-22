@@ -781,11 +781,12 @@ export function rewardActions(game: Game, state: GameState): Action[] {
 }
 
 /**
- * Whether a relic choice may be left with none taken: a prize stop's always; an elite's and a boss's where the content
- * says every relic choice can be left (`leaveRelics` "any"; asks delve G2-keepsake-leave, beast T5-trophy-leave).
+ * Whether a choice of relics or of things may be left with none taken: a prize stop's relics always; an elite's, a
+ * boss's and a stop's things where the content says every such choice can be left (`leaveRelics` "any"; asks delve
+ * G2-keepsake-leave, beast T5-trophy-leave).
  */
 function mayLeave(game: Game, choice: RewardChoice["choice"]): boolean {
-  return choice === "prizeRelic" || (choice !== "card" && choice !== "thing" && game.content.leaveRelics === "any");
+  return choice === "prizeRelic" || (choice !== "card" && game.content.leaveRelics === "any");
 }
 
 /**
@@ -828,7 +829,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       screen.queue = [{ ...one, options: rest, ...(picks! > 2 ? { picks: picks! - 1 } : {}) }];
       return;
     }
-  } else if (head.choice === "thing") {
+  } else if (head.choice === "thing" && !(mayLeave(sim.game, "thing") && action.t === "leaveRelic")) {
     const thing = action.t === "takeThing" ? head.options[action.at] : undefined;
     if (thing === undefined) throw new Error(`${action.t} does not answer a choice of things`);
     if (thing.gives === "gold") gainGold(sim, thing.n);

@@ -9,6 +9,7 @@ import type { Way } from "../feats.ts";
 import { KIND_WORD, askWords, waysToPay } from "../feats.ts";
 import type { DebtTuning, Kind, Seen } from "../types.ts";
 import { bailiffFor, perTrick } from "./bailiff.ts";
+import { MANNER } from "./manner.ts";
 
 /** The last act a debt can be owed in (the Last Park's). */
 const LAST_ACT = 4;
@@ -27,8 +28,8 @@ export function debtPrice(game: Game, god: Kind, act: number, held: number, seen
 /** How much more a Bailiff hits for with each blessing she held as she took his: "as much again", or a share of it. */
 export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 ? "as much again" : `${Math.round(t.bailiff.perBlessing * 100)} per cent more`);
 
-/** The price as words: what pays it, who comes until then, what he does once it is paid, and what the next act makes of it. */
+/** The price as words: what pays it, who comes until then and in what manner (the Carver's is in his hit), what he does once it is paid, and what the next act makes of it. */
 export function priceWords(p: DebtPrice): string {
   const next = p.next === null ? "" : ` In Act ${p.next.act}, ${p.next.asks.charAt(0).toLowerCase()}${p.next.asks.slice(1)} His Bailiff has ${p.next.bailiff.hp} health and hits for ${p.next.bailiff.hit}.`;
-  return `A debt to ${gods[p.god].name}. ${p.now.asks} Until then his Bailiff comes to every fight: ${p.now.bailiff.hp} health, and a hit of ${p.now.bailiff.hit} that doubles every turn. Land it while he stands and he fights for you: he hits for ${p.now.yours} for each ${KIND_WORD[p.god][0]} you've landed.${next}`;
+  return `A debt to ${gods[p.god].name}. ${p.now.asks} Until then his Bailiff comes to every fight: ${p.now.bailiff.hp} health, and a hit of ${p.now.bailiff.hit} that doubles every turn. ${p.god === "spin" ? "" : `${MANNER[p.god]} `}Land it while he stands and he fights for you: he hits for ${p.now.yours} for each ${KIND_WORD[p.god][0]} you've landed.${next}`;
 }
