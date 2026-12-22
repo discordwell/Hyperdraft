@@ -23,7 +23,7 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, foesCount, foesEnter, foesReady, saysOf, stopped } from "./foes/index.ts";
+import { FOE_RULES, askOf, foesCount, foesEnter, countsRow, foesReady, saysOf, stopped } from "./foes/index.ts";
 import { blocksBack, heldCards } from "./foes/holds.ts";
 import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
@@ -520,6 +520,7 @@ function observe(es: EncSim, s: Json): Json {
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
       ...((says) => (says === null ? {} : { says }))(saysOf(e.enemy, es.run.difficulty === "hard")),
+      ...(countsRow(e.enemy) ? { counts: true } : {}),
     })),
     example: example(es, c),
   };

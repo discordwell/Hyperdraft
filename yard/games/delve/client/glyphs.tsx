@@ -32,6 +32,8 @@ function lampstone() {
 const inked = (d: string, fill: string, w = 1.4): string => `<path d="${d}" fill="${fill}" stroke="${INK.key}" stroke-width="${w}" stroke-linejoin="miter"/>`;
 /** A line in the current colour, or an ink. */
 const line = (d: string, w = 2.2, ink = "currentColor"): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="miter"/>`;
+/** A flat shape in the current colour, no keyline. */
+const solid = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 /** A line in an ink with the keyline round it. */
 const keyed = (d: string, ink: string, w = 2.4): string => line(d, w + 1.8, INK.key) + line(d, w, ink);
 /** A flat square in an ink, no line: a cube's face, or a light on it. */
@@ -113,6 +115,31 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // one word (G2 r1 p1, looker-screen 9): with Names on, "Comes to nothing" under each of three foes took the fight past
   // its 30 words at rest.
   void: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + `<g transform="translate(5.4 5.4) scale(0.55)">${inked(PICK_HEAD, INK.hit, 2.4)}</g>` + line("M5.4 18.6L18.6 5.4", 2.4, INK.text), title: "Fizzles" },
+
+  // ---- what a foe will do to a thing of Wren's (signs.tsx) ----
+  // Flat shapes in the tag's own ink, cut out of it where a part is told from another: read at 17 px on a phone.
+  spear: { svg: solid("M1.2 22.8L3 13.2L7.2 12L12 16.8L10.8 21Z") + line("M9 15L22.2 1.8", 2.8) + line("M7.2 9.6L14.4 16.8", 2.2), title: "Spear" },
+  jaws: { svg: solid("M1.2 1.8H22.8V7.8L19.8 13.8L16.2 8.4L12 14.4L7.8 8.4L4.2 13.8L1.2 7.8Z") + solid("M3 22.2V18.6L7.8 13.2L12 18L16.2 13.2L21 18.6V22.2Z"), title: "Bite" },
+  // A hand closing on it from above.
+  claim: { svg: solid("M4.8 1.2H19.2V10.8H4.8Z") + line("M6.4 9.6V18M10.4 9.6V21.6M14.4 9.6V20.4M18.1 9.6V16.2M18.6 3.6L22.2 9.6", 3), title: "Taken" },
+  boulder: { svg: `<path d="M2.4 22.2L1.2 13.8L4.8 6L11.4 1.8L18.6 3.6L22.8 11.4V22.2ZM5.6 8.6L10 11.4L8.8 20.4L11.4 20.4L12.4 11.4L18.4 5.4L16.6 4.6L11 9.4L6.8 6.8Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stone" },
+  // A horn, its mouth to the left.
+  horn: { svg: solid("M1.2 4.8L6 3.6L10.2 9.6C13.2 13.2 16.8 13.8 22.8 12.6V16.2C15.6 18.6 9 17.4 4.8 13.2L1.2 12.6Z") + line("M4.2 17.4L1.8 20.4M8.4 19.8L7.2 22.8", 2.2), title: "Calls" },
+  // A shield with a bar across it: nothing gets in.
+  stopped: { svg: `<path d="M12 1.2L22.2 4.8V12C22.2 17.4 18 21 12 22.8C6 21 1.8 17.4 1.8 12V4.8ZM5.4 9.6V13.8H18.6V9.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stopped" },
+  // An arrow against a bar: a hit goes no further than the coil's end.
+  coil: { svg: line("M1.8 12H11.4", 3.6) + solid("M9.6 5.4L17.4 12L9.6 18.6Z") + line("M20.4 1.8V22.2", 3.6), title: "No further" },
+  pushed: { svg: solid("M1.2 8.4H11.4V2.4L22.8 12L11.4 21.6V15.6H1.2Z"), title: "Pushed" },
+  bolt: { svg: solid("M14.4 0.6L3 13.8H10.2L7.8 23.4L21 9.6H13.2Z"), title: "Shock" },
+  crawler: { svg: line("M12 0.6V7.2", 1.8) + solid("M7.2 9.6L12 6L16.8 9.6L15.6 16.8L12 19.8L8.4 16.8Z") + line("M7.8 10.2L3 6.6L1.2 12M8.4 14.4L3.6 15L2.4 21M16.2 10.2L21 6.6L22.8 12M15.6 14.4L20.4 15L21.6 21", 2), title: "Hangs here" },
+  "got-up": { svg: solid("M12 1.2L20.4 10.2H15V16.2H9V10.2H3.6Z") + solid("M2.4 18.6H21.6V22.8H2.4Z"), title: "Got up" },
+  // A light falling out of the sack.
+  loosed: { svg: solid("M6 1.2H18V4.2H6ZM7.2 5.4H16.8V13.2H7.2Z") + solid("M12 23.4L4.8 16.2H19.2Z"), title: "A light falls out" },
+  turned: { svg: line("M19.8 14.4A8.4 8.4 0 1 1 14.4 4.2", 3) + solid("M12.6 0L21.6 4.8L13.8 10.2Z"), title: "Turns" },
+  thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },
+  // A card half sunk in a stone.
+  stuck: { svg: solid("M7.8 1.2H18V10.8H7.8Z") + solid("M1.8 22.8L3.6 13.2H6.6L9 15.6L13.2 13.2L18 14.4L21 12.6L22.2 22.8Z"), title: "Sticks" },
+  "foe-pick": { svg: line("M6 21.6L15.6 8.4", 3.2) + `<path d="M3.6 6C10.2 1.8 18 3.6 21.6 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="butt"/>`, title: "His pick" },
 
   // ---- the course ----
   // One block under its span: a face repeats it once per block of width (table.tsx `faceLine`), so the blocks drawn are

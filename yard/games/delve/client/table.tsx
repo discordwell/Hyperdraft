@@ -482,6 +482,9 @@ export function rosterOf(m: Pick<Model, "obs" | "shown">): readonly EnemyView[] 
   return [...enc.enemies, ...newest.enemies.filter((e) => !here.has(e.uid))].sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number));
 }
 
+/** A kind of foe's name by its key in the pack, or null for one it lacks. */
+export const foeNamed = (enemy: string): string | null => game.content.enemies[enemy as keyof typeof game.content.enemies]?.name ?? null;
+
 /**
  * A foe of the page's fight by the one name it keeps there (DelveObs `foes`; ADDENDUM-16 item 2): as the log names it, on
  * its plate and its figure's hover. The plates named every wolf "Starving Wolf" while the log said "Starving Wolf 2".
@@ -750,7 +753,7 @@ function flagParts(flags: readonly string[], hits: number): { readonly glyph: Gl
   return flags.flatMap((f): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] => {
     if (f === "reach") return [{ glyph: "reach" as GlyphName, n: null, line: `${these} your walls.` }];
     if (f === "batter") return [{ glyph: "batter" as GlyphName, n: null, line: `${strike} walls twice as hard.` }];
-    if (f === "stretch") return [{ glyph: "stretch" as GlyphName, n: null, line: "That is for each block of your longest unbroken stretch." }];
+    if (f === "stretch") return [{ glyph: "stretch" as GlyphName, n: null, line: "It runs the longest unbroken stretch of your row." }];
     if (f === "rime" || f.startsWith("rime:")) {
       const n = f === "rime" ? 1 : Number(f.slice(5));
       return [{ glyph: "rime" as GlyphName, n, line: `It freezes ${n === 1 ? "the last free block" : `the last ${n} free blocks`} of your course until after your next turn.` }];
@@ -898,9 +901,13 @@ export function intentOf(i: IntentView | null, hidden: boolean, justIn = false, 
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: LOST_LINE }], unread: false };
   // A move that will do nothing is one chip with no number, never its glyphs at 0, and says why: its own glyph, not a
   // lost move's, since nothing took it (T7 r7 fixer, 2026-12-10, looker-rules 4).
-  if ((i.nothing ?? null) !== null) return { chips: [{ glyph: "void", n: null, times: 1, tip: NOTHING_LINE[i.nothing!] }], unread: false };
+  // A move counted from her row that finds nothing there yet is drawn at 0, not as one that fizzles (2026-12-22): the next card laid gives it its number.
+  if ((i.nothing ?? null) !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: "void", n: null, times: 1, tip: NOTHING_LINE[i.nothing!] }], unread: false };
   return { chips: i.parts.flatMap((p) => chipsOf(p, i)), unread: false };
 }
+
+/** Whether a move's hit runs the stretch of her row (types.ts HitFlag `stretch`). */
+const runsRow = (i: IntentView): boolean => i.parts.some((p) => p.part === "hit" && p.flags?.includes("stretch") === true);
 
 /** A just-in foe's move after its wait, as chips: each says the foe waits this turn first. */
 function nextChips(i: IntentView): IntentChip[] {
