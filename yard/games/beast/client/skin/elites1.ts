@@ -546,9 +546,11 @@ function littleBear(kit: Kit) {
     head.position.y = 25 + 2 * attack;
     ear.rotation.z = .5 + .25 * cos(time * 7) - .31 * attack;
     paw.rotation.z = -1.54 + .39 * cos(time * 7) - .32 * attack;
-    arm.rotation.set(.69 + .07 * beat + .39 * attack, 0, 1.81 + .08 * beat - .94 * attack + .38 * hit, 'ZXY');
-    can.position.y = 14 + 11 * attack;
-    lid.rotation.z = -.06 - .21 * bounce - 2.39 * attack - 1.34 * hit;
+    // Before a blow its can is up over its head.
+    const up = kit.stands('cocks', time);
+    arm.rotation.set((.69 + .07 * beat) * (1 - up) + .39 * attack, 0, (1.81 + .08 * beat) * (1 - up) - .94 * attack + .38 * hit + .12 * up, 'ZXY');
+    can.position.y = 14 + 11 * attack + 9 * up;
+    lid.rotation.z = -.06 - .21 * bounce * (1 - up) - 2.39 * attack - 1.34 * hit - .25 * up;
   });
   stuffing(kit, chest, 8);
 }

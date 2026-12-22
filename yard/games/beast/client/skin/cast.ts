@@ -251,9 +251,11 @@ export function makeCast(key: string, close = false): Figure {
       rat.cord(0xae8bb5, 1.7, [17, 0, -1], [30, 2, -2], [37, 17, -3], [47, 13, -3], [44, 9, -3]);
       motions.push((time, attack, hit) => {
         const jump = Math.max(0, sin(time * 6 + index * 3.7));
-        rat.position.y = up + jump * 4 + attack * (index % 3) * 5;
-        rat.position.x = left - attack * (index % 2 ? 16 : 6) + cos(time * 5 + index) * 2;
-        rat.rotation.z = jump * .11 - hit * .36 + attack * .2;
+        // Before a bite they are up on one another in a heap.
+        const heap = stands('heaps', time);
+        rat.position.y = up + jump * 4 * (1 - .7 * heap) + attack * (index % 3) * 5 + row * 5 * heap;
+        rat.position.x = left * (1 - .5 * heap) - attack * (index % 2 ? 16 : 6) + cos(time * 5 + index) * 2 * (1 - .7 * heap);
+        rat.rotation.z = jump * .11 - hit * .36 + attack * .2 - .42 * heap;
       });
     }
   } else if (kind === 'drain_hands') {

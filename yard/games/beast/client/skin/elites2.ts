@@ -241,7 +241,9 @@ function patient(kit: Kit) {
     }
     move((t, a, h) => {
       const step = sin(t * 3.4);
-      arm.rotation.set(s * .37 - a * (.37 - s * .12) + .08 * step + h * .53, -.68 - s * .17 - a * .13, s * .14);
+      // Before a blow both his arms are up over his head.
+      const up = kit.stands('cocks', t);
+      arm.rotation.set(s * .37 * (1 - up) - a * (.37 - s * .12) + .08 * step * (1 - up) + h * .53 - 1.75 * up, (-.68 - s * .17) * (1 - up) + s * .45 * up - a * .13, s * .14);
       arm.scale.z = 1 + (s > 0 ? .06 + a * .14 : 0);
       palm.rotation.set(2.77 - a * 1.39 + .2 * sin(t * 3.4 + s), -.35 + .24 * s, s * .25 * a);
       leg.rotation.set(s * (.27 + step * .14 + a * (s < 0 ? .21 : .49)), 0, s * .13 + (s > 0 ? .45 * a : 0));
