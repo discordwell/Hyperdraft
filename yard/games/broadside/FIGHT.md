@@ -46,3 +46,10 @@ One line for whoever draws the ships. Until then a plain one stands in (`client/
 - In the drivers' turn a slick gives a `push` and perhaps a `crash` right after that driver's `sail`. `burn` events carry `card: "glare"` or `"fuel"` when no honk lit them.
 - A side with Bottled Up in it gives a `pass` and no `hit` the turn it is loaded: it is quiet on purpose.
 - `s.helm.went` holds the cards spent at the wheel this turn, in order; Forgot Something takes from its end.
+
+## The pool grows (second batch)
+
+- `me.h` and `me.len` can change when a card goes to the wheel (U-Turn), and the bend can become nought (Floor It: `fight.most` is 0).
+- With Hit and Run a drive holds more than one `ram`, each with its `push`, and goes on after them.
+- A Write-Off gives a `hit` on a ship you did not pass, at the same `at` as the wreck. Litterbug gives a `mine` with `by: "me"` for each card thrown out.
+- What He Said: its hits carry its own card, not the one it repeats.

@@ -674,7 +674,12 @@ export function rulesOf(book: FightBook) {
     // Every card left in the hand flies out behind her.
     const litter = loaded(s, "litter");
     const thrown = litter === 0 ? 0 : s.hand.length + (has(s, "litterAll") ? s.helm.n : 0);
-    for (let i = 1; i <= thrown; i++) { const j = Math.round((last * i) / (thrown + 1)); s.mines.push({ x: r3(b.x[j]!), y: r3(b.y[j]!), hit: litter + s.drill, mine: 1 }); }
+    for (let i = 1; i <= thrown; i++) {
+      const j = Math.round((last * i) / (thrown + 1));
+      const at = { x: r3(b.x[j]!), y: r3(b.y[j]!) };
+      s.mines.push({ ...at, hit: litter + s.drill, mine: 1 });
+      ev.push({ t: "mine", ...at, by: "me", at: r3(j / b.n) });
+    }
     const laid = s.ports.stern.filter((l) => !kitOf(s, l.c).stays);
     if (laid.length === 0) return;
     const p: number[] = [];

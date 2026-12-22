@@ -55,3 +55,12 @@ The Freeway and the Coast Road (branch `broadside/roads`)
 - A wreck is a plain disc with the driver's id. It stops everybody alike, takes a shove like a ship and passes one on, and is gone when it is rammed with a prow. So where you wreck somebody is a choice.
 - On the Phone goes seven spaces straight, every turn, and hits the first thing in its lane. It is harmless to whoever crosses in time, and a weapon for whoever shoves something into its lane.
 - A new driver is one property that the rules read. No rule knows a driver's name.
+
+The pool, second batch (twelve)
+- What He Said reads the card before it, so the order in a side is worth a thought; it sees past others of itself, and a card that stays gives it nothing.
+- Blind Spot asks whether a gun can honk now, not whether there is one: High Beams, a shut Camper and a Paper Boy's off side all open one.
+- Taste of Your Own takes a whole side: it is as strong as what it meets, and drivers hit for ten and more.
+- Litterbug makes every ticket in the hand a cone. It is the first card that wants a bad hand.
+- With Hit and Run the ship goes off to the side it stands on, so she passes it door to door right after.
+- Not My Fault doubles their honks at each other, a Tailgater's crash into a friend among them, not the cones a Milk Truck leaves.
+- U-Turn acts when it is spent, so what is drawn after it is a true course.
