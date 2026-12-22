@@ -4,7 +4,7 @@
  * Kit components only mark their elements (`data-thing`, `data-place`, `data-row`); one set of listeners on the board
  * turns pointer and keys into picks. So a drag, a tap, a phone and a keyboard all come through `give`, and `give` only
  * ever makes a move from the table's list. A press and release alone never makes one: it takes a thing up, puts it back, or
- * points an answer out, and a second act elsewhere does it.
+ * points an answer out, and a second act elsewhere does it. (A land that can only give mana gives it: Undo takes it back.)
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Here, POINTER, type Grip, type Look, type Note, type Play, type Preview } from './here';
@@ -13,7 +13,7 @@ import { PRESS_MS, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { NONE, TABLE, answer, hasThings, marksOnly, openTo, place, question, refusalOf, standingOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, hasThings, marksOnly, openTo, place, question, refusalOf, standingOf, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const SLACK = 7; // px a finger or mouse may wander in a tap
@@ -308,7 +308,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
       return;
     }
-    if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) pick(id, touch ? 'tap' : 'click', { x, y });
+    const pays = id === null ? null : tapOf(s.moves, id);
+    if (pays) make(pays);
+    else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) pick(id, touch ? 'tap' : 'click', { x, y });
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) note(BESIDE, POINTER);
     else {
@@ -317,7 +319,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) note(why, thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, pick, note, look, spotAt, athome]);
+  }, [drop, give, make, pick, note, look, spotAt, athome]);
 
   useEffect(() => {
     if (!mount) return;
