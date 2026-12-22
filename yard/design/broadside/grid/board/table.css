@@ -88,3 +88,4 @@
 /* the voyage's last page stands at the left of the last picture and leaves her free */
 .dawning .tb-panel:has(.voyage){background:none;place-items:center start;padding-left:3.2%;animation:open .9s}.dawning .box.voyage{width:min(400px,31vw);background:#141e2fee;box-shadow:0 18px 60px #1d1f4a66}.dawning .box.voyage .deck{grid-template-columns:1fr}.dawning .box.voyage .row.last{flex-direction:column;align-items:stretch}.dawning:has(.tb-panel:not([hidden]) .voyage) .tb-morning{display:none}
 .phone .dawning .box.voyage,.phone.dawning .box.voyage{width:40vw}
+.tb-speed{position:absolute;left:12px;bottom:12px;z-index:60;margin:0;padding:8px 11px;background:#0b1220e6;border:1px solid #4a5b78;border-radius:6px;color:#dbe5f5;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;cursor:copy;user-select:text}.phone .tb-speed{font-size:9px;left:auto;right:4px;bottom:auto;top:40px;padding:4px 6px}

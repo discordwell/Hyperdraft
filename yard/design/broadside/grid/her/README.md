@@ -16,3 +16,8 @@ She may also give:
 - `lead` the seconds before her first gun, or `pace(n, some)` for a side of `n` guns: `{ first, span, rest, len }`, the seconds before the first gun, from then until the last shot has landed (gun `i` of `n` lands at `(i + 1) / n` of it), the quiet after it, and `len: -1` when the motion is played as it was made. The table times every hit by it, and `fire` is told `first`, `span` and `lines: [[from, to, side]]`, one for each gun that fires.
 - `hear(on)` when she has a voice of her own.
 - `cast(false)`: the ice takes no shadow of the sun from her, for a toy in which her shadow is a rule and drawn by the toy.
+
+## Her part in the first lamp
+`dawn.js` and what `skin.js` knows of the night (`uNight`, `uMorn`, `uAir`, `uHouse`, the first three shared with `../organ/look.js`). In the fights `uNight` is 0 and nothing is different. While the first lamp plays her lights burn cold and go
+out where the morning comes; a district that was dark after the fight (`uOut`) stays dark until then; her gates sound with the part of her they are in. Close by she is plain blocks, so the eye stands beyond her stern and nothing of her is nearer
+than six hundred meters.
