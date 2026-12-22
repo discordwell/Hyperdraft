@@ -131,11 +131,11 @@ describe("a card's next tier", () => {
 
   // Regression (G2 r2, looker-first-timer F8): the Lampstone's and the Cairn's tooltips said "Right-click it to see it
   // raised." and their peek differed only by the tier's number, where the forge, which raises only a card whose words a
-  // tier changes (course/forge.ts `raisable`), never offers them.
+  // tier changes (course/forge.ts `raisable`), never offered them. A raise adds to both now (2026-12-22), so the card
+  // with no raise is one whose words are made the same a tier up.
   it("is none, and its card says nothing of one, where a tier up changes nothing of the card", () => {
     const o = observe(game, REGULAR);
     const pool = Object.values(game.content.cards).filter((d) => d.type !== "junk");
-    let none = 0;
     for (const d of pool) {
       const s = { ...REGULAR, run: { ...REGULAR.run, deck: { ...REGULAR.run.deck, 9001: { uid: 9001, card: d.id, tier: 1, lifetime: "run", origin: "9001" } } } } as typeof REGULAR;
       const ob = observe(game, s);
@@ -145,19 +145,21 @@ describe("a card's next tier", () => {
         expect(said, d.name).toContain(PEEK_LINE);
         expect(nextFace(c, 9001, ob), d.name).not.toBeNull();
       } else {
-        none++;
         expect(said, d.name).not.toContain(PEEK_LINE);
         expect(nextFace(c, 9001, ob), d.name).toBeNull();
       }
     }
-    // The Lampstone and the Cairn among them, as the finding names them.
+    // The Lampstone and the Cairn, as the finding names them.
     for (const name of ["Lampstone", "Cairn"]) {
       const d = pool.find((x) => x.name === name)!;
       const s = { ...REGULAR, run: { ...REGULAR.run, deck: { ...REGULAR.run.deck, 9002: { uid: 9002, card: d.id, tier: 1, lifetime: "run", origin: "9002" } } } } as typeof REGULAR;
       const c = observe(game, s).run.deck.find((x) => (x.uid as unknown as number) === 9002)!;
-      expect(raisesTo(c), name).toBe(false);
+      expect(raisesTo(c), name).toBe(true);
+      const same = { ...c, upgrade: { ...c.upgrade!, to: c.upgrade!.from } };
+      expect(raisesTo(same), name).toBe(false);
+      expect(faceOf(same, 9002, observe(game, s)).said.line, name).not.toContain(PEEK_LINE);
+      expect(nextFace(same, 9002, observe(game, s)), name).toBeNull();
     }
-    expect(none).toBeGreaterThan(0);
     expect(o.run.deck.length).toBeGreaterThan(0);
   });
 

@@ -87,6 +87,9 @@ function naming(pages: readonly AskPage[], terms: CompiledTerms | null): Names {
   return { items, stems: new Map(oneWord.reverse()) };
 }
 
+/** The stems of a text's words but for those of `less`. */
+const stemsIn = (text: string, less: ReadonlySet<string>): string[] => (text.toLowerCase().match(/[\p{L}\p{N}]+(?:'\p{L}+)?/gu) ?? []).filter((w) => !less.has(w)).map(stemOf);
+
 /** What a question says: the ids of the pages it names, and the stems of its other words but for those of `less`. */
 function gistOf(q: string, names: Names, less: ReadonlySet<string>): ReadonlySet<string> {
   const said = findHits(names.items, q);
@@ -97,18 +100,21 @@ function gistOf(q: string, names: Names, less: ReadonlySet<string>): ReadonlySet
     at = h.end;
   }
   rest += q.slice(at);
-  const others = (rest.toLowerCase().match(/[\p{L}\p{N}]+(?:'\p{L}+)?/gu) ?? []).filter((w) => !less.has(w)).map(stemOf);
-  return new Set([...said.map((h) => h.term.id), ...others.map((w) => names.stems.get(w) ?? w)]);
+  return new Set([...said.map((h) => h.term.id), ...stemsIn(rest, less).map((w) => names.stems.get(w) ?? w)]);
 }
 
 /** A question of the game's own and the page that answers it. */
 export type Answered = { readonly page: string; readonly question: Question };
-/** One wording of it: its kind, all its words but the small ones, and those that say what it is about. */
-type Wording = { readonly of: Answered; readonly kind: Kind; readonly all: string; readonly gist: ReadonlySet<string> };
+/**
+ * One wording of it: its kind; all it says but the small words, a page by its id (`all`) or by the words that name it here
+ * (`said`); and what it is about.
+ */
+type Wording = { readonly of: Answered; readonly kind: Kind; readonly all: string; readonly said: string; readonly gist: ReadonlySet<string> };
 type Index = { readonly names: Names; readonly wordings: readonly Wording[]; readonly weight: (word: string) => number };
 
 const kept = new WeakMap<readonly AskPage[], { readonly terms: CompiledTerms | null; readonly index: Index }>();
 const allOf = (q: string, names: Names): string => [...gistOf(q, names, SMALL)].sort().join(" ");
+const saidOf = (q: string): string => [...new Set(stemsIn(q, SMALL))].sort().join(" ");
 
 /** Every wording of every question the pages answer, made ready to compare; kept for the pages it was made from. */
 function indexOf(pages: readonly AskPage[], terms: CompiledTerms | null): Index {
@@ -116,7 +122,7 @@ function indexOf(pages: readonly AskPage[], terms: CompiledTerms | null): Index 
   if (had !== undefined && had.terms === terms) return had.index;
   const names = naming(pages, terms);
   const answered = pages.flatMap((p) => (p.questions ?? []).map((question): Answered => ({ page: p.id, question })));
-  const wordings = answered.flatMap((of) => [of.question.q, ...(of.question.also ?? [])].map(typed).map((q): Wording => ({ of, kind: kindOf(q), all: allOf(q, names), gist: gistOf(q, names, LITTLE) })));
+  const wordings = answered.flatMap((of) => [of.question.q, ...(of.question.also ?? [])].map(typed).map((q): Wording => ({ of, kind: kindOf(q), all: allOf(q, names), said: saidOf(q), gist: gistOf(q, names, LITTLE) })));
   const saidBy = new Map<string, Set<Answered>>();
   for (const w of wordings) for (const t of w.gist) saidBy.set(t, (saidBy.get(t) ?? new Set()).add(w.of));
   const index: Index = { names, wordings, weight: (t) => Math.log(1 + answered.length / (saidBy.get(t)?.size ?? 1)) };
@@ -124,15 +130,21 @@ function indexOf(pages: readonly AskPage[], terms: CompiledTerms | null): Index 
   return index;
 }
 
-/** The question of the game's own that `asked` is, in its words or one of its other wordings; null where none is, or two are. */
+/**
+ * The question of the game's own that `asked` is, in its words or one of its other wordings; null where none is, or two
+ * are. Of two that name the same pages, it is the one that names them by the words asked: "How do I heal?" and "How do I
+ * make a card better?" both ask of the stop that does either.
+ */
 export function questionAsked(asked: string, pages: readonly AskPage[], terms: CompiledTerms | null): Answered | null {
   const q = typed(asked);
   const { names, wordings } = indexOf(pages, terms);
   const all = allOf(q, names);
   if (all === "") return null;
   const kind = kindOf(q);
-  const same = new Set(wordings.filter((w) => w.kind === kind && w.all === all).map((w) => w.of));
-  return same.size === 1 ? [...same][0]! : null;
+  const same = wordings.filter((w) => w.kind === kind && w.all === all);
+  const one = (ws: readonly Wording[]): Answered | null => (new Set(ws.map((w) => w.of)).size === 1 ? ws[0]!.of : null);
+  const said = saidOf(q);
+  return one(same) ?? one(same.filter((w) => w.said === said));
 }
 
 /** How alike two gists are, from 0 to 1: the weight of what both say over the weight of what either says. */

@@ -6,7 +6,7 @@
 // sentence is written from a typed check, so the words under an example are
 // exactly what the build verified.
 
-import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
+import type { Action, CardDef, CardOffer, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, Json, MechAction, MechCheck, ModuleExample, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
 import { actionKey, actionText as renderAction, andList, buildExampleState, cardLabel, cardUid, cardsForSale, caseDef, caseSteps, enemyUid, examplePayload, observe, payloadOfLabels, runExample, runRunExample, statusName, step, tierMark, withVoice, wordsOf } from "@yard/core";
 import { foeName, narrate } from "@yard/protocol";
 
@@ -221,7 +221,8 @@ function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction |
     case "takeCard": {
       const s = before?.screen;
       const offer = s?.screen === "reward" && s.queue[0]?.choice === "card" ? s.queue[0].options[a.at] : undefined;
-      const name = offer === undefined ? "" : ` (${game.content.cards[offer.card]?.name ?? offer.card}${offer.tier > 0 ? "+" : ""})`;
+      const named = (c: CardOffer): string => `${game.content.cards[c.card]?.name ?? c.card}${c.tier > 0 ? "+" : ""}`;
+      const name = offer === undefined ? "" : ` (${named(offer)}${offer.partner === undefined ? "" : `, and ${named(offer.partner)} with it`})`;
       return `Take the ${ordinal(a.at)} card offered${name}.`;
     }
     case "skipCard":
