@@ -4,7 +4,7 @@
 // is a fault of `course.check`, and the module reads only what parsed. Also here: the rules the Work reads (`WorkRules`)
 // and the row's view of the fight (`RowView`), both built from the encounter. Owned by the T4 unit "course".
 
-import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
+import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, Game, Json, MechFault } from "../../../../packages/core/src/index.ts";
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
@@ -44,7 +44,7 @@ const OP_FIELDS: Readonly<Record<TodayOp["op"], Readonly<Record<string, (v: Json
   hit: { who: (v) => one(WHO, v), size: is.size, overflow: is.opt(is.count), refires: is.opt((v) => v === true), perStatus: is.opt((v) => isObj(v) && one(STATUS_WORDS, v["status"]) && is.size(v["per"]) && Object.keys(v).length === 2) },
   hitStanding: { who: (v) => one(WHO, v), size: is.size, count: (v) => one(FEED_KINDS, v), base: (v) => isInt(v) && v >= 0 },
   // A3 r1 S15b: any count, and `per` a number or a Size.
-  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: is.opt((v) => v === true), climbs: is.opt((v) => v === true) },
+  hitPer: { who: (v) => one(WHO, v), count: (v) => one(COUNTS, v), per: (v) => isNum(v) || is.size(v), after: is.opt((v) => v === true), climbs: is.opt((v) => v === true), burns: is.opt((v) => v === true) },
   guard: { size: is.size },
   tier: { at: (v) => one(WHERE, v), n: is.whole },
   twice: { at: (v) => one(WHERE, v) },
@@ -367,10 +367,19 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
 }
 
 /** The front foe: the first that stands in the line (2.8), or null for an empty line. One that hangs over a block stands in none (2026-12-22, types.ts `FoeState.hangs`). */
-export function frontOf(es: EncSim): EnemyUid | null {
+export const frontOf = (es: EncSim): EnemyUid | null => firstInLine(es, () => true);
+
+function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
   const foes = (es.enc.mech?.[COURSE] as unknown as CourseState | undefined)?.foes;
-  return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true)?.uid ?? null;
+  return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true && of(e))?.uid ?? null;
 }
+
+/**
+ * Whether a foe stands in the light of Wren's lamp on the meadow: the front foe does, and the one that a foe just in has
+ * stepped in front of stays in it for that turn. Regression (2026-12-22): who sleeps by the seam steps in front as the
+ * Work that woke it ends, so the foe whose blow Wren had read and laid Guard against struck past it, out of the dark.
+ */
+export const inLamplight = (es: EncSim, foe: EnemyUid): boolean => foe === frontOf(es) || foe === firstInLine(es, (e) => !e.justIn);
 
 // ---- the check ----------------------------------------------------------------------------------------------------
 

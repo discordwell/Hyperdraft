@@ -5,8 +5,9 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
-import type { KingSeen } from "../plan.ts";
-import { GROUND, INK as I, type Lighting } from "../skin.tsx";
+import type { BossSeen } from "../plan.ts";
+import { DARKER, GROUND, INK as I } from "../skin.tsx";
+import { Boss, at, both, clamp, fall, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
 import { crown, plain } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
@@ -16,16 +17,6 @@ import { chance, chip, type View } from "./pieces.ts";
 import { room } from "./rooms.ts";
 import { tool } from "./tools.ts";
 import { Model, cached } from "./voxels.ts";
-
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-const part = (t: number, a: number, b: number) => clamp((t-a)/(b-a));
-const both = (u: number) => u*u*(3-2*u), out = (u: number) => 1-(1-u)**3, fall = (u: number) => u**2.2;
-
-/** A thing on its way from one value to another. */
-type Way = { readonly from: number; readonly to: number; readonly t0: number; readonly ms: number };
-const still = (v: number): Way => ({ from: v, to: v, t0: 0, ms: 1 });
-const at = (w: Way, now: number) => w.from+(w.to-w.from)*clamp((now-w.t0)/w.ms);
-const goes = (w: Way, to: number, now: number, ms: number): Way => (to === w.to ? w : { from: at(w, now), to, t0: now, ms });
 
 /** The hall's lamps, and how long a slab takes to come up, the lamps to go out one after another, and to come on. */
 const LAMPS = 3, HEAVES = 420, OUT = 420, ON = 360;
@@ -37,8 +28,6 @@ const DOWN = .6, AGAIN = .52;
 const TOSSED = 260;
 /** A Miner is out of his niche and in his place no sooner than this (ms). */
 const ENTERS = 460;
-/** He is in his new place after this (ms), as the line makes room. */
-const YIELDS = 380;
 /** How tall a Hall Miner is beside him. */
 const MINER = .79;
 
@@ -46,9 +35,7 @@ const MINER = .79;
 const FALL = { dark: [0, 480], staff: [110, 640], slabs: [240, 860], knee: 1080, crown: [1120, 2020], lamps: [1240, 2080], bright: [2080, 2450], all: 2600 } as const;
 const KNEEL: Motion<Blow> = { keys: [[0,STILL],[.035,{tilt:18,nod:20,arm:46,reach:2,stride:-14},out],[.11,{tilt:3,nod:2,arm:30,stride:8}],[.17,{tilt:9,nod:8,low:1}],[.24,{tilt:-3,nod:-4,low:0}],[.31,{tilt:4,nod:0,low:1,stride:4}],[.415,{low:8,tilt:-17,nod:-18,stride:46,arm:18,reach:-1},fall],[.45,{low:7,tilt:-13}],[.6,{nod:-30,tilt:-18}],[1,{nod:-30,tilt:-18,low:7,stride:46,arm:18}]] };
 
-type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; readonly y: number };
 const stood = (m: Model, k = 1) => { const s = m.stand(false, k); return { r: s.raster, x: s.x, up: s.y }; };
-const sprite = (m: Model): Sprite => { const s = stood(m); return { img: surface(s.r), x: s.x, y: s.r.h-s.up }; };
 
 /** `n` slabs of the floor, `tall` cells each or one less, the least at the top; `k` cells of the stage to one of his. */
 const slabs = cached(24, key => {
@@ -62,15 +49,10 @@ const slabs = cached(24, key => {
   }
   return stood(m);
 });
-const turned = (degrees: number, build: (m: Model) => void) => {
-  const m = new Model(), a = degrees*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
-  m.turn({ o: [0,0,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => build(m));
-  return m;
-};
 /** His crown and his staff by themselves, each about its own middle, turned by so many degrees. */
 const loose = cached(40, key => {
-  const [what, degrees, k] = key.split(":"), m = turned(Number(degrees), b => what === "crown" ? b.joint(-8,-4,-6, () => crown(b)) : b.joint(-1,-8,0, () => tool(b, "royal"))), s = m.stand(false, Number(k));
-  return { img: surface(s.raster), x: s.x, y: s.raster.h-s.y };
+  const [what, degrees, k] = key.split(":"), m = turned(Number(degrees), b => what === "crown" ? b.joint(-8,-4,-6, () => crown(b)) : b.joint(-1,-8,0, () => tool(b, "royal")));
+  return sprite(m, Number(k));
 });
 const paver = cached(6, key => {
   const [ink, k] = key.split(":"), m = new Model(), w = Math.max(3, Math.round(9*Number(k)));
@@ -92,19 +74,13 @@ const posts = cached(4, key => {
   return surface(onlyPosts(w, h, { burning: LAMPS-n }), `lamps-${SHADES[n]!}`);
 });
 
-/** The stage under the King's things: where it is drawn, and Wren's place on it. */
-export type Hall = View & { readonly her: { readonly x: number; readonly y: number } };
-/** Stands a figure on the stage, as the stage stands the others. */
-export type Stands = (art: string, height: number, pose: string, body: Blow, x: number, y: number, light: Lighting, ground: number) => void;
-type Body = { readonly who: FigureId; readonly art: string; readonly x: number; readonly y: number; readonly height: number };
 type Wave = { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number };
 
-export class King {
-  private who: FigureId | null = null;
+export class King extends Boss {
   private rose = still(0);
-  /** How far (px) he still is from his place as the line makes room beside him. */
-  private aside = still(0);
   private dark = still(0);
+  /** How dark it was before the page's news. */
+  private was = 0;
   private guarded = false;
   /** How much of the height the page keeps for him is his own. */
   private body = 1;
@@ -114,43 +90,41 @@ export class King {
   private waves: Wave[] = [];
   private toLand = 0;
   private painted = { key: "", n: 0 };
-  private fell: (Body & { readonly t0: number; readonly slabs: number }) | null = null;
+  /** On how many slabs he stood as he went down. */
+  private stood = 0;
+  protected override readonly falls = FALL.all;
 
-  /** The hall is his: he stands in it, or has just gone down in it. */
-  get here(): boolean { return this.who !== null; }
-  is(who: FigureId): boolean { return this.who === who; }
-  /** He is going down, or is down: he is drawn so and no more as he stood. */
-  down(who: FigureId): boolean { return this.fell?.who === who; }
-
-  private clear() {
-    this.who = this.called = this.fell = null;
-    this.rose = this.dark = this.aside = still(0);
+  protected override clear() {
+    super.clear();
+    this.called = null;
+    this.rose = this.dark = still(0);
     this.guarded = false;
     this.comes.clear();
     this.waves = [];
     this.toLand = 0;
   }
 
-  /** The page has him so. While a replay plays, the lamps go out by his own move alone: his Miners give him Guard too. */
-  seen(k: KingSeen | null, now: number, playing: boolean, jump: boolean) {
-    if (k === null) return void (playing || this.clear());
+  override seen(k: BossSeen | null, now: number, playing: boolean, jump: boolean) {
+    this.was = this.dark.to;
+    super.seen(k, now, playing, jump);
+  }
+  /** While a replay plays, the lamps go out by his own move alone: his Miners give him Guard too. The blow that fells him breaks his Guard, and lights no lamp: he falls in the dark he stood in. */
+  protected override shows(k: BossSeen, now: number, playing: boolean, fresh: boolean) {
+    const guarded = k.guard > 0 || k.felled;
     this.body = k.body;
-    if (jump || this.who !== k.who) {
-      const dark = k.guarded ? playing ? this.dark.to : LAMPS : 0;
-      this.clear();
-      this.who = k.who;
+    if (fresh) {
       this.rose = still(slabsUnder(k.rise));
-      this.dark = still(dark);
+      this.dark = still(guarded ? playing ? this.was : LAMPS : 0);
     } else {
       this.rose = goes(this.rose, slabsUnder(k.rise), now, HEAVES);
-      if (!k.guarded && (this.guarded || !playing)) this.dark = goes(this.dark, 0, now, ON);
-      else if (k.guarded && !playing) this.dark = goes(this.dark, LAMPS, now, OUT);
+      if (!guarded && (this.guarded || !playing)) this.dark = goes(this.dark, 0, now, ON);
+      else if (guarded && !playing) this.dark = goes(this.dark, LAMPS, now, OUT);
     }
-    this.guarded = k.guarded;
+    this.guarded = guarded;
   }
 
   /** He makes a move of his, whose first of `hits` blows lands at `t+dur`; `from` and `to`, his own place and Wren's. */
-  does(move: string, hits: number, t: number, dur: number, from: number, to: number) {
+  override does({ move, hits, t, dur, from, to }: Doing) {
     this.toLand = 0;
     if (move === KING_CALLS) this.called = t;
     if (move === KING_DARKENS) this.dark = { ...goes(this.dark, LAMPS, t, OUT), t0: t+Math.max(0, dur-OUT) };
@@ -159,24 +133,22 @@ export class King {
     this.toLand = hits-1;
   }
   /** A blow has landed on Wren, and the next is due `dur` after it. */
-  landed(t: number, dur: number) {
+  override landed(t: number, dur: number) {
     const last = this.waves.at(-1);
     if (this.toLand === 0 || last === undefined) return;
     this.toLand--;
     this.waves.push({ ...last, t0: t+dur*AGAIN, t1: t+dur });
   }
-  /** The page has a new place for him, `off` px from where he is: he goes there on his slabs, and his plate goes with him. */
-  yields(off: number, t: number) { this.aside = { from: off+this.off(t), to: 0, t0: t, ms: YIELDS }; }
-  off(now: number): number { return this.aside.from*(1-both(clamp((now-this.aside.t0)/this.aside.ms))); }
-
   /** One of his Miners comes in, from the niche nearest to its place. */
-  enters(who: FigureId, t: number, dur: number) { this.comes.set(who, { t0: t, t1: t+Math.max(ENTERS, dur) }); }
+  override enters(who: FigureId, t: number, dur: number) { this.comes.set(who, { t0: t, t1: t+Math.max(ENTERS, dur) }); }
   /** He goes down from where he stands. */
-  kneels(body: Body, t: number) { this.fell = { ...body, t0: t, slabs: at(this.rose, t) }; }
+  override goesDown(body: Body, t: number) {
+    super.goesDown(body, t);
+    this.stood = at(this.rose, t);
+  }
 
-  moving(now: number): boolean {
-    return [this.rose, this.dark, this.aside].some(w => w.from !== w.to && now < w.t0+w.ms) || this.comes.size > 0 || this.waves.some(w => now < w.t1+2*TOSSED)
-      || (this.called !== null && now < this.called+CALLED) || (this.fell !== null && now < this.fell.t0+FALL.all);
+  override moving(now: number): boolean {
+    return super.moving(now) || onWay(this.rose, now) || onWay(this.dark, now) || this.comes.size > 0 || this.waves.some(w => now < w.t1+2*TOSSED) || (this.called !== null && now < this.called+CALLED);
   }
 
   /** How many of the hall's lamps are out now. */
@@ -186,19 +158,24 @@ export class King {
     return LAMPS*Math.max(clamp(at(this.dark, now)/LAMPS), part(e, ...FALL.dark))*(1-part(e, ...FALL.lamps));
   }
   /** How many steps darker a figure stands in it that wears no lamp of its own. */
-  dims(now: number): number { return Math.round(this.lampsOut(now)); }
+  override dims(now: number): number { return Math.round(this.lampsOut(now)); }
+  /** How much of the dark lies over the page's ground under the hall, whose floor it is: as much as over the hall. */
+  override dusk(now: number): number {
+    const n = this.lampsOut(now), whole = Math.floor(n), shade = SHADES[whole]!;
+    return DARKER*(shade+(n-whole)*((SHADES[whole+1] ?? shade)-shade));
+  }
 
   /** How tall he is, and how far under the place the page has for his feet: over it, on so many slabs, which he steps down from on his way to her (`gone`, px from his place). */
-  stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number } {
+  override stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number } {
     return { height: height*this.body, down: -at(this.rose, now)*this.slab(height, unit)*unit*(1-clamp(Math.abs(gone)/(height*.3))) };
   }
   /** How high a slab is, in the stage's cells. */
   private slab(height: number, unit: number) { return KING_STANDS.slab*height/unit; }
   /** How far (px) his head is over where the page has it by now: it is there once the slabs are up. */
-  over(height: number, now: number): number { return (at(this.rose, now)-this.rose.to)*KING_STANDS.slab*height; }
+  override over(height: number, now: number): number { return (at(this.rose, now)-this.rose.to)*KING_STANDS.slab*height; }
 
   /** The hall's light, over the hall as it is painted. */
-  light(v: Hall, rw: number, rh: number) {
+  override light(v: Hall, rw: number, rh: number) {
     const n = this.lampsOut(v.t), whole = Math.floor(n), e = this.fell === null ? 0 : part(v.t-this.fell.t0, ...FALL.bright);
     const paint = (out: number, alpha: number) => v.stamp(this.hall(v, rw, rh, out), 0, v.h-rh*v.unit, rw*v.unit, rh*v.unit, alpha);
     if (whole > 0) paint(whole, 1);
@@ -207,7 +184,7 @@ export class King {
   }
   private hall(v: Hall, rw: number, rh: number, out: number) { return halls([out, rw, rh, Math.round(v.her.x/v.unit), Math.round((v.h-v.her.y)/v.unit)].join(":")); }
   /** Paints the halls he will need, one a call, so that no frame waits for one as the lamps go out. */
-  paints(v: Hall, rw: number, rh: number) {
+  override paints(v: Hall, rw: number, rh: number) {
     const key = `${rw}:${rh}`, n = this.painted.key === key ? this.painted.n : 0, next = [LAMPS, 1, 2, BRIGHT][n];
     if (next !== undefined) this.hall(v, rw, rh, next);
     this.painted = { key, n: n+1 };
@@ -220,7 +197,7 @@ export class King {
     return { middles, y: v.h-(foot-4)*v.unit };
   }
   /** Behind everybody: the slabs he stands on at `home`, and his rows, dark in their niches with their eyes lit, while he calls. */
-  behind(v: View, home: number, y: number, height: number) {
+  override behind(v: View, home: number, y: number, height: number) {
     const since = this.called === null ? CALLED : v.t-this.called;
     if (since < CALLED) {
       const { middles, y: foot } = this.niches(v);
@@ -247,7 +224,7 @@ export class King {
   }
 
   /** Where one of his Miners is on its way in, from its niche to its place at (`home`, `y`), and how far off it still is (1 to 0); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
-  way(who: FigureId, home: number, y: number, v: View, there: boolean): { readonly x: number; readonly y: number; readonly far: number; readonly body: Blow } | null {
+  override way(who: FigureId, home: number, y: number, v: View, there: boolean): Coming | null {
     const c = this.comes.get(who);
     if (c === undefined) return null;
     if (v.t >= c.t1 && there) {
@@ -259,7 +236,7 @@ export class King {
   }
 
   /** The Great Blow on its way: the floor is thrown up slab by slab from his staff to her. */
-  quake(v: View, height: number, y: number) {
+  override before(v: View, _home: number, y: number, height: number) {
     this.waves = this.waves.filter(w => v.t < w.t1+2*TOSSED);
     const k = (height*this.body/v.unit/50).toFixed(2), foot = y+height*.05;
     this.waves.forEach((w, n) => {
@@ -268,7 +245,7 @@ export class King {
         const x = w.from+(w.to-w.from)*(i+row*.5)/many, s = this.since(w, x, v.t);
         if (s <= 0 || s >= 1) continue;
         const up = Math.sin(Math.PI*Math.min(1, s*1.15))*height*(.13+.1*chance(n, i*2+row)), img = paver(`${i%2 ? GROUND.hall.top : GROUND.hall.course}:${k}`);
-        if (up > 0) v.stamp(img.img, (Math.round(x/v.unit)-img.x)*v.unit, (Math.round((foot-up-(row ? height*.05 : 0))/v.unit)-img.y)*v.unit, img.img.width*v.unit, img.img.height*v.unit);
+        if (up > 0) put(v, img, x, foot-up-(row ? height*.05 : 0));
         for (let j = 0; j < 3; j++) chip(v, j ? GROUND.hall.lip : I.stone, [x+(chance(i, j)-.5)*height*.2*(1+s), foot-height*(.08+.22*chance(i, j+7))*4*s*(1-s)], 1+Math.round(chance(i, j+3)), 1);
       }
     });
@@ -276,12 +253,12 @@ export class King {
   /** How far through its toss a slab at `x` is as the blow goes under it (0 to 1). */
   private since(w: Wave, x: number, now: number): number { return clamp((now-w.t0-(w.t1-w.t0)*(x-w.from)/(w.to-w.from || 1))/TOSSED); }
   /** How far (px) up one so tall is thrown that stands at `x`. */
-  tossed(x: number, height: number, now: number): number {
+  override tossed(x: number, height: number, now: number): number {
     return Math.max(0, ...this.waves.map(w => Math.sin(Math.PI*this.since(w, x, now))*height*.07));
   }
   /** How far (px) up each block of the course is that the Great Blow goes under, and how far round, in degrees: what stands on it goes with it. */
-  shaken(spots: readonly number[], unit: number, now: number): ReadonlyMap<number, { readonly up: number; readonly turn: number }> {
-    const thrown = new Map<number, { readonly up: number; readonly turn: number }>();
+  override shaken(spots: readonly number[], unit: number, now: number): ReadonlyMap<number, Thrown> {
+    const thrown = new Map<number, Thrown>();
     for (const w of this.waves) spots.forEach((x, i) => {
       const s = this.since(w, x, now);
       if (s <= 0 || s >= 1) return;
@@ -293,18 +270,15 @@ export class King {
   }
 
   /** He goes down on one knee where he stood, his staff out of his hand and his crown off his head. */
-  kneeling(v: View, stands: Stands) {
+  override fallen(v: View, stands: Stands, front: boolean) {
     const f = this.fell;
-    if (f === null) return;
+    if (f === null || !front) return;
     const e = v.t-f.t0, high = this.slab(f.height, v.unit)*v.unit, k = Math.round(f.height*this.body/v.unit)/50, foot = f.y, steps = this.dims(v.t);
     // One slab after another gives way under him.
-    const gone = part(e, ...FALL.slabs)*f.slabs, left = f.slabs-Math.floor(gone)-fall(gone%1), off = e >= FALL.crown[0], held = e < FALL.staff[0];
+    const gone = part(e, ...FALL.slabs)*this.stood, left = this.stood-Math.floor(gone)-fall(gone%1), off = e >= FALL.crown[0], held = e < FALL.staff[0];
     this.floor(v, f.x, f.y, f.height, left, gone > 0 && left > 0);
     stands(off ? `${plain(f.art)}+bare` : held ? f.art : plain(f.art), f.height*this.body, held ? "idle" : "empty", poseAt(KNEEL, clamp(e/FALL.all), 0, STILL), f.x, foot-left*high, steps === 0 ? 0 : `eyes-${steps}`, foot);
-    const show = (what: string, degrees: number, x: number, y: number) => {
-      const s = loose(`${what}:${((Math.round(degrees/15)*15)%360+360)%360}:${k}`);
-      v.stamp(s.img, (Math.round(x/v.unit)-s.x)*v.unit, (Math.round(y/v.unit)-s.y)*v.unit, s.img.width*v.unit, s.img.height*v.unit);
-    };
+    const show = (what: string, degrees: number, x: number, y: number) => put(v, loose(`${what}:${((Math.round(degrees/15)*15)%360+360)%360}:${k}`), x, y);
     const h = f.height;
     if (!held) {
       const u = part(e, ...FALL.staff), bounce = part(e, FALL.staff[1], FALL.staff[1]+170);

@@ -77,6 +77,23 @@ describe("the page a run is planned from", () => {
     expect(stop("Hard fight")).toContain("At random 1 charm");
   });
 
+  // Regression (2026-12-22, Only Skating): a hard fight that stands under Act 1 alone gave a part "in Acts 2, 3 and 4 only".
+  it("speaks of a stop's offers in the acts it stands in, and calls an act it never stands in a fault", () => {
+    const [act] = plan.acts;
+    const fight = { how: "choose" as const, draws: [{ pool: "cards" }], improved: [0, 0.25, 0.5] };
+    const { hard: _, ...holds } = act!.holds;
+    const acts = [act!, { ...act!, name: "Act 2" }, { ...act!, name: "Act 3", rows: [{ fight: 1 }], holds, ways: [{ name: "The usual way", stops: ["fight"] }] }];
+    const of = (on: { readonly hard?: readonly number[]; readonly fight?: readonly number[] }): RunPlan => ({
+      ...plan,
+      acts,
+      stops: plan.stops.map((s) => (s.id === "hard" ? { ...s, offers: s.offers!.map((o) => ({ ...o, ...(on.hard === undefined ? {} : { acts: on.hard }) })) } : s.id === "fight" ? { ...s, offers: [{ ...fight, ...(on.fight === undefined ? {} : { acts: on.fight }) }] } : s)),
+    });
+    expect(planFaults(of({ hard: [1], fight: [2, 3] }))).toEqual([]);
+    expect(planFaults(of({ hard: [2, 3] }))).toEqual(["Hard fight offers something in act 3, where it never stands"]);
+    const upgraded = (on?: readonly number[]): string | undefined => /Comes upgraded: ([^.]*)\./.exec(words(planPage(of({ ...(on === undefined ? {} : { fight: on }) }))))?.[1];
+    expect([upgraded(), upgraded([1, 3]), upgraded([1])]).toEqual(["Act 2 25%, Act 3 50%", "Act 3 50%", undefined]);
+  });
+
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));
 
   it("writes the usual way's chances in, for a browser that runs no script", () => {
@@ -116,6 +133,22 @@ describe("the page a run is planned from", () => {
     expect(words(shut([{ ...who[1]!, chance: 1 }]))).toBe(" Who stands at the end One of these: The Drowned King ");
     // A chance left out is a fault of the plan, behind a press as before it.
     expect(planFaults({ ...plan, acts: [{ ...act!, hidden: [{ title: "Who stands at the end", lines: [], who: [who[0]!] }] }] })).toEqual([expect.stringContaining('the chances of "Who stands at the end" of Act 1 add up to 0.250, not 1')]);
+  });
+
+  // Regression (2026-12-22, hyperdraft's readers of Delve!): "Who may stand there" was names and chances alone.
+  it("names the foes of each fight with their health beside its name and its chance, in the game's word for it", () => {
+    const [act] = plan.acts;
+    const rats = { name: "The Cellar", chance: 0.75, page: "k:cellar", foes: [{ foes: [{ name: "Rat", page: "e:rat", n: 2, health: "5" }] }, { when: "Once the room is clear", foes: [{ name: "Wolf", page: "e:wolf", health: "20", hard: "26" }] }] };
+    const king = { name: "The King", chance: 0.25, page: "k:king", foes: [{ foes: [{ name: "The King", page: "e:king", health: "123", hard: "136" }] }] };
+    const href = (id: string): string | null => (id === "e:rat" ? "enemies/rat.html" : null);
+    const page = planPage({ ...plan, health: "nerve", acts: [{ ...act!, who: { fight: [king, rats] } }] }, { href });
+    const crew = /<details class="pl-who[\s\S]*?<\/details>/.exec(page)![0];
+    expect(words(crew)).toBe(" Who may stand there, and their nerve Fight The Cellar 75% Rat ×2 (5 each). Once the room is clear: Wolf (20, on Hard 26). The King 25% 123 nerve, on Hard 136. ");
+    expect(crew).toContain('<a href="enemies/rat.html">Rat</a>');
+    // The script's own copy of the plan has no use for them.
+    expect(/id="pl-data">([\s\S]*?)<\/script>/.exec(page)![1]).not.toMatch(/Wolf|"foes"/);
+    // A game whose plan says nothing of its foes keeps the names and the chances alone.
+    expect(words(planPage({ ...plan, acts: [{ ...act!, who: { fight: [{ name: "The Cellar", chance: 1 }] } }] }))).toContain(" Who may stand there Fight The Cellar ");
   });
 
   // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buy nothing") stood under a

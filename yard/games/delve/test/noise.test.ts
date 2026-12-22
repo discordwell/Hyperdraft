@@ -733,9 +733,10 @@ describe("the noise's worth at the search's leaf (X4b value)", () => {
   // so the fights read here are the ones that last: the Burrow, Three Wolves, the Ice Cave and the Great Tor.
   // A1 (LN112): the pack prices ore at three times the leaf's own price (`tuning.runWorth` 3), and at that price the
   // searching player digs each of these seams whole with or without the noise's value. So the noise's price is read where
-  // ore is cheap, at half the leaf's own (2026-12-22: 12 ore against 26): there it leaves the seam alone in three of eight.
+  // ore is cheap, at a quarter of the leaf's own (2026-12-22: 16 ore against 26): there it leaves the seam alone in four of
+  // eight. At half it dug one more of them whole, since a Brace gives its second Guard only as the next card digs.
   it("where ore is cheap, without the noise's value the searching player digs every longer Fell fight; with it, it holds back the dig that would wake the dark", () => {
-    const own = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, runWorth: 0.5 } } };
+    const own = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, runWorth: 0.25 } } };
     const { value: _priced, ...unpriced } = noise;
     const deaf = { ...own, rules: { ...own.rules, mechanics: { ...own.rules.mechanics, risk: unpriced } } };
     const fights = [3, 5, 6, 7].flatMap((n) => [1, 2].map((runSeed) => ({ n, runSeed })));

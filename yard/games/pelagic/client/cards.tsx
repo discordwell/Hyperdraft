@@ -10,7 +10,8 @@ import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
 import { plateOf } from "../mechanics/fall/observe.ts";
-import { cardOf, faceAt } from "../mechanics/fall/data.ts";
+import { cardOf, faceAt, wholeCost } from "../mechanics/fall/data.ts";
+import { grownIn } from "../mechanics/fall/words.ts";
 import type { CardHead, CardKind, Colour, ManaCost, PgFace } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
@@ -60,6 +61,9 @@ export const KIND_WORD: Readonly<Record<CardKind, string>> = { follower: "follow
 export function faceOf(c: CardFaceView, uid: number): PgFace {
   const head = headOf(c.card, c.tier);
   const words = c.head ?? head?.words ?? null;
+  // Regression (the player of 2026-12-22): a Greenland Shark was 5/7 in the hand and 3/5 among the deck's top cards.
+  const grown = words === null ? 0 : grownIn(words);
+  const body = head?.body == null || grown === 0 ? (head?.body ?? null) : plateOf(head.body, { power: head.body.power + grown, toughness: head.body.toughness + grown }, 0);
   return {
     uid,
     title: c.name,
@@ -73,7 +77,7 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
     // Its pack id and tier, for the wiki's card page (`c:<id>`) and the upgrades a held card shows (LN2094).
     id: c.card,
     tier: c.tier,
-    head: head === null ? null : { ...head, words: words ?? head.words },
+    head: head === null ? null : { ...head, body, words: words ?? head.words },
     card: c.card,
   };
 }
@@ -85,11 +89,12 @@ const samePips = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic 
  * what it counts, small after its words, as the pack writes a number it says itself ("(3 now)"). Regression (the player of
  * 2026-12-22): a Lanternfish back in the hand a second time was 3/3 by the engine and 1/1 on its card.
  */
-export function faceInHand(c: CardFaceView, uid: number, view: Pick<HandView, "body" | "cost" | "counts"> | null): PgFace {
-  const f = faceOf(c, uid);
+export const faceInHand = (c: CardFaceView, uid: number, view: Pick<HandView, "body" | "cost" | "counts"> | null): PgFace => asInHand(faceOf(c, uid), view);
+/** Any face of a card, as it is, or would be, in her hand. */
+export function asInHand(f: PgFace, view: Pick<HandView, "body" | "cost" | "counts"> | null): PgFace {
   if (view === null || f.head === null) return f;
   const { body, cost, counts } = view;
-  const head: CardHead = { ...f.head, body: body === null ? null : plateOf(body.printed, body.now, 0), cost: cost === null ? null : cost.now, ...(cost !== null && !samePips(cost.now, cost.printed) ? { free: pipsOf(cost.now).length + cost.now.generic === 0 } : {}) };
+  const head: CardHead = { ...f.head, body: body === null ? null : plateOf(body.printed, body.now, 0), cost: cost === null ? null : cost.now, ...(cost !== null && !samePips(cost.now, cost.printed) ? { free: wholeCost(cost.now) === 0, less: wholeCost(cost.now) < wholeCost(cost.printed) } : {}) };
   return { ...f, head, ...(counts.length === 0 ? {} : { text: `${f.text} (${counts.map((x) => `${x.n} ${x.says}`).join(", ")})` }) };
 }
 

@@ -8,8 +8,9 @@ export type Pt = readonly [number, number];
 
 export const n = (v: number): string => String(Math.round(v * 10) / 10);
 
-export function svg(size: Size, body: string, box = `0 0 ${n(size.w)} ${n(size.h)}`, aspect = "xMidYMax meet"): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.max(1, Math.round(size.w))}" height="${Math.max(1, Math.round(size.h))}" viewBox="${box}" preserveAspectRatio="${aspect}">${body}</svg>`;
+/** `over`: what reaches past its box is drawn too. */
+export function svg(size: Size, body: string, box = `0 0 ${n(size.w)} ${n(size.h)}`, aspect = "xMidYMax meet", over = false): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg"${over ? ' overflow="visible"' : ""} width="${Math.max(1, Math.round(size.w))}" height="${Math.max(1, Math.round(size.h))}" viewBox="${box}" preserveAspectRatio="${aspect}">${body}</svg>`;
 }
 
 /** A shape in its flat ink with the one ink line round it. */

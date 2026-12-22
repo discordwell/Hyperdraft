@@ -96,7 +96,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-move",
       q: "How does a foe choose its next move?",
-      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. The King's Miner nearest you uses his pick instead, and a Lamp-eater feeds when it has a light of yours to eat. Their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. The King's Miner nearest you uses his pick instead, on every other turn where a fight opens with two of them, and a Lamp-eater feeds when it has a light of yours to eat. Their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
       also: [
         "How does the enemy decide what to do?",
         "Do foes attack at random?",
@@ -228,7 +228,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-card-digs",
       q: "Must the next card be on the seam's face for a Brace to give more?",
-      a: "No. A Brace asks only whether the card after it is one that digs, such as a Pick, wherever the two lie. A Pick that hits this Work counts too.",
+      a: "Yes, unless the card digs from any block, as Hammer and Gad does. A Brace gives more only once the card after it has dug ore this Work. A Pick that hits, or finds the seam dug out or too hard, adds nothing.",
       also: [
         "Does the Pick after my Brace have to dig?",
         "Does a Brace work if the Pick only hits?",
@@ -241,12 +241,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "burst-this-work",
       q: "Does Burst the Vein count ore I dig in the same Work?",
-      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. From earlier Works it counts only ore beyond the seam's own.",
+      a: "Yes, wherever the two cards lie. It hits after the whole row has fired, so it counts what the last card dug from the seam's face too, and the ore it shakes loose itself. All the ore of that Work goes up in the blast, so none of it is yours. From earlier Works it counts only ore beyond the seam's own, and leaves you all you had.",
       also: [
         "Does my Pick on the face feed Burst the Vein?",
         "Does it matter if I lay Burst the Vein before my Pick?",
         "Does Burst the Vein count the ore I just dug?",
         "Can I dig and burst in one Work?",
+        "Do I keep the ore Burst the Vein counts?",
       ],
     },
   ],

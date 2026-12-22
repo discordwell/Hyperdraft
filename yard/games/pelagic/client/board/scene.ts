@@ -12,7 +12,7 @@ import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
-import type { Refusal } from "./hold.ts";
+import type { Does, Refusal } from "./hold.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
@@ -24,8 +24,8 @@ import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
 import { MAREN, attackers, atTable, beside, crowded, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, kinSize, laneWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, roomy, stations } from "./stand.ts";
 
-/** The fish in the hand: where it is and the order it would take there, or, `act`, that it would Act. `stuck`: carried by a click, not a press. */
-export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; act: boolean; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
+/** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
+export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
 
 type Pose = "tense" | "reach" | "coil" | "strike" | "hit" | "leave" | "dead" | "sleep" | "doze" | "lie";
 type Goal = { x: number; y: number; rot: number; s: number; f: number; w: number; z: number; up: number; fade: number; beside: boolean } & Record<Pose, number>;
@@ -117,7 +117,7 @@ export class Actor implements Moving {
 export type Rope = Moving & { readonly kin: number; fish: number; t: number; on: boolean; wave: number; phase: number; taut: number; ring: number; snap: number; bend: number; at: number; back: boolean; from: Pt | null; tip: Pt | null; w: number };
 export type LaneNow = Moving & { way: LaneWay; open: number; stop: number; past: number; surge: number; live: boolean; guarded: boolean };
 export type RunNow = Moving & { open: number; bend: number; n: number; free: boolean; way: Way | null; end: Pt | null; from: number | null };
-export type Place = Moving & { key: string; order: OrderChoice["kind"]; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
+export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
 export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
@@ -1334,8 +1334,6 @@ export class Scene {
           if (mine) g.f = c.x < m.food.x ? 1 : -1;
         }
       }
-      // Told to rise, it hangs at the water's foot over the empty place in the hand that waits for it.
-      if (kind === "r") Object.assign(g, hangAt(b, f.id, m), { s: 0.84, z: 5, w: 8, beside: true, rot: -0.12 + (this.calm ? 0 : 0.06 * Math.sin(this.clock * 1.6 + c.seed)) });
       // Its Act waits for what it names, over the button it was let go on.
       if (b.acting === f.id && !mine) Object.assign(g, actsAt(m), { z: 7, w: 10, s: 1.05, up: 0.6, doze: 0, beside: true });
       if (mine && hand !== null) {
@@ -1344,12 +1342,13 @@ export class Scene {
         g.x = hand.x;
         g.y = hand.y;
         // Over the two green buttons it hangs above the one it would be let go on, so its picture is read (a stranger could not, 2026-12-22).
-        if (this.mood.two && (kind === "e" || hand.act)) {
+        if (this.mood.two && ((hand.does === null && kind === "e") || hand.does === "act")) {
           g.y -= 66 * clamp(this.mood.down);
           g.beside = true;
         }
         g.w = 62;
-        if (kind === "r") Object.assign(g, hangAt(b, f.id, m), { w: 16 });
+        // Over the hand it hangs at the water's foot, over the empty place that waits for it.
+        if (hand.does === "rise") Object.assign(g, hangAt(m), { w: 16 });
         g.z = 9;
         g.up = 1;
         g.s = kind === "w" ? 1 : 1.12;
@@ -1931,7 +1930,7 @@ export class Scene {
     const faint = hand !== null ? 1 : this.hover !== null ? 0.46 : 0.72 * this.nudge.k;
     const f = who === null || !b.planning ? undefined : this.fish(who);
     const may = (o: OrderChoice): boolean => f !== undefined && (sameKind(f.order, o.kind) && f.order.guards === o.guards ? true : this.may(f.id, o));
-    const on = hand === null || hand.act ? null : hand.order;
+    const on = hand === null || hand.does !== null ? null : hand.order;
     type P = Pick<Place, "key" | "order" | "cx" | "cy" | "rx" | "ry" | "square" | "ok" | "over">;
     const list: P[] = [
       { key: "s", order: "s", cx: m.zone.cx, cy: m.zone.cy, rx: (m.zone.r - m.zone.l) / 2, ry: (m.zone.b - m.zone.t) / 2, square: 3.4, ok: may({ kind: "s" }), over: on?.kind === "s" },
@@ -1944,9 +1943,9 @@ export class Scene {
       list.push({ key: `g>${ref}`, order: "g", cx: q.x, cy: q.y, rx: 74, ry: l.way.rows > 4 ? 30 : 38, square: 2.2, ok: may({ kind: "g", guards: ref }) && (l.live || (on?.kind === "g" && on.guards === ref)), over: on?.kind === "g" && on.guards === ref });
     }
     // Over the hand, while one that may rise is held: where it would hang.
-    if (hand !== null && f !== undefined && may({ kind: "r" })) {
-      const q = hangAt(b, f.id, m);
-      list.push({ key: "r", order: "r", cx: q.x, cy: q.y + 8, rx: 96, ry: 46, square: 2.4, ok: true, over: on?.kind === "r" });
+    if (hand !== null && f?.rise?.can === true) {
+      const q = hangAt(m);
+      list.push({ key: "rise", order: "rise", cx: q.x, cy: q.y + 8, rx: 96, ry: 46, square: 2.4, ok: true, over: hand.does === "rise" });
     }
     const some = list.some((q) => q.over && q.ok);
     for (const s of list) {

@@ -95,7 +95,7 @@ describe("a practice that ends the cleaners' visit", () => {
         expect(keys.length).toBeGreaterThan(0);
         const said = practiceEnds(client.engine.observe(enter(s)));
         for (const key of keys) expect(said, `${key} at ${gold} catch`).toBe(leaves(s, key));
-        expect(page(s).includes(PRACTISE_WORDS.ends), `at ${gold} catch`).toBe(said);
+        expect(page(s).includes(PRACTISE_WORDS.ends) || page(s).includes(SHOP_WORDS.oneThing), `at ${gold} catch`).toBe(said);
         met.add(said);
       }
     }

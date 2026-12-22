@@ -22,6 +22,7 @@ import { cardData } from "../mechanics/course/data.ts";
 import { KEEP } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
+import { namedLine } from "./foes.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RUN_PAGES } from "./run.ts";
 
@@ -530,8 +531,8 @@ export const terms: GameTerms = {
       page: [
         "A card's tier is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
         "The forge raises a card's tier after a fight.",
-        "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top. What stands keeps the tier it last fired at until it fires again.",
-        "A lifted card hits, guards and digs for more. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
+        "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top. What stands keeps the tier it last fired at until it fires again, and one that adds to every dig keeps the highest.",
+        "A lifted card hits, guards and digs for more, and counts more for each ore. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",
         "A card that fires a tier higher for the rest of the fight keeps that tier until the fight ends.",
       ],
       rules: ["course.tier", "course.forge"],
@@ -645,6 +646,7 @@ export const terms: GameTerms = {
         "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her.",
         "A battering hit strikes walls twice as hard, and a hit that reaches passes them. To the right of a Gatepost walls take the first as a plain hit and meet the second.",
         "A wall at no health goes to the discard pile, and its block is free, unless its card says it lies flat. With a Rebuild standing its card comes back to the hand a tier higher, and the wall just left of the Rebuild is thrown at the front foe at each Work.",
+        ...namedLine("wall", "a wall"),
       ],
       rules: ["course.guard-first", "course.wall-flat"],
     }),
@@ -680,6 +682,7 @@ export const terms: GameTerms = {
         "A card that says it is a light lights every foe while it stands, on its block or beside the course.",
         "Lights lit counts every light standing in this fight, beside the course too. A card that counts as more than one says so.",
         "A foe no light falls on is in the dark, and what the dark does depends on the place.",
+        ...namedLine("light", "a light"),
       ],
       rules: ["light.fell", "light.salt", "light.hall", "course.count"],
     }),
@@ -690,7 +693,7 @@ export const terms: GameTerms = {
       forms: ["in the dark", "unlit"],
       short: "Where no light falls. What the dark does depends on the place: a light ends it, for every foe.",
       page: [
-        "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.",
+        "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.",
         "In the caves every unlit night thing is Ravenous: each of its hits deals more.",
         "In the Old Country no foe's intent shows until a light stands.",
         `While you carry a Hard Hat, each hit from a foe in the dark deals ${KEEP.hardhat.less} less, in every place, and your Guard meets it on the meadow too.`,
@@ -854,7 +857,9 @@ export const terms: GameTerms = {
         "The forge spends it to raise your cards.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
+        "Ore dug or shaken loose in a Work with Burst the Vein goes up in its blast, and none of it goes to the pack.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
+        ...namedLine("ore", "ore"),
       ],
       rules: ["course.face", "course.harder-pay", "course.dig-on", "course.forge"],
     }),
@@ -1000,7 +1005,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Cracks"],
       short: "As its turn starts, the foe loses 1 health for each point, and Guard does not stop it. Cracks never wear off.",
-      page: [...madeLines("Cracks", T.cracks)],
+      page: [...madeLines("Cracks", T.cracks), ...namedLine("cracks", "Cracks")],
       rules: [],
     }),
     row({

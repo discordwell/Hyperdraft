@@ -282,7 +282,8 @@ test.describe("on the site's page", () => {
   test("a model that finds no answer in the wiki leaves the page the question names, and says so where it names none", async ({ page }) => {
     const none = "The wiki does not cover that.";
     const { t, asked, box, answer } = await hosted(page, none, false);
-    await box.fill(`why did ${t.name} go away?`);
+    // Beside the name, words no game has a question of its own for: that question's answer would stand here instead.
+    await box.fill(`zyx ${t.name} wvu?`);
     await box.press("Enter");
     await expect(answer.locator(`[data-wiki-link="t:${t.id}"]`)).toHaveCount(1);
     await expect.poll(() => asked.length).toBe(1);

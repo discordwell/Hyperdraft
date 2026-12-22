@@ -83,26 +83,23 @@ export function putAt(t: Pick<TurnView, "draft" | "choices">, follower: number, 
 /** The module's refusal of a draft on the fight `es` reads, in its words, or null when it takes it. */
 export const problemIn = (es: EncSim, d: FallPayload): string | null => payloadsOf(es.game).problem(es, payloadText(d));
 
-/** How many cards must go to the spent pile if the turn ended on this draft: those that rise come to the hand too. */
-export function extraIn(es: EncSim, d: FallPayload): number {
-  const s = fallOf(es);
-  return s === null ? 0 : mustSpend(es, s, d.orders);
-}
+/** How many cards must go to the spent pile if the turn ended now. */
+export const extraIn = (es: EncSim): number => (fallOf(es) === null ? 0 : mustSpend(es));
 
-/** The `n` cards of the hand the module would give up with none named: the newest first (mechanics/fall/hand.ts `spendExtra`; what rises goes last, so it is never one of them). */
+/** The `n` cards of the hand the module would give up with none named: the newest first (mechanics/fall/hand.ts `spendExtra`). */
 export const newest = (es: EncSim, n: number): number[] => (n <= 0 ? [] : es.enc.piles.hand.slice(-n).map((h) => h.uid as number).reverse());
 
 /**
- * What a follower may be ordered: strike, eat, guard each shown strike, rise (one with Rise), wait; and beside a strike or
+ * What a follower may be ordered: strike, eat, guard each shown strike, wait; and beside a strike or
  * a meal, each strike it could still guard, for the one that can.
  */
-function choicesFor(es: EncSim, d: FallPayload, f: Follower, refs: readonly StrikeRef[], rises: boolean): Way[] {
+function choicesFor(es: EncSim, d: FallPayload, f: Follower, refs: readonly StrikeRef[]): Way[] {
   const way = (order: OrderChoice): Way => {
     const why = problemIn(es, withOrder(d, f.id, order));
     return { order, key: why === null ? KEY.order(f.id, order) : null, why };
   };
   const both = (["s", "e"] as const).flatMap((kind) => refs.map((guards) => way({ kind, guards }))).filter((w) => w.key !== null);
-  return [way({ kind: "s" }), way({ kind: "e" }), ...refs.map((guards) => way({ kind: "g", guards })), ...(rises ? [way({ kind: "r" })] : []), way({ kind: "w" }), ...both];
+  return [way({ kind: "s" }), way({ kind: "e" }), ...refs.map((guards) => way({ kind: "g", guards })), way({ kind: "w" }), ...both];
 }
 
 const END_WORDS = { end: "End turn", done: "Done" } as const;
@@ -137,12 +134,12 @@ export function turnKeysOf(inner: GameState, s: Pick<PgState, "draft" | "spendin
   if (d === null || !onTurn(inner)) return null;
   const es = quiet(inner);
   const fs = fallOf(es);
-  const extra = extraIn(es, d);
+  const extra = extraIn(es);
   const choices: Record<number, readonly Way[]> = {};
   if (!s.spending && fs !== null) {
     // The shown strikes a guard may stand against, foe by foe from the left.
     const refs = shownStrikes(es).map((x) => x.ref);
-    for (const f of [...fs.followers].sort((a, b) => a.joined - b.joined)) choices[f.id] = choicesFor(es, d, f, refs, f.card !== null && has(es, fs, f, "rise"));
+    for (const f of [...fs.followers].sort((a, b) => a.joined - b.joined)) choices[f.id] = choicesFor(es, d, f, refs);
   }
   return { draft: d, choices, spend: extra > 0 ? { open: s.spending, extra, marked: d.spend } : null, end: endOf(extra, s, d, problemIn(es, d)) };
 }
@@ -177,7 +174,7 @@ export function turnOf(inner: GameState, s: Pick<PgState, "draft" | "spending">)
   if (t === null) return null;
   const outcome = outcomeOf(inner, t.draft);
   const es = quiet(inner);
-  const view: TurnView = { ...t, blocks: blocksOf(inner, t.draft), outcome, end: endOf(extraIn(es, t.draft), s, t.draft, t.end.why, winsOf(outcome, theHunter(es))) };
+  const view: TurnView = { ...t, blocks: blocksOf(inner, t.draft), outcome, end: endOf(extraIn(es), s, t.draft, t.end.why, winsOf(outcome, theHunter(es))) };
   behind.set(view, inner);
   return view;
 }

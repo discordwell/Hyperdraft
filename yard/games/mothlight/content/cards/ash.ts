@@ -1,7 +1,7 @@
 // The Ash: cards burned out of the fight, what counts them, and what is worth more burned than played.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, grit, does, each, either, sparked, burned, own, scale, just, on, rule, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, grit, does, each, either, sparked, burned, own, scale, just, atLeast, when, on, rule, card, habit } from "./kit.ts";
 
 const burnt = just(own("burnt"));
 
@@ -9,9 +9,9 @@ export const ashCards: CardDef[] = [
   card("kindling", "Kindling", "common", 0, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(3)],
     ["Burn a card. Draw $1.",
     "Burn up to #0 cards. Draw $1."], { burns: true }),
-  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), block(scale(burned, 3, 2))],
-    ["Burn a card. Gain $1.",
-    "Burn up to #0 cards. Gain $1."]),
+  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), when(atLeast(own("burnt"), 1), block(scale(burned, 3, 2)))],
+    ["Burn a card to gain $1.0.",
+    "Burn up to #0 cards to gain $1.0."]),
   card("ember", "Live Ember", "common", 1, (up) => [...(up ? [does("burnUpTo")] : []), hit(scale(burned, 11, 6))],
     ["Deal $0.",
     "You may burn a card. Deal $1."]),
@@ -26,13 +26,13 @@ export const ashCards: CardDef[] = [
     "Burn up to #0 cards. For each, gain $1.0!0, or #1.0.0 with 1 energy left."]),
   card("sootfall", "Sootfall", "common", 1, (up) => [does("burnTop", 2), sweep(up ? scale(burned, 15, 3) : 15)],
     "Burn the top #0 cards of your draw pile. Deal $1."),
-  habit("tinder", "Tinderbox", "uncommon", 0, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(burnt)], () => [on("burned", [draw(1)])],
+  habit("tinder", "Tinderbox", "uncommon", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(burnt)], () => [on("burned", [draw(1)])],
     ["Whenever a card burns, draw a card. Burn a card now.",
     "Whenever a card burns, draw a card. Burn up to #0 cards now."]),
   card("kiln", "Salt Kiln", "uncommon", 1, (up) => [block(6), does("burnUpTo", up ? 99 : 2), grit(just(burned))],
     ["Gain $0. Burn up to #1 cards. Gain $2.",
     "Gain $0. Burn any number of cards. Gain $2."], { burns: true }),
-  card("cinders", "Flying Cinders", "uncommon", 1, (up) => [does("burn"), (up ? sweep : hit)(6, scale(burned, 1))],
+  card("cinders", "Flying Cinders", "uncommon", 2, (up) => [does("burn"), (up ? sweep : hit)(7, scale(burned, 1))],
     "Burn a card. Deal $1."),
   card("letters", "Letters Home", "uncommon", 0, () => [],
     ["When this burns, gain $b0 and draw $b1.",

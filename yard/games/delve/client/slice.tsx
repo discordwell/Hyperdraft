@@ -9,7 +9,7 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { atBunk } from "./bunk.tsx";
-import { forgeOffers, forgeTiles } from "./views.tsx";
+import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
@@ -232,15 +232,14 @@ export const slice: Slice<Shape> = {
     const offers = forgeOffers(step.before, step.before.legal);
     const offer = offers.find((f) => f.key === step.key);
     const forged = offer?.card ?? null;
+    const places = forged === null ? [] : forgePlaces(forgeStands(step.before, forgeTiles(step.before, step.before.legal), local.raised?.places));
     const opened = openingOf(step);
     const night = nightOf(step);
     // A raise paid for on the page after a night leaves that page standing.
     const stays = forged !== null && step.after.inner.screen.view === "board";
-    // Where the raised card's tile stood among the forge's tiles before the raise (G2 r2, looker-first-timer F10).
-    const at = forged === null ? -1 : forgeTiles(step.before, step.before.legal).findIndex((t) => ("open" in t ? t.open.card : t.short.card)?.uid === forged.uid);
     return {
       aim: null,
-      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: offer!.to, offers: Math.max(offers.length, local.raised?.offers ?? 0), ...(at < 0 ? {} : { at }) },
+      raised: forged === null ? null : { uid: forged.uid as unknown as number, tier: offer!.to, places, opened: local.raised?.opened ?? places.length },
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
       // A4 carry (2026-12-19; ADDENDUM 10 item 6a): a line the stage held as the player acted is passed, a lay among the
       // acts, so it goes at the first action and stays gone (fight.tsx `StageLine` lets it go after a few seconds too).

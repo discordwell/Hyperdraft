@@ -14,6 +14,7 @@ import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE } from "../content/statuses.ts";
 import { DIG_ON } from "../mechanics/course/digon.ts";
+import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from "../mechanics/types.ts";
@@ -367,7 +368,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         two.work("");
         return now;
       });
-      expect(seen).toEqual(orderOf(miner).map((move) => ["Pick", move]));
+      expect(seen).toEqual(orderOf(miner).map((move, i) => [i % 2 === 0 ? "Pick" : move, move]));
       const shy = foes.find((d) => d.pattern.then.kind === "cycle" && (d.mech?.[COURSE] as CourseFoeData | undefined)?.night === true)!;
       const behind = fight(["lamp"], { foes: [IDLE, { ...shy, hp: 90_000 }] });
       expect(behind.next(1)).toBeNull();
@@ -522,20 +523,22 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "next-card-digs": {
-    says: "no",
-    shows: "a Brace before a Pick on blocks 1 and 2, clear of the face, gives twice what it gives before a Chisel, and the Pick hits",
+    says: "yes",
+    shows: "a Brace before a Pick on the face, or before Hammer and Gad on any block, gives twice what it gives before a Chisel; before a Pick that hits, or that finds no ore or too hard a seam, only as much",
     play: () => {
-      const deck: Card[] = ["brace", "pick", "chisel"];
-      const big: Setup = { foes: [{ hit: 40 }], seam: seam(90) };
-      const guard = (row: string) => lost("", deck, big) - lost(row, deck, big);
-      expect(guard("brace@1 chisel@2")).toBeGreaterThan(0);
-      expect(guard("brace@1 pick@2")).toBe(2 * guard("brace@1 chisel@2"));
+      const deck: Card[] = ["brace", "pick", "chisel", "gad"];
+      const big = (ore: Setup["seam"]): Setup => ({ foes: [{ hit: 40 }], seam: ore });
+      const guard = (row: string, ore = seam(90)) => lost("", deck, big(ore)) - lost(row, deck, big(ore));
+      const once = guard("brace@1 chisel@2");
+      expect(once).toBeGreaterThan(0);
+      expect([guard("brace@3 pick@4"), guard("brace@1 gad@2")]).toEqual([2 * once, 2 * once]);
+      expect([guard("brace@1 pick@2"), guard("brace@3 pick@4", seam(0)), guard("brace@3 pick@4", seam(90, 5))]).toEqual([once, once, once]);
       expect(fight(deck, { seam: seam(90) }).work("brace@1 pick@2").hurt()).toBeGreaterThan(0);
     },
   },
   "burst-this-work": {
     says: "yes",
-    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts; and the purse holds none of what either Work dug or shook loose",
     play: () => {
       const deck: Card[] = ["burst", "pick"];
       const rich: Setup = { seam: seam(90), alone: true };
@@ -546,6 +549,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const once = f.hurt();
       const again = f.work("burst@1").hurt() - once;
       expect(again).toBeLessThan(once);
+      expect(oreWonOf(f.course)).toBe(0);
       // As much as laid twice in a fight with no dig at all.
       const bare = fight(deck, rich).work("burst@1");
       const first = bare.hurt();

@@ -100,6 +100,22 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
   });
 });
 
+// 2026-12-22: two rooms where a run lost most of its health on turn two, as everything in them struck together.
+describe.each(["regular", "hard"] as const)("one after the other on %s", (difficulty) => {
+  it.each([
+    ["barricade", [0, 15, 21]],
+    ["a3_storm_drains", [6, 17, 20]],
+  ] as const)("%s has one more thing strike each turn", (key, hits) => {
+    const came: number[] = [];
+    let s = enter(key, difficulty);
+    for (let t = 0; t < 3; t++) {
+      came.push(signs(s).reduce((n, x) => n + x.hits, 0));
+      s = endTurn(s);
+    }
+    expect(came).toEqual(hits);
+  });
+});
+
 // Regression (the players' runs, 2026-12-22): on First One Out's second turn the big one rolled over as the moth dived, 25
 // at once with no more warning than any move has. The room cost 18 health and ended 12 of the 113 runs that met it.
 describe.each(["regular", "hard"] as const)("First One Out on %s", (difficulty) => {

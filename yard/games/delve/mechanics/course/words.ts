@@ -121,8 +121,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       const per = typeof op.per === "number" ? op.per : n(op.per);
       // A3 r2 (the true-text C3): one hit of the count times its size, said as one hit, since a rider reads each hit.
       // One that climbs says its first three counts, as the Fold and Drive Home do.
-      const each = op.climbs === true ? `${perCount(op, 1, per)} with one ${countWords(op.count)}, ${perCount(op, 2, per)} with two, ${perCount(op, 3, per)} with three, and more after` : `${per} for each ${countWords(op.count)}`;
-      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}hit ${whoObject(op.who)}${op.climbs === true ? "" : " once,"} for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
+      const each = op.climbs === true ? `${perCount(op, 1, per)} with one${op.burns === true ? "" : ` ${countWords(op.count)}`}, ${perCount(op, 2, per)} with two, ${perCount(op, 3, per)} with three, and more after` : `${per} for each ${countWords(op.count)}`;
+      if (op.count !== "own") return `${op.after === true ? "after this Work, " : ""}${op.burns === true ? "blow up its ore: " : ""}hit ${whoObject(op.who)}${op.climbs === true ? "" : " once,"} for ${each}${op.count === "oreBeyond" ? `. ${ORE_BEFORE}` : ""}`;
       // A spike that grows (Light the Room, Struck Lode): its hit at each fire, as a person counts them (T7-spike-words:
       // "It hits harder every time it fires", not "its number", which no card shows as a thing).
       // A3 r1 (LN159: Struck Lode's words were 58, over the 40 a card holds): its first hit and what each fire adds.
@@ -282,8 +282,8 @@ function sentences(ops: readonly CourseOp[], tier: number, t: CourseTuning, say:
 }
 
 /** What a card does at a tier, with nothing of where it stands or of its width: what the page says of a thing beside the course. */
-export function doesText(data: CourseCardData, tier: number, t: CourseTuning): string {
-  const say: Say = { spike: data.kind === "spike", grows: data.spike?.grows ?? 0, beside: goesBeside(data, t), edges: "card that hits", starter: STONE, tier, own: tier, t, n: (s) => amountAt(t, s, tier, tier), ring: ONE_NOISE.ring };
+export function doesText(data: CourseCardData, tier: number, t: CourseTuning, own: Tier = tier): string {
+  const say: Say = { spike: data.kind === "spike", grows: data.spike?.grows ?? 0, beside: goesBeside(data, t), edges: "card that hits", starter: STONE, tier, own, t, n: (s) => amountAt(t, s, tier, own), ring: ONE_NOISE.ring };
   return sentences(data.ops, tier, t, say).map((x) => `${x}.`).join(" ");
 }
 
@@ -463,6 +463,13 @@ function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say
 /** Whether a card's numbers change with the tier it fires at, its own metal the same: a card lifted a tier says other words. */
 export const tiered = (data: CourseCardData, t: CourseTuning): boolean => courseText(data, 1, t, undefined, undefined, undefined, undefined, 0) !== courseText(data, 0, t);
 
+/** How much of a card of the metal `own` the row changes by firing it at `tier`: each of its numbers, some of them (its counts go by its metal), or none. */
+export type Grows = "all" | "some" | "none";
+export function growsTo(data: CourseCardData, own: Tier, tier: Tier, t: CourseTuning): Grows {
+  const said = courseText(data, tier, t, undefined, undefined, undefined, undefined, own);
+  return said === courseText(data, own, t) ? "none" : said === courseText(data, tier, t) ? "all" : "some";
+}
+
 /** Whether a raise from `tier` changes the card's words, and so one of its numbers: the forge makes no other. */
 export const raiseTells = (data: CourseCardData, tier: number, t: CourseTuning): boolean => courseText(data, tier + 1, t) !== courseText(data, tier, t);
 
@@ -572,6 +579,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `${n} ore is shaken loose.`;
     case "packed":
       return `${n} more ore is yours when you win.`;
+    case "burnt":
+      return `${n} ore goes up in the blast.`;
     case "rang":
       return "A spike rings.";
     case "walled":
@@ -729,6 +738,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} shakes ${n} ore loose.`;
     case "packed":
       return `${card}${at} finds ${n} more ore, yours when you win.`;
+    case "burnt":
+      return `${card}${at} blows up ${n} ore.`;
     // The noise a ring makes as the noise's tuning sets it (T5 r6 F4: under ring-and-a-half it said 1).
     case "rang":
       return `${card}${at} rings: ${noiseNumber(a.ring ?? 1)} noise.`;
@@ -850,8 +861,8 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
  */
 export type BlockView = {
   readonly at: number;
-  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to. 2026-12-22: `under`, it lies under a foe's shield. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: true; readonly edgesUp?: number; readonly of?: number } | null;
+  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to; `lift`, the tiers above its metal a thing that adds to every dig stands at. 2026-12-22: `under`, it lies under a foe's shield. */
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: true; readonly edgesUp?: number; readonly of?: number; readonly lift?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
   /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
@@ -873,12 +884,14 @@ export type CourseView = {
    * Room after the Work each is set), with a spike's number and what it grows by, as on a block; `lights` the lights a
    * thing is whose count grows (Glowworm Jar).
    */
-  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number }[];
+  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly lift?: number }[];
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;
   /** 2026-12-22: ore put in the pack beside what was dug (Ore Cart, Lucky Find), paid with it once the fight is won. Absent: none. */
   readonly extra?: number;
+  /** 2026-12-22: ore dug that went up in Burst the Vein's blast, paid no more. Absent: none. */
+  readonly burnt?: number;
   /** 2026-12-22 (Crust of Bread): the health the foes' last turn took from Wren, not yet mended. */
   readonly lost: number;
   /** The health it took from her walls. */
@@ -1042,8 +1055,8 @@ export function courseLines(view: Json): string[] {
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ${tierName(v.seam.metal)} ore left` : "dug out";
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
-  const found = v.extra ?? 0;
-  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${dug + found > 0 ? ", yours when the fight is won" : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const found = v.extra ?? 0, burnt = v.burnt ?? 0;
+  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${dug + found - burnt > 0 ? `, ${burnt > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);

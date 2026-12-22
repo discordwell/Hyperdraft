@@ -39,6 +39,8 @@ export type FoeCtx = {
   readonly lands: (amount?: number) => number;
   /** Its Rise now. */
   readonly rise: number;
+  /** The dark has drawn in on the fight, as this turn started (rule noise.draws-in). */
+  readonly drawn: boolean;
   /** Changes the move it shows, by name. */
   readonly show: (move: string) => void;
   /** Makes a move now, the one it shows or the one named; the walls of `unmet`, by their uids, do not meet its hits. */
@@ -75,15 +77,15 @@ export type WorkDone = {
  */
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */
-  readonly says: (hard: boolean) => string;
+  readonly says: (hard: boolean, /** Its own number this turn (`FoeState.n`), in a fight; none on its wiki page. */ n?: number) => string;
   /** The rest of its rule, for its wiki page: what counts and what does not. */
   readonly more?: readonly string[];
   /** Her Work changes the move it shows (`FoeCtx.show`), so the page has over its head the one the row as laid will bring. */
   readonly turns?: true;
   /** Its moves show in the dark too, all of them or those named: each is a mark on her own things, or counts what was hers. A move that is none of its order's (content `asides`) shows without this. */
   readonly seen?: true | readonly string[];
-  /** What it has of hers now, in a line on its hover after its question; null with nothing. */
-  readonly has?: (me: FoeState, thing: (uid: number) => string) => string | null;
+  /** What it has of hers now, or does once the dark has `drawn` in, in a line on its hover after its question; null with nothing. */
+  readonly has?: (me: FoeState, thing: (uid: number) => string, drawn: boolean) => string | null;
   /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
   readonly enters?: (x: FoeCtx) => void;
   /** Wren's turn starts, before she draws: the course is as long as it will be and nothing is laid yet. */
