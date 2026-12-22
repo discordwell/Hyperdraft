@@ -189,7 +189,7 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
     case "targetHurt":
       return 0.4;
     case "targetAtMost":
-      return 0.35;
+      return 0.5;
     case "targetAboutToAttack": {
       const p = rates.cond["targetAboutToAttack"] ?? 0.6;
       return c.is ? p : 1 - p;

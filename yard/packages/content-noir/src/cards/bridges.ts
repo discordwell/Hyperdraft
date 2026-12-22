@@ -89,8 +89,8 @@ export const bridgeCards: readonly CardDef[] = [
   {
     // Called now, sunk next turn: it lands where he will be, on what you put on him meanwhile (engine/later.ts runLines: with him gone, on whoever has the most health).
     id: cardId("called_shot"), name: "Called Shot", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "lens"],
-    base: face(1, nextTurn(damage(24))),
-    upgraded: face(1, [{ op: "delay", effect: [damage(24)], turns: 2 }]),
+    base: face(1, nextTurn(damage(18))),
+    upgraded: face(1, [{ op: "delay", effect: [damage(18)], turns: 2 }]),
   },
   {
     id: cardId("mean_streak"), name: "Mean Streak", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["boot", "lips"],

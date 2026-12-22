@@ -160,8 +160,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("closing_in"), name: "Closing In", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["lips"],
     // Every step of the case brings it back for nothing, spent or played: it wants steps filled one at a time, and often.
-    base: { ...face(1, [damage(9)]), returns: "stepFilled" },
-    upgraded: { ...face(1, [damage(9, { target: allEnemies })]), returns: "stepFilled" },
+    base: { ...face(1, [damage(6)]), returns: "stepFilled" },
+    upgraded: { ...face(1, [damage(6, { target: allEnemies })]), returns: "stepFilled" },
   },
   {
     id: cardId("night_owl"), name: "Night Owl", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
@@ -272,8 +272,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("dig_in"), name: "Dig In", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
     // Sandbag on sandbag: it is worth a second copy, a thin deck and a long fight.
-    base: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 8, 8))]),
-    upgraded: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 8, 8)), { op: "comeBack", to: "drawTop" }]),
+    base: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 4, 8))]),
+    upgraded: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 4, 8)), { op: "comeBack", to: "drawTop" }]),
   },
   {
     id: cardId("the_hard_way"), name: "The Hard Way", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["boot", "book"],

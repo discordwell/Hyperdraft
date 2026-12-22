@@ -22,7 +22,7 @@ const airtightCase: Passives = {
   statics: [],
 };
 // Grit once for each of the five symbols, whenever you first pitch it: it asks for a pitch you would not have made.
-const method = (...more: Effect): Passives => ({ triggers: [{ on: "symbolSpent", when: null, effect: [{ op: "gainGrit", n: 2 }, ...more] }], statics: [] });
+const method = (...more: Effect): Passives => ({ triggers: [{ on: "symbolSpent", when: null, effect: [{ op: "gainGrit", n: 1 }, ...more] }], statics: [] });
 
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 
