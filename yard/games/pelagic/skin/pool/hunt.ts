@@ -5,7 +5,7 @@ import type { Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
 import type { Made } from './make.ts'
 
-const { sin, cos, PI, max, min, hypot, floor, sqrt, abs } = Math
+const { sin, cos, PI, max, min, hypot, floor, abs } = Math
 const { lerp, smoothstep: ease } = T.MathUtils
 /** A shade between two of the palette's colours. */
 const blend = (a: string, b: string, t: number) => '#' + new T.Color(a).lerp(new T.Color(b), t).getHexString()
@@ -22,7 +22,7 @@ function plump(knots: Knot[], n = 14): Knot[] {
     return [at.x, at.y, at.z, max(.05, g.y), max(.05, g.z)]
   })
 }
-const flesh = (j: Joint, color: string, knots: Knot[], belly?: string, n = 14, finish = 0) => j.tube(color, plump(knots, n), finish, belly, 1)
+const flesh = (j: Joint, color: string, knots: Knot[], belly?: string, n = 14) => j.tube(color, plump(knots, n), 0, belly, 1)
 
 /** A tooth: its root, its point, and how thick it stands. */
 function tooth(j: Joint, [x, y, z]: V, [tx, ty, tz]: V, r: number, color: string = p.foam, bow = 0) {
@@ -248,8 +248,8 @@ function loosejaw({ body, moves }: Rig) {
     head.position.set(x + 6 * strike, y + 5, 0)
     head.rotation.z = .3 + .03 * breath + .34 * strike + .22 * coil - .12 * recoil
     // It hangs like a gate off the latch. Thrown, it goes out farther than the fish is long, and scoops.
-    strut.rotation.z = -1.52 + .1 * sin(t * 1.2) * live + .58 * strike - .34 * coil - .3 * recoil - .2 * sink
-    hoop.rotation.z = 1.02 + .13 * sin(t * 1.2 - .9) * live - .62 * strike - .5 * coil - .6 * recoil - .5 * sink
+    strut.rotation.z = -1.52 + .1 * sin(t * 1.2) * live + .36 * strike - .34 * coil - .3 * recoil - .2 * sink
+    hoop.rotation.z = 1.02 + .13 * sin(t * 1.2 - .9) * live - .46 * strike - .5 * coil - .6 * recoil - .5 * sink
     hoop.scale.x = 1 + .26 * strike
     hoop.rotation.x = .16 * recoil
     const a = head.rotation.z, b = a + strut.rotation.z, c = b + hoop.rotation.z
@@ -416,7 +416,7 @@ function giantIsopod({ body, moves }: Rig) {
     lie.turn(-46 + 22 * strike, -42, way, { hold: 1 })
     const [hx, hy] = lie.at(0)
     head.position.set(hx, hy, 0)
-    head.rotation.z = way(0) - .22 + .1 * breath * .3 - .1 * strike - .4 * recoil
+    head.rotation.z = way(0) - .22 + .03 * breath - .1 * strike - .4 * recoil
     horns.forEach((horn, k) => { horn.rotation.z = .05 * sin(t * 1.6 + k * 1.4) * live + .35 * strike - .2 * coil - .3 * recoil })
     for (const { leg, s, i, u } of legs) {
       const [x, y, z] = lie.at(u * long, -high(u) * .62, s * deep(u) * .55)
