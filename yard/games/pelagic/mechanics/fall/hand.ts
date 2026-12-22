@@ -1,6 +1,6 @@
 // The hand (rules 2). Six cards on turn 1 with two or three sources among them, then two a turn; and never a turn's start
-// without a source to lay, or without a card to play, while her deck has one. She keeps the whole hand from turn to turn
-// (core's `pocket`), and as her turn ends what is over the limit goes to the spent pile.
+// without a source to lay, or without a card to play, while her deck has one. She keeps the whole hand from turn to turn,
+// a card nothing plays as much as any other, and as her turn ends what is over the limit goes to the spent pile.
 
 import type { CardUid, EncSim, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { shuffleDiscardIntoDraw } from "../../../../packages/core/src/index.ts";
@@ -15,6 +15,9 @@ export function fallDraw(es: EncSim, _s: FallState, chassis: number): number {
   const { draw, hand } = fallTuning(es.game);
   return (es.enc.turn > 1 ? draw.perTurn : hand.opening) + Math.max(0, chassis - es.game.content.tuning.draw);
 }
+
+/** The module's `keepsHand`: all of it. What is over the limit has gone by then (`spendExtra`). */
+export const wholeHand = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.map((h) => h.uid);
 
 /** How many cards she keeps as a turn ends. */
 export function handLimit(game: Game, run: RunState): number {

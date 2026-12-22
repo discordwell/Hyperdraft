@@ -143,11 +143,11 @@ export function keepsakeWords(game: Game, run: RunState): readonly Words[] {
 // ---- building ---------------------------------------------------------------------------------------------------------
 
 /** The one operation on every face: the module does the whole card. */
-const PLAYS: CardFace = { cost: 0, keywords: ["pocket"], effect: [{ op: "mech", id: FALL, ev: PLAY, n: 0 }] };
+const PLAYS: CardFace = { cost: 0, keywords: [], effect: [{ op: "mech", id: FALL, ev: PLAY, n: 0 }] };
 
 /**
- * The core card a card's data makes: no energy (the fall pays its mana), `pocket` (the fall keeps the hand), and the one
- * operation. A basic source follows the deck by itself, and a source has one form, so neither is ever practised.
+ * The core card a card's data makes: no energy (the fall pays its mana), and the one operation. A basic source follows
+ * the deck by itself, and a source has one form, so neither is ever practised.
  */
 export function cardDefOf(key: string, card: { readonly name: string; readonly rarity: Rarity; readonly data: FallCard }): CardDef {
   const { data } = card;
@@ -183,7 +183,6 @@ export function fallCheck(game: Game): readonly MechFault[] {
       const [op, ...more] = face.effect;
       const one = op !== undefined && more.length === 0 && op.op === "mech" && op.id === FALL && op.ev === PLAY;
       if (!one) out.push({ code: "fall.play-op", path: `${at}.${tier}.effect`, message: `${def.name}'s ${tier} face is not the one PLAY operation: the fall plays the whole card from its data` });
-      if (!face.keywords.includes("pocket")) out.push({ code: "fall.pocket", path: `${at}.${tier}.keywords`, message: `${def.name}'s ${tier} face does not carry pocket: the hand is kept by it alone` });
       if (face.cost !== 0) out.push({ code: "fall.energy", path: `${at}.${tier}.cost`, message: `${def.name}'s ${tier} face costs ${face.cost} energy: the fall pays its mana, and core spends no energy` });
     }
   }
