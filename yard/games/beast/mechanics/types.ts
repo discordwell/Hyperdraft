@@ -90,11 +90,16 @@ export type ThingData = {
   readonly allOne?: number;
   /** The Hard tuning (2026-12-22): its nerve is this many equal parts, and his cards take at most one a turn (cage/parts.ts). */
   readonly parts?: number;
+  /** It checks the bag (cage/gate.ts `checkBag`): each card in the deck past `free` makes every hit of its `hit` harder and its nerve `nerve` more. */
+  readonly bag?: Bag;
   /** What it counts of his turn while it is loose, and answers with panic on the cage. */
   readonly tally?: Tally;
 };
 
 /** What a thing may count: the cards drawn after the turn's deal, the cards played, the loud ones among them. */
+/** What a thing makes of his deck: each card past the `free` ones is `hit` on every hit and `nerve` on its nerve. */
+export type Bag = { readonly free: number; readonly hit: number; readonly nerve: number };
+
 export const TALLY_OF = ["drawn", "played", "loud"] as const;
 export type TallyOf = (typeof TALLY_OF)[number];
 /**
