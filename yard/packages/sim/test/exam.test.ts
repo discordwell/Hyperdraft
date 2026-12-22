@@ -284,6 +284,12 @@ describe("the page", () => {
     expect(of(played(() => false)).short).toContain("PLAYING is at fault");
   });
 
+  it("says how many runs were cut off in a fight that would not end", () => {
+    const rows = new Map([...played(() => true)].map(([name, its]) => [name, its.map((r) => (name.includes(".plain|") && r.salt === 0 && r.start === start(1) ? { ...r, result: "capped" as const } : r))]));
+    expect(of(rows).short).toContain("Cut off in a fight that would not end, and counted as not won: A Made-up Game, Hard 1 of 120.");
+    expect(of(played(() => true)).short).not.toContain("Cut off");
+  });
+
   it("names a game nobody has played yet, and says how much of the exam there is", () => {
     const { short } = of(new Map());
     expect(short).toContain("Not played yet: A Made-up Game, Hard (4 of 8)");

@@ -247,7 +247,14 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
   if (not.length > 0) lines.push(`- Not played yet: ${not.map((p) => `${p.name} (${p.runs.filter((r) => r.won).length} of ${p.runs.length})`).join("; ")}.`);
   lines.push("", `Left out: ${x.short.length + x.none} runs of under ${PLAYED} actions${x.unread === 0 ? "" : `, ${x.unread} that no player can be set to`}. A run the person left counts as not won. Percentages are 95% intervals. "Like it": it took a third or more of the deck by what its cards did late in the person's run, and stands nearer to all its offers allowed than to blind picking.`);
   const lost = Object.values(x.lost).reduce((s, n) => s + n, 0);
-  if (lost > 0) lines.push(`${plural(lost, "run")} went on too long or failed and are in no count; more.md says whose.`);
+  // A fight that neither side ends is cut off at the sim's last turn: the player stood still in it.
+  const cut = has.flatMap((p) => {
+    const rows = p.builds.flatMap((b) => [...new Set([...x.players.map(armOf), "random", "set"])].flatMap((arm) => b.arm(arm)));
+    const n = rows.filter((r) => r.result === "capped").length;
+    return n === 0 ? [] : [`${p.name} ${n} of ${rows.length}`];
+  });
+  const off = [...(cut.length === 0 ? [] : [`Cut off in a fight that would not end, and counted as not won: ${cut.join("; ")}.`]), ...(lost === 0 ? [] : [`${plural(lost, "run")} went on too long or failed and are in no count; more.md says whose.`])];
+  if (off.length > 0) lines.push(off.join(" "));
   if (lines.filter((l) => l !== "").length > LINES) lines.push("", "(longer than it should be: name fewer games)");
   return { short: `${lines.join("\n")}\n`, more: moreOf(x, parts) };
 }
