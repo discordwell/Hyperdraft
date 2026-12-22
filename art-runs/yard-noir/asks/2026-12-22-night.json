@@ -249,6 +249,17 @@
    "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: one stiff white sheet of paper lies tilted toward us in its turned-back cover of bright cobalt-blue legal paper, empty but for a single wet, looping stroke of blue-black ink along its foot, a flourish that spells nothing. A man's thumb with an inky tip still presses the bottom corner, just too late to take it back, the cuff behind it of ochre-tan coat cloth. The ground behind is a deep crimson red. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature."
   },
   {
+   "key": "card.torn_page",
+   "kind": "card",
+   "style": "card",
+   "size": [
+    1536,
+    1024
+   ],
+   "for": "Four Pieces of a Letter (fight 13, Act 1)",
+   "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: one torn quarter of a letter, very large and near, held up by a bare thumb and two fingers that come in from the lower right. The cream paper is thick and soft, folded once, with two straight edges and two ragged torn ones, and across it run a few slanting strokes of blue ink that stop dead at the tear, a loose hand's scrawl that is no letter and no word. One corner is scorched brown and black with a thin bright orange line of fire still creeping along it, and a single curl of pale smoke rises from it. The ground behind is a strong crimson red. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures. The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature."
+  },
+  {
    "key": "relic.the_first_call",
    "kind": "relic",
    "style": "thing",
