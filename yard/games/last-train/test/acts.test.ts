@@ -40,22 +40,22 @@ const withCoupled = (key: CardKey, coupled: CardData["coupled"][0]): CardData =>
 
 /** Each of the owner's eight on the fake port, doing what `OWNER_WORDS` says. */
 const OWNER_ACTS: Readonly<Record<(typeof OWNER_KEYS)[number], () => void>> = {
-  // "Generate 2 Heat."
+  // "Generate 3 Heat."
   coal_shovel: () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     runTrain(ctx, "run");
-    expect(ctx.s.heat).toBe(2);
+    expect(ctx.s.heat).toBe(3);
   },
-  // "Spend 2 Heat to deal 12 damage." With 1 Heat it spends none and deals none.
+  // "Spend 2 Heat to deal 16 damage." With 1 Heat it spends none and deals none.
   steam_hammer: () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "steam_hammer");
     ctx.s.heat = 3;
     runTrain(ctx, "run");
-    expect([ctx.s.heat, hp(f)]).toEqual([1, 63]);
+    expect([ctx.s.heat, hp(f)]).toEqual([1, 59]);
     runTrain(ctx, "run");
-    expect([ctx.s.heat, hp(f)]).toEqual([1, 63]);
+    expect([ctx.s.heat, hp(f)]).toEqual([1, 59]);
   },
   // "Whenever a carriage deals damage, draw a card." A car that deals none draws nothing.
   salvage_crew: () => {
@@ -73,7 +73,7 @@ const OWNER_ACTS: Readonly<Record<(typeof OWNER_KEYS)[number], () => void>> = {
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "double_shift");
     runTrain(ctx, "run");
-    expect([ctx.s.heat, ctx.s.run.repeats]).toEqual([4, 1]);
+    expect([ctx.s.heat, ctx.s.run.repeats]).toEqual([6, 1]);
   },
   // "When this carriage is destroyed, activate every other carriage."
   dead_mans_switch: () => {
@@ -83,7 +83,7 @@ const OWNER_ACTS: Readonly<Record<(typeof OWNER_KEYS)[number], () => void>> = {
     car(ctx, f, 3, 3, "dead_mans_switch");
     leave(ctx, 3, "discard");
     // Neither had activated this turn, so neither is a repeat.
-    expect([ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([2, 73, 0]);
+    expect([ctx.s.heat, hp(f), ctx.s.run.repeats]).toEqual([3, 73, 0]);
   },
   // "Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn."
   runaway_boiler: () => {
@@ -92,7 +92,7 @@ const OWNER_ACTS: Readonly<Record<(typeof OWNER_KEYS)[number], () => void>> = {
     ctx.s.heat = 6;
     runTrain(ctx, "run");
     expect(ctx.s.heat).toBe(12);
-    whistle(ctx, { lays: [], highball: false });
+    whistle(ctx, { lays: [], lever: "end" });
     expect(f.hp).toBe(80 - 2);
   },
   // "Whenever you draw your third card this turn, gain 1 energy." Once a turn.
@@ -117,7 +117,7 @@ const OWNER_ACTS: Readonly<Record<(typeof OWNER_KEYS)[number], () => void>> = {
     expect(ctx.s.cars).toEqual({ 1: 3, 2: 2, 3: 1 });
     // Headbutt fired in its turn and again from the rod, a repeat; the shovel fired from the rod, its first, and had no
     // turn of its own after.
-    expect([hp(f), ctx.s.heat, ctx.s.run.repeats]).toEqual([71, 2, 1]);
+    expect([hp(f), ctx.s.heat, ctx.s.run.repeats]).toEqual([71, 3, 1]);
   },
 };
 
@@ -169,7 +169,7 @@ describe("promise 14: Coupling Rod at an end of the train swaps the two carriage
     // The shovel in its turn; the second rod (fired by the first) moves it to flatcar 2 and fires it; the first rod fires
     // it again, being the other car it swapped, and never fires itself; then Headbutt in its turn.
     expect(fires).toEqual([1, 1, 3, 1, 2, 4]);
-    expect([ctx.s.cars, ctx.s.heat]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 6]);
+    expect([ctx.s.cars, ctx.s.heat]).toEqual([{ 1: 3, 2: 1, 3: 2, 4: 4 }, 9]);
   });
 
   it("with one other carriage it swaps nothing and activates that one", () => {
@@ -185,7 +185,7 @@ describe("promise 14: Coupling Rod at an end of the train swaps the two carriage
   // Regression (A1 r1 examples-train finding 2): a swap was never told, so the narration said nothing of two cars changing
   // places and the page's fold kept each car on its old flatcar. Each swap is a `swap` event, about the nearer flatcar,
   // n the other, before the fires it sets off.
-  it("tells each swap, the nearer carriage and the other, before the carriages it activates activate", () => {
+  it("tells each swap, the nearer carriage and the other, before the carriages it activates do", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "coupling_rod");
@@ -227,32 +227,70 @@ describe("the acts of a Played face", () => {
     playCard(ctx, held(f, 1, "scalding_jet"), null);
     ctx.s.heat = 2;
     playCard(ctx, held(f, 2, "scalding_jet"), null);
-    expect([hp(f, 100), hp(f, 101), ctx.s.heat]).toEqual([20, 65, 0]);
+    expect([hp(f, 100), hp(f, 101), ctx.s.heat]).toEqual([30 - 4 - 12, 75 - 4 - 12, 0]);
   });
 
   it("blasts all the Heat, and a carriage half of it rounded down", () => {
     const { f, ctx } = fight();
     ctx.s.heat = 5;
     playCard(ctx, held(f, 1, "firebox_blast"), 100);
-    expect([ctx.s.heat, hp(f)]).toEqual([0, 60]);
+    expect([ctx.s.heat, hp(f)]).toEqual([0, 55]);
     car(ctx, f, 1, 2, "firebox_blast");
     ctx.s.heat = 5;
     runTrain(ctx, "run");
-    expect([ctx.s.heat, hp(f)]).toEqual([3, 54]);
+    expect([ctx.s.heat, hp(f)]).toEqual([3, 47]);
   });
 
-  it("rams with all its Block, or with the Block the carriage loses and none without it", () => {
+  it("rams with all its Block and loses it, a carriage with half of it, rounded down", () => {
     const { f, ctx } = fight();
     f.block = 10;
     playCard(ctx, held(f, 1, "ram"), 100);
-    expect([f.block, hp(f)]).toEqual([0, 60]);
+    expect([f.block, hp(f)]).toEqual([0, 55]);
     car(ctx, f, 1, 2, "ram");
-    f.block = 4;
     runTrain(ctx, "run");
-    expect([f.block, hp(f)]).toEqual([4, 60]);
-    f.block = 6;
+    expect([f.block, hp(f)]).toEqual([0, 55]);
+    f.block = 7;
     runTrain(ctx, "run");
-    expect([f.block, hp(f)]).toEqual([1, 49]);
+    expect([f.block, hp(f)]).toEqual([4, 55 - 9]);
+  });
+
+  it("rams with its Block and keeps it (Cow Tipping)", () => {
+    const { f, ctx } = fight();
+    f.block = 10;
+    playCard(ctx, held(f, 1, "cow_tipping"), 100);
+    expect([f.block, hp(f)]).toEqual([10, 65]);
+    car(ctx, f, 1, 2, "cow_tipping");
+    f.block = 7;
+    runTrain(ctx, "run");
+    expect([f.block, hp(f)]).toEqual([7, 65 - 3]);
+  });
+
+  it("spends up to 5 Heat and hits for 5 more, with none to spend too (Steam Hammer)", () => {
+    for (const [heat, left, took] of [
+      [0, 0, 5],
+      [3, 0, 17],
+      [7, 2, 25],
+    ] as const) {
+      const { f, ctx } = fight();
+      ctx.s.heat = heat;
+      playCard(ctx, held(f, 1, "steam_hammer"), 100);
+      expect([ctx.s.heat, 75 - hp(f)], `${heat} Heat`).toEqual([left, took]);
+    }
+  });
+
+  it("pays for the foe it fells, once, and nothing for one that stands (Well Done)", () => {
+    for (const [health, energy, drawn] of [
+      [15, 5, 1],
+      [16, 3, 0],
+    ] as const) {
+      const { f, ctx } = fight([
+        { key: "heeler", hp: health, at: "alongside" },
+        { key: "rail_gang", hp: 75, at: "ahead" },
+      ]);
+      f.draws = [addCard(f, 50, "brace")];
+      playCard(ctx, held(f, 1, "well_done"), 100);
+      expect([f.energy, drew(f)], `${health} health`).toEqual([energy, drawn]);
+    }
   });
 
   it("reads its tallies: repeats this turn, cards drawn past the hand, carriages named, Cinders in hand", () => {
@@ -262,7 +300,7 @@ describe("the acts of a Played face", () => {
     expect(hp(f)).toBe(75 - 4 - 8);
     ctx.s.turn.drawnPast = 3;
     playCard(ctx, held(f, 2, "whistle_stop", 1), 100);
-    expect(hp(f)).toBe(63 - 24);
+    expect(hp(f)).toBe(63 - 30);
     // Two foes that go for one carriage and one for another: two carriages.
     f.foes[0]!.names = [1, 3];
     f.foes.push({ ...f.foes[0]!, uid: 101, names: [3] });
@@ -272,22 +310,22 @@ describe("the acts of a Played face", () => {
     held(f, 4, "cinder");
     held(f, 5, "cinder");
     playCard(ctx, held(f, 6, "spark_shower"), null);
-    expect([hp(f), f.burned]).toEqual([39 - 6, [4, 5]]);
+    expect([hp(f), f.burned]).toEqual([33 - 16, [4, 5]]);
   });
 
   it("burns one Cinder or every one, and does the else with none", () => {
     const { f, ctx } = fight();
     playCard(ctx, held(f, 1, "clinkers_rake"), null);
-    expect(ctx.s.heat).toBe(1);
+    expect(ctx.s.heat).toBe(2);
     held(f, 2, "cinder");
     held(f, 3, "cinder");
     playCard(ctx, held(f, 4, "clinkers_rake"), null);
-    expect([ctx.s.heat, f.burned]).toEqual([4, [2]]);
+    expect([ctx.s.heat, f.burned]).toEqual([8, [2]]);
     playCard(ctx, held(f, 5, "ash_hopper"), 100);
-    expect([hp(f), f.burned]).toEqual([63, [2, 3]]);
+    expect([hp(f), f.burned]).toEqual([59, [2, 3]]);
     // T5 r1 finding 11: with no Cinder to burn, the Ash Hopper's Played face still hits.
     playCard(ctx, held(f, 6, "ash_hopper"), 100);
-    expect(hp(f)).toBe(59);
+    expect(hp(f)).toBe(53);
   });
 
   it("draws, counting every card past the hand, and throws Cinders for the ash", () => {
@@ -296,18 +334,75 @@ describe("the acts of a Played face", () => {
     ctx.s.turn.drawn = 5;
     playCard(ctx, held(f, 1, "salvage_crew"), null);
     playCard(ctx, held(f, 2, "blowdown"), null);
-    expect([ctx.s.turn.drawn, ctx.s.turn.drawnPast, ctx.s.turn.thrown, f.energy]).toEqual([7, 2, 2, 5]);
+    expect([ctx.s.turn.drawn, ctx.s.turn.drawnPast, ctx.s.turn.thrown, f.energy]).toEqual([6, 1, 2, 5]);
   });
 
-  it("sets the train's aim on its target while it stands", () => {
+  it("reads the last pass between passes: a card for each carriage that hit, Heat for the Heat they made", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "headbutt");
+    car(ctx, f, 2, 2, "rivet_gun");
+    car(ctx, f, 3, 3, "coal_shovel");
+    f.draws = [50, 51, 52, 53].map((u) => addCard(f, u, "brace"));
+    runTrain(ctx, "run");
+    playCard(ctx, held(f, 4, "salvage_crew"), null);
+    expect(drew(f)).toBe(1 + 2);
+    playCard(ctx, held(f, 5, "bellows"), null);
+    // The pass made 3; Bellows 2 and 1 for each of them.
+    expect(ctx.s.heat).toBe(3 + 2 + 3);
+    // A played card's Heat is no carriage's: a second reads the same 3.
+    playCard(ctx, held(f, 6, "bellows", 1), null);
+    expect(ctx.s.heat).toBe(8 + 2 + 6);
+  });
+
+  it("triples the Heat, upgraded (Runaway Boiler)", () => {
+    const { f, ctx } = fight();
+    ctx.s.heat = 4;
+    playCard(ctx, held(f, 1, "runaway_boiler", 1), null);
+    expect([ctx.s.heat, ctx.s.turn.boilers]).toEqual([12, 1]);
+    expect(f.log).toContainEqual({ e: "mech", ev: "heat", n: 8, about: { card: 1 } });
+  });
+
+  it("counts itself among the cards played (Kitchen Car)", () => {
+    const { f, ctx } = fight();
+    playCard(ctx, held(f, 1, "kitchen_car"), 100);
+    playCard(ctx, held(f, 2, "brace"), null);
+    playCard(ctx, held(f, 3, "kitchen_car"), 100);
+    expect(hitsBy(f, 1).concat(hitsBy(f, 3))).toEqual([4, 12]);
+  });
+
+  it("hits again if a carriage has repeated this turn (Trip Hammer)", () => {
+    const { f, ctx } = fight();
+    playCard(ctx, held(f, 1, "trip_hammer"), 100);
+    ctx.s.turn.repeats = 1;
+    playCard(ctx, held(f, 2, "trip_hammer"), 100);
+    expect([hitsBy(f, 1), hitsBy(f, 2)]).toEqual([[6], [6, 6]]);
+  });
+
+  it("Flags its target, a carriage the foe in the sight, and an upgraded carriage every foe (Semaphore)", () => {
     const { f, ctx } = fight([
       { key: "rail_gang", hp: 75, at: "ahead" },
       { key: "heeler", hp: 20, at: "alongside" },
     ]);
-    car(ctx, f, 1, 1, "headbutt");
-    playCard(ctx, held(f, 2, "semaphore"), 101);
+    const flagged = () => f.foes.map((x) => x.flagged);
+    playCard(ctx, held(f, 1, "semaphore"), 100);
+    expect(flagged()).toEqual([2, 0]);
+    car(ctx, f, 1, 2, "semaphore");
     runTrain(ctx, "run");
-    expect([ctx.s.aim, hp(f, 100), hp(f, 101)]).toEqual([101, 75, 18]);
+    expect(flagged()).toEqual([2, 1]);
+    car(ctx, f, 1, 3, "semaphore", 1);
+    runTrain(ctx, "run");
+    expect(flagged()).toEqual([3, 2]);
+  });
+
+  it("sets the back carriages alight (Kerosene), and puts cows on the front one, or in the cab with none (Cowhand)", () => {
+    const { f, ctx } = fight();
+    playCard(ctx, held(f, 1, "cowhand"), 100);
+    expect([ctx.s.cab, ctx.s.cows]).toEqual([1, {}]);
+    for (const [i, uid] of [11, 12, 13].entries()) car(ctx, f, i + 1, uid, "brace");
+    playCard(ctx, held(f, 2, "cowhand", 1), 100);
+    expect([ctx.s.cab, ctx.s.cows]).toEqual([1, { 11: 2 }]);
+    playCard(ctx, held(f, 3, "kerosene"), null);
+    expect(ctx.s.alight).toEqual({ 12: 2, 13: 2 });
   });
 
   it("highballs from the hand: every carriage runs, Drag is gone, and the ash will hear it", () => {
@@ -316,7 +411,14 @@ describe("the acts of a Played face", () => {
     car(ctx, f, 2, 2, "headbutt");
     ctx.s.drag = 2;
     playCard(ctx, held(f, 3, "open_her_up"), null);
-    expect([ctx.s.heat, hp(f), ctx.s.drag, ctx.s.turn.highballs, f.energy]).toEqual([2, 73, 0, [2], 3]);
+    expect([ctx.s.heat, hp(f), ctx.s.drag, ctx.s.turn.highballs, f.energy]).toEqual([3, 73, 0, [2], 3]);
+  });
+
+  it("highballs clean, upgraded: the ash hears nothing of it", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "coal_shovel");
+    playCard(ctx, held(f, 3, "open_her_up", 1), null);
+    expect([ctx.s.heat, ctx.s.turn.highballs]).toEqual([3, []]);
   });
 
   it("activates the back carriage, knocks it loose, swaps the ends, and uncouples it to the hand", () => {
@@ -326,7 +428,7 @@ describe("the acts of a Played face", () => {
     playCard(ctx, held(f, 3, "double_shift"), null);
     expect(hp(f)).toBe(73);
     playCard(ctx, held(f, 4, "coupling_rod"), null);
-    expect([ctx.s.cars, ctx.s.heat, hp(f)]).toEqual([{ 1: 2, 3: 1 }, 2, 71]);
+    expect([ctx.s.cars, ctx.s.heat, hp(f)]).toEqual([{ 1: 2, 3: 1 }, 3, 71]);
     playCard(ctx, held(f, 5, "cut_loose"), null);
     expect([ctx.s.cars, f.hand.includes(1), f.energy]).toEqual([{ 1: 2 }, true, 4]);
     playCard(ctx, held(f, 6, "dead_mans_switch"), null);
@@ -358,7 +460,7 @@ describe("the acts of a Coupled face", () => {
     car(ctx, f, 1, 1, "headbutt");
     car(ctx, f, 2, 2, "rivet_gun");
     runTrain(ctx, "run");
-    // The train aims Ahead first: the headbutt fells the Gang, and the rivets go on to the heeler.
+    // The weakest first: the headbutt fells the Gang, and the rivets go on to the heeler.
     expect([hp(f, 101), hp(f, 100), ctx.s.lastRun]).toEqual([0, 17, { 1: 2, 2: 3 }]);
   });
 
@@ -369,7 +471,7 @@ describe("the acts of a Coupled face", () => {
     ];
     for (const [overflow, second] of [
       ["none", 30],
-      ["carry", 23],
+      ["carry", 30 - (16 - 5)],
     ] as const) {
       const { f, ctx } = fight(foes, { overflow });
       car(ctx, f, 1, 1, "steam_hammer");
@@ -384,18 +486,18 @@ describe("the acts of a Coupled face", () => {
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "bellows");
     runTrain(ctx, "run");
-    expect(ctx.s.heat).toBe(1);
+    expect(ctx.s.heat).toBe(2);
     car(ctx, f, 1, 3, "coal_shovel");
     car(ctx, f, 3, 4, "stokers_pride");
     f.fittings.add("big_stack");
     ctx.s.heat = 0;
     runTrain(ctx, "run");
-    // Shovel 2 and Big Stack 1, Stoker's 1; Bellows 1 and 3 for the shovel's, Stoker's 1.
-    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([9, { 1: 3, 2: 4, 3: 2 }]);
+    // Shovel 3 and Big Stack 1, Stoker's 2; Bellows 2 and 4 for the shovel's, Stoker's 2. Each carriage's by its card.
+    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([14, { 3: 4, 2: 6, 4: 4 }]);
   });
 
   // T4 r1 verifier, finding 3: reading the car behind passed the test above, where Stoker's Pride behind had made Heat
-  // too. Here only the car behind has made Heat when Bellows fires, so only the car ahead's reading gives 1.
+  // too. Here only the car behind has made Heat when Bellows fires, so only the car ahead's reading gives 2.
   it("Bellows reads the carriage ahead of it, not the carriage behind", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
@@ -403,36 +505,20 @@ describe("the acts of a Coupled face", () => {
     car(ctx, f, 3, 3, "bellows");
     car(ctx, f, 4, 4, "stokers_pride");
     runTrain(ctx, "run");
-    // Shovel 2, Stoker's 1 hearing it; Bellows 1 (the brace ahead made none), Stoker's 1 hearing it.
-    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([5, { 1: 2, 3: 1, 4: 2 }]);
+    // Shovel 3, Stoker's 2 hearing it; Bellows 2 (the brace ahead made none), Stoker's 2 hearing it.
+    expect([ctx.s.heat, ctx.s.run.heatBy]).toEqual([9, { 1: 3, 3: 2, 4: 4 }]);
   });
 
-  // T4 r1 verifier, finding 4: reading this turn's repeat fires passed every test. A highball is a second run in the
-  // turn: its Flywheel counts the repeats of its own run, "this run", not the turn's.
   // Regression (a player's look, 2026-12-21): Open Her Up ran every carriage again and a Flywheel counted none of them.
-  it("a coupled Flywheel counts every carriage that activates again in its own run, and in a highball that is all of them", () => {
+  it("a coupled Flywheel counts every carriage that has activated again this turn, and in a highball that is all of them", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "double_shift");
     const fly = car(ctx, f, 3, 3, "flywheel");
     runTrain(ctx, "run");
     runTrain(ctx, "highball");
-    // The pass: Brace again by Double Shift, 1. The highball: Brace, Double Shift, Brace once more and the Flywheel itself, 4.
-    expect([hitsBy(f, fly), ctx.s.turn.repeats]).toEqual([[4, 16], 5]);
-  });
-
-  it("sets the weakest foe as the train's aim while a Semaphore stands", () => {
-    const { f, ctx } = fight([
-      { key: "rail_gang", hp: 75, at: "ahead" },
-      { key: "heeler", hp: 20, at: "alongside" },
-    ]);
-    car(ctx, f, 1, 1, "semaphore");
-    car(ctx, f, 2, 2, "headbutt");
-    runTrain(ctx, "run");
-    expect([ctx.s.weakest, hp(f, 101)]).toEqual([true, 18]);
-    leave(ctx, 1, "discard");
-    runTrain(ctx, "run");
-    expect([ctx.s.weakest, hp(f, 100)]).toEqual([false, 73]);
+    // The pass: Brace again by Double Shift, 1. The highball: Brace, Double Shift, Brace once more and the Flywheel itself, 4 more.
+    expect([hitsBy(f, fly), ctx.s.turn.repeats]).toEqual([[3 * 1, 3 * 5], 5]);
   });
 
   it("uncouples the carriage behind it to the hand, and the run goes on without it", () => {
@@ -444,17 +530,17 @@ describe("the acts of a Coupled face", () => {
   });
 
   // Fork hopper, closed on `every` by T5 r1: the coupled Ash Hopper burns every Cinder in the hand each pass.
-  it("burns every Cinder in the hand a activate, and throws for the ash", () => {
+  it("burns every Cinder in the hand each time, and throws for the ash", () => {
     const { f, ctx } = fight();
     held(f, 10, "cinder");
     held(f, 11, "cinder");
     car(ctx, f, 1, 1, "ash_hopper");
     car(ctx, f, 2, 2, "blowdown");
     runTrain(ctx, "run");
-    expect([hp(f), f.burned, ctx.s.turn.thrown, f.energy]).toEqual([55, [10, 11], 1, 4]);
+    expect([hp(f), f.burned, ctx.s.turn.thrown, f.energy]).toEqual([75 - 2 * 13, [10, 11], 1, 4]);
   });
 
-  it("draws once for each carriage's activate that dealt damage, never for a played card's", () => {
+  it("draws once for each time a carriage activates and deals damage, never for a played card's", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "headbutt");
     car(ctx, f, 2, 2, "rivet_gun");
@@ -465,7 +551,7 @@ describe("the acts of a Coupled face", () => {
     expect(drew(f)).toBe(2);
   });
 
-  it("hears the third card past the hand under the dining-carriage fork's other arm", () => {
+  it("hears the third card past the hand under the dining-car fork's other arm", () => {
     const { f, ctx } = fight();
     const dining = withCoupled("dining_car", [{ do: "on", hears: "thirdPast", then: [{ do: "energy", n: 1 }] }]);
     const c = { ...ctx, data: (k: string) => (k === "dining_car" ? dining : ctx.data(k)) };
@@ -483,5 +569,184 @@ describe("the acts of a Coupled face", () => {
     car(ctx, f, 1, 1, "coal_shovel");
     doActs(ctx, [{ do: "highball" }], { face: "coupled", card: 1, flatcar: 1, activated: false, by: null, root: 1, heard: false });
     expect([ctx.s.heat, ctx.s.turn.highballs]).toEqual([0, []]);
+  });
+
+  it("blasts at 12 Heat or more, and does nothing under it (Well Done)", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "well_done");
+    ctx.s.heat = 11;
+    runTrain(ctx, "run");
+    expect([ctx.s.heat, hp(f)]).toEqual([11, 75]);
+    ctx.s.heat = 12;
+    runTrain(ctx, "run");
+    expect([ctx.s.heat, hp(f)]).toEqual([0, 75 - 48]);
+  });
+
+  it("sets alight the carriage ahead, and upgraded the ones either side (Kerosene); one alight already keeps its count", () => {
+    for (const [tier, lit] of [
+      [0, { 1: 2 }],
+      [1, { 1: 2, 3: 2 }],
+    ] as const) {
+      const { f, ctx } = fight();
+      car(ctx, f, 1, 1, "brace");
+      car(ctx, f, 2, 2, "kerosene", tier);
+      car(ctx, f, 3, 3, "brace");
+      runTrain(ctx, "run");
+      expect(ctx.s.alight, `tier ${tier}`).toEqual(lit);
+      ctx.s.alight["1"] = 1;
+      runTrain(ctx, "run");
+      expect(ctx.s.alight["1"], `tier ${tier}`).toBe(1);
+    }
+  });
+});
+
+// ---- "twice", and "again" -------------------------------------------------------------------------------------------
+
+describe("an act that activates twice asks once: a card still sets a carriage activating once in a chain", () => {
+  const fires = (f: FakeFight): number[] => f.log.flatMap((e) => (e.e === "mech" && e.ev === "fire" ? [e.about?.card ?? 0] : []));
+
+  it("Double Shift, upgraded, activates the carriage ahead twice, and one behind another gives no more than that", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "double_shift", 1);
+    runTrain(ctx, "run");
+    expect([fires(f), ctx.s.run.repeats]).toEqual([[1, 1, 1, 2], 2]);
+    const two = fight();
+    car(two.ctx, two.f, 1, 1, "brace");
+    car(two.ctx, two.f, 2, 2, "double_shift", 1);
+    car(two.ctx, two.f, 3, 3, "double_shift", 1);
+    runTrain(two.ctx, "run");
+    // The first in its turn: Brace twice. The second sets the first going twice, in one chain: Brace twice in it, not four times.
+    expect(fires(two.f)).toEqual([1, 1, 1, 2, 1, 1, 2, 2, 3]);
+  });
+
+  it("Dead Man's Switch, upgraded, activates every other carriage, and then every one again", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "headbutt");
+    car(ctx, f, 3, 3, "dead_mans_switch", 1);
+    leave(ctx, 3, "discard");
+    expect(fires(f)).toEqual([1, 2, 1, 2]);
+  });
+
+  it("Coupling Rod, upgraded, activates the one now nearer the locomotive once more", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "coupling_rod", 1);
+    car(ctx, f, 3, 3, "headbutt");
+    runTrain(ctx, "run");
+    // Brace in its turn; the swap puts Headbutt in front: Headbutt, Brace, then Headbutt again.
+    expect([fires(f), ctx.s.cars]).toEqual([[1, 3, 1, 3, 2], { 1: 3, 2: 2, 3: 1 }]);
+    expect(f.block).toBe(4);
+  });
+
+  it("Trip Hammer activates once more for the first card played each turn, upgraded for the first two, each a repeat", () => {
+    for (const tier of [0, 1] as const) {
+      const { f, ctx } = fight();
+      car(ctx, f, 1, 1, "trip_hammer", tier);
+      runTrain(ctx, "run");
+      for (const uid of [2, 3, 4]) playCard(ctx, held(f, uid, "brace"), null);
+      expect([hitsBy(f, 1).length, ctx.s.turn.repeats], `tier ${tier}`).toEqual([2 + tier, 1 + tier]);
+    }
+  });
+});
+
+// ---- what a carriage hears ------------------------------------------------------------------------------------------
+
+describe("what a carriage hears", () => {
+  it("hears a card played once that card's effect is done, the first card of the turn too (Kitchen Car)", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "kitchen_car");
+    playCard(ctx, held(f, 2, "headbutt"), 100);
+    playCard(ctx, held(f, 3, "brace"), null);
+    expect(f.log.flatMap((e) => (e.e === "hit" ? [[e.by, e.n]] : []))).toEqual([
+      [2, 6],
+      [1, 3],
+      [1, 3],
+    ]);
+  });
+
+  it("a carriage a foe stands on hears no card", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "kitchen_car");
+    ctx.s.boarders["1"] = 100;
+    playCard(ctx, held(f, 2, "brace"), null);
+    expect(hp(f)).toBe(75);
+  });
+
+  it("Salvage Crew draws for damage a carriage deals outside a pass: a Kitchen Car's, a Powder Car's as it goes", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "kitchen_car");
+    car(ctx, f, 2, 2, "salvage_crew");
+    car(ctx, f, 3, 3, "powder_car");
+    f.draws = [50, 51, 52].map((u) => addCard(f, u, "brace"));
+    playCard(ctx, held(f, 4, "brace"), null);
+    expect(drew(f)).toBe(1);
+    leave(ctx, 3, "discard");
+    expect([hp(f), drew(f)]).toEqual([75 - 3 - 15, 2]);
+  });
+
+  it("hears each Cinder a card burns, once for each (Ash Blanket)", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "ash_blanket");
+    held(f, 10, "cinder");
+    held(f, 11, "cinder");
+    playCard(ctx, held(f, 2, "ash_hopper"), 100);
+    expect(f.block).toBe(12);
+    expect(f.log.filter((e) => e.e === "mech" && e.ev === "burned")).toEqual([10, 11].map((card) => ({ e: "mech", ev: "burned", n: 1, about: { card } })));
+  });
+});
+
+// ---- cows -----------------------------------------------------------------------------------------------------------
+
+describe("cows add 1 each to every damage and Block number their carriage prints, each time", () => {
+  /** What one activation of the kind does with these cows aboard, after `set`: the damage of each hit, and the Block gained. */
+  const once = (key: CardKey, cows: number, set: (ctx: TrainCtx, f: FakeFight) => void = () => {}): { readonly hits: number[]; readonly block: number } => {
+    const { f, ctx } = fight([{ key: "rail_gang", hp: 500, at: "ahead" }]);
+    car(ctx, f, 1, 1, key);
+    if (cows > 0) ctx.s.cows["1"] = cows;
+    set(ctx, f);
+    f.log.length = 0;
+    runTrain(ctx, "run");
+    return { hits: hitsBy(f, 1), block: f.log.reduce((n, e) => n + (e.e === "block" ? Math.max(0, e.n) : 0), 0) };
+  };
+
+  it("one hit, three hits, Block", () => {
+    expect(once("headbutt", 4).hits).toEqual([6]);
+    expect(once("buckshot", 4).hits).toEqual([5, 5, 5]);
+    expect(once("brace", 4).block).toBe(6);
+  });
+
+  it("each of a count, before it is counted", () => {
+    expect(once("whistle_stop", 2, (c) => (c.s.turn.drawnPast = 3)).hits).toEqual([(6 + 2) * 3]);
+    // Armour Plate prints two numbers: 2, and 3 for each of two carriages named.
+    expect(once("armour_plate", 2, (_c, f) => (f.foes[0]!.names = [1, 2])).block).toBe(2 + 2 + (3 + 2) * 2);
+  });
+
+  it("each Heat of a blast, and each Block a ram loses", () => {
+    expect(once("firebox_blast", 1, (c) => (c.s.heat = 6)).hits).toEqual([3 * 5]);
+    expect(once("ram", 1, (_c, f) => (f.block = 6)).hits).toEqual([3 * 4]);
+  });
+
+  it("a ram that loses no Block, once, with no Block too", () => {
+    expect(once("cow_tipping", 3, (_c, f) => (f.block = 10)).hits).toEqual([5 + 3]);
+    expect(once("cow_tipping", 3).hits).toEqual([3]);
+  });
+
+  it("no Heat, no cards, no energy, and nothing of a card played from the hand", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "coal_shovel");
+    ctx.s.cows["1"] = 5;
+    runTrain(ctx, "run");
+    playCard(ctx, held(f, 2, "headbutt"), 100);
+    expect([ctx.s.heat, hp(f)]).toEqual([3, 69]);
+  });
+
+  it("a cow a carriage takes aboard counts from its next activation (Cowhand)", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "cowhand");
+    runTrain(ctx, "run");
+    runTrain(ctx, "run");
+    expect([hitsBy(f, 1), ctx.s.cows]).toEqual([[2, 3], { 1: 2 }]);
   });
 });

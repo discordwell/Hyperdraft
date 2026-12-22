@@ -68,7 +68,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
   bear: ["maul", "roar"], thaw: ["gore", "roar"],
   stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
-  noonman: ["chop", "stand"], delver: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["chop", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
+  noonman: ["chop", "stand"], delver: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
   hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"],
   household: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
   eel: ["lash", "stand"], serpent: ["lash", "stand"],

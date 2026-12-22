@@ -27,6 +27,14 @@ function leave(): void {
 import.meta.hot?.on("vite:beforeFullReload", leave);
 import.meta.hot?.on("vite:ws:disconnect", leave);
 
+// A type error in the files, as they stand (bin/live.ts): the page runs all the same, and `yard playable` will not pass it.
+let wrong = "";
+import.meta.hot?.on("yard:types", (now: string) => {
+  if (now !== "") say(now);
+  else if (wrong !== "" && document.getElementById("yard-live")?.textContent?.startsWith(wrong)) document.getElementById("yard-live")?.remove();
+  wrong = now;
+});
+
 // A pack that throws as it loads leaves the page on its name: the reason belongs on the page, not only in the console.
 addEventListener("error", (e) => {
   if (document.querySelector("[data-waiting]") !== null) say(`The page did not start: ${e.message}`);

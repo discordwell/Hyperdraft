@@ -36,6 +36,8 @@ export type Symbols =
   | readonly []
   | readonly [CardSymbol]
   | readonly [CardSymbol, CardSymbol]
+  /** What somebody who owes you one is worth on a case (engine/favors.ts). */
+  | readonly [CardSymbol, CardSymbol, CardSymbol]
   | readonly [CardSymbol, CardSymbol, CardSymbol];
 
 export type NonEmpty<T> = readonly [T, ...T[]];

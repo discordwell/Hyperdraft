@@ -1,4 +1,4 @@
-// The train's data on content and its check (unit module; mechanics/train/data.ts): each card's, foe's and case's
+// The train's data on content and its check (mechanics/train/data.ts): each card's, foe's and case's
 // `mech.train` parsed at the boundary, and every fault the check lists caught on a planted definition of the fixture.
 
 import { describe, expect, it } from "vitest";
@@ -60,7 +60,7 @@ describe("the train's check, each fault on a planted definition", () => {
 
   it("break: a carriage that activates another when it hears a hit, caught by train.check", () => {
     expect(codes(withData("salvage_crew", (d) => ({ ...d, coupled: [[{ do: "on", hears: "carHit", then: [{ do: "fire", car: "ahead" }] }], [{ do: "on", hears: "carHit", then: [{ do: "draw", n: 1 }] }]] })))).toEqual(["train.card-data"]);
-    // Under `lost` it may: Dead Man's Switch fires every other car as it leaves.
+    // Under `lost` it may: Dead Man's Switch activates every other carriage as it leaves.
     expect(codes(withData("salvage_crew", (d) => ({ ...d, coupled: [[{ do: "on", hears: "lost", then: [{ do: "fire", car: "ahead" }] }], [{ do: "on", hears: "lost", then: [{ do: "fireAll" }] }]] })))).toEqual([]);
   });
 
@@ -73,9 +73,26 @@ describe("the train's check, each fault on a planted definition", () => {
     expect(codes(withData("headbutt", (d) => ({ ...d, played: [[{ do: "block", n: 5 }], [{ do: "hit", n: 9 }]] })))).toEqual(["train.aim"]);
   });
 
-  it("break: a card aimed at no one that aims the train at a foe the player picks, caught by train.check", () => {
-    expect(codes(withData("brace", (d) => ({ ...d, played: [[{ do: "aim", at: "target" }], [{ do: "block", n: 8 }]] })))).toEqual(["train.aim"]);
-    expect(codes(withData("brace", (d) => ({ ...d, coupled: [[{ do: "aim", at: "target" }], [{ do: "block", n: 3 }]] })))).toEqual(["train.aim"]);
+  it("break: a card aimed at no one that Flags a foe the player picks, caught by train.check", () => {
+    expect(codes(withData("brace", (d) => ({ ...d, played: [[{ do: "flag", n: 1 }], [{ do: "block", n: 8 }]] })))).toEqual(["train.aim"]);
+    // Every foe needs no target, and a carriage Flags the foe the train aims at.
+    expect(codes(withData("brace", (d) => ({ ...d, played: [[{ do: "flag", n: 1, all: true }], [{ do: "block", n: 8 }]], coupled: [[{ do: "flag", n: 1 }], [{ do: "block", n: 3 }]] })))).toEqual([]);
+  });
+
+  it("break: an act where it can do nothing, or would never end, caught by train.check", () => {
+    const upgraded = [{ do: "block", n: 8 }];
+    const face = (which: "played" | "coupled", acts: readonly unknown[]): string[] => codes(withData("brace", (d) => ({ ...d, [which]: [acts, upgraded] })));
+    // A played card stands on no carriage: it has no cows of its own to put aboard, and no carriage ahead of it or beside it.
+    expect(face("played", [{ do: "cows", n: 1, on: "self" }])).toEqual(["train.card-data"]);
+    expect(face("played", [{ do: "light", which: "ahead" }])).toEqual(["train.card-data"]);
+    // A carriage that activated again on its own hit would do it for ever.
+    expect(face("coupled", [{ do: "on", hears: "carHit", then: [{ do: "again" }] }])).toEqual(["train.card-data"]);
+    expect(face("coupled", [{ do: "again" }])).toEqual(["train.card-data"]);
+    expect(face("coupled", [{ do: "on", hears: "cardPlayed", first: 1, then: [{ do: "again" }] }])).toEqual([]);
+    // "The first card" counts cards played, and nothing else.
+    expect(face("coupled", [{ do: "on", hears: "burned", first: 1, then: [{ do: "block", n: 1 }] }])).toEqual(["train.card-data"]);
+    expect(face("coupled", [{ do: "blast", part: 0, per: 4 }])).toEqual(["train.card-data"]);
+    expect(face("coupled", [{ do: "if", when: { is: "drag", n: 1 }, then: [] }])).toEqual(["train.card-data"]);
   });
 
   it("break: two cards of one kind, caught by train.check", () => {
@@ -84,6 +101,16 @@ describe("the train's check, each fault on a planted definition", () => {
 
   it("break: an enemy with no train data, caught by train.check", () => {
     expect(codes(withEnemy(GANG, ({ mech: _m, ...rest }) => rest))).toEqual(["train.foe-data"]);
+  });
+
+  it("reads a foe that stands in the way, and a foe's word that sets a carriage alight", () => {
+    expect(codes(withEnemy(GANG, (d) => ({ ...d, mech: { [TRAIN]: { at: "ahead", inWay: true } } })))).toEqual([]);
+    expect(codes(withEnemy(GANG, (d) => ({ ...d, mech: { [TRAIN]: { at: "ahead", inWay: "yes" } } })))).toEqual(["train.foe-data"]);
+    const pour = (ev: string): string[] => {
+      const act: EnemyDef["pattern"]["actions"][number] = { ...fixture.content.enemies[GANG]!.pattern.actions[1]!, effect: [{ op: "mech", id: TRAIN, ev, n: 0 }] };
+      return codes(withEnemy(GANG, (d) => ({ ...d, pattern: { ...d.pattern, actions: [d.pattern.actions[0], act] } })));
+    };
+    expect([pour("light:front"), pour("light:hardest"), pour("light:rear")]).toEqual([[], [], ["train.enemy-ev"]]);
   });
 
   it("break: a Company Town whose model is no enemy of the game, caught by train.check", () => {
