@@ -10,7 +10,7 @@ SPELLS = {
         Journey to Nowhere; Soulherder; Man-o'-War; Pestermite; Flickerwisp; Attended Knight; Blade Splicer; Inspiring Overseer;
         Claustrophobia; Restoration Angel; Brago, King Eternal; Whirler Rogue; Cloudblazer; Mulldrifter;
         Cloudgoat Ranger; Keiga, the Tide Star""",
-    "WB": """Soul Warden; Healer's Hawk; Ajani's Pridemate; Ayli, Eternal Pilgrim; Blood Artist; Vicious Offering; Doom Blade;
+    "WB": """Soul Warden; Healer's Hawk; Ajani's Pridemate; Ayli, Eternal Pilgrim; Blood Artist; Ophiomancer; Doom Blade;
         Indulging Patrician; Banisher Priest; Angel of Vitality; Vampire Nighthawk; Inspiring Overseer; Gorging Vulture;
         Mortify; Loxodon Warhammer; Charming Prince; Vraska's Contempt; Restoration Angel; Gray Merchant of Asphodel;
         Archangel of Thune; Selfless Spirit; Swords to Plowshares; Cruel Celebrant""",
@@ -28,7 +28,7 @@ SPELLS = {
         Mulldrifter; Silver-Fur Master""",
     "UR": """Monastery Swiftspear; Pteramander; Burst Lightning; Flame Slash; Lightning Bolt; Electrostatic Infantry; Young Pyromancer;
         Balmor, Battlemage Captain; Augur of Bolas; Arc Trail; Legion Warboss; Chart a Course; Electrolyze; Hordeling Outburst;
-        Guttersnipe; Man-o'-War; Crackling Drake; Pia and Kiran Nalaar; Control Magic; Flametongue Kavu; Sprite Dragon; Mulldrifter;
+        Guttersnipe; Man-o'-War; Crackling Drake; Pia and Kiran Nalaar; Banefire; Flametongue Kavu; Sprite Dragon; Mulldrifter;
         Glorybringer""",
     "UG": """Cloudfin Raptor; Experiment One; Master Biomancer; Llanowar Elves; Shambleshark; Scavenging Ooze;
         Jadelight Ranger; Crocanura; Control Magic; Rishkar, Peema Renegade; Man-o'-War; Call of the Herd;

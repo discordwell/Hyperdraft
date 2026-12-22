@@ -134,7 +134,7 @@ async def test_no_client_state_holds_the_id_of_a_card_the_viewer_cannot_see(reco
             assert len(opponent["hand"]) == opponent["hand_size"]
 
 
-# ── The payload's shape: the keys and value types useCatsGame.ts declares ──
+# ── The payload's shape: the keys and value types games/catsView.ts declares ──
 
 _CATEGORIES = {"Sleek", "Fluffy", "Scrappy", "Sneaky"}
 _CARD_TYPES = {"Cat", "Mood", "Snack", "Trinket", "Commander"}

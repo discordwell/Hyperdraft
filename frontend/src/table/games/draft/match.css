@@ -32,7 +32,7 @@
 [data-dress=car] .mx-life .t-then { left: calc(100% + 12px); top: -8px; }  [data-dress=car] .mx-life em svg { width: 24px; height: 24px; }
 [data-dress=car] .mx-player .dr-lamp { order: 2; width: 74px; height: 116px; margin: 0; } [data-dress=car] .mx-player .dr-lamp::before { inset: -60px -90px; }
 
-[data-dress=car] .mx-mana .t-then { left: -30px; bottom: auto; top: 50%; translate: 0 -50%; }
+[data-dress=car] .mx-mana .t-then { left: 0; bottom: auto; top: 50%; min-width: 1.2em; padding: 0 .2em; translate: 0 -50%; background: #fff5dc; color: #14243c; box-shadow: none; } [data-dress=car] .mx-mana .t-stat[data-change] .t-now { visibility: hidden; }
 [data-dress=car] .mx-player::after { display: none; } [data-dress=car] .mx-player[data-can=spot] .dr-die { filter: drop-shadow(0 0 2px var(--t-aim)) drop-shadow(0 0 2px var(--t-aim)); } [data-dress=car] .mx-player[data-aimed] .dr-die { filter: drop-shadow(0 0 3px var(--t-aim)) drop-shadow(0 0 3px var(--t-aim)) drop-shadow(0 0 12px var(--t-aim)); }
 
 /* what can be meant: a ring of two colours, seen on every frame; while a question stands, the rest steps back */
