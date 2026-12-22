@@ -177,6 +177,9 @@ export const questionLine = (x: Pick<Question, "q" | "a">): string => `${x.q} ${
  */
 export const OTHER_WORDS = "Other words for it: ";
 
+/** A rule as a page: its id, a title and its words. */
+export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
+
 export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[] };
 
 /** The page a thing has in `wiki/ask.json`: `t:` a term (a status by its term), `c:` a card, `r:` a trophy, `e:` a foe, `u:` a rule. */

@@ -194,7 +194,7 @@ export function packArt(game: Game, data: PackWikiData = {}): GameArt {
  * A game's registry terms (registry.ts, its `wiki/terms.ts`) as glossary entries: each cites its rules by their numbers
  * in the pack's book (`MechRule.id` to the rule's `n`); a rule id the book does not hold is left out.
  */
-export function glossaryOf(terms: GameTerms, book: RuleBook): WikiTerm[] {
+export function glossaryOf(terms: GameTerms, book: { readonly rules: readonly Pick<RuleBook["rules"][number], "id" | "n">[] }): WikiTerm[] {
   const n = new Map(book.rules.flatMap((r) => (r.id === undefined ? [] : [[r.id, r.n] as const])));
   return terms.terms.map((t) => ({
     id: t.id,
@@ -211,6 +211,9 @@ export function glossaryOf(terms: GameTerms, book: RuleBook): WikiTerm[] {
 /** The questions the terms' own pages answer, by the term's id (registry.ts `GameTerms.questions`, by page). */
 const questionsByTerm = (terms: GameTerms): Record<string, readonly Question[]> =>
   Object.fromEntries(Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => (page.startsWith("t:") ? [[page.slice(2), qs] as const] : [])));
+
+/** What the glossary's entries say of the terms past their popouts: their pages and the questions they answer, by term (own.ts). */
+export const entriesOf = (terms: GameTerms): Pick<WikiOwn, "termPages" | "termQuestions"> => ({ termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])), termQuestions: questionsByTerm(terms) });
 
 /**
  * The wiki's source for a game from its declarations, its wiki module's data and its registry's terms (`terms`): the
@@ -239,7 +242,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     game: g.game,
     wiki,
     art: packArt(g.game, data),
-    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : { termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])), termQuestions: questionsByTerm(terms) }) },
+    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : entriesOf(terms)) },
     examples: data.examples ?? [],
     ...(data.exampleWords === undefined ? {} : { exampleWords: data.exampleWords }),
     ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),

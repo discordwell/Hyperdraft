@@ -12,15 +12,12 @@ import { enemyMaxHp, initialRun, modulesOf, relicText, rulesOf, seed } from "@ya
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
-import type { AskFile, AskPage, GameTerm, GameTerms, Ref } from "./registry.ts";
+import type { AskFile, AskPage, AskRule, GameTerm, GameTerms, Ref } from "./registry.ts";
 import { OTHER_WORDS, compileTerms, pageOf, questionLine } from "./registry.ts";
 import { cardTiers, foeMoves, unmetRows, wikiVoice } from "./said.ts";
 
 // The file's shape is the registry's (registry.ts), which a game's page reads it with.
-export type { AskFile, AskKind, AskPage } from "./registry.ts";
-
-/** A rule as a page: its id, a title and its words. */
-export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
+export type { AskFile, AskKind, AskPage, AskRule } from "./registry.ts";
 
 /** The act the wiki hides until asked: the last, in a game of more than one act; none (0) in a game of one. */
 export function hiddenAct(game: Game): number {
@@ -124,11 +121,14 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages };
 }
 
-/** The file of a game the shell draws: its terms over its status rows (but the rows nobody meets in it), its modules' rules. */
-export function shellAskFile(game: Game, id: string, title: string, terms: GameTerms): AskFile {
+/**
+ * The file of a game with a terms file: its terms over its status rows (but the rows nobody meets in it), and its rules,
+ * its modules' unless its terms file gives them (load-terms.ts `rules`).
+ */
+export function shellAskFile(game: Game, id: string, title: string, terms: GameTerms, rules: readonly AskRule[] = moduleRules(game)): AskFile {
   const all = termsOf(game, terms);
   const unmet = new Set(unmetRows(game, terms, title));
-  return askFile({ game, id, title, terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, rules: moduleRules(game) });
+  return askFile({ game, id, title, terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, rules });
 }
 
 /**
