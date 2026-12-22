@@ -308,9 +308,13 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
  * A look that takes one card into the hand (core Choice `take`), answered inside a search: the card whose best play, or
  * the turn ended with it in hand, is worth most. The hand's other moves are the same whichever card is taken, so only the
  * card's own are tried. A choice that such a play opens takes the first card shown.
+ *
+ * It is read whole however few steps are left: a line made again must be given the same card, or its next play is of a
+ * card it does not have.
  */
-export function quickTake(es: EncSim, counter: SearchCounter): Action {
+export function quickTake(es: EncSim, spent: SearchCounter): Action {
   const { game } = es;
+  const counter: SearchCounter = { steps: 0 };
   const worth = (x: EncSim): number => (x.enc.outcome !== null || x.enc.pending !== null ? evaluate(x) : leafValue(game, x.state, EVAL_WEIGHTS, counter, false, NO_CONTEXT, QUICK_BEAM).value);
   const after = (from: EncSim, a: Action): EncSim => {
     const to = simIn(game, cloneState(from.state));
@@ -328,6 +332,7 @@ export function quickTake(es: EncSim, counter: SearchCounter): Action {
     })
     .sort((a, b) => b.value - a.value);
   if (best === undefined) throw new Error("quickTake: no card is shown");
+  spent.steps += counter.steps;
   return best.action;
 }
 
