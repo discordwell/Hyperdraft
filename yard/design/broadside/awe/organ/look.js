@@ -43,8 +43,8 @@ export const COMMON = /* glsl */`
   // the inside of the blue hour
   vec3 air(vec3 d){
     float h = max(d.y, 0.0), az = max(dot(normalize(d.xz+1e-5), normalize(uSun.xz)), 0.0);
-    vec3 c = mix(vec3(0.200,0.315,0.660), vec3(0.055,0.125,0.420), smoothstep(0.0, 0.26, h)); c = mix(c, vec3(0.018,0.045,0.200), smoothstep(0.16, 0.90, h));
-    c = mix(c, vec3(1.02,0.70,0.56), pow(az, 5.0)*exp(-h*5.5)*0.85); c += vec3(1.0,0.66,0.36)*pow(max(dot(d, uSun), 0.0), 42.0)*0.55; float ah = max(dot(normalize(d.xz + 1e-5), vec2(0.905,0.425)), 0.0); c += mix(vec3(0.20,0.30,0.46), vec3(0.62,0.50,0.50), pow(ah, 6.0))*exp(-abs(d.y)*24.0)*0.33; return c;
+    vec3 c = mix(vec3(0.120,0.215,0.560), vec3(0.045,0.105,0.380), smoothstep(0.0, 0.26, h)); c = mix(c, vec3(0.018,0.045,0.200), smoothstep(0.16, 0.90, h));
+    c = mix(c, vec3(1.02,0.70,0.56), pow(az, 5.0)*exp(-h*5.5)*0.85); c += vec3(1.0,0.66,0.36)*pow(max(dot(d, uSun), 0.0), 42.0)*0.55; float ah = max(dot(normalize(d.xz + 1e-5), vec2(0.905,0.425)), 0.0); c += mix(vec3(0.16,0.25,0.42), vec3(0.72,0.52,0.48), pow(ah, 8.0))*exp(-abs(d.y)*22.0)*0.36; return c;
   }
   // broad soft shadows of moons nobody sees, crossing the ring and her
   float moons(vec2 p){ vec2 a = normalize(vec2(0.86, 0.51)); float q = dot(p, a)*0.0062 - uT*0.0065 + 0.18; float w = texture2D(uBands, vec2(q*0.11, 0.5)).g; float s = sin(q*6.2832)*0.5+0.5; return mix(0.34, 1.0, smoothstep(0.10, 0.50, s*0.8 + w*0.25)); }
@@ -170,7 +170,7 @@ const BODY_F = /* glsl */`
       float turn1 = atan(px, sqrt(max(0.0, 1.0 - px*px))), coil = y/(2.6*r) + turn1/3.14159 + vTone*4.0, cw = fwidth(coil); float stair = step(0.35, fract(vTone*13.0))*on2*aa(abs(fract(coil) - 0.5)*2.6*r - 0.018, cw*2.6*r)*clamp(0.036/max(cw*2.6*r, 1e-4), 0.0, 1.0); al = mix(al, al*0.5, stair*0.6); em += lamp*stair*1.5*house*mix(0.5, step(0.45, fract(vUV.x/0.11)), clamp(1.4 - fwidth(vUV.x)/0.11*1.6, 0.0, 1.0));
       // the door at its foot
       em += vec3(1.0,0.78,0.46)*3.0*aa(abs(px*r) - 0.05, fwidth(px)*r)*aa(y - 0.16, bw)*house;
-      em += al*lamp*(2.3*exp(-y/(0.115*H)) + 0.42*exp(-(y - lo)*(y - lo)/(0.03*H*H)) + 0.55*exp(-(H - y)/(0.05*H)))*house*(0.65 + 0.35*abs(px));
+      em += al*lamp*(1.7*exp(-y/(0.10*H)) + 0.42*exp(-(y - lo)*(y - lo)/(0.03*H*H)) + 0.55*exp(-(H - y)/(0.05*H)))*house*(0.65 + 0.35*abs(px));
       shut = 1.0 - 0.72*smoothstep(0.55, 1.0, abs(px)); // its neighbours stand against it
       if(m > 6.5){ al = vec3(0.05,0.02,0.03); em = lamp*0.22*house; metal = 0.0; } else if(m > 0.5 && m < 1.5){ al = vec3(1.0,0.72,0.34); metal = 1.0; em *= 0.3; }
     #endif
@@ -221,7 +221,7 @@ const RING_F = /* glsl */`
     { vec2 n1 = (fract(p/20.0 + 0.5) - 0.5)*20.0; col += vec3(0.75,0.90,1.0)*(0.55*exp(-dot(n1, n1)*0.9) + 0.07*exp(-dot(n1, n1)*0.07))*smoothstep(0.5, 0.9, left)*smoothstep(2.0, 5.0, off)*exp(-l*0.004); }
     float gl = texture2D(uNoise, p*1.9).a*texture2D(uNoise, p*2.3 + 0.4).r; col += vec3(1.0,0.86,0.66)*smoothstep(0.62, 0.80, gl)*sun*2.4*exp(-l*0.012);
     // her lamps on the ice beside her, and the light of a full side
-    float house = q.z > 0.0 ? uHouse.x : uHouse.y; col += ice*vec3(1.0,0.60,0.27)*exp(-max(off, 0.0)*0.20)*0.85*house*step(-1.0, off); vec2 lq = q.xz - vec2(80.0, 0.0); col += ice*vec3(1.0,0.72,0.40)*2.6/(1.0 + dot(lq, lq)*0.012)*(1.0 + 0.5*clump); float fl = full(q, 15.0); col += ice*vec3(1.0,0.60,0.28)*fl*8.0;
+    float house = q.z > 0.0 ? uHouse.x : uHouse.y; col += ice*vec3(1.0,0.60,0.27)*exp(-max(off, 0.0)*0.20)*0.85*house*step(-1.0, off); vec2 lq = q.xz - vec2(80.0, 0.0); col += ice*vec3(1.0,0.72,0.40)*2.0/(1.0 + dot(lq, lq)*0.016)*(1.0 + 0.5*clump); { float ang = atan(lq.y, lq.x) - uT*0.21, b1 = cos(ang), len = length(lq); float beam = exp(-(1.0 - b1)*900.0*(0.35 + len*0.004)) + 0.25*exp(-(1.0 - b1)*90.0); col += ice*vec3(1.0,0.80,0.52)*beam*1.7*smoothstep(4.0, 26.0, len)*exp(-len*0.0065)*(1.0 + clump); } float fl = full(q, 15.0); col += ice*vec3(1.0,0.60,0.28)*fl*8.0;
     float tau = 2.6*dens + heap*1.5; float a = 1.0 - exp(-tau/max(0.10, -d.y)*0.62);
     // faint light where she is going, only when it is asked for
     float gx = 0.0; if(uGrid > 0.001){ vec2 cell = abs(fract(p/20.0) - 0.5)*20.0; vec2 w = fwidth(p); float dd = max(aa(10.0 - cell.x - 0.10, w.x*1.3), aa(10.0 - cell.y - 0.10, w.y*1.3)); gx = dd*uGrid*exp(-l*0.0022); col += vec3(0.62,0.80,1.0)*gx*0.42; a = max(a, gx*0.55); }
