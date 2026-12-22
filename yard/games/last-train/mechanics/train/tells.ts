@@ -37,7 +37,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `freeze`: one stopped for the next pass.
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
  *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
- * - `firing` (a carriage starting to activate) and `aim` (the sight moved) are the screen's marks and say no line.
+ * - `firing` (a carriage starting to activate), `aim` (the sight moved) and `gather` (cows on their way to one place) are the
+ *   screen's marks and say no line.
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
  * no card, says the line without it.
@@ -46,6 +47,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
   firing: () => "",
   aim: () => "",
+  gather: () => "",
   fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "The train makes its pass, and no carriage activates." : `The train makes its pass: ${ev.n === 1 ? "1 carriage activates" : `${ev.n} carriages activate`}.`),
   // Ask T7-early-highball-words: a highball played before any carriage coupled said "the whole train again, 0 carriages".

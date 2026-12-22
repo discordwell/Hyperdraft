@@ -263,7 +263,7 @@ function cowsThere(a: ActOf<"cows">, _w: Saying, p: Place): Part | null {
 
 /** The act `gather`: every cow of the train and the cab climbs there at once, but those there already. */
 function gather(ctx: TrainCtx, a: ActOf<"gather">, d: Doing): void {
-  const { s } = ctx;
+  const { s, port } = ctx;
   const to = a.who === "cab" ? null : (carriages(ctx, a.who, fromOf(d))[0] ?? null);
   const there = to === null ? null : String(s.cars[at(to)]!);
   let n = 0;
@@ -276,6 +276,7 @@ function gather(ctx: TrainCtx, a: ActOf<"gather">, d: Doing): void {
     n += s.cows[card]!;
     delete s.cows[card];
   }
+  if (n > 0) port.emit("gather", 0, to === null ? undefined : { card: s.cars[at(to)]!, flatcar: to });
   climb(ctx, to, n, d.chain);
 }
 

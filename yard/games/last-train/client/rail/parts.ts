@@ -45,11 +45,20 @@ export function ridingAfter(r: Riding, ev: string, card: number | undefined, n: 
       return card === undefined ? r : { ...r, cows: { ...r.cows, [k]: (r.cows[k] ?? 0) + n } };
     case "cab":
       return { ...r, cab: r.cab + n };
+    // Every cow but those of the carriage they gather on is on its way there, or to the cab.
+    case "gather":
+      return { ...r, cows: r.cows[k] === undefined ? {} : { [k]: r.cows[k] }, cab: card === undefined ? r.cab : 0 };
+    case "out":
+      return { ...r, alight: less(r.alight, k) };
     // The next card coupled takes the cab's cows: it is told as `cows`, just after.
     case "couple":
       return { ...r, cab: 0 };
     case "burnUp":
     case "loose":
+    case "saved":
+    case "tip":
+    case "cut":
+    case "kick":
     case "uncouple":
     case "hook":
     case "pull":
@@ -59,8 +68,8 @@ export function ridingAfter(r: Riding, ev: string, card: number | undefined, n: 
   }
 }
 
-/** What rides it as a turn starts: the end of the one before took a turn end off every fire, and no fire has more than two. */
-export const ridingNext = (r: Riding): Riding => ({ ...r, alight: Object.fromEntries(Object.keys(r.alight).map((k) => [k, 1])) });
+/** What rides it as a turn starts: the end of the one before took a turn end off every fire. */
+export const ridingNext = (r: Riding): Riding => ({ ...r, alight: Object.fromEntries(Object.entries(r.alight).map(([k, ends]) => [k, Math.max(1, ends - 1)])) });
 
 /** What rides each carriage, front to back, by the card on each flatcar. */
 export function aboardOf(cars: Readonly<Record<string, number>>, r: Riding): Aboard {
