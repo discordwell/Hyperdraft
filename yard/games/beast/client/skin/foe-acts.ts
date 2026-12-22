@@ -174,6 +174,9 @@ export const STANCES = {
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
   order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
+  // SCP-173 while he looks at it (2026-12-22): caught in the middle of a step, all its weight forward, and nothing of it
+  // moves (its leg and its arms are elites1.ts's).
+  watched: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 60), across: -0.06 * ease(t, 0, 60) }),
   // SCP-914 stands on 1:1 (2026-12-22): it shivers, and its output door stands open a crack; once he has aimed at it, wide, for
   // the copy (the door is elites2.ts's). It shuts as the dial turns on.
   ajar: (t: number): FoePose => ({ tall: 1 + 0.035 * ease(t, 0, 300) + 0.008 * sin(t / 70) }),

@@ -236,7 +236,10 @@ const TURN_ONE: Readonly<Record<CaseTier, { readonly things: number; readonly hi
 
 /** What a thing hits for on the turn it opens, by its own order. */
 const opensFor = (k: Foe): number => hitOf(isKept(k) ? THINGS[k].moves[0]! : (ACT_ONE_THINGS[k].opener ?? ACT_ONE_THINGS[k].moves)[0]!);
-const windsUp = (k: Foe): boolean => (isKept(k) ? THINGS[k] : ACT_ONE_THINGS[k]).winds !== undefined;
+const thingOf = (k: Foe) => (isKept(k) ? THINGS[k] : ACT_ONE_THINGS[k]);
+const windsUp = (k: Foe): boolean => thingOf(k).winds !== undefined;
+/** It waits turn one out in every room (content/things.ts `Thing.waits`). */
+const comesLate = (k: Foe): boolean => typeof thingOf(k).waits === "string";
 
 /**
  * The first wave's slots, front to back: a thing hits on turn one while the room's share of it lasts, and else winds up.
@@ -249,6 +252,7 @@ function slotsOf(p: Piece): EnemySlot[] {
   const now = { things: 0, hits: 0, wound: 0 };
   return p.things.map((k): EnemySlot => {
     const slot: EnemySlot = { enemy: foeId(k), cast: null, ownStep: null };
+    if (comesLate(k) && p.kind !== "probe") return { ...slot, opensWith: waitIds(k) };
     const n = opensFor(k);
     const hides = p.hides?.includes(k) === true;
     if (n === 0 || (!hides && now.things < things && now.hits + n <= hits)) {

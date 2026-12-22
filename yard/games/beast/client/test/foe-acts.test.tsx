@@ -18,7 +18,7 @@ import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { game } from "../../content/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
+import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
@@ -122,6 +122,8 @@ describe("how a thing stands while its rule holds it so", () => {
     const heap = foeFight([{ key: "rats", in: true }, "clerk"], ["duck", "duck"], { bars: 6 });
     expect([heap, playIn(heap, 0), playIn(playIn(heap, 0), 1)].map((g) => stance(g)[0])).toEqual([null, null, "strains"]);
     expect(stance(foeFight(["rats", { key: "clerk", in: true }], ["duck"]))).toEqual([null, null]);
+    const statue = foeFight(["scp_173", "clerk"], ["surprise", "duck"], { bars: 0 });
+    expect([statue, playIn(statue, 0, 0), playIn(playIn(statue, 0, 0), 1)].map((g) => stance(g)[0])).toEqual([null, "watched", null]);
     const dial = foeFight(["scp_914"], ["surprise"]);
     expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
   });
@@ -165,6 +167,12 @@ describe("how a thing stands while its rule holds it so", () => {
     for (const so of BEFORE_A_BLOW) {
       expect(standing([{ so, on: true, into: 1, ms: 1000 }], 1), so).toEqual(standing([], 1) ?? { attack: 1, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1 });
     }
+  });
+
+  it("is a step nearer to him for each move SCP-173 has made", () => {
+    const f = foeFight(["scp_173"], ["surprise", "duck"]);
+    const [there, moved, held] = [f, press(f).after, press(playIn(f, 0, 0)).after].map((g) => drawn(g)[0]!.feet.x);
+    expect([moved! < there!, held]).toEqual([true, there]);
   });
 
   it.each([true, undefined])("is as big as the push his cards have given it, in the cage or out of it", (inside) => {

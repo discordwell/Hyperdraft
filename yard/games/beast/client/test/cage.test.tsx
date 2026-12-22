@@ -21,7 +21,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
-import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight, plain, viewOf } from "../../test/helpers/foe-fight.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
@@ -712,10 +712,13 @@ describe("what the cage's parts must show (each held here, as nothing else held 
       const after = stepped(f.s, { t: "endTurn", payload: "press" } as Action);
       expect([cageOf(after).bars, f.s.run.hp - after.run.hp]).toEqual([press.barsLeft, press.hits.afterBlock]);
     }
-    const burst = foeFight([{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }], [], { bars: 3 });
+    // One bar short of what a crawler pushes.
+    const row = [{ key: "scp_079", move: "Out." }, { key: "crawler", in: true }] as const;
+    const short = viewOf(foeFight(row)).push - 1;
+    const burst = foeFight(row, [], { bars: short });
     const press = turn(burst.s).ends.find((o) => o.payload === "press")!;
-    expect([press.does, press.hits.bars]).toEqual(["burst", 3]);
-    expect(endLine(press)).toContain("Getting out, its hits and SCP-079's break 3 bars first");
+    expect([press.does, press.hits.bars]).toEqual(["burst", short]);
+    expect(endLine(press)).toContain(`Getting out, its hits and SCP-079's break ${short} bars first`);
   });
 
   // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets

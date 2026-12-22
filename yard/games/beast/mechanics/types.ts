@@ -58,8 +58,7 @@ export const CLASSES: readonly ThingClass[] = ["safe", "euclid", "keter"];
  * operation in it).
  *
  * A4 r3 (the act-one author, 2026-12-21; LN703, LN716: each famous SCP keeps what it is known for as its rule in the
- * fight): `still`, it moves only while nobody looks at it (SCP-173): a card aimed at it takes its next move, as a prize
- * does. `shy`, nobody may see its face (SCP-096): each card aimed at it adds this much to its count, so every hit after
+ * fight): `shy`, nobody may see its face (SCP-096): each card aimed at it adds this much to its count, so every hit after
  * lands that much harder; a card's Loud frightens it without looking.
  */
 export type ThingData = {
@@ -67,7 +66,6 @@ export type ThingData = {
   readonly cls: ThingClass;
   readonly hides?: true;
   readonly counts?: number;
-  readonly still?: true;
   readonly shy?: number;
   /**
    * A4 r3 (the act-three author, 2026-12-21; LN699, LN711): a figure of the front gate's scripted fight that is no thing
@@ -706,8 +704,7 @@ export type ThingView = {
   readonly cls: ThingClass;
   readonly hides: boolean;
   readonly counts: number;
-  /** Its data's `still` and `shy` (SCP-173 and SCP-096), where it has them. */
-  readonly still?: true;
+  /** Its data's `shy` (SCP-096), where it has it. */
   readonly shy?: number;
   /** Its data's `allOne` and `parts` (the Doorman Unlocked), where it has them. */
   readonly allOne?: number;
@@ -761,6 +758,8 @@ export type CagePort = {
   readonly star: (uid: number) => void;
   /** A prize: it loses its next move (core `hesitate`); false when it had no move to lose. */
   readonly hesitate: (uid: number) => boolean;
+  /** The move it lost is its again, the one it showed (core `resume`); false when it had lost none. */
+  readonly resume: (uid: number) => boolean;
   /** Draw n cards (core `drawCards`); returns how many were drawn. */
   readonly draw: (n: number) => number;
   /** He gains n Block (core `addBlock`). */
@@ -897,6 +896,10 @@ export type FoeState = {
   with?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
+  /** He is looking at it, and that alone holds back the move it shows (cage/foes/scp_173.ts): it makes it once he looks away. */
+  watched?: true;
+  /** The steps it has come nearer to him in this fight, for where it stands. */
+  steps?: number;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
   spent?: true;
   /** What it alone reads, never shown. */
