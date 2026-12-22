@@ -1,8 +1,0 @@
-[
-  {
-    "round": 1,
-    "why": "T4's end was refused as loop.over-budget and nothing of the game's was at fault: pnpm game ends green in the lane in 1343 s on this eight-thread machine (pelagic's own 495 tests take 16 s; T1 to T3 ended green in 572 to 830 s here and were carried as slow only because the worker lock's grant stretched the budget four times). The 120 s budget was measured on the Mac. This machine's lane config now gives the loop a budget of 600 s from that measure, so the end is run again; no gate is measured again for a better number.",
-    "at": "2026-12-20T01:43:44.255Z",
-    "trunk": "650167d42d400301859d1bc5fb71939818a6db84"
-  }
-]
