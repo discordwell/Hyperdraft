@@ -41,8 +41,8 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 | Deck | Wants |
 |---|---|
 | **Bull Run** | Debt, as much as it can carry. Its Traders get better with every Debt, a Dove makes the Rate cheaper, gear raises the Credit, and past 8 Debt it is Too Big to Fail and pays nothing at all. |
-| **Bear Raid** | Your Debt. It lends you money you did not ask for, raises the Rate, and has a card for every Trader that owes. |
-| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, and owns the floor late; with 50 Capital a Monopoly wins on the spot. |
+| **Bear Raid** | Your Debt. It lends you money you did not ask for, raises the Rate, has a card for every Trader that owes, and in a Bear Market takes the Attack from those that do not. |
+| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, takes rent from whoever attacks, and owns the floor late. |
 | **Vulture Fund** | Deaths, its own above all. Every body that falls draws a card, bites the rival or feeds a Vulture, and the Debt of the dead lands on somebody else. |
 | **Quick Money** | One attacker and a handful of cheap orders in the same turn: borrow, slip past, get ready again, strike twice. |
 | **The Deep End** | You to move first. Its orders lie face down and spring when you attack, borrow or hire, and its Traders grow cheaper and harder to block while they wait. |
@@ -55,7 +55,7 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 - **Red is money owed, black is an attack, gold is Cash.** Nothing else on the board has these colours.
 - **The Rate is the weather**, and the four flags over the street are the days, today first. The red slips under a flag are the bills of both sides on that day (gold edge yours, blue edge theirs), with a star where one would ruin them. The day's street is one of four pictures. Where a card has moved the Rate for everybody who has yet to pay, the flag shows what is paid, with the day's own struck out beside it; where one side alone pays another Rate, its slip says so.
 - **Capital is a hanging banner.** What the attack lined up now and the coming bill would take is torn off below it, black and red, and the number over the tear is what is left. Both banners do it all the time, theirs too.
-- **Every move is a place**: a Trader brought to the pump borrows, to the coin it pays back, up the street it attacks, back to your side it is called back, onto an attacker it blocks (`PLACE` in `src/ai/finance/port.py`). The slips and the pin under a Trader do the same with one click at a desk.
+- **Every move is a place**: a Trader held over the pump borrows one Debt after another until it is let go, over the coin it pays back the same way, up the street it attacks, back to your side it is called back, onto an attacker it blocks (`PLACE` in `src/ai/finance/port.py`). The slips and the pin under a Trader do the same with one click at a desk.
 - **Every blow is seen** (`Blows.tsx`): a Trader goes to what it hits and strikes in the way of its kind, one of seven. A balloon that dies bursts into scraps. An order or gear flies as its own picture to each thing it is for.
 - **Nothing moves while you hold a card**, and at rest little does: the balloons sway in steps and the rain falls fifteen times a second, so that a computer without a graphics card draws the fullest street, eight against seven, some 39 times a second.
 - A preview is of what happens when no face-down order springs, and it says it is not sure (`sure` is false) where one lies that might.

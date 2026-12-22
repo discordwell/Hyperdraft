@@ -66,9 +66,9 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
     case 'wake': return { kind: 'wake', targets: [figure(side)], words: 'Wakes in the Bed', good: true, set: { ...without(board, board[side].bed ?? ''), [`${side}.health`]: board[side].max_health } };
     case 'torch_out': return { kind: 'dark', set: { [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };
     case 'snuff': return { kind: 'dark', words: 'Every torch goes out', set: Object.fromEntries(board.lanes.flatMap((l, n) => [[`lanes.${n}.torch`, false], [`lanes.${n}.lit`, board.clock.now === 'day' && n < 2 && l.lit]])) };
-    case 'night': return { kind: 'sky', words: 'Night', set: { 'clock.now': 'night', ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch])) } };
-    case 'day': return { kind: 'sky', words: 'Day', good: true, set: { 'clock.now': 'day', 'clock.fog': false, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch || n < 2])) } };
-    case 'fog': return { kind: 'sky', words: 'Fog', set: { 'clock.fog': true, ...Object.fromEntries(board.lanes.map((_, n) => [`lanes.${n}.lit`, false])) } };
+    case 'night': return { kind: 'sky', words: step.board.clock.blood_moon ? 'Blood Moon' : 'Night', set: { 'clock.now': 'night', 'clock.blood_moon': step.board.clock.blood_moon, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch])) } };
+    case 'day': return { kind: 'sky', words: 'Day', good: true, set: { 'clock.now': 'day', 'clock.blood_moon': false, 'clock.fog': false, 'clock.fog_lifts_in': 0, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch || n < 2])) } };
+    case 'fog': return { kind: 'sky', words: 'Fog', set: { 'clock.fog': true, 'clock.fog_lifts_in': 2, ...Object.fromEntries(board.lanes.map((_, n) => [`lanes.${n}.lit`, false])) } };
     case 'burn': return there ? { kind: 'burn', targets: [id], words: 'Burns' } : null;
     case 'frozen': return there ? { kind: 'frozen', targets: [id], words: 'Frozen', set: { [`${id}.tired`]: true, [`${id}.frozen`]: true } } : null;
     case 'home': return there ? { kind: 'home', targets: [id], words: 'Back to hand', set: without(board, id) } : null;

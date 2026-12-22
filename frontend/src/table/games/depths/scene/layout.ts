@@ -108,7 +108,8 @@ export class Berths {
         const gap = (i: number) => ((row[i - 1].long + row[i].long) / 2) * tuck;
         const need = row.reduce((sum, _, i) => sum + (i ? gap(i) : 0), (row[0].long + row[row.length - 1].long) / 2);
         const k = Math.min([1, 0.86, 0.76][files - 1], (to - from) / need);
-        row.forEach((b, i) => { b.y = ((i % files) - (files - 1) / 2) * (files === 3 ? 0.31 : 0.46) * m.pitch; });
+        // At Crush the last file keeps to the middle line: below it lies the hand.
+        row.forEach((b, i) => { b.y = ((i % files) - (d === 4 ? files - 1 : (files - 1) / 2)) * (files === 3 ? 0.31 : 0.46) * m.pitch; });
         // Each as near to where it wants to lie as its neighbours let it: pushed apart from either end, and the mean of both.
         const lo = (b: { long: number }) => from + (b.long * k) / 2;
         const hi = (b: { long: number }) => to - (b.long * k) / 2;

@@ -26,7 +26,7 @@ _AIM = {
 }
 _WHEN = {
     "fed": "Each time it is fed: ", "grown": "When it becomes this: ", "grown up": "When it grows up: ", "fall": "When it falls: ",
-    "felled": "When its attack makes an enemy fall: ", "came": "When it comes to the front: ",
+    "felled": "When its attack makes an enemy fall: ", "came": "When it comes to the front: ", "foe came": "When an enemy comes to the front across from it: ",
     "dawn": "At the start of your turn: ", "laid": "When you lay it: ", "charm": "Each time you play a charm: ",
     "any fall": "When any creature falls: ", "once": "Once a turn: ",
 }
@@ -141,6 +141,8 @@ def power(p: Power, of: str = KIN) -> str:
     said = said[:1].lower() + said[1:]
     if of == PLACE:
         return ("When a creature is laid: " if p.when == "laid" else _WHEN[p.when]) + said.replace("your bench", "the bench of whose turn it is")
+    if p.when == "foe came":
+        said = said.replace("the enemy in front", "that one")
     return _WHEN[p.when] + said
 
 
@@ -185,6 +187,18 @@ def text(card: Card) -> str:
 @_told
 def haunt(h: Haunt) -> str:
     return " ".join(power(p) for p in h.powers)
+
+
+def mark(of: str, n: int, now: bool) -> str:
+    """What is the matter with a creature in play, and until when. ``now``: it is its own side's turn."""
+    turn = "this turn" if now else "on its next turn"
+    return {
+        "asleep": f"{turn.capitalize()} it cannot attack, step back or use a power, unless it grows.",
+        "held": f"{turn.capitalize()} it cannot step back.",
+        "burns": f"At the end of {'this turn' if now else 'its next turn'} it takes {n} damage, and one less each turn after that, until it leaves the front.",
+        "guard": f"Until its next turn, attacks do {n} less damage to it.",
+        "damage_up": f"This turn its attacks do {n} more damage.",
+    }[of]
 
 
 @_told

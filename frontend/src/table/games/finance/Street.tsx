@@ -44,7 +44,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   const after = num(attack?.as_it_stands?.[who === 'you' ? 'your_capital' : 'their_capital']);
   const hit = after === null || cap <= 0 ? 0 : Math.max(0, cap - after);
   const left = cap - hit - bill;
-  const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : who === 'you' ? [150, 8.6] : [120, 6];
+  const [base, each] = phone ? (who === 'you' ? [62, 4.4] : [56, 3.2]) : who === 'you' ? [150, 7.6] : [120, 6];
   const label = (phone ? 24 : 50) * u;
   const long = (n: number) => Math.min(44, Math.max(0, n)) * each * u;
   const black = hit ? Math.max(label, long(hit)) : 0, red = bill ? Math.max(label, long(bill)) + (phone ? 6 : 14) * u : 0;

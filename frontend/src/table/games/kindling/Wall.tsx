@@ -8,6 +8,7 @@ import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
+import { formOf } from './words';
 import { list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
 
 export const TINTS: Record<Need, string> = { ember: '#a83a30', rain: '#2a56a8', leaf: '#3d7046', sun: '#a5701c', moon: '#5b3f94', any: '#54506e' };
@@ -71,7 +72,8 @@ function Shadow({ who, id, b, was, lights, form, tint, spot }: {
   const wide = Math.min(width, plan.wide ? 440 : 196);
   const tall = (wide / width) * height;
   const move = who === 'you' ? play.table.moves.find((o) => o.kind === 'grow' && o.source === id && o.placement === `form_${b.form}`) : undefined;
-  const grows = play.aimed?.kind === 'grow' && play.aimed.source === id && play.aimed.placement === `form_${b.form}`;
+  const { aimed } = play;
+  const grows = aimed?.kind === 'grow' ? aimed.source === id && aimed.placement === `form_${b.form}` : aimed?.kind === 'play' && aimed.targets[0] === id && formOf(aimed) === b.form;
   const mirror = turned(b.form, half.faces);
   const [fx, fy, fr] = m.face ?? [0.5, 0.25, 0.1];
   const head = { y: (s.y + fy * s.h) * tall, r: Math.max(fr * s.h * tall, plan.wide ? 26 : 11) };

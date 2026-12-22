@@ -23,11 +23,11 @@ Which of their cards to walk into, and with what. A weak attack first may draw t
 
 | Deck | What it wants |
 |---|---|
-| Warriors | Many cheap fighters that raise each other, one no trap touches, and a shield against the answer that would sweep them away |
+| Warriors | Many cheap fighters that bring and raise each other, two no trap touches, and two traps that wait for a summon |
 | Goat Control | Four sheep to hide behind, trades that leave it a card ahead, and Thousand-Eyes Restrict to swallow the one big monster |
-| Monarchs | A small monster given up for a king that breaks something as it lands, again and again |
-| Burn | Nobody may attack while everything they own costs them life points |
-| Dragons | Blue-Eyes fetched by a stone, Blue-Eyes and Red-Eyes straight from the hand, then five dead dragons made into one with 5000 ATK |
+| Monarchs | A small monster, or one of theirs, given up for a king that breaks something as it lands, again and again |
+| Burn | Few may attack while everything they own costs them life points, and two Solar Flare Dragons that guard each other |
+| Dragons | Blue-Eyes fetched by a stone, thrown away for cards, and back again: out of the hand, out of the graveyard, or in the way of an attack on a Decoy |
 
 The first match is Warriors against Goat Control.
 
@@ -37,6 +37,8 @@ The first match is Warriors against Goat Control.
 - **Every face-down card**: whose, whether it works yet, what it has let pass, what a wrong guess has ruled out, and that it may now be guessed at, for how much. (`cards[id].live`, `let_pass`, `ruled_out`, `guess.at`, `guess.cost`; the `guess` moves have the card as their source and the three answers as `modes`)
 - **Every attack before it is made**: which falls and what it costs, or a question mark when the target is face-down. (`clashes`)
 - How each monster stands, its numbers now beside the printed ones, whether it can still attack and if not, why. (`stands`, `atk`, `def`, `printed`, `ready`, `why_not`)
+- **What stands to be lost in battle**: the most each side's monsters can take from the other's life as the table stands, beside that life, and before a move is made what it would become. Red with a skull when it is all of it. (`can_lose`; `src/engine/yugioh_strike.py`)
+- Where the next card from the hand will lie: face-up always left of face-down. (`next`)
 - What holds what: an equip or trap and its monster, a swallowed monster and its eater. (`held_by`, `holds`)
 - Their cards nobody has seen yet, with the signs of what they answer: what a face-down card may still be. (`unseen`)
 - Both graveyards, open at a touch: half the cards reach into them.

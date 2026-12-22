@@ -93,8 +93,8 @@ class SCP(TableGame):
                 cards[key] = {"hidden": True, "side": SEATS[s.cards[c].side], **now}
                 return key
             card = s.cards[c]
-            face = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "text": card.text, "art": art(card),
-                    "cost": card.cost}
+            face = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "art": art(card), "cost": card.cost,
+                    "text": card.on["spent"] if c in s.marks and "spent" in card.on else card.text}
             if card.kind == MONSTER:
                 face.update(need=card.need, worth=s.plus[c] if c in s.plus else card.worth)
             if card.door:
