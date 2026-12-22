@@ -21,7 +21,7 @@ const { values: o } = parseArgs({ options: { url: { type: "string", default: "ht
 const manifest = readManifest("pelagic");
 const loaded = await loadClientWith<typeof import("./loose.ts")>(manifest, join(import.meta.dirname, "loose.ts"));
 const { engine } = loaded.client as unknown as GameClient<Shape>;
-const { dice, looseFight, looseKeys } = loaded.other;
+const { anyhow, looseFight } = loaded.other;
 const pack = await loadGame(gameRefOf(manifest));
 type Win = { __yard: ShellHooks };
 
@@ -58,34 +58,6 @@ const bot = (): Player => {
   const player = enginePlayer(engine, pack, makeBot(pack, { bot: "greedy" }));
   return (s) => player.next(s);
 };
-/** Anything the engine takes: two or three plays, Acts and inks a turn, then an order for each of hers, then the turn's end. */
-function anyhow(seed: number): Player {
-  const r = dice(seed);
-  let plays = 3;
-  return (s) => {
-    const o = engine.observe(s);
-    const sent = looseKeys(r, o).filter((k) => engine.step(s, k).ok);
-    if (sent.length > 0 && (plays > 0 || o.turn === null || o.turn.end.why !== null)) {
-      plays--;
-      return [sent[r(sent.length)]!];
-    }
-    if (o.turn === null) return [];
-    plays = 2 + r(2);
-    const keys: ActionKey[] = [];
-    let q = s;
-    const send = (k: ActionKey): void => {
-      const next = engine.step(q, k);
-      if (next.ok) q = (keys.push(k), next.state);
-    };
-    for (const id of Object.keys(o.turn.choices)) {
-      const ways = (engine.observe(q).turn?.choices[Number(id)] ?? []).flatMap((w) => (w.key === null ? [] : [w.key]));
-      if (ways.length > 0) send(ways[r(ways.length)]!);
-    }
-    if (engine.observe(q).turn!.end.key === "spend:open") send("spend:open" as ActionKey);
-    return [...keys, engine.observe(q).turn!.end.key];
-  };
-}
-
 async function playFrom(name: string, start: PgState, next: Player): Promise<void> {
   let s = start;
   await page.evaluate((x: unknown) => (window as unknown as Win).__yard.loadSave(x), s as unknown);

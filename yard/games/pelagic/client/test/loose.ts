@@ -135,3 +135,32 @@ export function* loose(seed: number, turns: number): Generator<PgState> {
     s = next.state.inner.screen.screen === "encounter" && s.inner.screen.screen === "encounter" && next.state.inner.screen.enc.turn !== s.inner.screen.enc.turn ? rich(seed, next.state) : next.state;
   }
 }
+
+/** Anything the engine takes: two or three plays and inks a turn, an Act wherever one can, then an order for each of hers, then the turn's end. */
+export function anyhow(seed: number): (s: PgState) => readonly ActionKey[] {
+  const r = dice(seed);
+  let plays = 3;
+  return (s) => {
+    const o = engine.observe(s);
+    const sent = looseKeys(r, o).filter((k) => engine.step(s, k).ok);
+    if (sent.length > 0 && (plays > 0 || o.turn === null || o.turn.end.why !== null)) {
+      plays--;
+      const acts = sent.filter((k) => k.startsWith("mech:fall:act"));
+      return [(acts.length > 0 ? acts : sent)[r(acts.length > 0 ? acts.length : sent.length)]!];
+    }
+    if (o.turn === null) return [];
+    plays = 2 + r(2);
+    const keys: ActionKey[] = [];
+    let q = s;
+    const send = (k: ActionKey): void => {
+      const next = engine.step(q, k);
+      if (next.ok) q = (keys.push(k), next.state);
+    };
+    for (const id of Object.keys(o.turn.choices)) {
+      const ways = (engine.observe(q).turn?.choices[Number(id)] ?? []).flatMap((w) => (w.key === null ? [] : [w.key]));
+      if (ways.length > 0) send(ways[r(ways.length)]!);
+    }
+    if (engine.observe(q).turn!.end.key === "spend:open") send("spend:open" as ActionKey);
+    return [...keys, engine.observe(q).turn!.end.key];
+  };
+}
