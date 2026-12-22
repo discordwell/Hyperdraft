@@ -115,11 +115,26 @@ export function Practise(props: ViewProps<Shape>) {
       {PRACTISE_WORDS.back}
     </UiButton>
   );
-  const head = (
-    <Title word={PRACTISE_WORDS.title} thing={THING.term(TERM.practised)} box={props.box}>
+  const said = (
+    <>
       <Cost n={o.deck?.practice ?? 0} on={cards.map((c) => c.key)} />
       {practiceEnds(o) && <span>{PRACTISE_WORDS.ends}</span>}
+    </>
+  );
+  // On a phone the price stands beside the title, so a line of pairs stands whole under it.
+  const phone = props.box.form === "phone";
+  const title = (
+    <Title word={PRACTISE_WORDS.title} thing={THING.term(TERM.practised)} box={props.box}>
+      {!phone && said}
     </Title>
+  );
+  const head = phone ? (
+    <div className="row" style={{ gap: 16, alignItems: "center", justifyContent: "center", flex: "none" }}>
+      {title}
+      {said}
+    </div>
+  ) : (
+    title
   );
   return (
     <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head}>
