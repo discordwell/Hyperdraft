@@ -22,8 +22,12 @@ export const STAGE = later(async () => {
   const [stage] = await Promise.all([import("../../stage/app.ts"), import("../../stage/parts.ts")]);
   return stage;
 });
+/** The small places and the outlines of every scene but a new run's first. */
+export const REST = later(() => import("../assets/rest.ts"));
+/** The game's wiki in the game. */
+export const WIKI = later(() => import("../wiki/Panel.tsx"));
 /** Every screen between fights, the drawers, and what stands over the run. */
 export const BETWEEN = later(async () => {
-  const [run] = await Promise.all([import("../../run/between.ts"), faces()]);
+  const [run] = await Promise.all([import("../../run/between.ts"), REST.load(), faces()]);
   return run;
 });

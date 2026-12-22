@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, BoardLead, CaseDef, CaseStepDef, GameState, RunExample } from "../../../packages/core/src/index.ts";
-import { actionId, leadId, legalActions, relicId, runRunExample, step } from "../../../packages/core/src/index.ts";
+import { actionId, dealtAct, leadId, legalActions, newRun, relicId, runRunExample, seed, step } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, expect as check, inCase, play } from "../../../packages/wiki/src/examples/dsl.ts";
@@ -36,7 +36,8 @@ const hpOf = (id: string): number => {
 const FLOOR = floor.wilds;
 const MUGGER = hpOf("mugger");
 const open = (lead: string, lastDay: number, soured = false): BoardLead => ({ lead: leadId(lead), lastDay, soured });
-const MIDPOINT = "a1_midpoint_the_jungle_under_the_viaduct";
+/** The act's big lead in the runs below, all of seed 1: an act has more than one for the place, and a run is dealt which. */
+const MIDPOINT = dealtAct(noir.content.acts[0]!, newRun(noir, { seed: seed(1), difficulty: "regular" }).run).midpoint;
 const SAL = "a1_9_big_sal";
 const punches = [1, 2, 3, 4, 5].map((turn) => ({ actor: "Goon", turn, action: actionId("punch") }));
 
@@ -228,11 +229,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "pocket-draw": { says: "no", shows: "A Sleeve Card kept, and five more drawn beside it.", plays: [{ setup: ninth([card("Sleeve", "sleeve_card"), ...jabs(9)]), script: [endTurn(), check({ check: "turn", is: 2 }, { check: "hand", is: ["Sleeve", "J5", "J6", "J7", "J8", "J9"] })] }] },
   "exhaust-back": {
     says: "yes",
-    shows: "Run for It Exhausted in the wine cellar is one of the deck's cards when the case has closed.",
+    shows: "Everybody Freeze Exhausted in the wine cellar is one of the deck's cards when the case has closed.",
     plays: [
       {
-        setup: inCase("wine_cellar", { day: 5, deck: [card("Run", "run_for_it"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Jab", "jab"), card("Duck", "duck")], shuffles: [["Run", "CrossRef", "IndexCards", "Jab", "Duck"]], enemies: { R1: 1, R2: 2, R3: 3 } }),
-        script: [play("Run"), check({ check: "pile", pile: "exhausted", is: ["Run"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory" }, { check: "deck", size: 5 }, { check: "card", card: "Run", inDeck: true })],
+        setup: inCase("wine_cellar", { day: 5, deck: [card("Freeze", "everybody_freeze"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Jab", "jab"), card("Duck", "duck")], shuffles: [["Freeze", "CrossRef", "IndexCards", "Jab", "Duck"]], enemies: { R1: 1, R2: 2, R3: 3 } }),
+        script: [play("Freeze"), check({ check: "pile", pile: "exhausted", is: ["Freeze"] }), endTurn("CrossRef", "IndexCards"), check({ check: "ended", result: "victory" }, { check: "deck", size: 5 }, { check: "card", card: "Freeze", inDeck: true })],
       },
     ],
   },

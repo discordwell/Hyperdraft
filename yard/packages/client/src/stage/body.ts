@@ -113,6 +113,12 @@ export function loadBody(file: string, feet: Feet): Promise<Body | null> {
   return p;
 }
 
+/**
+ * The folds of a resting body's cloth (relief.ts), asked for once everybody stands: until they have come his own round
+ * shape is lit without them. A blow's come with its body, which is fetched after everybody's rest as it is.
+ */
+export const loadFolds = (file: string): Promise<unknown> => ahead.settled().then(() => loadRelief(file));
+
 /** A body whose file the server does not have. */
 class Gone extends Error {}
 
@@ -131,7 +137,7 @@ async function tried<T>(go: () => Promise<T>): Promise<T> {
 
 async function fetchBody(file: string, feet: Feet): Promise<Body> {
   // Whether the server has him at all is the mesh's to say, so it is heard first whichever fails first.
-  const [bin, sheet] = await Promise.allSettled([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Gone(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`)), loadRelief(file)]);
+  const [bin, sheet] = await Promise.allSettled([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Gone(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`)), isRest(file) ? null : loadRelief(file)]);
   if (bin.status === "rejected") throw bin.reason;
   if (sheet.status === "rejected") throw sheet.reason;
   return bodyWith(await unpack(bin.value), sheet.value, feet);
@@ -286,9 +292,13 @@ function actOf(body: Body, pose: string, dir: 1 | -1): Act {
   return { lands: sized(all.lands), ...(all.wound ? { wound: sized(all.wound) } : {}), ...(all.past ? { past: sized(all.past) } : {}) };
 }
 
-/** Seconds he takes to go down by his joints, and how far down he is `s` seconds into it: faster and faster, with a small bounce as he lands. */
+/**
+ * Seconds he takes to go down by his joints, and how far down he is `s` seconds into it: faster and faster, with a small
+ * bounce as he lands. The blow has him leaning already as he starts: from upright he stood up straight again before he fell.
+ */
 const FALLS = JOINTED_FALL_MS / 1000;
-export const down = (s: number): number => (s < FALLS ? (s / FALLS) ** 2 : 1 - 0.05 * settle(s - FALLS, 9, 20) * Math.min(1, (s - FALLS) * 30));
+const LEANT = 0.24;
+export const down = (s: number): number => (s < FALLS ? LEANT + (1 - LEANT) * (s / FALLS) ** 1.7 : 1 - 0.05 * settle(s - FALLS, 9, 20) * Math.min(1, (s - FALLS) * 30));
 
 /** A stride: how far a foot goes forward and back and how high it is lifted as it comes (shares of his height), his arms against his legs and his coat after them (radians). */
 const STRIDE = { foot: 0.1, lift: 0.028, arm: 0.1, coat: 0.06 } as const;

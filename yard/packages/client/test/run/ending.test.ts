@@ -22,7 +22,7 @@ const shown = (store: Store): string => renderWithCutscene(store, frameAt(1024, 
 function said(markup: string): { readonly who: string; readonly face: string | null; readonly line: string }[] {
   return [...markup.matchAll(/<div class="cutscene-said" data-speech="([^"]+)">(.*?)<\/div>/g)].map((m) => ({
     who: m[1]!,
-    face: /<span class="cutscene-face"[^>]*><[^>]*data-asset="([^"]+)"/.exec(m[2]!)?.[1] ?? null,
+    face: /<span class="cutscene-face".*?data-asset="([^"]+)"/.exec(m[2]!)?.[1] ?? null,
     line: plain(m[2]!).trim(),
   }));
 }

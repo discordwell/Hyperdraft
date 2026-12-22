@@ -94,6 +94,7 @@ export const act2Look: ActLook = {
     well_wisher: "picket_captain",
     tax_clerk: "bookkeeper",
     alderman_fitch: "bouncer",
+    mr_pope: "bookkeeper",
     honest_abe_zucker: "precinct_dick",
     repeater: "bootlegger",
     miss_vera_toole: "nightbird",

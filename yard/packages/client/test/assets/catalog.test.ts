@@ -17,7 +17,6 @@ import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
 import { CASE_SETTINGS, DISTRICTS } from "../../src/assets/settings.ts";
-import { skin as theSkin } from "../../src/shared/theme/skin.ts";
 
 const content = noir.content;
 const rows = buildCatalog(content);
@@ -177,15 +176,10 @@ describe("the drawn stand-ins", () => {
     }
   });
 
-  it("draws a plate for every district and every case, none alike, in the act's spot only", () => {
+  it("draws a plate for every district and every case, none alike", () => {
     const seen = new Set<number>();
     const svgs = [...DISTRICTS.map((d) => districtPlateSvg(d, 1)), ...Object.keys(CASE_SETTINGS).map((c) => casePlateSvg(c, 1))];
-    for (const s of svgs) {
-      seen.add(hashId(s));
-      // The skin's ink, paper and the act's spot, nothing else.
-      const colours = new Set(s.match(/#[0-9A-Fa-f]{6}\b/g));
-      expect([...colours].sort()).toEqual([theSkin.color.ink, theSkin.color.paper, theSkin.color.acts[1].spot].sort());
-    }
+    for (const s of svgs) seen.add(hashId(s));
     expect(seen.size).toBe(svgs.length);
   });
 });

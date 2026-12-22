@@ -7,6 +7,7 @@
 import type { CSSProperties } from "react";
 import { useLater } from "../app/later.tsx";
 import { DRAWINGS } from "../app/parts.ts";
+import { usePicturesWait } from "../app/people-first.ts";
 import { HEADS, PERSON_FACE_FIGURE, PERSON_HEADS, faceFigure } from "../assets/heads.ts";
 import { artManifest, castsFigures, catalogRow, isReal, resolveAsset, undrawn } from "../assets/resolve.ts";
 import { artIdOf, hasOwnFace } from "../assets/catalog.ts";
@@ -26,6 +27,7 @@ const disc = (size: number, ring: string): CSSProperties => ({ width: size, heig
  */
 export function EnemyFace(props: { readonly enemy: string; readonly act: number; readonly size: number; readonly ring?: string; readonly style?: CSSProperties }) {
   const ring = props.ring ?? "var(--ink)";
+  const waits = usePicturesWait();
   // Somebody of the new fights has his own face, cut from his painting, whoever's body he stands in.
   if (hasOwnFace(props.enemy) && isReal(`bust/${props.enemy}`)) return <PersonFace person={props.enemy} act={props.act} size={props.size} ring={ring} {...(props.style === undefined ? {} : { style: props.style })} />;
   const key = `char/${props.enemy}/idle`;
@@ -46,7 +48,7 @@ export function EnemyFace(props: { readonly enemy: string; readonly act: number;
     <span
       data-face={props.enemy}
       aria-hidden="true"
-      style={{ ...disc(props.size, ring), backgroundImage: `url(${r.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
+      style={{ ...disc(props.size, ring), backgroundImage: waits ? "none" : `url(${r.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
     />
   );
 }
@@ -85,6 +87,7 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
   const fig = r?.status === "real" || head === undefined || catalogRow(`person/${figure}`) === null ? null : resolveAsset(`person/${figure}`, props.act);
   const canvas = artManifest()?.people[figure]?.canvas;
   useLater(DRAWINGS, undrawn(r) && fig?.status !== "real");
+  const waits = usePicturesWait();
   if (fig !== null && fig.status === "real" && fig.url !== null && head !== undefined && canvas !== undefined) {
     const [cw, ch] = canvas;
     const [hx, hy, hr] = head;
@@ -94,13 +97,13 @@ export function PersonFace(props: { readonly person: string; readonly act: numbe
         data-face={props.person}
         data-face-from="figure"
         aria-hidden="true"
-        style={{ ...disc(props.size, props.ring ?? "var(--paper)"), backgroundImage: `url(${fig.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
+        style={{ ...disc(props.size, props.ring ?? "var(--paper)"), backgroundImage: waits ? "none" : `url(${fig.url})`, backgroundRepeat: "no-repeat", backgroundSize: `${cw * k}px ${ch * k}px`, backgroundPosition: `${-(hx * cw * k - props.size / 2)}px ${-(hy * ch * k - props.size / 2)}px`, ...props.style }}
       />
     );
   }
   return (
     <span data-face={props.person} aria-hidden="true" style={{ ...disc(props.size, props.ring ?? "var(--paper)"), ...props.style }}>
-      {r?.url != null ? <img src={bustIn(r.url, 1.3 * props.size)} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
+      {r?.url != null ? <img src={waits ? undefined : bustIn(r.url, 1.3 * props.size)} data-waits={waits || undefined} alt="" draggable={false} style={{ position: "absolute", left: "-15%", top: "-6%", width: "130%", height: "auto" }} /> : <Sym name="hat" size={props.size * 0.7} />}
     </span>
   );
 }

@@ -282,7 +282,7 @@ export type Rig = {
   /** The catalog id: "augie", an enemy id, or a person id. */
   id: string;
   role: string;
-  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "idle" for everyone else. */
+  /** The pose it stands in at rest: Augie's step's pose (encounter v2 2.6), "seated" for one who sits to wait, "idle" for everyone else. */
   rest: string;
   /** A waiting figure's wave. */
   wave: number | null;
@@ -633,6 +633,7 @@ export class Director {
       this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
       this.lay(e.uid, e.down === true, known ? t : null);
       this.darken(e.uid, e.dark === true, known ? t : null);
+      if (e.sits !== undefined) this.seat(e.uid, e.sits, known ? t : null);
     }
     for (const p of scene.people) {
       // Painted into the plate (the trapped sandhog in Section Four): placed for its name, never drawn over the painting.
@@ -1785,7 +1786,8 @@ export class Director {
     // When it comes into its rest painting: later than `back` through a recover painting.
     let home = back;
     if (h.through > 0) {
-      const hurt = h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
+      // A man hit in his chair is rocked in it: his flinch is painted on his feet.
+      const hurt = v.rest === "seated" && !h.kill ? v.rest : h.through >= STAGGER_AT && this.has(v, "stagger") ? "stagger" : hurtPose(v);
       v.pose.cut(t, hurt);
       // A kill holds the painting into the fall (`hp`): no way back to rest.
       if (!h.kill) home = this.backToRest(v, hurt, back);
@@ -2073,32 +2075,42 @@ export class Director {
     // The owner, 2026-12-07 (BRIEF 5.16): Big Sal and the Peacoat fall in their defeat painting at the kill, where it is
     // painted, with the dust and the stage shake a heavy's fall earns, instead of draining away in the hit painting.
     const falls = boss || this.has(r, "defeat");
+    // Everybody else with a body of his own goes over by his joints, onto his back (the lead, 2026-12-22): he leaned back
+    // from the blow and was gone within a tenth of a second, in every fight.
+    const jointed = this.env.jointed?.(uid, "defeat") === true;
     if (this.reduced) {
       if (how === "killed") r.pose.cut(t, falls ? "defeat" : "hit");
       r.leaveAt = t + beat.reducedHold;
       return;
     }
-    if (how === "killed" && falls && !boss) {
+    if (how === "killed" && (falls || jointed) && !boss) {
+      const ms = jointed ? JOINTED_FALL_MS : FALL_MS;
       r.pose.cut(t, "defeat");
       r.knock.set(t, r.knock.at(t));
-      this.fallInto(r, t);
+      this.fallInto(r, t, ms);
       // Held in colour on the floor, then ink and the drain, which runs on past the 400 ms beat (it holds no press).
-      const ink = t + FALL_MS + FALLEN_HOLD;
-      r.ink.cut(ink, true);
-      r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      // A body on its back is let through whole: the drain wipes from the top down, and lying it has no height to wipe.
+      const ink = t + ms + FALLEN_HOLD;
+      if (jointed) r.alpha.to(ink + 30, FALLEN_DRAIN, 0, ease.inOut);
+      else {
+        r.ink.cut(ink, true);
+        r.drain.to(ink + 30, FALLEN_DRAIN, 1, ease.inOut);
+      }
       r.leaveAt = ink + 30 + FALLEN_DRAIN;
     } else if (how === "killed") {
       // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
       // One with no painting of it goes over by his joints, which takes longer, and lies there as long.
-      const jointed = boss && this.env.jointed?.(uid, "defeat") === true;
       const at = boss ? BOSS_FALL + (jointed ? JOINTED_FALL_MS : 0) : 0;
       r.pose.cut(t, boss ? "defeat" : "hit");
       r.knock.set(t, r.knock.at(t));
       if (boss) this.fallInto(r, t, jointed ? JOINTED_FALL_MS : FALL_MS);
       r.squash.to(t + at + 60, 220, 0.12, ease.out);
       r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
-      r.ink.cut(t + at + beat.inkAt, true);
-      r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      if (boss && jointed) r.alpha.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 0, ease.inOut);
+      else {
+        r.ink.cut(t + at + beat.inkAt, true);
+        r.drain.to(t + at + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
+      }
       this.dust(r, t + at + 160, 1.2);
       r.leaveAt = t + at + beat.gone;
     } else {
@@ -2140,6 +2152,18 @@ export class Director {
     if (t === null || this.reduced || this.snapped) return void (r.value.place(value), r.pool.place(pool));
     r.value.to(t, BEAM_MS, value, ease.inOut);
     r.pool.to(t, BEAM_MS, pool, ease.inOut);
+  }
+
+  /** He sits down to wait, or gets up to act (scene.ts `sits`). `t` null: at once. In the middle of an act he does so after it. */
+  private seat(uid: number, sits: boolean, t: number | null): void {
+    const r = this.rigs.get(uid);
+    const rest = sits ? "seated" : "idle";
+    if (r === undefined || r.rest === rest) return;
+    const from = r.rest;
+    r.rest = rest;
+    if (r.pose.final() !== from) return;
+    if (t === null || this.reduced || this.snapped) return void r.pose.place(rest);
+    r.pose.cut(Math.max(t, r.pose.lastAt()), rest, this.blendMs(r, from, rest));
   }
 
   /** Somebody who lay beaten gets to his feet. */
