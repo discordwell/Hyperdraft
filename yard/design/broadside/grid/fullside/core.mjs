@@ -20,14 +20,17 @@ export const FOES = {
 }
 /** free: when it costs no order. Orders are scarce here and cards are not, so that is what makes a card bold.
  *  count: what a card adds to its side's number. A gun that shoots hits for the whole number of its side. open: it stops no hit, so the hit costs lights too.
+ *  The cards of one plan ask for each other: Held Breath and Hard Over for one side, Bombers for the other small ships, Grit for the Trapdoors. (The lead, 2026-12-22: "Where one card is good in every deck, tie it to a kind". Counted: README.md.)
  *  Every reward is meant to be strong in its place and worse than a Charge out of it, so that a card can be passed (the owner, 2026-12-22: "adding a card that's kind of mid is a cost"). How far that holds, counted: README.md. */
+/** Is there a gun with `id` on the side where c lies? */
+const withIt = (s, c, id) => ['L', 'R'].some((S) => s.guns[S].includes(c) && s.guns[S].some((q) => q?.card === id))
 export const CARDS = {
   shell: { count: () => 1, shoots: 1 },
   shutter: { count: () => 1, holds: 2 },
-  double: { count: (s) => (s.came ? 3 : 1), shoots: 1, free: (s) => !!s.helm }, // Hard Over, the card for the wheel: the order is given before the need. When it paid at once, a player who only looks at this turn won 4 in 10 hard fights, now 2 to 3 (2026-12-22, README.md)
-  breath: { count: (s, c) => Math.min(7, 1 + 2 * c.waited), shoots: 1, open: 1 },
-  lamp: { count: () => 0, calls: 1 }, // Roll Call: when its side fires, everybody who is away comes home (the lead, 2026-12-22). Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
-  grudge: { count: (s) => Math.min(5, s.lost), shoots: 1 },
+  double: { count: (s, c) => (s.came ? (withIt(s, c, 'breath') ? 4 : 2) : 1), shoots: 1, free: (s) => !!s.helm }, // Hard Over, the card for the wheel: the order is given before the need. When it paid at once, a player who only looks at this turn won 4 in 10 hard fights, now 2 to 3 (2026-12-22, README.md)
+  breath: { count: (s, c) => Math.min(7, 1 + (withIt(s, c, 'double') ? 2 : 1) * c.waited), shoots: 1, open: 1 },
+  lamp: { count: () => 0, calls: 1, free: (s) => away(s) > 0 }, // Roll Call: when its side fires, everybody who is away comes home (the lead, 2026-12-22). Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
+  grudge: { count: (s) => Math.min(5, s.lost) + 2 * s.sprung, shoots: 1 },
   trap: { count: () => 0, bites: 5, free: (s, S, g) => (S ? [[S, g]] : ['L', 'R'].flatMap((T) => GUNS.map((h) => [T, h])).filter(([T, h]) => !s.guns[T][h] && !s.open[T + h])).some(([T, h]) => inLane(s, T, h)[0]?.side === 'foe') }, // free where a foe stands, so that the Winch, which brings one there, and the wheel go with it
   barge: { ship: 1, free: () => true }, fighters: { ship: 1, price: (s) => (s.out.includes('fighters') ? 2 : 1) }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
 }
@@ -77,7 +80,7 @@ export function draw(s, n) { while (n-- > 0) { if (!s.deck.length) { s.deck = sh
 
 /** lineup: [the turn at whose end it comes (0: there from the start), kind, f, l, turns until its first shot, 1: on her emptier side]; the seed mirrors it and moves it by a gun or so. hard: a loaded gun stops 1 of a hit, not all of it. */
 export function newFight(seed, lineup, { deck = START, parts = [], hull = RULES.hull, hard = 0, taken = [] } = {}) {
-  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: parts.includes('anchor') ? 1 : 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, pieces: [], late: [], next: 1, lost: 0, over: null }
+  const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: parts.includes('anchor') ? 1 : 2, face: 3, hull, hullMax: hull, hard, orders: RULES.orders, hand: [], deck: [], pile: [], back: [], out: [], guns: { L: Array(5).fill(null), R: Array(5).fill(null) }, parts: Array.from({ length: 5 }, (_, i) => parts[i] ?? null), open: {}, helm: null, pieces: [], late: [], next: 1, lost: 0, sprung: 0, over: null }
   s.deck = shuffle(s, deck.slice()); for (const id of taken) s.deck.push(...s.deck.splice(s.deck.indexOf(id), 1)) // what she has just been given is in her first hand
   const mirror = rnd(s) < 0.5 ? -1 : 1
   for (const [t, kind, f, l, wait, quiet] of lineup) {
@@ -140,7 +143,7 @@ function hitGun(s, S, g, n, by, who) {
   const c = S && s.guns[S][g], into = !c || s.parts[g] === 'magazine' || CARDS[c.card].open, where = S ? gunCell(s, S, g) : cell(s, 2 - g, 0)
   const through = into ? n : s.hard ? n - 1 : 0; s.hull -= through
   let lost = null
-  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; s.out.push(c.card); s.lost++ }
+  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; s.out.push(c.card); s.lost++; if (CARDS[c.card].bites) s.sprung++ }
   say({ t: 'hit', by, to: 'me', dmg: through, stopped: n - through, cell: where, card: c?.card ?? null, lost: !!lost })
   if (s.hull <= 0) { s.over = 'lost'; return }
   if (lost && CARDS[lost].bites && who && s.pieces.includes(who)) hit(s, who, CARDS[lost].bites, 'trap')
@@ -385,7 +388,7 @@ export function end(s) {
   if (s.helm) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
   if (s.over) return s
-  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 3; p.bombers = 0; home(s, 'bombers'); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
+  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = 2 + 2 * ships(s); p.bombers = 0; home(s, 'bombers'); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
   for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
   if (s.over) return s
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)

@@ -8,7 +8,7 @@ import * as V from '../../board/voyage.js'
 import { play, queue } from './count.mjs'
 
 const plansOf = (c) => Object.values(PLANS).filter((p) => p.cards.includes(c))
-const PLANS = { great: { cards: ['breath', 'double', 'fighters'], parts: ['passage', 'battery'] }, boats: { cards: ['lamp', 'barge', 'bombers', 'fighters'], parts: ['deck'] }, anvil: { cards: ['grudge', 'shutter', 'trap'], parts: ['passage', 'anchor'] } }
+const PLANS = { great: { cards: ['breath', 'double', 'fighters'], parts: ['passage', 'battery'] }, boats: { cards: ['bombers', 'barge', 'lamp'], parts: ['deck'] }, anvil: { cards: ['grudge', 'trap'], parts: ['passage', 'anchor'] } }
 const first = R.DECKS[Object.keys(R.DECKS)[0]].length, die = (seed, leg) => (Math.imul(seed * 77 + leg + 5, 2654435761) >>> 0) / 4294967296
 const PICK = {
   none: () => [null, null],

@@ -23,7 +23,7 @@ function hot(s) { const h = {}, add = (S, g, n) => { if (g >= 0 && g < 5) h[S + 
   for (const p of s.pieces) { if (p.kind === 'torpedo' && p.side === 'foe' && Math.abs(p.f) <= 3 && p.dl) for (const d of [-1, 0, 1]) add(p.dl > 0 ? 'L' : 'R', 2 - p.f + d, 2); if (M.rams(p) && Math.abs(p.l) === 4 && p.f === 0) for (const g of [1, 2, 3]) add(p.l < 0 ? 'L' : 'R', g, 2); } return h; }
 function ahead(s) { const t = M.clone(s); M.end(t); const n = { at: [] }; if (!t.over) { for (const S of S2) for (const g of G5) { const x = M.inLane(t, S, g)[0]; if (x) n[S + g] = x.side === 'foe' ? 1 : .3; } n.at = foes(t).map(p => [M.zone(p), p.f, p.l, p.needs, M.dist(p)]); } return n; } // where everybody will be, if she does no more
 // What a card that fires will count when it is ready. (Until 2026-12-22 12:45 the players laid a Grit that counted nothing as gladly as one that counted 4, and a Hard Over whether she was about to swing or not.)
-const nextTurn = (s, c) => (c === 'double' ? (s.helm?.in === 1 ? 3 : 1) : c === 'grudge' ? Math.min(5, s.lost) : 1);
+const nextTurn = (s, c) => (c === 'double' ? (s.helm?.in === 1 ? 2.5 : 1) : c === 'grudge' ? Math.min(5, s.lost) : 1);
 function layBy(s, w, H, N) { // one way to spend the orders: ships first if this way likes them, then guns by their worth under its weights
   if (w.ship) for (const c of s.hand.flatMap(c => Array(c.free ?? 1).fill(c.id)).sort(() => nr() - .5)) { if (!M.CARDS[c].ship || !(s.orders || s.hand.some(q => q.id === c && M.free(s, q))) || nr() > w.ship) continue;
     if (c === 'fighters') { const t = s.pieces.filter(p => p.kind === 'torpedo' && p.side === 'foe')[0] || M.shots(s).filter(a => a.hits.length && !a.p.fighters).sort((a, b) => b.hits.length - a.hits.length)[0]?.p

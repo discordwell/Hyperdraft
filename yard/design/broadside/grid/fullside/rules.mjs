@@ -25,7 +25,7 @@ const PLAIN = [...Array(8).fill('shell'), 'shutter', 'shutter', 'barge', 'barge'
 export const VOYAGE = {
   fights: ['quay', ['ice', 'night'], ['three', 'behind']], mends: { regular: 4, hard: 2 },
   // One pool for each plan, so that every offer has a card of each; a card comes twice, both in the next first hand, and nothing leaves. (The lead, 2026-12-22: "Two of the card come, both in the next first hand, nothing leaves", "one card of each of the three plans in every offer".)
-  copies: 2, cards: [['breath', 'double', 'torpedo'], ['lamp', 'bombers', 'barge', 'fighters'], ['grudge', 'trap', 'shutter']], // never a Charge, and no second Winch: it was used 0.4 times a fight and cost 6 voyages of 100
+  copies: 2, cards: [['breath', 'double', 'fighters'], ['bombers', 'barge', 'lamp'], ['grudge', 'trap']], // no Torpedo and no third Shutter: with any other card they won no more than nothing (README.md). Never a Charge, and no second Winch: it was used 0.4 times a fight and cost 6 voyages of 100
   parts: [{ id: 'battery' }, { id: 'passage' }, { id: 'deck' }, { id: 'magazine' }, { id: 'anchor', moves: true }, { id: 'fires', moves: true }],
 }
 export const DECKS = {
@@ -158,7 +158,7 @@ export function see(s) {
   if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   return {
     ...(gun ? { note: WORDS.through(gun.wait) } : {}), // (The lead, 2026-12-22: what has to be answered two turns early is "said at the start of the fight".)
-    turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand.map((c) => (c.free ? { ...c, as: { cost: `×${c.free}`, goes: WORDS.free } } : c.id === 'double' && free(s, c) ? { ...c, as: { goes: WORDS.freeGun } } : price(s, c) > 1 ? { ...c, as: { cost: '2 orders' } } : c)), piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
+    turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand.map((c) => (c.free ? { ...c, as: { cost: `×${c.free}`, goes: WORDS.free } } : ['double', 'lamp'].includes(c.id) && free(s, c) ? { ...c, as: { goes: WORDS.freeGun } } : price(s, c) > 1 ? { ...c, as: { cost: '2 orders' } } : c)), piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
