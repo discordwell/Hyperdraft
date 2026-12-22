@@ -7,7 +7,7 @@ import type { Rank, StopKind } from "../rules/types.ts";
 import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { RULES as LAW } from "../fight/engine.ts";
-import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
+import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
 import { BEGIN_MORE, WORDS } from "./fight.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
 import { ACT_NAMES, STOP_NAMES, TITLE, besideLast, book, calledBy, nameOf, sheetOf, taleOf, tongue } from "./source.ts";
@@ -95,7 +95,7 @@ export const ENTRIES: readonly Entry[] = [
   }),
   ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? [])].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
   ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? [])].join(" ") })),
-  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: nameOf(id), short: sheetOf(id).last ? (sheetOf(id).looks ?? "") : sheetOf(id).rule, text: [sheetOf(id).looks ?? "", ...(sheetOf(id).last ? [] : [sheetOf(id).rule, ...sheetOf(id).always, ...sheetOf(id).rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]), ...(foes[id]?.parts ?? []).map(nameOf), ...actsOf(id).map((a) => ACTS[a - 1])].join(" "), later: besideLast(id) })),
+  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: nameOf(id), short: sheetOf(id).last ? (sheetOf(id).looks ?? "") : sheetOf(id).rule, text: [sheetOf(id).looks ?? "", ...(sheetOf(id).last ? [] : [sheetOf(id).rule, ...sheetOf(id).always, ...(EXACT_FOES[id] ?? []), ...sheetOf(id).rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]), ...(foes[id]?.parts ?? []).map(nameOf), ...actsOf(id).map((a) => ACTS[a - 1])].join(" "), later: besideLast(id) })),
   ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: linesOf[k].join(" "), forms: STOP_FORMS[k] })),
   ...Object.keys(signals).map((id) => {
     const t = taleOf(id);

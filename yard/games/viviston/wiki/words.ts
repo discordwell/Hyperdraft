@@ -81,7 +81,7 @@ export const FOE_SAYS = {
   aims: "Each rib is as likely as any other. The line shows which one before you act.",
   either: (ways: readonly string[]): string => ways.join(", or "),
   standing: (slots: readonly number[]): string => `Standing ${list(slots.map(nth), "or")} from the left`, low: "Once half of its hull is gone",
-  still: (what: string): string => `Being caught does not stop this: ${what.charAt(0).toLowerCase()}${what.slice(1)}.`, light: "Once it is caught it can be thrown in the same turn.", meek: "The fight is won even if it is still there.",
+  still: (what: readonly string[]): string => `Being caught does not stop this: ${list(what)}.`, light: "Once it is caught it can be thrown in the same turn.", meek: "The fight is won even if it is still there.",
   acts: {
     shot: (n: number, secret: boolean): string => `Shot for ${n}${secret ? ", and nobody sees where" : ""}`, lob: (n: number): string => `Shell for ${n}, which comes down when the next turn ends`, blast: (n: number, turns: number): string => `Goes off for ${n} at the end of the ${nth(turns)} turn`,
     load: (n: number, turns: number): string => (turns <= 1 ? "Loads" : `Loads for ${s(turns, "turn")}`) + (n > 0 ? ` for a shot of ${n}` : ""), call: (who: string, most: number): string => `Calls a ${who}, if fewer than ${count(most)} are there`,

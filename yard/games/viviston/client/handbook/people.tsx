@@ -28,7 +28,7 @@ function Lines({ id, linked = false }: { readonly id: string; readonly linked?: 
   return <span className="hb-gives"><span>{say(gives)}</span>{asks !== null && <span className="hb-asks"><i>{PEOPLE_SAY.asks}</i> {say(asks.charAt(0).toLowerCase() + asks.slice(1))}</span>}</span>;
 }
 /** The rule behind the words, where they leave a question. */
-const Exactly = ({ line, more, own }: { readonly line: string | undefined; readonly more: readonly string[] | undefined; readonly own: string }) => (line === undefined && more === undefined ? null : <section className="hb-exact"><h2>{PEOPLE_SAY.exact}</h2><Answers line={line} more={more} own={own} /></section>);
+export const Exactly = ({ line, more, own }: { readonly line: string | undefined; readonly more: readonly string[] | undefined; readonly own: string }) => (line === undefined && more === undefined ? null : <section className="hb-exact"><h2>{PEOPLE_SAY.exact}</h2><Answers line={line} more={more} own={own} /></section>);
 
 export function PeopleShelf() {
   const ids = Object.keys(people).filter(open).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));

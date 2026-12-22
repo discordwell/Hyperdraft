@@ -9,7 +9,7 @@ const asked = (c: C): number => c.s.did.filter((d) => d.verb === "grab" || d.ver
 /** What do you ask for first, when the first thing comes late? */
 export const usualChannels = foe({
   act: 1, hull: 44, pull: 11, wreck: 16, parts: CARRIES.usualChannels, frees: "bernadette", n: { first: 6, big: 9, small: 2, clerks: 2, one: 1, both: 2, half: 2 },
-  text: "What we do first each turn happens next turn. Once it's half gone, the first {both:word}.",
+  text: "The first thing we take, pass or throw each turn happens next turn, unless it's caught. Once it's half gone, the first {both:word}.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn === 1) return [shot(n.first)];

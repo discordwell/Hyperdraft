@@ -20,7 +20,7 @@ const bloodWorth = (s: RunState, n: number): number => Math.min(n, s.bloodMax - 
 const ahead = (s: RunState): number => (4 - s.act) / 3;
 
 /** Fights she usually has in an act, and stops. */
-const USUAL = { fights: 5.5, stops: 10, /** Containers a port finds a use for. */ spends: 6 };
+const USUAL = { fights: 5.5, stops: 10, /** Containers she keeps to throw, and those a port finds a use for beyond them. */ keeps: 4, spends: 5 };
 /** A plain common part, to measure others by. */
 const PLAIN = "frontDoor";
 const mid = ([lo, hi]: readonly [number, number]): number => (lo + hi) / 2;
@@ -32,15 +32,17 @@ const seldom = (s: RunState): number => 1 / (1 + grafted(s) / 8);
 /** What having a part is worth to her for the rest of the run. */
 const having = (s: RunState, c: Pick<CardInDeck, "id" | "way">, h: Habits): number => good(c) * h.part * seldom(s) * fightsLeft(s);
 /**
- * What one container more is worth to her when she has so many: to throw, or as a light at the end, always `container`;
- * and while a port may come, the first few as much as they buy there.
+ * What one container more is worth to her when she has so many. The first few are what she throws, and a light each at the
+ * end; those beyond them wait for a port, and while one may come they are worth what they buy there.
  */
 function boxWorth(s: RunState, has: number, h: Habits): number {
+  if (has < USUAL.keeps) return h.container;
   const near = s.chart.stops.some((x) => x.kind === "port" && !s.been.includes(x.id));
-  const share = has >= USUAL.spends ? 0 : near ? 1 : s.act < book.numbers.acts ? 0.6 : 0;
-  const price = mid(book.numbers.port.part.common);
-  return Math.max(h.container, (share * having(s, { id: PLAIN, way: null }, h)) / price);
+  const share = has >= USUAL.keeps + USUAL.spends ? 0 : near ? 1 : s.act < book.numbers.acts ? 0.6 : 0;
+  return Math.max(h.container * 0.4, (share * having(s, { id: PLAIN, way: null }, h)) / mid(book.numbers.port.part.common));
 }
+/** What paying so many costs her: of what she has, those she would miss least first. */
+const priceOf = (s: RunState, n: number, h: Habits): number => Array.from({ length: n }, (_, i) => boxWorth({ ...s, been: s.chart.stops.map((x) => x.id) }, s.containers - 1 - i, h)).reduce((a, b) => a + b, 0);
 /** What she would miss least, of all that could make room for a part. */
 function leastMissed(s: RunState, h: Habits): { key: string; worth: number } {
   const parts = joinedParts(s).map((c) => ({ key: `over:${c.uid}`, worth: having(s, c, h) }));
@@ -107,7 +109,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
         const price = asked(rules, d);
         const { goods } = d;
         const worth = goods.kind === "part" ? partWorth({ ...s, containers: s.containers - price }, goods.card, h) + 4 : goods.kind === "person" ? personWorth(s, goods.id) : goods.kind === "surgery" ? (bestFurther(s, h)?.worth ?? 0) : bloodWorth(s, goods.n);
-        return { key: `deal:${i}`, worth: worth - price * Math.max(h.container, s.containers - price < 2 ? 1.5 * h.container : 0) };
+        return { key: `deal:${i}`, worth: worth - priceOf(s, price, h) };
       });
       const best = deals.filter((d) => has(legal, d.key)).sort((a, b) => b.worth - a.worth)[0];
       return best && best.worth > 0 ? best.key : "leave";

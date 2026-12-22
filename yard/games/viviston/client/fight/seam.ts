@@ -42,6 +42,8 @@ export interface Rules {
   slot(hand: Hand): string;
   /** Who a foe is. */
   who(kind: string): string;
+  /** What a ship forbids or does all this turn, in its own words, and what does not come at her when the turn ends; null: nothing. */
+  notice(f: Fight, foe: Foe): string | null;
   /** A hand's words, short enough to stand under it. */
   words(f: Fight, hand: Hand): string;
   /** How large a foe is, 1 an ordinary one. */

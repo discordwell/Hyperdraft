@@ -97,14 +97,14 @@ describe("taken commons", () => {
     expect(arm(s, "a1").grip).toBe(3);
   });
   it("Coat Hooks, Row of Pegs: it hangs up the next one, round and round; with no other, it slips for good", () => {
-    let s = press(board({ hand: ["coatHooks+own"], foes: [{ shots: [shot(0, 3)] }, { shots: [shot(1, 3)] }] }), "grab:a0:f1", "end");
+    let s = press(board({ hand: ["coatHooks+own:1"], foes: [{ shots: [shot(0, 3)] }, { shots: [shot(1, 3)] }] }), "grab:a0:f1", "end");
     expect(arm(s, "a0").on).toBe("f2");
     expect(s.wounds.map((w) => w.n)).toEqual([0, 3, 0, 0, 0]);
     s = end(s);
     expect(arm(s, "a0").on).toBe("f1");
     expect(s.wounds.map((w) => w.n)).toEqual([3, 3, 0, 0, 0]);
     expect(hulls(s)).toEqual([99, 99]);
-    s = press(board({ hand: ["coatHooks+own"], foes: [{ shots: [shot(2, 3)] }] }), "grab:a0:f1");
+    s = press(board({ hand: ["coatHooks+own:1"], foes: [{ shots: [shot(2, 3)] }] }), "grab:a0:f1");
     expect(inPlay(night(s), "a0")).toBe(false);
     s = press(s, "end", "end");
     expect(hulls(s)).toEqual([99]);

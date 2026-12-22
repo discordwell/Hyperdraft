@@ -91,8 +91,8 @@ export const nip = part({
       c.draw(n.hands);
     },
   },
-  own: { name: "Bigger Bite", grip: 2, text: "Can grab a wound: it doubles, and they come as well." },
-  metal: { name: "Bite Back", text: "Can grab a caught foe: it bleeds {bleeds}, and they come as well." },
+  own: { name: "Bigger Bite", grip: 4, text: "Can grab a wound: it doubles, and they come as well." },
+  metal: { name: "Bite Back", grip: 3, text: "Can grab a caught foe: it bleeds {bleeds}, and they come as well." },
 });
 
 export const takeThis = part({
@@ -230,7 +230,7 @@ export const boa = part({
     },
   },
   own: {
-    name: "Still Hungry", grip: 6, text: "When that foe breaks, the doubling goes on with the next.",
+    name: "Still Hungry", grip: 7, text: "When that foe breaks, the doubling goes on with the next.",
     on: {
       broke: (c, a, _n, what) => { if (what.kind === "foe") c.memo(a, "coils", num(a.memo["next"])); },
       canAlso: (c, a, _n, id) => a.memo["coils"] !== undefined && c.foe(id) !== undefined && c.thing(a.on)?.kind === "wreck",
@@ -280,7 +280,7 @@ export const milkTeeth = part({
   text: "When it slips, {fingers:word} fingers come: grip {one}, no place.",
   job: "the hand one wants to run out",
   on: { letGo: (c, a, n, l) => { if (l.why === "slip") for (let i = 0; i < n.fingers; i++) c.born("finger", { way: a.way }); } },
-  own: { name: "Mouthful", text: "Fingers on the same thing have each other's grip too." },
+  own: { name: "Mouthful", grip: 3, text: "Fingers on the same thing have each other's grip too." },
   metal: {
     name: "Second Row", grip: 3, text: "They come holding what it held.",
     on: {
@@ -367,8 +367,8 @@ export const midwife = part({
   text: "A wound that closes in it becomes a hand as strong, for this fight.",
   job: "the only reason to want to be hit hard",
   on: { closed: (c, a, _n, rib, was) => delivers(c, a, rib, was) },
-  own: { name: "It Has Your Eyes", text: "It is born holding whoever made the wound." },
-  metal: { name: "Next Room", grip: 4, text: "A wound that closes in any hand, too.", on: { anyClosed: (c, a, _n, rib, was, held) => { if (held && a.on !== null) delivers(c, a, rib, was); } } },
+  own: { name: "It Has Your Eyes", grip: 5, text: "It is born holding whoever made the wound." },
+  metal: { name: "Next Room", grip: 5, text: "A wound that closes in any hand, too.", on: { anyClosed: (c, a, _n, rib, was, held) => { if (held && a.on !== null) delivers(c, a, rib, was); } } },
 });
 
 export const badBlood = part({

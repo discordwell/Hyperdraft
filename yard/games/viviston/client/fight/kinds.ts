@@ -2,11 +2,11 @@
 // painting. The cable is hauled in length by length; the last ship is as long as she is, with one lit window that moves.
 
 import type { Spot } from "./arms-types.ts";
-import { C, drop, write } from "./ink.ts";
+import { C, drop, fold, font, write } from "./ink.ts";
 import type { Fight, Foe } from "./seam.ts";
 
 /** Where the board has things, and how large. */
-export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; r(id: string): number; rib(n: number): Spot };
+export type Eye = { readonly z: number; readonly now: number; readonly calm: boolean; p(id: string): Spot; /** Where its number stands. */ mark(f: Foe): Spot; r(id: string): number; rib(n: number): Spot };
 /** Drawn here, and not by the painted ships. */
 export const DRAWN: ReadonlySet<string> = new Set(["cable", "station", "everythingInItsPlace"]);
 
@@ -71,4 +71,13 @@ export function tag(t: CanvasRenderingContext2D, f: Foe, name: string, held: boo
   if (held || (phone && !DRAWN.has(f.kind))) return;
   const says = f.kind === "station" ? (lit(f) ? `${name}, lit` : next(f) ? `${name}, lit next` : name) : f.kind === "cable" ? `${name}: ${f.hull} to haul in` : name;
   write(t, says, p.x, p.y + (f.kind === "everythingInItsPlace" ? 96 * z : r + 31 * z), (phone ? 11 : 16 * z), f.kind === "station" && lit(f) ? C.lamp : C.bone, "center", "sans", 400);
+}
+
+/** What a ship forbids or does all this turn, on a sign beside it: nothing that comes at her when the turn ends. */
+export function sign(t: CanvasRenderingContext2D, f: Foe, text: string, phone: boolean, e: Eye): void {
+  const { z } = e, p = e.p(f.id), px = phone ? 12 : 18 * z, lines = fold(t, text, (phone ? 120 : 176 * z), px, "serif", 700), h = (lines.length * 1.18 + 0.8) * px;
+  t.font = font(px);
+  const x = p.x + e.r(f.id) + 26 * z, y = p.y - e.r(f.id) * 0.3 - h / 2, w = Math.max(...lines.map((q) => t.measureText(q).width)) + 1.5 * px;
+  t.fillStyle = "rgba(13,23,25,.86)"; t.strokeStyle = C.lamp; t.lineWidth = 1.8 * z; t.beginPath(); t.roundRect(x, y, w, h, 3 * z); t.fill(); t.stroke();
+  lines.forEach((q, i) => write(t, q, x + w / 2, y + (0.98 + 1.18 * i) * px, px, C.lamp));
 }

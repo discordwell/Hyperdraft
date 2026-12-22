@@ -9,13 +9,13 @@ import { called, effect, taken } from "./drag.ts";
 import { box, picture, plate, shell, ship, wreck } from "./foes.ts";
 import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
-import { C, UNDER, drop, fold, whole, write } from "./ink.ts";
+import { C, UNDER, drop, fold, font, whole, write } from "./ink.ts";
 import { city } from "./city.ts";
 import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Thing, Told } from "./seam.ts";
 import type { Eye } from "./kinds.ts";
-import { behind, DRAWN, grazes, near, tag } from "./kinds.ts";
+import { behind, DRAWN, grazes, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { known, learnt, line } from "./teach.ts";
 import { RIBS, foeOf, handOf, handsOn, isWound, moveOf, thingOf } from "./seam.ts";
@@ -571,7 +571,12 @@ export class Stage {
           const id = `x${f.id}.${i}`, from = this.p(f.id), r = this.radius(f.id);
           if (a.rib === undefined || a.n === undefined) return;
           const waits = (a.in ?? 0) > 0;
-          if (a.rib === null) { const y = from.y + r + 44 * z; numbers.push({ id, text: `${a.n}?`, at: { x: from.x, y }, to: { x: from.x, y: y + 9 }, color: "#ffc9bd", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 }); return; }
+          if (a.rib === null) {
+            // One mark for each shot nobody knows the place of, side by side.
+            const blind = f.acts.filter((q) => q.rib === null && q.n !== undefined), x = from.x + (blind.indexOf(a) - (blind.length - 1) / 2) * 62 * z, y = from.y + r + 44 * z;
+            numbers.push({ id, text: `${a.n}?`, at: { x, y }, to: { x, y: y + 9 }, color: "#ffc9bd", alpha: now === undefined || (!waits && !acts) ? 0.32 : 1 });
+            return;
+          }
           const to = a.t === "lob" ? { x: this.rib(a.rib).x + 58 * k, y: this.bar + 250 * k } : (lands.get(id) ?? { x: this.rib(a.rib).x, y: this.rib(a.rib).y - 52 * k });
           const off = waits || !acts || now === undefined, dim = about !== null && !about.has(id) ? 0.22 : 1;
           const gun = DRAWN.has(f.kind) ? null : (this.hulls?.gun(f.id) ?? null);
@@ -586,6 +591,7 @@ export class Stage {
     behind(g, v, eye, quiet);
     this.places(t, focus);
     for (const f of v.foes) { t.save(); t.globalAlpha = quiet(f.id); tag(t, f, this.covered(f) ? "" : rules.who(f.kind), handsOn(v, f.id).length > 0, this.phone, eye); t.restore(); }
+    if (!busy) for (const f of v.foes) { const text = rules.notice(v, f); if (text !== null) sign(t, f, text, this.phone, eye); }
     for (const f of v.foes) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1);
     this.ships(v, lands, about);
     for (const q of v.things) this.thing(g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
@@ -737,7 +743,7 @@ export class Stage {
     this.pill = text;
     if (text === null) return;
     const px = this.phone ? 13 : 19 * z, to = m?.to ?? no?.to ?? null, by = to === null ? undefined : this.home.get(to), at = by === undefined || to === null ? { ...this.mouse, r: 60 * z } : { x: by.x, y: by.y, r: this.radius(to) + 26 * z };
-    t.save(); t.font = `700 ${px}px "Averia Serif", Georgia, serif`;
+    t.save(); t.font = font(px);
     const w = t.measureText(text).width + px * 1.5, h = px * 1.8, p = this.beside(at, w, h);
     t.fillStyle = "rgba(13,23,25,.9)"; t.beginPath(); t.roundRect(p.x, p.y, w, h, [4 * z, 13 * z, 5 * z, 11 * z]); t.fill();
     t.lineWidth = 1.6 * z; t.strokeStyle = m === null ? "rgba(235,228,216,.4)" : C.chalk; t.stroke(); t.restore();

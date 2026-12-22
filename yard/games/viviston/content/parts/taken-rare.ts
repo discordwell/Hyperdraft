@@ -349,7 +349,7 @@ export const churchOrgan = part({
       }
     },
   },
-  own: { name: "Full Stops", text: "They fly only while there is a foe." },
+  own: { name: "Full Stops", grip: 5, text: "They fly only while there is a foe." },
   metal: { name: "Encore", grip: 5, text: "What her other hands hold flies as well." },
 });
 
@@ -420,8 +420,8 @@ export const neverLetGo = part({
       if (a) for (const k of all) lays(c, a, k);
     },
   },
-  own: { name: "Whole Arm", text: "With all that hangs on it." },
-  metal: { name: "Have It Both Ways", text: "A wreck in it pays, too: the first time, and then every other fight." },
+  own: { name: "Whole Arm", grip: 5, text: "With all that hangs on it." },
+  metal: { name: "Have It Both Ways", grip: 5, text: "A wreck in it pays, too: the first time, and then every other fight." },
 });
 
 const isPerson = (id: string): boolean => id[0] === "q";

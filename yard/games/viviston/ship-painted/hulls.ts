@@ -4,6 +4,7 @@ import type { Spot } from "../client/fight/arms-types.ts";
 import type { Hull, Hulls } from "../client/fight/hulls-types.ts";
 import type { GL, Pic, Program } from "./gl.ts";
 import { Pictures, Sheet, grid, pictures, program, sizeOf } from "./gl.ts";
+import type { Kept } from "./ahead.ts";
 import { NOISE } from "./light.ts";
 import { pace } from "../ship/watch.ts";
 
@@ -78,6 +79,7 @@ class Yard {
   private readonly had = new Map<string, Memory>(); private halves: Half[] = []; private readonly from = new Map<string, Memory>(); private now = 0; w = 1; h = 1;
   constructor(gl: GL) { this.gl = gl; this.leaf = grid(gl, 2, 2); this.sheet = grid(gl, 26, 26); this.pics = new Pictures(gl, this.leaf); this.hull = program(gl, HULL_V, HULL_F); this.flash = program(gl, FLASH_V, FLASH_F); }
   ready(kind: string): Promise<Pic | null> { return this.pics.get(pictureOf(kind)); }
+  forget(): void { this.had.clear(); this.from.clear(); this.halves = []; this.pics.trim(24); }
   /** Something of its own still goes on: a flash, a half that drifts off, metal that cools. */
   busy(now: number): boolean { return this.halves.length > 0 || [...this.had.values()].some((m) => m.hot > 0.01 || (m.shot !== null && now - m.shot.at < 1.7)); }
   /** Where its gun was in the last frame, on the canvas; null for one that has not been drawn. */
@@ -133,7 +135,7 @@ class Yard {
 const open = (canvas: HTMLCanvasElement, keep: boolean): GL => { const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: keep, powerPreference: "high-performance" }); if (gl === null) throw new Error("no WebGL 2 here"); return gl; };
 const wipe = (gl: GL, canvas: HTMLCanvasElement): void => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
 
-export const createHulls = (canvas: HTMLCanvasElement): Hulls => {
+export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
   const gl = open(canvas, false), yard = new Yard(gl), sheet = new Sheet(canvas);
   return {
     draw(hulls, now, calm) { if (!sheet.turn(hulls, yard.busy(now), calm)) return; wipe(gl, canvas); yard.frame(hulls, now, calm); },
@@ -141,6 +143,9 @@ export const createHulls = (canvas: HTMLCanvasElement): Hulls => {
     breaks(id, wreck) { yard.breaks(id, wreck); },
     gun(id) { return yard.gun(id); },
     size(w, h, dpr) { sheet.size(w, h, dpr); yard.w = sheet.w; yard.h = sheet.h; },
+    async ready(kinds) { await Promise.all(kinds.map((k) => yard.ready(k))); },
+    rest() { yard.forget(); sheet.rest(); },
+    lost() { return gl.isContextLost(); },
     dispose() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 };

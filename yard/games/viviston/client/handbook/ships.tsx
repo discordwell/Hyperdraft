@@ -4,12 +4,13 @@
 import type { Rank } from "../../rules/types.ts";
 import { among, rarities, showsOf } from "../../wiki/odds.ts";
 import { SIEGE } from "../../rules/siege.ts";
+import { EXACT_FOES } from "../../wiki/exact.ts";
 import { ACTS, actsOf, groupsWith, rankOf } from "../../wiki/pages.ts";
 import { besideLast, book, calledBy, nameOf, sheetOf } from "../../wiki/source.ts";
 import { standing } from "../../wiki/waters.ts";
 import { SHIPS_SAY, STOPS_SAY, oneIn, percent, words } from "../../wiki/words.ts";
 import { FoeShape, Mark } from "../marks.tsx";
-import { ARM_IDS } from "./people.tsx";
+import { ARM_IDS, Exactly } from "./people.tsx";
 import { Shut } from "./stops.tsx";
 import { CHARTS, Chance, Crew, Far, FoeArt, Leaf, PersonArt, Say, To, useWaters } from "./bits.tsx";
 
@@ -84,6 +85,7 @@ export function ShipPage({ id }: { readonly id: string }) {
         <div><span className="hb-foe-pic hb-on-chart"><FoeShape id={id} w={104} /><small>{SHIPS_SAY.onChart}</small></span><h1>{nameOf(id)}</h1><p>{besideLast(id) ? SHIPS_SAY.besideLast : `${SHIPS_SAY.one[rank]}, ${acts.map((a) => ACTS[a - 1]).join(", ")}`}</p>{sheet.looks !== null && <p>{sheet.looks}</p>}</div>
       </header>
       <Does id={id} />
+      <Exactly line={undefined} more={EXACT_FOES[id]} own={`e:${id}`} />
       <section>
         <h2>{SHIPS_SAY.carries}</h2>
         <p>{last ? SHIPS_SAY.none : <Say text={SHIPS_SAY.shows(showsOf(book, rank), shown.map((n) => percent(n / Math.max(1, all))))} />}</p>

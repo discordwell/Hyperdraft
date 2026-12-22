@@ -1,11 +1,12 @@
 // Her arms in the fight, on a canvas of their own. The page says where each leaves her, where its palm is and what it holds; the curve, the weight, the
 // follow-through, the fingers and the tremble are made here.
-import type { Arms, MakeArms, Reach } from "../client/fight/arms-types.ts";
+import type { Arms, Reach } from "../client/fight/arms-types.ts";
+import type { Kept } from "./ahead.ts";
 import { Pictures, Sheet, grid } from "./gl.ts";
 import { HANDS, Limbs } from "./limb.ts";
 
 export { HANDS };
-export const createArms: MakeArms = (canvas): Arms => {
+export const createArms = (canvas: HTMLCanvasElement): Arms & Kept => {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "high-performance" });
   if (gl === null) throw new Error("no WebGL 2 here");
   const limbs = new Limbs(gl, new Pictures(gl, grid(gl, 3, 3))), sheet = new Sheet(canvas);
@@ -17,6 +18,9 @@ export const createArms: MakeArms = (canvas): Arms => {
       limbs.draw(arms, now, calm, sheet.w, sheet.h);
     },
     size(w, h, dpr) { sheet.size(w, h, dpr); },
+    ready(looks) { return limbs.ready(looks); },
+    rest() { limbs.forget(); sheet.rest(); },
+    lost() { return gl.isContextLost(); },
     dispose() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 };

@@ -271,7 +271,7 @@ function Deed({ id, picture, name, w, h, children }: { readonly id: string; read
   return (
     <span className="hf-card hf-wide" data-family="grown" style={{ width: w, height: h, fontSize: Math.max(9.5, Math.min(h * 0.1, w * 0.056, 16)) }}>
       <Hide family="grown" id={id} w={w} h={h} />
-      <span className="hf-deed-pic" style={{ width: w * 0.36 }}>{picture}</span>
+      <span className="hf-deed-pic">{picture}</span>
       <span className="hf-words"><b>{name}</b><span>{children}</span></span>
     </span>
   );
@@ -308,11 +308,11 @@ export function PortPage(props: Props) {
             : goods.kind === "person" ? { maybe: { is: "person" as const, id: goods.id }, will: paid } : goods.kind === "blood" ? { will: { ...paid, blood: Math.min(obs.bloodMax, obs.blood + goods.n) } } : { will: paid };
           return (
             <Choice key={d.key} k={d.key} className="hf-slip" control={d.key} can={d.done ? { open: false, why: "done" } : d} quiet {...over}>
-              <span className="hf-slip-head" style={{ height: head }}><Face id={d.who} size={phone ? 22 : 50} /><span><b>{nameOf(d.who)}</b><Wants can={d.done ? { open: false, why: "done" } : d}>{PORT.wants(d.price, goods.kind)}</Wants></span></span>
+              <span className="hf-slip-head" style={{ height: head }}><span><b>{nameOf(d.who)}</b><Wants can={d.done ? { open: false, why: "done" } : d}>{PORT.wants(d.price, goods.kind)}</Wants></span></span>
               <span className="hf-goods">
                 <Price n={d.price} have={obs.containers} size={phone ? 11 : 24} />
                 {goods.kind === "part" ? <PartCard card={goods.card} w={cardW} tall={cardH / cardW} wide />
-                  : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={cardW} h={cardH} picture={<Face id={goods.id} size={Math.min(cardW * 0.32, cardH * 0.62)} />}><Lines id={goods.id} /></Deed>
+                  : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={cardW} h={cardH} picture={<Face id={goods.id} size={Math.min(cardW * (phone ? 0.26 : 0.32), cardH * 0.62)} />}><Lines id={goods.id} /></Deed>
                   : goods.kind === "blood" ? <Deed id={d.key} name={PORT.blood(goods.n)} w={cardW} h={cardH} picture={<Mark name="blood" size={mark} />}>{PORT.bloodIs(Math.min(obs.bloodMax, obs.blood + goods.n), obs.bloodMax)}</Deed>
                   : <Deed id={d.key} name={PORT.surgery} w={cardW} h={cardH} picture={<Mark name="own" size={mark} />}>{PORT.surgeryIs}</Deed>}
               </span>

@@ -12,9 +12,11 @@ const SERIF = '"Averia Serif", Georgia, serif', SANS = '"Averia Sans", "Trebuche
 export type Face = "serif" | "sans" | "order";
 const FACE: Readonly<Record<Face, string>> = { serif: SERIF, sans: SANS, order: ORDER };
 
+/** As a canvas has it. */
+export const font = (px: number, face: Face = "serif", weight = 700): string => `${weight} ${px}px ${FACE[face]}`;
 /** Writes with a dark edge, so that it can be read on her and on the water. */
 export function write(g: CanvasRenderingContext2D, text: string | number, x: number, y: number, px: number, color: string = C.chalk, align: CanvasTextAlign = "center", face: Face = "serif", weight = 700): void {
-  g.font = `${weight} ${px}px ${FACE[face]}`;
+  g.font = font(px, face, weight);
   g.textAlign = align;
   g.textBaseline = "middle";
   g.lineJoin = "round";
@@ -31,7 +33,7 @@ export function fold(g: CanvasRenderingContext2D, text: string, w: number, px: n
   const key = `${text}|${Math.round(w)}|${Math.round(px * 4)}|${face}|${weight}`;
   const had = folded.get(key);
   if (had !== undefined) return had;
-  g.font = `${weight} ${px}px ${FACE[face]}`;
+  g.font = font(px, face, weight);
   const lines: string[] = [];
   let line = "";
   for (const word of text.split(" ")) {

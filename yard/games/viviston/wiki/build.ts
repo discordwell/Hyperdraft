@@ -18,18 +18,25 @@ type Built = { readonly type: "chunk"; readonly code: string } | { readonly type
 type Bundler = { build(config: object): Promise<{ readonly output: readonly Built[] }> };
 const from = async <T>(name: string): Promise<T> => (await import(pathToFileURL(createRequire(join(SHELL, "package.json")).resolve(name)).href)) as T;
 
+/** Runs `work` for production: the bundler goes by the process's NODE_ENV before anything it is told, and a page made for development calls what the React it carries does not have. */
+async function forProduction<T>(work: () => Promise<T>): Promise<T> {
+  const was = process.env["NODE_ENV"];
+  process.env["NODE_ENV"] = "production";
+  try { return await work(); } finally { if (was === undefined) delete process.env["NODE_ENV"]; else process.env["NODE_ENV"] = was; }
+}
+
 export async function buildHandbook(out: string): Promise<string> {
   const { build } = await from<Bundler>("vite");
   const { default: react } = await from<{ readonly default: () => object }>("@vitejs/plugin-react");
-  const made = await build({
-    root: SHELL, base: "./", configFile: false, logLevel: "warn", plugins: [react()],
+  const made = await forProduction(() => build({
+    mode: "production", root: SHELL, base: "./", configFile: false, logLevel: "warn", plugins: [react()],
     resolve: { dedupe: ["react", "react-dom"] },
     define: { "process.env.NODE_ENV": '"production"' },
     build: {
       write: false, target: "es2023", copyPublicDir: false, assetsInlineLimit: (file: string) => !file.endsWith(".webp") || file.includes("/art/foe/"),
       rollupOptions: { input: join(GAME, "client/handbook/site.tsx"), output: { format: "iife", entryFileNames: "wiki.js", assetFileNames: "pictures/[name]-[hash][extname]" } },
     },
-  });
+  }));
   const code = made.output.map((o) => (o.type === "chunk" ? o.code : "")).join("\n").replaceAll("</script", "<\\/script");
   const html = `<!doctype html>
 <html lang="en">

@@ -247,7 +247,7 @@ describe("Milk Teeth", () => {
     expect(cards(press(board({ hand: ["milkTeeth"], foes: [{}], on: { a0: "f1" } }), "drop:a0"), "finger")).toEqual([]);
   });
   it("Mouthful: three on one thing are 3 each", () => {
-    const s = slipped("milkTeeth+own");
+    const s = slipped("milkTeeth+own:2");
     const on = press(s, ...cards(s, "finger").map((a) => `grab:${a.id}:f1`));
     expect(ask(on).gripOn("f1")).toBe(9);
     expect(hull(end(on))).toBe((hull(s) ?? 0) - 9);

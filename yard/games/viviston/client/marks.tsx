@@ -7,6 +7,7 @@ import { hullPicture } from "../ship-painted/hulls.ts";
 import type { Pt } from "./shapes.ts";
 import { dealt, smooth } from "./shapes.ts";
 import { painted } from "./art.ts";
+import { nameOf } from "./engine.ts";
 import { PAINTS, ink } from "./theme.ts";
 
 const HAND = <><path d="M13.4 25V12.2M20.4 24V7.4M27.4 24V8.4M34 26V13.6" fill="none" stroke="currentColor" strokeWidth={5.4} strokeLinecap="round" /><path d="M11.4 31.5C8.2 28.4 5.6 25.8 3.6 24.6" fill="none" stroke="currentColor" strokeWidth={5.2} strokeLinecap="round" /><path d="M10.7 23.5H36.7V32C36.7 40.5 31.6 45.4 24 45.4S10.7 40.5 10.7 32Z" fill="currentColor" /></>;
@@ -128,24 +129,21 @@ export function WreckShape({ id, n, w, h }: { readonly id: string; readonly n: n
 }
 
 // ---------------------------------------------------------------------------
-// Faces: a passport picture of somebody whose edges have gone soft. Painted ones take their place (art.ts).
-
-const HAIR = ["#3a2622", "#6e4a34", "#a8937f", "#1f1c22", "#8a3b2c", "#d9cdbd", "#54433c"] as const;
-const TONE = [["#f0d3c1", "#b98577"], ["#d9a988", "#8f5a47"], ["#a8745a", "#5f3a32"], ["#7a4d3c", "#3d2420"], ["#e6c4ad", "#a3705f"]] as const;
-const COAT = ["#3f5f63", "#6f1d3b", "#7b7a6d", "#46506a", "#8a6a4c", "#5b4a5e"] as const;
-const from = <T,>(of: readonly T[], r: number): T => of[Math.floor(r * of.length) % of.length] as T;
+// Faces: old identity photographs. Of somebody who has no picture there is the back of one, with their name in pencil.
 
 /**
  * Where the head is in a photograph and how much of its width it takes: the middle from the left and from the top, each
  * as a share of its side. One that is not named here is a plain passport picture.
  */
 const HEAD: Readonly<Record<string, readonly [x: number, y: number, wide: number]>> = {
-  bashir: [0.5, 0.25, 0.62], keepDry: [0.49, 0.2, 0.36], lunt: [0.54, 0.37, 0.74], pim: [0.535, 0.145, 0.38], sixtieth: [0.5, 0.2, 0.5], tam: [0.52, 0.39, 0.82],
+  abernathys: [0.6, 0.58, 0.8], agnieszka: [0.52, 0.32, 0.64], bashir: [0.5, 0.25, 0.62], colin: [0.57, 0.36, 0.66], esperanza: [0.49, 0.19, 0.46], fatoumata: [0.5, 0.41, 0.44],
+  keepDry: [0.49, 0.2, 0.36], lucian: [0.52, 0.28, 0.6], luis: [0.505, 0.31, 0.62], lunt: [0.54, 0.37, 0.74], ngaire: [0.51, 0.2, 0.46], pim: [0.535, 0.145, 0.38],
+  sixtieth: [0.5, 0.2, 0.5], szabo: [0.49, 0.18, 0.46], tam: [0.52, 0.39, 0.82], ulla: [0.5, 0.29, 0.6], warden: [0.48, 0.21, 0.5],
 };
-/** Somebody's face, small: out of their old identity photograph where there is one. */
+/** Somebody's face, small. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
   const url = painted(`face/${id}`);
-  if (url === null) return <DrawnFace id={id} size={size} />;
+  if (url === null) return <span className="hf-photo hf-photo-back" style={{ width: size, height: size, fontSize: size < 120 ? size * 0.5 : size * 0.13 }}><b>{size < 120 ? nameOf(id).replace(/^The /, "").charAt(0) : nameOf(id)}</b></span>;
   const [x, y, wide] = HEAD[id] ?? [0.5, 0.3, 0.66];
   const [w, h] = [size / wide, (size / wide) * 1.25];
   const from = (at: number, all: number): number => -Math.max(0, Math.min(all - size, at * all - size / 2));
@@ -154,45 +152,6 @@ export function Face({ id, size }: { readonly id: string; readonly size: number 
 /** The whole photograph, out of their papers. */
 export function Portrait({ id, w }: { readonly id: string; readonly w: number }) {
   const url = painted(`face/${id}`);
-  return <span className="hf-portrait" style={{ width: w, height: w * 1.25, ...(url === null ? {} : { backgroundImage: `url("${url}")` }) }}>{url === null && <DrawnFace id={id} size={w * 1.3} whole />}</span>;
-}
-function DrawnFace({ id, size, whole = false }: { readonly id: string; readonly size: number; readonly whole?: boolean }) {
-  const r = dealt(`face/${id}`);
-  const [light, dark] = from(TONE, r());
-  const hair = from(HAIR, r());
-  const coat = from(COAT, r());
-  const wide = 15 + r() * 4;
-  const tall = 20 + r() * 4;
-  const style = r();
-  const turn = (r() - 0.5) * 5;
-  const eye = 47 + r() * 3;
-  const key = `face-${id.replace(/\W/g, "")}${whole ? "w" : ""}`;
-  const top: Pt[] = [[50 - wide - 2, 50], [50 - wide - 1, 36], [50 - wide * 0.5, 50 - tall - 5], [50 + wide * 0.5, 50 - tall - 5], [50 + wide + 1, 36], [50 + wide + 2, 50], [50 + wide * 0.7, 40], [50 + turn, 50 - tall + 7 + r() * 5], [50 - wide * 0.7, 40]];
-  return (
-    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" className="hf-face">
-      <defs>
-        <radialGradient id={`${key}g`} cx="38%" cy="30%" r="80%"><stop offset="0" stopColor={light} /><stop offset="1" stopColor={dark} /></radialGradient>
-        <linearGradient id={`${key}b`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b9c1b8" /><stop offset="1" stopColor="#7e8f8b" /></linearGradient>
-        <filter id={`${key}s`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation={1.5} /></filter>
-        <clipPath id={`${key}c`}>{whole ? <rect width={100} height={100} /> : <ellipse cx={50} cy={50} rx={43} ry={48} />}</clipPath>
-      </defs>
-      <g clipPath={`url(#${key}c)`}>
-        <rect width={100} height={100} fill={`url(#${key}b)`} />
-        <g filter={`url(#${key}s)`}>
-          {style > 0.62 && <path d={smooth([[50 - wide - 5, 40], [50, 50 - tall - 8], [50 + wide + 5, 40], [50 + wide + 6, 74], [50, 84], [50 - wide - 6, 74]])} fill={hair} />}
-          <path d={smooth([[8, 104], [16, 84], [38, 76], [50, 80], [62, 76], [84, 84], [92, 104]])} fill={coat} />
-          <path d={smooth([[41, 60], [59, 60], [60, 78], [50, 83], [40, 78]])} fill={dark} />
-          <ellipse cx={50 + turn * 0.3} cy={50} rx={wide} ry={tall} fill={`url(#${key}g)`} />
-          <path d={smooth(top)} fill={hair} />
-          {style < 0.2 && <path d={smooth([[50 - wide + 1, 56], [50, 60], [50 + wide - 1, 56], [50 + wide * 0.6, 72], [50, 76], [50 - wide * 0.6, 72]])} fill={hair} />}
-        </g>
-        <g fill="none" stroke={ink("ink")} strokeLinecap="round" opacity={0.72}>
-          <path d={`M${50 - wide * 0.62 + turn} ${eye}q${wide * 0.2} ${2.2} ${wide * 0.42} 0M${50 + wide * 0.2 + turn} ${eye}q${wide * 0.2} 2.2 ${wide * 0.42} 0`} strokeWidth={1.8} />
-          <path d={`M${46 + turn} 63.5q4 ${1 + r() * 2.4} 8 0`} strokeWidth={1.4} />
-          <path d={`M${50 + turn} 50q${turn > 0 ? 3 : -3} 6 0 7.6`} strokeWidth={1} opacity={0.6} />
-        </g>
-      </g>
-      {!whole && <ellipse cx={50} cy={50} rx={43} ry={48} fill="none" stroke={ink("bone")} strokeWidth={2.6} />}
-    </svg>
-  );
+  const size = { width: w, height: w * 1.25 };
+  return url === null ? <span className="hf-portrait hf-photo-back" style={{ ...size, fontSize: w * 0.1 }}><b>{nameOf(id)}</b></span> : <span className="hf-portrait" style={{ ...size, backgroundImage: `url("${url}")` }} />;
 }

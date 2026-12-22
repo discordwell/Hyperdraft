@@ -159,10 +159,10 @@ const painting = (name) => once(name, () => load(found('hand', name), S, S)), ar
 /** The wrist and the palm (x, y, half its width each), where the picture alone doesn't tell. */
 const SEAT = { coil: [0.47, 0.95, 0.12, 0.47, 0.40, 0.115] };
 const seatOf = (n) => { const p = painting(`${n}-open`); return (SEAT[n] ?? (() => { const { palm } = relief(copy(p)); return [...wristOf(p, palm), ...palm]; })()).map((x) => +x.toFixed(4)); };
-const make = found('hand', 'plain-open') !== null && found('hand', 'claw-open') !== null && found('hand', 'clamp-open') !== null && found('hand', 'arm-dark') !== null ? () => hands({ P, plain: painting('plain-open'), claw: painting('claw-open'), clamp: painting('clamp-open'), dark: arm('arm-dark'), pale: arm('arm-pale'), metal: arm('arm-metal'), lit, grade, S, ball }) : null;
+const make = found('hand', 'plain-open') !== null && found('hand', 'plain-shut') !== null && found('hand', 'claw-open') !== null && found('hand', 'clamp-open') !== null && found('hand', 'arm-dark') !== null ? () => hands({ P, plain: painting('plain-open'), grip: painting('plain-shut'), claw: painting('claw-open'), clamp: painting('clamp-open'), dark: arm('arm-dark'), pale: arm('arm-pale'), lit, grade, S, ball }) : null;
 for (const n of HANDS) for (const how of ['open', 'shut']) {
   const name = `${n}-${how}`; if (!wanted(name)) continue;
-  if (found('hand', name) !== null) finish('hand', name, painting(name), { say: { painted: true, ...(how === 'open' ? { hand: seatOf(n) } : {}) } });
+  if (found('hand', name) !== null) finish('hand', name, painting(name), { say: { painted: true, hand: seatOf(n) } });
   else if (found('hand', `${n}-open`) !== null) { const hand = seatOf(n); finish('hand', name, P.shut(n, painting(`${n}-open`), hand.slice(3)), { say: { folded: true, hand } }); }
   else { const f = make?.()[n]; if (f !== undefined) finish('hand', name, f(how === 'shut' ? 1 : 0), { say: { made: true, hand: seatOf('plain') } }); }
 }

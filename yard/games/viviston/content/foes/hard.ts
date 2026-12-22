@@ -6,10 +6,10 @@ import { dropsWhenCaught, graze, GRAZES } from "./common.ts";
 
 // Each of these is a decision: its own rule bites harder the longer she plays it the obvious way, and there is another way.
 
-/** What is it worth to know? One hand on it tells her where; every hand on it makes it worse, and catching it is no help. */
+/** What is it worth to know? One hand that takes hold tells her where, for that turn; every hand on it makes it worse, and catching it is no help. */
 export const seenAndNotHeard = foe({
   act: 1, hull: 46, pull: 12, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 6, big: 8, small: 5, more: 2, graze: 2 },
-  text: "We can't tell where it will fire until a hand is on it. Every hand on it makes its shots {more} larger. Even caught, it fires, and scrapes us for {graze}.",
+  text: "We can't tell where it will fire until a hand takes hold of it that turn. Every hand on it makes its shots {more} larger. Even caught, it fires, and scrapes us for {graze}.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
     return [...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), graze(n.graze)];
@@ -115,7 +115,7 @@ export const thankYouForWaiting = foe({
   act: 2, hull: 84, pull: 14, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 10, free: 3, every: 2, graze: 2 },
   text: "Fires once, and once more for everything we do in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, { t: "queue", n: freeOn(turn, n) }, graze(n.graze)],
-  does: { ...GRAZES, queue: { text: "One more shot for everything after the first {n}.", run: () => {} } },
+  does: { ...GRAZES, queue: { text: "One more shot for everything we do after the first {n:word}. Letting go is free.", run: () => {} } },
   on: {
     // Where the others would go is settled as the turn begins, so that nothing is thrown while she acts.
     turn: (c, f) => { let ribs = ""; for (let i = 0; i < 12; i++) ribs += c.roll(5); c.memo(f, "ribs", ribs); },
@@ -195,9 +195,9 @@ export const weDontDoThatHere = foe({
   },
   does: {
     ...GRAZES,
-    noThrowing: { text: "No throwing this turn. Next turn, no taking hold of it.", run: () => {} },
+    noThrowing: { text: "No throwing or hitting this turn. Next turn, no taking hold of it.", run: () => {} },
     noHolding: { text: "No taking hold of it this turn. Next turn, no squeezing.", run: () => {} },
-    noSqueezing: { text: "No squeezing this turn. Next turn, no throwing.", run: () => {} },
+    noSqueezing: { text: "No squeezing this turn. Next turn, no throwing or hitting.", run: () => {} },
   },
   on: {
     forbids: (c, f, n, act) => (c.s.turn % n.rules === 1 ? act.verb === "throw" || act.verb === "strike" : c.s.turn % n.rules === 2 && (act.verb === "grab" || act.verb === "pass") && act.on === f.id),

@@ -5,7 +5,7 @@ import type { Act, C, FoeKind, SeenFoe } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
 import type { Move, Round, Sheet } from "./shape.ts";
-import { FOE_SAYS } from "./words.ts";
+import { FOE_SAYS, words } from "./words.ts";
 
 /** Turns looked at, the longest round looked for, and the dice thrown to see whether a plan leaves anything to them. */
 const TURNS = 24, ROUND = 6, THROWS = 24;
@@ -21,12 +21,22 @@ const nobody = (f: SeenFoe, turn: number): C => {
   return new Proxy(quiet, { get: (at, key) => at[key as string] ?? (() => undefined) }) as unknown as C;
 };
 
+const lower = (x: string): string => x.charAt(0).toLowerCase() + x.slice(1);
+/** An act of its own in its own words. On the board the line points at a hand; here there is none to point at, and its rule says which. */
+const ownSay = (text: string, n: Readonly<Record<string, number>>): string => fill(text, n).replace(/\bthis hand\b/, "a hand");
+/** Lines that differ in one number are one line with all of them: "over 6, 5, 4 or 3". Of a line in two sentences, the first. */
+function together(lines: readonly string[]): string[] {
+  const alike = new Map<string, string[]>();
+  for (const x of lines.map((l) => l.split(". ")[0] as string)) { const n = /\d+/.exec(x)?.[0] ?? "", key = x.replace(/\d+/, "#"); alike.set(key, [...new Set([...(alike.get(key) ?? []), n])]); }
+  return [...alike].map(([key, ns]) => lower(key.replace("#", words.list(ns, "or"))));
+}
+
 /** What it does in one turn, in words. Shots that are alike are said once. */
 function sayActs(k: FoeKind, acts: readonly Act[], share: number, name: (id: string) => string): string {
   const n = (a: Act): number => (a.rib === undefined || a.n === undefined ? (a.n ?? 0) : Math.round(a.n * share));
   const one = (a: Act): string => {
     const own = k.does?.[a.t];
-    if (own !== undefined) return fill(own.text, { ...k.n, n: n(a) }).replace(/\.$/, "");
+    if (own !== undefined) return ownSay(own.text, { ...k.n, n: n(a) }).replace(/\.$/, "");
     switch (a.t) {
       case "shot": return FOE_SAYS.acts.shot(n(a), a.rib === null);
       case "lob": return FOE_SAYS.acts.lob(n(a));
@@ -41,7 +51,10 @@ function sayActs(k: FoeKind, acts: readonly Act[], share: number, name: (id: str
   };
   const said = new Map<string, number>();
   for (const a of acts) said.set(one(a), (said.get(one(a)) ?? 0) + 1);
-  return [...said].map(([x, times], i) => { const line = times > 1 ? FOE_SAYS.acts.times(times, x) : x; return i === 0 ? line : line.charAt(0).toLowerCase() + line.slice(1); }).join(", ") || FOE_SAYS.acts.none;
+  const lines = [...said].map(([x, times]) => (times > 1 ? FOE_SAYS.acts.times(times, x) : x));
+  // What takes two sentences stands by itself; the rest is one sentence.
+  const rest = lines.filter((x) => !x.includes(". ")).map((x, i) => (i === 0 ? x : lower(x))).join(", ");
+  return [...lines.filter((x) => x.includes(". ")), rest].filter((x) => x !== "").join(". ") || FOE_SAYS.acts.none;
 }
 
 type Asked = { readonly words: Readonly<Record<Difficulty, string>>; readonly key: string; readonly aims: boolean; readonly once: boolean; /** The siege adds to it. */ readonly sized: boolean; /** Its plan goes by what has happened to it. */ readonly minds: boolean; /** What being caught does not stop, but for a scrape, which has a word of its own. */ readonly still: readonly string[] };
@@ -97,6 +110,6 @@ export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Diff
   if (!rounds.has(keyOf(low))) out.push(roundOf(low, FOE_SAYS.low));
   const inRounds = out.flatMap((r) => r.moves.map((m) => m.words.hard)).join(" ").toLowerCase();
   // Acts of its own that it only does as an answer to her; one whose number comes with the act has none to say here.
-  const own = Object.values(k.does ?? {}).filter((d) => !/\{n\b/.test(d.text)).map((d) => fill(d.text, k.n)).filter((line) => !inRounds.includes(line.replace(/\.$/, "").toLowerCase()));
-  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, tightens: !every.some((t) => t.sized) ? null : every.some((t) => t.once) ? "blast" : "shot", always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...own, ...[...still].map(FOE_SAYS.still)] };
+  const own = Object.values(k.does ?? {}).filter((d) => !/\{n\b/.test(d.text)).map((d) => ownSay(d.text, k.n)).filter((line) => !inRounds.includes(line.replace(/\.$/, "").toLowerCase()));
+  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, k.n), rounds: out, tightens: !every.some((t) => t.sized) ? null : every.some((t) => t.once) ? "blast" : "shot", always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : []), ...own, ...(still.size === 0 ? [] : [FOE_SAYS.still(together([...still]))])] };
 }

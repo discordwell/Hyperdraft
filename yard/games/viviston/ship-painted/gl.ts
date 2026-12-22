@@ -48,10 +48,17 @@ export function grid(gl: GL, nx: number, ny: number): Grid {
   return { vao, count: ix.length };
 }
 
-const image = async (url: string): Promise<ImageBitmap> => createImageBitmap(await (await fetch(url)).blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+/** The files, each fetched once for all canvases. */
+const blobs = new Map<string, Promise<Blob>>();
+const blob = (url: string): Promise<Blob> => {
+  let b = blobs.get(url);
+  if (b === undefined) { b = fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.blob(); }); blobs.set(url, b); b.catch(() => blobs.delete(url)); }
+  return b;
+};
+const image = async (url: string): Promise<ImageBitmap> => createImageBitmap(await blob(url), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
 
-/** How many pictures are on their way, and how many have come. */
-export const coming = { count: 0, done: 0 };
+/** How many pictures have come. */
+let came = 0;
 /** Pictures, each loaded once. */
 export class Pictures {
   private readonly had = new Map<string, Promise<Pic | null>>();
@@ -66,10 +73,16 @@ export class Pictures {
   }
   /** The picture if it is there now; asking for it brings it. */
   now(name: string): Pic | null { const p = this.ready.get(name); if (p !== undefined) return p; void this.get(name); return null; }
+  /** One that did not come is asked for again after a while. */
   get(name: string): Promise<Pic | null> {
-    let p = this.had.get(name);
-    if (p === undefined) { coming.count++; this.had.set(name, (p = this.load(name).catch((e: unknown) => { console.warn("a picture did not come", name, e); return null; }).finally(() => { coming.count--; coming.done++; }))); }
+    let p = this.had.get(name); const here = this.ready.get(name);
+    if (here !== undefined) { this.ready.delete(name); this.ready.set(name, here); }
+    if (p === undefined) { this.had.set(name, (p = this.load(name).catch((e: unknown) => { console.warn("a picture did not come", name, e); setTimeout(() => this.had.delete(name), 3000); return null; }).finally(() => { came++; }))); }
     return p;
+  }
+  /** Lets go of all but the `most` that were asked for last. */
+  trim(most: number): void {
+    for (const [name, p] of [...this.ready].slice(0, Math.max(0, this.ready.size - most))) { this.gl.deleteTexture(p.skin); this.gl.deleteTexture(p.relief); this.ready.delete(name); this.had.delete(name); }
   }
   private async load(name: string): Promise<Pic | null> {
     const { gl } = this, size = info[name], a = files[`../art/${name}.webp`], b = files[`../art/${name}.relief.webp`];
@@ -129,11 +142,13 @@ export class Pictures {
 export class Sheet {
   w = 1; h = 1; private dpr = 1; private last: string | null = null; private readonly canvas: HTMLCanvasElement;
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
+  /** Off the page: small and empty until it is drawn again. */
+  rest(): void { this.canvas.width = this.canvas.height = 1; this.last = null; }
   size(w: number, h: number, dpr: number): void { this.w = Math.max(1, w); this.h = Math.max(1, h); this.dpr = dpr; }
   /** Whether this picture has to be drawn; the canvas has its size then. `busy`: something goes on besides `what`. */
   turn(what: readonly unknown[], busy: boolean, calm: boolean): boolean {
     const { canvas } = this, empty = what.length === 0 && !busy, d = calm ? this.dpr : Math.min(this.dpr, pace.ratio()), W = Math.round(this.w * d), H = Math.round(this.h * d);
-    const now = empty ? "" : calm && !busy ? `${coming.done} ${JSON.stringify(what)}` : null, same = canvas.width === W && canvas.height === H;
+    const now = empty ? "" : calm && !busy ? `${came} ${JSON.stringify(what)}` : null, same = canvas.width === W && canvas.height === H;
     if (same && now !== null && now === this.last) return false;
     this.last = now;
     if (!same) { canvas.width = W; canvas.height = H; }

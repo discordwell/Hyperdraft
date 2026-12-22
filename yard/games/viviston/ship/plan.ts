@@ -26,6 +26,8 @@ const gap = (a: number, b: number) => { const d = Math.abs(a - b) % 4; return d 
 
 const model = (p: Part) => MODELS[p.kind] ?? MODELS['gland']!;
 const isCrate = (p: Part) => p.kind === 'container' && p.what === undefined;
+/** Not a thing on her but how far she has come, 0 to 1, as its size: `{ id: 'way', kind: 'way', size: 0.4 }`. */
+export const isWay = (p: Part): boolean => p.kind === 'way';
 /** A container that has been taken out of the hold: it is still hers, but not there. */
 export const lifted = (p: Part): boolean => isCrate(p) && (p.hurt ?? 0) >= 0.95;
 const PAINTS = ['#4d7fae', '#5f8a4e', '#a8403a', '#d8d2c2', '#5b8fb8', '#c9a63c'] as const;
@@ -85,10 +87,12 @@ function racksOf(parts: readonly Part[], bare: boolean, tone: number, N: Map<str
 /** How far the list has carried her: what she set out with counts for little, what she took on the way for much. */
 export function toneOf(parts: readonly Part[]): number {
   let w = 0;
-  for (const p of parts) if (!isCrate(p)) w += (p.size ?? 1) * (1 + 0.3 * (p.level ?? 0)) * (p.kind === 'arm' ? 0.15 : (p.size ?? 1) < 0.9 ? 0.12 : 1);
-  return 1 - Math.exp(-((w / 16.5) ** 2));
+  for (const p of parts) if (!isCrate(p) && !isWay(p)) w += (p.size ?? 1) * (1 + 0.3 * (p.level ?? 0)) * (p.kind === 'arm' ? 0.15 : (p.size ?? 1) < 0.9 ? 0.12 : 1);
+  const took = 1 - Math.exp(-((w / 16.5) ** 2)), way = parts.find(isWay);
+  // what she took changes her, and so does the way itself: nobody comes to the end of it as she set out
+  return way === undefined ? took : Math.min(1, 0.7 * Math.max(0, way.size ?? 0) ** 1.3 + 0.4 * took);
 }
-export const STEPS = 9;
+export const STEPS = 14;
 export const stepOf = (tone: number) => Math.round(tone * STEPS) / STEPS;
 
 /** The frame of what a part in a bay reaches out with. */
@@ -135,10 +139,10 @@ function numberOf(parts: readonly Part[], memory: object): Map<string, number> {
   return N;
 }
 
-export function plan(parts: readonly Part[], seed: number, memory: Map<string, readonly [number, number]>, bare: boolean, step?: number): Plan {
-  const S = new Sculpt(), tone = toneOf(parts), g = step ?? stepOf(tone), N = numberOf(parts, memory), racks = racksOf(parts, bare, g, N), places = settle(parts, memory), taken: Taken[] = [];
+export function plan(all: readonly Part[], seed: number, memory: Map<string, readonly [number, number]>, bare: boolean, step?: number): Plan {
+  const parts = all.filter((p) => !isWay(p)), S = new Sculpt(), tone = toneOf(all), g = step ?? stepOf(tone), N = numberOf(parts, memory), racks = racksOf(parts, bare, g, N), places = settle(parts, memory), taken: Taken[] = [];
   parts.forEach((p, i) => { const [at, around] = places[i]!; if (!racked(p)) taken.push({ x: alongX(at), phi: (around * Math.PI) / 2, size: p.size ?? 1, mass: model(p).mass * (p.size ?? 1) }); });
-  const shape = smooth(0.34, 1, g), body = new Body(shape, taken, racks), crates: Crate[] = [];
+  const shape = smooth(0.2, 1, g), body = new Body(shape, clamp((g - 0.55) / 0.45), taken, racks), crates: Crate[] = [];
   const arms = growBody(S, body, crates, racks, !bare && !parts.some((p) => p.id.startsWith('arm')), String(seed));
 
   const placed: Placed[] = parts.map((part, i) => {

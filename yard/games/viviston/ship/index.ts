@@ -2,7 +2,7 @@
 // (field.ts, mesh.ts, worker.ts), block by block, so that a new part costs only the blocks it touches; look.ts gives the skin its light.
 import * as THREE from 'three';
 import type { Block, Placed, Plan } from './plan.ts';
-import { blocks, lifted, paintOf, plan, stepOf, toneOf } from './plan.ts';
+import { blocks, isWay, lifted, paintOf, plan, stepOf, toneOf } from './plan.ts';
 import { MODELS } from './kinds.ts';
 import type { Patch } from './mesh.ts';
 import { Mesher } from './mesh.ts';
@@ -406,7 +406,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   };
 
   // ---- the list
-  const shapeOf = (l: readonly Part[]) => JSON.stringify(l.map((p) => [p.id, p.kind, p.at, p.around, p.size, p.level, p.origin, p.what, p.way, (p.hurt ?? 0) >= 0.98]));
+  const shapeOf = (l: readonly Part[]) => stepOf(toneOf(l)) + JSON.stringify(l.filter((p) => !isWay(p)).map((p) => [p.id, p.kind, p.at, p.around, p.size, p.level, p.origin, p.what, p.way, (p.hurt ?? 0) >= 0.98]));
   let shapeNow = '', queue: Promise<void> = Promise.resolve();
   const feel = () => { for (const p of parts) { const l = lives.get(p.id); if (l) { l.lit = p.lit ?? 0; if (l.hurt !== (p.hurt ?? 0)) { l.hurt = p.hurt ?? 0; shadowAge = 99; } } } dirty = true; };
   async function put(next: Part[]): Promise<void> {

@@ -18,7 +18,9 @@ const tried = (it: { readonly state: State; readonly events: readonly unknown[] 
 const asked = new WeakMap<Fight, Asked>();
 const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) asked.set(f, (a = door.ask(state(f)))); return a; };
 
-const ended = new WeakMap<Fight, Tried>();
+const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, string>();
+/** Acts that only say what holds this turn, or who is coming. */
+const NOTICES: ReadonlySet<string> = new Set(["call", "needles", "queue", "shrug", "noThrowing", "noHolding", "noSqueezing"]);
 /** One act of a foe in the words of the fight, whatever holds the foe. */
 const actOf = (f: Fight, x: Foe, a: Act): string => door.ask({ ...state(f), arms: [], foes: state(f).foes.map((q) => (q.id === x.id ? { ...q, acts: [a], still: 0, kept: 0, thin: null } : q)) } as unknown as State).tell(x.id).now ?? "";
 
@@ -51,6 +53,11 @@ export const rules: Rules = {
   tosses: (a) => { const { card, way } = a as unknown as Arm, kit = door.known.parts.get(card); return kit !== undefined && kit[way ?? "base"].on.tosses !== undefined; },
   slot: (a) => { const { card, way } = a as unknown as Arm; return `part/${card}${way === null ? "" : way === "metal" ? "-metal" : "-own"}`; },
   who: (kind) => tongue.name(kind),
+  notice(f, foe) {
+    let it = noticed.get(foe);
+    if (it === undefined) noticed.set(foe, (it = foe.acts.flatMap((a) => (NOTICES.has(a.t) ? (actOf(f, foe, a).split(/(?<=[.!?])\s+/)[0] ?? []) : [])).join(" ")));
+    return it === "" ? null : it;
+  },
   words: (_f, a) => faces(a as unknown as Arm).join(" "),
   bulk: (kind) => Math.max(0.7, Math.min(1.8, 0.5 + (KINDS[kind]?.hull ?? 30) / 62)),
   tell(f, id) {

@@ -1,6 +1,9 @@
 // The wiki: every thing in the game has a page, no page leads nowhere or gives away what comes later, its odds are what
 // the rules deal, and the answers it gives are what the rules do.
 
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { book, run, tongue } from "../content/index.ts";
 import { KINDS } from "../content/foes.ts";
@@ -9,13 +12,14 @@ import { drawChart } from "../rules/chart.ts";
 import { rulesOf } from "../rules/reckon.ts";
 import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
-import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
+import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { buried, layGraveyard, layPort, layWrecks, show, shownAt, somebody } from "../rules/stock.ts";
 import { BESIDE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
 import { ENTRIES, PART_IDS, STOPS, entryAt, leadsTo, linesOf, lookUp } from "../wiki/pages.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { sheetOf, taleOf } from "../wiki/source.ts";
 import { USUAL } from "../wiki/usual.ts";
+import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
 import { QUESTIONS } from "../wiki/words.ts";
 import { begin } from "./quick.ts";
@@ -99,6 +103,20 @@ describe("the wiki", () => {
 
 /** An act nobody has written yet meets another's ships (`content/foes.ts`), and nobody can be locked up in two places: from there on people are not compared. */
 const OWN_ACTS = Math.min(book.numbers.acts + 1, ...Object.values(book.groups).filter((g) => g.rank !== "fight" && g.foes.some((f) => KINDS[f]?.act !== g.act)).map((g) => g.act)) - 1;
+describe("the page of its own", () => {
+  it("is built for production, whatever the process says it is", { timeout: 120_000 }, async () => {
+    const out = mkdtempSync(join(tmpdir(), "wiki-")), was = process.env["NODE_ENV"];
+    try {
+      process.env["NODE_ENV"] = "development";
+      expect(readFileSync(await buildHandbook(out), "utf8")).not.toContain("jsxDEV");
+      expect(process.env["NODE_ENV"]).toBe("development");
+    } finally {
+      if (was === undefined) delete process.env["NODE_ENV"]; else process.env["NODE_ENV"] = was;
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("the odds", () => {
   const means = { held: 1, containers: book.numbers.start.containers };
   const route: Route = USUAL.map((a) => a.stops.flatMap((kind): Step[] => (kind === "boss" ? [] : [{ kind: kind as Made }])));
@@ -342,7 +360,76 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
   },
 };
 
+const DECK = Array.from({ length: 6 }, () => "palm:9");
+const shotsOf = (s: ReturnType<typeof board>) => (s.foes[0]?.acts ?? []).filter((a) => a.t === "shot");
+const hullOf = (s: ReturnType<typeof board>): number => s.foes[0]?.hull ?? 0;
+const freeHands = (s: ReturnType<typeof board>): string[] => s.arms.filter((a) => a.on === null).map((a) => a.id);
+/** What is said beside each named ship, played. */
+const NAMED: Readonly<Record<string, () => void>> = {
+  seenAndNotHeard: () => {
+    const s = end(board({ hand: ["palm:9"], deck: DECK, foes: ["seenAndNotHeard"], on: { a0: "f1" } })), free = freeHands(s)[0];
+    const told = (x: typeof s) => shotsOf(x).every((a) => a.rib !== null);
+    expect([told(s), told(press(s, `pass:${free}:f1:a0`)), told(press(s, `grab:${free}:f1`))]).toEqual([false, false, true]);
+    const off = press(s, `grab:${free}:f1`, `drop:${free}`);
+    expect([told(off), shotsOf(off)[0]?.n]).toEqual([true, shotsOf(s)[0]?.n]);
+  },
+  ifEveryoneDidThat: () => {
+    const next = (o: Parameters<typeof board>[0], ...pressed: string[]) => end(press(board({ deck: DECK, foes: ["ifEveryoneDidThat"], crates: 2, ...o }), ...pressed)).foes[0]?.acts.map((a) => a.t) ?? [];
+    const plain = next({ hand: ["palm", "palm"] });
+    expect(next({ hand: ["palm"], on: { a0: "f1" } })).toEqual(plain);
+    expect(next({ hand: ["palm+metal", "palm"] }, "strike:a0:f1", "grab:a1:f1").filter((t) => t === "shot").length).toBe(plain.filter((t) => t === "shot").length + 1);
+    expect(next({ hand: ["palm", "palm"] }, "grab:a0:f1", "grab:a1:c0")).toContain("squeeze");
+    expect(next({ hand: ["palm"], wounds: { 1: 5 } }, "grab:a0:w1")).toContain("lift");
+  },
+  handsToYourself: () => {
+    const t = board({ hand: ["palm", "palm"], foes: ["handsToYourself"], on: { a0: "f1", a1: "f1" }, wounds: { 0: 40, 1: 30, 2: 20, 4: 40 } }), s = end(t);
+    expect(hullOf(s)).toBeLessThan(hullOf(t));
+    expect(freeHands(s)).toEqual(expect.arrayContaining(["a0", "a1"]));
+    const needle = t.foes[0]?.acts.find((a) => a.t === "needles")?.n ?? 0;
+    expect(needle).toBeGreaterThan(0);
+    expect(s.wounds[3]?.n).toBeGreaterThanOrEqual(2 * needle);
+  },
+  knowYourStation: () => {
+    const t = board({ hand: ["palm:9", "palm:9"], foes: ["knowYourStation", "turretA"], on: { a0: "f1", a1: "f1" } }), s = end(t);
+    expect([hullOf(s), s.wounds.reduce((n, w) => n + w.n, 0)]).toEqual([hullOf(t), t.foes[1]?.acts[0]?.n]);
+  },
+  thankYouForWaiting: () => {
+    let s = end(board({ hand: [], deck: [...DECK, "palm+metal"], foes: ["thankYouForWaiting"], crates: 3 }));
+    const seen = [shotsOf(s).length];
+    for (const id of freeHands(s)) { s = press(s, seen.length === 1 ? `grab:${id}:c0` : `grab:${id}:f1`); seen.push(shotsOf(s).length); }
+    expect(seen).toEqual([1, 1, 1, 1, 2, 3]);
+    expect(shotsOf(press(s, `drop:${s.arms[0]?.id}`)).length).toBe(3);
+  },
+  leastSaid: () => {
+    const most = board({ hand: [], foes: ["leastSaid"] }).foes[0]?.acts.find((a) => a.t === "shrug")?.n ?? 0, t = board({ hand: [`palm:${most}`, `palm:${most + 1}`], foes: ["leastSaid"], on: { a0: "f1", a1: "f1" } });
+    expect(hullOf(t) - hullOf(end(t))).toBe(most);
+    const s = end(board({ hand: ["palm:20"], foes: ["leastSaid"], on: { a0: "f1" } }));
+    expect(s.wounds.every((w) => w.n === 0)).toBe(true);
+  },
+  lightsOutAtNine: () => {
+    const s = end(press(board({ hand: ["palm:9", "palm:9"], deck: DECK, foes: ["lightsOutAtNine"] }), "grab:a1:f1", "grab:a0:f1"), 2), a = s.arms.find((x) => x.id === "a0");
+    expect([a?.on, a?.grip, (a?.out ?? 0) > 0, s.arms.find((x) => x.id === "a1")?.on]).toEqual([null, 8, true, "f1"]);
+    expect(allowed(s, "grab:a0:f1")).toBe(false);
+  },
+  wipeYourFeet: () => {
+    const s = end(board({ hand: ["palm:9", "palm:9"], foes: ["wipeYourFeet"], turn: 2, things: [{ kind: "crate", n: 3, in: "a0" }, { kind: "crate", n: 7 }, { kind: "wreck", n: 4, in: "a1" }] }));
+    expect(s.things.filter((x) => x.kind === "crate").map((x) => [x.n, x.home !== null])).toEqual([[3, true], [7, true]]);
+    expect(allowed(s, `grab:a1:${s.things.find((x) => x.kind === "wreck")?.id}`)).toBe(true);
+  },
+  weDontDoThatHere: () => {
+    const on = (turn: number, grip = 3) => board({ hand: [`palm:${grip}`, "palm+metal"], foes: ["weDontDoThatHere"], turn, on: { a0: "f1" } });
+    expect([allowed(on(1), "strike:a1:f1"), allowed(on(2), "strike:a1:f1"), allowed(on(2), "grab:a1:f1"), allowed(on(2), "pass:a1:f1:a0")]).toEqual([false, true, false, false]);
+    const s = end(on(3, 20));
+    expect([hullOf(s), s.arms[0]?.on, s.arms[0]?.grip, s.wounds.every((w) => w.n === 0)]).toEqual([hullOf(on(3)), "f1", 19, true]);
+  },
+};
+
 describe("what people ask", () => {
+  it.each(Object.keys(EXACT_FOES))("says beside %s what it does", (id) => {
+    expect(book.foes[id], id).toBeDefined();
+    NAMED[id]!();
+  });
+
   for (const [rule, asked] of Object.entries(QUESTIONS)) for (const q of asked) it(`${rule}: ${q.q} ${q.a}`, () => PLAYED[q.id as keyof typeof PLAYED]());
   it("has a proof for every answer, and no proof for none", () => {
     expect(Object.keys(PLAYED).sort()).toEqual(Object.values(QUESTIONS).flatMap((x) => x.map((q) => q.id as string)).sort());

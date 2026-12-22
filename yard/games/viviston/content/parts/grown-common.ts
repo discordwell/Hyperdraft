@@ -249,7 +249,7 @@ export const cork = part({
     on: { work: (c, a, _, id) => { if (!isWound(id)) return; c.wound(ribOf(id), Math.ceil(woundAt(c, ribOf(id)) / 2), a.id); return 0; } },
   },
   metal: {
-    name: "Drain", text: "The wounds on both sides drain into it.",
+    name: "Drain", grip: 3, text: "The wounds on both sides drain into it.",
     on: {
       work: (c, a, _, id) => {
         if (!isWound(id)) return;

@@ -38,12 +38,12 @@ export const bayOf = (B: Body, slot: number): V3 => { const x = FORE - PITCH * (
 export class Body {
   /** 0 as she set out .. 1 the horror, in steps */
   readonly g: number;
-  /** her head follows late: it is the whale's until about twenty parts */
+  /** her head follows late: it is the whale's for more than half of the way */
   readonly head: number;
   private readonly taken: readonly Taken[];
   /** the bays that hold a crate: nothing grows over those */
   readonly full: readonly boolean[];
-  constructor(g: number, taken: readonly Taken[], racks: readonly Rack[]) { this.g = g; this.head = smooth(0.4, 0.95, g); this.taken = taken; this.full = Array.from({ length: BAYS }, (_, i) => racks.some((r) => r.slot >> 1 === i)); }
+  constructor(g: number, head: number, taken: readonly Taken[], racks: readonly Rack[]) { this.g = g; this.head = head; this.taken = taken; this.full = Array.from({ length: BAYS }, (_, i) => racks.some((r) => r.slot >> 1 === i)); }
   /** how much a crate at x keeps clear, 0..1 */
   clear(x: number): number { const b = (FORE - x) / PITCH; let c = 0; for (let i = 0; i < BAYS; i++) if (this.full[i]) c = Math.max(c, smooth(0.95, 0.55, Math.abs(b - i - 0.5))); return c; }
   /** how much has grown near x: 0..1 */

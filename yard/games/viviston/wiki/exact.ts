@@ -421,3 +421,16 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
   redArm: "It is asked when hands are drawn. A hand that is still holding something there stays.",
   crane: "A hand that takes two places goes there by itself when it is drawn and the Crane is free. It also takes only this one place if you move it there.",
 };
+
+/** What the line of a named ship leaves open, a line each. */
+export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
+  seenAndNotHeard: ["A hand that has stayed on it from the turn before does not tell where it will fire, and taking over from another hand does not either. If the hand that told lets go again, it has still told, and the shots are smaller again."],
+  ifEveryoneDidThat: ["For a throw or a hit it fires once more. For a hand laid on a ship, every hand that holds loses more grip. For a hand laid on anything else, it takes a container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
+  handsToYourself: ["The hands squeeze first, and then they have let go. One wound after another comes at the rib that has none, or the smallest."],
+  knowYourStation: ["It can be held and caught all the same, and then it does not fire."],
+  thankYouForWaiting: ["Taking hold, taking over, throwing and hitting count, whatever they are done to. Letting go does not."],
+  leastSaid: ["What is over does nothing at all. Each hand is asked by itself. For catching it, all of them count."],
+  lightsOutAtNine: ["Turns are counted as they end. Of two that have held as long, it is the one further left. The hand lets go, but keeps its place and the grip it has. It is no use until it wakes."],
+  wipeYourFeet: ["Containers go back as large as they are, also those that drift. Everything else drifts, and hands can take it again."],
+  weDontDoThatHere: ["Taking over from another hand is taking hold. Hands that are on it already stay, and it can be caught on every turn. On the turn without squeezing they tire as always."],
+};

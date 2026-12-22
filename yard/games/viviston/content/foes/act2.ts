@@ -21,7 +21,7 @@ export const boom = foe({
 /** Do you go for the one that isn't shooting? */
 export const bosun = foe({
   act: 2, hull: 34, pull: 8, wreck: 7, parts: CARRIES.bosun, n: { times: 2, graze: 1 },
-  text: "Until it's caught, everybody else shoots {times:times}. Scrapes us for {graze} a turn, even caught.",
+  text: "Unless it's caught, everybody else shoots {times:times}. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, _turn, _roll, n): readonly Act[] => [graze(n.graze)],
   does: GRAZES,
   on: {
@@ -54,7 +54,7 @@ export const cutter = foe({
 /** What gets worse if you leave it? */
 export const kettle = foe({
   act: 2, hull: 46, pull: 11, wreck: 8, parts: CARRIES.kettle, n: { first: 5, times: 2, graze: 2 },
-  text: "Its shot is {times:times} as large after a turn with no hand on it. Scrapes us for {graze} a turn, even caught.",
+  text: "Its shot is {times:times} as large after a turn that ends with no hand on it. Scrapes us for {graze} a turn, even caught.",
   plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, graze(n.graze)],
   does: GRAZES,
   on: { night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },

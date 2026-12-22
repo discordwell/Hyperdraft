@@ -3,7 +3,7 @@ export type Origin = 'cargo' | 'grown' | 'taken';
 export type Part = {
   /** unique on her */
   id: string;
-  /** a name in KINDS */
+  /** a name in KINDS; or 'way', which is no thing on her: its size, 0 to 1, says how far of the way she has come */
   kind: string;
   /** 0 the bow, 1 the stern; missing: a good free place, the same one each time for the same id */
   at?: number;

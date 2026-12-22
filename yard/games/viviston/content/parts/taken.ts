@@ -91,10 +91,8 @@ export const dogLead = part({
   },
 });
 
-/** One turn's grip: it is in the record, and in the hand again when Row of Pegs hangs up the next. */
-const PEG = 1;
 export const coatHooks = part({
-  id: "coatHooks", name: "Coat Hooks", family: "taken", rarity: "common", looks: "hook", grip: PEG, places: 1, n: { bleed: 5 },
+  id: "coatHooks", name: "Coat Hooks", family: "taken", rarity: "common", looks: "hook", grip: 1, places: 1, n: { bleed: 5 },
   text: "A foe it holds is caught, whatever its pull. It slips every turn.",
   job: "one sure catch for one turn",
   on: {
@@ -104,14 +102,14 @@ export const coatHooks = part({
     night: (c, a) => { if (a.on !== null && a.memo["hung"] !== c.s.turn) c.grip(a, -a.grip); },
   },
   own: {
-    name: "Row of Pegs", text: "Slips off a foe: grabs the next one, if there is another.",
+    name: "Row of Pegs", grip: 2, text: "Slips off a foe: grabs the next one, if there is another.",
     on: {
       letGo: (c, a, _n, l) => {
         // Alone, a foe would be caught for good (the lead, 2026-12-22).
         const f = c.foe(l.id) && c.nextFoe(l.id);
         if (l.why !== "slip" || !f) return;
         c.memo(a, "hung", c.s.turn);
-        c.grip(a, PEG + a.plus - a.grip);
+        c.refresh(a);
         c.give(a, f.id);
       },
     },
@@ -138,7 +136,7 @@ export const doorstop = part({
     },
   },
   own: { name: "Propped", grip: 4, n: { props: 1 }, text: "What stands so pays when the fight ends." },
-  metal: { name: "Wedge", n: { dry: 1 }, text: "A wound behind it does not bleed." },
+  metal: { name: "Wedge", grip: 5, n: { dry: 1 }, text: "A wound behind it does not bleed." },
 });
 
 export const frontDoor = part({
@@ -189,7 +187,7 @@ export const bootScraper = part({
     on: { anyBroke: (c, a, _n, what) => { if (what.by === a.id && what.wreck !== null && a.on === null) takes(c, a, what.wreck); } },
   },
   metal: {
-    name: "Both Boots", grip: 9, text: "What is over hits the next foe.",
+    name: "Both Boots", grip: 10, text: "What is over hits the next foe.",
     on: {
       strike: (c, a, _n, id) => {
         const done: string[] = [];
@@ -217,7 +215,7 @@ export const letterbox = part({
   job: "turns their shot into her stone",
   on: { canGrab: (c, _a, _n, id) => { const f = shooter(c, id); return f && !c.caught(f) ? true : undefined; } },
   own: {
-    name: "Second Post", grip: 3, text: "It grabs all the shots of that foe, as one.",
+    name: "Second Post", grip: 4, text: "It grabs all the shots of that foe, as one.",
     on: {
       grab: (c, a, _n, id) => {
         const did = c.s.did.at(-1);
@@ -231,7 +229,7 @@ export const letterbox = part({
     },
   },
   metal: {
-    name: "Return to Sender", grip: 3, text: "Can throw it the turn it grabs it.",
+    name: "Return to Sender", grip: 4, text: "Can throw it the turn it grabs it.",
     on: { again: (c, _a, _n, id) => c.thing(id)?.kind === "shell" },
   },
 });
@@ -344,7 +342,7 @@ export const coldHands = part({
   on: { tire: () => 0, slip: () => true, canDrop: () => false, throws: () => false },
   own: { name: "Frozen Solid", grip: 5, text: "No hand on the same thing tires.", on: { tireOther: (c, a, _n, t, b) => (c.held(a).some((id) => c.held(b).includes(id)) ? 0 : t) } },
   metal: {
-    name: "Dead Man's Grip", text: "Then it grabs the next foe.",
+    name: "Dead Man's Grip", grip: 5, text: "Then it grabs the next foe.",
     on: {
       grab: (c, a, _n, id) => noted(c, a, id),
       // The foe broke in this hand and its wreck is here: the wreck drifts, the hand is on the next.
@@ -445,7 +443,7 @@ export const niceGun = part({
   job: "a wreck is a gun until it is pay",
   on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x?.kind !== "wreck") return; shoots(c, a, x.n); return 0; } },
   own: {
-    name: "The Full Set", text: "So does a wreck in any other hand.",
+    name: "The Full Set", grip: 5, text: "So does a wreck in any other hand.",
     on: {
       after: (c, a) => {
         // Each wreck shoots once: those in a Nice Gun have, and of two Full Sets one does it.
@@ -456,7 +454,7 @@ export const niceGun = part({
     },
   },
   metal: {
-    name: "Any Old Iron", text: "So does any other thing, and is {less} smaller after.",
+    name: "Any Old Iron", grip: 5, text: "So does any other thing, and is {less} smaller after.",
     on: {
       work: (c, a, n, id) => {
         const x = c.thing(id);

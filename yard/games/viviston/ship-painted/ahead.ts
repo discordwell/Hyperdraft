@@ -1,0 +1,43 @@
+// Her arms and their ships before they are wanted. The pictures are fetched and put on the graphics card while the title and the chart are looked at, so that a fight
+// opens with everybody there. For that both drawings are kept from fight to fight, each on its one canvas. Nothing here touches the page until it is called.
+import type { Arms } from "../client/fight/arms-types.ts";
+import type { Hulls } from "../client/fight/hulls-types.ts";
+import { createArms } from "./arms.ts";
+import { createHulls } from "./hulls.ts";
+
+/** Who will be seen: what her hands are (as `Reach.looks`), and the ships (as `Hull.kind`). */
+export type Cast = { readonly hands: readonly string[]; readonly foes: readonly string[] };
+/** A drawing that outlives a fight. */
+export type Kept = {
+  /** Settles when the pictures for these are on the card, or did not come. */
+  ready(names: readonly string[]): Promise<void>;
+  /** The fight is over: it forgets who was in it. */
+  rest(): void;
+  /** The browser has taken the graphics card away from it. */
+  lost(): boolean;
+};
+type Place<T> = { readonly canvas: HTMLCanvasElement; readonly it: T; out: boolean };
+
+const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasElement) => T): { have(): Place<T>; take(host: HTMLElement, name: string): T } => {
+  let kept: Place<T> | null = null;
+  const fresh = (): Place<T> => { const canvas = document.createElement("canvas"); return { canvas, it: make(canvas), out: false }; };
+  const have = (): Place<T> => (kept === null || kept.it.lost() ? (kept = fresh()) : kept);
+  return {
+    have,
+    take(host, name) {
+      const spare = have().out, mine = spare ? fresh() : have(); mine.out = true; mine.canvas.className = name; host.append(mine.canvas);
+      return { ...mine.it, dispose() { mine.canvas.remove(); if (spare) mine.it.dispose(); else { mine.it.rest(); mine.out = false; } } };
+    },
+  };
+};
+const arms = keeper(createArms), hulls = keeper(createHulls);
+/** The one drawing of her arms, on its canvas at the end of `host`; its `dispose` gives it back. Throws where there is no WebGL 2. */
+export const takeArms = (host: HTMLElement, name: string): Arms => arms.take(host, name);
+export const takeHulls = (host: HTMLElement, name: string): Hulls => hulls.take(host, name);
+
+/** Without WebGL 2 there is nothing to wait for: the page draws its plain ones. */
+const bring = async (what: { have(): Place<Kept> }, names: readonly string[]): Promise<void> => { try { await what.have().it.ready(names); } catch (e) { console.warn("nothing painted can be brought", e); } };
+/** Brings them in good time: her own hands first, then the ships in the order given. */
+export const ahead = async (cast: Cast): Promise<void> => { await bring(arms, cast.hands); for (const f of new Set(cast.foes)) await bring(hulls, [f]); };
+/** Settles when all of them can be drawn, or after `most` milliseconds. The fight opens then. */
+export const ready = async (cast: Cast, most = 1500): Promise<void> => { await Promise.race([Promise.all([bring(arms, cast.hands), bring(hulls, cast.foes)]), new Promise((r) => setTimeout(r, most))]); };
