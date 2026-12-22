@@ -7,7 +7,7 @@
 import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, Rarity, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import type { AskOf, CardKind, Face, FallCard, FallCase, FallFoe, Keepsake, KeywordName, ManaCost } from "../types.ts";
-import { COLOURS, FALL, PLAY } from "../types.ts";
+import { COLOURS, FALL, OWN_WORDS, PLAY } from "../types.ts";
 import type { CardLine, Fn, LineWhen, Words } from "./lines.ts";
 import { exprOf, lineFaults, lineOf } from "./lines.ts";
 
@@ -279,6 +279,8 @@ function foeFaults(j: Json, path: string): MechFault[] {
   if (stages !== undefined && (!isRecord(stages) || !["hunts", "frenzies", "grow"].every((k) => isWhole(stages[k])))) out.push(fault(`${path}.stages`, "a hunter's stages say when it hunts, when it frenzies and how much it grows"));
   const second = j["second"];
   if (second !== undefined && (!isRecord(second) || !isWhole(second["health"]) || !isWhole(second["each"]))) out.push(fault(`${path}.second`, "a second body has its health, and more for each kin it eats"));
+  const own = j["own"];
+  if (own !== undefined && (!isRecord(own) || typeof own["says"] !== "string" || !(OWN_WORDS as readonly Json[]).includes(own["word"] ?? null))) out.push(fault(`${path}.own`, `a hunter's own rule has its sentence, and is one of ${OWN_WORDS.join(", ")}`));
   return out;
 }
 

@@ -1,9 +1,9 @@
-import { actor, define, faint, food, glow, gradient, ledge, lit, octopus, oval, p, path, sequence, stroke, swim, trail, use, water, type Picture } from '../unknowns/kit.ts'
+import { actor, again, define, faint, food, glow, gradient, ledge, lit, octopus, oval, p, path, sequence, stroke, swim, trail, use, water, type Picture } from '../unknowns/kit.ts'
 import { bare, gate, hoops, under } from './bones.ts'
 import { coral, mound, pipes, star } from './growth.ts'
 import { hollis } from './hollis.ts'
 
-function snow(n: number, seed: number) {
+export function snow(n: number, seed: number) {
   const r = sequence(seed)
   return Array.from({ length: n },() => { const k = 2+5*r()*r(); return oval(r()*1960,r()*980,k*1.2,k,p.pearl,.3+.5*r()) }).join('')
 }
@@ -19,14 +19,14 @@ const spark = define('spark',glow(0,0,66,42,p.glow,.8) + path('M-34 0L-52 -15L-4
 const gold = '#ffe08a'
 
 export const end = {
-  // Somewhere soft: Maren under the whale's jaw, her eggs hung from the bone, and nobody comes past Bosun.
+  // Somewhere soft: Maren under the whale's jaw, her eggs hung from the bone, and no crab comes past Bosun.
   won: () => {
     const strings = ([[.25,5],[.3,4],[.345,6],[.39,4],[.43,5],[.57,5],[.61,4],[.655,6],[.7,4],[.75,5]] as const).map(([t,n],i) => { const [x,y] = under(t); return glow(x,y+20*n+20,70,40+22*n,gold,.55) + use(`string${n}`,x,y,.92,i%2 ? 3 : -3) }).join('')
     const lights = trail([[-60,420],[180,150],[560,40],[980,-10],[1400,40],[1780,150],[2020,420]],38).map((s,i) => swim('spark',s.x,s.y+(i%3-1)*34,.55+.2*(i%2),s.angle,.95)).join('')
     return lit(water('bottom',{ pool: [980,520,1100,560], far: ['fight',.4], foot: .1, top: .85, shine: .8, light: '#e8b27a' }) + glow(980,470,720,520,gold,.9) + hollis(1740,330,.2,2).replace('<g ','<g opacity=".5" ') + snow(70,6) +
       ledge('bottom',[[-20,700],[420,690],[980,684],[1500,690],[1990,704]]) + hoops(4,980,600) + glow(980,470,420,360,'#fff6d0',.9) + spark + lights + egg + [3,4,5,6].map(n => string(`string${n}`,n)).join('') + strings + gate() +
       octopus('bottom',980,535,490,{ arms: { 0: { to: [[840,490],[762,410],[750,330],[790,290]] }, 5: { to: [[1120,570],[1206,500],[1232,390],[1196,310]] }, 1: { to: [[850,600],[760,640],[700,600],[726,556]] } } }) +
-      actor('bosun','bottom',1430,650,330) + actor('whisk','bottom',590,600,210,{ angle: -24 }) + actor('sea_pigs','bottom',190,668,350) + actor('vent_octopus','bottom',392,520,120) + actor('isopod','bottom',1748,700,250,{ flip: true }) + bank() + actor('hairy_crab','bottom',600,706,190) + food(790,730,20) + food(1190,724,18) + food(1600,748,20))
+      again(actor('hairy_crab','bottom',1590,470,200,{ angle: 68, flip: true }),'climber') + actor('bosun','bottom',1400,622,320) + actor('whisk','bottom',590,600,210,{ angle: -24 }) + actor('sea_pigs','bottom',190,668,350) + actor('vent_octopus','bottom',392,520,120) + actor('isopod','bottom',1748,700,250,{ flip: true }) + bank() + actor('hairy_crab','bottom',600,706,190) + food(790,730,20) + food(1190,724,18) + food(1600,748,20))
   },
   // Years on, without her. The bones are a reef, and Old Hollis still comes by.
   lost: () => lit(water('bottom',{ pool: [900,420,980,420], far: ['fight',.35], foot: .35, top: 1, shine: .55, light: '#a9b8dc' }) + faint(hollis(1430,290,.52,3),.42) + snow(110,12) + ledge('bottom',[[-20,730],[420,716],[980,712],[1500,730],[1990,760]]) +

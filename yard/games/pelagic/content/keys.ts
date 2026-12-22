@@ -26,20 +26,26 @@ export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "scrap-of-glims-light",
 
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 
-/** The six kinds of kin. */
-export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod"] as const;
+/** The kinds of kin. */
+export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet"] as const;
 
 /**
- * The twenty fights: three plain fights an act, hard fights 3, 3 and 2, and the three bosses. A fight's key is the
- * story's page key (bible/story.ts `chart`), its family the chart's; each has a hunter of its own, `hunter-<key>`.
+ * The fights, by act and tier: an act's plain ones, its hard ones, and the three bosses. A fight's key is the story's page key (bible/story.ts
+ * `chart`), its family the chart's; each has a hunter of its own, `hunter-<key>`.
  */
 export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; readonly tier: CaseTier; readonly family: Family }[] = [
   { key: "a1-first-stragglers", act: 1, tier: "normal", family: "flashes" },
   { key: "a1-first-threads", act: 1, tier: "normal", family: "threads" },
   { key: "a1-first-fangs", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-barracudinas", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-tiger", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-gannets", act: 1, tier: "normal", family: "teeth" },
+  { key: "a1-mackerel", act: 1, tier: "normal", family: "teeth" },
   { key: "a1-long", act: 1, tier: "elite", family: "threads" },
   { key: "a1-shark", act: 1, tier: "elite", family: "teeth" },
   { key: "a1-biggest", act: 1, tier: "elite", family: "flashes" },
+  { key: "a1-thresher", act: 1, tier: "elite", family: "teeth" },
+  { key: "a1-humpback", act: 1, tier: "elite", family: "eye" },
   { key: "a2-first-lamp", act: 2, tier: "normal", family: "lure" },
   { key: "a2-first-teeth", act: 2, tier: "normal", family: "jaws" },
   { key: "a2-first-cold", act: 2, tier: "normal", family: "flashes" },

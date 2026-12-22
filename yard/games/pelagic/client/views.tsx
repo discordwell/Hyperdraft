@@ -1,5 +1,5 @@
 // Pelagic's pages (packages/shell/src/game.ts `Views`): where the run is (`route`), the run page between fights, the
-// ending either way, the map's drawer, and a scene or the ending's pictures drawn over a page. The fight is fight.tsx's;
+// ending either way, the map's drawer, and the picture an act begins on, over its first page. The fight is fight.tsx's;
 // the reward, the Rest, an Unknown, the Treasure and the cleaners are the stops' (stops.tsx, shop.tsx); the Gang page,
 // its drawer is gang.tsx's; the bar is bar.tsx's.
 //
@@ -11,7 +11,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { EndingPanel, Observation } from "../../../packages/core/src/index.ts";
+import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
@@ -26,10 +26,10 @@ import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
 import { MapKey, layerOf, mapGlyphs, mapRows, stopsOpen } from "./grid.tsx";
+import { BEGUN, HOME, line } from "./intro.ts";
 import { Fight, fightKeys, sceneOf } from "./later.tsx";
-import type { Scene } from "./scenes.tsx";
 import { Lines, ScenePage } from "./scenes.tsx";
-import type { Model, Shape } from "./shape.tsx";
+import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Shop } from "./shop.tsx";
 import { Rest, Reward, Treasure, Unknown } from "./stops.tsx";
@@ -191,61 +191,37 @@ function MapDrawer(props: Props) {
   return <RunMap map={map} open={{}} w={w} h={h} glyphs={mapGlyphs()} backdrop={ART.slope(pageObs(props.model)?.run.act ?? 1)} direction="down" />;
 }
 
-// ---- scenes, and the ending's pictures, over a page ----------------------------------------------------------------------
+// ---- the picture an act begins on, over its first page --------------------------------------------------------------------
 
-const pictureOf = (p: EndingPanel): Scene => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) });
-
-/** Each picture of the scenes the run plays now (core `MapView.scenes`), in order, with its lines by who says them. */
-export function scenePictures(o: Observation | null): readonly Scene[] {
-  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map(pictureOf));
-}
-
-/** The pictures of a won run's ending (core `OverView.ending`: the last act's ending, content `ActDef.ending`), in order. */
-export function endingPictures(o: Observation | null): readonly Scene[] {
-  return o?.screen.view === "over" ? o.screen.ending.map(pictureOf) : [];
-}
-
-/** What is drawn over the page now: a scene's picture, else one of the ending's, by how many the player has gone on from. */
-export function overNow(m: Pick<Model, "obs" | "shown" | "local">): { readonly kind: "scene" | "ending"; readonly pictures: readonly Scene[]; readonly n: number } | null {
+/** The act whose picture stands over the page now: the one just begun, once its slope is the page. */
+export function begunNow(m: Pick<Model, "obs" | "shown" | "local">): ActBegun | null {
   const o = pageObs(m);
-  const scenes = scenePictures(o);
-  if (m.local.scene < scenes.length) return { kind: "scene", pictures: scenes, n: m.local.scene };
-  const ending = endingPictures(o);
-  const n = m.local.scene - scenes.length;
-  return n < ending.length ? { kind: "ending", pictures: ending, n } : null;
+  return m.local.scene !== null && o?.run.act === m.local.scene && o.screen.view === "board" ? m.local.scene : null;
 }
 
-/**
- * A scene the run plays as it comes to a row of its map, or the ending's pictures of a won run, over the page, one
- * picture at a time over the whole window; a press anywhere or CONTINUE goes on, and after the last the page is the
- * player's.
- */
-function Pictures(props: Dressed) {
-  const m = props.model;
-  const now = overNow(m);
-  const picture = now?.pictures[now.n];
+/** The picture an act begins on, over the whole window; a press anywhere, CONTINUE or a key goes on to its slope. */
+function Begun(props: Dressed) {
+  const act = begunNow(props.model);
   const go = useRef<HTMLButtonElement>(null);
-  // CONTINUE takes the focus as each picture is drawn, so Enter and Space go on.
-  useEffect(() => go.current?.focus({ preventScroll: true }), [now?.n]);
-  if (now === null || picture === undefined) return null;
-  const on = () => props.send({ kind: "local", msg: { t: "scene" } });
+  // CONTINUE takes the focus, so Enter and Space go on; Escape does by the slice's `cancel`.
+  useEffect(() => go.current?.focus({ preventScroll: true }), [act]);
+  if (act === null) return null;
+  const on = () => props.send({ kind: "local", msg: { t: "scene", act: null } });
   return (
     <div data-region="scene-over" onClick={on} style={{ position: "absolute", inset: 0 }}>
-      <div data-region="scene" style={{ position: "absolute", inset: 0 }}>
-        <ScenePage
-          picture={picture.picture}
-          region="scene-picture"
-          box={props.box}
-          level={levelOf(m.shell.settings.motion)}
-          right={
-            <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: now.n < now.pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), on())}>
-              CONTINUE
-            </TipButton>
-          }
-        >
-          {picture.lines.length === 0 ? null : <Lines lines={picture.lines} phone={props.box.form === "phone"} />}
-        </ScenePage>
-      </div>
+      <ScenePage
+        picture={ART.act(act)}
+        region="scene-picture"
+        box={props.box}
+        level={levelOf(props.model.shell.settings.motion)}
+        right={
+          <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: "On to the slope." }} data-control="scene-continue" data-move-on="scene" style={{ flex: "none" }} onClick={(e) => (e.stopPropagation(), on())}>
+            CONTINUE
+          </TipButton>
+        }
+      >
+        <Lines lines={BEGUN[act].map(line)} phone={props.box.form === "phone"} />
+      </ScenePage>
     </div>
   );
 }
@@ -267,8 +243,8 @@ export const ENDING_SAID = { won: "The run is won.", lost: "Maren's health ran o
 
 /**
  * The ending, either way: its picture over the whole window, and on the strip how the run ended, its summary (how deep
- * she got, her health, the catch, the keepsakes held) and the way back to the title. The won run's ending pictures, where
- * the content gives them, play over this page first (`over`).
+ * she got, her health, the catch, the keepsakes held) and the way back to the title. A won run's says first what is said
+ * in the picture.
  */
 function Ending(props: Dressed) {
   const o = pageObs(props.model);
@@ -291,6 +267,7 @@ function Ending(props: Dressed) {
         }
       >
         <div className="col" style={{ alignItems: "center", alignSelf: "center", gap: phone ? 2 : 6 }}>
+          {won && <Lines lines={HOME.map(line)} phone={phone} inRow />}
           <p data-words="result" className="display" style={{ margin: 0, fontSize: won ? (phone ? 24 : 44) : phone ? 18 : 28, lineHeight: 1.2, textAlign: "center", ...(won ? { color: "var(--hot)" } : {}) }}>
             {ENDING_SAID[result]}
           </p>
@@ -311,8 +288,8 @@ function Ending(props: Dressed) {
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const dressed = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
-  // One component for the pictures, made once, so a picture is not drawn again at every change of the page.
-  const pictures = dressed(Pictures);
+  // Made once, so the picture is not drawn again at every change of the page.
+  const begun = dressed(Begun);
   return {
     // One page to React, so Maren goes on without a cut from the title to how hard and back.
     title: Title,
@@ -326,10 +303,10 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     ending: dressed(Ending),
     drawers: { [GANG_DRAWER]: GangDrawer, [MAP_DRAWER]: MapDrawer, [KEEPSAKE_DRAWER]: KeepsakesDrawer },
     route,
-    // A scene's picture is a page of its own (page.ts SCENE_OVER, `:<n>` from 1); so is each of the ending's.
+    // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).
     over: (m) => {
-      const now = overNow(m);
-      return now === null ? null : { name: `${now.kind === "scene" ? SCENE_OVER : "ending"}:${now.n + 1}`, view: pictures };
+      const act = begunNow(m);
+      return act === null ? null : { name: `${SCENE_OVER}:${act}`, view: begun };
     },
     stage: sceneOf,
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),

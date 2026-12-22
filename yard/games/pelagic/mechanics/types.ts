@@ -292,6 +292,7 @@ export type { Family };
  * A foe's own. The hunter is the other player, a life total; a kin is a creature, its toughness its health. `threads`:
  * what it hits, or what hits it, is Stung that much. `shell`: each hit on it is that much smaller. `dark`: its numbers
  * show only while the floor glows. `second`: the body it rises in when it falls, and the health each kin it eats adds.
+ * `own`: a hunter's own rule.
  */
 export type FallFoe = {
   readonly role: "hunter" | "kin";
@@ -303,10 +304,31 @@ export type FallFoe = {
   /** The hunter's stages: the turn it begins to hunt, the turn it frenzies, and how much stronger each frenzied turn is. */
   readonly stages?: { readonly hunts: number; readonly frenzies: number; readonly grow: number };
   readonly second?: { readonly health: number; readonly each: number };
+  readonly own?: OwnRule;
 };
-/** A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. */
-export type FoeEv = "eat" | "grow" | "wait" | "rake";
-export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake"];
+/**
+ * A hunter's own rule: the one thing true in its hunt and in no other. `says` is the whole of it, in twelve words or
+ * fewer, and stands on its plate; `word` is what the fall does by it (mechanics/fall/own.ts, one entry a word).
+ *
+ * - `fewer`: each of its turns is one strike, made once for every `each` health it has left.
+ * - `leaves`: once it has eaten `at` food it swims away, and that is a hunt won.
+ * - `ring`: each turn after the first closes one of her places, down to `least`.
+ * - `told`: its turns say it themselves (a dive, a tail), and the fall does nothing more.
+ */
+export type OwnRule = { readonly says: string } & (
+  | { readonly word: "fewer"; readonly each: number }
+  | { readonly word: "leaves"; readonly at: number }
+  | { readonly word: "ring"; readonly least: number }
+  | { readonly word: "told" }
+);
+export type OwnWord = OwnRule["word"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told"];
+/**
+ * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
+ * is a hunter's quiet turn; `tail` hits each follower that struck this turn, a hit and no strike as a Rake is.
+ */
+export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail";
+export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail"];
 /** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. */
 export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting";
 export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting"];
@@ -399,6 +421,11 @@ export const FALL_EV = {
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
   stays: "stays", // a kin waits, untapped; about.foe
+  rests: "rests", // the hunter has a quiet turn; about.foe
+  // the hunter's own rule (`OwnRule`)
+  fewer: "fewer", // it has health for fewer strikes than it showed; n: how many are left
+  away: "away", // it swims away, and the hunt is won; n: the food it has eaten
+  ring: "ring", // its ring closes one of her places; n: how many are left
   stage: "stage", // the hunter's stage begins; n: 1 circles, 2 hunts, 3 frenzies
   arrives: "arrives", // kin that the case said would come; n: 1; about.foe
   second: "second", // Carmine's second body rises; n: its health

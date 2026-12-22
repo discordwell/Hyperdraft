@@ -71,6 +71,7 @@ export const marks = {
     line('M14 3L19 7',2.5),
   grow: fill('M1 13L12 1L23 13L16 11V22H8V11Z'),
   through: line('M12 3V21M3 12H21M16 7L21 12L16 17', 3.2),
+  tail: fill('M3 23Q3 7 22 1Q12 8 10 14Q16 15 20 21Q12 17 8 18Z'),
   beckon: tendril,
   gape: fill('M2 3H22L18 12L15 6L12 10L9 6L6 12ZM2 21H22L18 13L14 18L12 14L9 18L6 13Z'),
   hidden,

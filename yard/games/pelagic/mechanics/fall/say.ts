@@ -20,6 +20,7 @@ import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { lies } from "./verbs/card.ts";
 import { grownBefore } from "./verbs/join.ts";
+import { nth, numberWord } from "./words.ts";
 
 // ---- names ------------------------------------------------------------------------------------------------------------
 
@@ -341,7 +342,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.act:
       return `${who} acts`;
     case FALL_EV.ink:
-      return `you ink, the ${ordinal(n)} time this fight`;
+      return `you ink, the ${nth(n)} time this fight`;
     case FALL_EV.cloud:
       return `${cardName(es, n)} goes into the ink${t.colour === undefined ? "" : ` as ${COLOUR_WORD[t.colour]}`}`;
     case FALL_EV.stones:
@@ -399,6 +400,14 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `${foeOfTold(es, t, who)} Grows ${n}${now === null ? "" : ` and is ${now}`}`;
     case FALL_EV.stays:
       return `${foeOfTold(es, t, who)} waits, and can block`;
+    case FALL_EV.rests:
+      return `${foeOfTold(es, t, who)} strikes nothing this turn`;
+    case FALL_EV.fewer:
+      return `the hunter has health for ${n === 1 ? "one strike" : `${numberWord(n)} strikes`} now`;
+    case FALL_EV.away:
+      return `the hunter has eaten ${n} food, and swims away`;
+    case FALL_EV.ring:
+      return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.stage:
       return `the hunter ${STAGE_WORD[n] ?? "goes on"}`;
     case FALL_EV.arrives:
@@ -468,7 +477,6 @@ export function deedSaid(game: Game, deed: FightDeed): string {
 /** The hunter's stages as the plate says them. */
 export const STAGE_WORD: Readonly<Record<number, string>> = { 1: "circles", 2: "hunts", 3: "frenzies" };
 
-const ordinal = (n: number): string => ["", "first", "second", "third", "fourth", "fifth", "sixth"][n] ?? `${n}th`;
 const foeFrom = (es: EncSim, t: Told, w: Who): string => ("e" in w ? foeNamed(es, w.e, foeKey(t, w.e)) : "a foe");
 const foeOfTold = (es: EncSim, t: Told, who: string): string => (who !== "" ? who : t.foe === undefined ? "A foe" : foeFrom(es, t, t.foe));
 

@@ -14,6 +14,7 @@ import { cardByUid, faceAt, foeOf, holds, owns, wordsOf } from "../data.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, topOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { SANK } from "../ledger.ts";
+import { floorNow } from "../own.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -325,7 +326,7 @@ function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): 
 
 /** Who makes room on a floor as it stands: a fry, the smallest and then the last to join; without one the smallest. Null while there is room. */
 export function whoMakesRoom(es: EncSim, s: FallState): Follower | null {
-  if (s.followers.length <= fallTuning(es.game).floor) return null;
+  if (s.followers.length <= floorNow(es, s)) return null;
   return firstToGo(es, s);
 }
 function firstToGo(es: EncSim, s: FallState): Follower | null {
@@ -345,7 +346,7 @@ function firstToGo(es: EncSim, s: FallState): Follower | null {
 }
 /** Who would sink to make room if one more joined a floor as it stands now; "new" is the newcomer itself, null while there is room. */
 export function whoGoes(es: EncSim, s: FallState, joining: { readonly key: string; readonly size: number }): Follower | "new" | null {
-  if (s.followers.length < fallTuning(es.game).floor) return null;
+  if (s.followers.length < floorNow(es, s)) return null;
   const f = firstToGo(es, s);
   if (f === null) return "new";
   const fry = joining.key === "fry";

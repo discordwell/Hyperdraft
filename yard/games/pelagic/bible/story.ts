@@ -180,10 +180,14 @@ const act1: Scene[] = [
   fight("a1-flashes", 1, 2, "Carmine's Pack", say("rank", "Carmine wants you gone, cousin."), shown("red and white flashes going away below"), { optional: everyone("gold") }),
   fight("a1-jellies", 1, 2, "Jellies on the Current", say("scout", "They're pretty. Are they nice?"), shown("the jellies drifting on as if nothing had happened"), { lines: [say("mate", "No.")] }),
   unknown("a1-lanterns", 1, 2, "Lanternfish", say("scout", "There's thousands of them, and they're all lit up.", { when: "a school of small fish lit along their sides, rising" }), shown("the school rising away above them")),
-  fight("a1-barracudinas", 1, 3, "Barracudinas", say("mate", "Thin ones, fast ones. Stay together."), say("scout", "I counted six. Did anyone else count six?"), { optional: untouched("gold") }),
+  fight("a1-barracudinas", 1, 3, "I Counted Six", say("mate", "Thin ones, fast ones. Stay together."), say("scout", "I counted six. Did anyone else count six?"), { optional: untouched("gold") }),
+  fight("a1-gannets", 1, 3, "From Above", say("scout", "Birds! There are birds down here!", { when: "white birds dropping in through the surface one after another, each on a line of bubbles" }), say("mate", "They can't stay long. Keep going down.")),
   unknown("a1-net", 1, 3, "The Ghost Net", say("mate", "Somebody's lost their net. There's fish stuck in it.", { when: "an old torn net hanging in the blue" }), shown("the net swaying behind them")),
   hard("a1-long", 1, 4, "The Long One", say("scout", "Where does it end?", { when: "a chain of lights in the water, going on and on" }), shown("the chain drifting on behind them, still not ended"), { lines: [say("mate", "I don't think it does.")] }),
   unknown("a1-hatchets", 1, 4, "Hatchetfish", say("scout", "Where did they go? They were right there.", { when: "little silver fish whose bellies glow just like the light above, so they vanish against it" }), shown("a silver flicker, gone")),
+  fight("a1-tiger", 1, 5, "It Eats Anything", say("mate", "That's a tyre. It's eaten a tyre.", { when: "a broad striped shark, slow, with something round pushing out its belly" }), shown("a tyre sinking past them, and a tail going away above")),
+  hard("a1-thresher", 1, 6, "Mind the Tail", say("mate", "Never mind its teeth. Mind the tail.", { when: "a shark whose tail is as long as the rest of it, bent up over its own back" }), say("scout", "It slapped me. It's got all those teeth and it slapped me!")),
+  hard("a1-humpback", 1, 7, "The Closing Ring", say("scout", "There's bubbles all round us.", { when: "a ring of rising bubbles, and something huge turning slowly below it" }), shown("the bubbles thinning out, and a broad dark back going up toward the light")),
   hard("a1-shark", 1, 5, "Blue Shark", say("mate", "That's no squid.", { when: "a long blue shape coming down out of the light above" }), shown("the shark going back up toward the light"), { optional: crowd("card") }),
   unknown("a1-boat", 1, 5, "A Sunken Boat", say("scout", "Something's living in there.", { when: "a small wooden boat lying on a ledge of the slope, its hold open" }), shown("the boat behind them")),
   // What comes out when the hold is searched: a hard fight at once, where the boat stands. It is never a stop.
@@ -193,7 +197,7 @@ const act1: Scene[] = [
   // Tipped by the firefly squid: it stands only on the row right below them.
   { ...hard("a1-biggest", 1, 8, "Carmine's Biggest", say("rank", "Carmine says you're mine if I want you, and I want you.", { when: "the biggest squid of the pack, alone" }), shown("the big squid going away down after the pack"), { optional: everyone("gold") }), slot: "follow-up", follows: "a1-swarm" },
   fight("a1-cloud", 1, 8, "A Cloud of Stingers", say("scout", "Mind your arms, Maren."), say("mate", "I'm stung all over.")),
-  fight("a1-mackerel", 1, 8, "Snake Mackerel", say("mate", "Look out, it's coming up from underneath."), shown("the gang going on down"), { optional: untouched("heal") }),
+  fight("a1-mackerel", 1, 8, "From Underneath", say("mate", "Look out, it's coming up from underneath."), shown("the gang going on down"), { optional: untouched("heal") }),
 ];
 
 // ---- Act 2, the Sparks ------------------------------------------------------------------------------------------
@@ -515,10 +519,14 @@ export const chart: Readonly<Record<string, PageStop>> = {
   "a1-jellies": { stop: "fight", family: "threads" },
   "a1-lanterns": { stop: "unknown" },
   "a1-barracudinas": { stop: "fight", family: "teeth" },
+  "a1-gannets": { stop: "fight", family: "teeth" },
   "a1-net": { stop: "unknown" },
   "a1-long": { stop: "hard-fight", family: "threads" },
   "a1-hatchets": { stop: "unknown" },
   "a1-shark": { stop: "hard-fight", family: "teeth" },
+  "a1-tiger": { stop: "fight", family: "teeth" },
+  "a1-thresher": { stop: "hard-fight", family: "teeth" },
+  "a1-humpback": { stop: "hard-fight", family: "eye" },
   "a1-boat": { stop: "unknown" },
   "a1-eel": { stop: "none", family: "teeth" },
   "a1-flashes-again": { stop: "fight", family: "flashes" },

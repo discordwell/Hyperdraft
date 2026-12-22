@@ -33,7 +33,7 @@ const wall = () => gradient('wall',['#6f8f58','#2f5c49','#173a38']) + weed(40,33
 const small = define('small',path('M-30 -13L-17 -4Q8 -18 32 0Q12 16 -17 4L-30 13L-24 0Z','#16403c'))
 
 /** One of the pack in a crowd, its arms to the right; as it flashes, red. */
-const dart = `<defs><g id="dart">${path('M-46 0L-34 -17L-20 -11Q4 -14 16 -8Q22 -4 22 0Q22 4 16 8Q4 14 -20 11L-34 17Z','#ede4e9',p.ink,2.4) + stroke('M20 -5Q34 -14 46 -8M22 -2Q36 -4 50 -1M22 2Q36 5 49 6M20 5Q32 14 44 14',p.ink,5) + stroke('M20 -5Q34 -14 46 -8M22 -2Q36 -4 50 -1M22 2Q36 5 49 6M20 5Q32 14 44 14','#dccbdc',2.6) + oval(14,-1,6,6,p.ink) + oval(15,-2,2,2,p.foam)}</g>` +
+export const dart = `<defs><g id="dart">${path('M-46 0L-34 -17L-20 -11Q4 -14 16 -8Q22 -4 22 0Q22 4 16 8Q4 14 -20 11L-34 17Z','#ede4e9',p.ink,2.4) + stroke('M20 -5Q34 -14 46 -8M22 -2Q36 -4 50 -1M22 2Q36 5 49 6M20 5Q32 14 44 14',p.ink,5) + stroke('M20 -5Q34 -14 46 -8M22 -2Q36 -4 50 -1M22 2Q36 5 49 6M20 5Q32 14 44 14','#dccbdc',2.6) + oval(14,-1,6,6,p.ink) + oval(15,-2,2,2,p.foam)}</g>` +
   `<g id="flash">${glow(-8,0,54,34,'#ff5a6e',.6)}<use href="#dart"/>${path('M-20 -11Q-14 0 -20 11L-13 12Q-6 0 -13 -12ZM-4 -13Q3 0 -4 13L3 12Q9 0 3 -12Z',p.red)}</g></defs>`
 
 export const shelf = {

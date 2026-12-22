@@ -46,7 +46,7 @@ const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", becko
  * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
  * Wait is a follower's wait (LN2088).
  */
-const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false } };
+const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, tail: { glyph: "tail", counted: true } };
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):
@@ -78,7 +78,7 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
 }
 
 /** What of a hunter's move the water writes beside its strike's lane. */
-const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "call", "wait", "hidden"]);
+const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "tail", "call", "wait", "hidden"]);
 
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
@@ -175,8 +175,6 @@ export const facts: FactsTable<Shape> = {
     ];
   },
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
-  // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it.
-  scenes: (o) => (o.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })),
   // On a fight at rest Maren acts, on the foes standing, by the names the screen gives them; her gang are fighters.
   staging: (o) => (o.screen.view !== "encounter" ? null : { actor: HERO_NAME, on: [...new Set(o.screen.enemies.map((e) => e.name))], by: [] }),
 };
@@ -517,14 +515,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const legal = engine.legal(o);
     const sc = o.screen;
     const at = own(s, maxHp);
-    // A scene the run plays as it comes to a row of its map, over the page the step left: a frame of each of its
-    // pictures (`scene:<n>`, the pictures gone on from), the first time it plays.
-    const scenes = o.run.map?.scenes ?? [];
-    if (scenes.length > 0) {
-      const id = scenes.map((x) => x.id).join("+");
-      const pictures = scenes.reduce((n, x) => n + x.panels.length, 0);
-      for (let k = 0; k < pictures; k++) push(`scene-${id}${k === 0 ? "" : `-${k + 1}`}`, at, [`scene:${k}`]);
-    }
+    // The picture an act begins on, over the act's first page.
+    if (sc.view === "board" && o.run.act > 1 && o.run.map?.at === null) push(`scene-${o.run.act}`, at, [`scene:${o.run.act}`]);
     if (sc.view === "encounter") {
       const t = onTurn(o);
       if (sc.pending?.choice === "scryPlace") push("fight-scry", at);
@@ -692,14 +684,15 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `hand:<uid>` picks up that card, waiting for its foe; `pick:<id>` that follower, waiting for its place; `scene:<n>` goes on from n pictures of the scenes the run plays;
+  // `hand:<uid>` picks up that card, waiting for its foe; `pick:<id>` that follower, waiting for its place; `scene:<act>` puts the picture that act begins on over the page;
   // `removal:open` opens the shop's clean-out list, as its click does.
   place: (tags, send) => {
     const card = tagValue(tags, "hand");
     if (card !== undefined) send({ kind: "local", msg: { t: "hand", held: { card: Number(card), way: { way: "whole" }, foe: null, things: [] } } });
     const pick = tagValue(tags, "pick");
     if (pick !== undefined) send({ kind: "local", msg: { t: "pick", follower: Number(pick) } });
-    for (let k = Number(tagValue(tags, "scene") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
+    const act = tagValue(tags, "scene");
+    if (act === "2" || act === "3") send({ kind: "local", msg: { t: "scene", act: act === "2" ? 2 : 3 } });
     if (tagValue(tags, "removal") === "open") send({ kind: "local", msg: { t: "removal", open: true } });
   },
 };
