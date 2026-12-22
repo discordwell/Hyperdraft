@@ -117,6 +117,33 @@ describe("a run read into a row", () => {
     expect(seen.size).toBeGreaterThan(0);
   });
 
+  it("says how a turn was ended where it was not the plain way, with the foes' health before and after", () => {
+    const start = newRun(stubMap, { seed: seed(1), difficulty: "hard" });
+    const bot = greedy(stubMap);
+    const rec = new RunRecord(stubMap, start);
+    let s = start;
+    while (s.screen.screen !== "encounter") {
+      const obs = observe(stubMap, s);
+      const { action } = legalAction(stubMap, s, bot.decide(obs, publicModel(stubMap, s)).key)!;
+      const r = step(stubMap, s, action, { events: true });
+      if (!r.ok) throw new Error("refused");
+      rec.step(s, obs, action, r.state, r.events);
+      s = r.state;
+    }
+    const fight = s.screen;
+    const health = (screen: typeof fight): number => screen.enc.enemies.reduce((n, e) => n + e.hp, 0);
+    const hurt: GameState = { ...s, screen: { ...fight, enc: { ...fight.enc, enemies: fight.enc.enemies.map((e) => ({ ...e, hp: e.hp - 1 })) } } };
+    const end = (payload: string, after: GameState): void => rec.step(s, observe(stubMap, s), { t: "endTurn", payload }, after, []);
+    end("1,2", hurt);
+    end("1,2:wo", hurt);
+    end(":wo", { ...s, screen: { screen: "over", result: "won" } as unknown as GameState["screen"] });
+    const n = health(fight);
+    expect(rec.finish(s).fights.at(-1)!.ends).toEqual([
+      { turn: 1, how: "wo", foes: n, left: n - fight.enc.enemies.length, of: fight.enc.enemies.reduce((m, e) => m + e.maxHp, 0) },
+      { turn: 1, how: "wo", foes: n, left: 0, of: fight.enc.enemies.reduce((m, e) => m + e.maxHp, 0) },
+    ]);
+  });
+
   it("says each offer of cards and what was taken, each rest, and each choice between a hard fight and another way", () => {
     const map = stubMap.content.map!;
     const rules: MapRules = { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, weight: 6, does: { does: "either", of: ["rest", "study"] } } } };
