@@ -55,7 +55,8 @@ export const BUDGET: Readonly<Partial<Record<Kind, number>>> = {
   "channel passage": 25,
   "day off": 25,
   "act call": 25,
-  "black line": 15,
+  // 2026-12-20: black carries the hook every run (the owner: the hook told in one line), Augie's 20 words.
+  "black line": 25,
   "step name": 8,
   "enemy name": 8,
   "intent name": 8,

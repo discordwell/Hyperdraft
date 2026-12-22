@@ -311,10 +311,14 @@ describe("sim:fit", () => {
     expect(labels.length).toBeGreaterThan(15);
     const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, (s) => s % 5 === 0, { lambdas: [0.01], passes: 1, minPresent: 0 });
     const fitted: RunPolicy = { weights: fit.weights, rates: RUN_POLICY.rates };
+    // A choice is right when no option's label is above its own. A card of exactly 6 Block is worth what the skip is, so
+    // either is best (2026-12-20: the Fixer's Pass the Hat, at three of the 66 rewards, was counted wrong for the skip
+    // where the first option listed was taken as the only best).
     let right = 0;
     for (const l of labels) {
-      const best = l.options.reduce((a, b) => (b.values[0]! > a.values[0]! ? b : a)).key;
-      if (runChoice(noir, l.obs, fitted)[0]!.legal.key === best) right++;
+      const best = Math.max(...l.options.map((o) => o.values[0]!));
+      const chosen = runChoice(noir, l.obs, fitted)[0]!.legal.key;
+      if (l.options.find((o) => o.key === chosen)!.values[0] === best) right++;
     }
     expect(right / labels.length).toBeGreaterThan(0.9);
     // And the fit says how well it predicts the decisions it held out.

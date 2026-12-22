@@ -16,11 +16,17 @@ export function hasEnergyPool(game: Game): boolean {
 
 const scries = new WeakMap<Content, boolean>();
 
-/** Rule 85: whether any card of the game can scry, the only way a card reaches the window (engine/scry.ts). */
+/**
+ * Rule 85: whether any card of the game can scry, the only way a card reaches the window (engine/scry.ts): by its own
+ * text, or as a relic's or Habit's `drinkScries` makes a Drink card's play end (form F6).
+ */
 function hasWindow(content: Content): boolean {
   let has = scries.get(content);
   if (has === undefined) {
-    has = Object.values(content.cards).some((d) => d.type !== "junk" && [d.base, d.upgraded].some((f) => opsIn([...f.effect, ...(f.spent ?? [])]).some((op) => op.op === "scry")));
+    const passives = [...Object.values(content.relics).map((r) => r.passives), ...Object.values(content.cards).flatMap((d) => (d.type === "habit" ? [d.base.passives, d.upgraded.passives] : []))];
+    has =
+      Object.values(content.cards).some((d) => d.type !== "junk" && [d.base, d.upgraded].some((f) => opsIn([...f.effect, ...(f.spent ?? [])]).some((op) => op.op === "scry"))) ||
+      passives.some((p) => p.statics.some((st) => st.mod === "drinkScries"));
     scries.set(content, has);
   }
   return has;

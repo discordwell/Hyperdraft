@@ -480,6 +480,8 @@ export const GLYPHS = [
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
   "hit", "cut", "call", "lost", "unread",
+  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
+  "swing", "parts",
   // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
   "fade",
   // a dare: its bet and its forfeit
@@ -497,7 +499,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts" };
 
 /**
  * The art run's id of each thing of the pack (`char.<id>.<pose>` in art-runs/yard-beast/final/gloss), by its content key

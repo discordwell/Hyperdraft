@@ -801,6 +801,24 @@ describe("a card played this turn", () => {
   });
 });
 
+describe("a card in the Cardboard Box", () => {
+  it("stands in the box at every size, is counted there and nowhere else, and is said by name", () => {
+    let s = fightOf("moths", [...STARTER, "cardboard_box"], ["cardboard_box", "surprise", "put_up_bars", "duck", "hello"]);
+    const uid = cardIn(s, "duck");
+    s = press(play(s, "cardboard_box"), `chooseCard:${uid}`);
+    const o = engine.observe(s) as BeastObs;
+    expect(client.facts.where?.(o)[`card:${uid}`]).toBe("box");
+    const t = client.facts.truth(o);
+    expect([t[VALUE.box], t[VALUE.exhausted]]).toEqual([1, 0]);
+    for (const [w, h] of [[1280, 800], [1024, 768]] as const) {
+      const { markup } = render(s, w, h);
+      expect(onPage(markup, `[data-card-uid="${uid}"][data-card-zone="box"]`), `${w}x${h}`).toBe(true);
+      expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
+      expect(markup).toContain("Duck. They come back to your hand as your next turn starts, besides your five.");
+    }
+  });
+});
+
 // ---- Give It Away's put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
 
 describe("a card put back on top of the draw pile", () => {
@@ -893,6 +911,22 @@ describe("a thing that holds a prize", () => {
     expect(boss.tip).toMatch(/loses its next move\. It still counts that move: its Counted goes up by \d+\./);
     expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
+  });
+});
+
+describe("the Doorman's moves on his plate", () => {
+  const chips = (parts: readonly object[], waiting: readonly string[]) => intentOf({ intent: { hesitate: false, name: "All Doors Open", text: "", parts } as never }, false, undefined, waiting)!.chips;
+
+  // Regression (the Hard tuning, 2026-12-22): All Doors Open drew its hit and nothing else, so no page said that what the
+  // run had walked past was coming in on the next turn.
+  it("shows who All Doors Open lets in, first in line, and nobody where no one waits", () => {
+    const open = [{ part: "mech", id: "cage", ev: "open", n: 3, text: "" }];
+    expect(chips(open, ["SCP-173", "SCP-096"])).toEqual([{ glyph: "call", n: null, times: 1, tip: "All Doors Open: SCP-173 comes in, unless three things are out already." }]);
+    expect(chips(open, [])).toEqual([]);
+  });
+
+  it("shows what a blocked move of his gives back", () => {
+    expect(chips([{ part: "mech", id: "cage", ev: "swing", n: 45, text: "if none of it gets past your Block, it swings back on him: 45 Fright" }], [])[0]).toMatchObject({ glyph: "swing", n: 45 });
   });
 });
 

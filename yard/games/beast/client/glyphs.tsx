@@ -133,6 +133,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   cut: { svg: line("M4.5 3.5v17M19.5 3.5v17", 2.4) + line("M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6", 2) + inked(ellipse(7, 17.4, 2, 2) + ellipse(17, 17.4, 2, 2), PALETTE.lemon, 1.2), title: "Cuts the bars" },
   // A boss's call: one more thing in through the door.
   call: { svg: line("M14 3h7v18h-7") + inked(PERSON(16.6, 0.66), PALETTE.lilac, 1.2) + line("M2.6 12h8.4M7.8 8.6L11.2 12l-3.4 3.4", 2.2), title: "Calls one in" },
+  // The Doorman's door: his Block, and off it an arrow back the way the move came (the Hard tuning, 2026-12-22).
+  swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
+  // A nerve in three parts, one of them gone.
+  parts: { svg: line("M3 8h18v8H3ZM9 8v8M15 8v8", 1.8) + solid("M3 8h6v8H3Z", PALETTE.tileLight), title: "Nerve in parts" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
   fade: { svg: `<circle cx="12" cy="12" r="9.4" fill="none" stroke="${CUR}" stroke-width="2" stroke-dasharray="2.4 3.2"/>` + line("M12 6.6v4.2M12 13.2v4.2M6.6 12h4.2M13.2 12h4.2", 1.6), title: "Fades out of this world" },

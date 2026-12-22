@@ -279,12 +279,12 @@ describe("the screen list's frames beyond Act 1", () => {
   });
 
   // A4 r3 (2026-12-21, LN696): the gate's fight opens on the Doorman alone; the two walked past wait in line behind him.
-  it("walk Act 3 to the front gate, fight the Doorman with the two things walked past in its queue, and end on Day One and the end card", () => {
+  it("walk Act 3 to the front gate, fight the Doorman with the two things walked past first behind his doors, and end on Day One and the end card", () => {
     const plan = obsOf(FRAME.runAct3);
     expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([3, "board", null]);
     const gate = fightOf(FRAME.gate);
     expect(gate.enemies.map((e) => e.enemy)).toEqual([BOSSES_LATER.enemies.doorman]);
-    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(2);
+    expect(((stateOf(FRAME.gate).screen as { enc: { mech: Record<string, { waiting?: string[] }> } }).enc.mech[CAGE]!.waiting ?? []).length).toBe(4);
     const won = obsOf(FRAME.dayOne);
     expect(won.screen.view === "over" && won.screen.result).toBe("won");
     expect(won.screen.view === "over" ? won.screen.ending.length : 0).toBeGreaterThan(0);
