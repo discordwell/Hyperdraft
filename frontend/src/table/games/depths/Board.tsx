@@ -11,7 +11,7 @@ import type { DepthsBeat } from './beats';
 import { DEPTHS, DEPTH_NAMES, isBoat, sideOf, type Card, type DepthsBoard, type Shot, type Side } from './board';
 import { Face } from './Face';
 import glassUrl from './paint/glass.webp?url';
-import { hullOf } from './scene/hulls';
+import { fetchHulls, hullOf } from './scene/hulls';
 import { Berths, lightEdge, measure, type Berth, type Metrics } from './scene/layout';
 import { clamp, mix } from './scene/maths';
 import { Stage, type Held, type Pose, type View } from './scene/stage';
@@ -116,6 +116,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const asksThings = !!hold && [...play.asked.spots.keys()].some((s) => s.startsWith('thing:'));
 
   const focus = ((): Set<string> | null => {
+    if (beat?.hits) return new Set([...beat.hits, ...beat.sources!, board.you.flagship, board.foe.flagship]);
     if (beat?.from && beat.to) return new Set([beat.from, beat.to, ...(board.shot ? [board.shot.from, board.shot.to] : [])]);
     if (shot) return new Set([shot.from, shot.to, ...guards]);
     if (held?.target) return new Set([held.id, held.target, ...(mark?.guards ?? [])]);
@@ -128,6 +129,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     poses: new Map([...laid].map(([id, berth]): [string, Pose] => [id, {
       berth, hull: hullOf(berth.card), loaded: berth.card.loaded === true && (berth.who === 'you' || berth.seen === 'hull'),
       ready: berth.who === 'you' && !shot && usable.has(id), ahead: guards.includes(id),
+      hidden: berth.who === 'you' && !berth.card.seen,
     }])),
     shot: shot ? { from: shot.from, to: shot.to } : null,
     cold: board.depths.flatMap((d, depth) => d.cold.map((who) => ({ depth, who }))),
@@ -145,6 +147,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       if (beat.kind === 'fire') s.fire(beat.from!, beat.to!);
       else if (beat.kind === 'run') s.run(beat.from!, beat.to!);
       else if (beat.kind === 'guard') s.guard(beat.from!, beat.to!, !!beat.back);
+      else if (beat.kind === 'strike') s.strike(beat.how!, beat.sources!, beat.hits!, beat.whose!);
+      else if (beat.kind === 'mend') s.mend(beat.to!);
       else if (beat.kind === 'hurt') s.hit(beat.to!, beat.n ?? 1);
       else if (beat.kind === 'mine') s.hit(beat.to!, 4);
       else if (beat.kind === 'sunk') s.sink(beat.to!);
@@ -157,7 +161,11 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   useLayoutEffect(() => {
     const s = stage.current!;
     s.start();
-    return () => s.stop();
+    const timer = setTimeout(fetchHulls, 1500);
+    return () => {
+      clearTimeout(timer);
+      s.stop();
+    };
   }, []);
 
   const lens = useLens(root);
@@ -288,7 +296,7 @@ function Boat({ b, m, stage, then, quiet, able, maybe, lensed, usable, look }: {
           </span>
         )}
         {numbers && card.kind === 'boat' && <Plate is="power" foe={!mine} spent={card.loaded === false}>{card.power ?? 0}</Plate>}
-        {mine && card.seen && !lit && <Eye />}
+        {mine && !lit && <Eye shut={!card.seen} />}
         {dark && <Look card={card} off={!look} />}
       </span>
     </Thing>

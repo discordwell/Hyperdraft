@@ -1,12 +1,13 @@
 /* Depths: one painted sea. Nothing on it has a box; numbers are plates of paint that ride on the boats. */
 @font-face { font-family: Draft; src: url('./draft.woff2') format('woff2'); font-display: block; }
-.t-table[data-game=depths] { --dp-ink: #0d1a20; --dp-salt: #f1ead3; --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif; }
+.t-table[data-game=depths] { --dp-ink: #0d1a20; --dp-salt: #f1ead3; --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif;
+  --dp-sea: linear-gradient(#e6dfae, #9fb4b4 22.4%, #7fb09a 22.6%, #3d8482 40%, #12405a 62%, #082134 84%, #03101b); } /* until the painted one is dry */
 .t-table[data-game=depths][data-page=match] .t-strip { background: linear-gradient(rgb(10 24 31 / .82), rgb(10 24 31 / .5)); }
 .t-table[data-game=depths] .t-strip-name, .t-table[data-game=depths] .t-strip-turn { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; color: var(--dp-salt); }
 .t-table[data-game=depths] .t-banner span { background: none; color: #fff7dc; font: 400 74px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 3px 0 #17262c, 0 0 34px #04202a, 0 0 8px #04202a; }
 
 /* ---- the water */
-.dp { position: absolute; inset: -40px 0 0; overflow: hidden; overflow: clip; background: #0b222c; color: var(--dp-salt); }
+.dp { position: absolute; inset: -40px 0 0; overflow: hidden; overflow: clip; background: var(--dp-sea); color: var(--dp-salt); }
 .dp-sea { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dp-depth { position: absolute; left: 0; pointer-events: none; }
 .dp-depth[data-can] { pointer-events: auto; }
@@ -168,6 +169,16 @@
 .t-table[data-game=depths] .t-announce-card { left: 50%; top: auto; bottom: 118px; width: 218px; translate: -50% 0; }
 .t-table[data-game=depths] .t-announce-card:has(.dp-face[data-back]) { display: none; }
 .t-table[data-game=depths] .t-announce-words { margin-top: 0; border-radius: 0 0 3px 3px; }
+
+/* ---- the door */
+.dp-door { position: relative; display: block; overflow: hidden; background: var(--dp-sea); }
+.dp-door canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: t-in .5s; }
+.dp-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 32 / .28), rgb(6 22 32 / 0) 34%); }
+.t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
+.t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
+.t-table[data-game=depths] .t-door-nav a { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
+.t-table[data-game=depths] .t-seat-words strong { font: 400 clamp(30px, 3.4vw, 52px)/.95 var(--dp-face); text-transform: uppercase; }
+.t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
 
 /* ---- the introduction */
 .dp-pic { --s: 34px; position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 2px; background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
