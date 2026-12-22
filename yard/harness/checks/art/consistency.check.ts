@@ -9,7 +9,7 @@ const check: Check = {
   rows: [],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a matte or a facing; the game plays" },
+  side: { is: "advice", why: "a matte or a facing; the game plays" },
   stages: ["G1", "G3", "F1"],
   plants: ["art.stray-piece"],
   least: (plan) => plan.counts["enemies"] ?? 1,

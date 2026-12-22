@@ -4814,6 +4814,14 @@ Read as, for every game:
 >
 > And then these are still deck builders. This one, it might be worth having things where you can build the ship in ways that are not playable cards. Upgrade cards or something.
 
+A little later the same day, and it stands above the rest:
+
+> The thing about this versus the other games: I want to capture the
+> feeling of being in command of something that's almost unimaginably
+> huge, powerful, ponderous.
+
+> Eventually you can gain more mobility options but you start ponderous
+
 Read as: the board is a grid, hexes or squares. A turn is one big
 decision about a heavy ship that keeps going. Small ships and torpedoes
 are pieces on the board. Two dull plans must lose: hide and shoot, and
@@ -4824,6 +4832,10 @@ short playable refresher before the first fight. Beside the deck there is
 the ship: parts bolted to the hull, a kind of reward of their own, never
 drawn. Mechanics may come from other games; names, characters and looks
 may not (5.93).
+
+The feeling comes first: she is huge beside everything else, her strength
+is never in doubt, and what she does is decided turns before it happens.
+How she moves is something a run earns, never the day's gift.
 
 For every game: **a borrowed mechanic is welcome when the game teaches it
 first**, in a few playable moves, and not in a page of words.
