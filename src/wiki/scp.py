@@ -23,7 +23,7 @@ def constants() -> dict[str, object]:
     return {
         "GUARDS_WIN": C.TARGET[C.GUARDS], "THIEVES_WIN": C.TARGET[C.THIEVES], "GUARDS_ACT": _WORDS[C.ACTIONS[C.GUARDS]],
         "THIEVES_ACT": _WORDS[C.ACTIONS[C.THIEVES]], "CELLS": _WORDS[C.CELLS], "DOORS": _WORDS[C.DOORS_EACH], "HEAT": C.MOST_HEAT,
-        "GAIN": C.GAIN, "HAND": _WORDS[C.HAND_LIMIT], "START_CARDS": _WORDS[C.START_HAND], "START_MONEY": C.START_MONEY,
+        "GAIN": C.GAIN, "HAND": _WORDS[C.HAND_LIMIT], "GUARDS_CARDS": _WORDS[C.START_HAND[C.GUARDS]], "THIEVES_CARDS": _WORDS[C.START_HAND[C.THIEVES]], "START_MONEY": C.START_MONEY,
         "LIE": _WORDS[C.LIE_BURNS], "ROUNDS": C.MAX_TURNS // 2, "FRONT": FRONT.name, "FRONT_STRENGTH": FRONT.strength, "ONE": 1,
         "TWO_HEAT": 2, "LIE_TWO": _WORDS[C.LIE_BURNS + 2],
     }
@@ -39,7 +39,7 @@ MANUAL = (
         "The thieves also lose when a card of theirs must burn and their hand is empty. And the guards lose when round {ROUNDS} is "
         "over and they have not won.",
     ), (
-        ("What do I start with?", "You have {START_CARDS} cards and {START_MONEY} money. The guards go first."),
+        ("What do I start with?", "The guards have {GUARDS_CARDS} cards and go first, the thieves have {THIEVES_CARDS}. Both have {START_MONEY} money."),
         ("What if my deck is empty?", "What you have thrown away is shuffled into a new deck. Nobody loses for that."),
     ), "test_how_a_match_is_won"),
     ("site", "The site", (
