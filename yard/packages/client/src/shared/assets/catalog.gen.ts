@@ -1022,9 +1022,6 @@ const BUST_ROWS: readonly CatalogRow[] = [
 
 const BGDISTRICT_ROWS: readonly CatalogRow[] = [
   {"key":"bg/district/flats","kind":"bgDistrict","contentId":"flats","file":"bg.district.flats","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"bg/district/narrows","kind":"bgDistrict","contentId":"narrows","file":"bg.district.narrows","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/lantern_row","kind":"bgDistrict","contentId":"lantern_row","file":"bg.district.lantern_row","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/cut","kind":"bgDistrict","contentId":"cut","file":"bg.district.cut","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1540,9 +1537,6 @@ const CARD_ROWS: readonly CatalogRow[] = [
   {"key":"card/sleeve_card","kind":"card","contentId":"sleeve_card","file":"card.sleeve_card","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/smoking_gun","kind":"card","contentId":"smoking_gun","file":"card.smoking_gun","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/snap_judgment","kind":"card","contentId":"snap_judgment","file":"card.snap_judgment","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_3: readonly CatalogRow[] = [
   {"key":"card/sneaky_pete","kind":"card","contentId":"sneaky_pete","file":"card.sneaky_pete","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/snoop","kind":"card","contentId":"snoop","file":"card.snoop","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/spare_no_expense","kind":"card","contentId":"spare_no_expense","file":"card.spare_no_expense","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
