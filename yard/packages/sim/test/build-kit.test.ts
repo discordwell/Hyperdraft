@@ -35,6 +35,18 @@ describe("the kit's files", () => {
     }
   });
 
+  it("and the mends take from the engine only names that every build has, but for one they look for first", () => {
+    // Read off every hosted build and every kept one, 2026-12-22. A name to add: see that the oldest build played has it,
+    // or read it off `import * as core` and test it before use. One a build lacks keeps the whole build from loading.
+    const sure = ["SYMBOLS", "endTurnThroughEnemyTurn", "enemyDef", "loseHp", "mechValue", "modulesOf", "payloadsOf", "progressSteps", "startPlayerTurn"];
+    for (const f of MENDS.slice(1)) {
+      const code = readFileSync(join(SRC, f), "utf8").replace(/^\s*(\/\/|\*|\/\*).*$/gm, "");
+      const named = [...code.matchAll(/^import \{([^}]*)\} from "@yard\/core";/gm)].flatMap((m) => m[1]!.split(",").map((n) => n.trim()));
+      const read = [...code.replace(/\(core as \{.*$/gm, "").matchAll(/(?<!typeof )\bcore\.(\w+)/g)].map((m) => m[1]!);
+      expect([f, [...named, ...read].filter((n) => !sure.includes(n))]).toEqual([f, []]);
+    }
+  });
+
   it("go into a folder of their own, once, whoever lays them; another kit goes beside it, and the build's files stay as they were", () => {
     const yard = testDir("yard-kit-");
     const src = join(yard, "packages/sim/src");

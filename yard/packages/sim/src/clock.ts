@@ -103,14 +103,14 @@ function broughtNearer(from: Left, now: Left, last: readonly EnemyUid[]): number
 const sharesHealth = (es: EncSim, e: EncSim["enc"]["enemies"][number]): boolean => core.enemyDef(es.game.content, e.enemy).shares === true;
 
 /** Core's `mechFellToWin`, which an older hosted build's core lacks. */
-const named = (core as { readonly mechFellToWin?: typeof core.mechFellToWin }).mechFellToWin;
+const mechFellToWin = (core as { readonly mechFellToWin?: typeof core.mechFellToWin }).mechFellToWin;
 
 /**
  * The foes whose fall alone would win the fight as it stands: those a module names (its helpers may leave only later in the
  * turn), or else each felled on a copy. Health off one of two who share it is no way on.
  */
 function lastFoes(es: EncSim): readonly EnemyUid[] {
-  const told = named?.(es) ?? [];
+  const told = mechFellToWin?.(es) ?? [];
   if (told.length > 0) return told;
   const wins = (uid: EnemyUid, hp: number): boolean => {
     const copy = simOf(es.game, es.state);
