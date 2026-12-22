@@ -977,6 +977,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByTurns: { glyph: "scare", per: "days" },
   scareFirst: { glyph: "scare" },
   scareByDrawn: { glyph: "scare", per: "draw" },
+  barsByDrawn: { glyph: "bars", per: "draw" },
   barsNext: { glyph: "bars" },
   barsAfter: { glyph: "bars" },
   blockByPlays: { glyph: "block", per: "played" },

@@ -665,7 +665,7 @@ export function cageAmounts(es: EncSim, uid: CardUid): readonly AmountNow[] {
 export const GONE_FOR_GOOD = "Gone for good.";
 
 /** The cage's words that draw, or count what the card has drawn. */
-const DRAWS: ReadonlySet<string> = new Set(["draw", "drawByCells", "drawByCalm", "drawByHeads", "drawByHype", "drawByGiven", "drawTraded", "barsByDrew"]);
+const DRAWS: ReadonlySet<string> = new Set(["draw", "drawByCells", "drawByCalm", "drawByHeads", "drawByHype", "drawByGiven", "drawTraded", "barsByDrew", "barsByDrawn"]);
 
 // ---- the rules, one an entry, as section 2 says them -------------------------------------------------------------
 

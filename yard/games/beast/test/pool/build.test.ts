@@ -246,7 +246,7 @@ describe("P-build: the words", () => {
       ],
       check_locks: [
         "Draw a card, and 1 more for each cell shut this fight. Put up 3 bars for each card this draws. Quiet.",
-        "Draw a card, and 2 more for each cell shut this fight. Put up 3 bars for each card this draws. Quiet.",
+        "Draw a card, and 1 more for each cell shut this fight. Put up 5 bars for each card you have drawn this turn after your five. Quiet.",
       ],
       scaffolding: [
         "For the rest of the fight, a shut door takes only the bars it needs, and puts up 4 bars for each other copy of this card down. Put up 4 bars. Used up. Quiet.",

@@ -3,7 +3,8 @@
 //
 // - `scareByTurns n` (aimed): n more for each turn of the fight before this one (Found You!). `scareFirst n` (aimed): n
 //   more where no other card has frightened it this turn; Creeped Out landing is no card (Jump Scare). `scareByDrawn n`
-//   (aimed): n more for each card drawn after the deal, `CageState.drawn` (Previously On).
+//   (aimed): n more for each card drawn after the deal, `CageState.drawn` (Previously On); `barsByDrawn n`: n bars for each
+//   (Check the Locks' better face).
 // - `barsNext n`, `barsAfter n`: n bars more as his next turn starts, and as the one after it does (Steel Bars). What
 //   lifts a card's bars (Deluxe Cage) lifts them as the card is played.
 // - `keepBlock n`: the Block he has left stays as his next turn starts (core `keepsBlock`), n percent more of it. Two
@@ -85,6 +86,8 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return scareBy(aim !== undefined && (t.scared[key(aim.uid)] ?? t.plays) === t.plays ? 1 : 0, "turn:scared");
     case "scareByDrawn":
       return scareBy(s.drawn, "turn:undrawn");
+    case "barsByDrawn":
+      return kit.addBars(n * s.drawn);
     case "barsNext":
       return later(0);
     case "barsAfter":
@@ -133,6 +136,7 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
     case "scareByTurns":
       return n * (t.turn - 1);
     case "scareByDrawn":
+    case "barsByDrawn":
       return n * s.drawn;
     case "blockByPlays":
     case "barsByPlays":
@@ -230,6 +234,7 @@ const at: Points = {
 
 const barsNoun = (n: number): string => (n === 1 ? "bar" : "bars");
 const PLAYED = "for each card you have played this turn, this one too";
+const DRAWN = "for each card you have drawn this turn after your five";
 const NEXT = "as your next turn starts";
 
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -240,7 +245,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "scareFirst":
       return `frighten ${who} ${num} if no card has frightened it yet this turn`;
     case "scareByDrawn":
-      return `frighten ${who} ${num} for each card you have drawn this turn after your five`;
+      return `frighten ${who} ${num} ${DRAWN}`;
+    case "barsByDrawn":
+      return `put up ${q(barsNoun)} ${DRAWN}`;
     case "barsNext":
       return `put up ${q(barsNoun)} ${NEXT}`;
     case "barsAfter":
@@ -270,7 +277,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
 const MORE: Partial<Readonly<Record<PoolCardEv, { readonly floor: string; readonly each: string }>>> = {
   scareByTurns: { floor: "scare", each: "for each turn before this one" },
   scareFirst: { floor: "scare", each: "if no card has frightened it yet this turn" },
-  scareByDrawn: { floor: "scare", each: "for each card you have drawn this turn after your five" },
+  scareByDrawn: { floor: "scare", each: DRAWN },
   barsNext: { floor: "bars", each: NEXT },
 };
 
@@ -345,6 +352,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(n) * MET.first;
     case "scareByDrawn":
       return fright(n * MET.drawn);
+    // On a card that draws: its own two, and what the turn drew before it.
+    case "barsByDrawn":
+      return bars(n * (2 + MET.drawn));
     case "barsNext":
       return bars(n) * MET.next;
     case "barsAfter":
@@ -380,6 +390,7 @@ function value(es: EncSim, s: CageState): number {
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   scareByTurns: "turns before this one",
   scareByDrawn: "cards drawn this turn",
+  barsByDrawn: "cards drawn this turn",
   blockByPlays: "cards played this turn",
   barsByPlays: "cards played this turn",
   hypeByLeft: "cards left in your hand",

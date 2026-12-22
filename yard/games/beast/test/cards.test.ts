@@ -257,7 +257,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uid } = one("eyes_alone", "check_locks", t, (_es, c) => void c.cells.push(...[1, 2].map((heads) => ({ heads, kinds: ["moth"], classes: ["safe" as const], row: 0, hundred: false }))), { filler: 10 });
     const after = play(s, uid).state;
     const draws = 1 + 2 * num("check_locks", t, "drawByCells");
-    expect([hand(after) - hand(s) + 1, cageIn(after).bars]).toEqual([draws, draws * num("check_locks", t, "barsByDrew")]);
+    expect([hand(after) - hand(s) + 1, cageIn(after).bars]).toEqual([draws, draws * num("check_locks", t, t === 0 ? "barsByDrew" : "barsByDrawn")]);
   },
   scaffolding: (t) => {
     const { s, uid } = one("eyes", "scaffolding", t);

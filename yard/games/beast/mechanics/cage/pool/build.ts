@@ -26,8 +26,10 @@ export const BUILD_KINDS = {
   // offers. The bars stay up, and every bar is Block too.
   behind: { name: "Behind the Bars", ...route, role: "reader", aimed: false, rarity: "uncommon", base: face(0, block(4), c("blockByBars", 2)), upgraded: face(0, block(4), c("blockByBars", 1)) },
   // 2026-12-22 (the cards round): two small doors beat one big one. It read the bars, which every door takes, so it drew
-  // one card and no more. Its bars are for its own cards, so nothing doubles them.
-  check_locks: { name: "Check the Locks", ...route, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("drawByCells", 1), c("barsByDrew", 3)), upgraded: face(0, c("drawByCells", 2), c("barsByDrew", 3)) },
+  // one card and no more. Its bars are for its own cards, so nothing doubles them. The
+  // coordinator, 2026-12-22, of its better face, in these words: "Put up 5 bars for each card you have drawn this turn
+  // after your five." It drew 5 at two cells; it draws 3 for the same 15 bars, and pays for every other draw of the turn.
+  check_locks: { name: "Check the Locks", ...route, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("drawByCells", 1), c("barsByDrew", 3)), upgraded: face(0, c("drawByCells", 1), c("barsByDrawn", 5)) },
   // Synthesis 5.8 (d2 384): rare to uncommon, the Build's keeper for the fight. Its copies stack (B5) in ops/build.ts.
   scaffolding: { name: "Scaffolding", ...route, role: "maker", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(0, c("scaffold"), c("bars", 4)), upgraded: face(0, c("scaffold"), c("scaffoldMore", 4), c("bars", 4)) },
   // The keeper for a turn (d2 379; takes d1 Spare Parts 205); its better face keeps half of what the door did need too.

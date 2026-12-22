@@ -157,12 +157,18 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     });
   });
 
-  it("Check the Locks: a card for the turn, one or two more for each cell shut, and 3 bars a card", () => {
-    for (const [tier, cells, cards] of [[0, 0, 1], [0, 2, 3], [1, 0, 1], [1, 2, 5]] as const) {
+  it("Check the Locks: a card for the turn and one for each cell shut, and 3 bars for each it draws; better, 5 for each card drawn this turn", () => {
+    for (const [tier, cells, cards, bars] of [[0, 0, 1, 3], [0, 2, 3, 9], [1, 0, 1, 5], [1, 2, 3, 15]] as const) {
       const { s, uids: [u] } = table("eyes", [["check_locks", tier]], (_es, c) => void c.cells.push(...Array.from({ length: cells }, () => cell("moth"))));
       const after = play(s, u!).state;
-      expect([read(after).enc.piles.hand.length, cageIn(after).bars]).toEqual([cards, 3 * cards]);
+      expect([read(after).enc.piles.hand.length, cageIn(after).bars]).toEqual([cards, bars]);
     }
+    // Two drawn before it by another card: the better one pays for them too.
+    const { s, uids: [ask, u] } = table("eyes", [["head_count", 0], ["check_locks", 1]], inside(0, 0));
+    const drew = play(s, ask!).state;
+    const before = cageIn(drew).drawn;
+    expect(before).toBeGreaterThan(0);
+    expect(cageIn(play(drew, u!).state).bars).toBe(5 * (before + 1));
   });
 
   it("Tally Marks: 6 bars, and one more for every 5 things shut in this run, this fight's too; its better face counts them again for each cell shut this fight", () => {
@@ -347,7 +353,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
 
     it("counts the room, the cells, the push and the guests", () => {
       expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing (5 now). Loud 2.");
-      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 2 more for each cell shut this fight (5 now). Put up 3 bars for each card this draws (15 now). Quiet.");
+      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 1 more for each cell shut this fight (3 now). Put up 5 bars for each card you have drawn this turn after your five (15 now). Quiet.");
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the push in the cage, and 3 more (14 now). Used up. Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("gain it as Block (5 now). Quiet.");
       expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("gain it as Block (9 now). Again while two push. Quiet.");

@@ -257,6 +257,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareByTurns: SCARE,
   scareFirst: SCARE,
   scareByDrawn: SCARE,
+  barsByDrawn: BARS,
   barsNext: { later: [T.bars] },
   barsAfter: { later: [T.bars] },
   keepBlock: { reads: [T.block] },
