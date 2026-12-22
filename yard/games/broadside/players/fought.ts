@@ -1,6 +1,8 @@
 // What a fight was, as the table wants it: what it cost, how long it took, and what each card of the deck was used for.
 
+import { fight } from "../content/index.ts";
 import type { Ev, Fight } from "../fight/index.ts";
+import { SIDES } from "../fight/index.ts";
 import type { CardInDeck, Held, Rank, RunEvent, RunState } from "../rules/types.ts";
 
 /** Of the times a card was drawn: into a side, to the wheel, or neither; `harm`: what its honks took off drivers. */
@@ -55,7 +57,12 @@ export class Fought {
         const all = lit.reduce((n, [, k]) => n + k, 0);
         for (const [c, n] of lit) (of(c) as Used).harm += (dmg * n) / all;
       } else if (ev.card === "mine") { if (ev.by === "me" && this.used["cones"]) this.used["cones"].harm += dmg; }
-      else if (ev.by === "me" && ev.card !== undefined) { const c = of(ev.card); if (c) c.harm += dmg; }
+      else if (ev.card === "crash" && ev.by === "me") {
+        // The cards that shoved: those of the side it was shoved from, or what shoves all round.
+        const at = SIDES.find((side) => side === ev.side);
+        const by = (at ? [at] : SIDES).flatMap((side) => f.ports[side].map((l) => l.c)).filter((c) => (at ? fight.kitOf(f, c).push : fight.kitOf(f, c).burst) > 0);
+        for (const c of by) (of(c) as Used).harm += dmg / by.length;
+      } else if (ev.by === "me" && ev.card !== undefined) { const c = of(ev.card); if (c) c.harm += dmg; }
     }
   }
 
