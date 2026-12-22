@@ -40,7 +40,7 @@ body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-ca
 .card { --kind: #44607c; isolation: isolate; }
 .card[data-card-kind="attack"] { --kind: #a8404a; }
 .card[data-card-kind="skill"] { --kind: #1f7183; }
-.card[data-card-kind="habit"] { --kind: #6b4a8f; }
+.card[data-card-kind="power"] { --kind: #6b4a8f; }
 .card[data-card-kind="junk"] { --kind: #5b5a63; }
 body .card-cost { background: #14284a; border-color: #14284a; color: #fff4d6; }
 body .card-cost[data-playable="false"] { background: transparent; color: var(--on-card); border: 1.5px dashed #7d8794; }

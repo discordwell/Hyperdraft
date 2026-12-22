@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, mechTurnsLeft, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowReader } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -627,7 +627,7 @@ export function rootContext(game: Game, root: GameState, params: T2Params, count
   const habits = es.enc.piles.hand.filter((h) => defOf(game, es.run, h.uid).type === "habit");
   if (habits.length === 0) return { ...NO_CONTEXT, dues };
   const left = caseTurnsLeft(es, paceOf(es, params.weights));
-  const all = Math.max(0, left.turns - 1);
+  const all = Math.max(0, Math.max(left.turns, mechTurnsLeft(es)) - 1);
   const symbolsNow = openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols"));
   const turns: HabitTurns = { all, symbols: Math.min(all, Math.max(0, left.symbolTurns - (symbolsNow ? 1 : 0))) };
   const values = new Map<CardUid, number>();
