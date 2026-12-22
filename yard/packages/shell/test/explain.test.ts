@@ -411,6 +411,27 @@ describe("a held card's explanation (rule 7)", () => {
     expect(marks({})).toEqual({ words: [], costs: 0 });
   });
 
+  // Regression (a fresh player on Hard, 2026-12-22): on a page of cards drawn as they would become, nothing said what a
+  // card is now but a line of words, so what each gains could not be weighed.
+  it("draws the card as it is now in place of the words, on a hover and held, where the anchor gives one, and says the line to neither", () => {
+    const { store } = testStore({ game: { ...tiny, upgradesOf: () => [] } });
+    const card = el({ "data-card": "Strike", "data-pick": "" });
+    setCardFace(card, face("Strike", true, "Deal 9 damage."));
+    const words: TipWords = { title: "Now: Strike", line: "Deal 6 damage. Made better: Deal 9 damage.", beside: { key: "strike", node: createElement("b", { "data-now": "" }, "Deal 6 damage.") } };
+    const drawn = (): string => render(store, createElement(TipLayer));
+    pageTips.show(pageTips.id(), words, card, false);
+    const hover = drawn();
+    pageTips.hold({ id: pageTips.id(), words, el: card, from: card, page: null }, "mouse");
+    const held = drawn();
+    for (const m of [hover, held]) {
+      expect(m).toContain("Now: Strike");
+      expect(tagsWith(m, { "data-now": "" })).toHaveLength(1);
+      expect(m).not.toContain("Made better: Deal 9");
+      // What it would become stands on the page, as large.
+      expect(m).not.toContain("Deal 9 damage.");
+    }
+  });
+
   // Regression (the kit, 2026-12-22): on a phone the Wiki control stood at the foot of every held card, below what
   // the card becomes, so it lay under the fold and the way to the page could not be seen.
   it("puts a finger's way to the wiki in its head, before the card's words, and a mouse's at its foot", () => {
