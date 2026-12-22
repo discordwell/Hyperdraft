@@ -39,7 +39,7 @@ import type { Game, LeadPay, Observation, StopKindDef } from "../../../packages/
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
-import { type Still, useStill } from "../../../packages/shell/src/cinema/still.ts";
+import { type Still, useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
