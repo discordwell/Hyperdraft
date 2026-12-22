@@ -14,8 +14,8 @@ export interface Heard {
 }
 
 /** What a card or a side has of its life, by the names the games give it; less of it is a hit. `damage` counts the other way. */
-const LIFE = /^(life|health|hull|hp_left|body|workshop|capital|candles)$/;
-const ARMOUR = /^(armou?r|shield)$/;
+export const LIFE = /^(life|health|hull|hp_left|body|workshop|capital|candles)$/;
+export const ARMOUR = /^(armou?r|shield)$/;
 const HAND = /(^|\.)hand(\.|$)/;
 const GUARDS = /^(guard|block)$/;
 /** A blow by its name, in games where nothing loses life by it. */
