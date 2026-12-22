@@ -23,7 +23,7 @@ import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, staying } from "../skin/acts.ts";
-import { FLEES } from "../skin/foe-acts.ts";
+import { BURSTS, FLEES } from "../skin/foe-acts.ts";
 
 const STATUSES = statusTableOf(game);
 const fold = (v: View, e: BeastEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
@@ -268,11 +268,11 @@ describe("beast's cue table on the cage", () => {
     expect(cell[0]!.c.at).toBeGreaterThan(held.at);
   });
 
-  it("lets a burst cage's things out in their attack pose, with their Cornered stamp and their nerve back (a real press)", () => {
+  it("lets a burst cage's things out each in its own body's way, with their Cornered stamp and their nerve back (a real press)", () => {
     const { f, thing } = shortCage();
     const { laid } = f.act("press");
     const burst = cageCue(laid, "burst");
-    expect(beatsOf(burst, "pose")).toEqual([{ beat: "pose", who: thingFigure(thing), pose: "attack" }]);
+    expect(beatsOf(burst, "pose")).toEqual([{ beat: "pose", who: thingFigure(thing), pose: BURSTS, as: "attack", ms: expect.any(Number) }]);
     expect(beatsOf(burst, "status")).toEqual([{ beat: "status", who: thingFigure(thing), glyph: "cornered", delta: expect.any(Number) }]);
     expect(beatsOf(burst, "heal").map((b) => b.who)).toEqual([thingFigure(thing)]);
     // The Cornered and the nerve given back before it stamp and pop nothing of their own.

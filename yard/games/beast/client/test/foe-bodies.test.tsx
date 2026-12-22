@@ -7,9 +7,9 @@ import { look } from "../art.tsx";
 import { shutOn } from "../fight.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
-import { FLEES, READY, shutAs, stanced } from "../skin/foe-acts.ts";
+import { BURSTS, FLEES, READY, shutAs, stanced } from "../skin/foe-acts.ts";
 import type { BodyKind } from "../skin/foe-bodies.ts";
-import { BODIES, FLINCH, NEXT_DOWN, SETTLES, bodyKind, flinchOf } from "../skin/foe-bodies.ts";
+import { BODIES, FLINCH, GIVES, NEXT_DOWN, SETTLES, bodyKind, flinchOf } from "../skin/foe-bodies.ts";
 import { engine } from "../engine.tsx";
 import type { BeastState } from "../shape.tsx";
 
@@ -53,6 +53,35 @@ describe("taking a blow", () => {
     expect(x("enemy/beast_guard", -1)).toBeLessThan(-0.1);
     expect(kindOf("scp_173")).toBe("stone");
     expect(Math.abs(x(look.figureArt(thingId("scp_173")), 1))).toBeLessThan(0.05);
+  });
+});
+
+describe("out of a cage that bursts", () => {
+  const at = (k: BodyKind, t: number, of = 600): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, ...BODIES[k].bursts(t, of) });
+  const way = (p: Required<FoePose>): string => [p.up, p.tip, p.tall, p.wide, p.spin].map((x) => x.toFixed(2)).join(" ");
+
+  it("each kind of body is packed against the bars until they give, comes out in its own way, and stands still soon after", () => {
+    expect(new Set(KINDS.map((k) => [240, 340, 440].map((t) => way(at(k, t))).join("|"))).size).toBe(KINDS.length);
+    for (const k of KINDS) {
+      expect(at(k, GIVES - 30).up, k).toBeLessThan(0.06);
+      expect(way(at(k, GIVES - 50)), k).not.toBe(way(at(k, 0)));
+      expect(new Set([200, 260, 340, 430, 520].map((t) => way(at(k, t)))).size, k).toBe(5);
+      const p = at(k, 600 + SETTLES);
+      expect([p.attack, p.across, p.up, Math.sin(p.spin / 2), Math.sin(p.tip / 2), p.tall - 1, p.wide - 1, p.eyes - 1].every((x) => Math.abs(x) < 1e-6), k).toBe(true);
+    }
+  });
+
+  it("goes higher over the others the further it has to go", () => {
+    const high = (k: BodyKind, of: number): number => Math.max(...Array.from({ length: 40 }, (_, i) => at(k, (of * i) / 40, of).up));
+    for (const k of KINDS) expect(high(k, 900), k).toBeGreaterThan(high(k, 480));
+  });
+
+  it("comes out as the stage takes it there", () => {
+    const f = makeCast("enemy/beast_moth");
+    const up = (name: string, ms: number): number => { f.root.position.set(0, 0, 0); f.animate(1, 0, 0, { name, began: 1, at: 0.1, to: null, blows: { landed: 0, of: 0, next: 0 } }, { struck: null, walked: { ms, of: 600 } }); return f.root.position.y; };
+    expect(f.plays?.(BURSTS)).toBe(true);
+    expect(up(BURSTS, 380)).toBeGreaterThan(0.5);
+    expect(up(BURSTS, 600 + SETTLES)).toBeCloseTo(0);
   });
 });
 

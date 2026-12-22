@@ -41,7 +41,7 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { ANSWERS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
+import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -589,7 +589,7 @@ function burstBeats(cue: EventCue, at: At): readonly Beat[] {
   const beats: Beat[] = [hold(HOLD.door, at)];
   for (const uid of out) {
     const who = thingFigure(uid);
-    beats.push({ beat: "pose", who, pose: "attack" });
+    beats.push({ beat: "pose", who, ...(at.level === "off" ? { pose: "attack" } : { pose: BURSTS, as: "attack", ms: BURSTS_MS }) });
     for (const e of parts) {
       if (corneredOf(e) && e.unit.uid === uid && e.delta > 0) beats.push({ beat: "status", who, glyph: glyphOfStatus(e.status), delta: e.delta });
       if (healOf(e) && e.unit.uid === uid) beats.push({ beat: "heal", who, amount: e.delta });
