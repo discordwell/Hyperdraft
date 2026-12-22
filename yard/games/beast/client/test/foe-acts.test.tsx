@@ -209,7 +209,11 @@ describe("the rules as they are played", () => {
   it("have the Gate Guard step before the one he aims at, and everything that hears the Kennel Dog start at its bark", () => {
     const g = foeFight(["gate_guard", "monitor"], ["surprise"], { bars: 14 });
     const [guard, aimed] = g.things.map(thingFigure);
-    expect(acts(cuesOf(g, playKey(g, 0, 1)), "stepsIn")).toEqual([{ who: guard, at: [aimed], answers: [aimed], waits: true }]);
+    const stepped = cuesOf(g, playKey(g, 0, 1));
+    expect(acts(stepped, "stepsIn")).toEqual([{ who: guard, at: [aimed], answers: [aimed], waits: true }]);
+    // Regression (2026-12-22): he went to the guard's own place, which the guard had just left, and scared nobody there.
+    expect(stepped.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" ? [b.who] : [])))[0]).toBe(guard);
+    expect([...new Set(stepped.flatMap((c) => (c.blows?.[HERO] ?? []).map((b) => b.who)))]).toEqual([aimed]);
     const d = foeFight(["kennel_dog", "monitor", "clerk"], ["encore"], { bars: 14 });
     const [dog, ...others] = d.things.map(thingFigure);
     expect(acts(cuesOf(d, playKey(d, 0)), "barks")).toEqual([{ who: dog, at: [], answers: others, waits: true }]);
