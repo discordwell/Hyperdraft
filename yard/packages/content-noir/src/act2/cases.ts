@@ -297,7 +297,7 @@ export const bennysEnvelope: CaseDef = {
     {
       steps: [
         step("defeat_benny_lusk", "Defeat Benny Lusk", [defeat(BENNY_LUSK)], { at: 0.36, pose: "boot" }),
-        step("out_of_the_bell", "Out the kitchen door", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } }),
+        step("out_of_the_bell", "Out the kitchen door", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the kitchen door", at: 0.03 }, onFill: [fleeAll(FLATFOOT), fleeAll(PRECINCT_DICK)] }),
       ],
       line: { who: { by: "enemy", enemy: BENNY_LUSK }, says: "I got three kids. Don't make me do this." },
     },

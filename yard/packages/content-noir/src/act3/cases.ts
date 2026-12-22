@@ -144,7 +144,7 @@ export const ashworthsMirrors: CaseDef = {
     { steps: [step("what_the_glass_shows", "Look in the mirror", [symbols(3, "lens", "book")], { at: 0.36, pose: "look", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } })], place: studyLit },
     // Graves is beaten for good only when nothing else is left to do (rule 6), so his step stands with the last.
     together(
-      step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } }),
+      step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } }, onFill: [fleeAll(GUEST_FROM_BELOW)] }),
       step("defeat_graves", "Defeat Graves", [defeat(GRAVES)], { at: 0.38, pose: "boot" }),
     ),
   ],

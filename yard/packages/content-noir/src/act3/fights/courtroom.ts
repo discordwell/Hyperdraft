@@ -8,7 +8,7 @@ import { caseId, enemyId, stepKey } from "@yard/core";
 import { LETTER_FOUND, SAL_PAGE, SORKIN_TICKETS } from "../../act1/flags.ts";
 import { COYLE_PAGES, HILL_SIGNED, PAYROLL_FIGURE, PLATES_READ, SURVEY_READ } from "../../act2/flags.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, apply, attack, cycle, defeat, later, says, self, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
+import { action, always, apply, attack, cycle, defeat, exposes, fleeAll, later, says, self, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
 import { LUND_MASKED, SAL_MASKED } from "../enemies.ts";
 import { LUND_WENT, SAL_TAKEN, PAY_BOOK } from "../flags.ts";
 import { five } from "./five.ts";
@@ -75,7 +75,7 @@ export const courtroom: Fight = {
     beats: [
       together(first!, ...rest),
       together(
-        step("what_i_signed", "Swear yourself", [symbols(4, "lips", "book")], { at: 0.34, pose: "lips" }),
+        step("what_i_signed", "Swear yourself", [symbols(4, "lips", "book")], { at: 0.34, pose: "lips", onFill: [exposes(ASHWORTH, 3), fleeAll(GUEST)] }),
         step("defeat_ashworth_in_court", "Defeat Corwin Ashworth", [defeat(ASHWORTH)], { at: 0.36, pose: "boot" }),
       ),
     ],

@@ -35,6 +35,7 @@ export const content: Content = {
   acts,
   starterDeck,
   hardJunk: HANGOVER,
+  fallEndsCase: true,
 };
 
 /**
