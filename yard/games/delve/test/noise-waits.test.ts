@@ -105,7 +105,7 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     const one = { kind: actSends(game, run), level: 1 };
     expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("A Starving Wolf (16 health) goes to wait in the next fight");
     sendAhead(run, one, 2, "next");
-    expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("The Starving Wolf waiting in the next fight comes with 26 health, not 16");
+    expect(oneMoreWords(game, run, oneMore(game, run, one, 2, "next"), "next")).toBe("The Starving Wolf waiting in the next fight comes with 26 health, not 16, and each hit 4 harder");
     sendAhead(run, one, 2, "next");
     const held = run.mech![NOISE] as unknown as NoiseRun;
     expect(held).toEqual({ act: 1, count: 5, waits: wolf(2), next: wolf(3) });

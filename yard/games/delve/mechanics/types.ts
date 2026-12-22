@@ -1091,8 +1091,10 @@ export type NoiseState = {
 /**
  * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss (`waits`) and
  * in the next fight's room (`next`; 2026-12-22, noise/waits.ts). All start again at each seam between acts. Absent: nobody.
+ * `grew`, until the next fight is won: whom the last one's winning Work sent to the boss, by kind, and who waited there
+ * before (null: nobody), so the page after it shows what became of him.
  */
-export type NoiseRun = { act: number; count: number; waits?: Wait; next?: Wait };
+export type NoiseRun = { act: number; count: number; waits?: Wait; next?: Wait; grew?: { readonly by: string; readonly was: Wait | null } };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //

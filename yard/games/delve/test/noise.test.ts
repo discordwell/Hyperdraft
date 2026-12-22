@@ -18,7 +18,8 @@ import { NOISE_KEEPSAKES, keepsakeId, noiseKeepsake } from "../mechanics/noise/k
 import { noisePort } from "../mechanics/course/ops/noise.ts";
 import { KEEPSAKE_POOL } from "../content/pool/skeleton.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
-import type { NoiseState } from "../mechanics/types.ts";
+import type { NoiseRun, NoiseState } from "../mechanics/types.ts";
+import { NOISE } from "../mechanics/types.ts";
 import { game as pack } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
@@ -494,6 +495,21 @@ describe("promise 10: who the winning Work woke waits with the act's boss", () =
     promise10(noise);
   });
 
+  // A first player's wolf: 56 health as he left it, 60 on the page after the next win, and nothing had said why.
+  it("the run keeps whom the winning Work sent and who waited before, until the next fight is won", () => {
+    const game = withRisk(noise);
+    const waiting = (grew?: NoiseRun["grew"]) => {
+      const s = fight("first", 7, game);
+      s.run.mech = { ...s.run.mech, [NOISE]: { act: s.run.act, count: 0, waits: { kind: STIRRER, level: 4 }, ...(grew === undefined ? {} : { grew }) } as unknown as Json };
+      return s;
+    };
+    const loud = noiseRunOf(work(waiting(), "dug:3,hit:99", game).state);
+    expect([loud.waits, loud.grew]).toEqual([{ kind: STIRRER, level: 5 }, { by: STIRRER, was: { kind: STIRRER, level: 4 } }]);
+    expect(noiseRunOf(work(fight("first", 7, game), "dug:3,hit:99", game).state).grew).toEqual({ by: STIRRER, was: null });
+    const quiet = noiseRunOf(work(waiting({ by: STIRRER, was: null }), "hit:99", game).state);
+    expect([quiet.waits, quiet.grew]).toEqual([{ kind: STIRRER, level: 4 }, undefined]);
+  });
+
   it("the first decided arm still stands as a switch: a won fight cancels who it woke", () => {
     const game = withNoiseTuning(withRisk(noise), { wonFight: "cancels" });
     const once = work(fight("first", 7, game), "dug:3,hit:99", game);
@@ -722,7 +738,7 @@ describe("the noise's words", () => {
       "It comes out of the dark.",
       "It comes out of the dark, heavier for all the noise.",
       "What stirred in the dark never came.",
-      "2 things that stirred in the dark go on ahead. They wait with the act's boss.",
+      "What stirred in the dark goes on ahead. It waits with the act's boss.",
     ]);
     expect([tell("dug", 3, "course"), tell("unknown", 1)]).toEqual([null, null]);
   });

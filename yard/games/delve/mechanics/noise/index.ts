@@ -453,14 +453,11 @@ export const emptyWords = (passed: number): string => `The dark heard you${passe
 /** The fight's first mark under Felt Boots: heard, and nothing wakes for it (noise@mark). */
 export const sparedWords = (passed: number): string => `The dark heard you${passed > 1 ? ` ${passed === 2 ? "twice" : `${passed} times`} over` : ""}, but nothing wakes this time.`;
 
-/** What a won fight leaves behind it goes on to the act's boss, by the name of his fight. */
-export const waitsWords = (n: number, boss: string): string => (n === 1 ? `What stirred in the dark goes on ahead. It waits with ${boss}.` : `${n} things that stirred in the dark go on ahead. They wait with ${boss}.`);
-
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   marked: () => "The dark heard you.",
   arrived: (n) => (n > 1 ? "It comes out of the dark, heavier for all the noise." : "It comes out of the dark."),
   neverCame: (n) => (n === 1 ? "What stirred in the dark never came." : `${n} things that stirred in the dark never came.`),
-  waits: (n) => waitsWords(n, "the act's boss"),
+  waits: () => "What stirred in the dark goes on ahead. It waits with the act's boss.",
 };
 
 /**
@@ -523,10 +520,10 @@ export const oneMore = (game: Game, run: RunState, w: Wait, grows: number, room:
   return { who: arrivalView(game, run, then), was: waitsView(game, run, room) };
 };
 
-/** That in words: "A Starving Wolf (16 health) goes to wait with the Great Tor", or how the one who waits grows. */
+/** That in words: "A Starving Wolf (16 health) goes to wait with the Great Tor", or how the one who waits grows: his health, and his hits where they do. */
 export const oneMoreWords = (game: Game, run: RunState, m: OneMore, room: WaitRoom = "boss"): string => {
   const where = room === "boss" ? `with ${bossName(game, run)}` : "in the next fight";
-  return m.was === null ? `${cap(weightText(m.who))} goes to wait ${where}` : `The ${m.was.name} waiting ${where} comes with ${m.who.hp} health, not ${m.was.hp}`;
+  return m.was === null ? `${cap(weightText(m.who))} goes to wait ${where}` : `The ${m.was.name} waiting ${where} comes with ${m.who.hp} health, not ${m.was.hp}${m.who.rise === m.was.rise ? "" : `, and each hit ${m.who.rise} harder${m.was.rise === 0 ? "" : `, not ${m.was.rise}`}`}`;
 };
 
 /**
@@ -545,6 +542,13 @@ export const waitsView = (game: Game, run: RunState, room: WaitRoom = "boss"): A
   const w = waitsIn(run, room);
   return w === null ? null : arrivalView(game, run, w);
 };
+
+/** What the last fight won made of him who waits with the act's boss (`NoiseRun.grew`): whom it sent, by kind, and who waited before, or null for nobody. Null where it sent none. */
+export function grewView(game: Game, run: RunState): { readonly by: string; readonly was: ArrivalView | null } | null {
+  const r = (run.mech?.[NOISE] ?? null) as NoiseRun | null;
+  if (r?.grew === undefined || r.act !== run.act) return null;
+  return { by: r.grew.by, was: r.grew.was === null ? null : arrivalView(game, run, r.grew.was) };
+}
 
 // ---- the module ------------------------------------------------------------------------------------------------------
 
@@ -666,8 +670,9 @@ export const noise: Mechanic = {
         const gold = noiseTuning(es.game).tollGold * (n.came ?? []).reduce((sum, c) => sum + c.level, 0);
         if (gold > 0) gainGold(es, gold);
       }
-      const waits = joined(waitsIn(es.run, "boss", r), n === null ? [] : goesOn(es, n));
-      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId), ...(waits === null ? {} : { waits }) } satisfies NoiseRun;
+      const [was, sent] = [waitsIn(es.run, "boss", r), n === null ? [] : goesOn(es, n)];
+      const waits = joined(was, sent);
+      return { act: es.run.act, count: (prev.act === es.run.act ? prev.count : 0) + heard + cellOf(es.game, es.enc.caseId), ...(waits === null ? {} : { waits }), ...(sent[0] === undefined ? {} : { grew: { by: sent[0].kind, was } }) } satisfies NoiseRun;
     },
   },
   cleared: { most: 1, say: clearedSay },
@@ -699,8 +704,10 @@ export const noise: Mechanic = {
       if (es.enc.outcome === null && !held) wakes(es, n);
       if (es.enc.outcome === "victory") {
         const left = unmet(n).length;
-        const on = goesOn(es, n).length;
-        if (on > 0) emitMech(es, NOISE, "waits", on, () => waitsWords(on, bossName(es.game, es.run)));
+        const on = goesOn(es, n);
+        // Who he is and what he is by now, as the page after the fight shows it (2026-12-22, a first player: it said only
+        // that "2 things" went on ahead, and the wolf he had left at 56 health had 60 at the next win).
+        if (on.length > 0) emitMech(es, NOISE, "waits", on.length, () => `${oneMoreWords(es.game, es.run, { who: arrivalView(es.game, es.run, joined(waitsIn(es.run), on)!), was: waitsView(es.game, es.run) })}.`);
         else if (left > 0) emit(es, "neverCame", left);
       }
     },
