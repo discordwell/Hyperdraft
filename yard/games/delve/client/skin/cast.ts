@@ -132,6 +132,13 @@ function tollBox(m: Model, leg: number, s: Stance) {
   b(I.furPale, x,leg+4.4,-4.4, 2,2.8,1.6, "hide");
 }
 
+/** The King's crown: on his head, and off it (king.ts). */
+export function crown(m: Model) {
+  m.add(I.crown, 0,0,0, 16,3,12, "steel");
+  for (let i = 0; i < 4; i++) m.add(I.crown, i*4,3,0, 3,i%2 ? 5 : 3,4, "steel");
+  m.add(I.rootsMetal, 5,1,-1, 3,4,2, "glass");
+}
+
 function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) {
   const b = m.add.bind(m);
   const hero = id === "hero", king = id === "stowe", smith = id === "maren", elder = id === "tender2";
@@ -227,10 +234,12 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.oak, size+1,neck-5,2, 15,19,2, "grain");
     b(I.key, size+2,neck-4,1, 13,17,1);
     (DIGITS[called] ?? "").split(" ").forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") b(I.lamp, size+4+x*3,neck+9-y*3,0, 3,3,1, "hide", 2); }));
-  } else about(m, size+arm/2,neck-1, s.arm*.6, () => {
+  } else about(m, size+arm/2,neck-1, s.arm*(king ? 1 : .6), () => {
     b(p.coat, size,leg+5,1, arm,neck-leg-5,5, "weave");
     b(I.peat, size,leg+1,0, arm,4,5, "hide");
     b(king ? I.gold : I.ash, size,leg+5,0, arm,1,5, "steel");
+    // The King's staff stands in this hand, so that it is seen whatever he has in his arm.
+    if (king && !emptyHands) m.joint(size+arm-1,leg+2,-2, () => about(m, 1,0, s.wrist, () => tool(m, "royal")));
   });
   const gripX = (hero ? -6 : toll ? -10 : -3) + s.reach + s.hand, gripY = leg + (p.item === "horn" ? 5 : toll ? 0 : 1) + s.rise;
   swung(() => {
@@ -253,7 +262,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   }
   m.joint(s.reach, neck + (s.down ? -2 : s.hit ? 1 : 0), 0, () => about(m, 5,0, s.nod-s.tilt*.6, () => {
     const head = king ? 14 : guard || id === "delver" ? 13 : tender ? 10 : 11;
-    b(p.hood, -1,0,0, head,11,hero ? 8 : 10, hero ? "hide" : "weave");
+    b(king ? I.slateDeep : p.hood, -1,0,0, head,11,hero ? 8 : 10, hero ? "hide" : king ? "rock" : "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
     if (hearth) {
       // The lintel of a little roof frames the hearth keeper's mask.
@@ -308,10 +317,8 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       b(I.beard, 2,-5,-2, 4,4,3, "hide");
     }
     if (king) {
-      b(I.slateDeep, -1,0,0, head,10,10);
-      b(I.crown, -2,9,-1, 16,3,12, "steel");
-      for (let i = 0; i < 4; i++) b(I.crown, -2+i*4,12,-1, 3,i%2 ? 5 : 3,4, "steel");
-      b(I.rootsMetal, 3,10,-2, 3,4,2, "glass");
+      if (s.doing === "bare") b(I.greyHair, -1,9,0, 14,3,10, "hide");
+      else m.joint(-2,9,-1, () => crown(m));
       for (let j = 0; j < 5; j++) b(I.beard, j*2,-4-(j%3)*2,-2, 2,7+(j%3)*2,4, "hide", j%2 ? -2 : 0);
       b(I.slateDeep, -1,6,-2, 13,2,4);
       b(I.coal, 0,3,-2, 10,3,1);
@@ -345,7 +352,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.furDeep, -9,leg+3,-9, 5,4,4, "hide");
   }
   swung(() => {
-    if (!emptyHands) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => tool(m, p.item, hero ? I.slateLight : king ? I.crown : I.iron)));
+    if (!emptyHands && !king) m.joint(gripX, gripY, -3, () => about(m, 1,2, s.wrist, () => tool(m, p.item, hero ? I.slateLight : I.iron)));
     b(I.furDeep, gripX-1,gripY-1,-5, 4,4,4, "hide");
   });
   });
@@ -666,7 +673,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
   if (s.doing === "under") return heap(m);
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
-  if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing.startsWith("laden") || s.doing === "horn");
+  if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else beast(m, id, p, s);
