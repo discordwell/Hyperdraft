@@ -85,8 +85,8 @@ const short = (commit: string): string => commit.replace(/^([0-9a-f]{9})[0-9a-f]
 const children = new Set<ReturnType<typeof spawn>>();
 atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
 
-/** One command of play-build.ts; or why the build cannot make the player. Runs that failed are left out and said. */
-function playBuild(build: Build, args: readonly string[], runs: number, out: string, workers: number): Promise<string | null> {
+/** One command of play-build.ts, stopped once `enough` says so; or why the build cannot make the player. Runs that failed are left out and said. */
+function playBuild(build: Build, args: readonly string[], runs: number, out: string, workers: number, enough?: () => boolean): Promise<string | null> {
   const child = spawn(process.execPath, [RUNNER, "--game", gameId, ...(build.tree ? ["--tree"] : ["--commit", build.commit]), ...args, "--runs", String(runs), "--workers", String(workers), "--limit", "15", "--out", out], {
     cwd: YARD,
     stdio: ["ignore", "ignore", "pipe"],
@@ -95,14 +95,21 @@ function playBuild(build: Build, args: readonly string[], runs: number, out: str
   });
   children.add(child);
   let said = "";
+  let stopped = false;
+  const watch = enough === undefined ? undefined : setInterval(() => {
+    if (!enough()) return;
+    stopped = true;
+    child.kill("SIGTERM");
+  }, 2000);
   child.stderr.on("data", (b: Buffer) => void (said = `${said}${b.toString("utf8")}`.slice(-4000)));
   return new Promise((done, fail) => {
     child.on("error", fail);
     child.on("close", (code) => {
       children.delete(child);
+      clearInterval(watch);
       const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
       if (cannot !== undefined) return done(cannot);
-      if (code !== 0) console.error(`${out}: ${said.trim().split("\n").at(-1) ?? "stopped"}`);
+      if (code !== 0 && !stopped) console.error(`${out}: ${said.trim().split("\n").at(-1) ?? "stopped"}`);
       done(null);
     });
   });
@@ -121,6 +128,17 @@ async function watched<T>(files: readonly string[], wanted: number, work: Promis
   }
 }
 
+/** Plays the runs that say what a build's cards are worth into `file`; or why it cannot. Those that are there count, runs of these cards from elsewhere too (a reading of the build draws them). */
+async function drawRuns(build: Build, file: string, workers: number, until: number): Promise<string | null> {
+  const enough = (): boolean => rowsIn(file).length >= FIND.runs || (Date.now() > until && rowsIn(file).length >= FIND.least);
+  const draw = (player: string, from: number, runs: number): Promise<string | null> => playBuild(build, ["--player", player, "--draft", `random:${TAKE}`, "--seeds", "dev", "--from", String(from)], runs, file, workers, enough);
+  const why = enough() ? null : await draw(FIND.player, FIND.from, FIND.first);
+  if (why !== null || enough()) return why;
+  const first = new Set(seedsOf("dev", FIND.first, FIND.from));
+  const dear = secondsOf(rowsIn(file).filter((r) => first.has(r.seed))) > FIND.dear;
+  return draw(dear ? FIND.narrow : FIND.player, FIND.from + FIND.first, FIND.runs - FIND.first);
+}
+
 /** The files of worths of these builds' cards, found now where nobody has: one a build, or the same one where the cards are the same. */
 async function knownCards(builds: readonly Build[], workers: number): Promise<string[]> {
   const dir = join(dirname(buildsDir()), "cards");
@@ -129,18 +147,16 @@ async function knownCards(builds: readonly Build[], workers: number): Promise<st
   const drawn = (name: string): string => join(dir, `${name}.drawn.jsonl`);
   const missing = [...new Set(names)].filter((n) => !existsSync(join(dir, `${n}.json`)));
   if (missing.length > 0) {
-    console.error(`finding out which cards are good, once for these cards: ${FIND.runs} runs whose cards are drawn at random${missing.length > 1 ? `, on each build` : ` on ${short(builds[names.indexOf(missing[0]!)]!.commit)}`}`);
-    const play = async (n: string): Promise<string | null> => {
-      // Runs of these cards from elsewhere (a reading of the build draws them too) count as well.
-      const others = rowsIn(drawn(n)).filter((r) => !seedsOf("dev", FIND.runs, FIND.from).includes(r.seed)).length;
-      return others >= FIND.runs ? null : playBuild(builds[names.indexOf(n)]!, ["--player", FIND.player, "--draft", `random:${TAKE}`, "--seeds", "dev", "--from", String(FIND.from)], FIND.runs - others, drawn(n), workers);
-    };
-    const why = (await watched(missing.map(drawn), FIND.runs * missing.length, Promise.all(missing.map(play)))).find((w) => w !== null);
+    const of = (n: string): Build => builds[names.indexOf(n)]!;
+    const until = Date.now() + missing.length * FIND.minutes * 60_000;
+    console.error(`finding out which cards are good on ${missing.map((n) => short(of(n).commit)).join(" and ")}, once for these cards: runs whose cards are drawn at random, for ${missing.length * FIND.minutes} minutes at most`);
+    const why = (await watched(missing.map(drawn), FIND.runs * missing.length, Promise.all(missing.map((n) => drawRuns(of(n), drawn(n), workers, until))))).find((w) => w !== null);
     if (why !== undefined) throw new Say(`the cards' worths cannot be found on this build: ${why}. Name the good ones with --good`);
     for (const n of missing) {
       const rows = rowsIn(drawn(n));
-      if (rows.length < FIND.runs / 2) throw new Say(`${drawn(n)} holds ${rows.length} runs of ${FIND.runs}: ${drawn(n)}.bad says why. Run the command again, or name the good cards with --good`);
-      writeWhole(join(dir, `${n}.json`), JSON.stringify(worthsOf(builds[names.indexOf(n)]!.game.content.name, rows), null, 1));
+      if (rows.length < FIND.least / 2) throw new Say(`only ${rows.length} runs ended: ${drawn(n)}.bad says why. Run the command again, or name the good cards with --good`);
+      writeWhole(join(dir, `${n}.json`), JSON.stringify(worthsOf(of(n).game.content.name, rows), null, 1));
+      console.error(`  ${short(of(n).commit)}: found from ${rows.length} runs`);
     }
   }
   return names.map((n) => join(dir, `${n}.json`));

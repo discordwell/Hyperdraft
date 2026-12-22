@@ -7,8 +7,14 @@ import type { KitRow } from "./kit-row.ts";
 import type { KnownCards } from "./known-cards.ts";
 import { TOOK_NONE, drawnOf } from "./reading.ts";
 
-/** The runs that find them: how many, whose, and where their seeds begin, far from the ones a table is played on. */
-export const FIND = { runs: 300, player: "strongest", from: 5000 } as const;
+/**
+ * The runs that find them. `player`: the strongest without its lookahead between fights: it costs a third to a twentieth
+ * as much, and the cards it finds are as good. `narrow`: with a narrower search too, where the `first` few runs of
+ * `player` cost more than `dear` seconds each. `from`: where their seeds begin, far from those a table is played on.
+ * `runs`: enough for some fifty cards; after 100 a card's number was all luck, and told what 200 to 400 said the
+ * strongest player won two to three times as often. A game whose runs are slow stops after `minutes`, with `least` at least.
+ */
+export const FIND = { player: "strongest --bot t2", narrow: "strongest --bot t2 --beam 3 --max-steps 5000", dear: 10, first: 8, from: 5000, runs: 400, least: 120, minutes: 10 } as const;
 
 /** The chance that a run whose cards are drawn takes one at all. */
 export const TAKE = 0.75;
