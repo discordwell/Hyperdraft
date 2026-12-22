@@ -315,7 +315,7 @@ describe("Sand the Rails, and a Drag that doesn't stick", () => {
 // ---- what counts the carriages and their repeats --------------------------------------------------------------------------
 
 describe("the repeats of one carriage", () => {
-  it("Switchback: 2 Block, and 2 more each time it repeats this turn, its cows in each number", () => {
+  it("Switchback: 2 Block, and 2 more for each time it has repeated this turn, its cows in each number", () => {
     const game = gameWith({ brace: { coupled: [{ do: "block", n: 2, per: "ownRepeats", plus: 2 }] }, headbutt: { coupled: [{ do: "activate", who: "ahead" }] } });
     const { s } = stood(game, { hand: [], cars: ["brace", "headbutt"], energy: 2 });
     const { said } = ends(game, s, ":hb");
@@ -358,7 +358,7 @@ describe("what counts the carriages", () => {
   it("Perpetual Mootion and Circle the Wagons: for each carriage on your train, one with a card laid this turn too, which then stays laid", () => {
     const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "block", n: 3, per: "cars" }, { do: "draw", n: 1, per: "cars" }] } });
     const { s, hand } = stood(game, { hand: ["coal_shovel", "headbutt"], cars: ["headbutt", "headbutt"] });
-    expect(words(game, s, hand[0]!)).toContain("Play: Gain 3 Block for each carriage on your train. Draw a card for each carriage on your train.");
+    expect(words(game, s, hand[0]!)).toContain("Play: Gain 3 Block for each loaded carriage. Draw a card for each loaded carriage.");
     const laid = lay(game, s, hand[1]!, 3);
     const after = playsAsSaid(game, laid, `play:${hand[0]!}`);
     expect([encOf(game, after).player.block, handOf(game, after).length]).toEqual([9, 3]);
@@ -635,7 +635,7 @@ describe("a foe freezes a carriage", () => {
     const game = gameWith({}, {}, cold);
     const { s, hand } = stood(game, { hand: ["headbutt"], cars: ["headbutt"], energy: 1 });
     expect([view(game, s).named, view(game, lay(game, s, hand[0]!, 2)).named]).toEqual([[1], [2]]);
-    expect(seen(game, s).enemies[0]!.intent).toMatchObject({ text: expect.stringContaining("freezes") });
+    expect(seen(game, s).enemies[0]!.intent).toMatchObject({ text: expect.stringContaining("sit out the next pass") });
   });
 
   it("an empty train has none to freeze", () => {

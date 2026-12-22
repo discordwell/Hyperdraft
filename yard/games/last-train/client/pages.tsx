@@ -883,7 +883,7 @@ export function ShedPair(props: { readonly copies: readonly { readonly up: CardF
 /** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
 export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
   const back = o.screen.view === "study" && o.screen.back === true;
-  return back ? { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } } : { word: "DONE", back, tip: { title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` } };
+  return back ? { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with no card upgraded." } } : { word: "DONE", back, tip: { title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` } };
 }
 
 /**

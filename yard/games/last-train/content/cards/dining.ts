@@ -161,6 +161,6 @@ export const DINING_CARDS = {
       [{ do: "on", hears: "shuffled", then: [{ do: "activate", who: "others" }] }],
       [{ do: "on", hears: "shuffled", then: [{ do: "activate", who: "others", times: 2 }] }],
     ],
-    own: { coupled: ["Whenever you shuffle your deck, every other carriage activates.", "Whenever you shuffle your deck, every other carriage activates {activate.times|times}."] },
+    own: { coupled: ["Whenever you shuffle, every other carriage activates.", "Whenever you shuffle, every other carriage activates {activate.times|times}."] },
   },
 } satisfies CardRows;

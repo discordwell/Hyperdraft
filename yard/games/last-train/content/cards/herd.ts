@@ -94,7 +94,7 @@ export const HERD_CARDS = {
       [{ do: "hit", n: 2 }, { do: "on", hears: "lost", who: "others", then: [{ do: "cows", who: "self", n: 2 }] }],
       [{ do: "hit", n: 2 }, { do: "on", hears: "lost", who: "others", then: [{ do: "cows", who: "self", n: 3 }] }],
     ],
-    own: { coupled: "Deal {hit} damage. Whenever another carriage is destroyed, {cows|cows} climb aboard." },
+    own: { coupled: "Deal {hit} damage. Whenever another carriage is destroyed, {cows|cows} climb aboard this carriage." },
   },
   herd_instinct: {
     name: "Herd Instinct", rarity: "rare", cost: [2, 1], paint: "pink",
@@ -129,6 +129,6 @@ export const HERD_CARDS = {
       [{ do: "on", hears: "foeHits", then: [{ do: "hit", n: 5, to: "heard" }, { do: "cows", who: "self", n: 1 }] }],
       [{ do: "on", hears: "foeHits", then: [{ do: "hit", n: 8, to: "heard" }, { do: "cows", who: "self", n: 1 }] }],
     ],
-    own: { coupled: "Whenever a foe hits, blocked or not, deal {hit} damage back, and a cow climbs aboard." },
+    own: { coupled: "Whenever a foe hits, blocked or not, deal {hit} damage back, and a cow climbs aboard this carriage." },
   },
 } satisfies CardRows;

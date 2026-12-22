@@ -9,7 +9,7 @@ import { terms } from "../wiki/terms.ts";
 /** What each kind of card means, by the kind's word as a face shows it: its kind tag's tooltip. */
 export const KINDS: Readonly<Record<string, string>> = {
   attack: "Play it at a foe, or lay it on a carriage to activate each pass.",
-  skill: "Play it for what it does, or lay it on a carriage to work each pass.",
+  skill: "Play it for what it does, or lay it on a carriage to activate each pass.",
   junk: "It can't be played. It takes a place in your hand.",
 };
 
@@ -34,10 +34,10 @@ const TRAIN = trainTuning(game);
  * What End turn does, in the turn's own order (whistle.ts). Regression (early slice, verifier r3 finding 2): it said the
  * cars fire in order and then the foes act, so a Brace car's Block was looked for before a hit that came first.
  */
-export const END_TURN_LINE = `The cards you laid couple on${TRAIN.firesAtCoupling ? " and activate once" : ""}, then the foes act. Your whole train activates as your next turn starts, after the draw.`;
+export const END_TURN_LINE = `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate once" : ""}, then the foes act. Your whole train activates as your next turn starts, after the draw.`;
 
 /** What a Highball does, in the same order. */
-export const HIGHBALL_LINE = `The cards you laid couple on${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes one more pass before the foes act, and your Drag is gone.`;
+export const HIGHBALL_LINE = `The cards you laid couple${TRAIN.firesAtCoupling ? " and activate" : ""}, then your whole train makes one more pass before the foes act, and your Drag is gone.`;
 
 /** What Wide open does, and what it costs him a turn later. Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
 export const WIDE_LINE = `Sets your whole train alight. Every carriage activates twice now and twice next turn, then burns up: it is destroyed and deals ${TRAIN.burnUp} damage to every foe.`;
