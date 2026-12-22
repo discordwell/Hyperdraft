@@ -3,6 +3,7 @@
 // names a game.
 
 import type { ClientInfo } from "@yard/protocol";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import game from "virtual:yard-game";
 import { App } from "./app/App.tsx";
@@ -10,6 +11,7 @@ import { installAudio, pageShown, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
+import { doLeft, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
@@ -153,12 +155,17 @@ const goneOn = new Promise<void>((on) => {
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
 void ready.then(() => {
-  createRoot(root).render(
-    <StoreContext.Provider value={store}>
-      <PartsContext.Provider value={{ Stage }}>
-        <App />
-      </PartsContext.Provider>
-    </StoreContext.Provider>,
+  // The title that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
+  const left = takeEarly(root);
+  flushSync(() =>
+    createRoot(root).render(
+      <StoreContext.Provider value={store}>
+        <PartsContext.Provider value={{ Stage }}>
+          <App />
+        </PartsContext.Provider>
+      </StoreContext.Provider>,
+    ),
   );
+  doLeft(root, left);
   void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
 });

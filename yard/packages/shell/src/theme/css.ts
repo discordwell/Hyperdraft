@@ -196,15 +196,18 @@ html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { t
 `;
 }
 
+/** The stylesheet's id: a built page has its first skin's in it already (node/early.ts), for the title that stands before the script. */
+export const SKIN_STYLE = "yard-skin";
+
 /** Installs the stylesheet once (again for another skin). */
 export function installSkin(skin: Skin, doc: Document = document): void {
-  const id = "yard-skin";
-  let el = doc.getElementById(id);
+  let el = doc.getElementById(SKIN_STYLE);
   if (el === null) {
     el = doc.createElement("style");
-    el.id = id;
+    el.id = SKIN_STYLE;
     doc.head.appendChild(el);
   }
-  el.textContent = skinCss(skin);
+  const css = skinCss(skin);
+  if (el.textContent !== css) el.textContent = css;
   doc.documentElement.dataset["skin"] = skin.id;
 }
