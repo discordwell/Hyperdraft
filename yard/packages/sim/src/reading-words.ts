@@ -40,7 +40,9 @@ function endsOf(p: PlayerFacts, before: PlayerFacts | undefined): string {
   const byAct = acts.length === 1 ? `${lost === 1 ? "The lost one ended" : `All ${lost} lost ones ended`} in Act ${acts[0]!.act}` : `The lost ones ended in ${list(acts.map((a) => `Act ${a.act} (${a.lost})`))}`;
   const [top, second] = p.ends;
   const few = top!.lost < 3 || (second !== undefined && second.lost > 0.8 * top!.lost);
-  if (few) return lost < 3 ? `${byAct}, at ${list(p.ends.map(fightAt))}.` : `${byAct}, and no one fight ended many more than the rest: ${top!.lost} at ${fightAt(top!)} is the most.`;
+  if (few && lost < 3) return `${byAct}, at ${list(p.ends.map(fightAt))}.`;
+  if (few && top!.lost < 3) return `${byAct}, and no fight ended more than ${top!.lost}.`;
+  if (few) return `${byAct}, and no one fight ended many more than the rest: ${top!.lost} at ${fightAt(top!)} is the most.`;
   const same = before?.ends[0]?.case === top!.case && before.ends[0].act === top!.act;
   return `${byAct}. ${same ? `${top!.name} again` : fightAt(top!)} ended the most, ${top!.lost}, mostly met with about ${top!.hpIn} of ${top!.maxHp} health.`;
 }
@@ -158,13 +160,13 @@ export function changes(now: Facts, last: Facts): string {
 }
 
 /** What the players left out to be quick, and what that did on the runs played both ways. */
-const quickly = (p: Facts["pilot"]): string => (p?.quick ? ` To fit more runs in, the players do not play ahead between fights: on ${runs(p.runs)} tried both ways that lost ${p.strongestAlone} and won ${p.quickAlone} more.` : "");
+const quickly = (p: Facts["pilot"]): string => (p?.quick ? ` To fit more runs in, both players skip playing ahead between fights, which takes ${Math.round(p.times)} times as long: on ${runs(p.runs)} played both ways, skipping it lost ${p.strongestAlone} and won ${p.quickAlone}.` : "");
 
 /** How the page was read, and what its two words mean. */
 function howLine(f: Facts, last: Facts | null): string {
   const habits = f.players.some((p) => p.who === "habits") ? " The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift." : "";
-  const given = f.givenUp === 0 ? "" : ` ${capital(runs(f.givenUp))} took too long to play and ${f.givenUp === 1 ? "was" : "were"} given up.`;
-  return `How: ${runs(f.runs)} on Hard, ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"} of play.${given}${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${last === null ? " This is the first reading of this game." : ""}`;
+  const given = f.givenUp === 0 ? "" : `; ${f.givenUp} more ${f.givenUp === 1 ? "was" : "were"} given up as too slow`;
+  return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}${given}.${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${last === null ? " This is the first reading of this game." : ""}`;
 }
 
 export function lines(f: Facts, last: Facts | null): string[] {
@@ -177,6 +179,7 @@ export function lines(f: Facts, last: Facts | null): string[] {
   return [
     ...broken,
     ...f.players.map((p) => playerLine(p, p.who === "strongest" ? undefined : strongest)),
+    ...(f.without.length === 0 ? [] : [`${capital(list(f.without.map((w) => PLAYER[w])))} cannot play this game yet, which is no fault of the build.`]),
     ...decks,
     ...(cards === null ? [] : cardLines(cards)),
     ...few,

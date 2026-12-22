@@ -149,7 +149,7 @@ export type PlayerFacts = Count & {
 
 /** Runs that failed or never ended, together where they failed alike. */
 export type Broken = {
-  /** "stopped": an error. "endless": a fight or a run past any length a player would sit through. "hung": still going after `HANGS` times what such a run takes. "refused": this build cannot make the player, so no run was played. */
+  /** "stopped": an error. "endless": a fight or a run past any length a player would sit through. "hung": still going after `HANGS` times what such a run takes. "refused": no player could play the build. */
   readonly how: "stopped" | "endless" | "hung" | "refused";
   readonly runs: number;
   readonly who: Who;
@@ -236,6 +236,8 @@ export type Facts = {
   readonly pilot: Pilot | null;
   readonly players: readonly PlayerFacts[];
   readonly broken: readonly Broken[];
+  /** The players this build cannot be played by, where another could play it: a player's lack, and no fault of the build. */
+  readonly without: readonly Who[];
   /** Runs given up for the time they took, that need be no more than slow ones. */
   readonly givenUp: number;
   readonly decks: Decks | null;
@@ -441,7 +443,8 @@ export function factsOf(r: Read): Facts {
     kit: [...new Set(rows.map((p) => p.row.kit))].join("+"),
     pilot: r.pilot,
     players: whos.map((w) => playerFacts(w, plain(w))),
-    broken: [...r.refused.map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(r.played, r.failed)],
+    without: rows.length === 0 ? [] : r.refused.map((x) => x.who),
+    broken: [...(rows.length > 0 ? [] : r.refused).map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(r.played, r.failed)],
     givenUp: r.failed.filter((f) => gaveUpAfter(f) !== null && !hung(r.played, f)).length,
     decks,
     held: decks !== null || base === undefined ? null : heldFacts(base, plain(base), r.cardName),

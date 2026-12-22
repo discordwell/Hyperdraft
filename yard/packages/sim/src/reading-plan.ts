@@ -20,10 +20,12 @@ export const SHAPE = {
    * them is made on what there is.
    */
   trial: 16,
-  trialUntil: 0.25,
+  trialUntil: 0.2,
   /** The share of the time by which the plain runs are done, and the drawn ones; the rest is the set runs'. */
   plainUntil: 0.35,
   drawnUntil: 0.55,
+  /** However much time is gone, each player gets this many plain runs before any other kind starts: they are the first lines. */
+  plainLeast: 24,
   /** Runs enough: 200 leave 7 in 100 either way. */
   plainEach: 200,
   drawn: 1000,
@@ -178,7 +180,7 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
 
   const behind = least(a.whos, (w) => count(given("plain", w, quick)));
   const plain = count(given("plain", behind, quick));
-  if (a.design === null && given("drawn").length === 0 && plain < SHAPE.plainEach && (a.gone < SHAPE.plainUntil || plain === 0)) return plainRuns(behind, quick, SHAPE.plainEach);
+  if (a.design === null && given("drawn").length === 0 && plain < SHAPE.plainEach && (a.gone < SHAPE.plainUntil || plain < SHAPE.plainLeast)) return plainRuns(behind, quick, SHAPE.plainEach);
 
   const drawn = count(given("drawn"));
   if (a.design === null && drawn < SHAPE.drawn && (a.gone < SHAPE.drawnUntil || drawn === 0)) {

@@ -38,6 +38,12 @@ describe("what a page says", () => {
     expect(l[0]).toBe("BROKEN: the strongest test player cannot play this build at all: it has no cards.ts.");
   });
 
+  it("a player that is not made for the game is said to be missing, and the build is not called broken", () => {
+    const l = lines(read(plain("strongest", 5, 5), { refused: [{ who: "habits", why: "--habits x needs a map" }] }), null);
+    expect(l[1]).toBe("The player with a person's habits cannot play this game yet, which is no fault of the build.");
+    expect(l.join("\n")).not.toMatch(/BROKEN|--/);
+  });
+
   it("all won: it gives the count and what it leaves room for, and names no place where runs end", () => {
     const [first] = lines(read(plain("strongest", 60, 0)), null);
     expect(first).toBe("The strongest test player won all 60 runs, so 94 in 100 at least.");
@@ -47,6 +53,11 @@ describe("what a page says", () => {
     const l = lines(read([...plain("strongest", 50, 50), ...plain("habits", 10, 90, () => lostTo(1, 2))]), null);
     expect(l[0]).toBe("The strongest test player won 50 of 100 runs, so 40 to 60 in 100. All 50 lost ones ended in Act 2. The Queen (Act 2's boss) ended the most, 50, mostly met with about 24 of 70 health.");
     expect(l[1]).toMatch(/^The player with a person's habits won 10 of 100 runs, so 6 to 17 in 100; fewer than without them \(sure\)\. All 90 lost ones ended in Act 1\./);
+  });
+
+  it("a few lost runs that each ended elsewhere: the acts, and no fight picked out", () => {
+    const l = lines(read([...plain("strongest", 13, 0), ...plain("strongest", 0, 2, () => lostTo(2, 0)), ...plain("strongest", 0, 1), ...plain("strongest", 0, 1, () => lostTo(1, 1))]), null);
+    expect(l[0]).toBe("The strongest test player won 13 of 17 runs, so 53 to 90 in 100. The lost ones ended in Act 1 (1) and Act 2 (3), and no fight ended more than 2.");
   });
 
   it("two players that did the same are not called apart", () => {
@@ -74,7 +85,7 @@ describe("what a page says", () => {
     expect(lines(taking(4), null)[0]).toBe("PERHAPS BROKEN: 2 runs were still going after 5 minutes, over 20 times what most take: a fight with no end, or a very slow one. Seed 41 shows it.");
     expect(lines(taking(4), null).at(-1)).not.toContain("given up");
     expect(lines(taking(60), null).join("\n")).not.toContain("BROKEN");
-    expect(lines(taking(60), null).at(-1)).toContain("2 runs took too long to play and were given up.");
+    expect(lines(taking(60), null).at(-1)).toContain("; 2 more were given up as too slow.");
   });
 
   it("is ten lines at the most, and names no id, flag or player's code name", () => {
@@ -229,6 +240,8 @@ describe("which runs are played", () => {
     const { played } = readWorld(w, 200, seeds(7));
     const of = (who: string): number => played.filter((p) => p.arm.arm === "plain" && p.arm.who === who && !p.arm.quick).length;
     expect(Math.abs(of("strongest") - of("habits"))).toBeLessThanOrEqual(SHAPE.chunkRuns);
+    // Late or not, neither is left with a run or two.
+    expect(readWorld({ ...w, seconds: 20 }, 400, seeds(7)).played.filter((p) => p.arm.arm !== "plain")).toEqual([]);
     expect(next({ whos: ["strongest"], kinds: [], given: [], played: [], pilot: null, design: null, gone: 0 })).toMatchObject({ arm: PLAIN });
     expect(next({ whos: [], kinds: [], given: [], played: [], pilot: null, design: null, gone: 0 })).toBeNull();
   });
@@ -243,7 +256,7 @@ describe("which runs are played", () => {
     expect(pilot!.runs).toBeGreaterThan(0);
     const f = read([...plain("strongest", 0, 20), ...plain("strongest", 60, 40).map((p) => ({ ...p, arm: { ...p.arm, quick: true } }))], { pilot: { quick: true, runs: 16, strongestAlone: 1, quickAlone: 2, times: 12 } });
     expect(lines(f, null)[0]).toContain("won 60 of 100 runs");
-    expect(lines(f, null).at(-1)).toContain("the players do not play ahead between fights: on 16 runs tried both ways that lost 1 and won 2 more.");
+    expect(lines(f, null).at(-1)).toContain("both players skip playing ahead between fights, which takes 12 times as long: on 16 runs played both ways, skipping it lost 1 and won 2.");
   });
 
   it("where the quick form wins less, or is no quicker, or was hardly tried, the player itself plays them all", () => {
