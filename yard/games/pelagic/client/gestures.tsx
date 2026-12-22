@@ -6,7 +6,7 @@
 //   pack play:<uid>, no target      drag the hand card onto the stage              fight.tsx (or Enter, once focused)
 //   pack play:<uid>:e<uid>, >f3     drag the hand card onto the foe, the fish      fight.tsx (or press the card, then
 //                                   or the source it is for                        what it is for; LN2061c)
-//   pack play:<uid>>young, >c5.c9…  press the card, then its way in, or each       play.ts `dropsFor`
+//   pack play:<uid>>young, >c5.c9…  press the card, then its way in, or each       play.ts `placesTo`
 //                                   thing it names, then the water
 //   order:<id>:s|e|w|g>…           drag the follower to its place in the water    board/water.tsx (or press it, then the
 //                                                                                  place; or its number, then a letter)
@@ -19,8 +19,8 @@
 //   pack mech:fall:ink:c5.c9g…      press each card, then Maren, or, of a card     ink.tsx (or drag each onto her)
 //                                   with no colour, the one of her three it is
 //   pack mech:fall:stones:…         press a pearl of each colour in turn           stones.tsx (or drag each into its stone)
-//   END TURN (the turn's end key)   press END TURN (DONE in the spend step)        fight.tsx `EndTurn`
-//   spend:<uid>, spend:back         press the hand card, or BACK                   fight.tsx `SpendStep`
+//   END TURN (the turn's end key)   press END TURN (DONE in the spend step)        fight.tsx `EndTurnButton`
+//   spend:<uid>, spend:back         press the hand card, or BACK                   fight.tsx
 //   removeCard (the cleaners)       press the clean-out, then the card             shop.tsx `CleanOut` (LN539, LN2089)
 //   every other action              press the control that carries its key         the look's choice, the run page,
 //                                                                                  the stops, a setting
@@ -34,11 +34,11 @@ import { isRefused, parseAct } from "../mechanics/how.ts";
 import type { FallAct } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { actKey } from "./board/act.ts";
-import { dropsFor } from "./play.ts";
+import { placesTo as pressedFor } from "./play.ts";
 import { PRACTISE } from "./practise.tsx";
 import type { OrderChoice, PgObs, Shape } from "./shape.tsx";
 import { CONTROL, DROP, mechOf, readKey } from "./shape.tsx";
-import { orderOf } from "./turn.tsx";
+import { ahead, orderOf } from "./turn.tsx";
 
 /** The pack's action a legal action carries, or null for one of the client's own keys. */
 export function packOf(l: Legal<Shape>): Action | null {
@@ -82,26 +82,19 @@ function actGesture(obs: PgObs | null, key: string, a: Extract<FallAct, { readon
   return inTurn([first, ...a.things.map((x): Gesture => ({ kind: "click", at: x.t === "f" ? sel.control(CONTROL.follower(x.id)) : sel.card(x.id) })), ...(a.target === null ? [] : [{ kind: "click", at: sel.action(key) } as const])]);
 }
 
-/** The control that stands for a drop once a card is picked up by a press. */
-function pressed(drop: string, key: string, hand: readonly { readonly card: number }[]): string {
-  if (drop === DROP.stage) return sel.control("aim-stage");
-  const id = Number(drop.slice(1));
-  if (drop.startsWith("way:")) return sel.control(drop);
-  if (drop.startsWith("f")) return sel.control(CONTROL.follower(id));
-  if (drop.startsWith("c")) return sel.control(`${hand.some((h) => h.card === id) ? "mark" : "spent"}:${id}`);
-  return drop.startsWith("s") ? sel.drop(drop) : sel.action(key);
-}
+/** A place of the hand's card that is up (packages/shell ui/hand/Hand.tsx). */
+const spot = (drop: string): string => `[data-spot="${drop}"]`;
 
 /**
  * A card is dropped on the one thing it is for. Where it must be said how it comes in, or several things are named, it is
  * pressed, and then each of them: their places are on the page only once it is up.
  */
 function playGesture(obs: PgObs | null, key: string, card: number, target: number | null): Gesture {
-  const fall = mechOf(obs)?.fall;
-  const view = fall?.hand.find((h) => h.card === card);
-  const on = view === undefined ? [target === null ? DROP.stage : DROP.foe(target)] : dropsFor(view, key, "drag");
+  const t = obs?.turn ?? null;
+  const view = mechOf(obs)?.fall.hand.find((h) => h.card === card);
+  const on = view === undefined || t === null ? [target === null ? DROP.stage : DROP.foe(target)] : pressedFor(view, (k) => ahead(t, { t: "key", key: k }) !== null, key);
   if (on.length === 1 && /^(?:stage|[efs]\d+)$/.test(on[0]!)) return { kind: "drag", from: sel.card(card), to: sel.drop(on[0]!) };
-  return inTurn([{ kind: "click", at: sel.card(card) }, ...dropsFor(view!, key, "press").map((d): Gesture => ({ kind: "click", at: pressed(d, key, fall!.hand) }))]);
+  return inTurn([{ kind: "click", at: sel.card(card) }, ...on.map((d): Gesture => ({ kind: "click", at: spot(d) }))]);
 }
 
 /** The module's own act a key carries, or null. */
@@ -124,13 +117,13 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
       case "spendBack":
         return { kind: "click", at: sel.control(CONTROL.spendBack) };
       case "spend":
-        return { kind: "click", at: sel.control(CONTROL.spend(c.card)) };
+        return { kind: "click", at: sel.action(key) };
     }
   }
   const mine = actOf(key);
   if (mine?.act === "act") return actGesture(obs, key, mine);
   if (mine?.act === "stones") return inTurn(mine.colours.map((c): Gesture => ({ kind: "click", at: sel.control(`stone:${c}`) })));
-  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: sel.control(`ink:${c.colour === undefined ? DROP.maren : DROP.pearl(c.colour)}`) }]));
+  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: spot(c.colour === undefined ? DROP.maren : DROP.pearl(c.colour)) }]));
   const a = packOf(l);
   if (a?.t === "play") return playGesture(obs, key, a.card as number, a.target as number | null);
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };

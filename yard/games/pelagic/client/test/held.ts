@@ -7,7 +7,9 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { cardOf } from "../../mechanics/fall/data.ts";
 import type { FallView, HandView } from "../../mechanics/fall/observe.ts";
-import type { HandHeld, PgState, Shape } from "../shape.tsx";
+import type { playKey as PlayKey } from "../play.ts";
+import type { PgState, Shape } from "../shape.tsx";
+import { DROP } from "../shape.tsx";
 import type { GameClient } from "../../../../packages/shell/src/game.ts";
 
 type Engine = GameClient<Shape>["engine"];
@@ -57,16 +59,15 @@ export function holding(s: PgState, card: string, tier = 0): { readonly s: PgSta
 }
 
 /** The plays to try of a card, by `playKey` (client/play.ts): at one of what it can name, at two where it takes any number, at two foes, aboard two of hers, with none, and young. */
-export function playsToTry(e: Engine, s: PgState, h: HandView, playKey: (held: HandHeld) => string): string[] {
-  const held: HandHeld = { card: h.card, way: { way: "whole" }, foe: null, things: [] };
-  const things = [...h.aims.followers.map((id) => ({ t: "f", id }) as const), ...h.aims.cards.map((id) => ({ t: "c", id }) as const), ...h.aims.sources.map((id) => ({ t: "s", id }) as const)];
+export function playsToTry(e: Engine, s: PgState, h: HandView, playKey: typeof PlayKey): string[] {
+  const things = [...h.aims.followers.map(DROP.follower), ...h.aims.cards.map(DROP.card), ...h.aims.sources.map(DROP.source)];
   const all = [
-    ...things.slice(0, 1).map((x) => playKey({ ...held, things: [x] })),
-    ...((h.asks?.most === "any" || h.asks?.least === 2) && things.length > 1 ? [playKey({ ...held, things: things.slice(0, 2) })] : []),
-    ...h.aims.foes.slice(-2).map((foe) => playKey({ ...held, foe })),
-    ...h.aboard.slice(0, 2).map((host) => playKey({ ...held, way: { way: "guest", host } })),
-    playKey(held),
-    ...(h.young === null ? [] : [playKey({ ...held, way: { way: "young" } })]),
+    ...things.slice(0, 1).map((x) => playKey(h.card, [x])),
+    ...((h.asks?.most === "any" || h.asks?.least === 2) && things.length > 1 ? [playKey(h.card, things.slice(0, 2))] : []),
+    ...h.aims.foes.slice(-2).map((foe) => playKey(h.card, [DROP.foe(foe)])),
+    ...h.aboard.slice(0, 2).map((host) => playKey(h.card, [], { way: "guest", host })),
+    playKey(h.card),
+    ...(h.young === null ? [] : [playKey(h.card, [], { way: "young" })]),
   ];
   return [...new Set(all)].filter((k) => e.step(s, k as never).ok);
 }

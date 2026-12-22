@@ -21,6 +21,7 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
+import { TABLE, cardPlace } from "../../../packages/shell/src/ui/hand/plays.ts";
 import type { Body, EatView, FallView, FollowerView, KinView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
@@ -304,8 +305,6 @@ export type PgView = View;
 
 // ---- the slice (slice.tsx) ----------------------------------------------------------------------------------------------
 
-/** A hand card picked up, and what has been said of it so far: its way in, the foe and the things named. */
-export type HandHeld = { readonly card: number; readonly way: PlayWay; readonly foe: number | null; readonly things: readonly Thing[] };
 
 /** A card given to one of Maren's arms: `colour` is the one she picked for a card that has none. */
 export type InkCard = { readonly card: number; readonly colour?: Colour };
@@ -317,7 +316,8 @@ export type InkCard = { readonly card: number; readonly colour?: Colour };
  * whether the shop's clean-out shows the deck (LN539: shown on a click, with a way back that removes nothing).
  */
 export type Local = {
-  readonly hand: HandHeld | null;
+  /** The hand card picked up by a press, waiting for its place. */
+  readonly hand: number | null;
   readonly arms: readonly InkCard[];
   /** How many of the cards in her arms were given since the last step: each is one press of UNDO, before any step is. */
   readonly laid: number;
@@ -344,7 +344,7 @@ export type Went = { readonly out: readonly number[]; readonly back: readonly nu
  */
 export type Kept = "draw" | "look" | "shuffle" | "intent" | "arrive" | "turn" | "step";
 export type Msg =
-  | { readonly t: "hand"; readonly held: HandHeld }
+  | { readonly t: "hand"; readonly card: number }
   | { readonly t: "drop" }
   | { readonly t: "pick"; readonly follower: number | null }
   /** The follower whose Act waits for what it names. */
@@ -502,19 +502,19 @@ export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted:
 
 /**
  * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);
- * `e<uid>`, `f<id>`, `s<uid>`, `c<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
+ * `e<uid>`, `f<id>`, `s<uid>`, `card:<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
  * one that may come whole or young; `maren` a card given her as ink, `pearl:<colour>` the colour of one that has none;
  * `pool` a source over her mana, as good as the water; `act` a follower's Act; `place:<order>` a follower: the attack zone, the water behind Maren, the seabed, the hand's
  * band, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
  */
 export const DROP = {
-  stage: "stage",
+  stage: TABLE,
   maren: "maren",
   pool: "pool",
   foe: (uid: number) => `e${uid}`,
   follower: (id: number) => `f${id}`,
   source: (uid: number) => `s${uid}`,
-  card: (uid: number) => `c${uid}`,
+  card: cardPlace,
   way: (w: "whole" | "young") => `way:${w}`,
   pearl: (c: Colour) => `pearl:${c}`,
   act: "act",

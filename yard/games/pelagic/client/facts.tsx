@@ -685,11 +685,11 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `hand:<uid>` picks up that card, waiting for its foe; `pick:<id>` that follower, waiting for its place; `scene:<n>` goes on from n pictures of the scenes the run plays;
+  // `hand:<uid>` picks up that card, its places lit; `pick:<id>` that follower, waiting for its place; `scene:<n>` goes on from n pictures of the scenes the run plays;
   // `removal:open` opens the shop's clean-out list, as its click does.
   place: (tags, send) => {
     const card = tagValue(tags, "hand");
-    if (card !== undefined) send({ kind: "local", msg: { t: "hand", held: { card: Number(card), way: { way: "whole" }, foe: null, things: [] } } });
+    if (card !== undefined) send({ kind: "local", msg: { t: "hand", card: Number(card) } });
     const pick = tagValue(tags, "pick");
     if (pick !== undefined) send({ kind: "local", msg: { t: "pick", follower: Number(pick) } });
     for (let k = Number(tagValue(tags, "scene") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });

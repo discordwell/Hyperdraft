@@ -53,6 +53,9 @@ export const glyphOfCard = (card: string): string => coloursOf(card)[0] ?? "gene
 /** The word for each kind the frame shapes itself by and the words table explains (`GameWords.kinds`). */
 export const KIND_WORD: Readonly<Record<CardKind, string>> = { follower: "follower", trick: "trick", source: "source" };
 
+/** What a face too narrow for its words says under its name: a body's numbers, a source's colours. */
+const marksOf = (card: string, body: CardHead["body"]): NonNullable<CardFace["marks"]> => (body !== null ? [[{ text: `${body.power}/${body.toughness}` }]] : cardOf(game, card as CardId)?.kind === "source" ? [coloursOf(card).map((glyph) => ({ glyph }))] : []);
+
 /**
  * A face as the shell's frame draws it, with its head (ask T4-card-head): its picture is the card's art key (a drawing
  * made in code, LN2038), its title its name alone: a practised card is told by the frame's plus and second line.
@@ -79,6 +82,7 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
     tier: c.tier,
     head: head === null ? null : { ...head, body, words: words ?? head.words },
     card: c.card,
+    marks: marksOf(c.card, body),
   };
 }
 
@@ -94,7 +98,7 @@ export function faceInHand(c: CardFaceView, uid: number, view: Pick<HandView, "b
   if (view === null || f.head === null) return f;
   const { body, cost, counts } = view;
   const head: CardHead = { ...f.head, body: body === null ? null : plateOf(body.printed, body.now, 0), cost: cost === null ? null : cost.now, ...(cost !== null && !samePips(cost.now, cost.printed) ? { free: pipsOf(cost.now).length + cost.now.generic === 0 } : {}) };
-  return { ...f, head, ...(counts.length === 0 ? {} : { text: `${f.text} (${counts.map((x) => `${x.n} ${x.says}`).join(", ")})` }) };
+  return { ...f, head, marks: marksOf(c.card, head.body), ...(counts.length === 0 ? {} : { text: `${f.text} (${counts.map((x) => `${x.n} ${x.says}`).join(", ")})` }) };
 }
 
 /** The head a face carries: the one place the shell's face is read as Pelagic's (ask T7-face-head). */

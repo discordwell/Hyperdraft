@@ -1,7 +1,7 @@
 // Pelagic's slice of the shell's store (packages/shell/src/game.ts `Slice`; the T7 engine unit, round 1, 2026-12-20; the
 // contract is shape.tsx `Local`, `Msg`, `Model`). What a view holds before an action and never sends to the engine:
-// - `hand`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c), with
-//   what it names so far. A step lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
+// - `hand`: a hand card picked up and waiting for its target, a click on the card then on a foe (LN503, LN2061c). A step
+//   lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
 // - `arms`: the cards given to Maren's arms for an ink that takes more than one, sent to nobody until the last. They stay over the
 //   turn's other steps; `laid`: how many of them were given since the last step, each one press of UNDO;
 // - `act`: the follower whose Act waits for what it names;
@@ -41,7 +41,7 @@ export const slice: Slice<Shape> = {
   update: (local, msg) => {
     switch (msg.t) {
       case "hand":
-        return { ...local, ...LET_GO, hand: msg.held };
+        return { ...local, ...LET_GO, hand: msg.card };
       case "drop":
         return { ...local, ...LET_GO };
       case "pick":
@@ -65,7 +65,7 @@ export const slice: Slice<Shape> = {
   onSettle: (obs, local) => {
     const held = obs.screen.view === "encounter" ? obs.screen.hand.map((h) => h.uid as number) : [];
     const arms = local.arms.filter((x) => held.includes(x.card));
-    return { ...local, hand: local.hand !== null && held.includes(local.hand.card) ? local.hand : null, arms, laid: Math.min(local.laid, arms.length) };
+    return { ...local, hand: local.hand !== null && held.includes(local.hand) ? local.hand : null, arms, laid: Math.min(local.laid, arms.length) };
   },
   cancel,
   // The card given to her arms last comes back first. Regression (the player of 2026-12-22): UNDO was grey with two cards in them.

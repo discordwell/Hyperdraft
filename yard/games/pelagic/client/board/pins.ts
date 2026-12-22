@@ -1,13 +1,14 @@
 // Where each number and each thing that can be pressed stands on the page, as the animals move (live.ts puts them there
 // every frame) or at rest (the page's first frame, and a page with no stage). All in the stage's units.
 
-import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, clamp, lerp, letter } from "./measure.ts";
 import type { Rest } from "./stand.ts";
-import { placeOn } from "./saddle.ts";
-import { crowded, fishSize, lies } from "./stand.ts";
+import { placeOn, small } from "./saddle.ts";
+import { crowded, fishSize, hunterSize, kinSize, lies, roomy } from "./stand.ts";
 import type { Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -112,4 +113,27 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
       return k === undefined ? { x: m.hunter.x - 190, y: lerp(c.y, m.hunter.y, 0.8) } : { x: lerp(c.x + c.w * 0.5, k.x - k.w * 0.5, 0.5), y: lerp(c.y, k.y, 0.5) };
     },
   );
+}
+
+/** What a finger or a pointer takes hold of each creature by, at rest, in px from the water's corner. */
+export function boxesOf(b: Board, m: Measure, rest: Rest): ReadonlyMap<FigureId, Rect> {
+  const at = restPins(b, m, rest);
+  const out = new Map<FigureId, Rect>();
+  const put = (fig: FigureId, size: { readonly w: number; readonly h: number }, least: { readonly w: number; readonly h: number }): void => {
+    const p = at.get(`fig:${fig}`);
+    const [w, h] = [Math.max(least.w, size.w * m.k), Math.max(least.h, size.h * m.k)];
+    if (p !== undefined) out.set(fig, { x: p.x * m.k - w / 2, y: p.y * m.k - h / 2, w, h });
+  };
+  const tap = (px: number) => ({ w: px, h: px });
+  if (b.hunter !== null) put(b.hunter.fig, { w: hunterSize(b).w * 0.9, h: hunterSize(b).h * 0.9 }, tap(0));
+  // One that lies turned is as wide as it was high: what lights it round a held card, and takes the press, stands as it
+  // does (Pelagic's screen, 2026-12-22: the rings lay flat across upright squid, over one another).
+  for (const x of b.kin) put(x.fig, lies(x) ? { w: kinSize(x).h, h: kinSize(x).w } : kinSize(x), tap(m.phone ? PHONE.tap : 34));
+  for (const f of b.fish) {
+    const wide = roomy(f, m);
+    // A little more than a tap on a phone: a fish set to guard is small, and is picked up again (2026-12-22).
+    put(f.fig, { w: fishSize(f).w * wide, h: fishSize(f).h * wide }, tap(m.phone ? PHONE.tap + 8 : 34));
+    for (const g of f.riders) put(g.fig, { w: fishSize(g).w * small(m) * wide, h: fishSize(g).h * small(m) * wide }, { w: 26, h: 22 });
+  }
+  return out;
 }
