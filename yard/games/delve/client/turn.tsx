@@ -190,6 +190,8 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // A move counted from her row reads as the foes' turn after this row lands it (2026-12-22): `after` alone would be
   // counted again, from a Work with nothing laid.
   const countsRow = new Set((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.foes.filter((x) => x.counts === true).map((x) => x.uid));
+  // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees).
+  const ran = fledIn(f);
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
@@ -199,7 +201,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number);
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
@@ -250,6 +252,7 @@ function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Ou
   const enc = f.after.screen.enc;
   const fell = flat(f.events).flatMap((e) => (e.e === "defeated" ? [e.enemy as unknown as number] : []));
   const fallen = enc.defeated.slice(inner.screen.enc.defeated.length);
+  const ran = fledIn(f);
   const kindOf = new Map<number, string>(fell.map((uid, k) => [uid, fallen[k]?.enemy as string]));
   for (const e of enc.enemies) kindOf.set(e.uid as unknown as number, e.enemy as string);
   const struck = new Map<number, number>();
@@ -260,9 +263,12 @@ function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Ou
     const kind = kindOf.get(uid);
     if (kind === undefined) return [];
     const now = enc.enemies.find((e) => (e.uid as unknown as number) === uid);
-    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, struck: struck.get(uid) ?? 0 }];
+    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, ...(ran.has(uid) ? { flees: true as const } : {}), struck: struck.get(uid) ?? 0 }];
   });
 }
+
+/** Who flees in the Work, by uid. */
+const fledIn = (f: Preview | null): ReadonlySet<number> => new Set(f === null ? [] : flat(f.events).flatMap((x) => (x.e === "defeated" && x.how === "fled" ? [x.enemy as unknown as number] : [])));
 
 /** Every event of a log, depth first. */
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
