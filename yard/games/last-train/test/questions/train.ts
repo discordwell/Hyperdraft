@@ -87,7 +87,8 @@ const heelers = (deck: readonly DeckEntry[], rest: Partial<ExampleSetup> = {}): 
 
 /** The next fight on the map, once this one is won. */
 const nextFight: Step = { act: { do: "stop", kind: "fight" } };
-const pickUp: Step = { act: { do: "stop", kind: "pickup" } };
+/** A Pick-up reached, and the first of its two riders taken. */
+const pickUp: readonly Step[] = [{ act: { do: "stop", kind: "pickup" } }, { act: { do: "hub", id: TRAIN, payload: "road:mabel" } }];
 
 /** The run's train with this many flatcars and a card of the deck (its place in it, from 1) in the Berth on flatcar 2. */
 const berthOn2 = (n: number, uid: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: { berth_2: uid } } satisfies TrainRun as unknown as Json });
@@ -212,11 +213,11 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: bull([...BLAST, ...spares(7)]),
-        script: [now(seen("free", t.startFlatcars)), ...blast("Bull"), pickUp, now({ check: "carried", id: TRAIN, at: "flatcars", is: t.startFlatcars + 1 }), nextFight, now(seen("free", t.startFlatcars + 1))],
+        script: [now(seen("free", t.startFlatcars)), ...blast("Bull"), ...pickUp, now({ check: "carried", id: TRAIN, at: "flatcars", is: t.startFlatcars + 1 }), nextFight, now(seen("free", t.startFlatcars + 1))],
       },
       {
         setup: bull([...BLAST, ...spares(7)], { mech: flatcars(t.cap) }),
-        script: [now(seen("free", t.cap)), ...blast("Bull"), pickUp, now({ check: "carried", id: TRAIN, at: "flatcars", is: t.cap })],
+        script: [now(seen("free", t.cap)), ...blast("Bull"), ...pickUp, now({ check: "carried", id: TRAIN, at: "flatcars", is: t.cap })],
       },
       { setup: bull(spares(10), { mech: flatcars(t.cap), relics: [fitting("long_siding")] }), script: [now(seen("free", t.cap + SIDING))] },
     ],

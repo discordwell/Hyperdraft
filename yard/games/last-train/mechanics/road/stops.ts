@@ -8,7 +8,7 @@
 // - The stop's day ends once it is answered, or once the page its choice opened is done with, or the fight it started.
 
 import type { Game, HubOffer, MapStop, RunState, Sim } from "../../../../packages/core/src/index.ts";
-import { eventAt } from "../../../../packages/core/src/index.ts";
+import { NEVER_WORTH, eventAt } from "../../../../packages/core/src/index.ts";
 import { EVENTS, isEvent } from "../../content/events/index.ts";
 import { OFFERS } from "../../content/events/offers.ts";
 import type { Choice } from "../../content/events/rows.ts";
@@ -93,7 +93,7 @@ export function stopNow(game: Game, run: RunState): StopNow | null {
   if (ask !== undefined) {
     const row = ASK_ROWS[ask.of];
     const its = row.choices({ game, run, r, stop: stop.id, choice: ask.of }).map((c): Way => ({ payload: `${ROAD_ACT}it/${c.it}`, name: c.name, asks: c.price, gives: c.gives, can: true, worth: c.worth }));
-    const end: Way = { payload: ROAD_ACT + (ask.told === true ? "enough" : "back"), name: ask.told === true ? (row.enough ?? "That's enough") : "Go back", asks: "", gives: "", can: true, worth: 0 };
+    const end: Way = { payload: ROAD_ACT + (ask.told === true ? "enough" : "back"), name: ask.told === true ? (row.enough ?? "That's enough") : "Go back", asks: "", gives: "", can: true, worth: ask.told === true ? 0 : NEVER_WORTH };
     return { ...base, ways: [...its, end], asking: true };
   }
   const ways = choices.map((c): Way => {

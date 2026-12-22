@@ -49,6 +49,9 @@ export type ChartKind = "open" | "fight" | "hard" | "pickup" | "unknown" | "find
 /** How often each kind is drawn where the spacing lets it stand. The counted kinds (Hard fight, Pick-up) are placed to their counts whatever their weight. */
 const WEIGHTS: Readonly<Record<Exclude<ChartKind, "open">, number>> = { fight: 10, unknown: 5, water: 3, hard: 3, shop: 2, pickup: 2, find: 2 };
 
+/** What a stop of these is worth to a run in health a fight, for the sim's players as they plan a line: the best of its choices, on the mean of sixty runs. */
+const EVENT_WORTH = { pickup: 4.5, find: 3, unknown: 2.5 } as const;
+
 /** The acts with a hard fight written for them: a chart draws one in no other. */
 const HARD_ACTS = ([1, 2, 3] as const).filter((act: ActNo) => FIGHT_KEYS.some((k) => FIGHTS[k].kind === "hard" && FIGHTS[k].act === act));
 
@@ -62,9 +65,9 @@ const KINDS: Readonly<Record<ChartKind, StopKindDef>> = {
   // Named, so the Slag Run, which is opened alone, is on no chart.
   fight: { does: { does: "fight", tier: "normal", cases: PLAIN }, word: keyWord("fight"), weight: WEIGHTS.fight },
   hard: { does: { does: "fight", tier: "elite" }, word: keyWord("hard-fight"), weight: WEIGHTS.hard, acts: HARD_ACTS },
-  pickup: { does: { does: "event", says: "one of two riders, with a carriage and some help", waits: true }, word: keyWord("pick-up"), weight: WEIGHTS.pickup },
-  unknown: { does: { does: "event", says: "you see what it is when you reach it", waits: true }, word: keyWord("unknown"), weight: WEIGHTS.unknown, hidden: true },
-  find: { does: { does: "event", says: "a loose fitting, or a better one if you go under for it", waits: true }, word: keyWord("wreck"), weight: WEIGHTS.find },
+  pickup: { does: { does: "event", says: "one of two riders, with a carriage and some help", waits: true, worth: EVENT_WORTH.pickup }, word: keyWord("pick-up"), weight: WEIGHTS.pickup },
+  unknown: { does: { does: "event", says: "you see what it is when you reach it", waits: true, worth: EVENT_WORTH.unknown }, word: keyWord("unknown"), weight: WEIGHTS.unknown, hidden: true },
+  find: { does: { does: "event", says: "a loose fitting, or a better one if you go under for it", waits: true, worth: EVENT_WORTH.find }, word: keyWord("wreck"), weight: WEIGHTS.find },
   water: { does: { does: "either", of: ["rest", "study"] }, word: keyWord("water"), weight: WEIGHTS.water },
   shop: { does: { does: "fence" }, word: keyWord("shop"), weight: WEIGHTS.shop },
 };

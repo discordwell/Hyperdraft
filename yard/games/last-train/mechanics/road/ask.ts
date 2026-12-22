@@ -65,7 +65,7 @@ const FAVOUR = { run: true } as const;
 export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
   siding: {
     says: () => "Leave a card on that siding, and he pays you twice what it's worth. He nails a bill of sale to the card that has activated most of those you keep.",
-    asks: () => "a card, and a bill of sale",
+    asks: () => "a card and a bill of sale",
     choices: ({ game, run, r }) =>
       listed(game, run).flatMap(({ uid, label }) => {
         const on = nextBilled(game, run, r, 1, uid);

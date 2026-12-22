@@ -12,7 +12,7 @@
 //   `backCar: "short"`), and what the fittings add or take (`moreCars`, `boxcars`).
 // - `trainCarried` (the module's `run.carried`): "train: 5 flatcars", "train: 4 flatcars, the back car taken": the
 //   flatcars a fight starts with, before the fittings; in a fight, the flatcars the train has in it; then each Berth's
-//   card, "; Berth 2: Steam Hammer".
+//   card, "; Berth 2: Steam Hammer", and the riders, "; aboard: Mabel, Ezra".
 // - `takeBackCar` (promise 23): the scene The Back Car takes it, under `backCar: "short"`.
 // - `trainHub`, by where it is listed (core `HubAt`):
 //   - on the board or a reward screen, the Berths: while a Berth fitting has no card, one offer for each card of the
@@ -35,6 +35,7 @@ import { cardDef, cardLabel, createCard, deckCards, foundTier, gainPlace, loseFo
 import type { Bolted, TrainRun, TrainState, TrainTuning } from "../types.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import { BERTHS, card } from "../../content/keys.ts";
+import { RIDERS, isRider } from "../../content/riders.ts";
 import { boltedHolds } from "./bolted.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
@@ -108,7 +109,8 @@ export function trainCarried(game: Game, r: TrainRun | null, fight: TrainState |
   const n = fight?.flatcars ?? r.flatcars - (taken ? 1 : 0);
   // Each Berth's card, by name, once chosen (T5 r1 finding 13: it was named nowhere after the choice).
   const berths = run === null ? [] : berthCards(run, r).map((b) => `Berth ${b.flatcar}: ${berthLabel(game, run, b.card as CardUid)}`);
-  return `train: ${n} carriage${n === 1 ? "" : "s"}${taken ? ", the back carriage taken" : ""}${berths.length === 0 ? "" : `; ${berths.join(", ")}`}`;
+  const riders = (r.riders ?? []).flatMap((k) => (isRider(k) ? [RIDERS[k].name] : []));
+  return [`train: ${n} carriage${n === 1 ? "" : "s"}${taken ? ", the back carriage taken" : ""}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
 }
 
 /** A Berth's card as the screens name it, at its tier. */

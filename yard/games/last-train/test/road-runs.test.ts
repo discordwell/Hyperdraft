@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, dayScenes, encSim, createLog, initialRun, legalActions, makeMap, mapView, newRun, seed, step } from "../../../packages/core/src/index.ts";
-import { rand } from "../../../packages/sim/src/index.ts";
+import { cloneState, dayScenes, encSim, createLog, initialRun, legalActions, makeMap, mapView, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, LookaheadBot, publicModel, rand, runChoice, runKind } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import { CAST_FIGHTS, CAST_FOES } from "../content/events/cast.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
@@ -75,6 +75,44 @@ describe("a hundred whole runs by a quick player", () => {
     // The most of them see all three acts to the end of the line, so every stop of them is played.
     expect(won).toBeGreaterThan(90);
     expect([...met].sort()).toEqual([...EVENT_KEYS, "deal", "pickup", "wreck"].sort());
+  });
+});
+
+describe("the sim's players answer every stop by what each choice is worth to the run", () => {
+  /** What the run policy takes on the screen, as the stop's own payload. */
+  const takes = (s: GameState): string => runChoice(game, observe(game, s))[0]!.legal.key.replace("mech:train:road:", "");
+
+  it("the run policy takes the choice worth most, rolls on from what is worth less than nothing, and asked which card gives the one the deck is best without", () => {
+    const stops = EVENT_KEYS.map((key) => standing("unknown", { act: EVENTS[key].act, stands: key, fittings: ["headlamp"] }));
+    for (const s of [...stops, ...([1, 2, 3] as const).flatMap((no) => [standing("pickup", { act: no }), standing("find", { act: no })])]) {
+      const ways = stopNow(game, s.run)!.ways.filter((w) => w.can);
+      const best = Math.max(...ways.map((w) => w.worth));
+      expect(ways.find((w) => w.payload === `road:${takes(s)}`)!.worth).toBe(best);
+      expect(best).toBeGreaterThanOrEqual(0);
+    }
+    const strikes = step(game, standing("unknown", { act: 1, stands: "a1-form" }), { t: "mech", id: "train", payload: "road:strike" }, { events: false });
+    if (!strikes.ok) throw new Error("not struck");
+    const out = runChoice(game, observe(game, strikes.state))[0]!.legal.action;
+    expect(out.t === "removeCard" && game.content.cards[strikes.state.run.deck[out.card]!.card]!.rarity).toBe("starter");
+  });
+
+  it("a player who has asked which card gives one, and never goes back only to ask again", () => {
+    for (const [key, choice] of [["a3-auction", "sell"], ["a3-tent", "repent"], ["a3-wait", "favour"]] as const) {
+      const r = step(game, standing("unknown", { act: 3, stands: key, fittings: ["headlamp"] }), { t: "mech", id: "train", payload: `road:${choice}` }, { events: false });
+      if (!r.ok) throw new Error(`${choice} not taken`);
+      expect(takes(r.state)).toMatch(/^it\//);
+      const p4 = new LookaheadBot(game, BOT_DEFAULTS, { ...LOOKAHEAD_DEFAULTS, kinds: ["hub"], rollout: { beam: 2, maxNodes: 4, chanceSamples: 0 } });
+      p4.reset();
+      expect(p4.decide(observe(game, r.state), publicModel(game, r.state)).key).toMatch(/^mech:train:road:it\//);
+    }
+  });
+
+  it("at the shop she sells a card the deck is better without, once, and goes on to buy", () => {
+    const shop = standing("shop", { act: 1 });
+    expect(takes(shop)).toMatch(/^sell\//);
+    expect(runKind(observe(game, shop))).toBe("fence");
+    const sold = act(shop, runChoice(game, observe(game, shop))[0]!.legal.action);
+    expect(takes(sold)).not.toMatch(/^sell\//);
   });
 });
 

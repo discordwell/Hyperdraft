@@ -1289,7 +1289,7 @@ export const PROOFS: Proofs = {
   },
   "shop-remove": {
     says: "fact",
-    shows: "The shop takes one card for its price and no second one that visit. The next visit costs more. The Offer takes a card and pays for it.",
+    shows: "The shop takes one card for its price and no second one that visit. The next visit costs more. It buys one card a visit for half its price.",
     run: () => {
       const { base, step } = eco.removal;
       const won = afterFight(HP, { gold: 1000 });
@@ -1300,9 +1300,9 @@ export const PROOFS: Proofs = {
       const again = stopAt(take(once, "leaveFence").state, "shop");
       const twice = take(again, "removeCard:2").state;
       expect([twice.run.deck[2 as CardUid], again.run.gold - twice.run.gold]).toEqual([undefined, base + step]);
-      const offer = stopAt(toNextAct(stopAt(won, LAST_STOP)), "deal");
-      const sold = take(offer, `mech:${TRAIN}:offer:1`).state;
-      expect([sold.run.deck[1 as CardUid], sold.run.gold - offer.run.gold]).toEqual([undefined, eco.cardPrice.common]);
+      const sold = take(shop, `mech:${TRAIN}:road:sell/1`).state;
+      expect([sold.run.deck[1 as CardUid], sold.run.gold - shop.run.gold]).toEqual([undefined, Math.floor(eco.cardPrice.common / 2)]);
+      expect([legal(shop, `mech:${TRAIN}:road:sell/2`), legal(sold, `mech:${TRAIN}:road:sell/2`)]).toEqual([true, false]);
     },
   },
   "hard-what": {
@@ -1366,7 +1366,7 @@ export const PROOFS: Proofs = {
   },
   "map-unknown": {
     says: "fact",
-    shows: "The maps of ten runs: Act 2 has one stop shown as Unknown, and Acts 1 and 3 none. On the way there it says what it is: The Offer, which can be left with every card kept.",
+    shows: "The maps of ten runs: a stop shown as Unknown says nothing of itself until it is reached. There it lists what may be done, each with what it gives, and rolling on changes nothing.",
     run: () => {
       for (let n = 1; n <= 10; n++)
         for (const act of [1, 2, 3]) {
@@ -1374,15 +1374,16 @@ export const PROOFS: Proofs = {
           s.run.act = act as 1 | 2 | 3;
           s.run.map = makeMap(game, s.run);
           const seen = observe(game, s).run.map!;
-          const unknown = seen.stops.filter((x) => x.kind === UNKNOWN_STOP).map((x) => s.run.map!.stops.find((m) => m.id === x.id)!.kind);
-          expect(unknown, `run ${n}, act ${act}`).toEqual(act === 2 ? ["deal"] : []);
-          if (n > 1 || act !== 2) continue;
+          const unknown = seen.stops.filter((x) => x.kind === UNKNOWN_STOP);
+          expect(unknown.length, `run ${n}, act ${act}`).toBeGreaterThan(0);
+          for (const x of unknown) expect([x.name, x.says]).toEqual([undefined, ""]);
           expect(seen.kinds[UNKNOWN_STOP]).toBe("Unknown");
-          const there = stopAt(s, "deal");
-          const view = observe(game, there).run.map!;
-          expect(view.kinds[view.stops.find((x) => x.id === view.at)!.kind]).toBe(terms.terms.find((x) => x.id === "the-offer")!.name);
-          const left = take(there, observe(game, there).legal.find((l) => l.action.t === "travel")!.key).state;
-          expect(deckCards(left.run)).toEqual(deckCards(s.run));
+          const there = stopAt(s, "unknown");
+          const { hub } = observe(game, there).screen as { readonly hub: readonly { readonly name: string; readonly gives?: string }[] };
+          expect(hub.length).toBeGreaterThan(1);
+          for (const h of hub.slice(0, -1)) expect(h.gives).toMatch(/\.$/);
+          const left = take(there, observe(game, there).legal.at(-1)!.key).state;
+          expect([deckCards(left.run), left.run.gold, left.run.hp]).toEqual([deckCards(s.run), there.run.gold, there.run.hp]);
         }
     },
   },
