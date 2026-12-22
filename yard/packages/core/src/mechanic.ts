@@ -518,6 +518,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly afterDraw?: (es: EncSim, s: S) => void;
     /**
+     * Once all a turn starts with is done, the turn-start triggers and the effects stored for this turn (V11) included, and
+     * before the first play: Mothlight's foe that came in as the turn began stands from your first card on. Where one of them
+     * stops for a choice, it waits for the answer and for what was still to come after it. Defining then risk. END TURN's
+     * forecast reads as far as the draw: health this takes is not in it.
+     */
+    readonly turnBegun?: (es: EncSim, s: S) => void;
+    /**
      * As each card is drawn, whoever drew it (a card, the turn's draw, a module), after the card's own draw triggers
      * (ask last-train T3-drawn-this-turn: the Dining Car pays on the third card drawn this turn). The turn's opening
      * draw calls it too, before `afterDraw`, so a module that counts the cards drawn after the opening draw starts its
@@ -1205,6 +1212,18 @@ export function runAfterDraw(es: EncSim): void {
     if (es.enc.outcome !== null) return;
     const hook = m.hooks.afterDraw;
     if (hook !== undefined) guarded(es, m, "afterDraw", () => hook(es, mechState(es, m)));
+  }
+}
+
+/** Whether a module waits for the turn to have begun (`hooks.turnBegun`). */
+export const hearsTurnBegun = (game: Game): boolean => modulesOf(game).some((m) => m.hooks.turnBegun !== undefined);
+
+/** Once all a turn starts with is done (`hooks.turnBegun`): each module's, defining then risk. */
+export function runTurnBegun(es: EncSim): void {
+  for (const m of modulesOf(es.game)) {
+    if (es.enc.outcome !== null) return;
+    const hook = m.hooks.turnBegun;
+    if (hook !== undefined) guarded(es, m, "turnBegun", () => hook(es, mechState(es, m)));
   }
 }
 
