@@ -37,6 +37,6 @@ describe("SCP-173", () => {
     const f = foeFight(["scp_173"], HAND, { pile: HAND });
     const steps = (g: FoeFight): number => lineOf(g, 0).foe?.steps ?? 0;
     const [moved, held] = [asShown(f).after, asShown(after(f, [0, 0])).after];
-    expect([moved, held].map((g) => [moveOf(g, 0), steps(g), lineOf(g, 0).foe?.watched === true])).toEqual([["Snap 14", 1, false], ["Snap 14", 0, false]]);
+    expect([moved, held].map((g) => [moveOf(g, 0), steps(g), lineOf(g, 0).foe?.watched === true])).toEqual([["Scrape Closer 6", 1, false], ["Scrape Closer 6", 0, false]]);
   });
 });

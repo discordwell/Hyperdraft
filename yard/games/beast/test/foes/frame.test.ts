@@ -16,7 +16,7 @@ import { kitOf } from "../../mechanics/cage/rules.ts";
 import { ruleCtx } from "../../mechanics/cage/data.ts";
 import { cagePort } from "../../mechanics/cage/port.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
-import { READINGS } from "../../wiki/readings.ts";
+import { READINGS, STRONG_DECK } from "../../wiki/readings.ts";
 import { cageEvents, cageIn, edit, endTurn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, press, viewOf } from "../helpers/foe-fight.ts";
@@ -72,6 +72,16 @@ describe("a move a thing's own rule puts in", () => {
     expect(held(READINGS)).toMatchObject({ ok: false });
     table["extra_dog"] = { ...extraDog, says: () => "It sits while two things or more are loose." };
     expect(held(READINGS)).toMatchObject({ ok: false, detail: "the game's wiki has no reading of “It sits while two things or more are loose.”" });
+  });
+
+  // Regression (the wiki check of 2026-12-22): SCP-682's sentence held for 0 of 4,800 moves, for the check's player had the
+  // starter deck, which never brings 40 Fright in one turn, so the check failed a sentence that was true.
+  it("is seen in play for a thing only a strong turn moves, with the deck the wiki names for it", () => {
+    const e = game.content.enemies[enemyId("beast_a3_scp_682")]!;
+    const claim = describeEnemy(game, e).claims.find((c) => c.kind === "put")!;
+    const over = (deck: typeof STRONG_DECK) => checkClaim(claim, simulateFights(game, 40, [caseId("beast_a3_reptile")], READINGS, deck).enemies.get(e.id)!);
+    expect(over(STRONG_DECK)).toMatchObject({ ok: true });
+    expect(over([])).toMatchObject({ ok: false });
   });
 });
 
