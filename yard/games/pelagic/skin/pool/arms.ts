@@ -195,7 +195,7 @@ function humboldt({ body: j, moves }: Rig) {
 const chambered = { shell: p.cream, stripe: mix(p.red, p.cloak, .4), dark: p.cloak, hood: ember, spot: p.cream, arm: mix(ember, p.cream, .62), cup: mix(ember, p.cream, .35) }
 
 // The shell rocks about its own middle, as the living one does on every breath of its jet. The head has the last chamber
-// to itself, and shuts the hood behind it.
+// to itself, and shuts the hood behind it. To strike it rocks right back, comes out of its door and throws every arm wide.
 function nautilus({ body: j, moves }: Rig) {
   const coil: Shell = { end: TAU * .81, reach: 46, grow: 3, wide: .37 }
   const shell = j.joint(0, 0, 0), { end } = coil
@@ -237,26 +237,27 @@ function nautilus({ body: j, moves }: Rig) {
   for (const row of [-1.5, -.5, .5, 1.5]) {
     const fan = head.joint(12, -1 + row * 3.4)
     for (let i = 0; i < 4; i++) {
-      const z = (i - 1.5) * 5.4, y = row * 7 + 2.4 * sin(i * 2.6 + row), len = 25 + 5 * sin(i * 4.1 + row * 3)
-      fan.tube(i % 2 ? chambered.arm : chambered.cup, [[-3, 0, z * .6, 2.3], [len * .4, y * .7, z, 2], [len * .8, y * 1.35, z * 1.2, 1.5],
-        [len, y * 1.2 + 3, z * 1.2, .1]], 0, undefined, 3)
+      const z = (i - 1.5) * 5.4, y = 7 * row + 2.6 * (i * 2 % 5 - 1.5), len = 28 + 4 * sin(i * 4.1 + row * 3)
+      fan.tube(i % 2 ? chambered.arm : chambered.cup, [[-3, 0, z * .6, 2.3], [len * .3, y * .5 - .8, z * .9, 2], [len * .62, y * .9 - .9, z * 1.1, 1.5],
+        [len * .88, y * 1.06 + .7, z * 1.2, 1], [len, y * 1.08 + 4.4, z * 1.2, .1]])
     }
     moves.push(({ t, coil, strike, recoil, sink }) => {
-      fan.rotation.z = .12 * sin(t * 2.1 + row * 1.7) + row * (.14 * strike - .16 * coil) - .55 * sink
-      fan.scale.set(1 + .95 * strike - .45 * coil - .85 * recoil + .2 * sink, 1 - .2 * strike - .5 * coil - .5 * recoil, 1)
+      fan.rotation.z = .12 * sin(t * 2.1 + row * 1.7) + row * (.52 * strike - .16 * coil) - .55 * sink
+      fan.scale.set(1 + .42 * strike - .45 * coil - .85 * recoil + .2 * sink, 1 + .22 * strike - .5 * coil - .5 * recoil, 1)
     })
   }
   moves.push(({ recoil: h, coil: c, strike: a }) => {
     // Back round the bend of its chamber.
-    const deep = .95 * h + .12 * c - .1 * a
+    const deep = .95 * h + .12 * c - .3 * a
     head.position.set(-mid * sin(deep), mid * (1 - cos(deep)), 0)
-    head.rotation.z = -deep
+    head.rotation.z = -deep - 1.05 * a
     head.scale.setScalar(1 - .5 * h)
     hood.position.set(1 - 2 * h, 7 - 7 * h, 0)
+    hood.rotation.z = .3 * a
     hood.scale.set(1 - .55 * h, 1 + 1.05 * h, 1 + .06 * h)
   })
   moves.push(({ breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
-    j.rotation.set(.12 + .04 * b, -.34 + .12 * a, .1 * b - .3 * a + .34 * c + .42 * h - 1.2 * s)
+    j.rotation.set(.12 + .04 * b, -.34 + .12 * a, .1 * b + .7 * a - .3 * c + .42 * h - 1.2 * s)
     j.position.set(17 * a - 9 * c - 12 * h, 3 * b + 4 * a + 5 * h - 30 * s, 24)
     j.scale.setScalar(1)
   })
@@ -384,18 +385,20 @@ function turncoat({ body: j, moves }: Rig) {
     return on(along, round, 1 + .05 * bump + .055 * cos(along))
   }, turn.red)
   j.oval(turn.clear, 14, 0, 0, 14, 15, 15, 0, 0, turn.shade)
-  eye(j, 18, 3, 13, 7.4, p.lemon)
+  eye(j, 13, 4.5, 12.6, 7.4, p.lemon)
   // The face and the arms go red at one stroke.
   const blush = [j.joint()]
   blush[0]!.oval(turn.red, 14, 0, 0, 14.6, 15.6, 15.6, 0, 0, turn.belly)
   for (let i = 0; i < 8; i++) {
     const w = i * PI / 4 + .25, y = sin(w), z = cos(w), len = 1 + .1 * sin(i * 2.9)
-    const reach: Knot[] = [[20, y * 8, z * 8, 6.4], [30, y * 15, z * 13, 5.4], [40 * len, y * 23, z * 17, 4]]
-    const arm = limb(j, turn.clear, reach, turn.shade), sleeve = arm.joint()
-    sleeve.tube(turn.red, reach.map(([a, b, c, r]): Knot => [a - 20, b - y * 8, c - z * 8, r + .5]), 0, turn.belly)
+    // One line from the root to the tip, the root deep in the head: the red begins as a ring round
+    // the clear, which goes on a little way inside it.
+    const path = plump([[19, y * 6, z * 4, 5.4], [29, y * 13, z * 11, 5.6], [40 * len, y * 23, z * 17, 4.4], [40 * len + 8, y * 29, z * 17, 3.3], [40 * len + 9, y * 36, z * 15, 2], [40 * len + 4, y * 39, z * 14, .1]], 10)
+    const arm = limb(j, turn.clear, path.slice(0, 6), turn.shade, 0, 2), sleeve = arm.joint()
+    const own = path.map(([a, b, c, r]): Knot => [a - 19, b - y * 6, c - z * 4, r])
+    arm.tube(turn.red, own.slice(4).map(([a, b, c, r]): Knot => [a, b, c, r + .35]), 2, turn.belly, 2)
+    sleeve.tube(turn.red, own.map(([a, b, c, r]): Knot => [a, b, c, r + .7]), 0, turn.belly, 2)
     blush.push(sleeve)
-    const at: V = [40 * len - 20, y * 15, z * 9]
-    arm.tube(turn.red, [[at[0] - 1, at[1] - y, at[2], 4.2], [at[0] + 7, at[1] + y * 6, at[2], 3.2], [at[0] + 9, at[1] + y * 13, at[2] - z * 2, 2], [at[0] + 4, at[1] + y * 15, at[2] - z * 3, .1]], 2, turn.belly)
     moves.push(({ t, coil, strike, recoil, sink }) => {
       arm.rotation.z = .13 * sin(t * 1.7 + i * 2.1) + y * (.3 * strike - .55 * coil - .5 * recoil) - .4 * sink * (1 - y)
       arm.rotation.y = -z * (.3 * strike - .4 * coil - .4 * recoil)
