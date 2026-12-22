@@ -801,10 +801,12 @@ export type Economy = {
  * Rule 100: what a won fight of this tier pays, as a range: the tier's `gold` where it is itself a range (`Gold`; LN540),
  * or a flat `gold` and `Economy.goldSpread` each way (ask only-skating T3-coin-shop, LN540). One number, `lo` equal to
  * `hi`, where the game states neither. The fight draws its gold with run/rewards.ts `caseGold`, and a screen that says a
- * fight's pay before the fight says this range. Throws for a spread that is not a whole number from 0 to the tier's
- * gold, which would pay a fraction or take gold, and for a tier that states a range both ways.
+ * fight's pay before the fight says this range. `stop`: a map stop's own gold, paid in the tier's place (`StopPay`).
+ * Throws for a spread that is not a whole number from 0 to the tier's gold, which would pay a fraction or take gold, and
+ * for a tier that states a range both ways.
  */
-export function goldRange(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
+export function goldRange(eco: Economy, tier: CaseTier, stop?: Gold): { readonly lo: number; readonly hi: number } {
+  if (stop !== undefined) return typeof stop === "number" ? { lo: stop, hi: stop } : { lo: stop.min, hi: stop.max };
   const gold = eco.gold[tier];
   const spread = eco.goldSpread?.[tier] ?? 0;
   if (typeof gold !== "number") {
@@ -946,7 +948,7 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * its own word and its own pay for each, so a new kind needs no change in the core.
  * - `fight`: a case of the act of this tier, drawn as the map is made (each case once an act while any of its pool is
  *   left); `cases`, the kind's own pool instead (a game's scenes), which no other kind then draws. It pays what the
- *   game's economy pays the case's tier (rule 100).
+ *   game's economy pays the case's tier (rule 100), but for what `pays` says of the kind's own stops (`StopPay`).
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
@@ -957,7 +959,7 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  *   is what the map's tooltip says of it.
  */
 export type StopDoes =
-  | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
+  | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[]; readonly pays?: StopPay }
   | { readonly does: "rest" }
   | { readonly does: "study" }
   | { readonly does: "fence" }
@@ -969,6 +971,12 @@ export type StopDoes =
    * that kind does.
    */
   | { readonly does: "either"; readonly of: readonly EitherDoes[] };
+
+/**
+ * What a won fight pays at a kind's own stops in place of what its case's tier pays (rule 100): its gold, and the odds
+ * its card reward is rolled at. A part left out is the tier's (Mothlight's ambush: an ordinary fight, paid better).
+ */
+export type StopPay = { readonly gold?: Gold; readonly card?: "normal" | "elite" };
 
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";
