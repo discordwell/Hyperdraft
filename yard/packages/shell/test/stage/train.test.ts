@@ -5,8 +5,9 @@
 // edge with no step, as a car is coupled on.
 
 import { describe, expect, it } from "vitest";
-import type { Log } from "../../src/game.ts";
-import { beat } from "../../src/stage/director.ts";
+import type { Log, StageFigure, StageScene } from "../../src/game.ts";
+import { Director, beat } from "../../src/stage/director.ts";
+import type { Sample } from "../../src/stage/rig.ts";
 import type { Cast, FxEvent } from "./fixture.ts";
 import { act } from "./fixture.ts";
 import { mount } from "./stage-harness.ts";
@@ -43,7 +44,10 @@ describe("the train's stage", () => {
 
   it("leaves a figure whose defeat slides behind, off the stage's right edge, and holds the cut that long", () => {
     const m = mount([{ id: "e1", x: 1000 }], { motion: "full", env: { looks: () => ({ hit: "flash" as const, defeat: "slides" as const }) } });
-    expect(m.driver.director.goingMs("e1", "fall", null)).toBe(beat.walk);
+    // At the ground's pace, from where it stands to past the edge.
+    const going = m.driver.director.goingMs("e1", "fall", null);
+    expect(going).toBeGreaterThanOrEqual(beat.behindLeast);
+    expect(going).toBeLessThanOrEqual(beat.behindMost);
     const kill: Log<FxEvent> = [{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: ["e1"], hits: 1, swing: "blow" }, { e: "kill", who: "e1", amount: 20 }] }];
     m.play(kill);
     const xs: number[] = [];
@@ -80,5 +84,55 @@ describe("the train's stage", () => {
     for (let i = 1; i < xs.length; i++) expect(xs[i]!).toBeLessThanOrEqual(xs[i - 1]! + 0.01);
     // No stride: its feet never leave the floor's line.
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+  });
+
+  it("stands a train that is already running in its place from the first frame, and rolls every car to a new place in the same time", () => {
+    const looks = () => ({ hit: "flash" as const, defeat: "slides" as const, enters: "stands" as const });
+    const scene = (k: number): StageScene => ({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: ["near", "far"].map((id, i): StageFigure => ({ id, art: "blob", faces: "left", feet: { x: (300 + 600 * i) * k, y: 470 }, height: 200 * k, weight: "medium", kind: "fighter", dark: false })) });
+    const fresh = new Director({ poses: () => ["idle"], looks, pictured: () => true });
+    fresh.enters = true;
+    fresh.place(scene(1), 0);
+    const o = { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const };
+    expect(fresh.sampleOf(fresh.rigs.get("far")!, 0, o).x, "there at once").toBe(900);
+    fresh.place(scene(0.5), 1000);
+    for (const t of [1000, 1200, 1350, 1500, 1699]) {
+      const [a, b] = ["near", "far"].map((id) => fresh.sampleOf(fresh.rigs.get(id)!, t, o)) as [Sample, Sample];
+      // Both the same share of the way, so no car runs into the next, with no step on the way; and drawn as large as it
+      // was at first, coming to its new size as it goes.
+      expect((300 - a.x) / 150, `at ${t}`).toBeCloseTo((900 - b.x) / 450, 6);
+      expect(a.y).toBe(470);
+      expect(a.sy * 100).toBeCloseTo(200 - (200 * (300 - a.x)) / 300, 3);
+    }
+  });
+
+  it("turns a rider with the figure it stands on, and rides each figure as the game's scenery has it", () => {
+    const sway = (who: string) => (who === "car" ? { dx: 4, dy: -3, turn: 0.1, breathes: false, value: 0.5 } : null);
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true, sway });
+    const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("car", 600, 400), f("foe", 620, 300, "car")] }, 0);
+    const at = (who: string, reduced = false) => d.sampleOf(d.rigs.get(who)!, 0, { now: 0, reduced, scale: 1, idles: !reduced, level: reduced ? "off" : "light" });
+    const car = at("car");
+    expect([car.x, car.y, car.rotation, car.value]).toEqual([604, 397, 0.1, 0.5]);
+    expect(car.body, "an engine does not breathe").toBeNull();
+    const foe = at("foe");
+    // A hundred px up and twenty right of the car's foot, turned with it.
+    expect(foe.x).toBeCloseTo(604 + 20 * Math.cos(0.1) + 100 * Math.sin(0.1), 6);
+    expect(foe.y).toBeCloseTo(397 + 20 * Math.sin(0.1) - 100 * Math.cos(0.1), 6);
+    expect(foe.rotation).toBeCloseTo(0.1, 6);
+    // Motion off: everyone where the scene stands them.
+    expect([at("car", true).x, at("foe", true).x, at("foe", true).rotation]).toEqual([600, 620, 0]);
+  });
+
+  it("has a foe on the ground climb onto a car, never appear there", () => {
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "flash", defeat: "slides", enters: "slides" }), pictured: () => true });
+    const f = (id: string, x: number, y: number, rides?: string): StageFigure => ({ id, art: "blob", faces: "left", feet: { x, y }, height: 200, weight: "medium", kind: "fighter", dark: false, ...(rides === undefined ? {} : { rides }) });
+    const scene = (foe: StageFigure): StageScene => ({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f("car", 600, 400), foe] });
+    const o = { now: 0, reduced: false, scale: 1, idles: false, level: "light" as const };
+    d.place(scene(f("foe", 1000, 700)), 0);
+    d.place(scene(f("foe", 600, 300, "car")), 1000);
+    const at = (t: number) => d.sampleOf(d.rigs.get("foe")!, t, o);
+    expect([at(1000).x, at(1000).y]).toEqual([1000, 700]);
+    expect(at(1100).x).toBeGreaterThan(600);
+    expect([at(3000).x, at(3000).y]).toEqual([600, 300]);
   });
 });

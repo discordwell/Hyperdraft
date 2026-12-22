@@ -18,6 +18,7 @@ import { CRUISE, FULL_ENGINE } from "./parts.ts";
 import { Ride } from "./ride.ts";
 import { makeSmoke } from "./smoke.ts";
 import { Travel } from "./travel.ts";
+import { Under } from "./under.ts";
 
 /** The camera's drawing back as a fight opens: how near it starts at most, and how long it takes, by the train's length. */
 const OPEN = { nearest: 1.9, least: 1.16, ms: 900, car: 95 } as const;
@@ -50,7 +51,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const smoke = makeSmoke();
   const back = new Container();
   const front = new Container();
-  back.addChild(land.back, smoke.back);
+  const under = new Under();
+  back.addChild(land.back, under.root, smoke.back);
   front.addChild(land.front, smoke.front);
 
   let scene: StageScene | null = null;
@@ -156,6 +158,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         standing: all,
       };
       land.draw(going);
+      under.draw(going, (id) => place(id) !== null);
       smoke.draw(going);
     },
     carry(who) {
@@ -170,6 +173,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       land.destroy();
       gear.destroy();
       smoke.destroy();
+      under.destroy();
       back.destroy({ children: true });
       front.destroy({ children: true });
     },

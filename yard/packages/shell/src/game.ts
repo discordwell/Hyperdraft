@@ -681,7 +681,13 @@ export type StageTable = {
   readonly renderer?: Theatre;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
-  looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
+  looks(art: string): {
+    readonly hit: HitLook;
+    readonly defeat: DefeatLook;
+    readonly enters?: EnterLook;
+    /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
+    readonly floor?: false;
+  };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): {
     readonly picture: string;

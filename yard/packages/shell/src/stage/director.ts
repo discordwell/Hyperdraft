@@ -11,7 +11,7 @@
 // the stage up with the replay. The owner, 2026-12-07 (BRIEF 5.16): figures idle lightly, react when hit, and move when
 // they attack.
 
-import type { Beat, DefeatLook, EnterLook, FigureId, HitLook, StageFigure, StageScene, Swing, Weight } from "../game.ts";
+import type { Beat, FigureId, StageFigure, StageScene, StageTable, Swing, Weight } from "../game.ts";
 import type { AttackBeat } from "./beats.ts";
 import { Strikes, melee } from "./beats.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
@@ -223,7 +223,7 @@ export type Rig = {
   /** The poses it has a picture of (ArtTable.figure): any other is its stand-in, leaning as the pose would (rig.ts). */
   pictured: ReadonlySet<string>;
   /** How it takes a hit and how it goes down (StageTable.looks). */
-  looks: { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
+  looks: ReturnType<StageTable["looks"]>;
   /** The figure it stands on and moves with (StageFigure.rides), or null. */
   rides: FigureId | null;
   /** Each pose drawn off the ground, its height above the feet as a share of the idle height (StageFigure.lifts). */
@@ -335,7 +335,7 @@ export type Fx =
 export type DirectorEnv = {
   /** The poses an art key has, its idle first (StageTable.poses). */
   readonly poses: (art: string) => readonly string[];
-  readonly looks: (art: string) => { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
+  readonly looks: (art: string) => ReturnType<StageTable["looks"]>;
   /**
    * Whether the art table has a picture of `art` in `pose` (ArtTable.figure); without one the stand-in leans as the
    * pose would.

@@ -334,7 +334,7 @@ export class ActorView {
       this.body.anchor.set(art.feetX / art.width, art.bottom / art.height);
     }
     this.body.visible = true;
-    this.floor.visible = true;
+    this.floor.visible = r.looks.floor !== false && r.rides === null;
     const back = this.returning(s, art, k);
     this.root.position.set(s.x + back.dx, s.y);
     this.root.rotation = s.rotation;

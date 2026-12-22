@@ -65,7 +65,7 @@ export type Scenery = {
   /** How `who` rides this frame, or null to leave it to the shell. Asked only on a `moving` frame. */
   carry(who: FigureId): Carry | null;
   /**
-   * What the scenery draws on a figure's own drawing (a wheel over its painted one). `layer` is the figure's, kept
+   * What the scenery draws on a figure's own drawing (a wheel over the one in it). `layer` is the figure's, kept
    * across frames: it lies over the drawing in the drawing's own px from its top left corner, and goes where the figure
    * goes. `art` and `pose` are the drawing shown.
    */
