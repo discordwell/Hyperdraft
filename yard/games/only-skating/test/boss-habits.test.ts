@@ -14,7 +14,9 @@ import { FOE_HP, lineValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FoeLine, LineView } from "../mechanics/types.ts";
 import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
-import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { publicModel } from "../../../packages/sim/src/index.ts";
+import { playerOf } from "../players/rows.ts";
+import { act, edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 
@@ -260,5 +262,18 @@ describe("foes who call each other", () => {
       }
       expect([room, s.screen.screen]).toEqual([room, "reward"]);
     }
+  });
+});
+
+// Found in whole runs, 2026-12-22: at 83 health, five energy and five cards the test player let the lord's first room kill
+// her, for all three rooms still to beat counted for more than a loss.
+describe("the test player in a fight of three rooms", () => {
+  it("plays for her life, however much is still to beat", () => {
+    const HAND = ["brace", "brace", "brace"];
+    let s = plantHand(game, fightOf(game, fight("a3-boss") as string, [...STARTER, "brace"], { difficulty: "hard", hp: 20, act: 3 }), HAND);
+    expect(endTurn(game, s, "ride").state.run.hp, "a turn of nothing is her last").toBe(0);
+    const player = playerOf("careful");
+    for (let i = 0; i < 9 && s.screen.screen === "encounter" && s.screen.enc.turn === 1; i++) s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key as string).state;
+    expect(s.run.hp).toBeGreaterThan(0);
   });
 });

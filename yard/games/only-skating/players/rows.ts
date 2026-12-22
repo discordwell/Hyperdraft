@@ -38,7 +38,10 @@ import { KINDS } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
 
 /** The turn search as narrow as it can be and play as well: over the same fights of random decks it lost as much health as the reference's own width (0.6 less, give or take 0.4, in 49), in two fifths of the time. The steps are a bound for a turn of forty tricks, which no other turn comes near. */
-export const QUICK = ["--beam", "6", "--distinct", "1", "--samples", "1", "--max-steps", "4000"] as const;
+const NARROW = ["--beam", "6", "--distinct", "1", "--samples", "1", "--max-steps", "4000"] as const;
+/** A fight lost is worse than any that goes on. The search counts what is still to beat against a turn she lives through, and in a fight of three rooms that is more than the 1000 it takes for a loss (packages/sim `EVAL_WEIGHTS`): she then rode an empty line to her death with a full hand. */
+const LIVES = ["--eval", "loss=-100000"] as const;
+export const QUICK = [...NARROW, ...LIVES] as const;
 /** The cards of her kind a forced player takes before she may pass one. */
 export const KIND_FIRST = 6;
 
