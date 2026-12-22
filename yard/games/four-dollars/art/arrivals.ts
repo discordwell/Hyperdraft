@@ -76,6 +76,9 @@ const WIPES: Readonly<Record<string, readonly (readonly (readonly [number, numbe
   "char.ma_mulcahy.idle": [[[78, 48], [119, 48], [117, 60], [100, 76], [92, 83], [78, 86]]],
 };
 
+/** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
+const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle" };
+
 const args = process.argv.slice(2);
 const after = (flag: string): string[] => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));
 const from = args.find((a, i) => !a.startsWith("--") && !["--again", "--look"].includes(args[i - 1] ?? ""));
@@ -98,16 +101,17 @@ const save = (file: string, text: string): void => {
   renameSync(`${file}.part`, file);
 };
 
-const asks = new Map<string, Ask>(readdirSync(ASKS).filter((f) => f.endsWith(".json")).sort().flatMap((f) => (JSON.parse(readFileSync(join(ASKS, f), "utf8")) as { subjects: Ask[] }).subjects.map((s): [string, Ask] => [s.key, s])));
+const asks = new Map<string, Ask>(readdirSync(ASKS).filter((f) => f.endsWith(".json")).sort().flatMap((f) => (JSON.parse(readFileSync(join(ASKS, f), "utf8")) as { subjects: Ask[] }).subjects.map((s): [string, Ask] => (FIGHTERS[s.key] === undefined ? [s.key, s] : [FIGHTERS[s.key]!, { ...s, key: FIGHTERS[s.key]!, kind: "char" }]))));
 const pool = join(repo, (JSON.parse(readFileSync(join(client, "art/paintings.json"), "utf8")) as { folder: string }).folder);
 const ledgerFile = join(pool, "arrived.json");
 const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(readFileSync(ledgerFile, "utf8")) as Record<string, string>) : {};
 
 /** The raw paintings on hand by key, each with the start of its hash. */
-const raw = new Map<string, { readonly file: string; readonly sha: string }>();
+const raw = new Map<string, { readonly file: string; readonly sha: string; readonly turned: boolean }>();
 for (const f of readdirSync(from).sort()) {
   const m = /^((?:char|person|bust|bg)\..+)\.(webp|png)$/.exec(f);
-  if (m !== null && !raw.has(m[1]!)) raw.set(m[1]!, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16) });
+  const key = m === null ? undefined : (FIGHTERS[m[1]!] ?? m[1]!);
+  if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key });
 }
 const unknown = [...raw.keys()].filter((k) => !asks.has(k));
 const again = new Set(after("--again"));
@@ -145,7 +149,7 @@ try {
   const rawDir = join(work, `raw/${STYLE}`);
   const out = join(work, "out");
   for (const d of [rawDir, join(work, `matte/${STYLE}`), out]) mkdirSync(d, { recursive: true });
-  const jobs = todo.map((key) => ({ key, file: raw.get(key)!.file, figure: !key.startsWith("bg."), raw: join(rawDir, `${key}.png`), matte: join(work, `matte/${STYLE}`, `${key}.png`), face: FACES[key] ?? null, wipe: WIPES[key] ?? null }));
+  const jobs = todo.map((key) => ({ key, file: raw.get(key)!.file, turned: raw.get(key)!.turned, figure: !key.startsWith("bg."), raw: join(rawDir, `${key}.png`), matte: join(work, `matte/${STYLE}`, `${key}.png`), face: FACES[key] ?? null, wipe: WIPES[key] ?? null }));
   save(join(work, "jobs.json"), JSON.stringify(jobs));
   const seen = new Map((JSON.parse(run("python3", [join(here, "arrivals.py"), "open", join(work, "jobs.json"), join(workshop, "models/dw-ll_ucoco_384.onnx")])) as Seen[]).map((s) => [s.key, s]));
 
