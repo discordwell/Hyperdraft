@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as rules from './rules.mjs'
+import { inLane, name } from './core.mjs'
 import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
@@ -34,6 +35,9 @@ test('what End turn says it costs is what it costs', () => {
 })
 test('the number on a side is the strength of its shot', () => { // 22 December: a Cross Passage fires a gun of the other side too, and the number left it out
   everyFight((s, key) => { if (!key.startsWith('fire:')) return; const { shot } = rules.step(s, key).events.find((e) => e.t === 'side'); assert.equal(rules.see(s).me.power[key.slice(5)], shot, key) })
+})
+test('the rows at the wheel name the guns that look at a foe', () => { // 22 December: "I could not see before the swing in which row they would arrive"
+  everyFight((s) => { const side = rules.before(s), at = rules.stands(s); for (const p of s.pieces) if (/^guns? /.test(at[name(p)]?.gun)) { const S = side[name(p)][0] === 'port' ? 'L' : 'R'; const see = [1, 2, 3, 4, 5].filter((g) => inLane(s, S, g - 1).includes(p)); assert.equal(at[name(p)].gun.split(',')[0], see.length > 1 ? `guns ${see[0]} to ${see.at(-1)}` : `gun ${see[0]}`) } })
 })
 test('nobody stands on somebody, nobody leaves the board, and everything has its word', () => {
   everyFight((s) => {
@@ -78,4 +82,36 @@ test('the last one alone turns away, but not from astern and not while one hit c
 test('the page says what the next fight is, on Regular and on Hard', () => { // 22 December: the table began to read a line-up's `hard` as a line-up of its own, ours was a list of foes, and on Hard the sentence was gone
   const { choice } = pages(rules, WORDS)
   for (const hard of ['regular', 'hard']) for (let seed = 1; seed <= 6; seed++) for (const leg of [0, 1]) assert.match(choice({ ...sail(rules, seed, hard), leg, offer: { cards: [], parts: ['anchor'] } }, { card: null }, 'card'), /<p>Next: <b>[^<]+<\/b>\. \w{3}/)
+})
+
+test('a Freighter keeps the turn it names, and says when somebody stands in its way', () => { // 22 December: one astern showed no timer, and the next turn it said "hits in 1": the Fire Boat before it had gone
+  let told = 0, off = 0
+  everyFight((s) => {
+    if (s.over || s.orders < 1) return
+    for (const q of rules.see(s).foes) if (q.kind === 'breaker') {
+      if (q.wait === null) { if (q.held) { off++; assert.match(q.says, /in its way/) } continue }
+      let t = s; for (let k = 0; k < q.wait && !t.over; k++) { t = rules.step(t, 'end').state; const o = !t.over && rules.see(t).foes.find((p) => p.id === q.id); if (o) assert.equal(o.wait, q.wait - k - 1) }
+      if (!t.over && rules.see(t).foes.some((p) => p.id === q.id)) { const r = rules.step(t, 'end'); if (r.state.over || r.events.some((e) => e.t === 'gone' && e.id === q.id)) continue; told++; assert.ok(r.events.some((e) => e.t === 'hit' && (e.by === q.id || e.to === q.id))) }
+    }
+  })
+  assert.ok(told > 50 && off > 0, `${told} ${off}`)
+})
+
+test('a foe costs at the wheel what it takes when it fires, and a Torpedo meets whom it was said to meet', () => { // 22 December: somebody read "stern: Freighter 5" as "out of the way"; and the only Torpedo they sent ran into a Freighter that moved into its way
+  let shot = 0, met = 0
+  const alone = (s, p) => { const t = structuredClone(s); t.pieces = t.pieces.filter((q) => q.id === p.id); t.late = []; t.hull = 90; return t }
+  everyFight((s) => {
+    for (const p of s.pieces) if (p.side === 'foe' && p.wait === 0 && ['toll', 'fireboat', 'pilot'].includes(p.kind) && !p.fighters) { const t = alone(s, p); assert.equal(rules.stands(t)[name(p)].costs, 90 - rules.step(t, 'end').state.hull); shot++ }
+    const key = rules.legal({ ...s, orders: 3, hand: [{ uid: 'x', id: 'torpedo' }] }).find((k) => k.card === 'x')?.key; if (s.over || !key) return
+    const on = { ...structuredClone(s), orders: 3, hand: [{ uid: 'x', id: 'torpedo' }] }, m = rules.meets(on, key).at(-1); if (!m.kind) return
+    let t = rules.step(on, key).state, last; for (let k = 0; k <= m.in; k++) last = rules.step(t, 'end'), t = last.state
+    const hit = last.events.find((e) => e.t === 'hit' && e.by === 'torpedo'); assert.equal(hit.dmg > 0, m.wrecks); assert.equal(hit.shot, m.n); met++
+  })
+  assert.ok(shot > 20 && met > 10, `${shot} ${met}`)
+})
+
+test('her own side fires past the Torpedo it has sent', () => { // 22 December: a side that fired after a Torpedo had gone out past it wrecked that Torpedo
+  const s = rules.start(3, 'three'), load = () => ({ card: 'shell', ready: true, holds: 1, waited: 1 })
+  s.pieces = s.pieces.filter((p) => p.side === 'mine'); s.guns.R = [load(), load(), load(), load(), load()]; s.hand = [{ uid: 'x', id: 'torpedo' }]
+  assert.equal(rules.step(rules.step(s, 'card:x:R1').state, 'fire:starboard').state.pieces.filter((p) => p.kind === 'torpedo').length, 1)
 })

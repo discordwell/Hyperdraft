@@ -35,7 +35,7 @@ export function refresher(table, lessons, leave, more = []) {
       const states = [l.state], step = ++run; cost = ''; say(l.asks); await shown
       for (const k of l.then(key)) { if (step !== run) return; states.push(table.state); await wait(250); if (step !== run) return; if (table.keys().includes(k)) await table.press(k, true) }
       if (step !== run) return
-      if (l.right(key)) return say(l.answer, [i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['To the fight', () => out(false), 'on'], ...(i + 1 < lessons.length ? [] : more.map(([t, go]) => [t, () => { run++; box.gone(); go() }]))], 'good')
+      if (l.right(key)) return say(l.answer, [i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['Done', () => out(false), 'on'], ...(i + 1 < lessons.length ? [] : more.map(([t, go]) => [t, () => { run++; box.gone(); go() }]))], 'good')
       const wrong = typeof l.wrong === 'function' ? l.wrong(key) : l.wrong; say(wrong, [], 'bad'); await wait(2600)
       for (const s of states.reverse()) { if (step !== run) return; table.begin(s, undefined, nobody); await wait(170) }
       if (step === run) ask(i, [...tried, key], wrong)
@@ -51,7 +51,7 @@ export function pictures(table, title, list, leave) {
   const out = () => { run++; box.gone(); leave() }
   async function show(i) {
     const p = list[i], step = ++run, on = i + 1 < list.length
-    box.say(`${title}, ${i + 1} of ${list.length}`, p.title, p.text, [on ? ['Next', () => show(i + 1), 'on'] : ['To the fight', out, 'on'] /* first, so that it stands in one place on every page */, ...(i ? [['Back', () => show(i - 1)]] : []), ...(on ? [['Close', out, 'skip']] : [])])
+    box.say(`${title}, ${i + 1} of ${list.length}`, p.title, p.text, [on ? ['Next', () => show(i + 1), 'on'] : ['Done', out, 'on'] /* first, so that it stands in one place on every page */, ...(i ? [['Back', () => show(i - 1)]] : []), ...(on ? [['Close', out, 'skip']] : [])])
     while (step === run) for (const s of p.scenes) {
       if (step !== run) return
       table.begin(s.state, undefined, nobody); await wait(1100)

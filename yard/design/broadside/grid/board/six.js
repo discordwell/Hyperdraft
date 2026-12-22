@@ -64,7 +64,9 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       const used = still && Object.values(before ?? {}).some((b) => b.includes(s.side)), k = warm(hot, s.side) ? 0.2 : s.fires ? 0.17 : used ? 0.1 : 0; if (!k) return
       const cells = lane(me, i); for (const c of cells) low.poly(sc.poly(c, 0.96), GOLD, k, 0.35)
     })
-    const foes = V.foes, end = new Map(), marks = new Map()
+    const foes = V.foes, end = new Map(), marks = new Map(), over = new Set()
+    // The mark of whom she runs over stands on its far side: between it and her stands the red number of its shot, and the mark lay on that. (A player, 2026-12-22.)
+    const beyond = (c) => { const a = sc.flat(c), [x, z] = me.cells.map(sc.flat).sort((p, q) => Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(q[0] - a[0], q[1] - a[1]))[0], d = Math.hypot(a[0] - x, a[1] - z), u = d ? (phone ? 0.95 : 0.6) * sc.S / d : 0; return [a[0] + (a[0] - x) * u, a[1] + (a[1] - z) * u] }
     if (t) {
       const ends = new Map([['me', t.after.me], ...[...t.after.foes, ...t.after.small].map((b) => [b.id, b])])
       for (const s of t.shots) {
@@ -73,7 +75,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
         for (const h of s.hits) if (h.to === 'me') { const key = String(h.cell); end.set(key, [...(end.get(key) ?? []), { from: foes.find((b) => b.id === s.by)?.at ?? l.cells[0], h, k }]) }
       }
       for (const all of end.values()) { const n = all.reduce((q, { h }) => q + h.full, 0), twice = all.some(({ h }) => /^(bow|stern)$/.test(h.side)); const a = sc.flat(all[0].from), b = sc.flat(all[0].h.cell), u = 0.64 * sc.S / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); tag([b[0] + (a[0] - b[0]) * u, b[1] + (a[1] - b[1]) * u], sc.UP * 0.7, `${n}${twice ? '<i>double here</i>' : ''}`, `strikes${all[0].k < 1 ? ' dim' : ''}`) }
-      for (const h of t.bumps) if (h.to === 'me' && h.cell) tag(sc.flat(h.cell), 12, `✕ <b>${hit(h)}</b>`, 'hit')
+      for (const h of t.bumps) if (h.to === 'me' && h.cell) { over.add(String(h.cell)); tag(beyond(h.cell), 12, `✕ <b>${hit(h)}</b>`, 'hit') }
       if (!still) {
         const lights = new Map(); for (const s of t.shots) for (const h of s.hits) if (h.to === 'me' && (h.dmg || h.guard)) lights.set(h.side, { dmg: (lights.get(h.side)?.dmg ?? 0) + h.dmg, guard: h.guard || lights.get(h.side)?.guard })
         for (const [side, h] of lights) { const s = me.sides.find((q) => q.side === side); const tug = !h.dmg && sc.where('guard'); tag(tug || sc.flat(s.cells[1]), tug ? 6 : sc.UP, h.dmg ? `−${h.dmg}` : words.guard ?? 'held', `hit${h.dmg ? '' : ' held'}${tug ? ' tug' : ''}`) }
@@ -95,7 +97,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       const m = marks.get(b.id), gone = t && !still && t.gone.some((e) => e.id === b.id && (e.why === 'destroyed' || e.why === 'crushed'))
       const up = sc.g.spin(sub(b.at, me.at), -me.face)[1] < 0
       tag(sc.flat(b.at), 0, `<b>${b.hull}</b>${phone || close(b) ? '' : esc(kinds[b.kind]?.name ?? b.kind)}${sits.has(b.id) || b.note ? `<em>${esc(sits.get(b.id) ?? b.note)}</em>` : ''}`, `size${up ? ' up' : ''}${focus && focus !== b.id ? ' dim' : ''}`)
-      if (!still && (gone || m)) tag(sc.flat(b.at), 16, gone ? '✕' : m, gone ? 'doom' : 'short')
+      if (!still && (gone || m) && !(gone && over.has(String(b.at)))) tag(t.gone.some((e) => e.id === b.id && e.why === 'crushed') ? beyond(b.at) : sc.flat(b.at), 16, gone ? '✕' : m, gone ? 'doom' : 'short')
     }
   }
 
