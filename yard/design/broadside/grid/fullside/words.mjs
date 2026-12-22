@@ -16,7 +16,7 @@ export const WORDS = {
   // the timer stands beside a foe as `in 2`, `in 1`, `now`: its size is the only bare number it has
   turn: turn.map((l) => l.replace('Every foe has a timer, and shows a pale place where it goes next. When you end the turn, those at 0 fire', 'Beside every foe stands its timer: in 2, in 1, now. A pale place shows where it goes next. When you end the turn, those at now fire')),
   decks: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].name])),
-  about: { ...Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].text])), first: 'Seven Charges, two Shutters, Held Breath, Hard Over, Fighters.' }, // the first deck changed on 2026-12-22: README.md
+  about: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].text])),
   free: 'Free this turn', // on a small ship that a Roll Call has brought home
   cards: {
     shell: card('charge', RED), shutter: card('shutter', GREEN), barge: card('tug', BLUE),
