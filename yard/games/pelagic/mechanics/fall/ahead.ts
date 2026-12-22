@@ -130,8 +130,11 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
   };
 
   const first = playing((copy) => redrawPiles(copy, SCREEN_SEED), null);
-  const kind = kindIn(game);
-  const ways = draws === 0 ? 0 : waysUnseen(state, kind);
-  const others = Array.from({ length: Math.min(ways, OTHERS) }, (_, i) => Math.floor((i * ways) / Math.min(ways, OTHERS))).map((way) => playing((copy) => redrawOtherwise(copy, way, kind), way));
-  return { ...first, unknown: { draws, from }, others, blind: ends ? blind.map(Number) : [] };
+  let others: readonly Playing<GameState>[] | null = null;
+  const played = (): readonly Playing<GameState>[] => {
+    const kind = kindIn(game);
+    const ways = draws === 0 ? 0 : waysUnseen(state, kind);
+    return Array.from({ length: Math.min(ways, OTHERS) }, (_, i) => Math.floor((i * ways) / Math.min(ways, OTHERS))).map((way) => playing((copy) => redrawOtherwise(copy, way, kind), way));
+  };
+  return { ...first, unknown: { draws, from }, others: () => (others ??= played()), blind: ends ? blind.map(Number) : [] };
 }
