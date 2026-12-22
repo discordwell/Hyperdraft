@@ -55,10 +55,7 @@ export default defineGame<Hearthstone>({
   tell,
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
-  cause: (over) => {
-    if (over.cause === 'the hero fell') return over.won ? 'Their hero fell' : 'Your hero fell';
-    if (over.cause === 'the deck ran out') return over.won ? 'Their deck ran out' : 'Your deck ran out';
-    return over.cause;
-  },
+  cause: (over, _last, _page, whose) => (over.won === null ? over.cause : over.cause.replace(/^the /, `${whose(over.won ? 'foe' : 'you')} `)),
+  emptyDeck: 'Every draw from an empty deck hurts your hero: 1, then 2, then 3.',
   dies: (from, to) => /minions|weapon/.test(from) && (to === null || /graveyard/.test(to)),
 });

@@ -174,6 +174,16 @@ def _():
     assert s.pick("Kuriboh").at("Kuriboh") == "hand"
 
 
+@plays("The White Stone of Legend")
+def _():
+    s = Scene(mine=["The White Stone of Legend"], hand=["Dark Hole"], deck=["Kuriboh", "Blue-Eyes White Dragon"]).do("play", "Dark Hole")
+    assert s.at("Blue-Eyes White Dragon") == "hand" and s.at("The White Stone of Legend") == "grave"
+    s = Scene(hand=["Lightning Vortex", "The White Stone of Legend"], theirs=["Luster Dragon"], deck=["Blue-Eyes White Dragon"])
+    assert s.do("play", "Lightning Vortex").at("Blue-Eyes White Dragon") == "hand"  # a discard is enough
+    s = Scene(hand=["Lightning Vortex", "The White Stone of Legend"], theirs=["Luster Dragon"], deck=["Kuriboh"])
+    assert s.do("play", "Lightning Vortex").at("Kuriboh") == "deck"
+
+
 @plays("Sinister Serpent")
 def _():
     s = Scene(grave=["Sinister Serpent"], first=1).do("end")

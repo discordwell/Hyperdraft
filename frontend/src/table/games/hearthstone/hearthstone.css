@@ -88,6 +88,7 @@
 .hs-scroll b { display: block; font-size: 1.2em; line-height: 1.1; margin-bottom: 3px; }
 .t-inspect .hs-scroll { display: none; }
 .t-announce-card .hs-scroll { margin: 10cqw 2.4cqw 0; }
+.t-announce-words { display: none; } /* the frame's; here they stand on the scroll */
 
 /* A card over the kiln runs together into the stone it will be. */
 .t-table[data-game=hearthstone] .t-held-card { clip-path: polygon(50% -70%, 170% 50%, 50% 170%, -70% 50%); transition: scale .16s, clip-path .22s cubic-bezier(.3, .9, .4, 1), filter .22s; }
@@ -231,6 +232,7 @@
 .t-table[data-game=hearthstone] .t-hand-card { aspect-ratio: 146 / 190; border-radius: 6px; }
 .t-table[data-game=hearthstone] .t-hand-card::after { box-shadow: none !important; }
 .hs-hand[data-can=spot] { box-shadow: 0 0 calc(40 * var(--u)) calc(12 * var(--u)) rgb(255 222 140 / .55); }
+.hs-controls { pointer-events: none; } /* it lies over your deck and graveyard */
 .hs-controls .t-controls { position: absolute; inset: 0; display: block; }
 .hs-disc { position: absolute; right: calc(18 * var(--u)); top: calc(2 * var(--u)); width: calc(160 * var(--u)); height: calc(160 * var(--u)); border-radius: 50%; }
 .hs-disc[data-sun=you] { --day: 1; }

@@ -4,7 +4,7 @@ Their house is the one that suffers. Their sunbeam pays 1 a cat, so they must li
 
 ## What to keep
 
-The Bedraggled Earl until their bowl stands one below its limit. Princess Mayhem the Fourth until one of their places is much fuller than yours. Jealous Delilah for a side that lives by its couch.
+The Bedraggled Earl until their bowl stands one below its limit. Princess Mayhem the Fourth until one of their places is much fuller than yours. Madam Inkblot for the last rounds: a cat of yours that has done its work, or done harm, goes for 4 points.
 
 ## Lines
 
