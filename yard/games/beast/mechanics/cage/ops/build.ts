@@ -13,6 +13,7 @@
 //   out at half its nerve, its panic gone. It is not Cornered and its escapes do not rise; it is no burst, so no trophy
 //   that hears a burst hears it. The card's own Loud step finds it at half its nerve, so it stays out until a card
 //   frightens it to its nerve (promise 3). On an empty cage nothing goes out. `releaseNear` n: it goes out n short.
+//   `barsByOut` n: n bars for each point it pushed as it went.
 // - `blockToBars` n (Carry the Set; F2): n percent of his Block, rounded down, comes off and goes up as bars, so the
 //   defense it turns into bars no longer guards (LN141).
 // - `brawl` (Cage Match, 2026-12-22): the two things in the cage that push hardest fight, the first in on a tie. The
@@ -57,6 +58,8 @@ export type BuildState = {
   off: Record<string, number>;
   /** The cards the card being played drew for `barsByDrew`. */
   drew: number;
+  /** What the thing the card being played let out pushed as it went, for `barsByOut`; 0 where none went. */
+  out: number;
   /** Deluxe Cage's percent down for the fight, every copy's added. */
   up: number;
   /** Scaffolding's better copies down, and the bars they put up at each door. */
@@ -65,7 +68,7 @@ export type BuildState = {
   caught: number;
 };
 
-const fresh = (): BuildState => ({ spare: 0, half: 0, cheap: 0, off: {}, drew: 0, up: 0, more: { copies: 0, bars: 0 }, caught: 0 });
+const fresh = (): BuildState => ({ spare: 0, half: 0, cheap: 0, off: {}, drew: 0, out: 0, up: 0, more: { copies: 0, bars: 0 }, caught: 0 });
 
 const stateOf = (s: CageState): BuildState => famOf(s, "build");
 
@@ -133,8 +136,10 @@ const RELEASE_PCT = 50;
 /** The least pusher goes back out with `left` of its nerve left, its panic gone. */
 function release(w: WordAct, ev: "build:released" | "build:releasedNear", left: (nerve: number) => number): void {
   const uid = pickRelease(w.kit);
+  stateOf(w.s).out = 0;
   if (uid === null) return w.port.emit("build:noneOut", 0);
   const th = w.kit.caged().find((x) => x.uid === uid)!;
+  stateOf(w.s).out = w.kit.pushOf(th);
   w.s.inCage = w.s.inCage.filter((u) => u !== uid);
   delete w.s.panic[key(uid)];
   w.port.restoreNerve(uid, left(th.nerve));
@@ -210,6 +215,8 @@ function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number
       return 1 + n * s.cells.length;
     case "barsByDrew":
       return n * stateOf(s).drew;
+    case "barsByOut":
+      return n * stateOf(s).out;
     // The health a door held now would cost: none where the bars hold, or the cage is empty.
     case "holdNow":
       return s.inCage.length === 0 || kit.short() === 0 ? 0 : holdingAt(s, n, () => holdPrice(s, port, ctx));
@@ -305,6 +312,8 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     }
     case "barsByDrew":
       return w.kit.addBars(w.n * st.drew);
+    case "barsByOut":
+      return w.kit.addBars(w.n * st.out);
     case "barsByCaught":
       return w.kit.addBars(tally(caughtInRun(w.s), w.n, 0));
     case "barsByCaughtAgain":
@@ -389,6 +398,8 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
       return `${text("brawl", k, q, who, said)}. Again while two push`;
     case "drawByCells":
       return `draw a card, and ${num} more for each cell shut this fight`;
+    case "barsByOut":
+      return `put up ${k === 1 ? "as many bars" : `${num} times as many bars`} as it pushed`;
     case "barsByDrew":
       return `put up ${q((m) => (m === 1 ? "bar" : "bars"))} for each card this draws`;
     case "barsByCaught":
@@ -495,6 +506,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A card, and the cells of a fight half done.
     case "drawByCells":
       return (1 + n * FIGHT.cells) * CARD * FOE_HP;
+    // On the turns the cage is short, what comes out of it stands beside it as bars.
+    case "barsByOut":
+      return k.caged * FIGHT.shortShare * bars(n * k.push);
     case "barsByDrew":
       return bars(n * (1 + FIGHT.cells));
     case "barsByCaught":
@@ -545,6 +559,7 @@ export const build: Family = {
   fresh,
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
+  joins: (ev, k, q, last) => (ev === "barsByOut" && last.ev === "bars" ? `${last.text}, and ${k === 1 ? "as many" : `${q(() => "")} times as many`} more as it pushed` : null),
   worth,
   now,
   grows,

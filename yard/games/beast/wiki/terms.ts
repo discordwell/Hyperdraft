@@ -234,6 +234,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   halfHold: NONE,
   releaseOne: { reads: [T.push] },
   releaseNear: { reads: [T.push] },
+  barsByOut: { makes: [T.bars], reads: [T.push] },
   blockToBars: { makes: [T.bars], reads: [T.block] },
   brawl: { makes: [T.block], reads: [T.push] },
   brawlOn: { makes: [T.block], reads: [T.push] },

@@ -960,6 +960,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   brawl: { glyph: "block", per: "push" },
   brawlOn: { glyph: "block", per: "push" },
   drawByCells: { glyph: "draw", per: "cell" },
+  barsByOut: { glyph: "bars", per: "push" },
   barsByDrew: { glyph: "bars", per: "draw" },
   barsByCaught: { glyph: "bars", per: "cell", as: "every" },
   barsByCaughtAgain: { glyph: "bars", per: "cell", as: "every", and: { glyph: "bars", n: null, per: "cell" } },

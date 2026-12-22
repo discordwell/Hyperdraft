@@ -35,8 +35,9 @@ export const BUILD_KINDS = {
   // A held door this turn at a bar's price of 1 (d2 387; takes d1 Lean on It's re-face 197), or 1 for every two.
   brace: { name: "Brace Yourself", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, block(6), c("cheapHold", 1)), upgraded: face(0, block(6), c("halfHold", 2)) },
   // The fixer's F7: the least pusher goes back out at half its nerve, not Cornered and no burst (d2 388). Better, it is out
-  // for this door and back in at a whisper.
-  not_you: { name: "Not You", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, c("releaseOne"), c("bars", 4)), upgraded: face(0, c("releaseNear", 1), c("bars", 4)) },
+  // for this door and back in at a whisper. 2026-12-22: its push goes up as bars for what stays in, so it is worth the
+  // most on a cage that would burst; it was taken once in 110 offers.
+  not_you: { name: "Not You", ...route, role: "maker", aimed: false, rarity: "uncommon", base: face(0, c("releaseOne"), c("bars", 4), c("barsByOut", 1)), upgraded: face(0, c("releaseNear", 1), c("bars", 4), c("barsByOut", 1)) },
   // The fixer's F2: a converter, half his Block into bars (all of it at its better face), the Block spent (cx U38; LN141).
   carry_set: { name: "Carry the Set", ...route, role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("bars", 7), c("blockToBars", 50)), upgraded: face(1, c("bars", 7), c("blockToBars", 100)) },
   // 2026-12-22 (the cards round): two big things in one cage are easier than one. It took every bar down for one thing's
