@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import type { GitRun } from "../../../harness/run/lanes.ts";
 import { git, gitTry, sha } from "../../../harness/run/lanes.ts";
 import type { Judged } from "./reading.ts";
-import { standsFor } from "./reading-words.ts";
+import { standsFor, unreadOf } from "./reading-words.ts";
 
 export const READINGS = "yard/playtests/readings";
 
@@ -158,10 +158,11 @@ const shown = (w: Watch, at: string, file: string): string | null => {
 
 const stands = (commit: string): string => `- ${standsFor(commit)}`;
 
-/** The build a game's page on the trunk was read on, and whether it tells of this one: read on it, or said to stand for it. */
+/** The build a game's page on the trunk was read on, and whether it tells of this one: read on it, or said to stand for it, or that the runs of this one were too few. */
 function pageFor(w: Watch, h: Hosted): { readonly commit: string | null; readonly tells: boolean } {
   const commit = json<{ commit?: string }>(shown(w, trunk(w), `${h.game}.json`) ?? "")?.commit ?? null;
-  return { commit, tells: commit === h.commit || (commit !== null && (shown(w, trunk(w), `${h.game}.md`) ?? "").includes(stands(h.commit))) };
+  const words = (): string => shown(w, trunk(w), `${h.game}.md`) ?? "";
+  return { commit, tells: commit === h.commit || (commit !== null && [stands(h.commit), `- ${unreadOf(h.commit)}`].some((l) => words().includes(l))) };
 }
 
 /** The facts of the game's last page that is of another build than this, as a file for the reader with the page's words beside it; null where there is none. */
@@ -263,15 +264,18 @@ function commit(w: Watch, h: Hosted, message: string): void {
   git(w.worktree, ["commit", "--quiet", "-m", `reading: ${message}`, "--", ...files]);
 }
 
-/** Puts a reading's page and facts into the worktree, each whole or not at all, and commits them. */
-function placed(w: Watch, h: Hosted, from: string): void {
+/** Puts a reading's page and facts into the worktree, each whole or not at all, and commits them. False: the reading had too few runs, and left the page of an earlier build as it was but for a line that says so. */
+function placed(w: Watch, h: Hosted, from: string): boolean {
   mkdirSync(join(w.worktree, READINGS), { recursive: true });
   for (const f of [`${h.game}.md`, `${h.game}.json`]) {
     const to = join(w.worktree, READINGS, f);
     copyFileSync(join(from, f), `${to}.part`);
     renameSync(`${to}.part`, to);
   }
-  commit(w, h, readFileSync(join(from, `${h.game}.md`), "utf8").split("\n")[0]!.replace(/^# /, ""));
+  const text = readFileSync(join(from, `${h.game}.md`), "utf8");
+  const told = !text.includes(`- ${unreadOf(h.commit)}`);
+  commit(w, h, told ? text.split("\n")[0]!.replace(/^# /, "") : `${h.game}, too few runs of the build ${h.commit.slice(0, 9)}: the page there is stays`);
+  return told;
 }
 
 /** Where the game's page was read on a build of the same rules, says on it that it stands for this one too. False: it was not. */
@@ -295,6 +299,7 @@ export async function readOne(w: Watch, h: Hosted, anew = false): Promise<boolea
   const [name, to] = [h.commit.slice(0, 9), join(w.state, "pages", h.commit.slice(0, 12))];
   try {
     const same = !anew && standing(w, h);
+    let told = true;
     if (!same) {
       mkdirSync(to, { recursive: true });
       w.say(`${h.game}: reading ${name}`);
@@ -303,10 +308,10 @@ export async function readOne(w: Watch, h: Hosted, anew = false): Promise<boolea
         return true;
       }
       ready(w);
-      placed(w, h, to);
+      told = placed(w, h, to);
     }
     if (!(await pushed(w))) throw new Error("the page is made, and could not be pushed");
-    w.say(same ? `${h.game}: ${name} has the rules of the build its page was read on, which stands` : `${h.game}: ${name} is read and on ${w.trunk}`);
+    w.say(`${h.game}: ${name} ${same ? "has the rules of the build its page was read on, which stands" : told ? `is read and on ${w.trunk}` : "had too few runs: the page there is stays, with a line that says so. Given more time (--once, --minutes), it goes on from them"}`);
   } catch (e) {
     note(w, h.commit, true);
     w.say(`${h.game}: FAILED on ${name}: ${e instanceof Error ? e.message : String(e)}`);

@@ -1,14 +1,15 @@
 // The reading of a build (src/reading*.ts) on made-up runs whose answer is known.
 
 import { describe, expect, it } from "vitest";
-import type { Arm, Facts, Played, Read } from "../src/reading.ts";
+import type { Arm, Facts, Failed, Played, Read } from "../src/reading.ts";
 import { factsOf, fisher, holm, knownFrom, pilotOf, plainWhy, rankTest, room, signFlip } from "../src/reading.ts";
 import { ALIKE, alike, bySeed } from "../src/reading-since.ts";
+import { apartInLots, student } from "../src/how-sure.ts";
 import { candidates, hints } from "../src/reading.ts";
 import type { Chunk } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, fitting, flagsOf, mixes, next } from "../src/reading-plan.ts";
 import { mix, unit } from "../src/model.ts";
-import { MOST_LINES, lines, page } from "../src/reading-words.ts";
+import { MOST_LINES, filed, lines, page } from "../src/reading-words.ts";
 import type { World } from "./reading-world.ts";
 import { lostTo, readWorld, row } from "./reading-world.ts";
 
@@ -324,6 +325,14 @@ describe("what the last change did", () => {
     expect(lines(read(now, { ...by, before: { ...THEN, known } }))[0]).toMatch(/^Nothing moved enough to call since .*: the strongest test player won 27 of 40 runs, and 34 of 40 then; /);
   });
 
+  it("two players that lose the same seeds are one sign for each seed, not two", () => {
+    // Eight seeds lost by both: 16 runs won only there.
+    const both = (wins: (s: number) => boolean): Played[] => (["strongest", "habits"] as const).flatMap((who) => ran(who, false, 40, wins, () => 10));
+    const f = read([...both((s) => s >= 8), ...then(both(() => true))], { before: THEN });
+    expect(f.before!.since!.like[0]).toMatchObject({ onlyThen: 16, onlyNow: 0 });
+    expect(lines(f)[0]).toMatch(/^Harder than the build before \(999999999, of 18 December 2026\), likely: of 80 runs/);
+  });
+
   it("a page kept by an older kit counts whole once a few of its runs, played again by this one, come out alike, and only by those few where one does not", () => {
     const [then, now] = [ran("strongest", false, 60, (s) => s < 40, (s) => (s < 40 ? 14 : 6)), ran("strongest", false, 60, (s) => s < 20, (s) => (s < 20 ? 14 : 6))];
     const old = onFile(read(then));
@@ -449,7 +458,8 @@ describe("what the fights take", () => {
   const wide = (i: number): number => (i % 5) - 2;
   const THEN = { commit: "9".repeat(40), built: "2026-12-18", known: null, otherList: false };
   const then = (ps: readonly Played[]): Played[] => ps.map((p) => ({ ...p, arm: { ...p.arm, arm: "before" } as Arm }));
-  const with_ = (now: readonly Played[], was: readonly Played[] | null): string[] => lines(read([...now, ...(was === null ? [] : then(was))], was === null ? {} : { before: THEN }));
+  /** `cases`: the fights the build before has, met there or not. */
+  const with_ = (now: readonly Played[], was: readonly Played[] | null, cases: readonly string[] | null = null): string[] => lines(read([...now, ...(was === null ? [] : then(was))], was === null ? {} : { before: { ...THEN, cases } }));
   const N = 40;
   const all = (of: (i: number) => Played): Played[] => Array.from({ length: N }, (_, i) => of(i));
 
@@ -464,14 +474,16 @@ describe("what the fights take", () => {
     expect(alone[1]).toBe("Health an ordinary fight takes, and a hard one: Act 1: 3 and 10; Act 2: 6 and 27.");
   });
 
-  it("a fight the build before did not have is said to be new, with what it ends among the runs that met it; one that luck may have hidden is not", () => {
+  it("a fight the build before did not have is said to be new, with what it ends among the runs that met it; one that it had and no run met there is not", () => {
     // Act 2 has two bosses now where it had one, so each is met by half the runs: the old one ends fewer, and is no easier.
-    const now = all((i) => met(i, [{ act: 1, case: "Rat", takes: 0 }, { act: 1, case: i % 2 === 0 ? "Moth" : "Rat", takes: 0 }, { act: 2, case: i % 2 === 0 ? "Old King" : "New King", tier: "boss", takes: 20 + wide(i) }, ...(i < 2 ? [{ act: 2, case: "Stray", takes: 9 }] : [])], i >= 5 && i % 4 < 2));
+    const now = all((i) => met(i, [{ act: 1, case: "Rat", takes: 0 }, { act: 1, case: i % 2 === 0 ? "Moth" : "Rat", takes: 0 }, { act: 2, case: i % 2 === 0 ? "Old King" : "New King", tier: "boss", takes: 20 + wide(i) }, ...(i % 3 === 0 ? [{ act: 2, case: "Stray", takes: 9 }] : [])], i >= 5 && i % 4 < 2));
     const was = all((i) => met(i, [{ act: 1, case: "Rat", takes: 0 }, { act: 1, case: "Rat", takes: 0 }, { act: 2, case: "Old King", tier: "boss", takes: 20 + wide(i) }], i >= 5 && i % 4 < 2));
-    const l = with_(now, was);
+    const l = with_(now, was, ["Rat", "Old King", "Stray"]);
     const ended = now.filter((p) => p.row.end?.case === "New King").length;
     expect(l.find((x) => x.startsWith("New foes"))).toBe(`New foes: The New King (Act 2's boss) takes ${Math.round((ended * 60 + now.filter((p) => p.row.fights.some((f) => f.case === "New King" && f.won)).reduce((s, p) => s + 60 - p.row.fights.find((f) => f.case === "New King")!.hpOut, 0)) / 20)} health and ended ${ended} of the 20 runs that met it. The Moth (Act 1) takes next to nothing.`);
     expect(l.join("\n")).not.toMatch(/Stray|Old King.*(more|less|where it)/);
+    // Where that build's fights cannot be read, no foe is called new for not having been met there.
+    expect(with_(now, was).join("\n")).not.toContain("New foes");
   });
 
   it("the fights that take nothing or are over in two turns, and an act whose hard fights are no harder than the rest", () => {
@@ -491,6 +503,40 @@ describe("what the fights take", () => {
     for (const [a, b] of [[build(1, 0), build(2, 0)], [build(1, 0), build(1, 1)]] as const) expect(with_(a, b).join("\n")).not.toMatch(/than before|where it took/);
     const called = Array.from({ length: 40 }, (_, k) => with_(build(100 + k, 0), build(200 + k, 0)).join("\n")).filter((t) => /than before|where it took/.test(t));
     expect(called.length).toBeLessThanOrEqual(4);
+  });
+
+  it("one build read twice, by two players that fare alike on a seed, a few of whose fights go badly: hardly ever called changed, and never surely, however few of its seeds one reading has", () => {
+    // Each foe is met by half the seeds, and takes 2 or, one time in five, 25.
+    const foes = Array.from({ length: 16 }, (_, f) => ({ act: 1 + (f >> 3), case: `Foe ${f}`, tier: f % 4 === 3 ? ("elite" as const) : ("normal" as const) }));
+    const its = (from: number, n: number, k: number): Played[] =>
+      Array.from({ length: n }, (_, i) => from + i).flatMap((seed) =>
+        (["strongest", "habits"] as const).map((who, w) => {
+          const p = met(seed, foes.flatMap((f, j) => (unit(mix(k, seed, j)) < 0.5 ? [{ ...f, takes: (unit(mix(k, seed, j, 1)) < 0.2 ? 25 : 2) + (mix(k, seed, j, w) % 2) }] : [])));
+          return { ...p, arm: { ...PLAIN, who } };
+        }),
+      );
+    const pages = Array.from({ length: 80 }, (_, k) => (k % 2 === 0 ? with_(its(0, 20, k), its(100, 60, k)) : with_(its(0, 60, k), its(40, 20, k))).join("\n"));
+    expect(pages.filter((t) => /than before|where it took/.test(t)).length).toBeLessThanOrEqual(8);
+    expect(pages.filter((t) => /\(sure\) takes? (more|less)|where it took [^;]*\(sure\)/.test(t))).toEqual([]);
+  });
+
+  it("more runs of the player that loses the more health make no fight dearer: the build before is told as this one's mix of players would have found it", () => {
+    const by = (who: "strongest" | "habits", n: number): Played[] => Array.from({ length: n }, (_, i) => ({ ...met(i, [{ act: 1, case: "Rat", takes: (who === "habits" ? 20 : 4) + wide(i) }, { act: 1, case: "Ogre", tier: "elite", takes: (who === "habits" ? 30 : 14) + wide(i) }]), arm: { ...PLAIN, who } }));
+    const l = with_([...by("strongest", 20), ...by("habits", 60)], [...by("strongest", 60), ...by("habits", 20)]).join("\n");
+    // Counted run by run, the build before took 8 and 18.
+    expect(l).toContain("Act 1: 16 and 26 (was 16 and 26)");
+    expect(l).not.toMatch(/than before|where it took/);
+  });
+
+  it("of forty foes, the one that luck alone sets apart is not named", () => {
+    const foes = Array.from({ length: 40 }, (_, f) => `Foe ${f}`);
+    // The first takes a little more now, as luck does with one foe of twenty.
+    const build = (more: number): Played[] => all((i) => met(i + (more === 0 ? 0 : 500), foes.map((c, f) => ({ act: 1, case: c, takes: 6 + (f === 0 ? more : 0) + 3 * wide(i + f) }))));
+    const f = read([...build(2), ...then(build(0))], { before: THEN });
+    const first = f.fights!.foes.find((x) => x.case === "Foe 0")!;
+    expect(first.takes - first.then!.takes).toBeGreaterThanOrEqual(2);
+    expect(first.pTakes).toBeLessThan(0.05);
+    expect(lines(f).join("\n")).not.toContain("where it took");
   });
 });
 
@@ -556,6 +602,27 @@ describe("the page before, and this one", () => {
     expect(decks.seeds![0]!.runs).toHaveLength(80);
   });
 
+  it("a reading of too few runs leaves the page there is, under one line that names its build and what broke in it", () => {
+    const old = onFile(read(plain("strongest", 40, 40)));
+    const words = page(old);
+    const few = (n: number, commit: string, failed: readonly Failed[] = []): Facts => read([...other(0, n), ...other(n, 0).map((p): Played => ({ ...p, arm: { ...PLAIN, who: "habits" } }))], next_(old, { commit: commit.repeat(40), failed }));
+    expect(filed(few(20, "b"), old, words)).toMatchObject({ stays: false, facts: { commit: "b".repeat(40) } });
+    expect(filed(few(19, "b"), old, words)).toMatchObject({ stays: true, facts: { commit: OLD } });
+    // A page that says no more than this one is worth no keeping.
+    expect(filed(few(4, "b"), few(5, "c"), "- x\n").stays).toBe(false);
+    const once = filed(few(4, "b"), old, words).text;
+    const line = "- The build bbbbbbbbb, hosted after this one, is not read: there was time for 8 runs only, too few to say anything of it. So this page stays.";
+    expect(once).toBe(words.replace("\n\n- ", `\n\n${line}\n- `));
+    // The next such build takes that line's place, and a build that plays as the page's own takes it away.
+    const error: Failed = { arm: PLAIN, seed: 3, why: "TypeError: no foe there" };
+    expect(filed(few(0, "c", [error]), old, once).text).toBe(once.replace(line, "- The build ccccccccc, hosted after this one, is not read: no run of it came to an end. So this page stays. BROKEN: 1 run stopped with an error: TypeError: no foe there. Seed 3 shows it."));
+    const same = read(plain("strongest", 40, 40).slice(0, 45), next_(old));
+    expect(same.same).not.toBeNull();
+    expect(filed(same, old, once)).toMatchObject({ stays: false, text: page(same, words) });
+    // A second, shorter reading of the page's own build changes nothing.
+    expect(filed(few(4, "b"), { ...old, commit: "b".repeat(40) }, words).text).toBe(words);
+  });
+
   it("where the page before stands, only the kinds of deck are left to play, and nothing once it has them", () => {
     const ask = (kinds: Read["kinds"], given: readonly Chunk[]) => next({ whos: ["strongest"], kinds, given, played: plain("strongest", 5, 5), pilot: { quick: false, runs: 0, strongestAlone: 0, quickAlone: 0, times: 0 }, alike: { is: "same" }, own: read(plain("strongest", 40, 40)).seeds!, before: true, known: () => 0, byDrawn: false, design: null, gone: 0.1 });
     expect(ask(KINDS, [])).toMatchObject({ arm: { arm: "deck", deck: "ember" }, from: 0 });
@@ -613,7 +680,7 @@ describe("the same game under another commit", () => {
   const pair = (n: number, other: (i: number) => object = () => ({})): Played[] => (["plain", "before"] as const).flatMap((arm) => Array.from({ length: n }, (_, i) => ({ arm: { arm, who: "strongest", quick: true }, row: { ...lostTo(2, 2), seed: i, commit: arm, seconds: arm === "plain" ? 3 : 4, ...(arm === "plain" ? other(i) : {}) } }) satisfies Played));
 
   it("is known by runs on the same seeds that all came out alike, and refuted by one that did not", () => {
-    const same = (ps: readonly Played[], over = false): boolean | null => alike(bySeed(ps.filter((p) => p.arm.arm === "plain")), bySeed(ps.filter((p) => p.arm.arm === "before")), over).same;
+    const same = (ps: readonly Played[], over = false): boolean | null => alike(bySeed(ps.filter((p) => p.arm.arm === "plain"), []), bySeed(ps.filter((p) => p.arm.arm === "before"), []), over).same;
     expect(same(pair(ALIKE.runs))).toBe(true);
     expect(same(pair(3, (i) => (i === 2 ? { deck: ["c_axe"] } : {})))).toBe(false);
     // What a newer kit writes down otherwise is no difference in what the run did.
@@ -625,6 +692,35 @@ describe("the same game under another commit", () => {
     // With no more runs to come, what there is must do.
     expect(same([...pair(ALIKE.least), further], true)).toBe(true);
     expect(same(pair(ALIKE.least - 1), true)).toBeNull();
+  });
+
+  it("is no such thing where a run that ended on the one breaks on the other, however many came out alike", () => {
+    const [now, was] = [pair(20).slice(0, 20), pair(20).slice(20).map((p): Played => ({ ...p, arm: { ...p.arm, arm: "plain" } as Arm }))];
+    const pilot = { quick: true, runs: 0, strongestAlone: 0, quickAlone: 0, times: 0 };
+    const old = read(was, { pilot });
+    const next_ = { pilot, commit: "b".repeat(40), last: old, before: { commit: old.commit, built: old.built, known: null, otherList: false } };
+    const error = (seed: number): Failed => ({ arm: now[0]!.arm, seed, why: "TypeError: no foe there" });
+    const endless = now.map((p, i): Played => (i < 12 ? p : { ...p, row: { ...p.row, result: "capped" } }));
+    expect(read(now.slice(0, 12), next_).same).toMatchObject({ runs: 12 });
+    for (const f of [read(endless, next_), read(now.slice(0, 12), { ...next_, failed: [error(12)] })]) {
+      expect(f.same).toBeNull();
+      expect(lines(f)[0]).toMatch(/^BROKEN: (8 runs never ended|1 run stopped with an error: TypeError: no foe there)/);
+    }
+    // A run given up for the time it took says nothing of the game.
+    expect(read(now.slice(0, 12), { ...next_, failed: [{ ...error(12), why: "no end after 5 minutes" }] }).same).not.toBeNull();
+  });
+
+  it("where a run breaks on a seed the build before was not played on, that stands above the page that stays, now and on the page after", () => {
+    const pilot = { quick: true, runs: 0, strongestAlone: 0, quickAlone: 0, times: 0 };
+    const now = pair(12).slice(0, 12);
+    const old = read(now.slice(0, 11), { pilot });
+    const on = (last: Facts, commit: string, failed: readonly Failed[]): Partial<Read> => ({ pilot, commit, last, failed, before: { commit: last.commit, built: last.built, known: null, otherList: false } });
+    const f = read(now, on(old, "b".repeat(40), [{ arm: now[0]!.arm, seed: 40, why: "TypeError: no foe there" }]));
+    const text = page(f, page(old)).split("\n").filter((l) => l.startsWith("- "));
+    expect(text[0]).toBe("- BROKEN: 1 run stopped with an error: TypeError: no foe there. Seed 40 shows it.");
+    expect(text[1]).toMatch(/^- The same game as a1b2c3d4e,/);
+    expect(lines(f).slice(0, 2)).toEqual(text.slice(0, 2).map((l) => l.slice(2)));
+    expect(page(read(now, on(f, "d".repeat(40), [])), page(f, page(old)))).toContain("\n- BROKEN: 1 run stopped with an error: TypeError: no foe there. Seed 40 shows it.\n");
   });
 
   it("is asked first, with a few quick runs of each build", () => {
@@ -756,6 +852,11 @@ describe("how sure", () => {
     // R: wilcox.test(1:10, 6:15, correct = TRUE, exact = FALSE)$p.value
     expect(rankTest([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [6, 7, 8, 9, 10, 11, 12, 13, 14, 15])).toBeCloseTo(0.0051, 3);
     expect(rankTest([1, 2, 3], [7, 8, 9])).toBe(1);
+    expect([student(2.131, 15), student(4.303, 2), student(12.706, 1)].map((p) => Math.round(p * 1e4))).toEqual([500, 500, 500]);
+    // Student's own sleepers, each given both drugs. R: t.test(..., paired = TRUE)$p.value
+    const [a, b] = [[0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0, 2], [1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4]].map((xs) => xs.map((x, lot) => ({ lot, x })));
+    expect(apartInLots([{ weight: 1, a: a!, b: b! }])).toBeCloseTo(0.002833, 6);
+    expect(apartInLots([{ weight: 1, a: a!, b: a! }])).toBe(1);
     expect(holm([0.01, 0.04, 0.03])).toEqual([0.03, 0.06, 0.06]);
     expect(room({ won: 50, runs: 100 }).map((x) => Math.round(x * 1000))).toEqual([404, 596]);
   });

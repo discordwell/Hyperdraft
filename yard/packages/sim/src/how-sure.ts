@@ -71,6 +71,58 @@ export function beyond(z: number): number {
   return t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-x * x);
 }
 
+/** The same with few things behind it: the chance of a t this far from 0, both sides, with `df` degrees of freedom, a whole number. */
+export function student(t: number, df: number): number {
+  // Abramowitz and Stegun 26.7.3 and 26.7.4.
+  const angle = Math.atan(Math.abs(t) / Math.sqrt(df));
+  const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+  const odd = df % 2;
+  let [term, sum] = [1, df === 1 ? 0 : 1];
+  for (let k = 1; 2 * k <= df - 2 - odd; k++) sum += term *= (cos * cos * (2 * k - 1 + odd)) / (2 * k + odd);
+  return Math.max(0, 1 - (odd === 1 ? (2 / Math.PI) * (angle + sin * cos * sum) : sin * sum));
+}
+
+/** A thing measured, and the lot it came in: what is in one lot has its luck in common. */
+export type InLot = { readonly lot: number; readonly x: number };
+
+/**
+ * The chance that luck alone sets two means this far apart, where things came in lots and a lot may be on both sides.
+ * The means are set side by side within each kind of thing, and what they differ by is added up by the kinds' weights,
+ * which sum to 1.
+ *
+ * If nothing but luck did it, each lot could as well have come out the other way round: one on both sides with its two
+ * halves changed over, one on a single side on the other. How far that throws the difference is what it is held against
+ * (Student's t: his paired test where all lots are on both sides, his test of two samples where none is). So a few lots on
+ * one side that chanced to be alike are not taken for a sure thing, and nothing is surer than all lots falling one way.
+ */
+export function apartInLots(kinds: readonly { readonly weight: number; readonly a: readonly InLot[]; readonly b: readonly InLot[] }[]): number {
+  /** What a lot adds to each side's mean as it is, and what it would add to the other's. */
+  type Lot = { a: number; b: number; aInB: number; bInA: number; in: Set<"a" | "b"> };
+  const lots = new Map<number, Lot>();
+  let apart = 0;
+  for (const { weight, a, b } of kinds) {
+    const sum = (xs: readonly InLot[]): number => xs.reduce((s, { x }) => s + x, 0);
+    const mean = (sum(a) + sum(b)) / (a.length + b.length);
+    apart += weight * (sum(a) / a.length - sum(b) / b.length);
+    for (const [side, xs] of [["a", a], ["b", b]] as const)
+      for (const { lot, x } of xs) {
+        const its = lots.get(lot) ?? { a: 0, b: 0, aInB: 0, bInA: 0, in: new Set() };
+        lots.set(lot, its);
+        its.in.add(side);
+        const [inA, inB] = [(weight * (x - mean)) / a.length, (weight * (x - mean)) / b.length];
+        if (side === "a") [its.a, its.aInB] = [its.a + inA, its.aInB + inB];
+        else [its.b, its.bInA] = [its.b + inB, its.bInA + inA];
+      }
+  }
+  if (apart === 0) return 1;
+  const all = [...lots.values()];
+  const single = all.filter((l) => l.in.size === 1);
+  const share = single.filter((l) => l.in.has("a")).length / Math.max(1, single.length);
+  const thrown = all.reduce((s, l) => s + (l.in.size === 2 ? ((l.a - l.b) ** 2 + (l.bInA - l.aInB) ** 2) / 2 : l.in.has("a") ? share * l.a ** 2 + (1 - share) * l.aInB ** 2 : share * l.bInA ** 2 + (1 - share) * l.b ** 2), 0);
+  const [n, z2] = [all.length, apart ** 2 / thrown];
+  return Math.max(2 ** (1 - n), z2 >= n ? 0 : student(Math.sqrt((z2 * (n - 1)) / (n - z2)), n - 1));
+}
+
 /** The fewest a side for the rank test's normal curve to hold. */
 const RANKED = 8;
 

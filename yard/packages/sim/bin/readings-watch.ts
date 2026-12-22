@@ -2,7 +2,8 @@
 // test players play it for a stated time (bin/reading.ts) and yard/playtests/readings/ID.md on the trunk says what they
 // found (src/readings-watch.ts). Where nothing but what is seen, heard or told changed since the build a page was read on,
 // the page gets a line that it stands for the new build too, and nothing is played. A build that a newer one with other
-// rules follows before half of its plain runs are played is left for that one.
+// rules follows before half of its plain runs are played is left for that one. A reading that came to too few runs to say
+// anything leaves the page there is, with a line that says so; --once with more --minutes goes on from those runs.
 //
 //   node packages/sim/bin/readings-watch.ts --worktree DIR --state DIR [--minutes 35] [--workers 8] [--every 120]
 //   node packages/sim/bin/readings-watch.ts --worktree DIR --state DIR --once ID [--to DIR]

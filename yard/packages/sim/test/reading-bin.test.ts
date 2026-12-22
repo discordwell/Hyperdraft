@@ -2,7 +2,7 @@
 // it plays for the time it is given, writes the page and its facts, and ends; read again, it plays no more.
 
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
@@ -47,6 +47,21 @@ describe("reading", () => {
     const same = JSON.parse(readFileSync(join(dir, "c-page/stub-map.json"), "utf8")) as Facts;
     expect(same.same?.runs).toBeLessThan(facts.runs);
     expect(readdirSync(join(dir, "c")).filter((f) => f.startsWith("before-"))).toEqual([]);
+
+    // A run or three of one that plays otherwise are too few to say anything: a page of many more stays, with a line that says so.
+    writeFileSync(join(dir, "full.json"), JSON.stringify({ ...facts, commit: before, players: facts.players.map((p) => ({ ...p, runs: p.runs + 40 })) }));
+    writeFileSync(join(dir, "full.md"), page);
+    const [chunk] = readFileSync(join(dir, "a/given.jsonl"), "utf8").split("\n");
+    const name = `${(JSON.parse(chunk!) as { file: string }).file}.jsonl`;
+    const few = readFileSync(join(dir, "a", name), "utf8").trim().split("\n").slice(0, 3);
+    mkdirSync(join(dir, "e"));
+    writeFileSync(join(dir, "e/given.jsonl"), `${chunk}\n`);
+    writeFileSync(join(dir, "e", name), few.map((r) => `${JSON.stringify({ ...(JSON.parse(r) as object), deck: ["else"] })}\n`).join(""));
+    expect(await reading("e", 0, "--before", before, "--last", join(dir, "full.json"))).toMatchObject({ code: 0 });
+    expect(JSON.parse(readFileSync(join(dir, "e-page/stub-map.json"), "utf8"))).toMatchObject({ commit: before, runs: facts.runs });
+    const stays = readFileSync(join(dir, "e-page/stub-map.md"), "utf8").split("\n");
+    expect(stays[2]).toMatch(new RegExp(`^- The build \\w{9}, hosted after this one, is not read: there was time for ${few.length} runs? only, too few to say anything of it\\. So this page stays\\.$`));
+    expect(stays.toSpliced(2, 1).join("\n")).toBe(page);
   }, 120_000);
 
   it("a run that was given up is played once more with its search bounded, and counts", async () => {

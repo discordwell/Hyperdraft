@@ -6,8 +6,12 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempDir } from "../../tmp/src/index.ts";
+import type { Facts } from "../src/reading.ts";
+import { factsOf } from "../src/reading.ts";
+import { filed } from "../src/reading-words.ts";
 import type { Hosted, Watch } from "../src/readings-watch.ts";
 import { READINGS, brought, checked, due, fetched, hostedBefore, judgedOtherwise, look, overtaken, ready, sameRules } from "../src/readings-watch.ts";
+import { lostTo } from "./reading-world.ts";
 
 /** Nobody's own git settings: the watch's own git calls read them from the environment. */
 const MADE_UP = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
@@ -48,7 +52,7 @@ const pageOf = (h: Hosted, to: string, last: string | null): void => {
   writeFileSync(join(to, `${h.game}.json`), JSON.stringify({ commit: h.commit, before: h.before, last: last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as { commit: string }).commit, words: last === null ? null : readFileSync(last.replace(/json$/, "md"), "utf8") }));
 };
 
-function made(reader?: (o: World, h: Hosted) => void): World {
+function made(reader?: (o: World, h: Hosted) => void, leaves: typeof pageOf = pageOf): World {
   const root = tempDir("readings-watch-");
   const [remote, repo, other] = ["remote.git", "repo", "other"].map((d) => join(root, d)) as [string, string, string];
   run(root, "init", "-q", "--bare", "-b", "main", remote);
@@ -67,7 +71,7 @@ function made(reader?: (o: World, h: Hosted) => void): World {
         reads.push(`${h.game} ${h.commit}`);
         reader?.(o, h);
         if (newer()) return "overtaken";
-        pageOf(h, to, last);
+        leaves(h, to, last);
         return "read";
       },
       say: (l) => void log.push(l),
@@ -207,6 +211,31 @@ describe("the watch over hosted builds", () => {
     await look(o.w);
     expect(o.reads).toHaveLength(2);
     expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toMatchObject({ last: first, before: second, words: `${page}\n` });
+  });
+
+  it("a reading too short to say anything leaves the page on the trunk, with a line for its build, and is not begun again", async () => {
+    const plays = new Map<string, number>();
+    const o: World = made(undefined, (h, to, last) => {
+      const played = Array.from({ length: plays.get(h.commit)! }, (_, seed) => ({ arm: { arm: "plain", who: "strongest", quick: false } as const, row: { ...lostTo(2, 2), seed, deck: [h.commit] } }));
+      const facts = factsOf({ ...{ game: h.game, title: "Reef", commit: h.commit, built: "2026-12-20", read: "2026-12-22", minutes: 9, played, failed: [], refused: [], pilot: null, before: null, paid: false, kinds: [], stated: true }, cardName: (id) => id });
+      const its = filed(facts, last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as Facts), last === null ? null : readFileSync(last.replace(/json$/, "md"), "utf8"));
+      writeFileSync(join(to, `${h.game}.md`), its.text);
+      writeFileSync(join(to, `${h.game}.json`), JSON.stringify(its.facts));
+    });
+    const next_ = async (n: number): Promise<{ readonly commit: string; readonly page: string; readonly on: string }> => {
+      const commit = built(o, { "yard/games/reef/content/cards.ts": `${plays.size}\n` });
+      plays.set(commit, n);
+      while (await look(o.w));
+      return { commit, page: onTrunk(o, `${READINGS}/reef.md`), on: (JSON.parse(onTrunk(o, `${READINGS}/reef.json`)) as Facts).commit };
+    };
+    const [full, thin] = [await next_(60), await next_(9)];
+    expect(thin.on).toBe(full.commit);
+    expect(thin.page).toBe(full.page.replace("\n\n- ", `\n\n- The build ${thin.commit.slice(0, 9)}, hosted after this one, is not read: there was time for 9 runs only, too few to say anything of it. So this page stays.\n- `));
+    expect(o.log.at(-1)).toContain(`${thin.commit.slice(0, 9)} had too few runs: the page there is stays`);
+    expect(o.reads).toHaveLength(2);
+    const third = await next_(30);
+    expect(third.on).toBe(third.commit);
+    expect(third.page).not.toContain("is not read");
   });
 
   it("a build is left for a newer one with other rules, which is read at once; one that only looks otherwise lets it finish", async () => {

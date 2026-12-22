@@ -2,11 +2,11 @@
 // runs are kept with its page in as few numbers as that takes, so the next build is set beside them with no run played
 // again (reading.ts makes the facts of a page, these among them).
 
-import type { Count } from "./how-sure.ts";
-import { beyond, fisher, groupBy, signFlip } from "./how-sure.ts";
-import type { KitFight, KitRow } from "./kit-row.ts";
+import type { Count, InLot } from "./how-sure.ts";
+import { apartInLots, fisher, groupBy, signFlip } from "./how-sure.ts";
+import type { KitRow } from "./kit-row.ts";
 import { mixString } from "./model.ts";
-import type { Came, Played, Who } from "./reading.ts";
+import type { Came, Failed, Played, Who } from "./reading.ts";
 
 export const won = (r: KitRow): boolean => r.result === "won";
 export const ended = (r: KitRow): boolean => r.result !== "capped";
@@ -21,8 +21,11 @@ export const tenth = (x: number): number => Math.round(10 * x) / 10;
  */
 export type SeedRun = readonly [seed: number, won: 0 | 1, fights: number, act: number, day: number, did: string];
 
-/** The runs of one player, in one form (`quick`), by one kit. Only runs alike in all three can be set side by side. */
-export type BySeed = { readonly who: Who; readonly quick: boolean; readonly kit: string; readonly runs: readonly SeedRun[] };
+/**
+ * The runs of one player, in one form (`quick`), by one kit. Only runs alike in all three can be set side by side.
+ * `broke`: the seeds whose run never ended, or failed. Those given up for their time alone are in neither.
+ */
+export type BySeed = { readonly who: Who; readonly quick: boolean; readonly kit: string; readonly runs: readonly SeedRun[]; readonly broke?: readonly number[] };
 
 /** Runs of two builds on the same seeds. `onlyNow`, `onlyThen`: the pairs won in one of the two alone. */
 export type Pairs = {
@@ -66,13 +69,20 @@ export function didOf(r: KitRow): string {
   return mixString(JSON.stringify(said)).toString(36);
 }
 
-/** The runs that ended, by the player that played them. */
-export function bySeed(played: readonly Played[]): BySeed[] {
-  const its = played.filter((p) => ended(p.row));
-  return [...groupBy(its, (p) => `${p.arm.who} ${p.arm.quick} ${p.row.kit}`).values()].map((ps) => ({
-    ...{ who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: ps[0]!.row.kit },
-    runs: [...new Map(ps.map(({ row: r }): [number, SeedRun] => [r.seed, [r.seed, won(r) ? 1 : 0, fightsWon(r), r.act, r.day, didOf(r)]])).values()].sort((a, b) => a[0] - b[0]),
-  }));
+/** Given up for the time it took (kit-runner.ts, or the reading's own clock), and not stopped by a fault. */
+export const gaveUp = (f: Failed): boolean => /^no end /.test(f.why);
+
+/** The runs by the player that played them. A run that failed does not say by which kit: it is with those of its player's that did, or by itself. */
+export function bySeed(played: readonly Played[], failed: readonly Failed[]): BySeed[] {
+  const player = (x: Played | Failed): string => `${x.arm.who} ${x.arm.quick}`;
+  const fell = groupBy(failed.filter((f) => !gaveUp(f)), player);
+  const sets = [...groupBy(played, (p) => `${player(p)} ${p.row.kit}`).values()].map((ps): BySeed => {
+    const its = ps.filter((p) => ended(p.row)).map(({ row: r }): [number, SeedRun] => [r.seed, [r.seed, won(r) ? 1 : 0, fightsWon(r), r.act, r.day, didOf(r)]]);
+    const broke = [...ps.filter((p) => !ended(p.row)).map((p) => p.row.seed), ...(fell.get(player(ps[0]!)) ?? []).map((f) => f.seed)];
+    return { who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: ps[0]!.row.kit, runs: [...new Map(its).values()].sort((a, b) => a[0] - b[0]), ...(broke.length === 0 ? {} : { broke }) };
+  });
+  const alone = [...fell].filter(([who]) => !played.some((p) => player(p) === who));
+  return [...sets, ...alone.map(([, fs]): BySeed => ({ who: fs[0]!.arm.who, quick: fs[0]!.arm.quick, kit: "", runs: [], broke: fs.map((f) => f.seed) }))];
 }
 
 type Pair = { readonly who: Who; readonly now: SeedRun; readonly then: SeedRun };
@@ -118,13 +128,16 @@ export const ALIKE = { runs: 10, deep: 5, least: 3 } as const;
 
 /**
  * Whether two builds play the same, by runs of the same player in the same form that did the same from first to last: every
- * step of a run hangs on all before it. Null: not known yet. The kit may be another: runs that are alike show that it
- * makes no difference. `over`: no more runs will come, so what there is must do. `runs`: how many were alike.
+ * step of a run hangs on all before it. A run that ends on one of them and breaks on the other tells them apart; one that
+ * breaks on both says nothing. Null: not known yet. The kit may be another: runs that are alike show that it makes no
+ * difference. `over`: no more runs will come, so what there is must do. `runs`: how many were alike.
  */
 export function alike(now: readonly BySeed[], then: readonly BySeed[], over = false): { readonly same: boolean | null; readonly runs: number } {
-  const ps = now.flatMap((a) => then.filter((b) => a.who === b.who && a.quick === b.quick).flatMap((b) => pairs(a, b)));
+  const sets = now.flatMap((a) => then.filter((b) => a.who === b.who && a.quick === b.quick).map((b) => [a, b] as const));
+  const ps = sets.flatMap(([a, b]) => pairs(a, b));
   const runs = ps.length;
-  if (ps.some((p) => p.now[5] !== p.then[5])) return { same: false, runs };
+  const brokeOnly = (a: BySeed, b: BySeed): boolean => (a.broke ?? []).some((seed) => b.runs.some((r) => r[0] === seed));
+  if (ps.some((p) => p.now[5] !== p.then[5]) || sets.some(([a, b]) => brokeOnly(a, b) || brokeOnly(b, a))) return { same: false, runs };
   const furthest = Math.max(0, ...then.flatMap((b) => b.runs.map((r) => r[3])));
   const deep = ps.some((p) => p.now[3] >= furthest);
   return { same: runs >= ALIKE.runs || (runs >= ALIKE.deep && deep) || (over && runs >= ALIKE.least) ? true : null, runs };
@@ -146,10 +159,16 @@ export function asThisKit<T extends Pick<BySeed, "who" | "quick" | "kit">>(xs: r
 
 /** Sets of runs of one player as one set each, a later run of a seed in place of an earlier. */
 export function joined(sets: readonly BySeed[]): BySeed[] {
-  return [...groupBy(sets, (s) => `${s.who} ${s.quick} ${s.kit}`).values()].map((ss) => ({ ...ss[0]!, runs: [...new Map(ss.flatMap((s) => s.runs).map((r) => [r[0], r])).values()] }));
+  return [...groupBy(sets, (s) => `${s.who} ${s.quick} ${s.kit}`).values()].map((ss) => {
+    const broke = [...new Set(ss.flatMap((s) => s.broke ?? []))];
+    return { ...ss[0]!, runs: [...new Map(ss.flatMap((s) => s.runs).map((r) => [r[0], r])).values()], ...(broke.length === 0 ? {} : { broke }) };
+  });
 }
 
 // ---- fight by fight ------------------------------------------------------------------------------------------------
+
+/** A fight of the game, in the act it was met in. */
+export type Fight = { readonly act: number; readonly case: string; readonly name: string; readonly tier: string };
 
 /** What some fights took, over the runs that met them. */
 export type Took = {
@@ -157,7 +176,7 @@ export type Took = {
   readonly runs: number;
   readonly ended: number;
   readonly fights: number;
-  /** Health one took, on average, and how sure that is: its standard error, a run's fights counted together. */
+  /** Health one took, on average, and how sure that is: its standard error, the fights on one seed counted together. */
   readonly takes: number;
   readonly se: number;
   readonly turns: number;
@@ -166,21 +185,25 @@ export type Took = {
   readonly short: number;
 };
 
-export type Foe = Took & { readonly act: number; readonly case: string; readonly name: string; readonly tier: string };
+/** `fresh`: the build before has no such fight, by its own list of them. */
+export type Foe = Took & Fight & { readonly fresh: boolean };
 
 /** All the fights of an act of one tier; of the whole act where `tier` is "". */
 export type Toll = Took & { readonly act: number; readonly tier: string };
+
+/**
+ * What one run met, in plain numbers: its seed; 1 where its last fight ended it, else 0; and for each fight three more: its
+ * place in the set's `foes`, the health it took and the turns it lasted. No fight but the last can have been lost.
+ */
+export type MetRun = readonly number[];
 
 /** What one player's runs met and held, kept with the page for the next build to be set beside. */
 export type Met = {
   readonly who: Who;
   readonly quick: boolean;
   readonly kit: string;
-  readonly runs: number;
-  /** Runs that got to each act, the first act first. */
-  readonly reached: readonly number[];
-  readonly tolls: readonly Toll[];
-  readonly foes: readonly Foe[];
+  readonly foes: readonly Fight[];
+  readonly runs: readonly MetRun[];
   /** Runs that held each part (a relic, by id) as they ended. */
   readonly parts: Readonly<Record<string, number>>;
   /** Cards the player chose, and by card id how many of those were gone from the deck as the run ended. */
@@ -188,32 +211,12 @@ export type Met = {
   readonly gone: Readonly<Record<string, number>>;
 };
 
-/** As kept in the facts: fine enough that rounding it again for a line gives what rounding once would. */
-const kept = (x: number): number => Math.round(1e5 * x) / 1e5;
-
-/** `byRun`: for each run that met any, its fights. */
-function tookOf(byRun: readonly (readonly KitFight[])[]): Took {
-  const all = byRun.flat();
-  const cost = (f: KitFight): number => f.hpIn - f.hpOut;
-  const mean = (of: (f: KitFight) => number): number => all.reduce((s, f) => s + of(f), 0) / all.length;
-  const takes = mean(cost);
-  const se = Math.sqrt(byRun.reduce((s, fs) => s + fs.reduce((x, f) => x + cost(f) - takes, 0) ** 2, 0)) / all.length;
-  return {
-    ...{ runs: byRun.length, ended: byRun.filter((fs) => fs.some((f) => !f.won)).length, fights: all.length },
-    ...{ takes: kept(takes), se: kept(se), turns: kept(mean((f) => f.turns)) },
-    ...{ free: kept(mean((f) => (f.won && f.hpOut >= f.hpIn ? 1 : 0))), short: kept(mean((f) => (f.won && f.turns <= 2 ? 1 : 0))) },
-  };
-}
-
-/** Several as one, each counting for its share of `weights` (its own fights, if not given). */
-function pooled(ts: readonly Took[], weights: readonly number[] = ts.map((t) => t.fights)): Took {
-  const all = weights.reduce((s, w) => s + w, 0);
-  const sum = (of: (t: Took) => number): number => ts.reduce((s, t) => s + of(t), 0);
-  const mean = (of: (t: Took) => number): number => kept(ts.reduce((s, t, i) => s + (of(t) * weights[i]!) / all, 0));
-  return {
-    ...{ runs: sum((t) => t.runs), ended: sum((t) => t.ended), fights: sum((t) => t.fights) },
-    ...{ takes: mean((t) => t.takes), se: kept(Math.hypot(...ts.map((t, i) => (t.se * weights[i]!) / all))), turns: mean((t) => t.turns), free: mean((t) => t.free), short: mean((t) => t.short) },
-  };
+const foeKey = (f: Fight): string => `${f.act} ${f.case}`;
+/** Each fight once, and the place of each. */
+function placesOf(all: readonly Fight[]): { readonly foes: readonly Fight[]; readonly at: (f: Fight) => number } {
+  const foes = [...groupBy(all, foeKey).values()].map(([f]): Fight => ({ act: f!.act, case: f!.case, name: f!.name, tier: f!.tier }));
+  const places = new Map(foes.map((f, i) => [foeKey(f), i]));
+  return { foes, at: (f) => places.get(foeKey(f))! };
 }
 
 /** What the runs that ended met, by the player that played them. */
@@ -221,20 +224,13 @@ export function metOf(played: readonly Played[]): Met[] {
   const its = played.filter((p) => ended(p.row));
   return [...groupBy(its, (p) => `${p.arm.who} ${p.arm.quick} ${p.row.kit}`).values()].map((ps): Met => {
     const rows = ps.map((p) => p.row);
-    /** The fights of each kind the key names, run by run. */
-    const sorted = (key: (f: KitFight) => string): KitFight[][][] => [...groupBy(rows.flatMap((r) => [...groupBy(r.fights, key)]), ([k]) => k).values()].map((xs) => xs.map(([, fs]) => fs));
-    const tolls = [...sorted((f) => `${f.act} ${f.tier}`).map((fs) => ({ act: fs[0]![0]!.act, tier: fs[0]![0]!.tier, ...tookOf(fs) })), ...sorted((f) => `${f.act}`).map((fs) => ({ act: fs[0]![0]!.act, tier: "", ...tookOf(fs) }))];
-    const foes = sorted((f) => `${f.act} ${f.case}`).map((fs) => ({ act: fs[0]![0]!.act, case: fs[0]![0]!.case, name: fs[0]![0]!.name, tier: fs[0]![0]!.tier, ...tookOf(fs) }));
-    const last = Math.max(1, ...rows.map((r) => r.act));
-    const [chose, gone] = [rows.map(chosen), rows.map(lostCards)];
+    const { foes, at } = placesOf(rows.flatMap((r) => r.fights));
     return {
-      ...{ who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: rows[0]!.kit, runs: rows.length },
-      reached: Array.from({ length: last }, (_, i) => rows.filter((r) => r.act > i).length),
-      tolls: tolls.sort((a, b) => a.act - b.act || a.tier.localeCompare(b.tier)),
-      foes: foes.sort((a, b) => a.act - b.act || a.tier.localeCompare(b.tier) || b.takes - a.takes),
+      ...{ who: ps[0]!.arm.who, quick: ps[0]!.arm.quick, kit: rows[0]!.kit, foes },
+      runs: rows.map((r) => [r.seed, r.fights.at(-1)?.won === false ? 1 : 0, ...r.fights.flatMap((f) => [at(f), f.hpIn - f.hpOut, f.turns])]),
       parts: counted(rows.flatMap((r) => [...new Set(r.relics)])),
-      chose: chose.reduce((s, c) => s + c.length, 0),
-      gone: counted(gone.flat()),
+      chose: rows.reduce((s, r) => s + chosen(r).length, 0),
+      gone: counted(rows.flatMap(lostCards)),
     };
   });
 }
@@ -256,28 +252,43 @@ function lostCards(r: KitRow): string[] {
 
 /** Sets of runs of one player, in one form, by one kit, as one set each. No run may be in two of them. */
 export function metJoined(sets: readonly Met[]): Met[] {
-  const together = <T extends Took>(ts: readonly T[], key: (t: T) => string): T[] => [...groupBy(ts, key).values()].map((same) => ({ ...same[0]!, ...pooled(same) }));
   const added = (xs: readonly Readonly<Record<string, number>>[]): Record<string, number> => Object.fromEntries([...groupBy(xs.flatMap((x) => Object.entries(x)), ([id]) => id)].map(([id, ns]) => [id, ns.reduce((s, [, n]) => s + n, 0)] as const).sort((a, b) => b[1] - a[1]));
-  return [...groupBy(sets, (s) => `${s.who} ${s.quick} ${s.kit}`).values()].map((ss) =>
-    ss.length === 1
-      ? ss[0]!
-      : {
-          ...ss[0]!,
-          runs: ss.reduce((s, x) => s + x.runs, 0),
-          reached: Array.from({ length: Math.max(...ss.map((s) => s.reached.length)) }, (_, i) => ss.reduce((s, x) => s + (x.reached[i] ?? 0), 0)),
-          tolls: together(ss.flatMap((s) => s.tolls), (t) => `${t.act} ${t.tier}`),
-          foes: together(ss.flatMap((s) => s.foes), (f) => `${f.act} ${f.case}`),
-          ...{ parts: added(ss.map((s) => s.parts)), chose: ss.reduce((s, x) => s + x.chose, 0), gone: added(ss.map((s) => s.gone)) },
-        },
-  );
+  return [...groupBy(sets, (s) => `${s.who} ${s.quick} ${s.kit}`).values()].map((ss) => {
+    const { foes, at } = placesOf(ss.flatMap((s) => s.foes));
+    const runs = ss.flatMap((s) => s.runs.map(([seed, fell, ...fights]) => [seed!, fell!, ...fights.map((x, i) => (i % 3 === 0 ? at(s.foes[x]!) : x))]));
+    return { ...ss[0]!, foes, runs, parts: added(ss.map((s) => s.parts)), chose: ss.reduce((s, x) => s + x.chose, 0), gone: added(ss.map((s) => s.gone)) };
+  });
+}
+
+/** One fight of one run. */
+type Fought = Fight & { readonly who: Who; readonly seed: number; readonly took: number; readonly turns: number; readonly won: boolean };
+
+const foughtIn = (m: Met): Fought[] =>
+  m.runs.flatMap(([seed, fell, ...its]) => Array.from({ length: its.length / 3 }, (_, i) => ({ ...m.foes[its[3 * i]!]!, who: m.who, seed: seed!, took: its[3 * i + 1]!, turns: its[3 * i + 2]!, won: fell === 0 || 3 * i + 3 < its.length })));
+
+const runsOf = (fs: readonly Fought[]): Fought[][] => [...groupBy(fs, (f) => `${f.who} ${f.seed}`).values()];
+
+/** As kept in the facts: fine enough that rounding it again for a line gives what rounding once would. */
+const kept = (x: number): number => Math.round(1e5 * x) / 1e5;
+
+/** `weight`: what a fight of each player counts for. */
+function tookOf(fs: readonly Fought[], weight: (who: Who) => number = () => 1): Took {
+  const all = fs.reduce((s, f) => s + weight(f.who), 0);
+  const mean = (of: (f: Fought) => number): number => fs.reduce((s, f) => s + weight(f.who) * of(f), 0) / all;
+  const takes = mean((f) => f.took);
+  const seeds = [...groupBy(fs, (f) => f.seed).values()].map((its) => its.reduce((s, f) => s + weight(f.who) * (f.took - takes), 0));
+  const runs = runsOf(fs);
+  return {
+    ...{ runs: runs.length, ended: runs.filter((its) => its.some((f) => !f.won)).length, fights: fs.length },
+    ...{ takes: kept(takes), se: kept((Math.hypot(...seeds) * Math.sqrt(seeds.length / Math.max(1, seeds.length - 1))) / all), turns: kept(mean((f) => f.turns)) },
+    ...{ free: kept(mean((f) => (f.won && f.took <= 0 ? 1 : 0))), short: kept(mean((f) => (f.won && f.turns <= 2 ? 1 : 0))) },
+  };
 }
 
 /** One thing of this build beside the same of the build before. */
 export type Beside<T extends Took> = T & {
   /** Null: no run met it there. */
   readonly then: Took | null;
-  /** It was not met there though it would have been, had it been there and as common as here. */
-  readonly fresh: boolean;
   /** The chance that luck alone sets what it takes this far apart, and how many of those that met it it ended. */
   readonly pTakes: number;
   readonly pEnds: number;
@@ -288,41 +299,44 @@ export type Fights = { readonly tolls: readonly Beside<Toll>[]; readonly foes: r
 
 /** The fewest runs a side for what a fight takes to be compared. */
 const COMPARED = 8;
-/** A foe that was not met before is called new where luck alone would hide it less than once in a hundred builds. */
-const HIDDEN = 0.01;
 
-function besides<T extends Took>(now: readonly Met[], then: readonly Met[], of: (m: Met) => readonly (T & { readonly act: number })[], key: (t: T) => string): Beside<T>[] {
-  const all = groupBy(now.flatMap((m) => of(m).map((t) => ({ m, t }))), (x) => key(x.t));
-  return [...all.values()].map((xs): Beside<T> => {
-    const its = { ...xs[0]!.t, ...pooled(xs.map((x) => x.t)) };
-    const was = (m: Met): { readonly m: Met; readonly t: Took | undefined } | undefined => {
-      const o = then.find((b) => b.who === m.who);
-      return o === undefined ? undefined : { m: o, t: of(o).find((t) => key(t) === key(xs[0]!.t)) };
-    };
+/** The fights of this build, those with one `key` together, each beside those of the build before with the same. */
+function besides(now: readonly Fought[], then: readonly Fought[], key: (f: Fight) => string): (Beside<Took> & { readonly of: Fight })[] {
+  const was = groupBy(then, key);
+  return [...groupBy(now, key)].map(([k, its]) => {
+    const by = (fs: readonly Fought[], who: Who): Fought[] => fs.filter((f) => f.who === who);
+    const both = [...groupBy(was.get(k) ?? [], (f) => f.who)].flatMap(([who, old]) => (by(its, who).length === 0 ? [] : [{ who, now: by(its, who), then: old }]));
     // The build before as this one's mix of players would have found it: one of them takes more hard fights than the other.
-    const both = xs.flatMap((x) => {
-      const o = was(x.m)?.t;
-      return o === undefined ? [] : [{ now: x.t, then: o }];
-    });
-    const before = both.length === 0 ? null : pooled(both.map((b) => b.then), both.map((b) => b.now.fights));
-    const same = pooled(both.length === 0 ? xs.map((x) => x.t) : both.map((b) => b.now));
-    const act = xs[0]!.t.act;
-    const missed = xs.reduce((p, { m, t }) => p * (1 - t.runs / Math.max(1, m.reached[act - 1] ?? 0)) ** (was(m)?.m.reached[act - 1] ?? 0), 1);
-    const wide = before === null || Math.min(same.runs, before.runs) < COMPARED ? 0 : Math.hypot(same.se, before.se);
+    const share = new Map(both.map((b) => [b.who, b.now.length / b.then.length]));
+    const before = both.length === 0 ? null : tookOf(both.flatMap((b) => b.then), (who) => share.get(who)!);
+    const same = tookOf(both.length === 0 ? its : both.flatMap((b) => b.now));
+    // The two players on one seed meet much the same, and so do the two builds: a seed is one toss, as it is for the wins.
+    const lots = (fs: readonly Fought[]): InLot[] => fs.map((f) => ({ lot: f.seed, x: f.took }));
     return {
-      ...its,
+      ...tookOf(its),
+      of: its[0]!,
       then: before,
-      fresh: then.length > 0 && before === null && missed < HIDDEN,
-      pTakes: wide === 0 ? 1 : beyond((same.takes - before!.takes) / wide),
+      pTakes: before === null || Math.min(same.runs, before.runs) < COMPARED ? 1 : apartInLots(both.map((b) => ({ weight: b.now.length / same.fights, a: lots(b.now), b: lots(b.then) }))),
       pEnds: before === null ? 1 : fisher({ won: same.ended, runs: same.runs }, { won: before.ended, runs: before.runs }),
     };
   });
 }
 
-/** `now` and `then` by the same players in the same form. A player that has no runs of the build before is left out of both, if the other has. */
-export function fightsOf(all: readonly Met[], then: readonly Met[]): Fights {
-  const now = then.length === 0 ? all : all.filter((m) => then.some((t) => t.who === m.who));
-  return { tolls: besides(now, then, (m) => m.tolls, (t) => `${t.act} ${t.tier}`), foes: besides(now, then, (m) => m.foes, (f) => `${f.act} ${f.case}`), beside: then.length > 0 };
+/**
+ * `now` and `then` by the same players in the same form. A player that has no runs of the build before is left out of
+ * both, if the other has. `cases`: the ids of all the fights the build before has. Null: not known, and then none is new.
+ */
+export function fightsOf(all: readonly Met[], then: readonly Met[], cases: ReadonlySet<string> | null): Fights {
+  const [now, was] = [(then.length === 0 ? all : all.filter((m) => then.some((t) => t.who === m.who))).flatMap(foughtIn), then.flatMap(foughtIn)];
+  const tolls = [...besides(now, was, (f) => `${f.act} ${f.tier}`), ...besides(now, was, (f) => `${f.act}`).map((b) => ({ ...b, of: { ...b.of, tier: "" } }))];
+  const foes = besides(now, was, foeKey);
+  return {
+    tolls: tolls.map(({ of, ...took }) => ({ act: of.act, tier: of.tier, ...took })).sort((a, b) => a.act - b.act || a.tier.localeCompare(b.tier)),
+    foes: foes
+      .map(({ of, ...took }) => ({ act: of.act, case: of.case, name: of.name, tier: of.tier, fresh: then.length > 0 && cases !== null && !cases.has(of.case), ...took }))
+      .sort((a, b) => a.act - b.act || a.tier.localeCompare(b.tier) || b.takes - a.takes),
+    beside: then.length > 0,
+  };
 }
 
 // ---- when it may be the player -------------------------------------------------------------------------------------
@@ -348,14 +362,15 @@ const HELD = { now: 0.8, then: 0.2, runs: 10 } as const;
 /** Null: no sign. */
 export function signsOf(now: Met, then: Met | null): Signs | null {
   const gone = Object.values(now.gone).reduce((s, n) => s + n, 0);
-  const lost = gone >= LOST.share * now.chose && gone >= LOST.cards * now.runs;
+  const runs = now.runs.length;
+  const lost = gone >= LOST.share * now.chose && gone >= LOST.cards * runs;
   const parts =
-    then === null || Math.min(now.runs, then.runs) < HELD.runs
+    then === null || Math.min(runs, then.runs.length) < HELD.runs
       ? []
       : Object.entries(now.parts).flatMap(([id, n]) => {
-          const [here, there] = [{ won: n, runs: now.runs }, { won: then.parts[id] ?? 0, runs: then.runs }];
-          return n >= HELD.now * now.runs && there.won <= HELD.then * then.runs ? [{ id, now: here, then: there }] : [];
+          const [here, there] = [{ won: n, runs }, { won: then.parts[id] ?? 0, runs: then.runs.length }];
+          return n >= HELD.now * runs && there.won <= HELD.then * there.runs ? [{ id, now: here, then: there }] : [];
         });
   if (!lost && parts.length === 0) return null;
-  return { who: now.who, runs: now.runs, chose: tenth(now.chose / now.runs), gone: lost ? tenth(gone / now.runs) : 0, most: lost ? Object.keys(now.gone).slice(0, 3) : [], parts };
+  return { who: now.who, runs, chose: tenth(now.chose / runs), gone: lost ? tenth(gone / runs) : 0, most: lost ? Object.keys(now.gone).slice(0, 3) : [], parts };
 }

@@ -13,7 +13,8 @@
 //   --to DIR        writes DIR/ID.md, the page, and DIR/ID.json, its facts
 //   --last FILE     the facts of the game's page as it stands (default: DIR/ID.json as it was). Where it is that build's
 //                   page, by the same players, the runs it kept are not played again, and where the new build plays the
-//                   same, it stands. Its words are the .md beside it (FILE.md for FILE.json), if there is one
+//                   same, it stands. Its words are the .md beside it (FILE.md for FILE.json), if there is one. A reading
+//                   too short to say anything leaves that page as it is, under a line that names this build
 
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -31,7 +32,7 @@ import { alike, enoughDecks, factsOf, gaveUp, kitOf, knownFrom, pilotOf } from "
 import type { Ask, Chunk, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, fitting, flagsOf, next } from "../src/reading-plan.ts";
 import { asThisKit, bySeed, joined } from "../src/reading-since.ts";
-import { page } from "../src/reading-words.ts";
+import { filed, page } from "../src/reading-words.ts";
 import { brought, hostedEarlier, judgedOtherwise } from "../src/readings-watch.ts";
 import { SEED_POOLS } from "../src/seeds.ts";
 
@@ -104,12 +105,23 @@ if ("why" in kept) throw new Error(kept.why);
 const at = (...path: string[]): string => join(kept.yard, ...path);
 const load = async (file: string): Promise<Record<string, unknown>> => (await import(pathToFileURL(file).href)) as Record<string, unknown>;
 
-const manifest = JSON.parse(readFileSync(at("games", game, "game.json"), "utf8")) as { title: string; pack: { module: string; export: string } };
-const content = (await load(join(kept.yard, "..", manifest.pack.module)))[manifest.pack.export] as Game;
+/** The game as a build has it, by the build's own files. */
+async function gameIn(yard: string): Promise<{ readonly title: string; readonly content: Game }> {
+  const manifest = JSON.parse(readFileSync(join(yard, "games", game, "game.json"), "utf8")) as { title: string; pack: { module: string; export: string } };
+  return { title: manifest.title, content: (await load(join(yard, "..", manifest.pack.module)))[manifest.pack.export] as Game };
+}
+const { title, content } = await gameIn(kept.yard);
 const paid = (content.content.economy as { readonly passPays?: unknown }).passPays !== undefined;
 type Named = Readonly<Record<string, { readonly name: string }>>;
 const cardName = (id: string): string => (content.content.cards as Named)[id]?.name ?? id;
 const partName = (id: string): string => (content.content.relics as Named | undefined)?.[id]?.name ?? id;
+
+/** The ids of all the fights another build of the game has. Null: it cannot be read. */
+async function casesOf(c: string): Promise<string[] | null> {
+  const its = keptBuild({ repo: REPO, commit: c, yard: YARD });
+  if ("why" in its) return null;
+  return gameIn(its.yard).then((g) => Object.keys(g.content.content.cases), () => null);
+}
 
 /** The kinds of deck the game's plan names (`archetypes` in games/ID/bible/plan.ts), or none. */
 async function deckNames(): Promise<string[]> {
@@ -171,7 +183,8 @@ if (last !== null && last.commit !== commit) {
 const pageBefore = last !== null && last.v === 2 && last.commit === before && !otherList ? last : null;
 /** The runs that page kept: none need be played again that the same player played in the same form, by a kit that does the same. */
 const lastSeeds: readonly BySeed[] = pageBefore?.seeds ?? [];
-const replayed = (): BySeed[] => bySeed(allPlayed().filter((p) => p.arm.arm === "before"));
+const seedsOf = (arm: "plain" | "before"): BySeed[] => bySeed(allPlayed().filter((p) => p.arm.arm === arm), allFailed().filter((f) => f.arm.arm === arm));
+const replayed = (): BySeed[] => seedsOf("before");
 const knownRuns = (who: Who, quick: boolean): number => asThisKit(lastSeeds, lastSeeds, replayed()).find((s) => s.who === who && s.quick === quick && s.kit === kitOf(allPlayed()))?.runs.length ?? 0;
 /** What it says, if the players of this one made it. */
 const known = (): Before | null => (pageBefore === null || pilot === null ? null : knownFrom(pageBefore, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
@@ -237,7 +250,7 @@ function sameAsBefore(): Ask["alike"] {
   const [most] = lastSeeds.filter((s) => s.who === "strongest").sort((x, y) => y.runs.length - x.runs.length);
   const both = most === undefined;
   if (both && (beforeCannot !== null || pilot?.runs === 0)) return { is: "no" };
-  const { same } = alike(bySeed(allPlayed().filter((p) => p.arm.arm === "plain")), joined([...lastSeeds, ...replayed()]));
+  const { same } = alike(seedsOf("plain"), joined([...lastSeeds, ...replayed()]));
   return same === null ? { is: "ask", quick: most?.quick ?? true, both } : { is: same ? "same" : "no" };
 }
 /** The kinds of deck left to play where that page stands: none, if it has them. */
@@ -375,10 +388,10 @@ async function play(): Promise<void> {
   }, Math.max(0, limit - spent()));
   const told = setInterval(() => console.error(`${Math.round(spent() / 60_000)} min: ${allPlayed().length} runs, ${allFailed().length} failed, ${running.size} at once, at ${given.at(-1)?.file ?? "nothing"}`), 60_000);
   try {
-    for (let over = false; ; ) {
+    for (let [over, stood] = [false, false]; ; ) {
       while (!over && running.size < slots.held) {
         const c = stopping ? null : take();
-        if (c === null) over = true;
+        if (c === null) [over, stood] = [true, sameAsBefore().is === "same"];
         else {
           const p: Promise<void> = run(c, slots).finally(() => {
             running.delete(p);
@@ -390,6 +403,11 @@ async function play(): Promise<void> {
       if (over && running.size === 0) return;
       if (over) slots.setWant(running.size);
       await Promise.race([...running, new Promise<void>((ok) => (wake = ok))]);
+      // It ended because the page before stands, and a run that was still out says that it does not: there is all to play.
+      if (over && stood && sameAsBefore().is !== "same") {
+        over = false;
+        slots.setWant(workers);
+      }
     }
   } finally {
     clearTimeout(clock);
@@ -412,7 +430,7 @@ if (allPlayed().length + allFailed().length + refused.size === 0) {
 const cutOff = given.filter((c) => !whole(c)).map((c): Failed => ({ arm: c.arm, seed: -1, why: "no end before the time was up" }));
 const facts = factsOf({
   game,
-  title: manifest.title,
+  title,
   commit,
   built: builtOn(commit),
   read: new Date().toISOString().slice(0, 10),
@@ -421,7 +439,7 @@ const facts = factsOf({
   failed: [...allFailed(), ...cutOff],
   refused: [...refused].map(([who, why]) => ({ who, why })),
   pilot,
-  before: before === null ? null : { commit: before, built: builtOn(before), known: known(), otherList, judged, between: Math.max(0, earlier.indexOf(before)) },
+  before: before === null ? null : { commit: before, built: builtOn(before), known: known(), otherList, judged, between: Math.max(0, earlier.indexOf(before)), cases: sameAsBefore().is === "same" ? null : await casesOf(before) },
   last,
   paid,
   kinds,
@@ -429,10 +447,17 @@ const facts = factsOf({
   cardName,
   partName,
 });
-const text = page(facts, lastWords);
+const { facts: its, text, stays } = filed(facts, last, lastWords);
 /** A list or a record of plain values on one line: a run is a line, not eight. */
 const listed = (text: string): string =>
   text.replace(/([[{])\s+((?:(?:"(?:[^"\\]|\\.)*": )?(?:"(?:[^"\\]|\\.)*"|[\w.+-]+),?\s+)+)([\]}])/g, (_all, open: string, its: string, shut: string) => `${open}${its.trim().replace(/,\n\s*/g, ", ")}${shut}`);
-writeWhole(join(to, `${game}.json`), `${listed(JSON.stringify(facts, null, 1))}\n`);
+const inJson = (f: Facts): string => `${listed(JSON.stringify(f, null, 1))}\n`;
+if (stays) {
+  // What was found all the same is kept with its rows.
+  writeWhole(file("few.json"), inJson(facts));
+  writeWhole(file("few.md"), page(facts, lastWords));
+  console.error(`only ${facts.runs} runs ended: the page of ${its.commit.slice(0, 9)} stays, with a line that says so`);
+}
+writeWhole(join(to, `${game}.json`), inJson(its));
 writeWhole(join(to, `${game}.md`), text);
 console.log(text);

@@ -397,7 +397,7 @@ const quickly = (p: Facts["pilot"]): string => (p?.quick ? ` To fit more runs in
 /** How the page was read, and what its two words mean. */
 function howLine(f: Facts): string {
   const habits = f.players.some((p) => p.who === "habits") ? " The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift." : "";
-  return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " No build before this one was played." : ""}`;
+  return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " It is set beside no earlier build." : ""}`;
 }
 
 /** Asked of the game's lead at the foot of the page, until the build states its kinds of deck itself. */
@@ -413,11 +413,17 @@ const readOn = (f: Facts, q: Kept): string => {
   return on === undefined ? "" : ` (This was read on ${short(on.commit)}, the build of ${dayOf(on.built)}; there was no time to ask it again.)`;
 };
 
-const sameLine = (same: NonNullable<Facts["same"]>): string =>
-  `The same game as ${short(same.commit)}, the build of ${dayOf(same.built)}: ${runs(same.runs ?? ALIKE.runs)} of both on the same seeds came out alike to the last card and point of health. So what follows was read of that one and stands.`;
+/** What opens the page of a build that plays as the one before: what broke in its own runs, which nothing read of that one tells, and that the rest is of that one. */
+const sameLines = (same: NonNullable<Facts["same"]>): string[] => [
+  ...brokenLines(same.broken ?? []),
+  `The same game as ${short(same.commit)}, the build of ${dayOf(same.built)}: ${runs(same.runs ?? ALIKE.runs)} of both on the same seeds came out alike to the last card and point of health. So what follows was read of that one and stands.`,
+];
+
+/** What broke, on one line. */
+const brokenLines = (bs: readonly Broken[]): string[] => (bs.length === 0 ? [] : [bs.slice(0, 2).map(brokenLine).join(" ")]);
 
 export function lines(f: Facts): string[] {
-  const broken = f.broken.length === 0 ? [] : [f.broken.slice(0, 2).map(brokenLine).join(" ")];
+  const broken = brokenLines(f.broken);
   if (f.runs === 0) return [...broken, "No run of this build came to an end, so there is nothing else to say about it."];
   const strongest = f.players.find((p) => p.who === "strongest");
   const [decks, cards] = [enoughDecks(f.decks) ? f.decks : null, enoughCards(f.cards)];
@@ -427,7 +433,7 @@ export function lines(f: Facts): string[] {
   const verdict = since === null ? null : verdictOf(since);
   const out: Said[] = [];
   const say = (worth: number, ...texts: readonly (string | null)[]): void => texts.forEach((text) => text !== null && out.push({ text, worth }));
-  if (f.same !== null) say(9, sameLine(f.same));
+  if (f.same !== null) say(9, ...sameLines(f.same));
   say(9, ...broken);
   if (told !== null) say(9, `${told}${noLongerBroken(f, f.before!)}`);
   else if (f.before !== null) say(9, ...changes(f, f.before));
@@ -464,6 +470,22 @@ const title = (f: Facts): string => `# ${f.title}: the build of ${dayOf(f.built)
 export const standsFor = (commit: string): string => `The build ${short(commit)}, hosted after it, has the same rules, so this page stands for it: only what is seen or heard changed.`;
 const STANDS = /^The build \S+, hosted after it, has the same rules/;
 
+/** Whether a page says next to nothing: neither player has runs enough to be told of. */
+const tooFew = (f: Facts): boolean => f.players.every((p) => p.runs < FEW);
+
+/** How the line begins that a page gets on top for a build hosted after it, whose own reading had too few runs to be told. */
+export const unreadOf = (commit: string): string => `The build ${short(commit)}, hosted after this one, is not read:`;
+const UNREAD = /^The build \S+, hosted after this one, is not read:/;
+
+/** The page there is, for a build whose reading had too few runs: its words stay, under a line that says so, and what broke in those few. `f`: what they came to. A reading of the page's own build changes nothing. */
+function unread(f: Facts, last: Facts, words: string): string {
+  if (last.commit === f.commit) return words;
+  const line = [`${unreadOf(f.commit)} ${f.runs === 0 ? "no run of it came to an end" : `there was time for ${runs(f.runs)} only, too few to say anything of it`}. So this page stays.`, ...brokenLines(f.broken)].join(" ");
+  const its = words.split("\n").filter((l) => !UNREAD.test(l.replace(/^- /, "")));
+  const at = its.findIndex((l) => l.startsWith("- "));
+  return its.toSpliced(at === -1 ? its.length : at, 0, `- ${line}`).join("\n");
+}
+
 /**
  * The page. `old`: the page of the build before as it stands, where this build plays the same: its lines are kept word for
  * word, those a person wrote there too, under one that says so.
@@ -472,12 +494,23 @@ export function page(f: Facts, old: string | null = null): string {
   const its = f.same === null || old === null ? [] : old.split("\n").filter((l) => /^- \S/.test(l));
   if (its.length === 0) return bulleted(f, lines(f));
   const anew = f.same?.decks === true && f.decks !== null ? [deckLine(f.decks)] : [];
-  const above = its.map((l) => l.slice(2)).filter((l) => !l.startsWith("The same game as ") && !STANDS.test(l) && !(anew.length > 0 && (l.startsWith("Each kind of deck forced") || l.startsWith("There was no time for enough runs"))));
+  const above = its.map((l) => l.slice(2)).filter((l) => !l.startsWith("The same game as ") && !STANDS.test(l) && !UNREAD.test(l) && !(anew.length > 0 && (l.startsWith("Each kind of deck forced") || l.startsWith("There was no time for enough runs"))));
   const foot = above.findIndex((l) => l.startsWith("How: "));
   const at = foot === -1 ? above.length : foot;
   const kept = [...above.slice(0, at), ...anew, ...above.slice(at)];
-  // A page that was full loses its last line above the foot to the new one on top.
-  while (kept.length > MOST_LINES - 1) kept.splice(Math.max(0, kept.findIndex((l) => l.startsWith("How: ")) - 1), 1);
-  return bulleted(f, [sameLine(f.same!), ...kept]);
+  const top = sameLines(f.same!);
+  // A page that was full loses its last lines above the foot to the new ones on top.
+  while (kept.length > MOST_LINES - top.length) kept.splice(Math.max(0, kept.findIndex((l) => l.startsWith("How: ")) - 1), 1);
+  return bulleted(f, [...top, ...kept.filter((l) => !top.includes(l))]);
+}
+
+/**
+ * What goes on file for a build that was read: its page and facts. Where neither player had runs enough to say anything of
+ * it, and the page there is has more (`last` and its words), that one stays (`stays`), with a line for this build on top: a
+ * machine too full to play on is no news of the game.
+ */
+export function filed(f: Facts, last: Facts | null, words: string | null): { readonly facts: Facts; readonly text: string; readonly stays: boolean } {
+  if (last === null || words === null || last.v !== 2 || tooFew(last) || !tooFew(f)) return { facts: f, text: page(f, words), stays: false };
+  return { facts: last, text: unread(f, last, words), stays: true };
 }
 const bulleted = (f: Facts, ls: readonly string[]): string => `${title(f)}\n\n${ls.map((l) => `- ${l}\n`).join("")}`;

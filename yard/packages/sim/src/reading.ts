@@ -31,12 +31,12 @@ import type { Count } from "./how-sure.ts";
 import { beyond, fisher, groupBy, holm, midranks, rankTest, sureOf } from "./how-sure.ts";
 import { mix, unit } from "./model.ts";
 import type { BySeed, Fights, Met, SeedRun, Signs, Since } from "./reading-since.ts";
-import { alike, asThisKit, bySeed, cameOf, ended, fightsOf, fightsWon, joined, metJoined, metOf, signsOf, sinceOf, tenth, won } from "./reading-since.ts";
+import { alike, asThisKit, bySeed, cameOf, ended, fightsOf, fightsWon, gaveUp, joined, metJoined, metOf, signsOf, sinceOf, tenth, won } from "./reading-since.ts";
 
 export type { Count } from "./how-sure.ts";
 export { fisher, groupBy, holm, rankTest, room, signFlip, sureOf } from "./how-sure.ts";
 export type { Beside, BySeed, Fights, Foe, Met, Pairs, Signs, Since, Toll, Took } from "./reading-since.ts";
-export { alike } from "./reading-since.ts";
+export { alike, gaveUp } from "./reading-since.ts";
 
 /** The two test players: the strongest there is, and the same with a person's habits. */
 export type Who = "strongest" | "habits";
@@ -222,7 +222,16 @@ export type Facts = {
   /** The players this build cannot be played by, where another could play it: a player's lack, and no fault of the build. */
   readonly without: readonly Who[];
   /** This build plays as that one did, run for run, and all the rest here is what was read of that one. */
-  readonly same: { readonly commit: string; readonly built: string; /** The runs of both that were alike; ten, where a page does not say. */ readonly runs?: number; /** The kinds of deck here were played on this build. */ readonly decks?: boolean } | null;
+  readonly same: {
+    readonly commit: string;
+    readonly built: string;
+    /** The runs of both that were alike; ten, where a page does not say. */
+    readonly runs?: number;
+    /** The kinds of deck here were played on this build. */
+    readonly decks?: boolean;
+    /** This build's own runs that broke, on seeds that one was not played on or broke on too; `broken` is what was read of that one. */
+    readonly broken?: readonly Broken[];
+  } | null;
   readonly picks: Picks | null;
   readonly blind: Blinds | null;
   /** The kinds of deck that were there to force, and whether the build states them itself (`Game.deckKinds`) or they were read off its cards. */
@@ -285,9 +294,6 @@ export function costApart(a: Cost, b: Cost): number {
   const wide = Math.sqrt(a.spread ** 2 / a.runs + b.spread ** 2 / b.runs);
   return wide === 0 ? 1 : beyond((a.mean - b.mean) / wide);
 }
-
-/** Given up for the time it took (kit-runner.ts, or the reading's own clock), and not stopped by a fault. */
-export const gaveUp = (f: Failed): boolean => /^no end /.test(f.why);
 
 /** The runs with no end and the runs that failed, alike ones together, the most first. */
 export function brokenOf(played: readonly Played[], failed: readonly Failed[]): Broken[] {
@@ -530,7 +536,7 @@ export type Read = {
   /** What the trial of the quick player came to; null where there was none. */
   readonly pilot: Pilot | null;
   /** The build hosted before this one. `known`: the counts of its own page, where these players made it (`knownFrom`). */
-  readonly before: { readonly commit: string; readonly built: string; readonly known: Before | null; /** The game's list of what its cards are worth to a test player is another there. */ readonly otherList: boolean; /** See `Before`. */ readonly judged?: readonly Judged[]; readonly between?: number } | null;
+  readonly before: { readonly commit: string; readonly built: string; readonly known: Before | null; /** The game's list of what its cards are worth to a test player is another there. */ readonly otherList: boolean; /** See `Before`. */ readonly judged?: readonly Judged[]; readonly between?: number; /** The ids of all the fights it has, by its own content; null where that cannot be read, and then no fight is called new. */ readonly cases?: readonly string[] | null } | null;
   /** The facts of the game's page as it stands, of whatever build. */
   readonly last?: Facts | null;
   /** Passing a card pays something in this build. */
@@ -557,15 +563,16 @@ export function factsOf(r: Read): Facts {
   const base = its.find((p) => p.arm.arm !== "plain")?.arm.who ?? players[0]?.who;
   const rows = its.filter((p) => ended(p.row));
   const as = (arm: "plain" | "drawn"): Played[] => its.filter((p) => p.arm.arm === arm);
-  const [plain, met] = [bySeed(as("plain")), metOf(as("plain"))];
+  const seedsOf = (arm: "plain" | "drawn"): BySeed[] => bySeed(as(arm), failed.filter((f) => f.arm.arm === arm));
+  const [plain, met] = [seedsOf("plain"), metOf(as("plain"))];
   /** What the page of the build before kept, where that is the page there is. */
   const page = r.before !== null && r.last?.commit === r.before.commit ? r.last : null;
-  const replayed = bySeed(then(r.played));
+  const replayed = bySeed(then(r.played), then(r.failed));
   const kept = asThisKit(page?.seeds ?? [], page?.seeds ?? [], replayed);
   const seen = new Set(kept.flatMap((s) => s.runs.map((x) => `${s.who} ${s.quick} ${s.kit} ${x[0]}`)));
   const fresh = then(r.played).filter((p) => !seen.has(`${p.arm.who} ${p.arm.quick} ${p.row.kit} ${p.row.seed}`));
   // Of the runs of one seed by one player, those of this reading come after the page's and stand for them.
-  const since = drew ? sinceOf(bySeed(as("drawn")), replayed, quick, quick) : sinceOf(plain, joined([...kept, ...replayed]), quick, page === null ? quick : (page.pilot?.quick ?? false));
+  const since = drew ? sinceOf(seedsOf("drawn"), replayed, quick, quick) : sinceOf(plain, joined([...kept, ...replayed]), quick, page === null ? quick : (page.pilot?.quick ?? false));
   const inForm = (ms: readonly Met[]): Met[] => ms.filter((m) => m.quick === quick);
   const [metNow, metThen] = drew ? [metOf(as("drawn")), metOf(then(r.played))] : [inForm(met), metJoined([...inForm(asThisKit(page?.met ?? [], page?.seeds ?? [], replayed)).filter((m) => met.some((x) => x.kit === m.kit)), ...inForm(metOf(fresh))])];
   const own = inForm(met).find((m) => m.who === "strongest") ?? inForm(met)[0];
@@ -584,7 +591,7 @@ export function factsOf(r: Read): Facts {
     players,
     seeds: plain,
     met,
-    fights: fightsOf(metNow, metThen),
+    fights: fightsOf(metNow, metThen, r.before?.cases ? new Set(r.before.cases) : null),
     signs,
     names: signs === null ? {} : Object.fromEntries([...signs.most.map((id) => [id, r.cardName(id)]), ...signs.parts.map((x) => [x.id, partName(x.id)])]),
     without: rows.length === 0 ? [] : r.refused.map((x) => x.who),
@@ -617,7 +624,8 @@ function standing(now: Facts, page: Facts, runs: number): Facts {
     ...page,
     ...{ commit: now.commit, built: now.built, read: now.read, minutes: page.minutes + now.minutes, runs: page.runs + now.runs, kinds: now.kinds, stated: now.stated },
     ...{ seeds: joined([...(page.seeds ?? []), ...(now.seeds ?? [])]), decks: anew ? now.decks : page.decks, kept: anew ? kept : (page.kept ?? {}) },
-    same: { commit: page.same?.commit ?? page.commit, built: page.same?.built ?? page.built, runs, decks: anew },
+    broken: [...page.broken, ...(page.same?.broken ?? [])],
+    same: { commit: page.same?.commit ?? page.commit, built: page.same?.built ?? page.built, runs, decks: anew, broken: now.broken },
   };
 }
 
