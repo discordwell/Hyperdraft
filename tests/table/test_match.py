@@ -39,7 +39,7 @@ def enabled(match: Match) -> list:
     return [a for a in match.legal() if not a.disabled_reason]
 
 
-def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: None) -> None:
+def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: None, after=lambda match: None) -> None:
     for _ in range(moves):
         while match.foe_step():
             pass
@@ -48,25 +48,27 @@ def walk(match: Match, rng: random.Random, moves: int, each=lambda match, move: 
         move = rng.choice(enabled(match))
         each(match, move)
         assert match.act(move.id) is None
+        after(match)
 
 
 @pytest.mark.parametrize("game", GAMES)
 def test_a_preview_is_what_happens(game):
     """The board shown for a move is the board after it, wherever nothing hidden decides it."""
-    rng, seen = random.Random(1), []
+    shown, sure = {}, 0
 
     def look(match, move):
-        shown = match.preview(move.id)
+        shown.clear()
+        shown.update(match.preview(move.id), move=move.label)
         assert shown["ok"], shown
-        if shown["sure"]:
-            before = len(match.steps)
-            seen.append((match, move, shown["board"], before))
 
-    match = begin(game, 5)
-    walk(match, rng, 40, look)
-    assert seen
-    for m, move, board, step in seen:
-        assert m.steps[step].board == board, f"{game}: {move.label} was shown as something else"
+    def compare(match):
+        nonlocal sure
+        if shown["sure"]:
+            sure += 1
+            assert match.steps[-1].board == shown["board"], f"{game}: {shown['move']} was shown as something else"
+
+    walk(begin(game, 5), random.Random(1), 40, look, compare)
+    assert sure
 
 
 @pytest.mark.parametrize("game", GAMES)

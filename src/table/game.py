@@ -9,7 +9,7 @@ import importlib
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from src.ai.core.port import Action, Decision, GamePort
+from src.ai.core.port import Action, Decision, GamePort, Result
 
 LEVELS = ("regular", "hard")
 
@@ -44,6 +44,18 @@ class Dealt:
     game: Any
     seats: tuple[str, str]
     bots: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Happening:
+    """One thing that happened inside a move, with the board as it stood then: it is a step of its own."""
+
+    kind: str
+    label: str
+    board: Optional[dict[str, Any]]
+    by: Optional[str] = None  # "you", "foe", or None
+    source: Optional[str] = None
+    targets: tuple[str, ...] = ()
 
 
 class TableGame:
@@ -81,6 +93,27 @@ class TableGame:
         """A move the table makes for the person because there is nothing to choose (Magic: a pass that is the only
         move). Never a choice the rules give the player."""
         return None
+
+    def during(self, game: Any) -> list[Happening]:
+        """What happened inside the move just applied, in order, each to be a step of its own after the move's (a spell
+        put on the stack and then resolved; blocks, then damage). The first may be of kind "move": it gives the move's
+        own step its label and its board (None: as the move leaves it). The last step always shows the board as it stands."""
+        return []
+
+    def quiet(self, action: Action) -> bool:
+        """A bot's move that is no news (Magic: it lets something happen). Only what it brought about is a step, and
+        the person may still take back what they did before it."""
+        return False
+
+    def shows(self, before: Any, after: Any, seat: str) -> bool:
+        """Something hidden from ``seat`` was turned up between the two: the move cannot be taken back, and its preview
+        is made in several deals. ``Action.chance`` says the same of a move beforehand; this looks."""
+        return False
+
+    def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
+        """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may
+        answer carries on as if it did not, and is not sure."""
+        return self.hand.apply(game, action), True
 
     def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
         """The things that happened inside one move, in order, for the client to show one after another."""

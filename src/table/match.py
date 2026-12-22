@@ -67,7 +67,8 @@ class Match:
         self.game, self.seats, self.bots = dealt.game, dealt.seats, dealt.bots
         self.you: str = self.seats[setup.you if setup.you is not None else 0]
         self.moves: list[str] = []  # every move taken and not undone, by either side
-        self.steps: list[Step] = []
+        self.steps: list[Step] = []  # what a reader sees: whole moves only
+        self._steps: list[Step] = []  # the same, and those of the move being made
         self.faults: list[dict[str, str]] = []
         self.ended: Optional[Outcome] = None
         self._past: list[_Past] = []
@@ -76,6 +77,7 @@ class Match:
         self._hand_on = threading.RLock()  # held while the game changes: a bot moves in its own thread
         self._add(None, "deal", "The cards are dealt")
         self._settle()
+        self._publish()
 
     # ---------------------------------------------------------------- reading
     @property
@@ -119,7 +121,9 @@ class Match:
     @property
     def undo_refusal(self) -> Optional[str]:
         """Why the last move cannot be taken back; None when it can."""
-        return None if self._past and self.ended is None else self._undo_refusal
+        if not self._past or self.ended is not None:
+            return self._undo_refusal
+        return None if self.turn_of == "you" else "The other side is to move"
 
     def board(self, game: Any = None) -> dict[str, Any]:
         return self.rules.board(self.game if game is None else game, self.you)
@@ -131,22 +135,24 @@ class Match:
         move = self._find(move_id)
         if move.disabled_reason:
             return {"ok": False, "reason": move.disabled_reason}
-        boards = []
-        for world in range(PREVIEW_WORLDS if move.chance else 1):
+        boards, sure, worlds, world = [], True, PREVIEW_WORLDS if move.chance else 1, 0
+        while world < worlds:
             with counted(self.ids.copy()):
-                port = self.rules.hand
-                look = fork_for_seat(self.game, self.you, port,
+                look = fork_for_seat(self.game, self.you, self.rules.hand,
                                      random.Random(seed_for(self.setup.seed, f"look:{len(self.moves)}", world)))
                 try:
-                    result = port.apply(look, move)
+                    result, certain = self.rules.foresee(look, move, self.you)
                 except Exception:  # the move itself will say so if it is made
                     log.exception("preview of %s broke in match %s", move.id, self.id)
                     return {"ok": False, "reason": "This move cannot be shown"}
                 if not result.ok:
                     return {"ok": False, "reason": result.reason}
+                if worlds == 1 and self.rules.shows(self.game, look, self.you):
+                    worlds = PREVIEW_WORLDS
+                sure = sure and certain
                 boards.append(self.board(look))
-        board = agreed(boards)
-        return {"ok": True, "sure": not move.chance, "board": board}
+                world += 1
+        return {"ok": True, "sure": sure and worlds == 1, "board": agreed(boards)}
 
     # ---------------------------------------------------------------- moving
     def _find(self, move_id: str) -> Action:
@@ -161,7 +167,9 @@ class Match:
         if move.disabled_reason:
             return move.disabled_reason
         with self._hand_on:
-            return self._take(move, self.rules.port.decision(self.game).seat)
+            refused = self._take(move, self.rules.port.decision(self.game).seat)
+            self._publish()
+            return refused
 
     def foe_step(self) -> bool:
         """The bot whose move it is makes one. False when it is the person's move or the match is over."""
@@ -177,11 +185,13 @@ class Match:
         except Exception:
             self._fault("", f"bot at {d.kind}")
             move = choices[-1]
+        move = next((a for a in choices if a.id == move.id), move)  # in the table's words, not the bot's
         with self._hand_on:
             if self.ended is not None:  # the person conceded while it thought
                 return False
             if self._take(move, d.seat) is not None and self.ended is None:
                 self._bar(move.id)  # refused: it must not be asked for again
+            self._publish()
         return True
 
     def _take(self, move: Action, seat: str) -> Optional[str]:
@@ -198,29 +208,39 @@ class Match:
         if not result.ok:
             self.game, self.ids.n = before, ids_before
             return result.reason
-        past = _Past(before, ids_before, len(self.moves), len(self.steps))
+        past = _Past(before, ids_before, len(self.moves), len(self._steps))
         self.moves.append(move.id)
         mine = seat not in self.bots
-        beats = self.rules.beats(before, self.game, move, self.you)
-        self._add("you" if mine else "foe", move.kind, move.label, move, beats=beats)
-        shown = self._settle() or move.chance
-        if mine and not shown and self.turn_of == "you":
+        told = self.rules.during(self.game)
+        quiet = not mine and self.rules.quiet(move)
+        own = told.pop(0) if told and told[0].kind == "move" else None
+        if not quiet:
+            self._add("you" if mine else "foe", move.kind, own.label if own else move.label, move,
+                      board=own.board if own else None, beats=self.rules.beats(before, self.game, move, self.you))
+        for h in told:
+            self._steps.append(Step(len(self._steps), h.by, h.kind, h.label, h.source, h.targets, board=h.board))
+        if quiet and not told and self.board() != self._steps[-1].board:
+            self._add(None, "still", "")
+        shown = self._settle() or move.chance or self.rules.shows(before, self.game, self.you)
+        self._steps[-1].board = self.board()
+        if mine and not shown:
             self._past.append(past)
-        else:
+        elif shown or not quiet:
             self._past.clear()
-            self._undo_refusal = "Something hidden was shown" if mine and shown else "The other side has moved"
+            self._undo_refusal = "Something hidden was shown" if mine or quiet else "The other side has moved"
         return None
 
     def undo(self) -> Optional[str]:
         """Take the person's last move back. Returns why not, or None when it is done."""
-        if self.undo_refusal is not None or self.turn_of != "you":
-            return self.undo_refusal or "Not now"
+        if self.undo_refusal is not None:
+            return self.undo_refusal
         past = self._past.pop()
         self.game, self.ids.n = past.game, past.ids
         del self.moves[past.moves:]
         self._add("you", "undo", "Taken back", undoes=past.step)
         if not self._past:
             self._undo_refusal = "Nothing to undo"
+        self._publish()
         return None
 
     def concede(self) -> None:
@@ -228,8 +248,12 @@ class Match:
             if self.ended is None:
                 self.moves.append("concede")
                 self._end(Outcome(next(s for s in self.seats if s != self.you), "conceded", 0))
+                self._publish()
 
     # ---------------------------------------------------------------- the table's own
+    def _publish(self) -> None:
+        self.steps = list(self._steps)
+
     def _settle(self) -> bool:
         """Make the moves that are no choice, then see whether the match is over. True if one showed something hidden."""
         shown = False
@@ -245,7 +269,7 @@ class Match:
                 if not port.apply(self.game, move).ok:
                     break
             shown = shown or move.chance
-            self.steps[-1].board = self.board()
+            self._steps[-1].board = self.board()
         if self.ended is None:
             over = self.rules.port.outcome(self.game)
             if over is not None:
@@ -266,10 +290,10 @@ class Match:
             self._add(None, "fault", words)
 
     def _add(self, by: Optional[str], kind: str, label: str, move: Optional[Action] = None, *,
-             beats: Optional[list] = None, undoes: Optional[int] = None) -> None:
-        self.steps.append(Step(len(self.steps), by, kind, label, source=move.source if move else None,
+             board: Optional[dict] = None, beats: Optional[list] = None, undoes: Optional[int] = None) -> None:
+        self._steps.append(Step(len(self._steps), by, kind, label, source=move.source if move else None,
                                targets=tuple(move.targets) if move else (), placement=move.placement if move else None,
-                               board=self.board(), beats=beats or [], undoes=undoes))
+                               board=board or self.board(), beats=beats or [], undoes=undoes))
 
     # ---------------------------------------------------------------- again
     @classmethod
@@ -289,6 +313,7 @@ class Match:
                 raise Stale(f"{move_id} is not a move after {len(match.moves)} moves")
             if match._take(move, d.seat) is not None:
                 raise Stale(f"{move_id} is refused after {len(match.moves)} moves")
+        match._publish()
         return match
 
 
