@@ -83,7 +83,7 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
 
 and `start(seed, lineup, difficulty, deck)` where `deck` may also be `{ deck: [ids], parts: [ids], lights }`: what she has by now. `lights` is null before the first fight. Where a part stands on her deck is
-the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is, and gives no advice. Undo ends there; closing the page ends the voyage.
+the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is and which fight comes next, by its `name` and `about` in `LINEUPS`, and gives no advice. Undo ends there; closing the page ends the voyage.
 
 `options.first?.(table)` is called over the board that stands already, before every voyage and before the first single fight begun from the menu (`table.opening(voyage)`): the first look, `../pieces/firstlook.js`. A toy that wants none gives `first: null`.
 `options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
