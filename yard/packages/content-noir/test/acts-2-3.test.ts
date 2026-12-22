@@ -87,9 +87,9 @@ describe("Act 2's spine (story v2 C3 and C4, rule 107)", () => {
     expect(enc(s1).progress.optional?.filled).toBe(true);
     expect(s1.run.flags).toContain("walt_home");
     const nine = content.cases["down_number_nine" as CaseDef["id"]]!;
-    // The first wave's hits on turn 1: a Deep Shift's Dig 10 and the Miner's Pick 9 (Her Mark 5 moved the second Deep
+    // The first wave's hits on turn 1: a Deep Shift's Dig 12 and the Miner's Pick 11 (Her Mark 5 moved the second Deep
     // Shift to the last wave).
-    expect(s1.run.hp).toBe(s0.run.hp + 5 - (10 + 9));
+    expect(s1.run.hp).toBe(s0.run.hp + 5 - (12 + 11));
     // Beat 2's talk: filled, every Miner leaves.
     const s2 = edit(s1, (c) => {
       const e = enc(c);

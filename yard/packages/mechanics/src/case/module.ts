@@ -3,9 +3,11 @@
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
-import type { CardUid, EncSim, Json, Mechanic } from "@yard/core";
+import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
 import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, parseSpendPayload, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
+import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
+import { owe } from "./rival.ts";
 import { roomRules } from "./rooms/index.ts";
 import { roomOf, saysOf } from "./rooms/rule.ts";
 import type { CaseRoom, RoomRule, Says } from "./rooms/rule.ts";
@@ -81,7 +83,7 @@ export function spendOptions(es: EncSim, all = false): string[] {
     const known = sig.get(uid);
     if (known !== undefined) return known;
     const face = faceOf(es.game, es.run, uid);
-    const tagged = everyCard || !inHand.has(uid) || face === null || face.spent !== undefined || face.keywords.includes("pocket");
+    const tagged = everyCard || !inHand.has(uid) || face === null || face.spent !== undefined || face.held !== undefined || face.keywords.includes("pocket");
     // A card with no symbols still counts as a spent card (the Floor, rule 29), so it never shares the empty spend's signature.
     const s = tagged ? `#${uid}` : `(${effectiveSymbols(es, uid).join("+")})`;
     sig.set(uid, s);
@@ -110,6 +112,38 @@ const rules: ReadonlyMap<string, RoomRule> = new Map(roomRules.map((r) => [r.id,
 function ruleOf(es: EncSim): RoomRule | undefined {
   const named = roomOf(es).rule;
   return named === undefined ? undefined : rules.get(named.id);
+}
+
+/** What the screen reads of a fight's own rules (core EncounterView `mech.case`). */
+export type CaseView = {
+  readonly says?: Says;
+  /** Money is a symbol on these open steps (buy.ts), and whether you have the price. */
+  readonly gold?: { readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean };
+  /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
+  readonly rule?: string;
+  readonly now?: Json;
+};
+
+function caseView(es: EncSim): CaseView | null {
+  const says = saysOf(es);
+  const sale = forSale(es);
+  const rule = ruleOf(es);
+  const now = rule?.observe?.(es, mechState(es, caseModule));
+  if (says === null && sale === null && rule === undefined) return null;
+  return {
+    ...(says === null ? {} : { says }),
+    ...(sale === null || sale.steps.length === 0 ? {} : { gold: { price: sale.gold, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })), enough: es.run.gold >= sale.gold } }),
+    ...(rule === undefined ? {} : { rule: rule.id }),
+    ...(now === undefined ? {} : { now }),
+  };
+}
+
+function caseLines(view: CaseView, words: Words): string[] {
+  return [
+    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}`]),
+    ...(view.gold === undefined ? [] : [`Money is a symbol here: ${view.gold.price} gold puts 1 on ${view.gold.steps.map((s) => `"${s.name}"`).join(" or ")}, as often as you like.`]),
+    ...(view.rule === undefined || view.now === undefined ? [] : (rules.get(view.rule)?.narrate?.(view.now, words) ?? [])),
+  ];
 }
 
 export const caseModule: Mechanic = {
@@ -149,17 +183,11 @@ export const caseModule: Mechanic = {
       if (es.enc.outcome === null) ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
     },
   },
-  observe: (es) => {
-    const says = saysOf(es);
-    const rule = ruleOf(es);
-    const now = rule?.observe?.(es, mechState(es, caseModule));
-    return says === null ? null : { says, ...(rule === undefined ? {} : { rule: rule.id }), ...(now === undefined ? {} : { now }) };
-  },
-  narrate: (view, words) => {
-    const v = view as { readonly says: Says; readonly rule?: string; readonly now?: Json };
-    const told = v.rule === undefined || v.now === undefined ? [] : (rules.get(v.rule)?.narrate?.(v.now, words) ?? []);
-    return [`The odd rule here: ${v.says.line}`, ...told];
-  },
+  observe: caseView,
+  narrate: (view, words) => caseLines(view as CaseView, words),
+  // A card's one word to the case: `owe`, on the page a storekeeper keeps (rival.ts).
+  cardOp: { apply: (es, _s, _ev, n) => owe(es, n), text: (_ev, n) => `owe ${typeof n === "number" ? n : n.base}` },
+  acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
   endTurn: {
     none: () => "",
     menu: spendMenu,

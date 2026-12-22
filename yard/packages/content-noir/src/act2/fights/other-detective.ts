@@ -5,6 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { action, advance, cycle, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 import { TORPEDO } from "../enemies.ts";
+import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../fight.ts";
 
 const OTHER_DETECTIVE = caseId("the_other_detective");
@@ -27,7 +28,7 @@ const people: readonly EnemyDef[] = [
 
 export const otherDetective: Fight = {
   kase: {
-    id: OTHER_DETECTIVE, name: "The Other Detective", act: 2, tier: "normal", street: false,
+    id: OTHER_DETECTIVE, name: "The Other Detective", act: 2, tier: "normal", street: false, grows: GROWS,
     mech: says(`Four boxes, and the case is hers. ${PRICE.gold} gold and she sits a turn out, ${PRICE.more} more each time.`, "Four boxes, and it is hers"),
     place: { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VERA }, says: "I'd have had it by lunch. Ten dollars, and I'll have lunch." },

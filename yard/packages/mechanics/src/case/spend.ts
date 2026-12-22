@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, openSteps, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, toDiscard, workStep } from "@yard/core";
+import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, openSteps, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -115,7 +115,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const shows = new Map([...spent, ...both].map((c, i) => [c.uid, perCard[i]!]));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
-  for (const c of spent) toDiscard(es, c.uid);
+  for (const c of spent) putAway(es, c.uid);
 
   // Step 3.
   const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));
@@ -159,7 +159,7 @@ export function pitchNow(es: EncSim, uid: CardUid): void {
   const shows: readonly CardSymbol[] = held.dead === true && hasStatic(es, "deadSpendWild") ? ["wild"] : effectiveSymbols(es, uid);
   es.log.open("spend", "spend");
   es.log.emit({ e: "spent", cards: [uid], symbols: inSymbolOrder([...shows]) });
-  toDiscard(es, uid);
+  putAway(es, uid);
   const symbols = shows.filter((s): s is Sym => s !== "wild");
   if (shows.length > 0) placePool(es, { symbols, wilds: shows.length - symbols.length }, false);
   if (es.enc.outcome === null) {

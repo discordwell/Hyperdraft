@@ -32,10 +32,10 @@ const people: readonly EnemyDef[] = [
   {
     // 250 on Hard.
     id: HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 227, triggers: [],
-    pattern: cycle([action("waves", "Waves", [])], [
+    pattern: cycle([], [
       // 12, and EACH for each other person in the room.
       action("speech_to_the_folks", "Speech", [attack({ base: 5, per: EACH, of: { count: "enemies" } })], "club"),
-      action("cuts_the_ribbon", "Cuts the Ribbon", [attack(15, 2)], "knife"),
+      action("cuts_the_ribbon", "Cuts the Ribbon", [attack(18, 2)], "knife"),
     ]),
   },
   clapper(BANDSMAN, "Bandsman", 14),

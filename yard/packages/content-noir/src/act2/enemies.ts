@@ -31,33 +31,34 @@ export const MAYOR_HALE = enemyId("mayor_hale");
 /** The neutral common Bourbon (cards/neutral.ts), handed over temporary (rule 144) by Benny, the wake and Act 2's pours. */
 export const BOURBON = cardId("bourbon");
 
-const bottle = action("bottle_and_drunk", "Bottle", [attack(8), { op: "addDrunk", n: 1 }], "bottle");
+// Nobody swings on turn 1 (Tuning.firstInWait), so the hits here are a quarter more than a case of three or four turns
+// was sized for (docs/yard/four-dollars/fights.md, section 2, rule 1).
+const bottle = action("bottle_and_drunk", "Bottle", [attack(10), { op: "addDrunk", n: 1 }], "bottle");
 const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply("grit", 1, self)]);
-// First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 3 x 3, not section 7's 3 x 4: Torpedoes are in most Act 2 cases, and the act cost the expert twice Act 1.
-const spray = action("spray", "Spray", [attack(3, 3), apply("grit", 1, self)], "gun");
+// Three small hits: his Grit counts three times.
+const spray = action("spray", "Spray", [attack(4, 3), apply("grit", 1, self)], "gun");
 const reload = action("reload", "Reload", []);
-// First pass (lint 8): 9, not section 7's 10, so a Sandhog beside a Bootlegger stays under Act 2's top of 18.
-const pick = action("pick", "Pickaxe", [attack(9)], "club");
+const pick = action("pick", "Pickaxe", [attack(11)], "club");
 const shoreUp = action("shore_up", "Shore Up", [gainBlock(10)]);
 // One call brings one person, kept to one of his own (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Sandhog, was 2.
 export const CALL_THE_LINE = action("call_the_line", "Call a Miner Over", [summon(SANDHOG, 1, 1)]);
-export const SIGN = action("sign", "Picket Sign", [attack(8)], "club");
+export const SIGN = action("sign", "Picket Sign", [attack(10)], "club");
 const rally = action("rally", "Stir Them Up", [apply("grit", 1, allEnemies)]);
-const nightstick = action("nightstick", "Nightstick", [attack(9)], "club");
+const nightstick = action("nightstick", "Nightstick", [attack(11)], "club");
 const collect = action("collect", "Collect", [gainBlock(10), apply("grit", 1, self)]);
-const rabbitPunch = action("rabbit_punch", "Rabbit Punch", [attack(8)], "fist");
+const rabbitPunch = action("rabbit_punch", "Rabbit Punch", [attack(10)], "fist");
 const bookHim = action("book_him", "Book Him", [{ op: "addJunk", card: BRUISE, to: "drawTop" }]);
-const bounce = stoppedBy({ symbol: "key" }, action("bounce", "Bounce", [attack(12)], "fist"));
+const bounce = stoppedBy({ symbol: "key" }, action("bounce", "Bounce", [attack(15)], "fist"));
 const foldArms = action("fold_arms", "Fold Arms", [gainBlock(12), apply("grit", 1, self)]);
-const ledgerSwat = stoppedBy({ symbol: "book" }, action("ledger_swat", "Ledger Swat", [attack(8)], "club"));
-const dig = action("dig", "Dig", [attack(10)], "club");
+const ledgerSwat = stoppedBy({ symbol: "book" }, action("ledger_swat", "Ledger Swat", [attack(10)], "club"));
+const dig = action("dig", "Dig", [attack(12)], "club");
 const hum = action("hum", "The Hum", [apply("grit", 1, allEnemies), apply("shaken", 1, player)]);
-const crawlerBite = action("bite_and_bleed", "Bite", [attack(10), apply("bleeding", 1, player)], "bite");
+const crawlerBite = action("bite_and_bleed", "Bite", [attack(12), apply("bleeding", 1, player)], "bite");
 const crawlerSinks = action("into_the_dark", "Sinks into the Coal", [gainBlock(12)]);
 // Ruling 10 (Her Mark 4d, 2026-12-11): the move's name and STORY v3 say a Diver stands between Augie and Hale, so its
 // Block goes to Mayor Hale wherever the Diver stands; at the enemy on its left, the second Diver shielded the first.
 const standBetween = action("stand_between", "Stand Between", [{ op: "gainBlock", amount: 12, target: { sel: "named", enemy: MAYOR_HALE } }]);
-const shove = action("shove", "Shove", [attack(7)], "fist");
+const shove = action("shove", "Shove", [attack(9)], "fist");
 
 // First pass (acts-build, 2026-12-06): the regulars at about 0.87 of section 7's HP (Bootlegger 26, Torpedo 22, Sandhog
 // 30, Picket Captain 24, Flatfoot 20, Precinct Dick 24, Bouncer 34, Bookkeeper 18). At section 7's, Act 2 cost the
@@ -105,20 +106,20 @@ export const act2Elites: readonly EnemyDef[] = [
   // Grows: his whole room, every other turn (a buffer elite; act2-staged.md A2-5).
   {
     id: COYLE, name: "Leland Coyle", acts: [2], role: "elite", hp: 72,
-    pattern: cycle([], [action("execution_shot", "Execution Shot", [attack(14)], "gun"), action("sermon", "Sermon", [apply("grit", 2, allEnemies)])]),
+    pattern: cycle([], [action("execution_shot", "Execution Shot", [attack(18)], "gun"), action("sermon", "Sermon", [apply("grit", 2, allEnemies)])]),
     triggers: [],
   },
   // Grows: 1 Grit with every pour; his own pours fill the truck's meter (lint 18).
   {
     id: GUS, name: "Gus the Bricklayer", acts: [2], role: "elite", hp: 80,
-    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(8, 2)], "knife"), pour, action("hod", "Bricks", [attack(16)], "club")]),
+    pattern: cycle([], [pour, action("trowel", "Trowel", [attack(10, 2)], "knife"), pour, action("hod", "Bricks", [attack(20)], "club")]),
     triggers: [],
   },
   // Grows: 2 Grit every third turn. His opener is a drink that helps you now and bills you next turn (rule 144).
   {
     id: BENNY_LUSK, name: "Benny Lusk", acts: [2], role: "elite", hp: 84,
     pattern: cycle([action("have_a_drink_augie", "Pours a Drink", [{ op: "addCard", card: BOURBON, upgraded: false, temporary: true }])], [
-      action("pistol_whip", "Pistol-Whip", [attack(12), apply("shaken", 2, player)], "club"),
+      action("pistol_whip", "Pistol-Whip", [attack(15), apply("shaken", 2, player)], "club"),
       // 2026-12-07, the join (the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand"): up to 1 Flatfoot, was 2.
       action("call_it_in", "Call It In", [summon(FLATFOOT, 1, 1)]),
       action("count_the_envelope", "Count the Envelope", [gainBlock(12), apply("grit", 2, self)]),

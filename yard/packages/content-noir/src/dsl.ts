@@ -10,8 +10,9 @@ export const allEnemies = { sel: "allEnemies" } as const;
 export const self = { sel: "self" } as const;
 export const player = { sel: "player" } as const;
 
-export function face(cost: number, effect: Effect, keywords: readonly Keyword[] = []): CardFace {
-  return { cost, keywords, effect };
+/** `held`: what it does if it is still in your hand as your turn ends. */
+export function face(cost: number, effect: Effect, keywords: readonly Keyword[] = [], held?: Effect): CardFace {
+  return { cost, keywords, effect, ...(held === undefined ? {} : { held }) };
 }
 
 export function damage(amount: Amount, opts: { times?: Amount; target?: DamageOp["target"] } = {}): Op {
@@ -26,6 +27,8 @@ export const block = (amount: Amount): Op => ({ op: "block", amount });
 export const draw = (n: Amount): Op => ({ op: "draw", n });
 export const scry = (n: Amount): Op => ({ op: "scry", n });
 export const gainEnergy = (n: Amount): Op => ({ op: "gainEnergy", n });
+/** A card of yours puts n on the page you owe on (content RivalDef `page`). */
+export const book = (n: number): Op => ({ op: "mech", id: "case", ev: "owe", n });
 export const drink = (n: 1 | 2 = 1): Op => ({ op: "drink", n });
 export const fill = (n: Amount): Op => ({ op: "fill", n });
 export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
@@ -106,11 +109,11 @@ export function ownPlate(id: CaseId): Place {
 }
 
 /**
- * A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN; `rule` names the
- * room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
+ * A fight's odd rule: its line, said before the first card, and the short form that stays by END TURN; `gold` makes money
+ * a symbol there, and `rule` names the room rule it is played by, with the rule's numbers (mechanics case/rooms/rule.ts `CaseRoom`).
  */
-export function says(line: string, short: string, more: Omit<CaseRoom, "says"> = {}): MechData {
-  return { case: { says: { line, short }, ...more } };
+export function says(line: string, short: string, room: Omit<CaseRoom, "says"> = {}): MechData {
+  return { case: { says: { line, short }, ...room } };
 }
 
 /** Rule 183: steps open together, in one beat. */

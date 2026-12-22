@@ -14,6 +14,7 @@ export const caseGoals: CaseGoals = {
 };
 
 export { caseOps } from "./ops/index.ts";
+export * from "./buy.ts";
 export * from "./module.ts";
 export * from "./progress.ts";
 export * from "./place.ts";
@@ -21,4 +22,3 @@ export * from "./spend.ts";
 export * from "./steps.ts";
 export * from "./rival.ts";
 export * from "./text.ts";
-export type { CaseRoom } from "./rooms/rule.ts";

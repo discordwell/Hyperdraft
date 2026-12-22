@@ -15,5 +15,6 @@ export const rules: Rules = {
 };
 
 export { caseGoals, caseModule, drinkModule };
+export type { CaseRoom } from "./case/rooms/rule.ts";
+export type { CaseView } from "./case/index.ts";
 export { endTurnSpend, hasOpenOptional, spendOptions, spendSets, spendableCards } from "./case/index.ts";
-export type { CaseRoom } from "./case/index.ts";

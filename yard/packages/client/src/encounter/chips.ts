@@ -236,7 +236,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "drain": {
         const m = ctx.meter;
-        out.push(plain("case", `−${p.n}`, { title: `${i.name} · −${p.n}`, line: m === null ? `Takes ${p.n} off the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} less if you end now.` }));
+        out.push(plain("case", `−${p.n}`, { title: `${i.name} · −${p.n}`, line: m === null ? `Takes ${p.n} off the red track.` : m.page === true ? "He starts a new page. You owe nothing on it." : `${m.name}: ${m.filled} of ${m.size}, ${p.n} less if you end now.` }));
         break;
       }
       case "rewrite": {

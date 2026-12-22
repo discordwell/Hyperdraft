@@ -19,4 +19,9 @@ export const act2Bodies: Readonly<Record<string, Body>> = {
   // Nobody Move: a thin man in a good suit, and the clerk he stands behind.
   lonnie_pike: { like: "torpedo", cut: [0x7d8a3e, 0xe9d58c, 0.9, "derby", 0.02] },
   agnes_bloor: { like: "nightbird", cut: [0x9aa7c7, 0xf4efe2, 0.8, "", 0.1] },
+  // On the Book: a storekeeper in sleeve garters, and the clerk he keeps for the slow payers.
+  mr_pope: { like: "bookkeeper", cut: [0x7b6a48, 0xe6cf9c, 1.12, "shade", 0.05] },
+  axe_handle_clerk: { like: "goon", cut: [0x4f6a63, 0xa8bfa6, 0.98, "shade", 0.12] },
+  // The Powder Shed: Rusk, singed, with one hand and a half.
+  halfhand_rusk: { like: "picket_captain", cut: [0x8c4a2c, 0xf0a860, 0.98, "knit", 0.18] },
 };
