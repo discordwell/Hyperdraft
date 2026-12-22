@@ -21,7 +21,7 @@ import { cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
-import { ACT_LEAD, ACT_MS, CHASE, DOOR } from "../skin/acts.ts";
+import { ACT_LEAD, CHASE, DOOR } from "../skin/acts.ts";
 
 const STATUSES = statusTableOf(game);
 const fold = (v: View, e: BeastEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
@@ -170,7 +170,7 @@ describe("beast's cue table on the cage", () => {
     // His act for the card begins at the play's start and lands `ACT_LEAD` into it; at off nothing waits for it. The card
     // flies out to played as he sets out, and no further.
     expect(attack!.c.dur).toBe(level === "off" ? 0 : ACT_LEAD);
-    expect(beatsOf(attack!.c, "pose")).toEqual([{ beat: "pose", who: HERO, pose: "beast_surprise", as: "play", ms: ACT_MS }]);
+    expect(beatsOf(attack!.c, "pose")).toEqual([{ beat: "pose", who: HERO, pose: "beast_surprise", as: "play" }]);
     expect(beatsOf(attack!.c, "card")).toHaveLength(1);
     expect(all(laid, "card").map((x) => [x.b.from, x.b.to])).toEqual([[ZONE.hand, ZONE.played]]);
   });
