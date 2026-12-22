@@ -580,6 +580,7 @@ export const art: GameArt = {
         hit: `struck from screen-left: rocked back onto its back wheels, both crane arms flung up and bent the wrong way, a rivet popping off; ${LEFT}`,
       },
     },
+    // Its raw pictures are mirrored (2026-12-22): it stands ahead of the train and pours toward it. Paint it with the lip to screen-right the next time.
     slag_ladle: {
       name: "Slag Ladle",
       kind: "Slag Ladle, one of the works' own machines, sent out along the line to pour white-hot slag across it",
