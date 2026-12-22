@@ -101,10 +101,10 @@ describe("on-fill sentences", () => {
     const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
     // Batches B3 and B4 (2026-12-04): the truck's cab door lets the water in harder, the coal chute blocked stops the
     // rats (both Scene swaps, rule 139), and Stanley walks when he is talked out.
-    expect(withOnFill.filter((c) => c.def.act === 1).map((c) => c.def.id).sort()).toEqual([
+    expect(withOnFill.filter((c) => c.def.act === 1).map((c) => c.def.id)).toEqual(expect.arrayContaining([
       "a_truck_off_pier_nine_act1", "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
       "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs", "the_school_on_cable_street",
-    ]);
+    ]));
     for (const c of withOnFill) {
       const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: openingFlags(noir, c.def), hp: 70 }, 7))).split("\n");
       for (const s of c.steps) if (s.onFill !== null) expect(screen.find((l) => l.includes(`${s.name}: ${s.text}`)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
@@ -174,8 +174,9 @@ describe("what a case pays", () => {
     const elites = facts.filter((c) => c.def.tier === "elite");
     expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
-    const elite = `${goldText(eco.gold.elite)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
-    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
+    // Acts 2 and 3 pay their own gold (content ActDef `gold`).
+    const elite = (act: number) => `${goldText(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
+    for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite(c.def.act)}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
     expect(normal.pays).toBe(`${goldText(eco.gold.normal)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 

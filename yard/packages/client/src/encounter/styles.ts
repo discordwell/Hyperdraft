@@ -41,6 +41,9 @@ export const ENCOUNTER_CSS = `
 .enc-rule:empty { display: none; }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
+/* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
+.enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); pointer-events: none; }
+.enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls]:hover + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;

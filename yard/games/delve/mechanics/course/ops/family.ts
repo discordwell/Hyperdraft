@@ -119,6 +119,8 @@ export type WorkScratch = {
   widen: number;
   /** 2026-12-22: the tiers next turn's card gains on each block left empty this Work (`sand`): the Work sands them once it is done. */
   sand: number;
+  /** The blocks the cards that sand lay on as they fired: sanded too. */
+  readonly sandOn: Set<number>;
   /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */
   readonly again: number[];
   /** Things built this Work, in the order built. */

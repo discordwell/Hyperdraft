@@ -34,9 +34,6 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   runEnded: "picked",
   // What follows each of these is heard, or it has nothing to say.
   handFull: "silent",
-  stoodUp: "silent",
-  favor: "silent",
-  answered: "silent",
   waveIn: "silent",
   turnStarted: "silent",
   triggered: "silent",
@@ -67,6 +64,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   meterFull: "silent",
   favor: "silent",
   stoodUp: "silent",
+  answered: "silent",
 };
 
 export const audio: AudioTable = {

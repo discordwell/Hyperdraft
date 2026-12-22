@@ -82,7 +82,17 @@ function lastWavesWeaker(game: typeof noir, seeds: readonly number[]): string[] 
  * exactly (the list only shrinks). Empty since Her Mark 5: Down Number Nine's last wave, v2 C4's one Deep Shift against
  * a first wave of two and the Miner, now brings two, the first wave one and the Miner.
  */
-const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = {};
+const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = Object.fromEntries(
+  // Act 2's old hits went up a quarter for the quiet first turn (fights.md section 2, rule 1), and the first wave's big
+  // ones went up most: the Bouncer's 15 and the Bookkeeper's 10, each of which a pitch now stops.
+  [
+    "lint 25: rosa_hears_things: last wave 48 HP against the first's 76, and 16.0 a turn against 27.0",
+    "lint 25: rosa_hears_things with special_police: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
+    "lint 25: rosa_hears_things with special_police, strike_broken: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
+    "lint 25: the_hill_account: last wave 48 HP against the first's 58, and 16.0 a turn against 17.0",
+    "lint 25: last_call_at_the_gilded_bell: last wave 42 HP against the first's 58, and 12.7 a turn against 17.0",
+  ].map((x) => [x, "its first wave's swings can be answered"]),
+);
 
 describe("lint 25: an ordinary case's last wave has at least the first wave's HP or hits harder", () => {
   it("catches a last wave smaller and no harder than the first", () => {
@@ -743,7 +753,7 @@ describe("lint 11: a scry happens only inside your own play of a card", () => {
   const SCRIES: Readonly<Record<StaticModKind, boolean>> = {
     symbolIsWild: false, scryBonus: false, hunchBonus: false, drawPerTurn: false, energyPerTurn: false, spendLimitAlways: false,
     firstDrinkFree: false, hunchThreshold: false, floorRule: false, endOfTurnKeep: false, economy: false, spendFromWindow: false,
-    enemyStatusesStay: false, deadSpendWild: false, missPaid: false, energyCarry: false, hideIntents: false, drinkScries: true,
+    enemyStatusesStay: false, deadSpendWild: false, missPaid: false, energyCarry: false, hideIntents: false, blockStays: false, drinkScries: true,
   };
   const triggerEffects = (ts: readonly Trigger[]): Effect[] => ts.map((t) => t.effect);
   /** Where a scry would stop for a choice outside your own play of a card: by name, or the static's kind. */

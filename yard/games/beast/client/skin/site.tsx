@@ -1,6 +1,6 @@
 // The 3D Site and its cast (theatre.tsx), as the page reads them: a part of the script of its own, fetched once the cover
 // has drawn (the shell's cinema/later.tsx). Until it is here the painted hall and the Beast stand on the cover, a fight
-// says it is loading, and a figure's small picture keeps its place.
+// says it is loading, a figure's small picture keeps its place, and a card wears its sign.
 
 import { later } from "../../../../packages/shell/src/app/later.ts";
 import { laterPicture, laterStills, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
@@ -10,3 +10,5 @@ const SITE = later(() => import("./theatre.tsx"));
 export const Theatre = laterTheatre(SITE, (m) => m.Theatre);
 export const Broadcast = laterPicture(SITE, (m) => m.Broadcast);
 export const stills = laterStills(SITE, (m) => m.stills);
+/** The cards' pictures (stills.ts), by a card's key. */
+export const shots = laterStills(SITE, (m) => m.shots);

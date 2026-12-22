@@ -285,6 +285,8 @@ export type ShownIntent = {
   action: ActionId;
   /** Rule 56: a card changed it to Hesitate for this one turn. */
   hesitate: boolean;
+  /** On a forecast's copy alone: the player cannot see it, so its effect does not run there (forecast.ts). */
+  unseen?: true;
 };
 
 export type EnemyState = {
@@ -440,6 +442,8 @@ export type TurnState = {
   played: number;
   /** V16: the next card played this turn has Both. */
   nextPlayHasBoth: boolean;
+  /** The next card played this turn happens twice (the `twice` operation). Absent while none is to. */
+  nextPlayTwice?: true;
   /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */
   pooledWilds: number | null;
   /** V2's drink filter: cards with a `drink` operation whose play has finished this turn, Hip Flask's free one included. */
@@ -605,6 +609,8 @@ export type EncounterState = {
   goldPaid?: number;
   /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
   paidOff?: Readonly<Record<EnemyUid, number>>;
+  /** Cards spent so far, for the `spentThisEncounter` count. Absent while none is. */
+  spent?: number;
   /** Shuffles so far, for the shuffle roll key. */
   shuffles: number;
   /** Cards scries have revealed this encounter (rule 86), for the `scriedThisEncounter` count (Paper Trail). */
@@ -638,8 +644,8 @@ export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
-  /** `picks`: how many of the cards may still be taken, where it is more than one. */
-  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number }
+  /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). */
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] }
@@ -654,8 +660,9 @@ export type RewardChoice =
 export type RewardRoll =
   /** `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots). */
   | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number }
-  | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number }
-  | { readonly choice: "bossRelic"; readonly key: RngKey }
+  /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
+  | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
+  | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }
   | { readonly choice: "prizeRelic"; readonly key: RngKey; readonly count: number }
   /**
    * A prize stop's stated cards (content `PrizeCard` cards), offered as a card choice as the data lists them. `key`: the

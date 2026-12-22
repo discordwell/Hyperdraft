@@ -21,6 +21,7 @@ import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { CountPips, Fact, RunScreen, STUDY_K, faceScaleAt } from "./parts.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
+import { spare } from "../shared/layout/screens.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
 
@@ -29,6 +30,12 @@ let kept: { readonly visit: string; readonly top: number } = { visit: "", top: 0
 
 /** The room Study is taken in (§5): the desk lamp at home, every act. */
 export const STUDY_ROOM = "duty/study";
+
+/**
+ * Past 1440 the desk runs off both edges of the window. Its painting is a cut-out, clear for 32 of its 1024 columns at
+ * each side, so drawn to the page's own width it left a dark band of 54 px beside the desk at 1728.
+ */
+const DESK_TO_THE_EDGES = { inset: "0 -3.4%" } as const;
 
 /** The uids upgraded since the visit began: upgrade entries after the journal's last Study. */
 export function upgradedThisVisit(journal: readonly JournalEntry[], deck: readonly CardView[]): readonly CardView[] {
@@ -100,7 +107,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   const slots = obs.run.deck.filter((c) => upgrades.has(c.uid) || ticked.has(c.uid)).map((c) => ({ uid: c.uid as number, up: upgrades.get(c.uid) ?? null }));
   return (
     <RunScreen region="study">
-      <div className="room-pic" data-room={STUDY_ROOM}>
+      <div className="room-pic" data-room={STUDY_ROOM} style={spare(props.frame) > 0 ? DESK_TO_THE_EDGES : undefined}>
         <Art assetKey={STUDY_ROOM} act={act} fit="cover" />
       </div>
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>

@@ -99,7 +99,7 @@ describe("the smith's cards, at every tier", () => {
     expect([drawn("anvil").rows[2]!.tiers, plain("anvil").rows[1]!.tiers]).toEqual([[2 + 2], [1]]);
     expect([press(["drawedge", "edgeonedge", "drive"]).rows[1]!.tiers, press(["edgeonedge", "drawedge", "drive"]).rows[1]!.tiers.length]).toEqual([[2], 1]);
     expect([drawn("drillline").foes[1]!.of("cracks"), plain("drillline").foes[1]!.of("cracks")]).toEqual([2 * D(1), 0]);
-    expect([drawn("bar", [{ cracks: 7 }]).rows[2]!.hits, plain("bar", [{ cracks: 7 }]).rows[1]!.hits]).toEqual([[M(2) + 7], [M(1)]]);
+    expect([drawn("bar", [{ cracks: 7 }]).rows[2]!.hits, plain("bar", [{ cracks: 7 }]).rows[1]!.hits]).toEqual([[M(2) + 7 + D(1)], [M(1)]]);
     expect([course(drawn("mark")).edgeUp, course(plain("mark")).edgeUp]).toEqual([1, undefined]);
   });
 
@@ -177,9 +177,20 @@ describe("the quarry's cards, at every tier", () => {
     expect(press(["scoring", "hammer"], { foes: [{ block: 7 }] }).foes[0]!.of("cracks")).toBe(3);
   });
 
-  it("Quarryman's Bar: an edge to its right hits for 1 more a Cracks, and the next card gains L", () => {
-    expect(at((t) => press([["bar", t], "pick"], { foes: [{ cracks: 9 }] }).rows[1]!.hits)).toEqual(at((t) => [M(1 + L(t)) + 9]));
+  it("Quarryman's Bar: the front foe gains D Cracks at each Work, an edge to its right hits for 1/1/2/3/4 more a Cracks, and the next card gains L", () => {
+    const per = [1, 1, 2, 3, 4];
+    expect(at((t) => press([["bar", t], "pick"], { foes: [{ cracks: 9 }] }).rows[1]!.hits)).toEqual(at((t) => [M(1 + L(t)) + per[t]! * (9 + D(t))]));
     expect(press(["bar", "breakguard"], { foes: [{ cracks: 9 }] }).rows[1]!.hits).toEqual([M(1)]);
+  });
+
+  // LN733: the road beside Temper's. The edges give the Cracks and each of their hits takes them all, so two Hammers'
+  // four hits at roots-metal are far past what they deal alone, from the first Work.
+  it("Quarryman's Bar and Drill the Line: the edges crack every foe, and each of their hits is 1/1/2/3/4 more for every Cracks", () => {
+    const per = [1, 1, 2, 3, 4];
+    const cracks = (t: number) => D(t) + 2 * D(t + L(t));
+    const row = (t: number) => press([["bar", t], ["drillline", t], "hammer", "hammer"], { foes: [{}, {}] });
+    expect(at((t) => row(t).rows.flatMap((r) => r.hits))).toEqual(at((t) => [0, 1, 2, 3].map(() => M(1) + per[t]! * cracks(t))));
+    expect(at((t) => row(t).foes.map((f) => f.of("cracks")))).toEqual(at((t) => [cracks(t), cracks(t) - D(t)]));
   });
 
   it("Drill the Line: every foe gains D Cracks for each edge laid, the ones to its left too", () => {
@@ -224,7 +235,7 @@ describe("the faces, at stone, as the game says them", () => {
     mark: "Stays on its block. After each Work in which an edge to its right fires, your edges fire a tier higher for the rest of the fight. It makes 2 noise as it fires.",
     wedge: "The front foe gains 5 Cracks. Each hit of the next card gives the foe it lands on 5 more.",
     scoring: "Edge. Hit the front foe for 5. The next card's first hit gives the foe as many Cracks as it deals.",
-    bar: "Stays on its block. Edges to its right hit for 1 more for each Cracks on the foe.",
+    bar: "Stays on its block. The front foe gains 2 Cracks. Edges to its right hit for 1 more for each Cracks on the foe.",
     drillline: "Every foe gains 2 Cracks for each edge you lay this Work.",
     featherplug: "Every foe gains 5 Cracks, then the Cracks on every foe double. It makes 3 noise as it fires.",
     shatter: "Hit the front foe once for 3 times its Cracks. It loses them all.",

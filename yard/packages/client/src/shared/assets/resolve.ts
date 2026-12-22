@@ -4,22 +4,13 @@
 // the rest in draw/). Every image the client shows comes through
 // `resolveAsset`; nothing else builds an art path.
 
-import type { CardSymbol, Content } from "@yard/core";
+import type { Content } from "@yard/core";
 import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
 import { artIdOf, parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
 import { HASHES, MANIFEST, fileAt } from "./carried.ts";
-import { emblemSvg } from "./draw/emblem.ts";
-import { motifSvg } from "./draw/motif.ts";
-import { dutySvg, panelSvg } from "./draw/plate.ts";
-import { hubSvg } from "./draw/hub.ts";
-import { stagePropSvg } from "./draw/stage-props.ts";
 import { svgUrl } from "./draw/seed.ts";
-import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
-import { ALT_FIGURES, DRAWN_AS_ENEMY, FIGURES, WEARS } from "../../assets/cast.ts";
-import { figureSvg } from "../../assets/figures.ts";
-import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
-import type { DistrictId } from "../../assets/settings.ts";
+import { WEARS } from "../../assets/cast.ts";
 import { skin } from "../theme/skin.ts";
 
 export type AssetStatus = "real" | "standin" | "drawn";
@@ -145,6 +136,9 @@ export function plateKeyOf(caseId: string, act: number): string {
   return rows.has(`bg/case/${caseId}`) ? `bg/case/${caseId}` : `bg/act/${act}`;
 }
 
+/** The catalog key of the picture a fight stands on: its place's own, or without an art row the case's or its act's. */
+export const plateOf = (plate: string, caseId: string, act: number): string => (catalogRow(plate) !== null ? plate : plateKeyOf(caseId, act));
+
 /**
  * Whether it rains on a background, as the finals' manifest says (tools/art/finals.ts `raining`). owner 2026-12-03:
  * "if you can do the rain effects for scenes where it's raining I kinda dig it ... we just don't want rain all the
@@ -217,61 +211,23 @@ function recolour(standin: string, act: number): string {
   return standin;
 }
 
+/** Whether anything but a card or a scene's thumbnail has no painting, so the stage and the faces need the drawings. */
+export const drawsPeople = (): boolean => [...rows.values()].some((r) => r.kind !== "card" && r.kind !== "scene" && resolveAsset(r.key, 1)?.status !== "real");
+
+/** A catalog row's drawing as SVG, or null where code draws none. */
+export type Draws = (row: CatalogRow, act: number, content: Content | null) => string | null;
+let draws: Draws | null = null;
+
+/** The drawings in code have come (drawings.ts): until then a key with no painting has no picture. */
+export function drawWith(d: Draws): void {
+  draws = d;
+}
+
 function drawing(row: CatalogRow, act: number): string | null {
   const cacheKey = `${row.key}@${act}`;
   const hit = drawn.get(cacheKey);
   if (hit !== undefined) return hit;
-  let svg: string | null = null;
-  switch (row.kind) {
-    case "char":
-      svg = figureSvg(row.contentId, row.role ?? "bruiser", row.pose ?? "idle", row.act ?? act);
-      break;
-    case "person": {
-      const enemy = DRAWN_AS_ENEMY[row.contentId];
-      const drawable = (FIGURES as readonly string[]).includes(row.contentId) || (ALT_FIGURES as readonly string[]).includes(row.contentId);
-      // The stations' figures (catalog HUB_FIGURES) have no drawing: the bust stands in for them (hub/city.ts figureOf).
-      svg = enemy !== undefined ? figureSvg(enemy, "minion", "idle", act) : drawable ? personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act) : null;
-      break;
-    }
-    case "bust":
-      svg = personBustSvg(row.contentId, act);
-      break;
-    case "bgCase":
-      svg = casePlateSvg(row.contentId, row.act ?? act);
-      break;
-    case "bgDistrict":
-      svg = districtPlateSvg(row.contentId as DistrictId, act);
-      break;
-    case "bgAct":
-      svg = actPlateSvg(row.act ?? act);
-      break;
-    case "scene":
-      svg = null;
-      break;
-    case "fx":
-      svg = stagePropSvg(row.contentId);
-      break;
-    case "card": {
-      const def = content?.cards[row.contentId as keyof Content["cards"]];
-      const symbols: readonly CardSymbol[] = def === undefined || def.type === "junk" ? [] : def.symbols;
-      svg = def === undefined ? null : motifSvg(def, symbols, act);
-      break;
-    }
-    case "relic": {
-      const def = content?.relics[row.contentId as keyof Content["relics"]];
-      svg = def === undefined ? null : emblemSvg(def, act);
-      break;
-    }
-    case "panel":
-      svg = panelSvg(row.contentId);
-      break;
-    case "duty":
-      svg = dutySvg(row.contentId);
-      break;
-    case "hub":
-      svg = hubSvg(row.key);
-      break;
-  }
+  const svg = draws?.(row, act, content) ?? null;
   const url = svg === null ? null : svgUrl(svg);
   if (url !== null) drawn.set(cacheKey, url);
   return url;

@@ -363,7 +363,6 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Whenever you gain Grit, apply 2 Bleeding to all enemies.", "Gain 2 Grit. Whenever you gain Grit, apply 2 Bleeding to all enemies."],
     ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice."],
     ["Shake Him Down", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
-    ["Three-Card Monte", "uncommon", 1, "skill", ["lips", "key"], "Apply 3 Bleeding. Paired: apply 3 Bleeding to all enemies.", "Apply 3 Bleeding. Paired: apply 3 Bleeding and 1 Exposed to all enemies."],
     [
       "Get It in Writing", "uncommon", 1, "skill", ["lips", "book"],
       "Draw 1 card. If the target has 2 or more different statuses, Fill 1.", "Apply 1 Shaken. Draw 1 card. If the target has 2 or more different statuses, Fill 1.",
@@ -589,18 +588,6 @@ describe("bridges, the doubled pool", () => {
   ])("Shake Him Down (upgraded %s) at %i Grit hits %j, and fills 1 with 4 or more Grit: %s", (up, g0, h, filled) => {
     const r = act(G, grit(begin(["shake_him_down"], { up }), g0), { t: "play", card: cardUid(1), target: 2 as never });
     expect([hits(r.events), caseShape(r.state), enc(r.state).player.statuses.grit, energy(r.state)]).toEqual([h, [filled], g0 + (up ? 1 : 0), 2]);
-  });
-
-  it.each([
-    [false, false, [3, 0], [0, 0]],
-    [false, true, [6, 3], [0, 0]],
-    [true, false, [3, 0], [0, 0]],
-    [true, true, [6, 3], [1, 1]],
-  ])("Three-Card Monte (upgraded %s, Paired %s): Bleeding on the target and the other %j, Exposed %j", (up, isPaired, bleeding, exposed) => {
-    const s = play(G, setHand(begin(["three_card_monte", "s_key"], { up }), [1, 2, 3, 4, 5], isPaired ? [1, 2] : []), 1, 2);
-    expect([statusOn(s, 2, "bleeding"), statusOn(s, 1, "bleeding")]).toEqual(bleeding);
-    expect([statusOn(s, 2, "exposed"), statusOn(s, 1, "exposed")]).toEqual(exposed);
-    expect(energy(s)).toBe(2);
   });
 
   it("Get It in Writing draws 1, and fills 1 only on a target with 2 or more different statuses", () => {

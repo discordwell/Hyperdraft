@@ -627,7 +627,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.step(e.step)} is Rewritten to ${e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.`);
         break;
       case "meter":
-        lines.push(`The rival's meter: ${e.after}.`);
+        lines.push(e.page !== true ? `The rival's meter: ${e.after}.` : e.after === null ? "The page is torn out. You owe nothing, whatever you sign." : e.after === 0 ? "A new page: you owe nothing." : `You owe ${e.after}.`);
         break;
       case "meterFull":
         lines.push("The rival's meter is full.");

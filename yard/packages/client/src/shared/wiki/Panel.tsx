@@ -14,6 +14,7 @@ import { PHONE, useForm } from "../layout/phone.ts";
 import { Art } from "../ui/Art.tsx";
 import { Card } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
+import { showHeld } from "../../../../shell/src/wiki/pages.ts";
 import { useSaid } from "./ask.ts";
 import type { WikiPages } from "./pages.ts";
 import { hasPage, pageAt, pagesNow, printedCard, subscribePages, wantPages } from "./pages.ts";
@@ -34,6 +35,8 @@ export const WIKI_WORDS = {
   /** Under a question being typed that names no page. */
   asking: "Press Ask for an answer.",
   missing: "No page for that here.",
+  /** Opens a page held back until its act. */
+  showHeld: "Show it now",
 } as const;
 
 export function WikiLayer() {
@@ -176,6 +179,7 @@ function Named(props: { readonly asked: string; readonly pages: WikiPages; reado
 /** The answer to a question, and the pages it rests on. It can hold what the player typed: text, never markup. */
 export function AnswerView(props: { readonly q: string; readonly pages: WikiPages; readonly tap: number }) {
   const said = useSaid(props.q, props.pages);
+  const { held } = said;
   return (
     <section data-wiki-answer="" data-from={said.from} aria-live="polite">
       {said.head !== null && (
@@ -188,6 +192,11 @@ export function AnswerView(props: { readonly q: string; readonly pages: WikiPage
           <Words text={l} way="link" />
         </p>
       ))}
+      {held !== null && (
+        <button type="button" data-wiki-held={held} onClick={() => (showHeld(held), wiki.open(held))} style={{ minHeight: props.tap, padding: "2px 12px" }}>
+          {WIKI_WORDS.showHeld.toUpperCase()}
+        </button>
+      )}
       <Links heading={WIKI_WORDS.see} ids={said.pages} pages={props.pages} tap={props.tap} />
     </section>
   );

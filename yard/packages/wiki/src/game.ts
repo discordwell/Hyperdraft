@@ -9,7 +9,7 @@
 import type { Game, WikiData } from "@yard/core";
 import * as noirIndex from "@yard/content-noir";
 import type { EnemyId } from "@yard/core";
-import { ALT_FIGURES, BUST_OF, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS } from "../../client/src/assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, SPEAKERS, WEARS } from "../../client/src/assets/cast.ts";
 import { DERIVED_ENEMY } from "../../client/src/shared/assets/catalog.ts";
 import type { SymbolName } from "../../client/src/shared/theme/symbols.ts";
 import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/theme/symbols.ts";
@@ -62,11 +62,13 @@ export type Source = {
   readonly exampleStyle?: ExampleStyle;
   /** `left out`: the site holds nothing of the last act's own foes and fights (left-out.ts); absent, it folds them away until asked. */
   readonly lastAct?: "left out";
+  /** The first act it holds back, where that is earlier than the last (ask.ts `foldsFrom`). */
+  readonly foldsFrom?: number;
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
 const PAINTED_AT: Readonly<Record<string, readonly [number, number]>> = { trapped_sandhog: [76, 26] };
-const figured = new Set<string>([...FIGURES, ...ALT_FIGURES, ...Object.keys(DRAWN_AS_ENEMY)]);
+const figured = new Set<string>([...FIGURES, ...ALT_FIGURES, ...Object.keys(DRAWN_AS_ENEMY), ...Object.keys(WEARS)]);
 
 /**
  * The enemy drawn as people in a fight (the client's catalog draws the Debtor so: cast.ts CAST_FIGURES). Content casts no

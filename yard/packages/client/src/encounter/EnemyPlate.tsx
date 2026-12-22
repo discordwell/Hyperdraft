@@ -176,7 +176,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         ) : (
           known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />
         )}
-        {e.block > 0 && <BlockShield n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
+        {e.block > 0 && <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
         {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
           {cut !== undefined && (
             <span data-preview="true" data-hp-cut={cut} style={{ outline: "none", fontSize: 16 * u }}>

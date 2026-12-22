@@ -8,9 +8,10 @@
 // The first game's wiki is not built here: its rules are its bible's, its lines its own (game.ts, noir/).
 
 import type { CanonicalId, CardId, EnemyId, Game, RelicId, StatusDef, WikiData, WikiPerson, WikiTerm } from "@yard/core";
-import { modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
+import { andList, modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import type { GameArt } from "./art.ts";
+import { foldsFrom } from "./ask.ts";
 import type { WikiGame } from "./build.ts";
 import type { Credits } from "../../protocol/src/credits.ts";
 import { asCited, onMap } from "./cases.ts";
@@ -60,6 +61,12 @@ export type PackWikiData = {
    * the site holds them folded away until a reader asks.
    */
   readonly lastAct?: "left out";
+  /**
+   * The first act whose foes and fights the wiki holds back, where that is earlier than the last (Pelagic, 2026-12-22: who
+   * waits in an act he has not come to is a surprise). On the site they stand folded away, each under its act, until he
+   * asks; the page in the game has a foe's once a run has come as far as its act (ask.ts `foldsFrom`).
+   */
+  readonly foldsFrom?: number;
   /** Its own lines, deck names, symbols and tables (own.ts), over those written from its words. */
   readonly own?: Partial<Omit<WikiOwn, "lines">> & { readonly lines?: Partial<OwnLines> };
   /** The rules marked as having no example, and the coverage floor: paths of the game's files, or none. */
@@ -146,11 +153,13 @@ export function statusGlossary(game: Game, glyphs: Readonly<Record<string, { rea
 }
 
 /** The lines a game's pages print when its wiki states none: written from its words table, saying nothing one game alone does. */
-export function ownOf(game: Game, lastAct?: "left out"): WikiOwn {
+export function ownOf(game: Game, lastAct?: "left out", from?: number): WikiOwn {
   const fight = wordsOf(game).fight;
-  // On a map only the last act's fights are folded (pages.ts casePage; W1 r2, looker-screen 9: the lede said each was).
+  // On a map only the fights of the acts held back are folded (pages.ts casePage; W1 r2, looker-screen 9: the lede said each was).
   const last = Math.max(...game.content.acts.map((a) => a.act));
-  const folded = onMap(game) ? (last > 1 ? (lastAct === "left out" ? `. Act ${last}'s are not told here` : `; Act ${last}'s are folded away until you open them`) : "") : ", each folded away until you open it";
+  const later = game.content.acts.map((a) => a.act).filter((a) => a >= foldsFrom(game, from) && !(lastAct === "left out" && a === last));
+  const away = later.length === 0 ? "" : `; ${andList(later.map((a) => `Act ${a}'s`))} are folded away until you open them`;
+  const folded = onMap(game) ? `${away}${last > 1 && lastAct === "left out" ? `. Act ${last}'s are not told here` : ""}` : ", each folded away until you open it";
   return {
     manual: packManual,
     lines: {
@@ -233,7 +242,7 @@ export const entriesOf = (terms: GameTerms): Pick<WikiOwn, "termPages" | "termQu
  */
 export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTerms): Source {
   const book = packBook(g.game, data.sectionTitles);
-  const own = ownOf(g.game, data.lastAct);
+  const own = ownOf(g.game, data.lastAct, data.foldsFrom);
   const registry = terms === undefined ? [] : glossaryOf(terms, book);
   const fromRegistry = new Set(registry.map((t) => t.id));
   const fromData = (data.terms ?? []).filter((t) => !fromRegistry.has(t.id));
@@ -259,6 +268,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     ...(data.exampleWords === undefined ? {} : { exampleWords: data.exampleWords }),
     ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),
     ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),
+    ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
   };
 }
 

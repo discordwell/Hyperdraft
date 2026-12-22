@@ -5,7 +5,8 @@
 // such a step gives the same result, and undo takes back a misclick and
 // nothing a preview did not show.
 
-import type { Action, EventBlock, GameEvent, LogEntry } from "@yard/core";
+import type { Action, EventBlock, Game, GameEvent, LogEntry } from "@yard/core";
+import { isPlayAct } from "@yard/core";
 
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "doneChoosing"]);
 
@@ -38,6 +39,6 @@ function anyEvent(entries: readonly LogEntry[], test: (e: GameEvent) => boolean)
 }
 
 /** Reads the engine's raw events, so a hidden roll (an intent the screen does not show) still blocks undo. */
-export function isUndoable(action: Action, events: readonly EventBlock[]): boolean {
-  return UNDOABLE.has(action.t) && !anyEvent(events, reveals);
+export function isUndoable(game: Game, action: Action, events: readonly EventBlock[]): boolean {
+  return (UNDOABLE.has(action.t) || isPlayAct(game, action)) && !anyEvent(events, reveals);
 }

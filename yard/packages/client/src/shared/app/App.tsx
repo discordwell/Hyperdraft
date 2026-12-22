@@ -4,26 +4,24 @@
 // new control.
 
 import type { HTMLAttributes } from "react";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
 import { AskLayer, DesignBox, useFrame } from "./frame.tsx";
 import { useLater } from "./later.tsx";
-import { BETWEEN } from "./parts.ts";
+import { BETWEEN, FIGHT, OPENING } from "./parts.ts";
+import { ahead } from "../assets/ahead.ts";
+import { undoes } from "./keys.ts";
 import { inputKind, kindOfPointer } from "./input.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../ui/Tip.tsx";
 import { useGlide } from "../ui/glide.ts";
-import { arrangerOf } from "../../encounter/scry.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
-import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
-import { encounterKey, undoes } from "../../encounter/keys.ts";
-import { ActCard, PanelCard } from "../../run/ActCard.tsx";
-import { Prologue } from "../../run/hub/Prologue.tsx";
+import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { NewRun } from "../../run/NewRun.tsx";
 import { Title } from "../../run/Title.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
@@ -31,7 +29,6 @@ import { skin } from "../theme/skin.ts";
 import { WikiLayer } from "../wiki/Panel.tsx";
 import { wantPages } from "../wiki/pages.ts";
 import { wiki } from "../wiki/store.ts";
-import { dragOf } from "../../encounter/drag.ts";
 
 /**
  * The last frame that fitted, by the page's store: while the window asks (a phone turned upright, a window made too
@@ -64,8 +61,11 @@ export function Screen(props: { readonly frame: Frame }) {
   const frame = props.frame;
   const guided = snap.mode === "guided" && snap.screen !== "encounter";
   const run = useLater(BETWEEN, guided || !["encounter", "title", "newRun"].includes(snap.screen));
+  // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
+  const [placeHere, setPlaceHere] = useState(false);
+  const fight = useLater(FIGHT, snap.screen === "encounter" ? placeHere : !["title", "newRun"].includes(snap.screen));
   if (guided) return run === null ? null : <run.GuidedEnd />;
-  if (snap.screen === "encounter") return <EncounterScreen frame={frame} />;
+  if (snap.screen === "encounter") return fight === null ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
   if (snap.screen === "title") return <Title />;
   if (snap.screen === "newRun") return <NewRun />;
   if (run === null) return null;
@@ -98,7 +98,7 @@ export function App() {
   // The game's wiki open over the page leaves everything under it as it stood, out of reach until it closes.
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
   useEffect(() => {
-    if (wikiOpen) dragOf(store).set(null);
+    if (wikiOpen) FIGHT.got()?.dragOf(store).set(null);
   }, [wikiOpen]);
   // Its pages are read once the first screen has drawn, so the first click on a word finds its page.
   useEffect(() => {
@@ -184,7 +184,7 @@ export function App() {
       if (e.key === "Escape") {
         // A scry's picked card is put down first (ScryPanel.tsx); the choice itself is never skipped.
         const pending = s.obs?.screen.view === "encounter" ? s.obs.screen.pending : null;
-        if (pending?.choice === "scryPlace" && arrangerOf(store).unpick(pending)) return;
+        if (pending?.choice === "scryPlace" && FIGHT.got()?.arrangerOf(store).unpick(pending) === true) return;
         store.cancel();
         return;
       }
@@ -196,7 +196,7 @@ export function App() {
       }
       if (s.drawer !== null) return;
       const drawer = DRAWER_KEYS[e.key.toLowerCase()];
-      if (s.screen === "encounter" && encounterKey(e, store, s)) {
+      if (s.screen === "encounter" && FIGHT.got()?.encounterKey(e, store, s) === true) {
         e.preventDefault();
         return;
       }
@@ -210,6 +210,18 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [store]);
 
+  const fight = useLater(FIGHT, snap.beatPanel !== null || snap.actCard !== null);
+  // The opening's first beat freezes the fight, so it starts once that scene stands whole; any later beat, at once.
+  const freezes = snap.prologue?.phase === "freeze";
+  const [stands, setStands] = useState(false);
+  useEffect(() => {
+    setStands(false);
+    if (!freezes || fight === null) return;
+    let gone = false;
+    void ahead.settled().then(() => { if (!gone) setStands(true); });
+    return () => { gone = true; };
+  }, [freezes, fight === null]);
+  const opening = useLater(OPENING, snap.prologue !== null && (stands || !freezes));
   const run = useLater(BETWEEN, snap.closing || snap.seam !== null || snap.cutscene !== null || snap.drawer !== null);
   if (framed === null) return <AskLayer ask={ask ?? "landscape"} over={false} past={snap.past} />;
   const f = framed;
@@ -264,14 +276,17 @@ export function App() {
     <DesignBox frame={f} ask={ask} past={snap.past} box={box} on={on}>
       <div inert={wikiOpen} style={{ display: "contents" }}>
       <Screen frame={f} />
-      {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
+      {fight !== null && snap.beatPanel !== null && <fight.PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.closing && run !== null && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }}>
           <run.Close frame={f} />
         </div>
       )}
-      {snap.prologue !== null && <Prologue p={snap.prologue} />}
-      {snap.actCard !== null && <ActCard card={snap.actCard} />}
+      {snap.prologue !== null && (opening !== null && (stands || !freezes) ? <opening.Prologue p={snap.prologue} /> : (
+        // Until then the scene is only looked at: a press goes on, as on any beat of the opening.
+        <div data-region="prologue" data-phase="coming" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
+      ))}
+      {fight !== null && snap.actCard !== null && <fight.ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act card's hold, then the opening; any cutscene over all. */}
       {run !== null && snap.seam?.phase === "heal" && snap.seam.plan.heal !== null && <run.HealBeat {...snap.seam.plan.heal} before={snap.seam.plan.before} next={() => store.advanceSeam()} />}
       {run !== null && snap.seam?.phase === "act" && <run.ActBeat next={() => store.advanceSeam()} />}

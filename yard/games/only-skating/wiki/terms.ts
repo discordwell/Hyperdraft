@@ -26,6 +26,7 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { gods, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
+import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
@@ -157,27 +158,13 @@ function cardRoles(def: CardDef, tier: number, g: Game): RoleOf[] {
   return out;
 }
 
-/**
- * What each board part does to the terms (its words, line/words.ts `partText`, and the line's rules that read it by its
- * key). The parts' data holds no operation (their passives are empty: the line reads each by its key), so this is their
- * reading. A part not listed has no roles here.
- */
-const PART_ROLES: Readonly<Partial<Record<PartKey, readonly RoleOf[]>>> = {
-  bell_metal_bearings: [makes("spin"), reads("trick")],
-  folded_deck: [reads("flip"), reads("decay")],
-  slate_tape: [makes("grip")],
-  organ_trucks: [makes("block"), reads("grind")],
-  gods_wheels: [reads("land"), reads("blessing"), reads("awake")],
-  cracked_deck: [makes("line"), reads("trick"), reads("blessing"), reads("awake")],
-  wire_pads: [makes("block")],
-  shrine_nose: [makes("line"), reads("trick")],
-  brass_kicktail: [makes("block"), reads("spin")],
-  toe_caps: [makes("block")],
-  night_wheels: [reads("ride")],
-  marble_bearings: [makes("block"), reads("ultimate")],
-  patchwork_deck: [makes("block"), reads("land"), reads("bar")],
-  trench_wheels: [reads("land"), reads("ride")],
-};
+/** What a board part does to the terms: its row's (line/parts.ts), and what its clauses touch. */
+function partRoles(key: PartKey | null): RoleOf[] {
+  if (key === null) return [];
+  const row = PART_ROWS[key];
+  const fx = touches(row.fx ?? []);
+  return [...[...(row.makes ?? []), ...fx.makes].map(makes), ...[...(row.reads ?? []), ...fx.reads].map(reads)];
+}
 
 /** A foe's words to the line (types.ts `LineFoeEv`, `HitFlag`), as the terms they touch: a mark it gives her, a count it reads. */
 const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
@@ -189,6 +176,7 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:fee": [reads("ride")],
   "line:sand": [{ term: "sand", role: "makes", on: "you", way: "adds" }, reads("land")],
   "line:eat": [reads("spot")],
+  "line:collect": [reads("block")],
   "line:seize": [reads("trick")],
   "line:penance": [reads("trick")],
   "line:mark": [{ term: "marked", role: "makes", on: "you", way: "puts" }, reads("land")],
@@ -223,7 +211,7 @@ function foeRoles(def: EnemyDef): RoleOf[] {
 export const reading: RoleReading = {
   block: "block",
   card: cardRoles,
-  trophy: (def: RelicDef) => PART_ROLES[def.id as PartKey] ?? [],
+  trophy: (def: RelicDef) => partRoles(partKey(def.id)),
   foe: foeRoles,
 };
 
@@ -268,7 +256,8 @@ export function termsFor(g: Game): GameTerms {
     id: IDS.kind[k],
     name: capitalize(KIND_WORD[k].one),
     kind: "symbol",
-    forms: KIND_WORD[k].one === KIND_WORD[k].many ? [KIND_WORD[k].one] : [KIND_WORD[k].one, KIND_WORD[k].many],
+    // The kind of a hand trick is Hands by name ("a Hands spot").
+    forms: [KIND_WORD[k].one, KIND_WORD[k].many, ...(k === "hands" ? ["Hands"] : [])],
     short,
     rules: only(...ids),
     glyph: k,
@@ -328,7 +317,7 @@ export function termsFor(g: Game): GameTerms {
     // The kinds of trick: what each is for (LN606, LN604, LN607, LN609, LN610).
     kindTerm("spin", `Spin is the best kind for big damage: every spin on the bar multiplies your landing. ${Count(t.seven20)} spins is a 720, ${times(at720)}.`, ["line.spin", "line.ultimate", "line.spot-spin"]),
     kindTerm("grind", "Grind is for Block. Most grind tricks gain Block, and some cards and parts give more for each grind on the bar.", ["line.last-rail", "line.spot-grind"]),
-    kindTerm("hands", "Hands keep you on the board while you ride: each Hands you put on the bar gives a Grip, and a Grip saves you from a wipe-out.", ["line.grip", "line.wipe-out", "line.dead-hang", "line.spot-hands"]),
+    kindTerm("hands", "Hand tricks keep you on the board while you ride: each one you put on the bar gives a Grip, and a Grip saves you from a wipe-out.", ["line.grip", "line.wipe-out", "line.dead-hang", "line.spot-hands"]),
     kindTerm("flip", "Flip protects your line: when the bar decays after a ride, each flip saves a symbol.", ["line.decay", "line.four-under", "line.spot-flip"]),
     {
       id: "trick",
@@ -338,7 +327,7 @@ export function termsFor(g: Game): GameTerms {
       short: "A card that puts its symbols on the bar as well as its points in your line. A card with no symbol is plain.",
       rules: only("line.trick"),
     },
-    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, Hands and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
+    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, hand tricks and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
     { id: "line", name: "Line", kind: "term", forms: ["line"], short: "Every card you play adds its points to your line. It hits nothing until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
     { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn: the whole line hits the foe you pick, multiplied by spin. Then the line and the bar are empty.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
     { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },
@@ -552,7 +541,7 @@ export function termsFor(g: Game): GameTerms {
     { id: "boss", name: bibleWord("page/key/boss", "Boss"), kind: "term", forms: [bibleWord("page/key/boss", "Boss")], short: "The last fight of an act. Beat it to go on to the next act.", rules: [], page: ["The last fight of an act.", "Beat it to go on to the next act."] },
 
     // Core's words the cards say (core text/render.ts), in the game's own words to the player.
-    { id: "block", name: "Block", kind: "keyword", forms: ["Block"], short: "A hit takes Block before it takes health. Yours falls when your next turn starts.", rules: only("line.last-rail"), page: ["A hit takes Block before it takes health.", "What is left of it falls when your next turn starts.", ...only("line.last-rail").map((id) => rules.get(id)!)] },
+    { id: "block", name: "Block", kind: "keyword", forms: ["Block"], short: "A hit takes Block before it takes health. Yours falls when your next turn starts.", rules: only("line.last-rail", "line.receiver"), page: ["A hit takes Block before it takes health.", "What is left of it falls when your next turn starts.", ...only("line.last-rail", "line.receiver").map((id) => rules.get(id)!)] },
     { id: "energy", name: "Energy", kind: "keyword", forms: ["energy"], short: "What a card costs to play. It fills up again as each of your turns starts.", rules: [], page: ["What a card costs to play.", "It fills up again as each of your turns starts."], glyph: "energy" },
     { id: "exhaust", name: exhaust, kind: "keyword", forms: [exhaust], short: "Once played, it is out of your deck until the fight ends.", rules: [], page: ["Once played, it is out of your deck until the fight ends."] },
     { id: "pocket", name: "Pocket", kind: "keyword", forms: ["Pocket"], short: "It stays in your hand when your turn ends.", rules: [], page: ["It stays in your hand when your turn ends, where the rest of your hand is discarded."] },

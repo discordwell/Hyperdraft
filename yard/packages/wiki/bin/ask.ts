@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import type { Game, Manifest } from "@yard/core";
 import { gameArg, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
 import type { AskFile } from "../src/ask.ts";
-import { shellAskFile, wikiAskFile } from "../src/ask.ts";
+import { askOwn, shellAskFile, wikiAskFile } from "../src/ask.ts";
 import type { WikiGame } from "../src/build.ts";
 import { loadTermsFile } from "../src/load-terms.ts";
 import type { PackWikiData } from "../src/pack.ts";
@@ -37,8 +37,7 @@ export async function askFor(m: Manifest, terms?: string): Promise<AskFile | nul
     // A game with rules of its own (no core content to read) writes the file's pages itself: its pack exports `ask`.
     const { ask } = (await import(packUrl(m))) as { readonly ask?: AskFile };
     if (ask !== undefined) return ask;
-    const parts = wikiData?.own?.enemyParts;
-    return shellAskFile(await packGame(m), m.id, m.title, given.terms, { rules: given.rules, foeLines: parts === undefined ? undefined : (id) => parts(id).flatMap((p) => p.lines) });
+    return shellAskFile(await packGame(m), m.id, m.title, given.terms, askOwn(wikiData ?? {}), given.rules);
   }
   return wikiGame === undefined ? null : wikiAskFile(wikiGame.source(), m.id, m.title);
 }

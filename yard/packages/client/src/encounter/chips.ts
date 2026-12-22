@@ -190,7 +190,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "block":
         // A named target (the Diver's Stand Between gives Mayor Hale the Block wherever the Diver stands: ruling 10) wears
         // that one's face, so the chip says whose Block it is.
-        out.push({ ...plain("self", String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : p.to === "named" ? `Gives ${p.name} ${p.amount} Block.` : `Gives the enemy on its left ${p.amount} Block.` }), faces: p.to === "named" ? [p.enemy] : [] });
+        out.push({ ...plain("self", p.to === "all" ? `${p.amount} each` : String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : p.to === "all" ? `Gives everybody on their side ${p.amount} Block, himself too.` : p.to === "named" ? `Gives ${p.name} ${p.amount} Block.` : `Gives the enemy on its left ${p.amount} Block.` }), faces: p.to === "named" ? [p.enemy] : [] });
         break;
       case "status": {
         const name = STATUS_NAME[p.status];
@@ -237,7 +237,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         break;
       case "drain": {
         const m = ctx.meter;
-        out.push(plain("case", `−${p.n}`, { title: `${i.name} · −${p.n}`, line: m === null ? `Takes ${p.n} off the red track.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} less if you end now.` }));
+        out.push(plain("case", `−${p.n}`, { title: `${i.name} · −${p.n}`, line: m === null ? `Takes ${p.n} off the red track.` : m.page === true ? "He starts a new page. You owe nothing on it." : `${m.name}: ${m.filled} of ${m.size}, ${p.n} less if you end now.` }));
         break;
       }
       case "rewrite": {

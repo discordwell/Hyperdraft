@@ -1,12 +1,13 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { PlayedTo } from "../mechanic.ts";
-import { initEncMech, mechAimable, mechPlayedTo, mechRefusal, runFightClose } from "../mechanic.ts";
+import { initEncMech, mechAimable, mechKeepsUp, mechPlayedTo, mechRefusal, runCardPlayed, runFightClose, runFoeCame, runFoeGone } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { DefeatHow } from "../events.ts";
+import { lendCaseCards } from "./deals.ts";
 import { favorOf, isFavor, setRack, takeAwayTargets, useFavor } from "./favors.ts";
 import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
 import { freshTurnState } from "../state.ts";
@@ -81,6 +82,7 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
 /** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
   const hp = arrival.hp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy), caseDef(es.game.content, es.enc.caseId));
+  const left = arrival.left ?? hp;
   es.enc.arrived.push(arrival.origin);
   const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
@@ -89,7 +91,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     enemy,
     cast: arrival.cast,
     ownStep: arrival.ownStep,
-    hp,
+    hp: left,
     maxHp: hp,
     block: 0,
     statuses: noStatuses(statusTableOf(es.game)),
@@ -99,7 +101,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     exposedFresh: false,
   };
   es.enc.enemies.push(state);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp, cast: arrival.cast, from: arrival.from });
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, hp: left, cast: arrival.cast, from: arrival.from });
   return state;
 }
 
@@ -156,6 +158,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   });
   const joins = game.content.acts.find((a) => a.act === run.act)?.joins;
   if (def.tier === "normal" && def.enemies.length > 0 && joins !== undefined && run.flags.includes(joins.flag)) newEnemy(es, joins.enemy, { origin: "joined" as EnemyOrigin, cast: null, ownStep: null, from: null });
+  lendCaseCards(es);
   formDrawPile(es);
   setRack(es);
   initEncMech(es);
@@ -193,6 +196,8 @@ export function finishEncounter(es: EncSim): void {
   for (const card of Object.values(run.deck)) {
     if (card.lifetime !== "encounter" && card.lifetime !== "favor") continue;
     delete run.deck[card.uid];
+    // The blow that ended it may have been one of these, still in the middle of its play.
+    if (enc.piles.resolving === card.uid) enc.piles.resolving = null;
     if (card.lifetime !== "favor") log.emit({ e: "cardRemoved", card: card.uid });
   }
   enc.pending = null;
@@ -276,8 +281,17 @@ export function needsTarget(face: CardFace): boolean {
  * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
+  const twice = es.enc.turnState.nextPlayTwice === true;
+  delete es.enc.turnState.nextPlayTwice;
+  const { hand } = es.enc.piles;
+  const at = hand.findIndex((h) => h.uid === uid);
+  const next = at === -1 ? null : (hand[at + 1]?.uid ?? null);
   const { face, ctx } = startCardPlay(es, uid, target, how);
-  runEffect(es, playedEffect(es, face), ctx, { done: "cardPlayed", card: uid });
+  runCardPlayed(es, uid, next);
+  // What the module did as it was played may have ended the fight, before the card's own words.
+  if (es.enc.outcome !== null) return;
+  const effect = playedEffect(es, face);
+  runEffect(es, twice ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
 }
 
 /**
@@ -409,7 +423,7 @@ function hasOp(effect: Effect, kind: OpKind): boolean {
 export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
   const { enc } = es;
   if (enc.outcome !== null) return;
-  if (es.run.hp <= 0) {
+  if (es.run.hp <= 0 && !mechKeepsUp(es)) {
     enc.outcome = "loss";
     return;
   }
@@ -456,6 +470,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   }
   es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
+  runFoeGone(es, uid);
 }
 
 /**
@@ -498,9 +513,10 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
 
 /**
  * How an enemy comes in. `hp` (X4b): its full HP when a module sets its weight (delve's noise sends a heavier arrival
- * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp).
+ * at a higher level); absent, the difficulty's (run/difficulty.ts enemyMaxHp). `left`: what it has of that as it comes
+ * (delve's body that gets up, 2026-12-22); absent, all of it.
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number };
 
 /**
  * Rule 129: the origin of an enemy of this type arriving now: the moment
@@ -532,6 +548,7 @@ export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid
   // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
   if (es.enc.phase === "player" && es.enc.turn > 0) {
     added.justIn = true;
+    runFoeCame(es, added.uid);
     // An arrival its own gift felled has no intent to show.
     if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + 1);
   }

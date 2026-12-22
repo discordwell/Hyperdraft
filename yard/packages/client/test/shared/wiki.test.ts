@@ -11,6 +11,9 @@ import { onLook } from "../../src/shared/app/looks.ts";
 import { saidOf, wikiSays } from "../../src/shared/wiki/ask.ts";
 import { pagesNamed } from "../../src/shared/wiki/Panel.tsx";
 import { hasPage, pageAt, pagesNow, printedCard, setPagesFile } from "../../src/shared/wiki/pages.ts";
+import { followActs } from "../../src/shared/wiki/reached.ts";
+import type { Store } from "../../src/shared/app/store.ts";
+import { forgetPages } from "../../../shell/src/wiki/pages.ts";
 import { WikiStore, questionOf } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -42,6 +45,30 @@ describe("the wiki's pages in the game", () => {
       expect(pageAt(`e:${d.id}`)!.text, d.name).not.toBe("");
       expect(pageAt(`e:${d.id}`)!.title).toBe(d.name);
     }
+  });
+
+  it("open a later act's foes once a run in this browser has come there, and keep it", async () => {
+    setPagesFile(await read());
+    const [held] = pagesNow().file!.later!;
+    const kept = new Map<string, string>();
+    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
+    let act = 1;
+    let look = (): void => {};
+    const store = { getSnapshot: () => ({ mode: "run", obs: { run: { act } } }), subscribe: (l: () => void) => ((look = l), () => {}) } as unknown as Store;
+    followActs(store, storage);
+    expect(saidOf(wikiSays(`who is ${held!.title}`, pagesNow()), null, pagesNow()).held).toBe(held!.id);
+    act = held!.act;
+    look();
+    expect(pagesNow().byId.has(held!.id)).toBe(true);
+    expect([...kept.values()]).toEqual([String(held!.act)]);
+    // The next time the page is opened.
+    forgetPages();
+    setPagesFile(await read());
+    expect(pagesNow().byId.has(held!.id)).toBe(false);
+    act = 1;
+    followActs(store, storage);
+    expect(pagesNow().byId.has(held!.id)).toBe(true);
+    forgetPages();
   });
 
   it("are found by a title, its start, a word in it, or a word a player brings", async () => {

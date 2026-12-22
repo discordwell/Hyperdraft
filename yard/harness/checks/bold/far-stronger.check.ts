@@ -8,7 +8,7 @@
 // when it takes far more of the starter's damage than its share of the effort: the owner's "it just kind of happens.
 // You just put it at the end". Strength alone is no fault since 2026-12-14: the check is advisory, each such card an
 // entry its stage's page lists with the number, the next strongest and the way to arrange it, and no round is opened or
-// thrown out for it. A card that wins a run by itself is the fault, which `balance.no-cruise` holds (LN296, LN380).
+// thrown out for it. A card that wins a run by itself is the fault (LN296, LN380), and no check reads it: people do.
 // What still fails is a reading that cannot be made: no result, one of other content, or a module that hides which card
 // did the damage.
 //
@@ -166,7 +166,7 @@ const check: Check = {
         !tiered ? "no card rises past the starter's tier: no tier read" : t?.measured != null && t.measured.tiers.length === 0 ? "the runs' decks reach no tier above the starter's by the second act: no tier read" : tiers.length === 0 ? `at the tiers a run reaches: not read (${t?.shown ?? ""})` : tiers.map((x) => `at tier ${x.tier}: ${x.judged.cards.slice(0, 3).map((c) => `${c.name} ${f1(c.excess)}`).join(", ")}; the strongest ${Number.isFinite(x.judged.times) ? `${x.judged.times.toFixed(1)} times` : "far past"} the next`).join("; "),
         ctxLine(drafts, "in random drafts (printed; they decide nothing)"),
         ...(blindWork && j !== null ? [`the starter's work is untrusted: ${Math.round(100 * j.work.uncredited)}% of the health it takes off foes is put on no card of the starter (${Math.round(100 * j.work.unnamed)}% in events that name no card, the rest as lost health or a status's ticks, which the balance read's crediting names apart from every card), over the ${Math.round(100 * LIMITS["strength.unnamed"].value)}% the reading allows (strength.unnamed)`] : []),
-        listed.length + apart.length === 0 ? "no card carries a deck" : `${listed.length + apart.length} cards carry a deck with nothing arranged, given to tuning; a card that wins a run by itself is balance.no-cruise's`,
+        listed.length + apart.length === 0 ? "no card carries a deck" : `${listed.length + apart.length} cards carry a deck with nothing arranged, given to tuning`,
         faults.length === 0 ? "" : `${faults.length} faults`,
       ]
         .filter((x) => x !== "")

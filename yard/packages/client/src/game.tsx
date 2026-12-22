@@ -8,14 +8,15 @@ import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
 import { installFetchAhead } from "./shared/app/fetch-ahead.ts";
 import { Store } from "./shared/app/store.ts";
-import { initAssets } from "./shared/assets/resolve.ts";
+import { DRAWINGS } from "./shared/app/parts.ts";
+import { drawsPeople, initAssets } from "./shared/assets/resolve.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
 import { trackWikiLinks } from "./shared/app/looks.ts";
+import { followActs } from "./shared/wiki/reached.ts";
 import { keepRun } from "./shared/session/lifecycle.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
-import { loadFaces } from "./shared/ui/fonts.ts";
 import type { Press } from "./run/TitlePage.tsx";
 import { pressTitle } from "./run/Title.tsx";
 
@@ -70,6 +71,7 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
     uncounted: params.has("hooks"),
   });
   trackWikiLinks(document);
+  followActs(store, storage);
   // The run through the page's life (session/lifecycle.ts): a tab brought back follows a newer save, a discarded tab comes
   // back into its run, and a phone's first run asks the browser to keep the site's storage.
   const life = keepRun(store, {
@@ -94,9 +96,11 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
 
   installAudio(store, { hooks: params.has("hooks") });
 
-  // Every face loaded before the first layout (fonts.ts loadFaces): a layout measured on a fallback face moved chips.
-  const ready = Promise.all([initAssets(noir.content), loadFaces(document.fonts)]).then(() => undefined);
-  if (params.has("hooks")) (await import("./shared/hooks/test-hooks.ts")).installHooks(store, clock, ready);
+  const ready = initAssets(noir.content).then(async () => {
+    if (drawsPeople()) await DRAWINGS.load();
+  });
+  // `?hooks=stage`: the stage says what it shows, and the page loads what a player's does (gfx/line.ts).
+  if (params.has("hooks") && params.get("hooks") !== "stage") (await import("./shared/hooks/test-hooks.ts")).installHooks(store, clock, ready);
   await ready;
   const early = pressed();
   if (early !== null) pressTitle(store, early);

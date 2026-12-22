@@ -15,19 +15,19 @@ import type { WikiPages } from "./pages.ts";
 import { GAME_TERMS, TERMS } from "./terms.ts";
 
 /** An answer as drawn: its words, what heads them (the word asked of, or the wiki's own question), and its pages. */
-export type Said = { readonly from: "wiki" | "model"; readonly head: string | null; readonly answer: string; readonly pages: readonly string[] };
+export type Said = { readonly from: "wiki" | "model"; readonly head: string | null; readonly answer: string; readonly pages: readonly string[]; /** The page asked for by name that is still held back. */ readonly held: string | null };
 
 /** What the wiki itself says to a question. */
 export const wikiSays = (q: string, pages: WikiPages): Answer => answerLocal(q, pages.file, TERMS, GAME_TERMS);
 
 /** Whether the wiki's own words are all that was asked. */
-const settled = (own: Answer): boolean => own.term !== undefined || own.asked !== undefined;
+const settled = (own: Answer): boolean => own.term !== undefined || own.asked !== undefined || own.held !== undefined;
 
 /** The answer drawn, of the wiki's own and the model's (null while it has none). */
 export function saidOf(own: Answer, model: ModelAnswer | null, pages: WikiPages): Said {
   const from = model !== null && !settled(own) && (model.held || own.named !== true) ? "model" : "wiki";
-  const said: Answer = from === "model" ? model! : own;
-  return { from, head: from === "model" ? null : (own.term ?? own.asked ?? null), answer: said.answer, pages: answerLinks(said, [...pages.byId.values()], TERMS, skin.title.name) };
+  const said: Pick<Answer, "answer" | "pages"> = from === "model" ? model! : own;
+  return { from, head: from === "model" ? null : (own.term ?? own.asked ?? null), answer: said.answer, pages: answerLinks(said, [...pages.byId.values()], TERMS, skin.title.name), held: from === "model" ? null : (own.held ?? null) };
 }
 
 /** The model's answers by question, so the way back to one asks for it once; one lost on the way is asked again. */

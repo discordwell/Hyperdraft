@@ -148,5 +148,12 @@ export default defineConfig({
   define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
-  build: { outDir: "dist", target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000 },
+  build: {
+    // The rules, the content and the protocol are plain modules: one a script does not use goes with the part that does.
+    rolldownOptions: { treeshake: { moduleSideEffects: [{ test: /packages\/(core|content-noir|mechanics|protocol)\/src\//, sideEffects: false }] } },
+    outDir: "dist",
+    target: "es2023",
+    sourcemap: true,
+    chunkSizeWarningLimit: 2000,
+  },
 });

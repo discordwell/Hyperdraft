@@ -23,6 +23,7 @@ import { game } from "../content/index.ts";
 import { fightId } from "../content/fights.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { LIFT, stepsAt } from "../mechanics/course/tiers.ts";
 import { RISE, weightOf } from "../mechanics/noise/index.ts";
 import type { CourseState, NoiseState } from "../mechanics/types.ts";
 import { plantedCopy } from "./helpers/planted.ts";
@@ -81,15 +82,16 @@ describe("LN55: every fight ends", () => {
     const n = es.enc.mech!["noise"] as unknown as NoiseState;
     const uids = (k: KindKey) => (Object.keys(es.run.deck).map(Number) as CardUid[]).filter((u) => es.run.deck[u]!.card === kindId(k)).sort((a, b) => a - b);
     const [fold1, fold2] = uids("fold");
-    const stand = (uid: CardUid, at: number, health: number, nn = 0): void => {
+    const stand = (uid: CardUid, at: number, health: number, nn = 0, lift = 0): void => {
       const inst = es.run.deck[uid]!;
       toExhausted(es, uid);
-      c.built.push({ uid, card: inst.card, tier: inst.tier, at, width: at < 0 ? 0 : 1, health, flat: false, n: nn });
+      c.built.push({ uid, card: inst.card, tier: inst.tier, at, width: at < 0 ? 0 : 1, health, flat: false, n: nn, ...(lift > 0 ? { lift } : {}) });
     };
     c.len = Math.max(c.len, 6);
     stand(fold1!, 0, 20);
     stand(uids("cairn")[0]!, 1, 0);
-    stand(fold2!, 2, 20);
+    // It has fired beside this Cairn before: a tier as a card to its right, and what the next card gains.
+    stand(fold2!, 2, 20, 0, 1 + stepsAt(LIFT, 2));
     stand(uids("temper")[0]!, -1, 0);
     stand(uids("lode")[0]!, 5, 0, 5);
     if (wall) for (const [i, u] of uids("wall").slice(-2).entries()) stand(u, 3 + i, 16);
@@ -226,7 +228,7 @@ describe("LN55: every fight ends", () => {
       let src = readFileSync(WORK_TS, "utf8");
       for (const [find, replace] of [
         ["self.n += s.data.spike.grows;", "self.n += s.data.spike.grows + (foldOf(s.data) === undefined ? 0 : 1);"],
-        ["const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, f.tier);", "const more = (foldSteps(op, c, r.data, t) + f.n) * magnitudeAt(t, f.tier);"],
+        ["const more = foldSteps(op, c, r.data, t) * magnitudeAt(t, standingTier(f));", "const more = (foldSteps(op, c, r.data, t) + f.n) * magnitudeAt(t, standingTier(f));"],
       ] as const) {
         expect(src.split(find).length - 1, find).toBe(1);
         src = src.replace(find, () => replace);

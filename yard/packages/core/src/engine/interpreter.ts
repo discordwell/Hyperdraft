@@ -186,6 +186,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.piles.exhausted.length;
     case "scriedThisEncounter":
       return enc.scried;
+    case "spentThisEncounter":
+      return enc.spent ?? 0;
     case "spendLimit":
       return spendLimit(es);
     case "block":

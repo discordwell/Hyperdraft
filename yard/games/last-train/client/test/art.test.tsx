@@ -209,11 +209,14 @@ describe("the figures", () => {
   });
 
   // LN328, LN342, LN368: no Theatre is merged, so the stage table names no renderer and the 2D stage draws.
-  it("names no renderer, flashes a struck figure toward white fire, fades the beaten, stands each place as a picture", () => {
+  it("names no renderer, flashes a struck figure toward white fire, leaves the beaten behind, stands each place as a picture on its rail", () => {
     expect("renderer" in stage).toBe(false);
-    expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "fade" });
-    expect(stage.backdrop("bg/steerworks/flats")).toEqual({ picture: "bg/steerworks/flats" });
-    expect(stage.pool).toBe("glow");
+    expect(stage.looks("enemy/devil")).toEqual({ hit: "flash", defeat: "slides", enters: "slides" });
+    expect(stage.looks("enemy/yard_bull")).toMatchObject({ defeat: "tumbles" });
+    // The train is there already, running, and the shell draws no oval under it.
+    for (const id of ["engine", "car_steam_hammer", "car_caboose", "player"]) expect(stage.looks(id)).toMatchObject({ enters: "stands", floor: false });
+    expect(stage.backdrop("bg/steerworks/flats")).toEqual({ picture: "bg/steerworks/flats", holds: 0.39 });
+    expect(stage.pool).toBeNull();
     expect(redOrOrange(nightLine.tokens.stage.flash)).toBe(false);
   });
 });
@@ -321,27 +324,6 @@ describe("the stand-ins", () => {
     expect(new Set(foes).size).toBe(foes.length);
     const paint = (CARDS["coal_shovel"]!.mech![TRAIN] as CardData).paint;
     expect(coloursIn(art.standIn("car_coal_shovel")(STAND_IN_BOX))).toContain(PAINT[paint].toUpperCase());
-  });
-
-  // Regression (G1 r1, art.screens): the intro's second picture, unpainted, stood in as a flat desk on a flat ground
-  // drawn in code, and every new run's second screen held 2.09 to 2.23 hues, under the style's own scenes' least 2.40.
-  it("stands in for the Devil's desk with the style's own painted place, Devil, Daisy and herd, each named by its file for the shell to write in", () => {
-    expect(art.picture("panel/devil_desk")).toBeNull();
-    const svg = art.standIn("panel/devil_desk")({ w: 1000, h: 560 });
-    // the plate first, then the herd behind, the Devil, and Daisy in front of his desk
-    const files = [...svg.matchAll(/<image href="([^"]+)"/g)].map((m) => m[1]!);
-    expect(files).toEqual(["bg.low_country.line", "char.herd.idle", "char.villain.idle", "char.player.idle"].map((f) => finalUrl(f)));
-    // Regression (ADDENDUM-24, 2026-12-22): held in the script, the four were 195 KB of the first page, two seconds and a
-    // half of the owner's line before the title could show. The shell reads them as the page nears them (art/held.ts).
-    expect(files.filter((f) => f.startsWith("data:"))).toEqual([]);
-    // the place in code under the plate, for as long as the plate is on its way; every drawn ink the skin's
-    expect(svg.indexOf("<image")).toBeGreaterThan(svg.indexOf("<path"));
-    expect(coloursIn(svg).filter((c) => !ALL_INKS.has(c))).toEqual([]);
-    // Daisy faces the Devil across the desk: she stands right of him, both on the ground under the rail
-    const xs = [...svg.matchAll(/<image href="[^"]+" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), w: Number(m[3]), y: Number(m[2]), h: Number(m[4]) }));
-    const [, , devil, daisy] = xs;
-    expect(daisy!.x + daisy!.w / 2).toBeGreaterThan(devil!.x + devil!.w / 2);
-    expect(art.standIn("panel/devil_desk")({ w: 1000, h: 560 })).toBe(svg);
   });
 
   it("puts each act's place's rail on row 0.39 of its stand-in", () => {
@@ -464,7 +446,7 @@ describe("the skin", () => {
 describe("the title page", () => {
   const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
     const store = { game: { art, words: { title: "Last Train", credits } }, past: NO_PAST } as unknown as Store<GameShape>;
-    const box = boxFor({ w: 1440, h: 900 });
+    const box = boxFor({ w: 1440, h: 900 }, "desk", true);
     if (!box.ok) throw new Error("no box");
     const model = { shell: { save } } as unknown as Model;
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Title, { box: box.box, model, send: () => undefined })));

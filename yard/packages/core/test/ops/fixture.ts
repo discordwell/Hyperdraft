@@ -152,6 +152,7 @@ export const ops: OpRegistry = {
   anySymbol: standIn<"anySymbol">(() => "a step takes any symbol"),
   cuff: standIn<"cuff">(() => "closes a cuff"),
   meter: standIn<"meter">((op) => `take ${op.n} boxes off the rival's meter`),
+  hunch: standIn<"hunch">(() => "a Hunch"),
   drink: standIn<"drink">((op) => (op.n === 1 ? "drink" : `drink ${op.n}`)),
   setDrunk: standIn<"setDrunk">((op) => `your Drunk becomes ${op.n}`),
   addDrunk: standIn<"addDrunk">((op) => `adds ${op.n} Drunk`),
