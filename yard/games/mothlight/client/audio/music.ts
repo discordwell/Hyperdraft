@@ -56,6 +56,22 @@ function bow(d: Desk, to: AudioNode, f: number, at: number, dur: number, o: Bow)
   lp.connect(g).connect(to);
 }
 
+/** One bow shaken on a note: `each` seconds a stroke, the first of every `beat` strokes leaning. One note whose level is
+    drawn, not a note a stroke: that took a minute to draw. */
+function shaken(d: Desk, to: AudioNode, f: number, at: number, strokes: number, each: number, beat: number, gain: number): void {
+  const g = d.ctx.createGain();
+  const n = 8;
+  const v = new Float32Array(strokes * n + 1);
+  for (let k = 0; k < strokes; k++) {
+    const lean = (k % beat === 0 ? 1 : 0.55 + 0.1 * (k % 2)) * d.between(0.92, 1);
+    for (let i = 0; i < n; i++) v[k * n + i] = lean * [0.1, 0.8, 1, 0.95, 0.85, 0.7, 0.45, 0.2][i]!;
+  }
+  g.gain.setValueAtTime(0, 0);
+  g.gain.setValueCurveAtTime(v, at, strokes * each);
+  g.connect(to);
+  bow(d, g, f, at, strokes * each - 0.02, { gain, attack: 0.012, bright: 2.7, release: 0.02 });
+}
+
 /** A squeezebox's reed: two tongues a little apart, a breath before each note. */
 function reed(d: Desk, to: AudioNode, f: number, at: number, dur: number, gain: number): void {
   const lp = d.filter("lowpass", 1900, 0.5);
@@ -143,7 +159,7 @@ const FERRY_CHORDS = [
 ] as const;
 
 function ferry(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 61, FERRY, { gain: 0, room: 4.5, dark: 2600, top: 5200 });
+  const d = new Desk(ctx, 61, FERRY, { gain: 0.6, room: 4.5, dark: 2600, top: 5200 });
   const beat = FERRY_BEAT;
   const bell = glasses(d, 2.6);
   const harp = strings(d, 2.4, 0.22);
@@ -210,14 +226,14 @@ const STILL_CHORDS = ["Dm", "Dm", "Bb", "Bb", "Gm", "Gm", "A", "A"];
 const KING_FORM = [DANCE_CHORDS, DANCE_CHORDS, WRECK_CHORDS, DANCE_CHORDS, STILL_CHORDS, DANCE_CHORDS] as const;
 
 function king(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 71, KING, { gain: 0, room: 2.4, dark: 2000, top: 5200 });
+  const d = new Desk(ctx, 71, KING, { gain: 0.7, room: 2.4, dark: 2000, top: 5200 });
   const pluck = strings(d, 1.1, 0.3);
   const low = d.place({ gain: -9, wet: -16 });
   const floor = d.place({ gain: -10, wet: -14 });
   const box = d.place({ gain: -12, pan: 0.22, wet: -9 });
   const second = d.place({ gain: -16, pan: -0.32, wet: -9 });
   const skin = drum(d, 118, 62, 0.42, 0.5);
-  const rim = drum(d, 260, 190, 0.12, 0.9);
+  const rim = drum(d, 260, 190, 0.12, 0.6);
   const bell = d.struck(bellParts(hz("D4"), 2.8, 2), 3);
   const toll = d.place({ gain: -21, pan: 0.45, wet: -4 });
   KING_FORM.forEach((chords, part) => {
@@ -263,14 +279,14 @@ function king(ctx: BaseAudioContext): void {
 
 /** The dance in earnest: the drum doubled, the strings shaking, a bell on every bar. */
 function kingLate(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 73, KING, { gain: 0, room: 2.4, dark: 2000, top: 5600 });
+  const d = new Desk(ctx, 73, KING, { gain: 3, room: 2.4, dark: 2000, top: 5600 });
   const deep = drum(d, 104, 50, 0.6, 0.6);
-  const tap = drum(d, 220, 150, 0.16, 1);
+  const tap = drum(d, 250, 170, 0.16, 1.4);
   const bell = d.struck(bellParts(hz("A4"), 1.8, 2.5), 2);
   const floor = d.place({ gain: -10, wet: -12 });
   const toll = d.place({ gain: -24, pan: 0.5, wet: -5 });
-  const left = d.place({ gain: -21, pan: -0.5, wet: -8 });
-  const right = d.place({ gain: -21, pan: 0.5, wet: -8 });
+  const left = d.place({ gain: -15, pan: -0.5, wet: -8 });
+  const right = d.place({ gain: -15, pan: 0.5, wet: -8 });
   KING_FORM.forEach((chords, part) =>
     chords.forEach((name, i) => {
       const at = (part * 8 + i) * KING_BAR + 0.02;
@@ -291,7 +307,7 @@ function kingLate(ctx: BaseAudioContext): void {
           g.gain.setValueAtTime(1, t);
           g.gain.linearRampToValueAtTime(0.28, t + 2.8 * KING_UNIT);
         }
-        for (let k = 0; k < 12; k++) bow(d, g, hz(n) * 4, at + (k * KING_UNIT) / 2, KING_UNIT * 0.42, { gain: still ? -7 : -1, attack: 0.012, bright: 2.6, release: 0.03 });
+        shaken(d, g, hz(n) * 4, at, 12, KING_UNIT / 2, 6, still ? -7 : -1);
       }
     }),
   );
@@ -326,10 +342,10 @@ const BELL_CHORDS = [
 ] as const;
 
 function bells(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 83, BELLS, { gain: 0, room: 4.6, dark: 1800, top: 4600 });
+  const d = new Desk(ctx, 83, BELLS, { gain: 2.2, room: 4.6, dark: 1800, top: 4600 });
   const blow = BELLS.seconds / BLOWS;
-  const kept = PEAL.map((n, i) => d.struck(bellParts(hz(n), 1.5 + i * 0.22, 1.8), 2 + i * 0.25, 0.04));
-  const places = PEAL.map((_, i) => d.place({ gain: -19, pan: -0.6 + i * 0.24, wet: -7 }));
+  const kept = PEAL.map((n, i) => d.struck(bellParts(hz(n), 1.3 + i * 0.2, 1), 1.9 + i * 0.25, 0.08));
+  const places = PEAL.map((_, i) => d.place({ gain: -9, pan: -0.6 + i * 0.24, wet: -15 }));
   plainBob().forEach((row, r) =>
     row.forEach((bell, place) => {
       // Two rows and a breath: the pause ringers leave before each pair.
@@ -339,7 +355,7 @@ function bells(ctx: BaseAudioContext): void {
     }),
   );
   const span = BELLS.seconds / BELL_CHORDS.length;
-  const nave = d.place({ gain: -20, wet: -3 });
+  const nave = d.place({ gain: -29, wet: -3 });
   const floor = d.place({ gain: -12, wet: -8 });
   const great = d.struck(bellParts(hz("D3"), 6, 2.2), 6.5);
   const tower = d.place({ gain: -22, wet: -4 });
@@ -347,7 +363,7 @@ function bells(ctx: BaseAudioContext): void {
   BELL_CHORDS.forEach((chord, i) => {
     const at = i * span + 0.03;
     chord.forEach((n, part) => voices(d, nave, hz(n), at, span * 1.1, [0, -1, -3, -3][part]! + (i < 2 ? -4 : 0), 0.2 + 0.07 * i, 0.22));
-    bow(d, floor, hz(chord[0]), at, span * 0.97, { gain: -7, attack: 0.5, bright: 5, release: 0.4 });
+    bow(d, floor, hz(chord[0]), at, span * 0.97, { gain: -13, attack: 0.5, bright: 5, release: 0.4 });
     if (i % 2 === 0) d.play(great, at, tower, 0);
     // A slow foot under it all, on the first of each pair of rows.
     for (let k = 0; k < 3; k++) d.play(deep, at + k * 13 * blow, floor, k === 0 ? -5 : -10);
@@ -356,7 +372,7 @@ function bells(ctx: BaseAudioContext): void {
 
 /** The Refrain: high voices carry the ferry's tune over the peal, and the great bell counts. */
 function bellsLate(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 87, BELLS, { gain: 0, room: 4.6, dark: 2000, top: 4600 });
+  const d = new Desk(ctx, 87, BELLS, { gain: -3.2, room: 4.6, dark: 2000, top: 4600 });
   const span = BELLS.seconds / BELL_CHORDS.length;
   const blow = BELLS.seconds / BLOWS;
   const choir = d.place({ gain: -14, pan: 0.1, wet: -5 });
@@ -396,7 +412,7 @@ const OVER: readonly Line[] = [
 ];
 
 function dark(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 91, DARK, { gain: 0, room: 5, dark: 1700, top: 4600 });
+  const d = new Desk(ctx, 91, DARK, { gain: -2.9, room: 5, dark: 1700, top: 4600 });
   const bar = 4 * DARK_BEAT;
   const glass = glasses(d, 1.5);
   const bass = d.place({ gain: -7, wet: -13 });
@@ -425,7 +441,7 @@ function dark(ctx: BaseAudioContext): void {
 }
 
 function darkLate(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 97, DARK, { gain: 0, room: 5, dark: 1700, top: 5000 });
+  const d = new Desk(ctx, 97, DARK, { gain: -1, room: 5, dark: 1700, top: 5000 });
   const bar = 4 * DARK_BEAT;
   const deep = drum(d, 88, 42, 0.9, 0.5);
   const tap = drum(d, 190, 120, 0.2, 0.9);
@@ -440,7 +456,7 @@ function darkLate(ctx: BaseAudioContext): void {
       for (const [k, x, gain] of [[0, deep, 0], [1.5, deep, -5], [2, tap, -6], [2.5, deep, -8], [3, tap, -8], [3.5, tap, -5]] as const) d.play(x, human(d, at + k * DARK_BEAT, 0.006), floor, gain + g);
       if (b === 3) for (let k = 0; k < 6; k++) d.play(tap, at + (3 + k / 6) * DARK_BEAT, floor, -16 + k * 2 + g);
       if (v >= 1 && v <= 5) DARK_CHORDS[b]!.forEach((n, i) => i > 0 && voices(d, nave, hz(n) * (v === 4 ? 2 : 1), at, bar * 1.12, -2, 0.8, 0.2));
-      for (const [n, to] of [[DARK_CHORDS[b]![2], left], [DARK_CHORDS[b]![3], right]] as const) for (let k = 0; k < 16; k++) bow(d, to, hz(n) * 2, at + (k * DARK_BEAT) / 4, DARK_BEAT * 0.2, { gain: (k % 4 === 0 ? 1 : -4) + g, attack: 0.015, bright: 2.8, release: 0.03 });
+      for (const [n, to] of [[DARK_CHORDS[b]![2], left], [DARK_CHORDS[b]![3], right]] as const) shaken(d, to, hz(n) * 2, at, 16, DARK_BEAT / 4, 4, 1 + g);
     }
 }
 

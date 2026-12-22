@@ -66,8 +66,8 @@ function lap(d: Desk, at: number, gain: number, pan: number, from: number, to: n
 export const HARBOUR: Round = { seconds: 64, tail: 6 };
 
 export function harbour(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 11, HARBOUR, { gain: 0, room: 3.2, dark: 2200, top: 5200 });
-  wash(d, { gain: -11, low: 210, high: 520, swells: 8, depth: 0.6, pan: 0.7 });
+  const d = new Desk(ctx, 11, HARBOUR, { gain: 7.5, room: 3.2, dark: 2200, top: 5200 });
+  wash(d, { gain: -15, low: 260, high: 700, swells: 8, depth: 0.6, pan: 0.7 });
   // The air: hardly there, and it moves.
   {
     const f = d.filter("bandpass", 620, 0.8);
@@ -77,8 +77,8 @@ export function harbour(ctx: BaseAudioContext): void {
     d.curve(g.gain, (r) => 0.25 + 0.75 * gust(r) ** 2);
     d.hiss(7).connect(f).connect(g).connect(d.hold(d.place({ gain: -25, pan: 0.2 })));
   }
-  drone(d, [[hz("D2"), 0], [hz("A2"), -3], [hz("D3"), -9]], { low: 260, swells: 3, gain: -27 });
-  for (const t of spread(d.rng, d.seconds, [2.2, 4.6])) lap(d, t, d.between(-23, -17), d.between(-0.8, 0.8), d.between(620, 900), d.between(260, 380));
+  drone(d, [[hz("D2"), 0], [hz("A2"), -3], [hz("D3"), -9]], { low: 300, swells: 3, gain: -36 });
+  for (const t of spread(d.rng, d.seconds, [2.2, 4.6])) lap(d, t, d.between(-20, -14), d.between(-0.8, 0.8), d.between(620, 900), d.between(260, 380));
   // Halyards: a gust sets one line tapping its mast, slower as it lets go.
   const taps = [2050, 2310, 2620].map((f) => d.struck([{ f, decay: 0.2, amp: 0.4 }, { f: f * 1.47, decay: 0.12, amp: 0.2 }, { f: f * 0.51, decay: 0.09, amp: 0.25 }], 0.4, 0.05));
   for (const t of spread(d.rng, d.seconds, [6, 11], 3)) {
@@ -98,8 +98,8 @@ export function harbour(ctx: BaseAudioContext): void {
   const low = d.struck(bellParts(hz("A4"), 3.8, 3), 4);
   const buoy = d.place({ pan: 0.55, wet: -3 });
   for (const t of spread(d.rng, d.seconds, [10, 17], 4)) {
-    d.play(high, t, buoy, -31);
-    if (d.rng() < 0.75) d.play(low, t + d.between(0.7, 1.1), buoy, -33);
+    d.play(high, t, buoy, -29);
+    if (d.rng() < 0.75) d.play(low, t + d.between(0.7, 1.1), buoy, -31);
     if (d.rng() < 0.35) d.play(high, t + d.between(1.7, 2.3), buoy, -36);
   }
   // Once a round, a ship a long way out.
@@ -169,7 +169,7 @@ const HYMN = [
 ] as const;
 
 export function choir(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 23, CHOIR, { gain: 0, room: 5, dark: 1100, top: 2600 });
+  const d = new Desk(ctx, 23, CHOIR, { gain: -1.3, room: 5, dark: 1100, top: 2600 });
   wash(d, { gain: -14, low: 110, high: 260, swells: 6, depth: 0.5, pan: 0.8 });
   // The water's own hum, bending as it moves by.
   for (const side of [-1, 1]) {
@@ -213,8 +213,8 @@ export function choir(ctx: BaseAudioContext): void {
 export const MIDNIGHT: Round = { seconds: 80, tail: 10 };
 
 export function midnight(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 37, MIDNIGHT, { gain: 0, room: 6, dark: 1500, top: 4200 });
-  wash(d, { gain: -5, low: 70, high: 150, swells: 4, depth: 0.65, pan: 0.9, brown: true });
+  const d = new Desk(ctx, 37, MIDNIGHT, { gain: 2, room: 6, dark: 1500, top: 4200 });
+  wash(d, { gain: -34, low: 90, high: 210, swells: 4, depth: 0.65, pan: 0.9, brown: true });
   // The breath of it, high enough for a small speaker: one long swell, then the other side's.
   for (const side of [-1, 1]) {
     const f = d.filter("bandpass", 340, 0.6);
@@ -222,12 +222,12 @@ export function midnight(ctx: BaseAudioContext): void {
     const w = d.wander(4 + (side > 0 ? 1 : 0));
     d.curve(f.frequency, (r) => 240 + 260 * w(r));
     d.curve(g.gain, (r) => 0.12 + 0.88 * w(r) ** 2.4);
-    d.hiss(9 + side).connect(f).connect(g).connect(d.hold(d.place({ gain: -22, pan: side * 0.85 })));
+    d.hiss(9 + side).connect(f).connect(g).connect(d.hold(d.place({ gain: -15, pan: side * 0.85 })));
   }
-  drone(d, [[hz("D2"), 0], [hz("A1"), -4], [hz("A2"), -10]], { low: 190, swells: 2, gain: -21 });
+  drone(d, [[hz("D2"), 0], [hz("A1"), -6], [hz("A2"), -4], [hz("D3"), -9]], { low: 240, swells: 2, gain: -30 });
   // Stars: a note far up, come and gone before you are sure of it.
   for (const [t, n, pan] of [[11, "A5", -0.6], [38, "E5", 0.7], [64, "D5", 0.1]] as const) {
-    const s = d.synth(d.place({ gain: -41, pan, wet: 2 }));
+    const s = d.synth(d.place({ gain: -37, pan, wet: 2 }));
     s.chain(s.osc("sine", hz(n), t, 9), s.swell(t, 4, 0.5, 4.4, 1));
     s.chain(s.osc("sine", hz(n) * 2.003, t, 9), s.swell(t + 1, 3.5, 0.2, 3.6, 0.25));
   }
@@ -245,7 +245,7 @@ export function midnight(ctx: BaseAudioContext): void {
 export const COVE: Round = { seconds: 24, tail: 2 };
 
 export function cove(ctx: BaseAudioContext): void {
-  const d = new Desk(ctx, 51, COVE, { gain: 0, room: 0.7, dark: 1600, top: 5000 });
+  const d = new Desk(ctx, 51, COVE, { gain: 9, room: 0.7, dark: 1600, top: 5000 });
   const g = d.ctx.createGain();
   const w = d.wander(11);
   d.curve(g.gain, (r) => 0.5 + 0.5 * w(r));
