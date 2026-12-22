@@ -503,7 +503,12 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   sinksources: v("n", 1, (c, n) => sinkSources(c, n)),
   relay: v("n", 0, (c, n) => layAgain(c, n === undefined ? (me(c)?.num ?? 0) : whole(n))),
-  carry: v("n share", 1, (c, n) => {
+  // Two of a word: she takes `n` of her sources back, or (Whale Tooth) this follower keeps a share of its growth.
+  carry: v("n share", 1, (c, n, share) => {
+    if (isFollower(n)) {
+      if (n.card !== null) c.s.flags[`${NEXT_GROW}${n.card}`] = Math.floor(n.growth * Number(share ?? 1));
+      return;
+    }
     let k = 0;
     for (const uid of cards(c)) if (k < whole(n) && unlay(c.es, c.s, uid, "hand", c.cause)) k += 1;
     c.s.lays += k;
@@ -546,8 +551,9 @@ export const NEXT_FREE = "nextfree";
 export const MORE_MANA = "moremana";
 /** A card that comes back to her hand as her next turn starts, for 1 less, by its number (Torn Sail). */
 export const SAILS = "sail ";
-/** What a card has grown for the rest of the run, by its number: the run takes it as the fight closes (Greenland Shark). */
+/** What a card has grown for the rest of the run (Greenland Shark), and for the next fight it joins (Whale Tooth), by its number: the run takes both as the fight closes (state.ts `wonGrowth`). */
 export const RUN_GROW = "rungrow ";
+export const NEXT_GROW = "nextgrow ";
 
 function shrink(s: FallState, top: Follower): number {
   const n = growthOf(s, top);

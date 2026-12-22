@@ -5,18 +5,23 @@
 // called by the queue), so that what it does to the hunt lands on a hunt that is there.
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
+import type { KitPiece } from "../../content/keys.ts";
+import { KIT_BODIES } from "../../content/keys.ts";
 import { fallRunOf } from "../state.ts";
 import type { FallRun, FallState } from "../types.ts";
 import { caseOf, idOf, keepsakeWords, wordsOf } from "./data.ts";
-import { allMine } from "./floor.ts";
+import { allMine, wordsNow } from "./floor.ts";
 import { newLedger } from "./ledger.ts";
 import { Ctx } from "./lines.ts";
 import { oneThing } from "./queue.ts";
+import { stonesIn } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
+import { NEXT_GROW, RUN_GROW } from "./verbs/index.ts";
+import type { RunGrowth } from "./verbs/join.ts";
 import { join } from "./verbs/join.ts";
 
 export function initFall(es: EncSim, _run: FallRun | null): FallState {
-  const stones = fallTuning(es.game).stones[Math.min(3, Math.max(1, es.run.act)) - 1] ?? 0;
+  const stones = stonesIn(es.game, es.run.act);
   return {
     fall: caseOf(es.game, es.enc.caseId).fall ?? 0,
     followers: [],
@@ -43,12 +48,9 @@ export function initFall(es: EncSim, _run: FallRun | null): FallState {
   };
 }
 
-/** How many bodies a piece of the kit stands as, where it is more than one. */
-const BODIES: Readonly<Record<string, number>> = { kit_first: 3, kit_pigs: 2 };
-
 /** The fight opens: the kit joins as far as there is room, and the keepsakes do what they do as a fight starts. None of it is new, or counts as this turn's. */
 export function opens(es: EncSim, s: FallState): void {
-  if (caseOf(es.game, es.enc.caseId).kit === true) for (const piece of fallRunOf(es.run).kit) for (let i = 0; i < (BODIES[idOf(piece)] ?? 1); i++) s.kitWaiting.push(idOf(piece));
+  if (caseOf(es.game, es.enc.caseId).kit === true) for (const piece of fallRunOf(es.run).kit) for (let i = 0; i < (KIT_BODIES[piece as KitPiece] ?? 1); i++) s.kitWaiting.push(idOf(piece));
   oneThing(es, s, () => {
     while (comeIn(es, s));
     for (const w of keepsakeWords(es.game, es.run)) for (const line of w.on.fight ?? []) line.run!(new Ctx(es, s, { by: "keepsake", key: w.key }));
@@ -64,4 +66,23 @@ export function comeIn(es: EncSim, s: FallState): boolean {
   const body = wordsOf(es.game, key, 0).face?.body;
   if (body !== undefined) join(es, s, { key, power: body.power, toughness: body.toughness }, { cause: { by: "rule", key: "kit" } });
   return true;
+}
+
+/** A fight is won: what those on her floor and her keepsakes do then. Gives what her cards have grown, as the run keeps it. */
+export function wonGrowth(es: EncSim, s: FallState, r: RunGrowth): RunGrowth {
+  for (const f of allMine(s)) for (const line of wordsNow(es, f).on.won ?? []) {
+    const c = new Ctx(es, s, { by: "follower", key: f.key, id: f.id });
+    c.me = f;
+    line.run!(c);
+  }
+  for (const w of keepsakeWords(es.game, es.run)) for (const line of w.on.won ?? []) line.run!(new Ctx(es, s, { by: "keepsake", key: w.key }));
+  const grown = { ...r.grown };
+  const next = { ...r.next };
+  for (const at of Object.keys(s.ledger.timesjoined)) delete next[at];
+  for (const [flag, n] of Object.entries(s.flags)) {
+    if (n <= 0) continue;
+    if (flag.startsWith(RUN_GROW)) grown[flag.slice(RUN_GROW.length)] = (grown[flag.slice(RUN_GROW.length)] ?? 0) + n;
+    if (flag.startsWith(NEXT_GROW)) next[flag.slice(NEXT_GROW.length)] = n;
+  }
+  return { ...(Object.keys(grown).length === 0 ? {} : { grown }), ...(Object.keys(next).length === 0 ? {} : { next }) };
 }
