@@ -9,10 +9,10 @@ chassis, weapon, armour, gadget, program, machine = (_[k] for k in (
     "chassis", "weapon", "armour", "gadget", "program", "machine"))
 
 
-def _mend_ready(s, i, r, p):
+def _stand_guard(s, i, r, p):
     for o in s.seats[i].floor:
-        if o.ready:
-            C.repair(s, o, 2)
+        if o.ready and not C.repair(s, o, 2):
+            C.hurt(s, 1 - i, 1, "BULWARK-9")
 
 
 def _fire(s, i, r, p, target):
@@ -79,14 +79,14 @@ def _strip(s, i, target):
 
 
 CARDS = (
-    C.Card("BULWARK-9", C.CORE, "bulwark", text="At the end of your turn, each of your robots that is ready repairs 2.",
-           on={"end": _mend_ready}),
+    C.Card("BULWARK-9", C.CORE, "bulwark", text="At the end of your turn, each of your robots that is ready repairs 2. One "
+           "with no damage fires instead: their workshop loses 1.", on={"end": _stand_guard}),
     # chassis
     chassis("Embankment", 1, 1, 6, 2, "It cannot attack.", rooted=True),
     chassis("Bastion Frame", 3, 1, 9, 4, "It blocks even when it is exhausted.", on={"always_blocks": True}),
     chassis("Containment Sergeant", 3, 1, 7, 2, "Each time a part comes off any robot, their workshop loses 1.",
             on={"part_off": lambda s, i, r, p, gone: C.hurt(s, 1 - i, 1, "Containment Sergeant")}),
-    chassis("Mortar Lieutenant", 4, 4, 7, 2, "",
+    chassis("Mortar Lieutenant", 4, 3, 7, 2, "",
             acts=(C.Act("Exhaust it: it hits a robot of theirs with all its power, and nothing hits back", _fire, exhaust=True, targets=their_robots),)),
     chassis("Vault Chassis", 4, 1, 10, 3, "Every hit on it is 1 smaller.", hard=1),
     chassis("Sentinel Crane", 5, 2, 10, 4, "At the start of your turn, weld a part from the yard for nothing.",

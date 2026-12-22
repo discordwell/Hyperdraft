@@ -123,15 +123,15 @@ CARDS = (
             on={"power": lambda s, i, r, p: sum(1 for x in r.parts if x.card.kind == C.WEAPON)}),
     chassis("Heavy Assembly", 5, 3, 11, 5, "When you build it, it may take over every part of one robot of yours.",
             on={"build": lambda s, i, r, p: C.ask(s, i, "take over", "Heavy Assembly", r.id)}),
-    chassis("Tungsten Walker", 8, 5, 12, 4, "Costs 1 less for each part in the yard.",
+    chassis("Tungsten Walker", 7, 5, 12, 4, "Costs 1 less for each part in the yard.",
             on={"price": lambda s, i: -len(s.yard)}),
-    chassis("Apex Hulk", 7, 6, 10, 3, "It may attack the turn you build it.", quick=True),
+    chassis("Apex Hulk", 6, 5, 9, 3, "It may attack the turn you build it.", quick=True),
     # weapons
     weapon("Buzzsaw Arm", 1, 2, 1, "When its robot breaks another in a fight, it is ready again.",
            on={"wins": lambda s, i, r, p: setattr(r, "ready", True)}),
     weapon("BUZZSAW MK-III", 3, 5, 2, "Before its robot hits another, it cuts the outermost part off it.",
            on={"cuts": True}),
-    weapon("Modular Railgun", 2, 4, 2, "", acts=(
+    weapon("Modular Railgun", 2, 3, 2, "", acts=(
         C.Act("Move it to another robot of yours", _move_over, targets=_other_mounts),)),
     weapon("Anvil Drone", 3, 4, 2, "Each time its robot attacks, +2 power for good.",
            on={"attacks": lambda s, i, r, p: setattr(p, "plus", p.plus + 2)}),

@@ -1,28 +1,20 @@
-/**
- * Play on a card game's box: its even first match, dealt at once.
- *
- * A game this client has a board for is dealt on the table. The others, and one the server does not have on its table
- * yet, are still dealt by the old match route with the decks their Draft config starts on; that half goes when the last
- * of them is on the table.
- */
-import { DRAFT_GAMES, type DeckChoice, type DraftDifficulty } from '../draft';
-import { getMode, type GameModeId } from '../components/brand/modes';
-import { playOf } from '../routes';
+/** Deals a match by the old match route, for the games that have no board on the table yet (OldDoor.tsx). It goes when the
+ * last of them has one. */
+import { DRAFT_GAMES, type DeckChoice, type DraftDifficulty, type OldGameId } from '../draft';
+import { getMode } from '../components/brand/modes';
 import { matchAPI } from '../services/api';
 import { useGameStore } from '../stores/gameStore';
-import { table, TableError } from '../table/api';
-import { hasModule } from '../table/module';
 import type { Dealt } from '../table/opening';
 
-export const isOldGame = (id: string): id is GameModeId => id in DRAFT_GAMES;
+export const isOldGame = (id: string): id is OldGameId => id in DRAFT_GAMES;
 
-export async function oldDecks(id: GameModeId): Promise<DeckChoice | null> {
+export async function oldDecks(id: OldGameId): Promise<DeckChoice | null> {
   const { decks } = DRAFT_GAMES[id];
   return decks.kind === 'fixed' ? decks.choice : decks.kind === 'served' ? decks.load() : null;
 }
 
-/** Deals a match the old way. Its page finds the person's seat in the store. */
-export async function openOldMatch(id: GameModeId, seats: DeckChoice['initial'] | null, level: DraftDifficulty): Promise<Dealt> {
+/** Its page finds the person's seat in the store. */
+export async function openOldMatch(id: OldGameId, seats: DeckChoice['initial'] | null, level: DraftDifficulty): Promise<Dealt> {
   const { variants } = DRAFT_GAMES[id];
   const variant = variants?.options.find((v) => v.id === variants.initial);
   const match = await matchAPI.create({
@@ -40,16 +32,4 @@ export async function openOldMatch(id: GameModeId, seats: DeckChoice['initial'] 
     to: `/game/${match.match_id}${getMode(id)?.gameViewSuffix ?? ''}`,
     enter: () => useGameStore.getState().setConnection(match.match_id, match.player_id, false),
   };
-}
-
-/** Deals the first match of a game, whichever way it is played. */
-export async function openFirstMatch(id: string): Promise<Dealt> {
-  const old = isOldGame(id) ? async () => openOldMatch(id, (await oldDecks(id))?.initial ?? null, 'medium') : null;
-  if (old && !hasModule(id)) return old();
-  try {
-    return { to: playOf((await table.open({ game: id, level: 'regular' })).id) };
-  } catch (e) {
-    if (old && e instanceof TableError && e.status === 404) return old();
-    throw e;
-  }
 }

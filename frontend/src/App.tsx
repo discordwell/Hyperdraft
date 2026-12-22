@@ -7,12 +7,11 @@
 
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
-import { CardShelfPage, ShelfPage } from './shelf/Shelf';
-import { DOOR, DRAFT, ROGUELIKE } from './routes';
+import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
+import { DOOR, DRAFT, OLDER, ROGUELIKE } from './routes';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(() => import('./pages/GameView'));
-const HSGameView = lazy(() => import('./pages/HSGameView'));
 const PKMGameView = lazy(() => import('./pages/PKMGameView'));
 const YGOGameView = lazy(() => import('./pages/YGOGameView').then(m => ({ default: m.YGOGameView })));
 const MCGameView = lazy(() => import('./pages/MCGameView'));
@@ -83,6 +82,7 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<ShelfPage />} />
           <Route path={DRAFT} element={<CardShelfPage />} />
+          <Route path={OLDER} element={<OlderBoardsPage />} />
           <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
           <Route path={`${DRAFT}/:game`} element={<CardGameDoor />} />
           <Route path={`${DRAFT}/:game/run/:runId`} element={<CardGameRun />} />
@@ -90,7 +90,6 @@ export function App() {
           {/* An old address of the roguelikes. */}
           <Route path={ROGUELIKE} element={<Navigate to={DOOR} replace />} />
           <Route path="/game/:matchId" element={<GameView />} />
-          <Route path="/game/:matchId/hs" element={<HSGameView />} />
           <Route path="/game/:matchId/pkm" element={<PKMGameView />} />
           <Route path="/game/:matchId/ygo" element={<YGOGameView />} />
           <Route path="/game/:matchId/mc" element={<MCGameView />} />
