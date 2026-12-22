@@ -47,9 +47,17 @@ export function moveCard(es: EncSim, s: FallState, card: number, to: "hand" | "s
 
 export function draw(es: EncSim, s: FallState, n: number, cause: Cause): void {
   for (let i = 0; i < n && es.enc.outcome === null; i++) {
-    if (drawCards(es, 1) === 0) return;
     const { hand } = es.enc.piles;
-    happen(es, s, { what: "draws", who: { c: hand[hand.length - 1]!.uid }, n: 1, cause });
+    let uid: number;
+    // One that sank as it was played may lie on top already, though its play has not finished.
+    if (s.playing?.to === "top") {
+      uid = s.playing.card;
+      moveCard(es, s, uid, "hand");
+    } else {
+      if (drawCards(es, 1) === 0) return;
+      uid = hand[hand.length - 1]!.uid;
+    }
+    happen(es, s, { what: "draws", who: { c: uid }, n: 1, cause });
   }
 }
 
