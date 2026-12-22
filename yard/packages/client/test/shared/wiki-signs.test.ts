@@ -84,8 +84,10 @@ describe("the questions the wiki answers about what is on the screen", () => {
       const ran = runRunExample(noir, { kind: "run", id: "wild", title: "", teaches: [], setup: inCase(c.id, { act: c.act, deck: gins.map((l) => card(l, "bathtub_gin")), shuffles: [gins, gins] }), script: [endTurn("G1")] });
       // Not where the case ends a turn in its own way, or puts a card of its own in the deck.
       if (ran.trace.length === 0) continue;
-      // As he lays it down: somebody may take it off again before the turn is out (Lot Thirty-One's bidders).
-      const put = eventsOf(ran.trace[0]!.events).find(({ e }) => e.e === "placed")?.e;
+      const did = [...eventsOf(ran.trace[0]!.events)].map(({ e }) => e);
+      // Nor where a card pays what it costs, whatever it shows (Lot Thirty-One).
+      if (did.some((e) => e.e === "spent" && e.symbols.length === 0)) continue;
+      const put = did.find((e) => e.e === "placed");
       expect(put, `a wild on ${c.id}'s first step`).toMatchObject({ step: c.beats[0]!.steps[0]!.key, n: 1 });
       for (const symbol of goal.accepts) asked.add(symbol);
     }
