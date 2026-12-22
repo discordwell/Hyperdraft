@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { blowsOf } from "../skin/cast.ts";
-import { BLOW, FOE_BLOWS, Foes, STILL, type Blow } from "../skin/foes.ts";
+import { BLOW, FOE_BLOWS, Foes, OWN_MOVES, STILL, type Blow } from "../skin/foes.ts";
 import { poseAt } from "../skin/motions.ts";
 
 const foes = Object.keys(game.content.enemies);
@@ -12,7 +12,7 @@ const foes = Object.keys(game.content.enemies);
 describe("the foes' blows", () => {
   it("has a row for every foe of the game, and uses every blow", () => {
     expect(foes.filter((id) => !Object.hasOwn(FOE_BLOWS, id.replace("delve_", ""))), "foes with no blow in client/skin/foes.ts").toEqual([]);
-    const used = new Set<string>(Object.values(FOE_BLOWS).flat());
+    const used = new Set<string>([...Object.values(FOE_BLOWS).flat(), ...Object.values(OWN_MOVES)]);
     expect(Object.keys(BLOW).filter((b) => !used.has(b))).toEqual([]);
   });
 

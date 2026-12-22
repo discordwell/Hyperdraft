@@ -6,6 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { TAKES_TOLL } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -77,6 +78,9 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   eel: ["lash", "stand"], serpent: ["lash", "stand"],
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
 };
+
+/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts). */
+export const OWN_MOVES: Readonly<Record<string, BlowName>> = { [TAKES_TOLL]: "pocket" };
 
 /** From its last blow to its end, and a call from its beginning. */
 const AFTER = 360, CALL = 680;

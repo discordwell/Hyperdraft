@@ -6,14 +6,14 @@ import type { Clock, Replayer, StageCue, StageProbe, StageScene, StageTable } fr
 import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
-import { GETS_UP, TAKES_TOLL } from "../foe-looks.ts";
+import { GETS_UP } from "../foe-looks.ts";
 import { planOf, spotsOf } from "../plan.ts";
 import { HERO } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, figure, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
-import { Foes, type Blow } from "./foes.ts";
+import { Foes, OWN_MOVES, type Blow } from "./foes.ts";
 import { contact, drawFigure, shadow, surface } from "./paint.ts";
 import { drawPieces, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
@@ -114,7 +114,8 @@ export class FightStage {
     const { t, dur } = driver.time.of(d);
     for (const b of d.beats) {
       if (b.beat === "own" && b.move === GETS_UP) this.rising.set(b.who, { t0: t, t1: t+dur });
-      if (b.beat === "own" && b.move === TAKES_TOLL) this.foes.takes(b.who, "pocket", t, dur);
+      const own = b.beat === "own" ? OWN_MOVES[b.move] : undefined;
+      if (b.beat === "own" && own !== undefined) this.foes.takes(b.who, own, t, dur);
       if ((b.beat !== "attack" && b.beat !== "hit") || b.who === HERO) continue;
       const rig = driver.director.rigs.get(b.who);
       if (rig === undefined) continue;
