@@ -13,6 +13,7 @@ function heirsOf(id: EnemyId): readonly EnemyId[] {
   return traitsOf(id).flatMap((t): readonly EnemyId[] => {
     switch (t.is) {
       case "splits": return [t.into, t.into];
+      case "rights": return [id];
       case "falls": return Array.from({ length: t.count }, () => t.into);
       case "twin": return Object.values(game.content.enemies).filter((e) => e.id !== id && traitsOf(e.id).some((x) => x.is === "twin")).map((e) => e.id);
       case "returns": return t.then.flatMap(all);

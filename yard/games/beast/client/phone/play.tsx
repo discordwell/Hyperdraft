@@ -872,7 +872,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly free:
   const tip = useTip({ title: o.name, line: `${endLine(o)} ${o.clears ? "" : hitsLine(o.hits, "When the turn ends, they", o.endsRun)}`.trim() });
   const tall = props.r.h >= 80;
   const disc = Math.min(tall ? 44 : 32, props.r.h - 12);
-  const marks = <EndMarks o={o} />;
+  const marks = <EndMarks o={o} wide={tall} />;
   return (
     <ActionButton actionKey={o.key} moveOn={isPress ? "end-turn" : "hold-door"} control={isPress ? CONTROL.endTurn : CONTROL.holdDoor} tip={tip} style={{ ...box(props.r), display: "flex", flexDirection: tall ? "column" : "row", alignItems: "center", justifyContent: "center", gap: tall ? 4 : 6, padding: "2px 4px", minHeight: TAP, boxSizing: "border-box", textTransform: "none" }}>
       {isPress ? <DiscFace size={disc} mark="next" /> : <Glyph name="hold" size={Math.min(26, disc)} />}
@@ -887,10 +887,18 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly free:
   );
 }
 
-/** What an end does, as marks on its control (cage.tsx `EndUnder`): the door shut or the cage burst, the hits after it, a hold's health. */
-function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
+/**
+ * What an end does, as marks on its control (cage.tsx `EndUnder`): the door shut or the cage burst, the bars that break
+ * under the hits (in place of the count that stays, which has no room beside it), the hits after it, a hold's health.
+ * `wide`: room for what gets past the bars and his Block too; elsewhere the control's own hold says it.
+ * Regression (2026-12-22): a phone's END TURN said "10" beside SCP-079 where five of it broke bars and 5 reached him.
+ */
+function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly wide: boolean }) {
   const o = props.o;
   const h = o.hits;
+  const breaks = !o.clears && h.bars > 0;
+  /** What reaches his health, where that is less than the hits and there is room to say so. */
+  const past = props.wide && !o.clears && h.afterBlock !== h.total ? h.afterBlock : null;
   const parts: ReactNode[] = [];
   if (o.payload === "hold")
     parts.push(
@@ -898,7 +906,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
         <Glyph name="health" size={12} />−<span data-value-of={VALUE.takes(o.payload)}>{o.takes}</span>
       </span>,
     );
-  if (o.does === "none" && o.barsLeft > 0)
+  if (o.does === "none" && o.barsLeft > 0 && !breaks)
     parts.push(
       <span key="stay" data-bars-stay="" style={{ display: "inline-flex", alignItems: "center" }}>
         <Glyph name="bars" size={12} />
@@ -918,12 +926,25 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
         <Glyph name="shut" size={12} />
       </span>,
     );
+  if (breaks)
+    parts.push(
+      <span key="breaks" data-door-breaks={String(h.bars)} style={{ display: "inline-flex", alignItems: "center" }}>
+        <Glyph name="bars" size={12} />−<span data-value-of={VALUE.breaks(o.payload)}>{h.bars}</span>
+      </span>,
+    );
   if (!o.clears && (h.total > 0 || h.unknown || o.endsRun))
     parts.push(
       <span key="hits" data-hits-after={o.payload} style={{ display: "inline-flex", alignItems: "center" }}>
         <Glyph name="hit" size={12} />
         <span {...(o.payload === "press" ? { "data-value-of": h.afterBlock !== h.total ? VALUE.hits : VALUE.hitsPast } : {})}>{h.afterBlock !== h.total ? h.total : h.afterBlock}</span>
         {h.unknown ? "+?" : ""}
+        {past === 0 && <Glyph name={h.bars === h.total ? "bars" : "block"} size={11} />}
+      </span>,
+    );
+  if (past !== null && past > 0)
+    parts.push(
+      <span key="past" style={{ display: "inline-flex", alignItems: "center" }}>
+        <Glyph name="health" size={12} />−<span {...(o.payload === "press" ? { "data-value-of": VALUE.hitsPast } : {})}>{past}</span>
       </span>,
     );
   if (parts.length === 0) return null;

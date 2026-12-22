@@ -170,12 +170,13 @@ export const STANCES = {
   snaps: (t: number): FoePose => ({ attack: (0.3 + 0.3 * Math.max(0, sin(t / 110)) ** 3) * ease(t, 0, 260), tall: 1 + 0.05 * ease(t, 0, 260), tip: 0.09 * ease(t, 0, 260) + 0.02 * sin(t / 220), up: 0.02 * Math.max(0, sin(t / 110)) ** 3 }),
   // The Rat Swarm climbs up the bars, all of it shaking, once one more card of his is more than they hold.
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
-  // The Fence Walker stands back over a stilt held up at him (act3.ts raises it) while its next move will land on him.
-  stalks: (t: number): FoePose => ({ tip: -0.07 * ease(t, 0, 350) + 0.012 * sin(t / 520) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
   order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
+  // SCP-173 while he looks at it (2026-12-22): caught in the middle of a step, all its weight forward, and nothing of it
+  // moves (its leg and its arms are elites1.ts's).
+  watched: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 60), across: -0.06 * ease(t, 0, 60) }),
   // SCP-914 stands on 1:1 (2026-12-22): it shivers, and its output door stands open a crack; once he has aimed at it, wide, for
   // the copy (the door is elites2.ts's). It shuts as the dial turns on.
   ajar: (t: number): FoePose => ({ tall: 1 + 0.035 * ease(t, 0, 300) + 0.008 * sin(t / 70) }),
@@ -209,6 +210,21 @@ export const STANCES = {
   heels: (t: number): FoePose => ({ across: 0.1 * ease(t, 0, 320), wide: 1 + 0.02 * sin(t / 200) }),
   // What goes on four feet is down on its haunches.
   crouches: (t: number): FoePose => ({ tall: 1 - 0.16 * ease(t, 0, 320), wide: 1 + 0.06 * ease(t, 0, 320), across: 0.12 * ease(t, 0, 320) }),
+  // What has no limbs to draw back leans back whole, off its front edge.
+  tilts: (t: number): FoePose => ({ tip: -0.24 * ease(t, 0, 320), across: 0.14 * ease(t, 0, 320) }),
+  // A swarm is up in one heap (cast.ts).
+  heaps: (t: number): FoePose => ({ across: 0.08 * ease(t, 0, 320), tip: 0.02 * sin(t / 90) }),
+  // A rug of a thing has its front up off the floor (act3.ts).
+  lifts: (t: number): FoePose => ({ across: 0.1 * ease(t, 0, 320) }),
+  // The Fence Walker's leading stilt is up, its claw at him, before it stabs down, and its knee over its body before it steps over.
+  stalks: (t: number): FoePose => ({ tip: -0.07 * ease(t, 0, 350) + 0.012 * sin(t / 520) }),
+  strides: (t: number): FoePose => ({ tip: -0.05 * ease(t, 0, 320), across: 0.08 * ease(t, 0, 320) }),
+  // Arms out of a drain are bent right back, their hands at him (act3.ts).
+  coils: (t: number): FoePose => ({ across: 0.06 * ease(t, 0, 320) }),
+  // The pole is bent back under the thing at the top of it (act3.ts).
+  bends: (t: number): FoePose => ({ tip: -0.17 * ease(t, 0, 320) }),
+  // What cowers in a heap is up out of it, over him, its eyes open.
+  looms: (t: number): FoePose => ({ attack: 0.4 * ease(t, 0, 320), tip: -0.06 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320), tall: 1 + 0.06 * ease(t, 0, 320) }),
   // What reaches has its arms drawn right back.
   draws: (t: number): FoePose => ({ attack: -0.9 * ease(t, 0, 320), tip: -0.12 * ease(t, 0, 320), across: 0.08 * ease(t, 0, 320) }),
 } as const;
@@ -243,7 +259,29 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   shoes: "heels",
   lab_rat: "crouches",
   typewriter: "winds_on",
-  fence_walker: "stalks",
+  kennel_dog: "crouches",
+  crawler: "lifts",
+  fence_walker: { "Step Over": "strides", "Stab Down": "stalks" },
+  big_moth: "spreads",
+  storm_arm: "coils",
+  gate_guard: "cocks",
+  extra_dog: "crouches",
+  pole: "bends",
+  runner: "looms",
+  rats: "heaps",
+  third_chair: "tilts",
+  tapper: "tilts",
+  gold: "cocks",
+  twin: "cocks",
+  old_wing: "cocks",
+  bear: "cocks",
+  masked: "cocks",
+  head: "cocks",
+  vents: "crouches",
+  white: "cocks",
+  quiet: "looms",
+  copy: "cocks",
+  patient: "cocks",
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none (the Hard rooms' and the bosses'). */
 export function readyFor(key: string, move: string): Stance | null {

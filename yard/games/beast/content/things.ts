@@ -38,8 +38,11 @@ export type Thing = {
   readonly name: string;
   /** What it does where its room has it wait on turn one (`windUp`): the name of the turn it winds up, and of the blow after it. */
   readonly winds?: readonly [name: string, blow: string];
-  /** It hides in a room, where it waits the turn out and then keeps its own order (`waitIds`). */
-  readonly waits?: true;
+  /**
+   * It waits turn one out and then keeps its own order (`waitIds`): true for one that hides in some room, by the name it
+   * winds up with (`winds`); a name of its own for one that does so in every room (SCP-173).
+   */
+  readonly waits?: true | string;
   /** A room has it strike a turn after the thing before it, so it winds up for two turns (`windUpIds` `long`). */
   readonly long?: true;
   readonly role: "regular" | "elite" | "boss";
@@ -102,9 +105,10 @@ export const waitOf = (key: string, name: string, next: Pick<Move, "hit" | "time
 /** The moves a kind that winds up has beside its order: none for one that does not. */
 export function windUpOf(key: string, t: Pick<Thing, "winds" | "waits" | "long" | "moves">): readonly ActionDef[] {
   const [first, second] = t.moves;
+  const winds = (id: ActionId, n: number, ev: CageEnemyEv = "winds", name: string = t.winds![0]): ActionDef => ({ id, name, effect: [{ op: "mech", id: CAGE, ev, n } as Op] });
+  if (typeof t.waits === "string" && first !== undefined) return [winds(waitIds(key)[0]!, hitOf(first), "winds", t.waits)];
   if (t.winds === undefined || first === undefined || second === undefined) return [];
   const [wind, blow] = windUpIds(key);
-  const winds = (id: ActionId, n: number, ev: CageEnemyEv = "winds"): ActionDef => ({ id, name: t.winds![0], effect: [{ op: "mech", id: CAGE, ev, n } as Op] });
   const both = hitOf(first) + hitOf(second);
   return [winds(wind!, both), { id: blow!, name: t.winds[1], effect: [{ op: "attack", amount: both, times: 1 }], how: first.how }, ...(t.waits === true ? [waitOf(key, t.winds[0], first)] : []), ...(t.long === true ? [winds(windUpIds(key, true)[0]!, both, "windsLong")] : [])];
 }

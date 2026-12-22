@@ -23,18 +23,17 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
 
 /**
  * A thing's `mech.cage`, or why it does not parse: a push of 0 or more, a class, `hides` true, `counts` a whole number,
- * `still` true, `shy` a whole number, and nothing else.
+ * `shy` a whole number, and nothing else.
  */
 export function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "still", "shy", "aside", "field", "allOne", "parts", "bag"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "shy", "aside", "field", "allOne", "parts", "bag"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
   if (typeof cls !== "string" || !CLASSES.includes(cls as ThingClass)) return `has no class the cage knows (${CLASSES.join(", ")})`;
   if (raw["hides"] !== undefined && raw["hides"] !== true) return "says hides with something other than true";
   if (raw["counts"] !== undefined && !isCount(raw["counts"])) return "counts by something other than a whole number of 0 or more";
-  if (raw["still"] !== undefined && raw["still"] !== true) return "says still with something other than true";
   if (raw["shy"] !== undefined && !isCount(raw["shy"])) return "is shy by something other than a whole number of 0 or more";
   if (raw["aside"] !== undefined && raw["aside"] !== true) return "says aside with something other than true";
   // A4 r3 (the integrator): the antimemetic field's strength, the cards played in a turn to each card it discards.
@@ -49,7 +48,6 @@ export function readThing(raw: Json | undefined): ThingData | string {
     cls: cls as ThingClass,
     ...(raw["hides"] === true ? { hides: true as const } : {}),
     ...(counts === undefined || counts === 0 ? {} : { counts }),
-    ...(raw["still"] === true ? { still: true as const } : {}),
     ...(shy === undefined || shy === 0 ? {} : { shy }),
     ...(raw["aside"] === true ? { aside: true as const } : {}),
     ...(raw["field"] === undefined ? {} : { field: raw["field"] as number }),

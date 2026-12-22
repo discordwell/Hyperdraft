@@ -31,6 +31,7 @@ import { shutOn } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { barsDrawn, lostBy, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
+import { unstanced } from "../skin/foe-acts.ts";
 import { CAST_AIR } from "../skin/reach.ts";
 import { sceneOf } from "../table.tsx";
 
@@ -295,6 +296,24 @@ describe("the sign over a thing", () => {
   });
 });
 
+// Regression (2026-12-22): a phone's END TURN said only "10" where SCP-079 broke five bars and 5 reached him.
+describe("END TURN beside SCP-079, whose hits break his bars first", () => {
+  /** Its row: a number it says, and the pictures in it. */
+  const row = (bars: number, w: number, h: number) => {
+    const markup = page(foeFight([{ key: "scp_079", move: "Slam Every Door" }], ["duck"], { bars }), null, w, h);
+    const from = markup.indexOf('data-end-under="press"');
+    const under = markup.slice(from, from + 6000).split("</button>")[0]!;
+    const says = (v: string) => Number(new RegExp(`data-value-of="${v}"[^>]*>(\\d+)<`).exec(under)?.[1] ?? Number.NaN);
+    return { broken: says("breaks:press"), hits: says("hits"), past: says("hits-past"), blocked: under.includes('data-glyph="block"') };
+  };
+
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("says the bars it breaks, the hits and what reaches him, on %s", (_, w, h) => {
+    expect(row(4, w, h)).toEqual({ broken: 4, hits: 13, past: 9, blocked: false });
+    // The bars take all of it, and his Block has no part in that.
+    expect(row(20, w, h)).toEqual({ broken: 13, hits: 13, past: Number.NaN, blocked: false });
+  });
+});
+
 describe("the card Sticky Note keeps", () => {
   const opts = { bars: 8, trophies: ["sticky_note"] } as const;
   /** The cards that wear the note, by their place in the hand as it was given. */
@@ -524,7 +543,7 @@ describe("the Extra Dog on the stage", () => {
   const art = (f: FoeFight): string => {
     const b = boxFor({ w: 1728, h: 934 });
     if (!b.ok) throw new Error("no box");
-    return sceneOf(storeOf(f).getSnapshot().model, b.box)!.figures.find((x) => x.id === thingFigure(f.things[0]!))!.art;
+    return unstanced(sceneOf(storeOf(f).getSnapshot().model, b.box)!.figures.find((x) => x.id === thingFigure(f.things[0]!))!.art)[0];
   };
   it("sits as long as its sign says it will, and is on its feet once it would hit", () => {
     const company = foeFight(["extra_dog", "specimen"], ["duck"], { bars: 14 });
@@ -541,7 +560,7 @@ describe("Left Shoes in the air", () => {
     const b = boxFor({ w: 1728, h: 934 });
     if (!b.ok) throw new Error("no box");
     const figures = sceneOf(store.getSnapshot().model, b.box)!.figures;
-    return f.things.map((uid) => figures.find((x) => x.id === thingFigure(uid))!.art.endsWith("_up"));
+    return f.things.map((uid) => unstanced(figures.find((x) => x.id === thingFigure(uid))!.art)[0].endsWith("_up"));
   };
   const f = foeFight(["shoes", "shoes", "monitor"], ["encore", "encore", ["surprise", 1]], { bars: 3 });
 
