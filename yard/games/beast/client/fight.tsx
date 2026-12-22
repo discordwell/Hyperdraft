@@ -224,19 +224,31 @@ export function trophiesShown(total: number, room: number, slot = TROPHY_SLOT): 
 }
 
 /**
- * The room the bar's row leaves the trophies: their own width now, what the row's spacers hold free, less what the
- * row runs past its edge. Read from the laid-out row, so it holds whatever else the bar draws (a forfeit owed, the act's
- * chapter); null before the row is laid out.
+ * How many the bar goes on drawing where it draws `shown` now: as many while that is right for its `room` to half a px.
+ * A count is drawn, measured and drawn again, so one that a rounding could turn back would never come to rest.
+ */
+export function trophiesKept(shown: number, total: number, room: number): number {
+  const least = trophiesShown(total, room - 0.5);
+  return shown >= least && shown <= trophiesShown(total, room) ? shown : least;
+}
+
+/**
+ * The room the bar's row leaves the trophies: its width inside its padding, less all else it draws and the gaps between.
+ * Nothing in the row gives way but its spacers (the shell's `data-bar-whole`), so it is the same however many trophies
+ * stand there now. Read from the laid-out row, so it holds whatever else the bar draws (a forfeit owed, the act's
+ * chapter); null before the row is laid out. Regression (the kit's lead, 2026-12-22): it was read from how far the row ran
+ * past its outer edge, so a page opened with more trophies than fit drew one too many, 9 px into the bar's margin, and a
+ * window brought to the same size from another stood 17 px off it.
  */
 function trophyRoom(shelf: HTMLElement): number | null {
   const row = shelf.parentElement;
   if (row === null || row.clientWidth === 0) return null;
-  let free = 0;
-  for (const c of Array.from(row.children)) {
-    if (!(c instanceof HTMLElement) || c === shelf || c.childElementCount > 0 || (c.textContent ?? "") !== "") continue;
-    if (getComputedStyle(c).flexGrow !== "0") free += c.offsetWidth;
-  }
-  return shelf.offsetWidth + free - Math.max(0, row.scrollWidth - row.clientWidth);
+  // The page may be drawn at a scale: the rects are the glass's px, the rest the design's.
+  const wide = (el: Element): number => (el.getBoundingClientRect().width * row.offsetWidth) / row.getBoundingClientRect().width;
+  const { paddingLeft, paddingRight, columnGap } = getComputedStyle(row);
+  const beside = Array.from(row.children).filter((c) => c !== shelf);
+  const drawn = beside.filter((c) => getComputedStyle(c).flexGrow === "0").reduce((a, c) => a + wide(c), 0);
+  return row.offsetWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - drawn - beside.length * parseFloat(columnGap);
 }
 
 /**
@@ -250,7 +262,7 @@ export function Held(props: { readonly o: Observation }) {
   const [shown, setShown] = useState(relics.length);
   const fit = () => {
     const room = ref.current === null ? null : trophyRoom(ref.current);
-    if (room !== null) setShown(trophiesShown(relics.length, room));
+    if (room !== null) setShown((now) => trophiesKept(now, relics.length, room));
   };
   // After every draw: a wider count beside them ("17/25" to "28 +3") leaves them less.
   useLayoutEffect(fit);
