@@ -8,7 +8,6 @@ import { drawFlat } from "../../client/board/cast.ts";
 import type { Measure, Pt } from "../../client/board/measure.ts";
 import { TAU, clamp, lerp, smooth } from "../../client/board/measure.ts";
 import { crossed } from "../../client/board/skin-paint.ts";
-import { marks } from "../../skin/marks.ts";
 import type { Act } from "../../skin/palette.ts";
 
 type G = CanvasRenderingContext2D;
@@ -98,38 +97,43 @@ export function pooled(g: G, m: Measure, clock: number, full: number, cols: read
 }
 
 /**
- * The cloud going out from her, `t` seconds after it left her: over the whole board, but for what is Drift's in it, which
- * stays near and draws together where its ghosts are (`into`).
+ * The cloud going out from her, `t` seconds after it left her: a wave of ink that passes over the board and is gone behind
+ * itself, so that she, the strikes and each foe are in sight again as soon as it has been over them; `REACH` seconds to
+ * the far side. What is Drift's in it stays near and draws together where its ghosts are (`into`).
  */
+export const REACH = 0.42;
 export function out(g: G, m: Measure, t: number, cols: readonly string[], into: readonly Pt[]): void {
-  if (t < 0 || t > 1.3) return;
+  if (t < 0 || t > 1.1) return;
   g.save();
   const from = { x: m.maren.x + 40, y: m.maren.y + 24 };
-  const N = 54;
+  const far = m.W - 40 - from.x;
+  const N = 52;
+  const wave = cols.filter((c) => into.length === 0 || c !== IN_INK.drift);
   const each = (fn: (i: number, x: number, y: number, r: number, rot: number, alpha: number) => void): void => {
-    for (let i = 0; i < N; i++) {
-      const stays = into.length > 0 && cols[i % cols.length] === IN_INK.drift;
-      const wide = (i * 0.618034) % 1;
-      const to = stays ? { x: from.x + Math.cos(wide * TAU) * 270 * Math.sqrt(dice(i, 5)), y: from.y + Math.sin(wide * TAU) * 190 * Math.sqrt(dice(i, 5)) } : { x: lerp(m.maren.x - 190, m.W - 60, wide ** 0.9), y: lerp(m.y(70), m.y(560), dice(i, 5)) };
-      const far = Math.hypot(to.x - from.x, to.y - from.y) / m.W;
-      const u = t - far * 0.12;
+    if (wave.length > 0) for (let i = 0; i < N; i++) {
+      // Each leaves in its own moment and direction, and is thickest on its way.
+      const u = (t - 0.09 * dice(i, 2)) / (REACH * (0.86 + 0.34 * dice(i, 3)));
+      if (u <= 0 || u >= 1.25) continue;
+      const a = lerp(-0.62, 0.36, (i * 0.618034) % 1);
+      const d = far * lerp(0.34, 1, dice(i, 7)) * (1 - (1 - clamp(u)) ** 1.7);
+      const x = from.x + Math.cos(a) * d;
+      const y = clamp(from.y + Math.sin(a) * d * 0.95 + 30 * Math.sin(u * 4 + i), m.y(40), m.y(600));
+      fn(i, x, y, lerp(46, 118 + 50 * dice(i, 6), smooth(0, 0.8, u)), i + u * 1.6 * (i % 2 === 0 ? 1 : -1), 0.74 * smooth(0, 0.1, u) * (1 - smooth(0.45, 1.1, u)));
+    }
+    if (into.length > 0) for (let i = 0; i < 26; i++) {
+      const u = t - 0.1 * dice(i, 4);
       if (u <= 0) continue;
-      const e = 1 - Math.exp(-u * 6.4);
-      const swirl = 46 * Math.sin(u * 2.1 + i);
-      const r = lerp(34, 150 + 90 * dice(i, 6), 1 - Math.exp(-u * 4.2));
-      if (stays) {
-        const k = smooth(0.2, 0.62, u + 0.1 * dice(i, 9));
-        const g0 = into[i % into.length]!;
-        const at = { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e) };
-        const a = i + u * 5;
-        fn(i, lerp(at.x, g0.x, k) + 60 * Math.cos(a) * k * (1 - k), lerp(at.y, g0.y, k) + 60 * Math.sin(a) * k * (1 - k), lerp(r * 0.8, 26, k), i + u, smooth(0, 0.07, u) * (1 - smooth(0.82, 1, k)));
-        continue;
-      }
-      fn(i, lerp(from.x, to.x, e) + swirl * 0.4, lerp(from.y, to.y, e) - 70 * e * (1 - e) + swirl * 0.3 - 16 * u, r, i + u * 0.7 * (i % 2 === 0 ? 1 : -1), smooth(0, 0.07, u) * (1 - smooth(0.24, 0.72 + 0.4 * dice(i, 8), u)));
+      const a = i * 2.39996 + u * 5;
+      const wide = 1 - Math.exp(-u * 7);
+      const k = smooth(0.16, 0.6, u);
+      const to = into[i % into.length]!;
+      // Out behind her and down, off her face.
+      const at = { x: from.x - 40 - 100 * wide + Math.cos(a) * 150 * wide * Math.sqrt(dice(i, 5)), y: from.y + 20 + 34 * wide + Math.sin(a) * 96 * wide * Math.sqrt(dice(i, 5)) };
+      fn(i * 2 + 1, lerp(at.x, to.x, k) + 60 * Math.cos(a) * k * (1 - k), lerp(at.y, to.y, k) + 60 * Math.sin(a) * k * (1 - k), lerp(lerp(34, 66, wide), 26, k), i + u, 0.9 * smooth(0, 0.06, u) * (1 - smooth(0.82, 1, k)));
     }
   };
-  if (cols.length > 0) each((i, x, y, r, rot, a) => puff(g, rgb(cols[i % cols.length]!), i, x + 6, y - 16, r * 1.2, rot, a * 0.9));
-  each((i, x, y, r, rot, a) => puff(g, DARK, i + 2, x, y, r * 1.12, -rot, a));
+  if (cols.length > 0) each((i, x, y, r, rot, a) => puff(g, rgb(cols[i % cols.length]!), i, x + 6, y - 14, r * 1.24, rot, a));
+  each((i, x, y, r, rot, a) => puff(g, DARK, i + 2, x, y, r * 1.08, -rot, a));
   g.restore();
 }
 
@@ -328,36 +332,104 @@ export function ghost(g: G, act: Act, o: { readonly x: number; readonly y: numbe
   g.restore();
 }
 
-const pictures = new Map<Colour, HTMLImageElement>();
-/** One of the three marks, as the cards and the cup have them, on a drop of ink. `on`: the one it is over. */
-export function orb(g: G, c: Colour, at: Pt, r: number, on: number, alpha: number): void {
-  if (alpha < 0.02) return;
-  let img = pictures.get(c);
-  if (img === undefined) {
-    img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24">${marks[c]}</svg>`)}`;
-    pictures.set(c, img);
-  }
+/** What a colour does, as a picture `r` round: the burst that is on every foe, her own shape in ink, what boils off a kin. */
+export function emblem(g: G, act: Act, c: Colour, at: Pt, r: number, clock: number, alpha: number): void {
+  if (alpha < 0.02 || r < 2) return;
   g.save();
   g.translate(at.x, at.y);
-  const k = r * lerp(0.86, 1.16, on);
-  if (on > 0.02) {
-    const f = g.createRadialGradient(0, 0, k * 0.6, 0, 0, k * 1.9);
-    f.addColorStop(0, IN_INK[c]);
-    f.addColorStop(1, `rgba(${rgb(IN_INK[c])},0)`);
-    g.globalAlpha = alpha * on * 0.85;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  if (c === "glow") {
+    const f = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.15);
+    f.addColorStop(0, `rgba(255,247,206,${0.75 * alpha})`);
+    f.addColorStop(1, "rgba(255,243,184,0)");
     g.fillStyle = f;
-    g.fillRect(-2 * k, -2 * k, 4 * k, 4 * k);
+    g.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+    g.globalAlpha = alpha;
+    g.fillStyle = "#fffbe4";
+    g.save();
+    g.rotate(0.2 * Math.sin(clock * 0.9));
+    for (let i = 0; i < 12; i++) {
+      g.rotate(TAU / 12);
+      const long = r * (i % 2 === 0 ? 1.06 : 0.66) * (1 + 0.07 * Math.sin(clock * 5 + i * 2));
+      g.beginPath();
+      g.moveTo(0, -r * 0.11);
+      g.lineTo(long, 0);
+      g.lineTo(0, r * 0.11);
+      g.fill();
+    }
+    g.restore();
+    g.beginPath();
+    g.arc(0, 0, r * 0.3, 0, TAU);
+    g.fill();
+  } else if (c === "drift") {
+    const s = ghostly(act);
+    if (s !== null) {
+      const k = (2.5 * r) / s.width;
+      const f = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.2);
+      f.addColorStop(0, `rgba(226,206,255,${0.6 * alpha})`);
+      f.addColorStop(1, "rgba(200,170,250,0)");
+      g.fillStyle = f;
+      g.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+      g.globalAlpha = alpha;
+      g.drawImage(s, (-s.width * k) / 2, (-s.height * k) / 2 + r * 0.03, s.width * k, s.height * k);
+      const own = { w: 300 * k, h: (s.height - 2 * PAD) * k };
+      for (const [x, y, q] of EYES) {
+        g.fillStyle = "#fffbe6";
+        g.beginPath();
+        g.ellipse(x * own.w, y * own.h + r * 0.03, q * own.h * 1.15, q * own.h * 0.95, 0, 0, TAU);
+        g.fill();
+      }
+    }
+  } else {
+    const f = g.createRadialGradient(0, r * 0.55, 0, 0, r * 0.55, r);
+    f.addColorStop(0, `rgba(255,170,70,${0.7 * alpha})`);
+    f.addColorStop(1, "rgba(250,130,40,0)");
+    g.fillStyle = f;
+    g.fillRect(-r * 1.1, -r * 0.6, r * 2.2, r * 2.2);
+    g.globalAlpha = alpha;
+    for (const [col, wd] of [["#a8430f", 0.4], ["#ffb95c", 0.22]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = r * wd;
+      for (let i = -1; i <= 1; i++) {
+        g.beginPath();
+        for (let k = 0; k <= 12; k++) {
+          const u = k / 12;
+          const px = i * r * 0.56 + r * 0.15 * Math.sin(u * 7.4 - clock * 3.2 + i);
+          const py = r * lerp(0.78, i === 0 ? -0.86 : -0.52, u);
+          if (k === 0) g.moveTo(px, py);
+          else g.lineTo(px, py);
+        }
+        g.stroke();
+      }
+    }
   }
-  g.globalAlpha = alpha * lerp(0.86, 1, on);
+  g.restore();
+}
+
+/** What a strike of hers is made of, as its plates are drawn: her follower's power, and what is put to it. */
+export function sum(g: G, parts: readonly number[], at: Pt, size: number): void {
+  const words = parts.map((n, i) => (i === 0 ? `${n}` : `+${n}`));
+  g.save();
+  g.font = `850 ${size}px ui-rounded, system-ui, sans-serif`;
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+  const wide = words.map((w) => g.measureText(w).width);
+  const all = wide.reduce((a, w) => a + w, 0);
+  const [w, h] = [all + size * 0.95, size * 1.46];
   g.fillStyle = "#1b4135";
-  g.strokeStyle = on > 0.5 ? "#fcfff5" : IN_INK[c];
-  g.lineWidth = r * lerp(0.08, 0.13, on);
+  g.strokeStyle = "#d3f07f";
+  g.lineWidth = size * 0.1;
   g.beginPath();
-  g.arc(0, 0, k, 0, TAU);
+  g.roundRect(at.x - w / 2, at.y - h / 2, w, h, h / 2);
   g.fill();
   g.stroke();
-  if (img.complete && img.naturalWidth > 0) g.drawImage(img, -k * 0.64, -k * 0.64, k * 1.28, k * 1.28);
+  let x = at.x - all / 2;
+  words.forEach((s, i) => {
+    g.fillStyle = i === 0 ? "#fcfff5" : "#d3f07f";
+    g.fillText(s, x, at.y + size * 0.05);
+    x += wide[i]!;
+  });
   g.restore();
 }
 

@@ -1,7 +1,8 @@
-// Maren's reaching arms: one for each card her next ink takes. At rest only their curled ends show behind her head, so
-// what the next ink costs can be counted; with a card in the hand they come up and hold out a hook each; one that has a
-// card goes round it. An arm is one line from her body to its end whatever it does, so it is never seen to change.
-// Everything here is told what to draw and keeps nothing.
+// Maren's reaching arms: one for each card her next ink takes, each holding up a card's empty place (place.ts). With a card
+// in the hand an arm opens and leans to it; one that has a card closes on its corner. Asleep, once she has inked, only
+// their curled ends show behind her head, each with its small dark place, so what the next ink costs can be counted. An
+// arm is one line from her body to its end whatever it does, so it is never seen to change. Everything here is told what
+// to draw and keeps nothing.
 
 import type { Measure, Pt } from "../../client/board/measure.ts";
 import { TAU, lerp, smooth } from "../../client/board/measure.ts";
@@ -17,17 +18,17 @@ export type Slot = Pt & { readonly w: number; readonly h: number; readonly s: nu
 /** Her head's middle and size: what hides the arms at rest. */
 const head = (m: Measure): Pt & { readonly r: number } => ({ x: m.maren.x - 40, y: m.maren.y - 60, r: 60 });
 
-/** The arms' places over her head, `n` of them side by side; past what there is room for they overlap. */
+/** The arms' places over her head, `n` of them side by side, the first over her and the rest away to the left of it, clear of the attack's sign; past what there is room for they overlap. */
 export function slotsAt(n: number, m: Measure): readonly Slot[] {
   const s = m.phone ? 0.5 : 0.62;
   const w = (120 * s) / m.k;
   const h = (170 * s) / m.k;
-  const step = n < 2 ? 0 : Math.min(w * 1.16, (m.phone ? 520 : 470) / (n - 1));
+  const right = m.phone ? Math.min(404, 322 + (n - 1) * 41) : 306;
+  const step = n < 2 ? 0 : Math.min(w * 1.13, (right - w / 2 - 12) / (n - 1));
   const y = Math.max(h / 2 + 16, m.maren.y - 200 - h / 2);
-  const mid = m.maren.x + (n === 1 ? 46 : 14);
   return Array.from({ length: n }, (_, i) => {
     const d = i - (n - 1) / 2;
-    return { x: Math.max(w / 2 + 10, mid - ((n - 1) * step) / 2) + i * step, y: y + d * d * (m.phone ? 5 : 9), w, h, s, rot: d * 0.05, side: d < 0 ? -1 : 1 };
+    return { x: right - (n - 1 - i) * step, y: y + d * d * (m.phone ? 4 : 6), w, h, s, rot: d * 0.05, side: i === n - 1 ? 1 : -1 };
   });
 }
 
@@ -40,35 +41,51 @@ const TURN = 24;
 /** The point of an arm from which it is before what it holds, not behind it. */
 export const FRONT = LONG + 9;
 
-/** An arm's shape: `up` out of hiding (0 to 1), `hold` round its card. `i` of `n`, `lean` where its end is drawn to. */
-export function reach(i: number, n: number, m: Measure, slot: Slot, o: { readonly up: number; readonly hold: number; readonly low: number; readonly lean: Pt; readonly clock: number }): Pt[] {
+/** Where a sleeping arm's end curls, over the top of her head: `i` of `n`. */
+function curlAt(i: number, n: number, m: Measure, { low, nod, clock }: Doing): Pt & { readonly turn: number; readonly way: 1 | -1 } {
   const hd = head(m);
+  const spread = Math.min(0.62, 1.9 / Math.max(1, n - 1));
+  const turn = nod + (n === 1 ? -0.12 : (i - (n - 1) / 2) * spread - 0.06);
+  const R = hd.r + 17 - 17 * low + 2.5 * Math.sin(clock * 1.5 + i * 1.9) * (1 - low);
+  return { x: hd.x + Math.sin(turn) * R, y: hd.y - Math.cos(turn) * R, turn, way: turn < 0 ? -1 : 1 };
+}
+
+/** What an arm is doing: `up` out of its sleep, `grip` closed on what it holds, `low` hidden behind her, `lean` where its end is drawn to, `nod` shaken in its sleep. */
+export type Doing = { readonly up: number; readonly grip: number; readonly low: number; readonly lean: Pt; readonly nod: number; readonly clock: number };
+
+/** What an arm holds up: a card's place, small and close to her head in its sleep. */
+export function placeOf(i: number, n: number, m: Measure, slot: Slot, o: Doing): Pt & { readonly w: number; readonly h: number; readonly rot: number } {
+  const c = curlAt(i, n, m, o);
+  const up = smooth(0, 1, o.up);
+  const small = lerp(0.4, 1, up);
+  const sway = Math.sin(o.clock * 1.15 + i * 2.1);
+  const at = { x: slot.x + o.lean.x + 3 * sway * (1 - o.grip * 0.5), y: slot.y + o.lean.y + 3 * Math.cos(o.clock * 1.4 + i) * (1 - o.grip * 0.5) };
+  const off = 6 + (slot.h * small) / 2;
+  return { x: lerp(c.x + Math.sin(c.turn) * off, at.x, up), y: lerp(c.y - Math.cos(c.turn) * off, at.y, up), w: slot.w * small, h: slot.h * small, rot: lerp(c.turn, slot.rot, up) };
+}
+
+/** An arm's shape as it does that. */
+export function reach(i: number, n: number, m: Measure, slot: Slot, o: Doing): Pt[] {
   const { side } = slot;
   const root = { x: m.maren.x - 18 + side * 10, y: m.maren.y - 16 };
-  const spread = Math.min(0.52, 1.9 / Math.max(1, n - 1));
-  const a = n === 1 ? 0.5 : (i - (n - 1) / 2) * spread + 0.12;
-  // At rest: a small curl over the top of her head, nodding.
-  const nod = Math.sin(o.clock * 1.5 + i * 1.9);
-  const R = hd.r + 17 - 17 * o.low + 2.5 * nod * (1 - o.low);
+  const c0 = curlAt(i, n, m, o);
+  const a = c0.turn;
   const small = 12.5;
-  const curlSide = a < 0 ? -1 : 1;
-  const c0 = { x: hd.x + Math.sin(a) * R, y: hd.y - Math.cos(a) * R };
   const rest = (u: number): Pt => {
     // Up out of the head's edge along the outer side, then round.
-    const foot = { x: c0.x - curlSide * small * Math.cos(a) * 0.9 - Math.sin(a) * 34, y: c0.y - curlSide * small * Math.sin(a) * 0.9 + Math.cos(a) * 34 };
+    const foot = { x: c0.x - c0.way * small * Math.cos(a) * 0.9 - Math.sin(a) * 34, y: c0.y - c0.way * small * Math.sin(a) * 0.9 + Math.cos(a) * 34 };
     const t = u * (LONG + TURN);
-    if (t <= LONG) return cubic(root, { x: lerp(root.x, foot.x, 0.4), y: lerp(root.y, foot.y, 0.5) }, foot, { x: c0.x - curlSide * small * Math.cos(a), y: c0.y - curlSide * small * Math.sin(a) }, t / LONG);
+    if (t <= LONG) return cubic(root, { x: lerp(root.x, foot.x, 0.4), y: lerp(root.y, foot.y, 0.5) }, foot, { x: c0.x - c0.way * small * Math.cos(a), y: c0.y - c0.way * small * Math.sin(a) }, t / LONG);
     const q = ((t - LONG) / TURN) * TAU * 0.84;
     const r = small * (1 - 0.52 * (q / (TAU * 0.84)));
     const p = -Math.PI / 2 + q;
     // Round `c0`, in the head's own turn there.
-    const x = curlSide * r * Math.sin(p);
+    const x = c0.way * r * Math.sin(p);
     const y = -r * Math.cos(p);
     return { x: c0.x + x * Math.cos(a) - y * Math.sin(a), y: c0.y + x * Math.sin(a) + y * Math.cos(a) };
   };
-  // Out: up beside her head and into a hook under the slot, or behind its card and round it.
-  const sway = Math.sin(o.clock * 1.15 + i * 2.1);
-  const c = { x: slot.x + o.lean.x + 4 * sway * (1 - o.hold), y: slot.y + o.lean.y + 3 * Math.cos(o.clock * 1.4 + i) * (1 - o.hold) };
+  // Out: up beside her head and into a hook under the place, or behind it and round its corner.
+  const c = placeOf(i, n, m, slot, { ...o, up: 1 });
   const { w, h } = slot;
   const cr = Math.cos(slot.rot);
   const sr = Math.sin(slot.rot);
@@ -77,22 +94,25 @@ export function reach(i: number, n: number, m: Measure, slot: Slot, o: { readonl
   const hook = (q: number): Pt => {
     const p = q * TAU * 0.8;
     const r = r1 * (1 - 0.5 * q ** 1.3);
-    return { x: c.x + side * r * Math.sin(p), y: c.y + h * 0.16 + r * Math.cos(p) };
+    return at(w * 0.16 + r * Math.sin(p), h * 0.42 + r * Math.cos(p));
   };
-  const arm = (end: Pt, into: Pt, t: number): Pt => cubic(root, { x: root.x + side * 112, y: root.y - 74 }, { x: end.x - into.x, y: end.y - into.y }, end, t);
+  // The one over her comes out beside her head; those further off, each outside the last.
+  const wide = side > 0 ? 84 : 58 + 34 * (n - 2 - i);
+  const arm = (end: Pt, into: Pt, t: number): Pt => cubic(root, { x: root.x + side * wide, y: root.y - 74 }, { x: end.x - into.x, y: end.y - into.y }, end, t);
   const lift = Math.max(70, (root.y - c.y) * 0.32);
   const open = (u: number): Pt => {
     const t = u * (LONG + TURN);
-    return t <= LONG ? arm(hook(0), { x: side * 62, y: -lift * 0.5 }, t / LONG) : hook((t - LONG) / TURN);
+    return t <= LONG ? arm(hook(0), { x: side * 46, y: -lift * 0.5 }, t / LONG) : hook((t - LONG) / TURN);
   };
-  const behind = at(w * 0.02, h * 0.5);
-  const edge = at(w * 0.5 + 9, h * 0.22);
+  // Round the lower corner on its own side and a little over the front, so that nothing written on a card is under it.
+  const behind = at(w * 0.16, h * 0.5);
+  const edge = at(w * 0.5 + 10, h * 0.33);
   const held = (u: number): Pt => {
     const t = u * (LONG + TURN);
-    if (t <= LONG) return arm(behind, { x: side * 16, y: -lift }, t / LONG);
-    if (t <= FRONT) return cubic(behind, at(w * 0.24, h * 0.36), at(w * 0.5 + 9, h * 0.42), edge, (t - LONG) / (FRONT - LONG));
+    if (t <= LONG) return arm(behind, { x: -side * 10, y: -lift }, t / LONG);
+    if (t <= FRONT) return cubic(behind, at(w * 0.3, h * 0.42), at(w * 0.5 + 8, h * 0.46), edge, (t - LONG) / (FRONT - LONG));
     const v = (t - FRONT) / (LONG + TURN - FRONT);
-    return v < 0.72 ? cubic(edge, at(w * 0.5 + 8, h * 0.05), at(w * 0.18, h * 0.04), at(-w * 0.18, h * 0.25), v / 0.72) : cubic(at(-w * 0.18, h * 0.25), at(-w * 0.34, h * 0.35), at(-w * 0.42, h * 0.24), at(-w * 0.33, h * 0.17), (v - 0.72) / 0.28);
+    return v < 0.6 ? cubic(edge, at(w * 0.5 + 11, h * 0.2), at(w * 0.36, h * 0.2), at(w * 0.27, h * 0.3), v / 0.6) : cubic(at(w * 0.27, h * 0.3), at(w * 0.21, h * 0.38), at(w * 0.33, h * 0.43), at(w * 0.37, h * 0.35), (v - 0.6) / 0.4);
   };
   const up = smooth(0, 1, o.up);
   return Array.from({ length: LONG + TURN + 1 }, (_, j) => {
@@ -100,8 +120,8 @@ export function reach(i: number, n: number, m: Measure, slot: Slot, o: { readonl
     const p = rest(u);
     const q = open(u);
     const z = held(u);
-    const x = lerp(q.x, z.x, o.hold);
-    const y = lerp(q.y, z.y, o.hold);
+    const x = lerp(q.x, z.x, o.grip);
+    const y = lerp(q.y, z.y, o.grip);
     const wave = 5 * up * Math.sin(Math.PI * Math.min(1, u * 1.6)) * Math.sin(u * 9 - o.clock * 2.2 + i);
     return { x: lerp(p.x, x, up) + wave, y: lerp(p.y, y, up) };
   });
@@ -249,12 +269,13 @@ export function limb(g: G, pts: readonly Pt[], o: { readonly up: number; readonl
   g.restore();
 }
 
-/** Whether a card's middle is where an arm would take it: over her or among her arms; `more`: once it is, a little further. */
+/** Her own body, as a card finds it. */
+const onHer = (at: Pt, m: Measure, more: number): boolean => at.x > m.maren.x - 158 - more && at.x < m.maren.x + 172 + more && at.y > m.maren.y - 150 - more && at.y < m.maren.y + 128 + more;
+/** Whether a card's middle is where an arm would take it: over her, or among the places she holds up and above them; `more`: once it is, a little further. */
 export function near(at: Pt, m: Measure, n: number, more: number, wide = 0): boolean {
   const all = slotsAt(n, m);
-  const l = Math.min(m.maren.x - 172, all[0]!.x - all[0]!.w * 0.6) - more - wide;
-  const r = Math.max(m.maren.x + 172, all[n - 1]!.x + all[n - 1]!.w * 0.6) + more + wide;
-  const t = all[0]!.y - all[0]!.h * 0.6 - more;
-  const b = m.maren.y + 128 + more;
-  return at.x > l && at.x < r && at.y > t && at.y < b;
+  const [a, z] = [all[0]!, all[n - 1]!];
+  return onHer(at, m, more) || (at.x > a.x - a.w * 0.72 - more - wide && at.x < z.x + z.w * 0.72 + more + wide && at.y < m.maren.y - 100);
 }
+/** Whether it is over her when she takes none: her body alone. */
+export const refusedAt = (at: Pt, m: Measure, more: number): boolean => onHer(at, m, more - 24);
