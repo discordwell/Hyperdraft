@@ -38,5 +38,5 @@ export const ACT_SETS: Readonly<Record<string, ActSet>> = {
   "act1-early": { hp: 80, fights: ["a1_heelers", "a1_irons", "a1_fences", "a1_rustlers", "a1_notice", "a1_gap"], builds: each((k) => ({ deck: ["brace", ...NINE, ...SIX[k].slice(0, 2).map((c) => c.replace("+", ""))], flatcars: 4, fittings: [] })) },
   act1: { hp: 80, fights: ["a1_gate", "a1_tipping", "a1_paint", "a1_inspector", "a1_drive", "a1_crossing", "a1_hangman"], builds: each((k) => ({ deck: ["brace", ...NINE, ...SIX[k].slice(0, 4)], flatcars: 4, fittings: [] })) },
   act2: { hp: 80, fights: ["a2_model", "a2_gang", "a2_committee", "a2_wire", "a2_repo", "a2_slag", "a2_band", "a2_cold", "a2_second", "a2_sums", "a2_table", "a2_town"], builds: each((k) => ({ deck: [...NINE, ...SIX[k]], flatcars: 5, fittings: ["brass_bell"] })) },
-  act3: { hp: 80, fights: ["a3_outriders", "a3_ties", "a3_coyotes", "a3_drovers", "a3_devil"], builds: each((k) => ({ deck: [...EIGHT, ...SIX[k], ...SIX_MORE[k]], flatcars: 6, fittings: ["brass_bell", "bigger_whistle"] })) },
+  act3: { hp: 80, fights: ["a3_outriders", "a3_ties", "a3_coyotes", "a3_hounds", "a3_herd", "a3_birds", "a3_mail", "a3_drovers", "a3_saws", "a3_veil", "a3_devil"], builds: each((k) => ({ deck: [...EIGHT, ...SIX[k], ...SIX_MORE[k]], flatcars: 6, fittings: ["brass_bell", "bigger_whistle"] })) },
 };

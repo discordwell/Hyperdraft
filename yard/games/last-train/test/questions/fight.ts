@@ -346,7 +346,7 @@ export const PROOFS: Proofs = {
   // ---- a dead carriage ---------------------------------------------------------------------------------------------------
   "dead-soaks": {
     says: "yes",
-    shows: `The Drovers' whip hits the front carriage, a Cinder, for ${blow("drover", 3)} against ${BRACE} Block. The Cinder soaks up ${t.hold} and is destroyed, and the Headbutt behind it stays.`,
+    shows: `The Drovers go for the middle carriage, the front one of two and a Cinder, for ${blow("drover", 3)} against ${BRACE} Block. The Cinder soaks up ${t.hold} and is destroyed, and the Headbutt behind it stays.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [...spare(5), ...cinders(1), c("Head", "headbutt"), ...spare(8, 6)]),
@@ -619,7 +619,7 @@ export const PROOFS: Proofs = {
   },
   "loose-soaks": {
     says: "fact",
-    shows: `A hit of ${blow("drover", 3)} on the front carriage: with ${BRACE} Block you take ${blow("drover", 3) - BRACE - t.hold}, with none ${blow("drover", 3) - t.hold}, and the carriage is destroyed both times.`,
+    shows: `A hit of ${blow("drover", 3)} on the only carriage: with ${BRACE} Block you take ${blow("drover", 3) - BRACE - t.hold}, with none ${blow("drover", 3) - t.hold}, and the carriage is destroyed both times.`,
     plays: [BRACE, 0].map((up): Play => ({
       setup: fightOf("a3_drovers", DROVE, [...spare(5), c("Head", "headbutt"), ...spare(9, 6)]),
       script: [

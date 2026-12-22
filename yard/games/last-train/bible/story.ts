@@ -508,7 +508,7 @@ const act3: Scene[] = [
     lines: [
       say("stoker", "Sixty miles an hour, and that horse isn't even breathing hard."),
       say("ox", "He bought every one of us. Don't let him have us back."),
-      say("villain", "Daisy. Stop the train.", { when: "as his horse rears and he drops behind" }),
+      say("villain", "Daisy. Stop the train.", { when: "as he goes off the front of the train, thrown from the carriage he stood on" }),
     ],
     close: say("stoker", "There's the rim!"),
   },
@@ -527,7 +527,7 @@ const act3: Scene[] = [
     ],
   },
 
-  // ---- the pool (10) ----
+  // ---- the pool (13) ----
   fight("a3-pack", 3, 2, "Coyotes",
     say("yokemate", "There are coyotes on the roof of the back carriage, and they're the size of ponies."),
     say("player", "I didn't know coyotes could ride a train.")),
@@ -538,6 +538,12 @@ const act3: Scene[] = [
     say("yokemate", "He's driving his own herd across the line to block us."),
     say("yokemate", "That's the first herd I ever saw round up the riders."),
     { optional: aboard("Slow down for the ones who'll jump", "card") }),
+  fight("a3-birds", 3, 3, "Vultures",
+    say("yokemate", "There are vultures over the back carriage, and they've brought napkins."),
+    say("player", "Tell them the kitchen's closed.")),
+  fight("a3-post", 3, 5, "The Night Mail",
+    say("stoker", "That's the Night Mail. Nobody's ever sent it back."),
+    say("player", "Return to sender.")),
   // The riders of the first picture (LN221's enormous silhouettes).
   hard("a3-smoke", 3, 7, "The Drovers",
     say("player", "I know them. They drove us down the road the night I came."),
@@ -551,6 +557,9 @@ const act3: Scene[] = [
     say("ox", "They're cutting the trestle out from under us."),
     shown("The gang's saws go down into the canyon, and the trestle holds."),
     { follows: "a3-rock" }),
+  hard("a3-veil", 3, 6, "The Hangman's Widow",
+    say("yokemate", "That's the Hangman's widow. We put her husband in a ditch."),
+    say("ox", "She's in the ditch next to his.")),
   stop("a3-lamp", 3, 2, "The Lamplighter",
     say("holder", "I've held this lamp up for every train that's gone by, and not one of them stopped."),
     shown("She rides on the front with her lamp held up, and the rails show ahead."),
@@ -716,8 +725,11 @@ export const chart: Readonly<Record<string, ChartStop>> = {
   "a3-pack": { stop: "fight", trouble: "aboard" },
   "a3-hounds": { stop: "fight", trouble: "alongside" },
   "a3-herd": { stop: "fight", trouble: "ahead" },
+  "a3-birds": { stop: "fight", trouble: "alongside" },
+  "a3-post": { stop: "fight", trouble: "alongside" },
   "a3-smoke": { stop: "hard-fight", trouble: "alongside" },
   "a3-saws": { stop: "hard-fight", trouble: "ahead" },
+  "a3-veil": { stop: "hard-fight", trouble: "alongside" },
   "a3-rock": { stop: "pick-up" },
   "a3-lamp": { stop: "pick-up" },
   "a3-pen": { stop: "pick-up" },
