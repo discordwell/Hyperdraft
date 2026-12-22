@@ -46,8 +46,9 @@ export const BAR_H = 36;
 /** The run bar's height: on a phone, a thumb's. */
 export const barOf = (box: DesignBox): number => (box.form === "phone" ? Math.ceil(44 / Math.min(1, box.scale)) : BAR_H);
 
-/** How much bigger than the rest a foe stands: keepers tower, and the old anchor is a giant for an ordinary foe. */
-const stature = (def: string): number => (def === "moth_3_weight" ? 1.2 : { boss: 1.4, heavy: 1.15, medium: 1, small: 1 }[weightOf(def)]);
+/** How much bigger than the rest a foe stands: keepers tower, the old anchor is a giant for an ordinary foe, and a Bellows is no Sprat. */
+const GROWN: Readonly<Record<string, number>> = { moth_3_weight: 1.2, moth_1_puff: 1.25 };
+const stature = (def: string): number => GROWN[def] ?? { boss: 1.4, heavy: 1.15, medium: 1, small: 1 }[weightOf(def)];
 
 export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid" | "enemy">[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
   const { w: W, h: H } = box.size;

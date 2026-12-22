@@ -129,6 +129,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   /** Bodies built before they come, unseen on the stage, and how far each is on: put together, its colours sent to be compiled, whole. */
   const spare: { readonly a: ReturnType<typeof actor>; step: "built" | "sent" | "whole" }[] = [];
   const nowhere = new THREE.WebGLRenderTarget(1, 1);
+  /** Whether something sent to be compiled is still to be asked for, and whether the blows' own colours were sent. */
+  let sent = false, inked = false;
   const at = new THREE.Vector3();
   let half = 4, width = 0, height = 0;
 
@@ -151,11 +153,35 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     return [sway + (x - sway) * k, HORIZON + (ground - HORIZON) * k, k];
   }
 
+  /** Has what draws `o` compiled, as the water's mirror has it and as the screen has it. */
+  function send(o: THREE.Object3D) {
+    for (const target of [nowhere, null]) {
+      renderer.setRenderTarget(target);
+      renderer.compile(o, camera, scene);
+    }
+    sent = true;
+  }
+
   /**
-   * One step toward having everyone in `arts` whole before they come, an art as often as it can come at once. All the steps
-   * at once, as a boss came back in its next shape, held the page still for seconds on a slow machine. False: nothing left.
+   * One step toward having everyone in `arts` whole before they come, an art as often as it can come at once, and the
+   * blows' colours before the first blow. All the steps at once, as a boss came back in its next shape, held the page
+   * still for seconds on a slow machine. False: nothing left.
    */
   function prepare(arts: readonly string[]): boolean {
+    if (sent) {
+      const all = (renderer.info.programs ?? []) as unknown as readonly { isReady(): boolean; getUniforms(): unknown }[];
+      // The first question to a program waits for its answer. It is asked here, where no blow waits with it.
+      if (all.every((p) => p.isReady())) {
+        for (const p of all) p.getUniforms();
+        sent = false;
+      }
+      return true;
+    }
+    if (!inked) {
+      send(air.root);
+      inked = true;
+      return true;
+    }
     const next = spare.find((s) => s.step !== "whole");
     if (next === undefined) {
       const need = arts.find((art, i) => arts.slice(0, i + 1).filter((x) => x === art).length > spare.filter((s) => s.a.art === art).length);
@@ -165,13 +191,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       stage.add(a.group);
       spare.push({ a, step: "built" });
     } else if (next.step === "built") {
-      // As the water's mirror has it, and as the screen has it.
-      for (const target of [nowhere, null]) {
-        renderer.setRenderTarget(target);
-        renderer.compile(next.a.group, camera, scene);
-      }
+      send(next.a.group);
       next.step = "sent";
-    } else if (renderer.info.programs?.every((p) => (p as unknown as { isReady(): boolean }).isReady()) ?? true) {
+    } else {
       // Drawn once where nobody sees it, alone, which hands its shapes to the screen.
       const others = stage.children.filter((o) => o.visible && !(o instanceof THREE.Light));
       for (const o of others) o.visible = false;
@@ -179,8 +201,6 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       renderer.setRenderTarget(nowhere);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
-      // The screen's own colours wait for their first question: asked here, where no blow waits for the answer.
-      for (const p of renderer.info.programs ?? []) (p as unknown as { getUniforms(): unknown }).getUniforms();
       next.a.group.visible = false;
       for (const o of others) o.visible = true;
       next.step = "whole";
