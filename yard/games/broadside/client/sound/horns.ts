@@ -73,8 +73,8 @@ function thunder(b: Bench, at: number, secs: number, loud: number, to: AudioNode
 }
 
 /** Where a honk goes off: into the street, all of it leaned on, so a small speaker still says there is a low end. */
-function yard(b: Bench, wet: number, crowd: number): GainNode {
-  const lean = b.gain(mix(0.6, 0.24, crowd), b.strain(1.7));
+function yard(b: Bench, wet: number, crowd: number, to: AudioNode = b.out): GainNode {
+  const lean = b.gain(mix(0.6, 0.24, crowd), b.strain(1.7, to));
   const out = b.gain(1, lean);
   out.connect(b.room("street", wet, lean));
   return out;
@@ -95,17 +95,22 @@ export const HONK_MS: Readonly<Record<Size, number>> = { 1: 800, 2: 1700, 3: 260
 export function honk(ctx: BaseAudioContext, seed: number, take: number, size: Size, both: boolean): void {
   const b = new Bench(ctx, seed, away(ctx, HONK_MS[size] + (both ? 200 : 0), 0.45));
   const big = (size - 1) / 4;
-  const out = yard(b, mix(0.1, 0.5, big), big);
+  // A big one begins as loud as a car, and by the last horn it is as loud as a ship.
+  const swell = b.gain(1);
+  const out = yard(b, mix(0.1, 0.5, big), big, swell);
   const reed = wave(ctx, 40, REED, b.rng);
   const horns: Horn[] = [];
   const guns: { readonly at: number; readonly big: number }[] = [];
+  // One take in three goes off from the stern, and the car's horn is the last to hear of it.
+  const upward = size > 2 && take % 3 === 2;
   const step = b.vary(mix(0.075, 0.09, big), 0.1);
   // The other side of the ship is a beat behind, and adds the D that makes a chord of six notes: a train's.
   for (const side of both ? [0, 1] : [0]) {
     const late = side * step * 0.5;
     for (let i = 0; i < COUNT[size]; i++) {
       const [note, weight] = HULL[i]!;
-      const at = 0.004 + late + Math.max(0, i - 1) * step * (1 - 0.02 * i) * b.between(0.94, 1.06);
+      const place = Math.max(0, i - 1);
+      const at = 0.004 + late + (upward ? COUNT[size] - 2 - place : place) * step * (1 - 0.02 * i) * b.between(0.94, 1.06);
       const up = size === 1 ? 12 : 0;
       const other = side === 1 ? (note === 65 ? 72 : note === 69 ? 74 : note === 57 ? 62 : note) : note;
       horns.push({ at, off: 0, note: other + up, big: size === 1 ? 0.05 : weight, loud: mix(0.8, 1.2, weight) });
@@ -113,6 +118,7 @@ export function honk(ctx: BaseAudioContext, seed: number, take: number, size: Si
     }
   }
   const last = Math.max(...horns.map((h) => h.at));
+  line(swell.gain, [[0, upward ? 0.75 : mix(1, 0.4, big)], [last, 1]]);
   const off = last + HOLD[size] * b.between(0.9, 1.12);
   // Three mouths, so that ten notes stay ten notes: the car's, the ship's, and the ones under the water.
   const duck = b.gain(1, out);
@@ -132,7 +138,7 @@ export function honk(ctx: BaseAudioContext, seed: number, take: number, size: Si
   if (size >= 4) thunder(b, off + 0.1, mix(1.2, 2.6, big), 0.9, out);
   // One small horn at the stern, which was not listening.
   if (size === 5 && take % 3 === 1) {
-    const pipe2 = mouth(b, 0.1, b.gain(0.3, out));
+    const pipe2 = mouth(b, 0.1, b.gain(0.75, out));
     for (const note of [77, 81]) blow(b, { at: off + 1.55, off: off + 1.66, note, big: 0.03, loud: 0.8 }, pipe2, reed);
   }
 }

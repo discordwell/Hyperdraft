@@ -14,6 +14,7 @@ export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
   twin: "Beep Beep", tally: "Rush Hour", wait: "Are We There Yet", drill: "Road Rage", cross: "Honk in the Tunnel", long: "Foghorn", loader: "Stuck Horn",
   pot: "Road Flare", kindle: "Hot Engines", cones: "Road Work", tar: "Fresh Tar", bellows: "Can of Gas", flash: "Backfire", smoke: "Bad Exhaust", slow: "Skid Marks",
   wheel: "Running Start", spill: "White Knuckles", prow: "Bull Bar", sail: "Overdrive", skid: "Parking Brake", back: "Back It Up",
+  sledge: "Cut Them Off", spin: "Wrong Way", stare: "Rubberneck", pile: "Pile-Up", save: "Buckle Up", burst: "Double Park", heavy: "Right of Way",
   hook: "Tow Rope", chain: "High Beams", lookout: "Look Both Ways", answer: "Car Alarm", tip: "Insurance Claim",
   leak: "Unpaid Ticket", ballast: "Parking Ticket",
 };

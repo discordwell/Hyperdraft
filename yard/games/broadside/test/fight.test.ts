@@ -69,14 +69,14 @@ describe("a fight", () => {
 /** What happens when this turn is ended and the next one too, with nothing more done. */
 function ends(s: Fight): string {
   const one = fight.step(s, fight.read(s, "end")!);
-  return JSON.stringify([one.events, fight.over(one.state) === null ? fight.forecast(one.state).events : []]);
+  return JSON.stringify([one.events, one.state.saved, fight.over(one.state) === null ? fight.forecast(one.state).events : []]);
 }
 test("every card, tuned up or not, does something in a fight that an empty place does not", () => {
   for (const id of ids) for (const level of [0, 1]) {
     let worked = false;
     // Three of it among plain honks, on turns of real fights: some place or the wheel must change how this turn or the next one ends.
     for (let seed = 1; seed <= 12 && !worked; seed++) {
-      wander(begin(pick(loose(seed), groups), seed, [id, id, id, "gun", "pot", "blast", "gun"], level), seed, (s) => {
+      wander(begin(pick(loose(seed), groups), seed, [id, id, id, "gun", "pot", "blast", "plate"], level), seed, (s) => {
         if (worked) return;
         for (const uid of s.hand.filter((u) => s.cards[u]?.id === id)) {
           const plain = ends({ ...s, hand: s.hand.filter((u) => u !== uid), gone: [...s.gone, uid] });

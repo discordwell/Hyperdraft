@@ -32,6 +32,7 @@ export function tellOf(k: Kind, hits: (u: Pick<Gun, "hit">) => number, say: Driv
   if (k.mines !== undefined) words.push(say.drops(hits({ hit: k.mines })));
   if (k.cover) words.push(say.cover());
   if (k.turn === 0) words.push(say.straight());
-  if (k.chain !== undefined) words.push(k.load ? say.left() : say.heavy());
+  if (k.chain !== undefined) words.push(say.heavy());
+  if (k.load) words.push(say.left());
   return words;
 }

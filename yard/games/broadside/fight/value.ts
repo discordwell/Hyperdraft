@@ -29,7 +29,7 @@ export function value(R: FightRules, s: Fight): number {
   }
   for (const q of s.mines) if (q.mine) v += 1.2;
   for (const w of s.wakes) v += w.lay.length * 1.5;
-  v += s.drill * 3 + (s.top - K.TOP) * 1.5;
+  v += s.drill * 3 + s.pile * 2 + s.saved * 0.6 + (s.top - K.TOP) * 1.5;
   for (const side of SIDES) for (const l of s.ports[side]) {
     const k = R.kitOf(s, l.c);
     v += l.g !== undefined ? l.g * 0.6 : k.stays ? 5 : 1.5 + (l.w ?? 0) * k.wait * 0.4;

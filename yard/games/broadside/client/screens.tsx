@@ -276,6 +276,7 @@ const BERTH_PICTURE: Readonly<Record<string, PictureName>> = { repair: "hammer",
 
 export function DockPage(props: Props) {
   const page = placeOf(props, "dock");
+  const { purse } = props.model;
   if (page === null) return null;
   const phone = isPhone(props.box);
   return (
@@ -289,7 +290,7 @@ export function DockPage(props: Props) {
           {page.berths.map((b) => {
             const mends = b.id === "repair";
             return (
-              <Strip key={b.id} actionKey={`dock:${b.id}`} className="bs-strip-large" picture={<Picture name={BERTH_PICTURE[b.id] ?? "hammer"} size={phone ? 34 : 54} />} title={berthName(b.id)} tone={mends ? ink("mint") : ink("sky")} {...(mends ? { right: <b className="bs-mend bs-mend-big">{b.mends > 0 ? DOCK_PAGE.mends(b.mends) : DOCK_PAGE.whole}</b> } : {})}>
+              <Strip key={b.id} actionKey={`dock:${b.id}`} className="bs-strip-large" picture={<Picture name={BERTH_PICTURE[b.id] ?? "hammer"} size={phone ? 34 : 54} />} title={berthName(b.id)} tone={mends ? ink("mint") : ink("sky")} {...(mends && (b.mends > 0 || purse.hull === purse.hullMax) ? { right: <b className="bs-mend bs-mend-big">{b.mends > 0 ? DOCK_PAGE.mends(b.mends) : DOCK_PAGE.whole}</b> } : {})}>
                 <span>{b.words}</span>
               </Strip>
             );

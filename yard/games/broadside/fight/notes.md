@@ -31,3 +31,13 @@ The examiner's item
 - It asks for a place, never a facing: a drive has a length and a bend, which can end anywhere but not anyhow.
 - `legal` lists the one even bend that leads there, so that a player that samples courses finds it as a hand does.
 - Measured with a small search on 115 fights: it does the item in 41, misses it in 27, and in 47 has won before it got there. In 17 of the 41 a driver aimed at it as it did so.
+
+Shove and crash, the fourth build (`guard`, green on the page)
+- Kick's rule, and one rule for all of it: what cannot go on crashes, 2 for each space that was left, to it and to what it hit, and the rest of the shove goes on into the next ship. The rim stops a ship as another ship does. A long ship does not slide, so all of a shove is left over, and it takes half of that crash (`LONG_SHIP`): at the whole of it the School Bus was gone in 3 or 4 turns. A Tailgater that runs into you with way to spare crashes by the same count.
+- A shove that finds room moves a plan and hurts nobody: the build wants crowds, which the honking build passes and the road build waits for.
+- Pile-Up adds to every later crash of the fight, Right of Way lengthens every shove, Double Park shoves everything around where you end: each multiplies the others and none names another.
+- Wrong Way (Kick's Spinner) turns a driver and its course round, so its honk goes to its friends. Buckle Up (Kick's Buttress) gives what bumpers stopped to the next honk. Rubberneck (Kick's Stare) draws for each driver that aims at you at that moment, so the course is drawn before the card is spent.
+- Look Both Ways went to the driving build and Insurance Claim to the honking one, so that no build is a heap of leftovers.
+- What lies on the road hits a driver that aims at you double too, as a honk does. Burning is never doubled but by Can of Gas.
+- Drivers take no care of what you leave on the road. They took a little before; it changed no fight in the count.
+- Hull lost of 70 by a small search (beam 4), The Morning Rush, Too Close Behind, The Jam, the School Bus: starter 7, 13, 11, 26; honking 13, 4, 10, 19; driving 11, 11, 5, 11; road 15, 17, 21, 13 (14 or 15 seeds a line, the others 5 to 7); shoving 6, 2, 8, 15. All won, in 4 to 6 turns. The road build is the weakest: no safer than the starter in the hard fights.

@@ -94,3 +94,21 @@ test("the examiner's item pays when it is done, once, and not after its last tur
   // Over the line is not at it.
   expect(act({ ...far, item: { ...asks.line, x: 4.6 } }, "sail:5:0", "end").state.item.done).toBe("no");
 });
+
+test("a shove that cannot go on is a crash, harder the more was left, and goes on into the next", () => {
+  const still = { h: 90, open: 0 as const, plan: { len: 0, turn: 0 } };
+  const row = (gap: number): Fight => road([{ kind: "milk", x: 2, y: 1.6, ...still }, { kind: "milk", x: 2, y: 3.1 + gap, ...still }, { kind: "milk", x: 2, y: 4.6 + gap, ...still }], ["blast", "pile", "heavy"]);
+  const crash = (s: Fight, ...keys: string[]): number[] => { const { events } = act(s, ...keys, "end"); return ["f0", "f1", "f2"].map((id) => harm(events, id, "crash")); };
+  const near = crash(row(0), "load:c0:starboard");
+  const apart = crash(row(1.2), "load:c0:starboard");
+  expect(near[0]).toBeGreaterThan(apart[0]!);
+  expect(apart[0]).toBeGreaterThan(0);
+  // The one in the middle is hit and then hits: the shove goes through the whole row.
+  expect(near[1]).toBeGreaterThan(near[0]!);
+  expect(near[2]).toBeGreaterThan(0);
+  expect(crash(row(0), "load:c0:starboard", "load:c2:port")[0]).toBeGreaterThan(near[0]!);
+  // What is too heavy to move stays where it is, and is hurt.
+  const rig = act(road([{ kind: "rig", x: 2, y: 2, ...still }]), "load:c0:starboard", "end");
+  expect(harm(rig.events, "f0", "crash")).toBeGreaterThan(0);
+  expect(rig.events.some((e) => e.t === "push")).toBe(false);
+});

@@ -65,9 +65,10 @@ type By = { readonly by: number };
 export const runVerbs = (say: RunWords) => ({
   gold: verb<N, Hands>({ run: (c, p) => c.gold(p.n), words: (p) => say.gold(p.n), worth: (p) => p.n * GOLD, makes: ["gold"] }),
   pay: verb<N, Hands>({ run: (c, p) => c.gold(-p.n), can: (at, p) => at.gold >= p.n, words: (p) => say.pay(p.n), worth: (p) => -p.n * GOLD }),
-  heal: verb<N, Hands>({ run: (c, p) => c.hull(p.n), words: (p) => say.heal(p.n), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
+  heal: verb<N, Hands>({ run: (c, p) => c.hull(p.n), can: (at) => missing(at) > 0, words: (p) => say.heal(p.n), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
   repair: verb<{ readonly share: number }, Hands>({
     run: (c, p) => c.repair(p.share),
+    can: (at, p) => p.share > 0 && missing(at) > 0,
     words: (p) => say.repair(Math.round(p.share * 100)),
     worth: (p, at) => Math.min(p.share * at.hullMax, missing(at)) * dear(at),
   }),

@@ -155,7 +155,6 @@ function like(s: Fight, kinds: Readonly<Record<string, Kind>>, f: Foe, k: Kind, 
     }
   }
   for (const m of s.mines) if (!m.mine) for (let i = 1; i <= b.n; i++) if (Math.hypot(b.x[i]! - m.x, b.y[i]! - m.y) < k.r + 0.35) { v -= 5; break; }
-  for (const w of s.wakes) for (let i = 1; i <= b.n; i += 2) if (inWake(w.p, b.x[i]!, b.y[i]!, k.r + K.WAKE * (w.wide ? 2 : 1))) { v -= 2; break; }
   return v;
 }
 

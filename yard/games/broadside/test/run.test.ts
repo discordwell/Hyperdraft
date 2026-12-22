@@ -193,7 +193,8 @@ describe("a shop", () => {
       expect(page.odd).toHaveLength(1);
       const wares = [...page.cards, ...page.artifacts, ...page.odd];
       expect(wares.filter((w) => w.sale)).toHaveLength(1);
-      for (const w of wares) expect(w.open).toBe(w.price <= s.gold);
+      // What only mends is of no use to a whole ship, whatever is in the purse.
+      for (const w of wares) expect(w.open).toBe(w.price <= s.gold && !("id" in w && w.id === "patching" && s.hull === s.hullMax));
       if (wares.reduce((sum, w) => sum + w.price, 0) > 2 * s.gold) more++;
     }
     expect(more).toBeGreaterThan(27);
@@ -239,6 +240,7 @@ describe("a dock", () => {
     const page = pageOf(s) as { berths: readonly { id: string; mends: number }[] };
     const mended = press(s, "dock:repair");
     expect(mended.hull - s.hull).toBe(page.berths.find((b) => b.id === "repair")?.mends);
+    expect(quick.legal({ ...s, hull: s.hullMax }).map((a) => a.key)).not.toContain("dock:repair");
     expect(pageOf(mended)).toEqual({ at: "chart" });
 
     const card = s.deck.find((c) => c.level === 0 && c.id === "gun") as { uid: string };
