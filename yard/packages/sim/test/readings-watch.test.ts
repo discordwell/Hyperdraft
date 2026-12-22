@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempDir } from "../../tmp/src/index.ts";
 import type { Hosted, Watch } from "../src/readings-watch.ts";
-import { READINGS, checked, due, fetched, look, ready } from "../src/readings-watch.ts";
+import { READINGS, brought, checked, due, fetched, look, ready } from "../src/readings-watch.ts";
 
 /** Nobody's own git settings: the watch's own git calls read them from the environment. */
 const MADE_UP = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
@@ -16,7 +16,7 @@ const before = Object.keys(MADE_UP).map((k) => [k, process.env[k]] as const);
 beforeAll(() => void Object.assign(process.env, MADE_UP));
 afterAll(() => before.forEach(([k, v]) => (v === undefined ? delete process.env[k] : (process.env[k] = v))));
 
-type World = { readonly remote: string; readonly w: Watch; readonly other: string; readonly log: string[]; readonly reads: string[]; readonly time: { now: number } };
+type World = { readonly remote: string; readonly w: Watch; readonly other: string; readonly log: string[]; readonly reads: string[]; readonly time: { now: number }; readonly branches: Set<string> };
 
 const run = (cwd: string, ...args: string[]): string => {
   const r = spawnSync("git", args, { cwd, encoding: "utf8", env: ENV });
@@ -31,7 +31,8 @@ const put = (dir: string, file: string, text: string): void => {
 let clock = 1_760_000_000;
 function change(o: World, branch: string, files: Readonly<Record<string, string>>): void {
   run(o.other, "fetch", "-q", "origin");
-  run(o.other, "checkout", "-q", "--detach", `origin/${branch}`);
+  run(o.other, "checkout", "-q", "--detach", o.branches.has(branch) ? `origin/${branch}` : "origin/main");
+  o.branches.add(branch);
   for (const [f, t] of Object.entries(files)) put(o.other, f, t);
   run(o.other, "add", "-A");
   const at = `${(clock += 60)} +0000`;
@@ -44,7 +45,7 @@ const onTrunk = (o: World, file: string): string => run(o.remote, "show", `yard-
 /** What a reading leaves: a page and facts that name the build. */
 const pageOf = (h: Hosted, to: string, last: string | null): void => {
   writeFileSync(join(to, `${h.game}.md`), `# ${h.game} ${h.commit}\n`);
-  writeFileSync(join(to, `${h.game}.json`), JSON.stringify({ commit: h.commit, last: last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as { commit: string }).commit }));
+  writeFileSync(join(to, `${h.game}.json`), JSON.stringify({ commit: h.commit, before: h.before, last: last === null ? null : (JSON.parse(readFileSync(last, "utf8")) as { commit: string }).commit }));
 };
 
 function made(reader?: (o: World, h: Hosted) => void): World {
@@ -59,7 +60,7 @@ function made(reader?: (o: World, h: Hosted) => void): World {
   run(root, "clone", "-q", remote, repo);
   const [log, reads, time] = [[] as string[], [] as string[], { now: 1_000_000 }];
   const o: World = {
-    ...{ remote, other, log, reads, time },
+    ...{ remote, other, log, reads, time, branches: new Set(["main", "yard-trunk"]) },
     w: checked({
       ...{ repo, worktree: join(root, "readings"), state: join(root, "state"), remote: "origin", main: "main", trunk: "yard-trunk" },
       read: async (h, to, last) => {
@@ -86,7 +87,19 @@ describe("the watch over hosted builds", () => {
     release(o, "reef", "aaa2");
     await look(o.w);
     // The build read before is handed to the next reading.
-    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa2", last: "aaa1" });
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa2", before: "aaa1", last: "aaa1" });
+  });
+
+  it("names the build hosted just before, and hands over its facts only if it was that one that was read", async () => {
+    const o = made();
+    release(o, "reef", "aaa1");
+    await look(o.w);
+    release(o, "reef", "aaa2");
+    // The same build, its release file changed in another way.
+    change(o, "main", { "yard/games/reef/release.json": JSON.stringify({ commit: "aaa2", note: "n" }) });
+    release(o, "reef", "aaa3");
+    await look(o.w);
+    expect(JSON.parse(onTrunk(o, `${READINGS}/reef.json`))).toEqual({ commit: "aaa3", before: "aaa2", last: null });
   });
 
   it("reads only the newest of a game's builds, and first the game that moved last", async () => {
@@ -158,6 +171,14 @@ describe("the watch over hosted builds", () => {
     await look(o.w);
     expect(o.log.join("\n")).not.toContain("FAILED");
     expect(onTrunk(o, `${READINGS}/reef.md`)).toBe("# reef aaa1");
+  });
+
+  it("brings in a build that stands on a branch nobody fetched", () => {
+    const o = made();
+    change(o, "reef/main", { "yard/games/reef/a.ts": "a\n" });
+    const commit = run(o.remote, "rev-parse", "reef/main");
+    expect(brought(o.w.repo, "origin", commit)).toBe(commit);
+    expect(brought(o.w.repo, "origin", "1".repeat(40))).toBeNull();
   });
 
   it("a remote it cannot reach is logged and tried again", async () => {

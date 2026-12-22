@@ -12,7 +12,14 @@ import { git, gitTry, sha } from "../../../harness/run/lanes.ts";
 
 export const READINGS = "yard/playtests/readings";
 
-export type Hosted = { readonly game: string; readonly commit: string; /** When the release named it, in seconds. */ readonly moved: number };
+export type Hosted = {
+  readonly game: string;
+  readonly commit: string;
+  /** The build the release named before this one; null for a game's first. */
+  readonly before: string | null;
+  /** When the release named it, in seconds. */
+  readonly moved: number;
+};
 
 export type Watch = {
   /** Any checkout of the repository: only its remote's branches are read, and it is fetched into. */
@@ -25,7 +32,7 @@ export type Watch = {
   /** The branch the releases stand on, and the one the readings go to. */
   readonly main: string;
   readonly trunk: string;
-  /** Reads a build: writes GAME.md and GAME.json into `to`. `last` is the facts of the build read before, if any. */
+  /** Reads a build: writes GAME.md and GAME.json into `to`. `last` is the facts of the build hosted before it, if that was read. */
   readonly read: (h: Hosted, to: string, last: string | null) => Promise<void>;
   readonly say: (line: string) => void;
   readonly now?: () => number;
@@ -51,15 +58,36 @@ export function fetched(w: Watch): boolean {
 }
 const lastLine = (r: GitRun): string => (r.err || r.out).trim().split("\n").at(-1) ?? "";
 
+/** The builds a game's release has named on `ref`, the newest first, two at the most: what it names now, and what it named before. */
+export function releases(repo: string, ref: string, game: string): string[] {
+  const file = `yard/games/${game}/release.json`;
+  const out: string[] = [];
+  for (const at of gitTry(repo, ["log", "--format=%H", ref, "--", file]).out.split("\n").filter((l) => l !== "")) {
+    const commit = json<{ commit?: string }>(gitTry(repo, ["show", `${at}:${file}`]).out)?.commit;
+    if (typeof commit === "string" && !out.includes(commit)) out.push(commit);
+    if (out.length === 2) break;
+  }
+  return out;
+}
+
+/** The commit in full, fetched by its name if it is not here: a build may stand on its game's own branch, which nobody fetched. Null: it cannot be had. */
+export function brought(repo: string, remote: string, commit: string): string | null {
+  const at = (): string | null => {
+    const r = gitTry(repo, ["rev-parse", "--quiet", "--verify", `${commit}^{commit}`]);
+    return r.code === 0 ? r.out.trim() : null;
+  };
+  return at() ?? (gitTry(repo, ["fetch", "--quiet", "--no-tags", remote, commit]).code === 0 ? at() : null);
+}
+
 /** Every hosted build, the one that moved last first. */
-export function hosted(w: Pick<Watch, "repo" | "remote" | "main"> & Partial<Watch>): Hosted[] {
+export function hosted(w: Pick<Watch, "repo" | "remote" | "main">): Hosted[] {
   const at = `refs/remotes/${w.remote}/${w.main}`;
   const files = git(w.repo, ["ls-tree", "-r", "--name-only", "--full-tree", at, "--", "yard/games"]).split("\n");
   return files
     .flatMap((f) => {
       const game = /^yard\/games\/([^/]+)\/release\.json$/.exec(f)?.[1];
-      const commit = game === undefined ? undefined : json<{ commit?: string }>(gitTry(w.repo, ["show", `${at}:${f}`]).out)?.commit;
-      return game === undefined || typeof commit !== "string" ? [] : [{ game, commit, moved: Number(git(w.repo, ["log", "-1", "--format=%ct", at, "--", f])) }];
+      const [commit, before] = game === undefined ? [] : releases(w.repo, at, game);
+      return game === undefined || commit === undefined ? [] : [{ game, commit, before: before ?? null, moved: Number(git(w.repo, ["log", "-1", "--format=%ct", at, "--", f])) }];
     })
     .sort((a, b) => b.moved - a.moved);
 }
@@ -70,14 +98,13 @@ function readAt(w: Watch, ref: string, game: string): string | null {
   return r.code === 0 ? (json<{ commit?: string }>(r.out)?.commit ?? null) : null;
 }
 
-/** The facts of the build of `game` read last before `commit`, as a file for the reader, or null for a first reading. */
-export function lastFacts(w: Watch, game: string, commit: string): string | null {
-  const path = `${READINGS}/${game}.json`;
+/** The facts of the build hosted before this one, as a file for the reader; null where it was never read. */
+export function lastFacts(w: Watch, h: Hosted): string | null {
+  const path = `${READINGS}/${h.game}.json`;
   for (const at of git(w.repo, ["log", "-20", "--format=%H", trunk(w), "--", path]).split("\n").filter((l) => l !== "")) {
     const text = gitTry(w.repo, ["show", `${at}:${path}`]).out;
-    const was = json<{ commit?: string }>(text)?.commit;
-    if (was === undefined || was === commit) continue;
-    const file = join(w.state, "last", `${game}.json`);
+    if (h.before === null || json<{ commit?: string }>(text)?.commit !== h.before) continue;
+    const file = join(w.state, "last", `${h.game}.json`);
     mkdirSync(join(w.state, "last"), { recursive: true });
     writeFileSync(file, text);
     return file;
@@ -173,7 +200,7 @@ export async function readOne(w: Watch, h: Hosted): Promise<boolean> {
   mkdirSync(to, { recursive: true });
   w.say(`${h.game}: reading ${h.commit.slice(0, 9)}`);
   try {
-    await w.read(h, to, lastFacts(w, h.game, h.commit));
+    await w.read(h, to, lastFacts(w, h));
     ready(w);
     commit(w, h, to);
     if (!(await pushed(w))) throw new Error("the page is made, and could not be pushed");

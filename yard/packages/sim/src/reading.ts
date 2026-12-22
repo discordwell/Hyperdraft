@@ -1,29 +1,41 @@
 // What a set of runs says about a build: rows in (kit-row.ts), facts out. Pure: bin/reading.ts plays the runs,
 // reading-words.ts writes the lines, and the next build's reading compares its facts with these.
 //
-// Three kinds of run are played (reading-plan.ts says how many, and in what order):
+// Five kinds of run are played (reading-plan.ts says how many, and in what order):
 //
 // - plain: a player as it is. Where its runs end, and how often it wins.
+// - before: the same on the build hosted before this one, on the same seeds: what the last change did.
+// - deck: one kind of deck forced: its cards always taken, the other kinds' never. On the plain runs' seeds, whose own
+//   choice of deck it is set beside.
 // - drawn: the card taken at each reward is drawn at random from the offer and "nothing". Whether a run held a card is
 //   then luck, not judgement, so what the runs that drew it did afterwards is the card's doing. These runs only NAME the
-//   few cards that look best and worst of the whole pool. Nothing is claimed from them: the best looking of a hundred
-//   cards looks good by luck too.
+//   few cards that look best and worst of the whole pool. No card is claimed from them: the best looking of a hundred
+//   cards looks good by luck too. Taking a card or passing is a roll too, so they do say what a card nobody chose costs;
+//   and beside the plain runs, what the player's own choosing is worth.
 // - set: on other seeds, each named card is always taken or always left, by a balanced table in which every run tells of
-//   every card; and each run goes for one kind of deck. The claims come from these, held to the number of cards tried.
+//   every card. The claims come from these, held to the number of cards tried.
+//
+// Where the strongest player is slow for what it thinks over between fights, and wins no more for it, the same player
+// without that is played in its place ("quick"): five or ten times the runs, so lines that would say "too close to call"
+// can say something. The two are first played on the same seeds, and the quick one is used only where it kept up.
 //
 // A card is judged on the runs that met it. Whether a run meets a card for the first time cannot depend on what it was
 // told to do with it, so the two sides differ in nothing else.
 
 import type { KitRow } from "./kit-row.ts";
+import { mix, unit } from "./model.ts";
 
 /** The two test players: the strongest there is, and the same with a person's habits. */
 export type Who = "strongest" | "habits";
 
-/** What a run was played to find out. */
-export type Arm =
-  | { readonly arm: "plain"; readonly who: Who }
-  | { readonly arm: "drawn"; readonly who: Who; /** The chance that it takes a card at all. */ readonly take: number }
-  | { readonly arm: "set"; readonly who: Who; /** The kind of deck it goes for; null: its own choice. */ readonly deck: string | null; readonly always: readonly string[]; readonly never: readonly string[] };
+/** What a run was played to find out, by whom, and whether by the quick form of that player. */
+export type Arm = { readonly who: Who; readonly quick: boolean } & (
+  | { readonly arm: "plain" }
+  | { /** As plain, on the build hosted before this one. */ readonly arm: "before" }
+  | { readonly arm: "deck"; readonly deck: string }
+  | { readonly arm: "drawn"; /** The chance that it takes a card at all. */ readonly take: number }
+  | { readonly arm: "set"; readonly always: readonly string[]; readonly never: readonly string[] }
+);
 
 export type Played = { readonly arm: Arm; readonly row: KitRow };
 
@@ -131,8 +143,11 @@ export type Count = { readonly won: number; readonly runs: number };
 /** A set of runs: how many were won, and the fights a run won on average, which still tells where nearly none was won. */
 export type Came = Count & { readonly fights: number };
 
-/** A fight runs were lost in: how many, and the health the middle one of them came in with. */
-export type End = { readonly act: number; readonly case: string; readonly name: string; readonly tier: string; readonly lost: number; readonly hpIn: number; readonly maxHp: number };
+/** A fight runs were lost in: how many of those that met it, and the health they came in with, against those that won it (the middle one of each; null where none won). */
+export type End = { readonly act: number; readonly case: string; readonly name: string; readonly tier: string; readonly lost: number; readonly met: number; readonly hpIn: number; readonly hpWon: number | null; readonly maxHp: number };
+
+/** What the first, second, ... fight of an act cost in health, over the runs that fought it. `spread`: how far one run's cost lies from the mean, as a standard deviation. */
+export type Cost = { readonly act: number; readonly nth: number; readonly runs: number; readonly mean: number; readonly spread: number };
 
 export type PlayerFacts = Count & {
   readonly who: Who;
@@ -140,11 +155,28 @@ export type PlayerFacts = Count & {
   readonly acts: readonly { readonly act: number; readonly lost: number }[];
   /** The most first. A run lost outside a fight is under the case "". */
   readonly ends: readonly End[];
+  readonly costs: readonly Cost[];
+  /** Runs given up for the time they took. They are the long ones, so the rest are not a fair sample; `mostlyWon`: most of the longest finished ones were won. */
+  readonly unfinished: number;
+  readonly mostlyWon: boolean;
 };
+
+/** The build hosted before this one, as the same players found it: from runs of this reading, or from its own. */
+export type Before = { readonly commit: string; readonly built: string; readonly players: readonly PlayerFacts[]; /** Runs of it that broke. */ readonly broke: number };
+
+/** The player's own picks, and cards drawn at random by the same player. */
+export type Picks = { readonly by: Measure; readonly own: Came; readonly drawn: Came; readonly p: number };
+
+/**
+ * What a card nobody chose does in one act: fights won in the whole run where a random card was taken, less where it was
+ * passed, at rewards of the same act and number. `low` to `high`: the room luck leaves, 95 times in 100. `p` counts the acts.
+ */
+export type Blind = { readonly act: number; readonly rewards: number; readonly more: number; readonly low: number; readonly high: number; readonly p: number };
+export type Blinds = { readonly runs: number; /** The build pays for passing, and the pass had its pay in it. */ readonly paid: boolean; readonly acts: readonly Blind[] };
 
 /** Runs that failed or never ended, together where they failed alike. */
 export type Broken = {
-  /** "stopped": an error. "endless": cut off with no end. "refused": this build cannot make the player, so no run was played. */
+  /** "stopped": an error. "endless": a fight or a run past any length a player would sit through. "refused": no player could play the build. */
   readonly how: "stopped" | "endless" | "refused";
   readonly runs: number;
   readonly who: Who;
@@ -157,24 +189,46 @@ export type Broken = {
 };
 
 /**
+ * The strongest player and its quick form on the same seeds: the runs both ended, those only one of the two won, and how
+ * many times longer the strongest took. `quick`: the quick one played this reading.
+ */
+export type Pilot = { readonly quick: boolean; readonly runs: number; readonly strongestAlone: number; readonly quickAlone: number; readonly times: number };
+
+/**
+ * It must have been played on this many seeds, be this many times faster, and lose no more than this share of them. So few
+ * seeds cannot tell a small loss from luck. Being wrong about one costs little, since every claim compares runs of one
+ * player and the page says what the trial came to; doing without the quick one costs most of the runs. So it is dropped
+ * only where it is plainly worse, and a machine too busy for more than three pairs still uses it.
+ */
+const KEPT_UP = { runs: 3, times: 2, share: 0.2 } as const;
+
+export function pilotOf(played: readonly Played[]): Pilot {
+  const of = (quick: boolean): Map<number, KitRow> => new Map(played.flatMap((p) => (p.arm.arm === "plain" && p.arm.who === "strongest" && p.arm.quick === quick && ended(p.row) ? [[p.row.seed, p.row]] : [])));
+  const quicks = of(true);
+  const pairs = [...of(false)].flatMap(([seed, a]) => (quicks.has(seed) ? [[a, quicks.get(seed)!] as const] : []));
+  const [strongestAlone, quickAlone] = [pairs.filter(([a, b]) => won(a) && !won(b)).length, pairs.filter(([a, b]) => won(b) && !won(a)).length];
+  const took = (i: 0 | 1): number => pairs.reduce((s, p) => s + p[i].seconds, 0);
+  const times = Math.round((10 * took(0)) / Math.max(0.01, took(1))) / 10;
+  return { quick: pairs.length >= KEPT_UP.runs && times >= KEPT_UP.times && strongestAlone - quickAlone <= Math.max(1, KEPT_UP.share * pairs.length), runs: pairs.length, strongestAlone, quickAlone, times };
+}
+
+/**
  * What tells two sets of runs apart in this build: the runs won; or, where hardly any run is won, how far they got; or
  * nothing, where nearly all are won whatever the deck.
  */
 export type Measure = "won" | "far" | "none";
 
-export type DeckFacts = Came & { readonly name: string };
+/**
+ * How a forced deck did beside the player's own choice of deck: "better" or "short", more than luck does; "wins", about as
+ * often; or "unclear".
+ */
+export type Stands = "better" | "wins" | "short" | "unclear";
 
-export type Decks = {
-  readonly who: Who;
-  readonly by: Measure;
-  /** Best first. */
-  readonly tried: readonly DeckFacts[];
-  /** The chance that luck alone puts the first this far ahead of the rest, and the last this far behind, for as many decks as were tried. */
-  readonly best: number;
-  readonly worst: number;
-  /** Decks the game names whose cards cannot be told from its data: not tried. */
-  readonly unmarked: readonly string[];
-};
+/** One kind of deck, forced. `p`: the chance that luck alone sets it this far from the player's own choice, for as many kinds as were tried. */
+export type DeckFacts = Came & { readonly name: string; readonly stands: Stands; readonly p: number };
+
+/** Best first. `own`: the same player's own choice, on the same seeds. */
+export type Decks = { readonly by: Measure; readonly own: Came; readonly tried: readonly DeckFacts[] };
 
 /** For a game that names no kinds of deck: what the decks that won took in Act 1, against those that also got past Act 1 and lost. */
 export type Held = { readonly who: Who; readonly wins: number; readonly losses: number; readonly cards: readonly { readonly id: string; readonly name: string; readonly wins: number; readonly losses: number; readonly p: number }[] };
@@ -193,7 +247,7 @@ export type Cards = {
 };
 
 export type Facts = {
-  readonly v: 1;
+  readonly v: 2;
   readonly game: string;
   readonly title: string;
   readonly commit: string;
@@ -205,8 +259,17 @@ export type Facts = {
   readonly runs: number;
   /** The test players' own version: two readings by different ones differ by the player too. */
   readonly kit: string;
+  readonly pilot: Pilot | null;
   readonly players: readonly PlayerFacts[];
+  /** Null: no build was hosted before this one, or these players cannot play it. */
+  readonly before: Before | null;
   readonly broken: readonly Broken[];
+  /** The players this build cannot be played by, where another could play it: a player's lack, and no fault of the build. */
+  readonly without: readonly Who[];
+  /** This build plays as that one did, run for run, and all the rest here is what was read of that one. */
+  readonly same: { readonly commit: string; readonly built: string } | null;
+  readonly picks: Picks | null;
+  readonly blind: Blinds | null;
   readonly decks: Decks | null;
   readonly held: Held | null;
   readonly cards: Cards | null;
@@ -225,21 +288,52 @@ export function came(rows: readonly KitRow[]): Came {
   return { won: rows.filter(won).length, runs: rows.length, fights: Math.round(fights * 10) / 10 };
 }
 
-export function playerFacts(who: Who, all: readonly KitRow[]): PlayerFacts {
+export function playerFacts(who: Who, all: readonly KitRow[], unfinished = 0): PlayerFacts {
   const rows = all.filter(ended);
   const lost = rows.filter((r) => !won(r));
   const reached = Math.max(0, ...rows.map((r) => r.act));
   const ends = [...groupBy(lost, (r) => `${r.act} ${r.end?.case ?? ""}`).values()].map((rs): End => {
-    const e = rs[0]!.end;
-    return { act: rs[0]!.act, case: e?.case ?? "", name: e?.name ?? "", tier: e?.tier ?? "", lost: rs.length, hpIn: median(rs.map((r) => r.end?.hpIn ?? 0)), maxHp: median(rs.map((r) => r.end?.maxHp ?? 0)) };
+    const [act, e] = [rs[0]!.act, rs[0]!.end];
+    const beat = e === null ? [] : rows.flatMap((r) => r.fights.filter((f) => f.won && f.act === act && f.case === e.case).slice(0, 1));
+    return { act, case: e?.case ?? "", name: e?.name ?? "", tier: e?.tier ?? "", lost: rs.length, met: rs.length + beat.length, hpIn: median(rs.map((r) => r.end?.hpIn ?? 0)), hpWon: beat.length === 0 ? null : median(beat.map((f) => f.hpIn)), maxHp: median(rs.map((r) => r.end?.maxHp ?? 0)) };
   });
   return {
     who,
     ...{ won: rows.length - lost.length, runs: rows.length },
     acts: Array.from({ length: reached }, (_, i) => ({ act: i + 1, lost: lost.filter((r) => r.act === i + 1).length })),
     ends: ends.sort((a, b) => b.lost - a.lost || a.act - b.act || a.case.localeCompare(b.case)),
+    costs: costsOf(rows),
+    unfinished,
+    mostlyWon: longestWon(rows),
   };
 }
+
+/** Whether most of the longest tenth of the runs were won. */
+function longestWon(rows: readonly KitRow[]): boolean {
+  const longest = [...rows].sort((a, b) => b.seconds - a.seconds).slice(0, Math.max(5, Math.ceil(rows.length / 10)));
+  return 2 * longest.filter(won).length > longest.length;
+}
+
+function costsOf(rows: readonly KitRow[]): Cost[] {
+  const fights = rows.flatMap((r) => [...groupBy(r.fights, (f) => f.act).values()].flatMap((fs) => fs.map((f, i) => ({ act: f.act, nth: i + 1, cost: f.hpIn - f.hpOut }))));
+  return [...groupBy(fights, (f) => `${f.act} ${f.nth}`).values()]
+    .map((fs): Cost => {
+      const mean = fs.reduce((s, f) => s + f.cost, 0) / fs.length;
+      const spread = Math.sqrt(fs.reduce((s, f) => s + (f.cost - mean) ** 2, 0) / Math.max(1, fs.length - 1));
+      return { act: fs[0]!.act, nth: fs[0]!.nth, runs: fs.length, mean: tenth(mean), spread: tenth(spread) };
+    })
+    .sort((a, b) => a.act - b.act || a.nth - b.nth);
+}
+const tenth = (x: number): number => Math.round(10 * x) / 10;
+
+/** The chance that luck alone sets two means this far apart (Welch, on a normal curve: each has tens of runs behind it). */
+export function costApart(a: Cost, b: Cost): number {
+  const wide = Math.sqrt(a.spread ** 2 / a.runs + b.spread ** 2 / b.runs);
+  return wide === 0 ? 1 : beyond((a.mean - b.mean) / wide);
+}
+
+/** Given up for the time it took (kit-runner.ts, or the reading's own clock), and not stopped by a fault. */
+export const gaveUp = (f: Failed): boolean => /^no end /.test(f.why);
 
 /** The runs with no end and the runs that failed, alike ones together, the most first. */
 export function brokenOf(played: readonly Played[], failed: readonly Failed[]): Broken[] {
@@ -250,7 +344,7 @@ export function brokenOf(played: readonly Played[], failed: readonly Failed[]): 
   };
   const all = [
     ...played.filter((p) => !ended(p.row)).map((p) => one("endless", p.arm.who, p.row.seed, "", p.row)),
-    ...failed.map((f) => one(/^no end after/.test(f.why) ? "endless" : "stopped", f.arm.who, f.seed, f.why)),
+    ...failed.filter((f) => !gaveUp(f)).map((f) => one("stopped", f.arm.who, f.seed, f.why)),
   ];
   return [...groupBy(all, (b) => `${b.how} ${b.fight ?? ""} ${b.why}`).values()].map((bs) => ({ ...bs[0]!, runs: bs.length })).sort((a, b) => b.runs - a.runs);
 }
@@ -276,16 +370,25 @@ function apart(by: Measure, a: readonly KitRow[], b: readonly KitRow[]): number 
 /** How far `a` came ahead of `b`, by the measure: only its order and its sign are read. */
 const ahead = (by: Measure, a: Came, b: Came): number => (by === "far" ? a.fights - b.fights : a.won / Math.max(1, a.runs) - b.won / Math.max(1, b.runs));
 
-export function deckFacts(played: readonly Played[], unmarked: readonly string[]): Decks | null {
-  const set = played.flatMap((p) => (p.arm.arm === "set" && p.arm.deck !== null && ended(p.row) ? [{ deck: p.arm.deck, who: p.arm.who, row: p.row }] : []));
-  if (set.length === 0) return null;
-  const by = measureOf(set.map((s) => s.row));
-  const rowsOf = (name: string, its: boolean): KitRow[] => set.filter((s) => (s.deck === name) === its).map((s) => s.row);
-  const tried = [...new Set(set.map((s) => s.deck))].map((name) => ({ name, ...came(rowsOf(name, true)) }));
-  const nothing: Came = { won: 0, runs: 1, fights: 0 };
-  tried.sort((a, b) => ahead(by, b, nothing) - ahead(by, a, nothing) || a.name.localeCompare(b.name));
-  const chance = (name: string): number => Math.min(1, apart(by, rowsOf(name, true), rowsOf(name, false)) * tried.length);
-  return { who: set[0]!.who, by, tried, best: chance(tried[0]!.name), worst: chance(tried.at(-1)!.name), unmarked };
+/** A deck that wins this share of what the player's own choice wins, or more, wins about as often. */
+const AS_OFTEN = 0.75;
+
+export function deckFacts(played: readonly Played[], quick: boolean): Decks | null {
+  const forced = groupBy(played.flatMap((p) => (p.arm.arm === "deck" && ended(p.row) ? [{ deck: p.arm.deck, who: p.arm.who, row: p.row }] : [])), (x) => x.deck);
+  const who = [...forced.values()][0]?.[0]?.who;
+  const own = played.flatMap((p) => (p.arm.arm === "plain" && p.arm.who === who && p.arm.quick === quick && ended(p.row) ? [p.row] : []));
+  if (own.length === 0) return null;
+  const by = measureOf([...own, ...[...forced.values()].flat().map((x) => x.row)]);
+  const chose = came(own);
+  const tried = [...forced].map(([name, xs]): DeckFacts => {
+    const its = came(xs.map((x) => x.row));
+    const p = Math.min(1, apart(by, xs.map((x) => x.row), own) * forced.size);
+    const apartBy = sureOf(p) === "close" ? 0 : ahead(by, its, chose);
+    // Where hardly any run is won, none wins: how far it gets is all that can be said.
+    const often = by === "none" || (by === "won" && its.won > 0 && its.won * chose.runs >= AS_OFTEN * chose.won * its.runs);
+    return { name, ...its, p, stands: apartBy > 0 ? "better" : apartBy < 0 ? "short" : often ? "wins" : "unclear" };
+  });
+  return { by, own: chose, tried: tried.sort((a, b) => ahead(by, b, a) || a.name.localeCompare(b.name)) };
 }
 
 export function heldFacts(who: Who, all: readonly KitRow[], nameOf: (id: string) => string): Held | null {
@@ -302,6 +405,70 @@ export function heldFacts(who: Who, all: readonly KitRow[], nameOf: (id: string)
   const ps = holm(cards.map((c) => c.p));
   return { who, wins: wins.length, losses: losses.length, cards: cards.map((c, i) => ({ ...c, p: ps[i]! })).sort((a, b) => a.p - b.p || b.wins - a.wins || a.id.localeCompare(b.id)).slice(0, 5) };
 }
+
+// ---- what choosing cards is worth ----------------------------------------------------------------------------------
+
+/** Runs of each side before the player's picks are set beside random ones, and runs before a card nobody chose is spoken of. */
+const PICKED = 40;
+
+export function picksOf(played: readonly Played[], quick: boolean): Picks | null {
+  // The player with habits passes some rewards out of habit, so its runs and the drawn ones differ by more than the picks.
+  const of = (arm: "plain" | "drawn"): KitRow[] => played.flatMap((p) => (p.arm.arm === arm && p.arm.who === "strongest" && p.arm.quick === quick && ended(p.row) ? [p.row] : []));
+  const [own, drawn] = [of("plain"), of("drawn")];
+  if (Math.min(own.length, drawn.length) < PICKED) return null;
+  const by = measureOf([...own, ...drawn]);
+  return { by, own: came(own), drawn: came(drawn), p: apart(by, own, drawn) };
+}
+
+/** Rewards of an act, and times the runs are dealt again to see how much luck there is. */
+const BLIND = { rewards: 60, deals: 400 } as const;
+
+/**
+ * What a card nobody chose does, act by act, over the drawn runs. Whether one was taken is a roll at each reward, so runs
+ * that took one there and runs that passed there differ by that alone. A run counts at each of its rewards, so the luck is
+ * found by dealing whole runs again.
+ */
+export function blindOf(played: readonly Played[], paid: boolean): Blinds | null {
+  const runs = played.flatMap((p) => {
+    if (p.arm.arm !== "drawn" || !ended(p.row)) return [];
+    const acts = groupBy(p.row.cards.filter((c) => c.from === "reward" && c.offered.length > 0), (c) => c.act);
+    return [{ fights: fightsWon(p.row), at: [...acts].flatMap(([act, cs]) => cs.map((c, i) => ({ act, cell: act * 100 + i, took: c.took !== null }))) }];
+  });
+  const rewards = new Map([...groupBy(runs.flatMap((r) => r.at), (x) => x.act)].map(([act, xs]) => [act, xs.length]));
+  const acts = [...rewards].filter(([, n]) => n >= BLIND.rewards).map(([act]) => act).sort((a, b) => a - b);
+  if (acts.length === 0 || runs.length < PICKED) return null;
+  const more = (of: typeof runs): Map<number, number> => {
+    const cells = new Map<number, [number, number, number, number]>();
+    for (const r of of)
+      for (const x of r.at) {
+        const c = cells.get(x.cell) ?? [0, 0, 0, 0];
+        cells.set(x.cell, c);
+        c[x.took ? 0 : 2]++;
+        c[x.took ? 1 : 3] += r.fights;
+      }
+    const sums = new Map<number, [number, number]>();
+    for (const [cell, [taken, a, passed, b]] of cells) {
+      if (taken === 0 || passed === 0) continue;
+      const weight = (taken * passed) / (taken + passed);
+      const act = Math.floor(cell / 100);
+      const s = sums.get(act) ?? [0, 0];
+      sums.set(act, [s[0] + weight * (a / taken - b / passed), s[1] + weight]);
+    }
+    return new Map([...sums].map(([act, [sum, weight]]) => [act, sum / weight]));
+  };
+  const seen = more(runs);
+  const dealt = Array.from({ length: BLIND.deals }, (_, k) => more(runs.map((_r, i) => runs[Math.floor(unit(mix(k, i)) * runs.length)]!)));
+  const each = acts.flatMap((act) => {
+    const [is, again] = [seen.get(act), dealt.flatMap((d) => d.get(act) ?? []).sort((a, b) => a - b)];
+    if (is === undefined || again.length < BLIND.deals / 2) return [];
+    const mean = again.reduce((s, x) => s + x, 0) / again.length;
+    const wide = Math.sqrt(again.reduce((s, x) => s + (x - mean) ** 2, 0) / again.length);
+    return [{ act, rewards: rewards.get(act)!, more: hundredth(is), low: hundredth(is - 1.96 * wide), high: hundredth(is + 1.96 * wide), p: wide === 0 ? 1 : beyond(is / wide) }];
+  });
+  const ps = holm(each.map((e) => e.p));
+  return each.length === 0 ? null : { runs: runs.length, paid, acts: each.map((e, i) => ({ ...e, p: ps[i]! })) };
+}
+const hundredth = (x: number): number => Math.round(100 * x) / 100;
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
 
@@ -365,26 +532,68 @@ export type Read = {
   readonly failed: readonly Failed[];
   /** The players this build cannot make, each with why. */
   readonly refused: readonly { readonly who: Who; readonly why: string }[];
-  /** The decks the game names whose cards its data does not mark; null for a game that names none. */
-  readonly unmarked: readonly string[] | null;
+  /** What the trial of the quick player came to; null where there was none. */
+  readonly pilot: Pilot | null;
+  /** The build hosted before this one; `players` from its own reading, or null to take them from this one's runs of it. */
+  readonly before: { readonly commit: string; readonly built: string; readonly known: Before | null } | null;
+  /** Passing a card pays something in this build. */
+  readonly paid: boolean;
+  /** The game has kinds of deck that can be told apart, so nothing need be said of what winning decks held instead. */
+  readonly kinds: boolean;
   readonly cardName: (id: string) => string;
 };
 
 export function factsOf(r: Read): Facts {
-  const plain = (who: Who): KitRow[] => r.played.flatMap((p) => (p.arm.arm === "plain" && p.arm.who === who ? [p.row] : []));
-  const whos = (["strongest", "habits"] as const).filter((w) => plain(w).some(ended));
-  const decks = deckFacts(r.played, r.unmarked ?? []);
-  const base = r.played.find((p) => p.arm.arm !== "plain")?.arm.who ?? whos[0];
-  const rows = r.played.filter((p) => ended(p.row));
+  const quick = r.pilot?.quick ?? false;
+  const its = r.played.filter((p) => p.arm.arm !== "before");
+  const failed = r.failed.filter((f) => f.arm.arm !== "before");
+  const of = (arm: "plain" | "before", who: Who): KitRow[] => r.played.flatMap((p) => (p.arm.arm === arm && p.arm.who === who && p.arm.quick === quick ? [p.row] : []));
+  const facts = (arm: "plain" | "before"): PlayerFacts[] => (["strongest", "habits"] as const).filter((w) => of(arm, w).some(ended)).map((w) => playerFacts(w, of(arm, w), r.failed.filter((f) => gaveUp(f) && f.arm.arm === arm && f.arm.who === w && f.arm.quick === quick).length));
+  const players = facts("plain");
+  const then = facts("before");
+  const decks = deckFacts(its, quick);
+  const base = its.find((p) => p.arm.arm !== "plain")?.arm.who ?? players[0]?.who;
+  const rows = its.filter((p) => ended(p.row));
   return {
-    v: 1,
+    v: 2,
+    same: null,
     ...{ game: r.game, title: r.title, commit: r.commit, built: r.built, read: r.read, minutes: r.minutes },
     runs: rows.length,
-    kit: [...new Set(rows.map((p) => p.row.kit))].join("+"),
-    players: whos.map((w) => playerFacts(w, plain(w))),
-    broken: [...r.refused.map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(r.played, r.failed)],
+    kit: kitOf(its),
+    pilot: r.pilot,
+    players,
+    without: rows.length === 0 ? [] : r.refused.map((x) => x.who),
+    before: r.before === null ? null : (r.before.known ?? (then.length === 0 ? null : { commit: r.before.commit, built: r.before.built, players: then, broke: brokenOf(r.played.filter((p) => p.arm.arm === "before"), r.failed.filter((f) => f.arm.arm === "before")).reduce((s, b) => s + b.runs, 0) })),
+    broken: [...(rows.length > 0 ? [] : r.refused).map((x): Broken => ({ how: "refused", runs: 0, who: x.who, fight: null, act: null, seed: null, why: plainWhy(x.why) })), ...brokenOf(its, failed)],
+    picks: picksOf(its, quick),
+    blind: blindOf(its, r.paid),
     decks,
-    held: decks !== null || base === undefined ? null : heldFacts(base, plain(base), r.cardName),
-    cards: cardFacts(r.played, r.cardName),
+    held: r.kinds || base === undefined ? null : heldFacts(base, of("plain", base), r.cardName),
+    cards: cardFacts(its, r.cardName),
   };
+}
+
+/** How many runs of two builds are set side by side to see whether they are the same game. */
+export const ALIKE = 10;
+
+/**
+ * Whether this build plays as the one before did: null until `ALIKE` runs of each by the quick player, on the same seeds,
+ * are in. Every step of a run hangs on all before it, so runs that end with the same health, cards and forks are the same.
+ */
+export function sameGame(played: readonly Played[]): boolean | null {
+  const of = (arm: "plain" | "before"): Map<number, string> =>
+    new Map(played.filter((p) => p.arm.arm === arm && p.arm.who === "strongest" && p.arm.quick).map((p) => [p.row.seed, JSON.stringify({ ...p.row, seconds: 0, commit: "", plays: "", player: "" })]));
+  const [now, then] = [of("plain"), of("before")];
+  const both = [...then].filter(([seed]) => now.has(seed));
+  if (both.some(([seed, row]) => now.get(seed) !== row)) return false;
+  return both.length >= ALIKE ? true : null;
+}
+
+/** The kit these runs were played with. */
+export const kitOf = (played: readonly Played[]): string => [...new Set(played.map((p) => p.row.kit))].sort().join("+");
+
+/** What a build's own reading says of it, for the reading of the next; null where other players made it, or too few runs. */
+export function knownFrom(last: Facts, by: { readonly kit: string; readonly quick: boolean }, least: number): Before | null {
+  const same = last.v === 2 && last.kit === by.kit && (last.pilot?.quick ?? false) === by.quick;
+  return same && last.players.length > 0 && last.players.every((p) => p.runs >= least) ? { commit: last.commit, built: last.built, players: last.players, broke: last.broken.reduce((s, b) => s + b.runs, 0) } : null;
 }
