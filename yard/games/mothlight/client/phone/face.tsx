@@ -6,6 +6,8 @@ import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { RARITY_WORDS, marked } from "../../../../packages/shell/src/ui/card/rarity.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
+import { termsUsed } from "../../../../packages/wiki/src/registry.ts";
 import { upgradeShown } from "../table.tsx";
 import type { Row } from "./words.tsx";
 import { listed } from "./words.tsx";
@@ -21,11 +23,11 @@ export function plainFace(face: CardFace): CardFace {
 }
 
 export function ReadCard({ face, w, h, zone, playable }: { readonly face: CardFace; readonly w: number; readonly h: number; readonly zone: string; readonly playable?: boolean }) {
-  const { kinds, keywords } = useStore().game.words;
+  const { kinds } = useStore().game.words, terms = useTerms();
   const plain = plainFace(face), rare = marked(face.rarity);
   const rows: Row[] = [
     ...(kinds?.[face.kind] === undefined ? [] : [{ name: `${plain.kind}.`, line: kinds[face.kind]! }]),
-    ...Object.entries(keywords ?? {}).flatMap(([name, line]) => (new RegExp(`\\b${name}\\b`).test(face.text) ? [{ name: `${name}.`, line }] : [])),
+    ...(terms === null ? [] : termsUsed(terms, face.text).map((t) => ({ name: `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)}.`, line: t.short }))),
     ...(rare === null ? [] : [{ name: `${RARITY_WORDS[rare].title}.`, line: RARITY_WORDS[rare].line }]),
   ];
   const tip = useTip(listed(`${face.title}${face.upgraded ? "+" : ""}`, "", rows), { acts: false, focusable: false });

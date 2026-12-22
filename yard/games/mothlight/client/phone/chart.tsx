@@ -53,6 +53,21 @@ export function phoneSpots(map: MapView, box: DesignBox): Spots {
   );
 }
 
+/**
+ * Where what Pip has just gained stands, from where he is: over him, under him, or at a side, the first that covers no
+ * stop and no word under one; where each covers something, the one that covers least.
+ */
+export function noteFrom(pip: Point, note: string, stops: readonly { readonly at: Point; readonly word: string }[], box: DesignBox): { readonly left: number; readonly top: number } {
+  const w = note.length * 9, h = 20, side = tapOf(box);
+  const taken = stops.flatMap(({ at, word }) => [{ x: at.x - 18, y: at.y - 18, w: 36, h: 36 }, { x: at.x - word.length * 3.6, y: at.y + side / 2 - 4, w: word.length * 7.2, h: word === "" ? 0 : 18 }]);
+  const covers = ({ left, top }: { readonly left: number; readonly top: number }): number => {
+    const x = pip.x + left - w / 2, y = pip.y + top;
+    if (x < 4 || y < barOf(box) || y + h > box.size.h - FOOT) return Infinity;
+    return taken.reduce((n, r) => n + Math.max(0, Math.min(x + w, r.x + r.w) - Math.max(x, r.x)) * Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y)), 0);
+  };
+  return [{ left: 0, top: -70 }, { left: 0, top: 22 }, { left: -w / 2 - 26, top: -34 }, { left: w / 2 + 26, top: -34 }].reduce((best, next) => (covers(next) < covers(best) ? next : best));
+}
+
 export function PhoneChart(props: ChartProps & { /** The way back from a chart held open over a page. */ readonly close?: () => void }): ReactNode {
   const { box, map, road, act } = props;
   const store = useStore();
@@ -117,7 +132,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>
           <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 46, ...(high ? { left: -56, top: -28 } : { left: -23, top: -50 }), filter: `drop-shadow(0 0 ${road.reach > 0 ? 9 : 3}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
-          {props.note != null && <span role="status" className="ph-note" style={{ top: pip.y - 68 < barOf(box) ? 22 : -68 }}>{props.note}</span>}
+          {props.note != null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
         </div>
       </div>
       {!lit && (
@@ -127,7 +142,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
           {props.close !== undefined ? (
             <button type="button" className="quiet" data-control="chart-close" onClick={props.close}>Back</button>
           ) : key !== undefined ? (
-            <button type="button" className="go" data-action-key={key} data-action-name={store.nameOf(key)} data-control="sail" onClick={(e) => sail(picked!, key, e.detail !== 0)}>Sail</button>
+            <button type="button" className="go" data-action-key={key} data-action-name={store.nameOf(key)} data-control="sail" data-at-once="" onClick={(e) => sail(picked!, key, e.detail !== 0)}>Sail</button>
           ) : null}
         </div>
       )}
@@ -150,7 +165,7 @@ function Stop(props: { readonly stop: MapStopView; readonly word: string; /** Th
   // The lighthouse is the last stop: all of it is pressed.
   const place = boss === null ? { left: props.at.x - side / 2, top: props.at.y - side / 2, width: side, height: side } : { left: props.at.x - 34, top: props.at.y - TALL, width: 76, height: TALL + 18 };
   return (
-    <button type="button" className="ph-stop" data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
+    <button type="button" className="ph-stop" {...(props.picked ? {} : { "data-tip-through": "" })} data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
       aria-label={boss ?? (gone ? `${props.word}, passed` : props.word)} style={{ ...place, opacity: gone || boss !== null ? 1 : s.been === "passed" ? 0.16 : props.dim ? (open ? 0.62 : 0.32) : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" }} onClick={() => props.onPress(props.actionKey)}>
       {(gone || met) && <span className="road-lamp" style={{ width: 54, height: 54, margin: -27, opacity: gone ? 1 : 0.6 }} />}
       {(open || props.picked) && <span className="road-ring" data-picked={props.picked ? "" : undefined} style={boss === null ? { inset: 1 } : { inset: "auto auto 0 12px", width: 44, height: 44 }} />}
