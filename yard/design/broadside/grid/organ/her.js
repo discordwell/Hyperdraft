@@ -34,7 +34,7 @@ function layout(p, load) {
 function fill(p, load, quiet) {
   const shape = Object.entries(load).map(([k, l]) => `${k}${l.length}`).join() + p.bolted.map((b) => `${b.x},${b.z}`).join()
   if (shape !== p.shape) { p.shape = shape; layout(p, load) }
-  for (const q of p.parts) { const w = load[q.side][q.i]; if (w > q.want + 0.01 && !quiet) voice.breath(part7(q), w, q.s); q.want = w }
+  for (const q of p.parts) { const w = load[q.side][q.i]; if (p.told && w > 0.9 && q.want < 0.1) p.fired = p.fired.map((e) => (e?.q === q ? null : e)) /* a shot taken back: the ice is whole again */; if (w > q.want + 0.01 && !quiet) voice.breath(part7(q), w, q.s); q.want = w }
 }
 export function arm(p, sides, { quiet = false } = {}) { p.told = true; fill(p, Object.fromEntries(Object.entries(sides).map(([k, l]) => [k, l.map((w) => AIR[w] ?? 0)])), quiet) }
 /** which seventh of the chord a part of a side is */
