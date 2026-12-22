@@ -144,3 +144,8 @@ test('A bay that a Tug or a Bomber keeps from firing is not said to have nobody 
   const s = rules.step(board([['freighter', 6, 9, 3, { held: 9 }]], { bays: { 3: 'double', 4: 'double' }, tugs: [4], orders: 2 }), 'fire').state, goes = (q) => guns(future(rules, q, 1).turns[0]).map((g) => g.bay)
   assert.ok(!goes(s).includes(4)); assert.ok(goes(rules.cleared(s)).includes(4))
 })
+test('A Chaser shoots at her stern, and a wheel put over on the turn it fires has its next shot land at her side', () => { // 22 December: it took 3 in every fight, "and I never held an answer. That was a tax"
+  const s = run({ ...board([['chaser', -2, 6, 0, { count: 2 }], ['freighter', 14, 1, 2, { count: 9 }]], { hand: [], orders: 2 }), turn: 2 }, ['end']), chaser = (q) => q.foes.find((f) => f.kind === 'chaser')
+  const next = (keys) => { const q = run(s, keys); return future(rules, q).turns.at(-1).shots.filter((x) => x.by === `f${chaser(q).id}`).flatMap((x) => x.hits).map((h) => h.bay >= 0) }
+  assert.deepEqual([chaser(s).aims, next(['end']), next(['wheel:1', 'end'])], [1, [false], [true]])
+})
