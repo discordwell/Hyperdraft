@@ -743,11 +743,9 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(r.s.bars).toBe(26 + 10);
     applyCardEv(r.s, r.port, "scareByPush", 50, 3, r.ctx);
     expect(r.fright(3)).toBe(5);
-    applyCardEv(r.s, r.port, "drawByBars", 8, null, r.ctx);
-    expect(r.hero.hand).toBe(2 + 4);
     applyCardEv(r.s, r.port, "double", 0, null, r.ctx);
     expect(r.s.bars).toBe(72);
-    expect(r.s.drawn).toBe(6);
+    expect(r.s.drawn).toBe(2);
   });
 
   it("Previously On draws one and one more for each card a card has drawn him this turn", () => {

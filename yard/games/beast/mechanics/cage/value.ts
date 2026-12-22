@@ -34,6 +34,7 @@ import { caseDef, enemyDef, faceOf } from "../../../../packages/core/src/index.t
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { BuiltTrophyKey } from "../types.ts";
+import { doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, trophiesOf } from "./data.ts";
@@ -213,7 +214,7 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   const p = s.powers;
   const amp = deckHolds(es, (o) => o.ev === "loud" && o.n >= ctx.t.bigLoud) ? p.amp : 0;
   const wild = hypeRate(es, ctx, loose.length) > 0 ? p.wild : 0;
-  const scaffold = p.scaffold > 0 ? POWER_WORTH.scaffold + BAR * CAGE_POOL.scaffoldBars * (p.scaffold - 1) : 0;
+  const scaffold = p.scaffold > 0 ? POWER_WORTH.scaffold + BAR * doorBars(s) : 0;
   const powers = scaffold + (POWER_WORTH.echoAt25 * p.echo) / 25 + POWER_WORTH.wildEach * wild + POWER_WORTH.amp * amp;
   if (powers > 0 && loose.length > 0) v += powers;
   // A3 r1: each family's state at the leaf (its powers down, its stacks still to land; ops/family.ts `value`).
@@ -472,8 +473,6 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return cards(n + f.drawn);
     case "drawByHype":
       return n > 0 ? cards(k.hype / n) : 0;
-    case "drawByBars":
-      return n > 0 ? cards(k.bars / n) : 0;
     case "drawByHeads":
       return cards(n * k.caged);
     case "prize":

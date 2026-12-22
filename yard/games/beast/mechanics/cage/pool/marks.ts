@@ -23,7 +23,7 @@ export const MARKS_KINDS = {
   // A3 r2 (judge-sameness 1.1): Final Round's door contained it (the same door, held too, and quieter). It now shuts the
   // door and frightens what is still loose, so the new cage can fill again in the same turn: a second door for Turnstile
   // and an open dare, which neither Final Round nor Packed House gives.
-  slam: { name: "Slam the Door", group: "cage", aimed: false, rarity: "uncommon", base: face(3, c("shutNow"), c("scareLoose", 4)), upgraded: face(3, c("shutNow"), c("scareLoose", up(4))) },
+  slam: { name: "Slam the Door", group: "cage", aimed: false, rarity: "uncommon", base: face(3, c("shutNow"), c("scareLoose", 4)), upgraded: face(3, c("shutNow"), c("scareLoose", 4), c("scareByShut", 2)) },
   // LN7: the owner's example card, kept as built (its days are the tuning's `hundred`, cage/tuning.ts). T5 r5 triage F4:
   // its better face was its base, so Ruth's page sold nothing. 2026-12-22: it takes the worst thing out of the cage and
   // calms the rest, in place of a card drawn.
@@ -50,13 +50,14 @@ export const MARKS_KINDS = {
   // 2026-12-22: the cliffhanger, everything on the edge tonight and everyone in tomorrow (it was a stronger Selfie).
   cut_to_black: { name: "Cut to Black", group: "marks", aimed: false, usedUp: true, rarity: "rare", base: face(0, c("edge")), upgraded: face(0, c("edge", 4)) },
   // ---- the cage's own (synthesis 5.3) ----
-  // Draft-1 228, worded per judge-bold 7 (LN171, LN181: the days' job): bars for each cell A Hundred Days shut this run.
-  tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 4), c("barsByHundreds", 5)), upgraded: face(0, c("bars", up(4)), c("barsByHundreds", 5)) },
+  // 2026-12-22 (the cards round): it counts everyone he ever caught, small in Act 1 and a wall in Act 3. It read only the
+  // cells A Hundred Days shut, one card's.
+  tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 5), c("barsByCaught", 5)), upgraded: face(0, c("bars", 5), c("barsByCaught", 3)) },
   // Draft-2 392 (synthesis 9.12): a held door in the middle of a turn; P-build builds `holdNow` and its refusal.
   // A3 r2 (content.fire-census on the game's drafter: no player played it in a whole run): its door in the middle of the
   // turn now refills the hand, so a new cage can fill and shut again the same turn (a second door for the prize money's
   // square, a dare, Turnstile), which the turn's own door alone never gives.
-  final_round: { name: "Final Round", group: "cage", aimed: false, rarity: "rare", base: face(1, c("holdNow"), c("draw", 2)), upgraded: face(1, c("holdNow"), c("draw", 2), block(5)) },
+  final_round: { name: "Final Round", group: "cage", aimed: false, rarity: "rare", base: face(1, c("holdNow"), c("draw", 2)), upgraded: face(1, c("holdNow", 1), c("draw", 2)) },
   // ---- variety (synthesis 5.11; L28: something pays for variety) ----
   // Draft-2 438: two marks on the room, for the readers of variety; P-dread builds `creepLoose`.
   trick_or_treat: { name: "Trick or Treat", group: "variety", aimed: false, rarity: "rare", base: face(2, c("spookLoose"), c("creepLoose", 2)), upgraded: face(2, c("spookLoose", 2), c("creepLoose", 2)) },

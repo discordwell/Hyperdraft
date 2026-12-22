@@ -839,7 +839,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   doubleHype: { glyph: "hype", bare: true },
   hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
-  drawByBars: { glyph: "draw", bare: true },
   drawByHeads: { glyph: "draw", per: "cage" },
   drawByDrawn: { glyph: "draw" },
   // A card for every so much Hype (words.ts: "draw a card for every 4 Hype"). Regression (G2 r2 p0, the first-timer 6,
@@ -879,7 +878,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
-  barsByHundreds: { glyph: "bars", per: "cell" },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   blockByHype: { glyph: "block", per: "hype" },
@@ -893,10 +891,20 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   scareByHeads: { glyph: "scare", per: "cage" },
   scareClass: { glyph: "scare" },
   runAll: { glyph: "runs", bare: true },
+  passBoth: { glyph: "scare", bare: true },
+  scareRun: { glyph: "scare" },
+  scareRunUp: { glyph: "scare" },
+  scareByLoose: { glyph: "scare", per: "target" },
+  scareByShut: { glyph: "scare", per: "cage" },
   cheapHold: { glyph: "hold" },
   holdNow: { glyph: "hold", bare: true },
   blockToBars: { glyph: "bars", per: "block", as: "share" },
-  aimRattle: { glyph: "scare", per: "bars", as: "share" },
+  brawl: { glyph: "block", per: "push" },
+  brawlOn: { glyph: "block", per: "push" },
+  drawByCells: { glyph: "draw", per: "cell" },
+  barsByDrew: { glyph: "bars", per: "draw" },
+  barsByCaught: { glyph: "bars", per: "cell", as: "every" },
+  halfHold: { glyph: "hold" },
   scareByUsed: { glyph: "scare", per: "exhausted" },
   barsByUsed: { glyph: "bars", per: "exhausted" },
   hypeByUsed: { glyph: "hype", per: "exhausted" },
@@ -1019,8 +1027,8 @@ export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, 
 
 /**
  * Which of the cage's picks a card in hand makes when played (T3-noise-count (3)): Last One In runs a loose thing in now,
- * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, There, There calms it. The cage's view says which thing
- * each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at (cage.tsx
+ * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, There, There calms it, Cage Match sets the
+ * hardest pushers in it on each other. The cage's view says which things each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at (cage.tsx
  * `picksOn`).
  */
 export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): CardPick | null {
@@ -1029,6 +1037,8 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView,
   const ops = cageOps(face.effect);
   if (ops.some((x) => x.ev === "soothe" || x.ev === "sootheHalf")) return "soothe";
   const run = ops.find((x) => x.ev === "runNow");
+  const fight = ops.find((x) => x.ev === "brawl" || x.ev === "brawlOn");
+  if (fight !== undefined) return fight.ev as CardPick;
   return ops.some((x) => x.ev === "lockOne") ? "lockOne" : run === undefined ? null : run.n > 1 ? "runTwo" : "runNow";
 }
 

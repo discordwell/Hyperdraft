@@ -24,5 +24,5 @@ export const STARTER_KINDS = {
   // it on half the turns and the Volume's readers paid for it, a count every deck holds (bare, Popper over The Old
   // Padlock +9.0 points of runs won; ignoring Hello, -10.5). As Loud 2 alone it took a quarter of the starter's Fright and
   // cost every opening 5 to 26 points of runs won. Its better face, louder by two, is big: Ruth's page makes it the Volume's.
-  hello: { name: "Hello, Everybody!", group: "starter", aimed: false, kept: true, rarity: "starter", base: face(2, c("scareLoose", 2)), upgraded: face(4, c("scareLoose", 2)) },
+  hello: { name: "Hello, Everybody!", group: "starter", aimed: false, kept: true, rarity: "starter", base: face(2, c("scareLoose", 2)), upgraded: face(2, c("scareLoose", 2), c("scareByLoose", 1)) },
 } as const satisfies Record<string, Kind>;
