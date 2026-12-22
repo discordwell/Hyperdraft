@@ -1090,8 +1090,8 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
 /** A thing loses its next move for good, one that only his look held back too (cage/foes/scp_173.ts); false when it had none to lose. */
 function takeMove(s: CageState, port: CagePort, uid: number): boolean {
   const me = s.foes?.[uid];
-  if (me?.watched !== true) return port.hesitate(uid);
-  delete me.watched;
+  if (me?.lostBy !== "watched") return port.hesitate(uid);
+  delete me.lostBy;
   return true;
 }
 

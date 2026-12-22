@@ -162,6 +162,9 @@ export const STANCES = {
   // SCP-173 while he looks at it (2026-12-22): caught in the middle of a step, all its weight forward, and nothing of it
   // moves (its leg and its arms are elites1.ts's).
   watched: (t: number): FoePose => ({ tip: 0.13 * ease(t, 0, 60), across: -0.06 * ease(t, 0, 60) }),
+  // SCP-035 once whoever wore it has run in (2026-12-22): the coat goes down empty, and the mask lies on the floor with its face
+  // up (elites3.ts lays it there).
+  fell: (t: number): FoePose => ({ tall: 1 - 0.5 * ease(t, 40, 300) - 0.05 * swell(t, 260, 340, 460), wide: 1 + 0.12 * ease(t, 60, 320) }),
   // SCP-914 stands on 1:1 (2026-12-22): it shivers, and its output door stands open a crack; once he has aimed at it, wide, for
   // the copy (the door is elites2.ts's). It shuts as the dial turns on.
   ajar: (t: number): FoePose => ({ tall: 1 + 0.035 * ease(t, 0, 300) + 0.008 * sin(t / 70) }),
