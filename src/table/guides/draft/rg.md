@@ -14,7 +14,7 @@ Domri's Ambush and Ram Through are removal only with a large creature on the tab
 
 Rancor comes back to your hand when its creature dies. Put it on whoever is not blocked well.
 
-Rhythm of the Wild: haste when you race, a counter when they have a removal deck and time.
+Ghor-Clan Rampager is a trick as well: thrown away from your hand after blocks it makes an attacker 4 larger, with trample.
 
 ## Traps
 
