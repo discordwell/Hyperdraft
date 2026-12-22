@@ -1,7 +1,7 @@
 // The Judge's Private Bottle (docs/yard/four-dollars/fights.md, 37): he signs for a friend, and every drink you take with
 // him is one thing less he makes you ask. He pours one a turn, with a nephew at each elbow, and both of them hit a drunk man harder.
 
-import type { CardDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
+import type { CardDef, EnemyDef, EnemyId, EnemySlot, HowDone } from "@yard/core";
 import { cardId, caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { action, always, attack, draw, drink, face, gainEnergy, says, step, symbols, together } from "../../dsl.ts";
 import { JUDGE_BIRDSALL } from "../../favors.ts";
@@ -25,8 +25,8 @@ const cards: readonly CardDef[] = [
   { id: SCOTCH, name: "Good Scotch", rarity: "special", archetype: "drink", type: "skill", symbols: ["lips"], base: glass(1), upgraded: glass(2) },
 ];
 
-const nephew = (id: EnemyId, name: string, act: string, called: string): EnemyDef =>
-  ({ id, name, acts: [2], role: "bruiser", hp: 36, triggers: [], pattern: always(act, called, [attack({ base: SHOVE, per: 1, of: { count: "drunk" } })], "fist") });
+const nephew = (id: EnemyId, name: string, act: string, called: string, how: HowDone): EnemyDef =>
+  ({ id, name, acts: [2], role: "bruiser", hp: 36, triggers: [], pattern: always(act, called, [attack({ base: SHOVE, per: 1, of: { count: "drunk" } })], how) });
 
 export const judgesBottle: Fight = {
   kase: {
@@ -48,8 +48,8 @@ export const judgesBottle: Fight = {
       traits: [{ id: "pours", name: "Pours", says: "You can't hit a judge. He puts a Good Scotch in your hand as your turn starts." }],
       pattern: always("pours_another", "Pours Another", []),
     },
-    nephew(NEPHEW_1, "Nephew Clyde", "helps_you_up", "Helps You Up"),
-    nephew(NEPHEW_2, "Nephew Orrin", "holds_your_coat", "Holds Your Coat"),
+    nephew(NEPHEW_1, "Nephew Clyde", "helps_you_up", "Helps You Up", "club"),
+    nephew(NEPHEW_2, "Nephew Orrin", "holds_your_coat", "Holds Your Coat", "fist"),
   ],
   cards,
   leads: [
@@ -64,6 +64,7 @@ export const judgesBottle: Fight = {
   story: {
     speaker: "bust/neighbor", knows: ["precinct", "hill"],
     cracked: ["It's signed. It says 'Dear Augie.' It's still legal."],
+    unpaid: ["He went home singing. He never signed a thing."],
     hands: {},
   },
 };

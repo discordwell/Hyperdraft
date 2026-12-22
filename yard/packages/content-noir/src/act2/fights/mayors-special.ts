@@ -73,8 +73,8 @@ export const mayorsSpecial: Fight = {
   leads: [],
   spot: { district: "flats", spot: [0.2, 0.3] },
   story: {
-    speaker: "augie", knows: [],
-    cracked: [],
+    speaker: "bust/bandsman", knows: [],
+    cracked: ["We kept playing till he hit the floor, mister. Nobody told us to stop."],
     hands: {},
   },
 };

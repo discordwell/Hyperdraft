@@ -59,8 +59,8 @@ export const otherDetective: Fight = {
   story: {
     speaker: "bust/super", knows: ["flats", "precinct"],
     cracked: ["You beat her to it! She still tips better than you."],
-    // Hers in the end: the way that pays nothing is told as a passed one (telling.ts).
-    passed: ["The lady got it. She tips better than you, too."],
+    passed: ["You put the lady on the carpet? She tipped me for calling the doctor."],
+    unpaid: ["The lady got it. She tips better than you, too."],
     hands: {},
   },
 };
