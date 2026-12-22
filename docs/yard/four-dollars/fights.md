@@ -314,32 +314,34 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, the owner's decks and health 2/2/3, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
 
 #### 18. Day Twenty
-The flagpole on Lindauer's roof · plate `case/the_roofs`
+The flagpole on Lindauer's roof · plate `case/the_roofs`, with the pole drawn on the stage, leaning as far as the Sway
 
 *A man has sat on a flagpole for twenty days on a bet, and every swing you take shakes the pole.*
 
 The man who would have to pay has sent two fellows with a saw.
 
-- **Says:** "Each Attack you play: 1 Sway. At 10 he comes down, and the bet is lost."
-- **Who:** Sparrow Quinn, up the pole. Two sawyers, 20 each: T1 they unwrap the saw, then each adds 1 Sway a turn. Lefty, a Goon: 7 a turn from T2.
+- **Says:** "Each Attack you play is 1 Sway, and so is each man on the saw. At 10 he comes down, and nobody pays."
+- **Who:** Sparrow Quinn, up the pole. Two sawyers, 20 each: from T2 each adds 1 Sway a turn. Lefty, a Goon.
 - **Asks:** *Take the saw*, key or boot 3; the sawyers swing instead, 5 each. *The man holding the bet*, lips or book 4.
-- **Pays:** 36 gold, less 2 for each Sway. At 3 Sway or less, Sparrow owes you one. At 10 he lands in the awning, alive and broke, and there is no gold.
+- **Pays:** 40 gold, less 4 for each Sway, and no card. At 3 Sway or less, Sparrow owes you one. At 10 he lands in the awning, alive and broke, and there is no gold.
 - **Rewards:** Block, Shaken and pitching. A case for a deck that needn't hit.
-- **Best:** don't swing at all. **Wrong:** beat the sawyers. Forty health of Jabs is seven Sway.
-- **Cost** 6 · its own pay · **Needs** own rule; pay that counts; favors
+- **Best:** take the saw first, and don't swing at all. **Wrong:** beat the sawyers. Forty health of Jabs is seven Sway.
+- **Cost** 6 · its own pay · Built (rule `sway`, `PayWay.counts`)
+- **Built** 2026-12-22. On Hard, days 2 to 11: 2.3 played carefully (16), 2.3 on the owner's decks (18), 5.4 blind (42), three turns, three in four by its steps, 28 to 32 gold; nobody died. Cheap in health, because what it costs is the bet.
 
 #### 19. The Pot
 A dice game behind the fish market · plate `act/2`
 
 *The bigger the pot, the harder they hit, and you can leave whenever you like.*
 
-- **Says:** "The pot grows 10 gold a turn. Each of them hits for 2, and 1 more for every 10 in it."
-- **Who:** Nickels, 22, and the Butcher, 30. T1 everybody rolls. The pot starts at 10 and grows to 80. From T2 both swing.
-- **Asks:** *Pick up the pot and go*, boot or key 3, whenever you like. Optional *Switch his dice*, lens or lips 2: 20 more in the pot, at once.
-- **Pays:** the pot, and no card. Beat them both and the fish man wants half.
+- **Says:** "The pot grows 10 gold a turn while they both roll. Each of them hits for 4, and 1 more for every 10 in it."
+- **Who:** Nickels, 22, and the Butcher, 30. The pot starts at 10 and grows to 100. From T2 both swing. It takes two to roll: put one of them down and the pot stays as it is.
+- **Asks:** *Take the pot and go*, boot or key 6, whenever you like. Optional *Switch his dice*, lens or lips 3: 20 more in the pot, at once.
+- **Pays:** the pot, and no card. What it holds stands beside END TURN.
 - **Rewards:** Block, and knowing when you have enough.
-- **Best:** fill the way out to 2 of 3, then stay one turn longer than feels right. **Wrong:** stay for 80 with 20 health.
-- **Cost** as much as you like · its own pay · **Needs** pay that counts
+- **Best:** fill the way out to 5 of 6, then stay one turn longer than feels right. **Wrong:** knock one down early and find you are fighting for 20 gold.
+- **Cost** as much as you like · its own pay · Built (rule `the_pot`, `PayWay.counts`)
+- **Built** 2026-12-22. At 3 to leave, and hits of 2, everybody was out on turn 2 with 32 gold and not a scratch, so leaving asks 6 now. On Hard, days 2 to 11: 2.4 played carefully (16), 3.3 on the owner's decks (18), 3.3 blind (42), out on turn 3 with 28 to 34 gold. Made to stay until turn 5 or 6, careful hands come out with 51 gold and 15.6 health down.
 
 #### 20. Mrs. Abernathy Goes In
 A blind pig behind the Anchor · plate `case/closing_time_at_the_anchor`
@@ -371,17 +373,18 @@ A man is frozen in block nineteen. His watch says ten past three.
 - **Built** 2026-12-22. On Hard, days 2 to 11 (40 fights a row): 5.1 played carefully, 6.3 with the owner's habits, 8.9 blind; nobody died, about three and a half turns, four in five by its steps. Skog's ice goes on himself too.
 
 #### 22. Taken for a Ride
-The back seat of a Packard · plate `district/narrows`, sliding past the windows
+The back seat of a Packard · plate `district/narrows`, with the open car drawn on the stage before everybody in it
 
 *Grab the wheel, and everybody in the car gets hurt, you too.*
 
 - **Says:** "Grab the wheel: 18 to everyone in the car. That's you as well. Your Block counts."
-- **Who:** Lester, the driver, 24, never swings. Stitch and Deaf Lou, 28 each, one on each side of you: 5 each from T2. If you are still in the car on T5 it is Pier Six, and a Mugger and then a Goon are waiting.
-- **Asks:** *Talk the driver round*, lips or book 5: he lets you out at the streetcar stop, and it closes. *Grab the wheel*, boot or key 3, ends nothing: it does the 18, then opens again asking 1 more.
-- **Pays:** 14 to 20 gold and a card. If Lester let you out, a hot tip too.
+- **Who:** Stitch and Deaf Lou, 28 each: 5 each from T2. Lester, the driver, 24, never swings. A Mugger and then a Goon are waiting at Pier Six, T6 and T7, or as soon as the car is empty.
+- **Asks:** *Talk the driver round*, lips or book 5: he lets you out at the streetcar stop. *Grab the wheel*, boot or key 3, ends nothing: it does the 18, then opens again asking 1 more. Put Lester down and nobody is driving: 18 to everyone as each of your turns ends, and the way out is *Get to the brake*, boot or key 4.
+- **Pays:** as the kind of lead does.
 - **Breaks:** thinking Block is only for their swings.
-- **Best:** 18 Block first, then the wheel: two men left on 10, and nothing on you. **Wrong:** the wheel with 20 health and no Block.
-- **Cost** 7 · Comes as Walk-in, Cash Up Front, Crook's Errand · **Needs** own rule (a step that does something and opens again)
+- **Best:** Block first, then the wheel: two men left on 10, and little on you. **Wrong:** the wheel with 20 health and no Block.
+- **Cost** 7 · Comes as Walk-in, Cash Up Front, Crook's Errand · Built (rule `the_wheel`)
+- **Built** 2026-12-22. On Hard, days 2 to 11: 5.7 played carefully (16), 8.2 on the owner's decks (18), 8.4 blind (42), under three turns; nobody died. No hot tip: a tip is an optional step's pay, and this one's is the crash.
 
 #### 23. Cuffed to the Witness
 The back stairs of the county jail, going down · a room of its own, `case/cuffed_to_the_witness`
@@ -1776,7 +1779,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 6. Takes a card, with **Fingers Farrow** (done).
 7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's** (done).
 8. The desk: the ten kinds (done), openings as a list (done), the two mornings with Act 1's events (done; `actN/callers.ts` for Acts 2 and 3).
-9. **The Pot**, **Day Twenty**, **Taken for a Ride**.
+9. **The Pot**, **Day Twenty**, **Taken for a Ride** (done; pay that counts is `PayWay.counts`).
 10. When Act 2's Answer, money, dealt cards and out of reach are in, and Act 3's new pay and favors: **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you.
 11. The old Act 1 cases, from section 6.
 

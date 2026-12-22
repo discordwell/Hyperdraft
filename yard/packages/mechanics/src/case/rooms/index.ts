@@ -18,3 +18,6 @@ export function ruleOf(es: EncSim): RoomRule | undefined {
   const named = roomOf(es).rule;
   return named === undefined ? undefined : rules.get(named.id);
 }
+
+/** The rule that listens for this word of a move or a step (`RoomRule.hears`): no two listen for the same one. */
+export const heardBy = (ev: string): NonNullable<RoomRule["hears"]>[string] | undefined => roomRules.find((r) => r.hears?.[ev] !== undefined)?.hears![ev];

@@ -15,6 +15,8 @@
 import type { View } from "@yard/core";
 import type { Object3D } from "three";
 import { Application, Container, Graphics, ImageSource, Sprite, Texture } from "pixi.js";
+import { IN_CAR } from "../assets/cast.ts";
+import { Car } from "./car.ts";
 import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
@@ -227,6 +229,7 @@ export class StageApp {
   private readonly standing = new Map<Who, Standing>();
   /** The plate's foreground cut in the 3D fight, as `occluder` is in the 2D one, and what it was cut for. */
   private front: { readonly key: string; readonly cut: Foreground } | null = null;
+  private car: Car | null = null;
   /** The picture on the canvas now, and the one being loaded to replace it. */
   private plateKey = "";
   private plateMirror = false;
@@ -467,6 +470,16 @@ export class StageApp {
     this.front = { key, cut };
   }
 
+  /** The car the fight is had in, where it is had in one. */
+  private park(actors: { add(o: Car["root"]): unknown }, s: StageScene): void {
+    const at = { width: s.width, height: s.height, floor: s.floor, tall: s.augie.height };
+    const key = IN_CAR.has(s.caseId) ? Car.keyOf(at) : "";
+    if (key === (this.car?.key ?? "")) return;
+    this.car?.destroy();
+    this.car = key === "" ? null : new Car(at);
+    if (this.car !== null) actors.add(this.car.root);
+  }
+
   /** A cue lands: drawn at the end of this frame, with the frame's other cues (`late`), so a blow lands on the frame its number shows. */
   onCue(d: Delivered): void {
     this.driver.onCue(d);
@@ -591,6 +604,7 @@ export class StageApp {
     if (city) {
       city.size(1, this.deps.form?.() ?? "desk");
       this.cutFront(city.actors, scene);
+      this.park(city.actors, scene);
     }
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
@@ -615,7 +629,7 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off" } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off" } } });
         v.root.visible = v.floor.visible = false;
       } else if (city && !solid && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
@@ -660,6 +674,7 @@ export class StageApp {
         // The light coming up on a body that has just come is drawn frame by frame, as an idle is.
         idleKey += `${Math.round(f.lit * 100)};`;
       }
+      this.car?.show(stood.length + 2, seconds);
       for (const [who, f] of this.standing) {
         if (stood.some((p) => p.who === who && "stance" in p.as)) continue;
         f.destroy();

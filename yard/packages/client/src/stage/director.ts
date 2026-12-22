@@ -288,6 +288,8 @@ export type Rig = {
   wave: number | null;
   /** The opening a figure is seen through (a way's, the cab's window), on the canvas: it is drawn clipped to it; null for none. */
   clip: readonly { readonly x: number; readonly y: number }[] | null;
+  /** The foot of the pole a figure stands on top of, on the canvas (scene.ts `StagePerson.pole`); null for none. */
+  pole: { readonly x: number; readonly y: number } | null;
   /** Where the face of a figure seen from the chest up through an opening shows, on the canvas; null otherwise. */
   face: { readonly x: number; readonly y: number } | null;
   /** +1 faces right (Augie), -1 faces left (enemies): the way toward the other side. */
@@ -444,6 +446,9 @@ export type DirectorEnv = {
   guards?(card: number): boolean;
 };
 
+/** How long a pole takes to go over with whoever is on it and to come back, ms. */
+const SHAKES = { over: 170, back: 260 } as const;
+
 /** The key a person's old painting fades out under when a beat repaints them (`Director.repaint`). */
 function paintedOut(who: Who, id: string): Who {
   return `${who}~${id}` as Who;
@@ -465,6 +470,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     rest: "idle",
     wave: null,
     clip: null,
+    pole: null,
     face: null,
     side,
     weight: "medium",
@@ -640,7 +646,7 @@ export class Director {
       const key = p.key as Who;
       live.add(key);
       this.putExtra(key, "person", p.drawn, "person", null, p.feet.x, p.feet.y, p.height, false, t);
-      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face });
+      Object.assign(this.rigs.get(key)!, { clip: p.clip, face: p.face, pole: p.pole ?? null });
     }
     for (const w of scene.waiting) {
       if (this.cameIn.has(w.wave)) continue;
@@ -816,7 +822,11 @@ export class Director {
       return;
     }
     const moved = Math.abs(r.slot.final() - x) > 0.5 || Math.abs(r.feetY - y) > 0.5;
-    if (moved && !this.reduced && !this.snapped && swap === null) {
+    if (moved && r.pole !== null && !this.reduced && !this.snapped && swap === null) {
+      // The pole he is on leans: over too far, back, and there it stays.
+      const by = x - r.slot.final();
+      r.slot.to(t, SHAKES.over, x + by * 0.8, ease.out).to(t + SHAKES.over, SHAKES.back, x - by * 0.4, ease.inOut).to(t + SHAKES.over + SHAKES.back, SHAKES.back, x, ease.inOut);
+    } else if (moved && !this.reduced && !this.snapped && swap === null) {
       const ms = walkMs(x - r.slot.final(), this.width);
       r.slot.to(t, ms, x, ease.inOut);
       r.dy.set(t, r.feetY + r.dy.at(t) - y).to(t, ms, 0, ease.inOut);

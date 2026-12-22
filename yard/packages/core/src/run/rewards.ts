@@ -12,12 +12,12 @@ import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, drawWeighted, rollBelow, rollIndex } from "../rng.ts";
 import { cardDef, caseDef, createCard, gainPlace, relicDef } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
-import { drive, evalCondition, runEffect } from "../engine/interpreter.ts";
+import { drive, evalAmount, evalCondition, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import { loseKept } from "../engine/taken.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyMods, economyValue, offerSlots, wayGold } from "./economy.ts";
+import { economyMods, economyValue, goldBounds, offerSlots, wayGold } from "./economy.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
@@ -218,10 +218,18 @@ export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: Encount
 /** The ways this case can pay (content `CaseDef.pays`, or its kind of lead's own), or undefined for a case its tier pays. */
 export const waysHere = (es: EncSim): readonly PayWay[] | undefined => waysOf(es.game, es.run, caseDef(es.game.content, es.enc.caseId), es.enc.job);
 
+const asTheCase = { source: { src: "case" as const }, target: null, subject: null, paired: false };
+
+/** The same ways as the room stands now: one whose gold is counted (`PayWay.counts`) at what it comes to. */
+export const waysNow = (es: EncSim): readonly PayWay[] | undefined => waysHere(es)?.map((w) => {
+  if (w.counts === undefined) return w;
+  const { min, max } = goldBounds(w.gold);
+  return { ...w, gold: clamp(evalAmount(es, w.counts, asTheCase), min, max) };
+});
+
 /** The one it is paying as the room stands now, or null for a case its tier pays. */
 export function wayPaid(es: EncSim): PayWay | null {
-  const ctx = { source: { src: "case" as const }, target: null, subject: null, paired: false };
-  return waysHere(es)?.find((w) => w.when.every((c) => evalCondition(es, c, ctx))) ?? null;
+  return waysNow(es)?.find((w) => w.when.every((c) => evalCondition(es, c, asTheCase))) ?? null;
 }
 
 /** Whether a run may be offered a relic now: it does not hold it, the game offers it at all, a relic that names its acts is in one of them (RelicDef.acts), and the defining module has a use for it. */

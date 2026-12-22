@@ -347,6 +347,8 @@ export type Shown = {
   /** His value as the 2D stage tints it (display values), 1 as painted. */
   readonly value: number;
   readonly alpha: number;
+  /** The foot of the pole he stands on top of, on the canvas. */
+  readonly pole?: { readonly x: number; readonly y: number } | null;
   /** How lit his rim is while he waits, 0 for none, and its colour. */
   readonly rim: number;
   readonly rimColor: THREE.Color;
@@ -474,6 +476,8 @@ export class Standing {
   private readonly under = new THREE.Mesh(SQUARE, roundMaterial(0x05040c, false));
   private readonly soles = Array.from({ length: SOLES }, () => new THREE.Mesh(SQUARE, this.under.material));
   private readonly pool = new THREE.Mesh(SQUARE, roundMaterial(0xffc98a, true));
+  /** The pole he stands on top of, made the first time he stands on one. */
+  private mast: THREE.Group | null = null;
 
   constructor() {
     this.pool.renderOrder = 0;
@@ -489,7 +493,10 @@ export class Standing {
    * Stands him as `s` says, `rank` places forward of the furthest back. `unit` is the scene's units per canvas pixel, and
    * (`cx`, `cy`) the canvas's middle.
    */
-  show(s: Stance, o: Shown, rank: number, unit: number, cx: number, cy: number): void {
+  show(stance: Stance, o: Shown, rank: number, unit: number, cx: number, cy: number): void {
+    const pole = o.pole ?? null;
+    // On a pole he stands as it leans, over a shadow at its foot.
+    const s = pole === null ? stance : { ...stance, turn: stance.turn + Math.atan2(stance.x - pole.x, pole.y - stance.y), ground: pole.y };
     const relief = reliefOf(s.file);
     const body = bodyOf(s.file);
     // Who has only just come has stood here a while.
@@ -569,6 +576,7 @@ export class Standing {
     this.figure.renderOrder = 10 + rank;
     this.shadow.matrix.set(kx, Math.sin(s.lean + s.turn) * ky * 0.4, 0, x, 0, ky, 0, (cy - s.ground) * unit, 0, 0, 1, -8, 0, 0, 0, 1);
     this.shadow.renderOrder = 1;
+    if (pole !== null) this.raise((pole.x - cx) * unit, (cy - pole.y) * unit, x, (cy - s.y) * unit, z - 0.05, tall * ky, o);
     // The dark under him is as wide as his stance, and thins as a hop lifts him.
     const floor = (cy - s.ground) * unit;
     const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * kx, 0.7 * tall * fallen * kx);
@@ -596,6 +604,30 @@ export class Standing {
     this.pool.material.uniforms["uAlpha"]!.value = 0.3 * o.lamp * o.alpha;
   }
 
+  /** Stands him on a pole from (`px`, `py`) up to his feet at (`x`, `y`), `tall` his height, all in the scene's units. */
+  private raise(px: number, py: number, x: number, y: number, z: number, tall: number, o: Shown): void {
+    if (this.mast === null) {
+      this.mast = new THREE.Group();
+      const steel = new THREE.MeshStandardMaterial({ color: 0xcfc6b2, roughness: 0.45, metalness: 0.1, transparent: true });
+      const board = new THREE.MeshStandardMaterial({ color: 0x9a5b34, roughness: 0.8, metalness: 0, transparent: true });
+      this.mast.add(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.25, 1, 14), steel), new THREE.Mesh(new THREE.CylinderGeometry(1, 0.86, 1, 22), board));
+      this.root.add(this.mast);
+    }
+    const [shaft, seat] = this.mast.children as [THREE.Mesh, THREE.Mesh];
+    const long = Math.hypot(x - px, y - py);
+    this.mast.position.set(px, py, z);
+    this.mast.rotation.z = -Math.atan2(x - px, y - py);
+    shaft.position.y = long / 2;
+    shaft.scale.set(0.028 * tall, long, 0.028 * tall);
+    // Seen a little from under, so the board he stands on has an edge.
+    seat.position.y = long - 0.022 * tall;
+    seat.scale.set(0.24 * tall, 0.045 * tall, 0.1 * tall);
+    for (const m of [shaft, seat]) {
+      m.renderOrder = this.figure.renderOrder - 0.5;
+      (m.material as THREE.MeshStandardMaterial).opacity = o.alpha;
+    }
+  }
+
   /** Puts a shape and its colours on the figure. */
   private wear(m: THREE.MeshStandardMaterial, geometry: THREE.BufferGeometry, map: THREE.Texture): void {
     this.figure.geometry = geometry;
@@ -609,6 +641,10 @@ export class Standing {
   destroy(): void {
     this.root.removeFromParent();
     for (const m of [this.paint, this.flesh, this.cast, this.thrown, this.dark]) m.dispose();
+    for (const m of (this.mast?.children ?? []) as THREE.Mesh[]) {
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    }
     this.under.material.dispose();
     this.pool.material.dispose();
   }
