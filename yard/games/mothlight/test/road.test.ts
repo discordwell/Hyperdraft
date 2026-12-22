@@ -74,8 +74,10 @@ it("starts an ambush's foes with the Flame its stop says", () => {
     const says = observe(game, fight).run.map!.stops.find(s => s.id === stop.id)!.says;
     if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
     const flames = fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0);
-    expect(says).toContain(`each foe starts with ${flames[0]} Flame`);
-    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on]]));
+    // On top of what a foe that stands alone starts with anyway.
+    const alone = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { flame: number } | undefined)?.flame ?? 0;
+    expect(says).toContain(`each foe starts with ${AMBUSH_FLAME[on]} more Flame`);
+    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + alone]));
   }
 });
 
@@ -119,6 +121,14 @@ it.each(choices.map(c => [c.name, c] as const))("%s: every answer does what its 
     expect(choiceHere(after.run, after.run.mech!["wick"]!)).toBeNull();
     expect(observe(game, after).legal.every(l => l.key.startsWith("travel:"))).toBe(true);
   }
+});
+
+it.each(choices.map(c => [c.name, c] as const))("%s: you may sail on, and nothing comes of it", (_, choice) => {
+  const { state } = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id);
+  const after = act(structuredClone(state), "mech:wick:on");
+  for (const of of ["hp", "maxHp", "gold", "deck", "relics"] as const) expect(after.run[of]).toEqual(state.run[of]);
+  expect(roadOf(after.run).omens).toEqual(roadOf(state.run).omens);
+  expect(observe(game, after).legal.every(l => l.key.startsWith("travel:"))).toBe(true);
 });
 
 /** A run standing before a choice, at a stop from which every stop of the next row is in reach, or not. */

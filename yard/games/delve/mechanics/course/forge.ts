@@ -12,7 +12,7 @@ import { atPoint } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
-import { cardText, raiseTells, tierName } from "./words.ts";
+import { cardText, raiseTells, raiseTold, tierName } from "./words.ts";
 
 /**
  * What the forge offers first: the card that does the most with a tier (sim.ts `FORGE_ORDER`; its "glare" is Dazzle). A
@@ -159,9 +159,7 @@ function raiseOf(game: Game, run: RunState, r: Json | null, uid: CardUid): Raise
  */
 const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
   const inst = run.deck[uid];
-  const data = inst === undefined ? null : cardData(game, inst.card);
-  if (inst === undefined || data === null) return false;
-  return raiseTells(data, inst.tier, courseTuning(game));
+  return inst !== undefined && raiseTold(game, inst.card, inst.tier);
 };
 
 /**

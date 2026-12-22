@@ -920,9 +920,9 @@ export type BlockLook = { readonly index?: number; readonly place: Place; readon
 /**
  * What stands on a block or beside the course: a drystone wall (standing or flat; Raise the Fold is one), a Lampstone,
  * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
- * Temper, Struck Lode, any other spike, any other built thing (the Cairn, a prop).
+ * Temper, Struck Lode, Fault Line, any other spike, any other built thing (the Cairn, a prop).
  */
-export type BuiltLook = "wall" | "wall-flat" | "lamp" | "light-room" | "temper" | "lode" | "spike" | "stands" | FelledLook;
+export type BuiltLook = "wall" | "wall-flat" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook;
 /** A foe she felled that stands as a wall (You Broke It, You Keep It), by its enemy id: the foe itself, lying down. */
 export type FelledLook = `body:${string}`;
 
