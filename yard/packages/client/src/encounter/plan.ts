@@ -62,7 +62,7 @@ export function actorName(a: PlanActor, enc: EncounterView, enemyName: (uid: num
 }
 
 /** The heart tag's number and words (ui-v2 D7): what gets past your Block, the known part when something cannot be known, and why. */
-export type Heart = { readonly loss: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
+export type Heart = { readonly loss: number; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
 
 /**
  * Rule 154 from the plan: each acting actor's hits as its chips show them, in the order they land, and what gets past
@@ -83,12 +83,13 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   // The cards still in your hand that go off as the turn ends.
   for (const h of plan.fromHand ?? []) sources.push(`${enc.hand.find((c) => c.uid === h.card)?.name ?? "A card in your hand"}: ${h.hits}`);
   if (plan.early !== undefined) sources.unshift(`As your turn ends: ${plan.early.total}`);
-  const blocked = total - afterBlock;
+  const gold = plan.taken ?? 0;
+  const blocked = total - afterBlock - gold;
   const floor = plan.unknown.length > 0;
   const said = sources.length === 0 ? (floor ? "No hit you can see" : "Nothing you can see") : and(sources);
   const why = plan.unknown.map(unknownLine).join(" ");
-  const title = floor ? (afterBlock > 0 ? `At least −${afterBlock} if you end now` : "Not known if you end now") : afterBlock > 0 ? `−${afterBlock} if you end now` : total === 0 ? "Nothing you can see" : "All blocked";
-  return { loss: afterBlock, unknown: plan.unknown, tip: { page: "t:incoming", title, line: `${said}.${blocked > 0 ? ` Your Block takes ${afterBlock === 0 ? "all " : ""}${blocked}.` : ""}${why === "" ? "" : ` ${why}`}` } };
+  const title = floor ? (afterBlock > 0 ? `At least −${afterBlock} if you end now` : "Not known if you end now") : gold > 0 ? `−${gold} gold${afterBlock > 0 ? ` and −${afterBlock}` : ""} if you end now` : afterBlock > 0 ? `−${afterBlock} if you end now` : total === 0 ? "Nothing you can see" : "All blocked";
+  return { loss: afterBlock, gold, unknown: plan.unknown, tip: { page: "t:incoming", title, line: `${said}.${blocked > 0 ? ` Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.` : ""}${why === "" ? "" : ` ${why}`}` } };
 }
 
 /**

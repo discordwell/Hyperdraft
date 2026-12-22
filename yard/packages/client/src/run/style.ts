@@ -186,6 +186,9 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .relic-tag { display: flex; flex-direction: column; gap: 4px; width: 100%; box-sizing: border-box; padding: 8px 10px; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); border-radius: 2px; box-shadow: 0 4px 10px color-mix(in srgb, var(--ink) 45%, transparent); transform: rotate(-1deg); }
 
 /* The Fence (SPEC §7.4). */
+/* A relic picked up off the counter (PickedUp.tsx): half as large again. */
+.relic-in-hand { display: block; width: 340px; max-width: 100%; margin: 0 auto; font-size: var(--fs-lg); }
+.relic-in-hand .relic-ware .emblem { width: 180px; height: 180px; }
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }

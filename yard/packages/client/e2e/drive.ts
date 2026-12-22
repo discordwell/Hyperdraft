@@ -102,7 +102,9 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
       return;
     }
-    // At the desk, and where a case pays work on the deck, the first press picks the card up and the second does it.
+    // At the desk, on the shop's counter, and where a case pays work on the deck, the first press picks the thing up and the second does it.
+    case "buyCard":
+    case "buyRelic":
     case "upgrade":
     case "copyCard":
     case "letGo":
@@ -185,7 +187,7 @@ export async function performLook(page: Page, what: "study" | "fence", then: str
     await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
     await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
   }
-  if (action.t === "upgrade") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
+  if (action.t === "upgrade" || action.t === "buyCard" || action.t === "buyRelic") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
   const enabled = page.locator(`[data-region=dayoff-look] ${lookSel(then)}:not([disabled])`);
   await expect(enabled, `exactly one enabled control in the look carries ${then}`).toHaveCount(1);
   await enabled.click();
