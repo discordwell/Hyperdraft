@@ -296,6 +296,16 @@ describe("what the last change did", () => {
     expect(l[1]).toMatch(/^The strongest test player won 50 of 100/);
   });
 
+  it("a run that has an act more: says so, and not that more runs die in an act the build before did not have", () => {
+    const longer = (ps: readonly Played[]): Played[] => ps.map((p) => (p.row.result === "won" ? { ...p, row: { ...p.row, act: 4 } } : p));
+    const now = [...longer(plain("strongest", 20, 54)), ...plain("strongest", 0, 6, () => lostTo(4, 2))];
+    const l = lines(read([...now, ...then(plain("strongest", 20, 60))], { before: THEN }));
+    expect(l[0]).toBe("Since the build before (999999999, of 18 December 2026) a whole run is 4 acts now, and was 3, and nothing else moved enough to call: the strongest test player won 20 of 80 runs, and 20 of 80 then.");
+    const fewer = lines(read([...now, ...then(plain("strongest", 75, 5))], { before: THEN }));
+    expect(fewer[0]).toMatch(/^Since the build before \(999999999, of 18 December 2026\): a whole run is 4 acts now, and was 3; the strongest test player wins less, 20 of 80 runs against 75 of 80 \(sure\)/);
+    expect(fewer[0]).not.toContain("Act 4");
+  });
+
   it("says nothing of a change nobody would feel, however sure it is", () => {
     const light = (ps: readonly Played[], cost: number): Played[] => ps.map((p) => ({ ...p, row: { ...p.row, fights: [{ ...lostTo(1, 0).fights[0]!, hpIn: 60, hpOut: 60 - cost, won: true }, ...p.row.fights] } }));
     expect(lines(read([...light(plain("strongest", 50, 50), 1), ...then(light(plain("strongest", 50, 50), 0))], { before: THEN }))[0]).toMatch(/^Nothing moved enough to call/);
