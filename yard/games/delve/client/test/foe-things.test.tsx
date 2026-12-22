@@ -8,14 +8,14 @@ import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
-import { doneTo, goesBy, headsOver, thingsOn } from "../foe-things.tsx";
+import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
-import { foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
+import { besideShown, foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
@@ -51,19 +51,24 @@ describe("what the foes have on the course", () => {
     const said = (sign: FoeSign) => ({ e: "mech", by: "course", ev: "sign", n: sign.n ?? 1, about: { own: sign } }) as unknown as DelveEvent;
     const rest = { inner: { hp: 70, gold: 0, deck: [], encounter: { turn: 1, energy: 0, block: 0, drunk: 0, statuses: {}, hand: [], window: [], unseen: [], discard: [], exhausted: [], habits: [], enemies: [], beats: [], meter: 0, augie: 0, held: { symbols: [], wilds: 0 } } }, row: [], fired: 0 } as unknown as DelveView;
     const bite: FoeSign = { foe: 7, kind: "bite", on: { block: 2 }, n: 9 }, stone: FoeSign = { foe: 7, kind: "stone", on: { block: 0 } };
-    const worked = { e: "row", row: [], card: null, from: null, to: null } as unknown as DelveEvent;
+    const letGo = { e: "cardMoved", card: 3, from: "hand", to: "discard" } as unknown as DelveEvent;
+    const cleared = { e: "row", row: [], card: null, from: null, to: null } as unknown as DelveEvent;
     const seenOn = (turn: number, view: DelveView) => stillDone({ obs: at(turn), shown: null, view });
 
-    it("draws the Hound's head back as the Work ends, and still counts its bite as told", () => {
-      const bitten = engine.fold(rest, said(bite)), over = engine.fold(bitten, worked);
+    // Regression (2026-12-22, seen in the Shell-Beast's film): the shell struck back while still shut, and from the second
+    // turn on no bite and no shut shell would have shown.
+    it("draws the Hound's head back as the Work ends and the foes act, and brings it down again in the next Work", () => {
+      const bitten = engine.fold(rest, said(bite)), over = engine.fold(bitten, letGo);
       expect(seenOn(1, bitten)).toEqual([bite]);
       expect(seenOn(1, over)).toEqual([]);
       expect(foesDid({ obs: at(1), shown: null, view: over })).toEqual([bite]);
+      const next = engine.fold(engine.fold(over, { e: "turnStarted", turn: 2 } as DelveEvent), cleared);
+      expect(seenOn(2, engine.fold(next, said(bite)))).toEqual([bite]);
     });
 
     // Regression (2026-12-22, seen in the Hod-carrier's film): his stones landed, went as the next turn started, and came back with its page.
     it("leaves a stone where it landed until the page is the next turn's, whatever is told after that turn has started", () => {
-      const landed = engine.fold(engine.fold(engine.fold(rest, worked), said(stone)), { e: "turnStarted", turn: 2 } as DelveEvent);
+      const landed = engine.fold(engine.fold(engine.fold(rest, letGo), said(stone)), { e: "turnStarted", turn: 2 } as DelveEvent);
       const later: FoeSign = { foe: 8, kind: "stops", on: { card: 3 } };
       expect(seenOn(1, engine.fold(landed, said(later)))).toEqual([stone]);
       expect(seenOn(2, landed)).toEqual([]);
@@ -105,6 +110,31 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");
     expect(does({ ask: undefined })).toBeNull();
+  });
+
+  it("turns the shield as its bearer does, and has it for no other foe", () => {
+    const bearer = { uid: 7, ask: "bearer", from: 3, to: 5 } as unknown as CourseView["foes"][number];
+    expect(shieldAt(bearer, [sign("stops")])).toEqual({ from: 3, to: 5 });
+    expect(shieldAt(bearer, [{ foe: 7, kind: "turns", on: { block: 0, to: 2 } }])).toEqual({ from: 0, to: 2 });
+    expect(shieldAt({ uid: 7, ask: "hound", at: 2 } as unknown as CourseView["foes"][number], [])).toBeNull();
+  });
+
+  // Regression (2026-12-22, seen with the page's own motion on): her light left the column as the last card fired, and nothing went when he took it.
+  it("leaves a light beside the course until the Lamp-thief takes it, one set there this Work too", () => {
+    const work = (s: DelveState): DelveState => {
+      const r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const before: DelveState = { inner: foeFight([{ key: "thief", move: "Snatch" }], ["lamp"]).s, row: [] };
+    const lamp = engine.observe(before).inner.run.deck.find((c) => (c.card as string) === "delve_lamp")!.uid as unknown as number;
+    const laid = engine.step(before, KEY.lay(lamp, 0));
+    if (!laid.ok) throw new Error(laid.reason);
+    const [shown, obs] = [engine.observe(laid.state), engine.observe(work(laid.state))];
+    const view = { ...engine.present(laid.state), fired: shown.turn!.fires.length };
+    expect(shown.turn!.after.signs).toContainEqual({ foe: expect.any(Number), kind: "takes", on: { light: lamp } });
+    expect(besideShown({ obs, shown, view }).map((b) => b.uid)).toContain(lamp);
+    expect(besideShown({ obs, shown: null, view }).map((b) => b.uid)).not.toContain(lamp);
   });
 
   it("puts what the King takes in his own arms until his next turn, and then in the Hall Miner's he hands it to", () => {

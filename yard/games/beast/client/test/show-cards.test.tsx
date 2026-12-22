@@ -34,10 +34,10 @@ const encOf = (s: GameState) => {
 };
 const cageState = (s: GameState): CageState => encOf(s).mech![CAGE] as unknown as CageState;
 
-/** A room of the pack with these cards in the hand. */
-function room(hand: readonly Card[]): BeastState {
+/** A room of the pack, by its key, with these cards in the hand. */
+function room(hand: readonly Card[], key = "pair"): BeastState {
   const deck = hand.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier }));
-  return encounterState(game, { caseId: pieceCaseId({ key: "pair" }), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1) as BeastState;
+  return encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1) as BeastState;
 }
 const uidOf = (s: BeastState, k: KindKey): number => encOf(s).piles.hand.map((h) => h.uid as unknown as number).find((u) => s.run.deck[u as never]!.card === kindId(k))!;
 
@@ -93,6 +93,13 @@ describe("how loud a card is now", () => {
     expect(loud(s)).toBe(3);
     const after = press(s, `play:${uidOf(s, "lights_out")}`);
     expect(loud(after)).toBe(5);
+  });
+
+  it("beside three Kennel Dogs a loud card wears the Loud printed on it: the barking is no part of it", () => {
+    const s = room([["encore", 0], ...REST], "a3_dogs");
+    const loud = (k: KindKey): number | null => loudNow(engine.observe(s), { card: kindId(k), tier: 0, uid: uidOf(s, k) } as never);
+    expect([loud("encore"), loud("duck")]).toEqual([3, null]);
+    expect(pageOf(s)).not.toContain("now)");
   });
 
   it("Jumble Sale's prompt says its Loud and its draw after each card given", () => {

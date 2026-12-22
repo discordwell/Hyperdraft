@@ -141,7 +141,7 @@ describe("section 9's fight, card for card", () => {
     expect([t1.strength, t2.strength, t3.strength, t4.strength]).toEqual([0, 0, 1, 1]);
   });
 
-  it("promise 3: at the whistle the laid cards couple and each fires once in flatcar order: the Shovel's 2 Heat, then the Hammer spends it for 12", () => {
+  it("promise 3: at the whistle the laid cards couple and each activates once in carriage order: the Shovel's 2 Heat, then the Hammer spends it for 12", () => {
     // Turn 1's whistle: the Gang falls from 75 to 63; turn 2's run then adds the Shovel's 2 and the Hammer sits out.
     expect([t1.gang, t2.gang]).toEqual([EXAMPLE.foeHp, 63]);
     expect(t2.cars).toEqual({ "1": "coal_shovel", "2": "steam_hammer" });
@@ -182,7 +182,7 @@ describe("section 9's fight, card for card", () => {
     expect(legalAction(game, poor, "endTurn::hb")).toBeNull();
   });
 
-  it("promise 10: the highball's three cars throw three Cinders, on top of turn 4's draw; the fight ends at the whistle and none burns; none is left after it", () => {
+  it("promise 10: the highball's three carriages throw three Cinders, on top of turn 4's draw; the fight ends at the whistle and none burns; none is left after it", () => {
     expect(t4.hand.filter((k) => k === "cinder")).toHaveLength(3);
     expect([t3.hp, t4.hp, wonAt(end)]).toEqual([70, 63, 63]);
     expect(Object.values(end.run.deck).some((c) => c.card === CINDER)).toBe(false);

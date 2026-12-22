@@ -21,9 +21,10 @@
 //   `offerOffer`) and what the chart says of a stop (`pickUpSays`, `offerSays`).
 // - Words are checked against the research's lists (docs/yard/last-train/research/, `belongs.py check`).
 //
-// The words of a train act (synthesis 4): a Played face says "fire" and "car", as section 4's table words the owner's
-// Played faces; a Coupled face's acts on the train and its listeners say "activate" and "carriage", the owner's words for
-// his eight, so his sentences come out of the same renderer as every other card's. The rules say both pairs are one.
+// 2026-12-21, one set of words, the owner's own from his eight cards (LN216, LN217): the place a card rides is a
+// "carriage", empty or loaded, and what it does each pass is "activate"; what does it again in one turn is a "repeat".
+// Every face, rule, fitting, intent and line of the train says those and no others ("flatcar", "car" and "fire" said the
+// same three things before), a card's own name aside (Mail Car, Dining Car, the Hook Car).
 
 import type { CardDef, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
@@ -37,15 +38,16 @@ import { TRAIN_TUNING, trainTuning } from "./tuning.ts";
 
 // ---- a card's words ------------------------------------------------------------------------------------------------
 
-/** Which face an act is on: a Played face says "fire" and "car", a Coupled face "activate" and "carriage". */
+/** Which face an act is on. */
 export type Face = "played" | "coupled";
 
 /** What a count a card reads is called on the card. */
 const TALLY: Readonly<Record<Tally, string>> = {
-  repeatsRun: "repeat fire this pass",
-  repeatsTurn: "repeat fire this turn",
+  repeatsRun: "repeat this pass",
+  repeatsTurn: "repeat this turn",
   drawnPast: "card drawn this turn past your hand",
-  named: "car a foe's intent names this turn",
+  // Regression (a player's run, 2026-12-22): "a carriage a foe's intent names this turn", which nobody would say.
+  named: "carriage a foe is going for",
   cinders: "Cinder in your hand",
 };
 
@@ -58,14 +60,15 @@ const HEARS: Readonly<Record<Hears, string>> = {
   thirdPast: "whenever you draw your third card this turn past your hand",
   carHeat: "whenever another carriage makes Heat",
   // 2026-12-13, LN217: the owner's Dead Man's Switch, "When this carriage is destroyed, activate every other carriage."
+  // His word is the game's for a carriage a hit takes off the train (2026-12-22: it was "knocked loose" everywhere else).
   lost: "when this carriage is destroyed",
 };
 
 /** A car the train's rules name, on each face. */
 const CAR: Readonly<Record<Face, Readonly<Record<CarName, string>>>> = {
-  played: { ahead: "the car ahead", behind: "the car behind", rear: "your rearmost car", front: "your front car" },
+  played: { ahead: "the carriage ahead", behind: "the carriage behind", rear: "your back carriage", front: "your front carriage" },
   // 2026-12-13, LN217: the owner's Double Shift, "Activate the preceding carriage again."
-  coupled: { ahead: "the preceding carriage", behind: "the next carriage", rear: "your rearmost carriage", front: "your front carriage" },
+  coupled: { ahead: "the preceding carriage", behind: "the next carriage", rear: "your back carriage", front: "your front carriage" },
 };
 
 /** A small whole number as a person says it; a larger one as digits. */
@@ -105,6 +108,9 @@ function inner(acts: readonly Act[], face: Face, t: TrainTuning, place?: Place):
   return andList(partsOf(acts, face, t, place).map((p) => (p.alone ? p.sentences.join(" and ") : p.clause)));
 }
 
+/** What a face does without its price, after what it does with it: a hit there says its number alone ("; without it, deal 4"). */
+const less = (acts: readonly Act[], face: Face, t: TrainTuning): string => inner(acts, face, t).replace(/^deal (\d+) damage/, "deal $1");
+
 /**
  * Where a coupled car stands as its words are read: its flatcar, and every flatcar coupled then, its own among them. A
  * Coupled face read at a place names by number the cars its acts reach, and says where there is none, by the rules the
@@ -142,25 +148,25 @@ function placedPart(a: Act, t: TrainTuning, p: Place): Part | null {
   switch (a.do) {
     case "fire": {
       const f = reach(a.car, p);
-      return f === null ? alone(`no carriage ${SIDE[a.car]} to activate`) : clause(`activate car ${f}${a.car === "ahead" ? " again" : ""}`);
+      return f === null ? alone(`no carriage ${SIDE[a.car]} to activate`) : clause(`activate carriage ${f}${a.car === "ahead" ? " again" : ""}`);
     }
     case "swap": {
       // A front-and-rear swap says the same wherever its car stands.
       if (a.which === "ends") return null;
       const [x, y] = swapPair(p.coupled, a.which, p.flatcar);
-      if (x !== null && y !== null) return a.fire ? alone(`swap cars ${x} and ${y}`, "activate both") : alone(`swap cars ${x} and ${y}`);
+      if (x !== null && y !== null) return a.fire ? alone(`swap carriages ${x} and ${y}`, "activate both") : alone(`swap carriages ${x} and ${y}`);
       // One other car, or none: nothing swaps, and a fire fires the one there is (a Coupling Rod fires no Coupling Rod).
       if (x === null || !a.fire) return alone(`${x === null ? "no other carriage" : "only one other carriage"}, so nothing swaps${a.fire ? " or activates" : ""}`);
-      return alone("only one other carriage, so nothing swaps", `activate car ${x}`);
+      return alone("only one other carriage, so nothing swaps", `activate carriage ${x}`);
     }
     case "loose": {
       const f = reach(a.car, p);
-      return f === null ? alone(`no carriage ${SIDE[a.car]} to knock loose`) : clause(`knock car ${f} loose`);
+      return f === null ? alone(`no carriage ${SIDE[a.car]} to destroy`) : clause(`destroy carriage ${f}`);
     }
     case "uncouple": {
       const f = reach(a.car, p);
       if (f === null) return alone(`no carriage ${SIDE[a.car]} to uncouple`);
-      const off = `uncouple car ${f} to your ${a.to === "hand" ? "hand" : "discard pile"}`;
+      const off = `uncouple carriage ${f} to your ${a.to === "hand" ? "hand" : "discard pile"}`;
       return a.then === undefined ? clause(off) : alone(off, inner(a.then, "coupled", t, p));
     }
     default:
@@ -193,7 +199,7 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
     case "heat": {
       // 2026-12-13, LN216: the owner's Coal Shovel, "Generate 2 Heat.": a car generates its Heat.
       const made = `${face === "coupled" ? "generate" : "gain"} ${a.n} Heat`;
-      return a.ifAhead === undefined ? clause(made) : alone(`${made}, and ${a.ifAhead} more if the car ahead of it made Heat this pass`);
+      return a.ifAhead === undefined ? clause(made) : alone(`${made}, and ${a.ifAhead} more if the preceding carriage made Heat this pass`);
     }
     case "doubleHeat":
       // 2026-12-13, LN217: the owner's Runaway Boiler, "Double your Heat."
@@ -203,38 +209,36 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
       return alone(`take 1 damage for every ${t.boilerEvery} Heat remaining at end of turn`);
     case "spend":
       // 2026-12-13, LN216: the owner's Steam Hammer, "Spend 2 Heat to deal 12 damage."
-      return alone(`spend ${a.heat} Heat to ${inner(a.then, face, t)}${a.else === undefined ? "" : `; without it, ${inner(a.else, face, t)}`}`);
+      return alone(`spend ${a.heat} Heat to ${inner(a.then, face, t)}${a.else === undefined ? "" : `; without it, ${less(a.else, face, t)}`}`);
     case "fire":
-      return clause(face === "coupled" ? `activate ${CAR.coupled[a.car]}${a.car === "ahead" ? " again" : ""}` : `fire ${CAR.played[a.car]}`);
+      return clause(face === "coupled" ? `activate ${CAR.coupled[a.car]}${a.car === "ahead" ? " again" : ""}` : `activate ${CAR.played[a.car]}`);
     case "fireAll":
       // 2026-12-13, LN217: the owner's Dead Man's Switch, "activate every other carriage."
       if (face === "coupled") return clause("activate every other carriage");
-      return clause(prev?.do === "loose" || prev?.do === "uncouple" ? "fire every other car" : "fire every car");
+      return clause(prev?.do === "loose" || prev?.do === "uncouple" ? "activate every other carriage" : "activate every carriage");
     case "swap": {
       // 2026-12-13, LN217: the owner's Coupling Rod, "Swap two carriages. Activate both."
       if (face === "coupled") {
-        const swapped = a.which === "sides" ? "swap two carriages" : "swap your front and rear carriages";
+        const swapped = a.which === "sides" ? "swap two carriages" : "swap your front and back carriages";
         return a.fire ? alone(swapped, "activate both") : alone(swapped);
       }
-      const swapped = a.which === "sides" ? "swap the cars either side of it" : "swap your front and rear cars";
-      return alone(a.fire ? `${swapped} and fire both` : swapped);
+      const swapped = a.which === "sides" ? "swap the carriages either side of it" : "swap your front and back carriages";
+      return alone(a.fire ? `${swapped} and activate both` : swapped);
     }
     case "loose":
-      return clause(`knock ${CAR[face][a.car]} loose`);
+      return clause(`destroy ${CAR[face][a.car]}`);
     case "uncouple": {
       const off = `uncouple ${CAR[face][a.car]} to your ${a.to === "hand" ? "hand" : "discard pile"}`;
       return a.then === undefined ? clause(off) : alone(off, `if you do, ${inner(a.then, face, t)}`);
     }
     case "highball":
-      // Asks T7-early-highball-words and T7-highball-cinder: it runs the cars coupled now (a card laid this turn couples
-      // at the whistle, after it), and each car that runs throws a Cinder, as the highball rule says. Where the Cinder
-      // lands is the Couple face's sentence and the Highball keyword's: with it the face no longer fits the hand's card
-      // (client test/faces.test.tsx).
-      return alone("highball now: your coupled cars run again, the Drag clears, and each throws a Cinder");
+      // The keyword alone, its meaning a hover away, and what it runs now in the hand's tooltip (client fight.tsx
+      // `handLine`). 2026-12-21, the owner: nothing does a keyword's job in spelled-out words.
+      return alone("highball now");
     case "aim":
       return alone(a.at === "target" ? "the train's hits go to this foe while it stands" : "the train's hits go to the weakest foe");
     case "burn": {
-      const without = a.else === undefined ? "" : `; without one, ${inner(a.else, face, t)}`;
+      const without = a.else === undefined ? "" : `; without one, ${less(a.else, face, t)}`;
       return alone(a.n === 1 ? `burn a Cinder in your hand to ${inner(a.each, face, t)}${without}` : `burn every Cinder in your hand and ${inner(a.each, face, t)} for each${without}`);
     }
     case "throw":
@@ -273,19 +277,24 @@ export function faceWords(acts: readonly Act[], face: Face, t: TrainTuning = TRA
 /** A tier's index into a card's `ByTier` acts: 0 for the chassis's base, 1 for every tier above it. */
 const at = (tier: number): 0 | 1 => (tier > 0 ? 1 : 0);
 
-/** A train card's words at a tier, from its data: both faces, or once when they do the same. */
-export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING): string {
+/**
+ * A train card's words at a tier, from its data: both faces, or once when they do the same. `cost`: what playing it
+ * costs, where it is known; a card that costs less than the least a lay does says what laying it costs. Regression (two
+ * players' looks, 2026-12-21): a card marked 0 took 1 energy to lay, and nothing on it said so.
+ */
+export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null): string {
   const played = d.played[at(tier)];
   const coupled = d.coupled[at(tier)];
-  if (JSON.stringify(played) === JSON.stringify(coupled)) return `Play or couple: ${faceWords(played, "coupled", t)}`;
-  return `Play: ${faceWords(played, "played", t)} Couple: ${faceWords(coupled, "coupled", t)}`;
+  const lay = cost !== null && cost < t.layFloor ? ` for ${t.layFloor}` : "";
+  if (JSON.stringify(played) === JSON.stringify(coupled)) return `${lay === "" ? "Play or couple" : `Play for ${cost}, or couple${lay}`}: ${faceWords(played, "coupled", t)}`;
+  return `Play: ${faceWords(played, "played", t)} Couple${lay}: ${faceWords(coupled, "coupled", t)}`;
 }
 
 /** The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). */
 export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
   // The Asbestos Gloves' number beside the burn (T5 r1 finding 13: the face said 2 with the Gloves bolted on).
   const held = a.cinders === "burn" ? `Held at the end of your turn, it burns you for ${a.burn} (${a.gloves} with Asbestos Gloves).` : "Held at the end of your turn, it goes to your discard pile and stays.";
-  return `Can't be played. Lay it for ${t.layFloor}: a dead car. ${held} Gone when the fight ends.`;
+  return `Can't be played. Lay it for ${t.layFloor}: a dead carriage. ${held} Gone when the fight ends.`;
 }
 
 /**
@@ -297,15 +306,16 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
 export function hardJunkWords(game: Game, card: CardDef, t: TrainTuning = TRAIN_TUNING): string {
   const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
   const says = card.type === "junk" && card.says !== undefined ? ` ${card.says}` : "";
-  return `${stays} Can't be played; lay it for ${t.layFloor} as a dead car.${says}`;
+  return `${stays} Can't be played; lay it for ${t.layFloor} as a dead carriage.${says}`;
 }
 
 /** A card's words at a tier (the module's `cardText`); null for a card that is no train card. */
 export function cardWords(game: Game, card: CardDef, tier: number): string | null {
   if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game));
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, card, trainTuning(game));
-  const d = card.type === "junk" ? null : cardData(card);
-  return d === null ? null : dataWords(d, tier, trainTuning(game));
+  if (card.type === "junk" || !("base" in card)) return null;
+  const d = cardData(card);
+  return d === null ? null : dataWords(d, tier, trainTuning(game), (tier > 0 ? card.upgraded : card.base).cost);
 }
 
 // ---- the rules -----------------------------------------------------------------------------------------------------
@@ -315,37 +325,37 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING): readonly MechRule[] {
   const floor = t.layFloor <= 0 ? "" : `, but a lay never costs less than ${t.layFloor}`;
   const hitCar =
     t.carHit === "loose"
-      ? `A hit on a car meets your Block. If any of it gets past, the car takes up to ${t.hold} of it and is knocked loose, and you take the rest.`
-      : `A hit on a car meets your Block; what gets past comes off the car's ${t.hold} Hold, and at 0 the car is knocked loose. You take what its Hold could not.`;
-  const chain = t.chain === "none" ? "A car fired by an activation activates nothing." : "A car fired by an activation may activate others, but a car a Coupling Rod fired fires no Coupling Rod.";
+      ? `A hit on a carriage meets your Block. If any of it gets past, the carriage takes up to ${t.hold} of it and is destroyed, and you take the rest.`
+      : `A hit on a carriage meets your Block; what gets past comes off the carriage's ${t.hold} Hold, and at 0 the carriage is destroyed. You take what its Hold could not.`;
+  const chain = t.chain === "none" ? "A carriage that another activates sets off nothing of its own." : "A carriage that another activates may activate others, but a Coupling Rod never sets off a Coupling Rod that one set off.";
   return [
-    { id: "train.cars", text: `Your train is the locomotive, then flatcars numbered from 1, then the caboose. A run starts with ${numberWord(t.startFlatcars)} flatcars, and each Pick-up brings one more, up to ${numberWord(t.cap)}. A card coupled on a flatcar is a car, or carriage.` },
-    { id: "train.lay", text: `Each card in your hand can be played, or laid on a free flatcar. Either way it costs its cost${floor}. A laid card couples on when you end your turn.` },
+    { id: "train.cars", text: `Your train is the locomotive, then carriages numbered from 1, then the caboose. A run starts with ${numberWord(t.startFlatcars)} empty carriages, and each Pick-up brings one more, up to ${numberWord(t.cap)}. A card you couple loads one for the rest of the fight.` },
+    { id: "train.lay", text: `Each card in your hand can be played, or laid on an empty carriage. Either way it costs its cost${floor}. A laid card couples on when you end your turn.` },
     // A1 fixer (verifier finding 10): "stays on the train for the rest of the fight" was not so for a car that leaves.
-    { id: "train.coupled", text: "A coupled card stays on the train and out of your draw until the fight ends or its car leaves the train. It goes back into your deck when the fight ends." },
-    { id: "train.leaves", text: "A car leaves the train only when it is knocked loose, hooked, pulled off by a foe, or uncoupled by a card. A car knocked loose or pulled off goes to your discard pile and comes round again." },
-    { id: "train.run", text: "At the start of each turn, after you draw, the train makes its pass: the locomotive fires, then every coupled car from flatcar 1 to the last, then the caboose." },
+    { id: "train.coupled", text: "A coupled card stays on the train and out of your draw until the fight ends or its carriage leaves the train. It goes back into your deck when the fight ends." },
+    { id: "train.leaves", text: "A carriage leaves the train only when it is destroyed, hooked, pulled off by a foe, or uncoupled by a card. The card of one destroyed or pulled off goes to your discard pile and comes round again." },
+    { id: "train.run", text: "At the start of each turn, after you draw, the train makes its pass: the locomotive, then every loaded carriage from carriage 1 to the last, then the caboose." },
     // A1 fixer (verifier finding 10): the chain's clause did not read aloud or cold.
-    { id: "train.again", text: `Activating a car fires it at once. A card fires a given car at most once in a chain. A chain is all that follows from one car firing, one card you play, or one car leaving. ${chain}` },
-    { id: "train.sit-out", text: "A car a foe stands on does not fire. Drag: the rearmost cars, as many as the Drag, sit out each pass." },
-    { id: "train.aim", text: "Your cars' hits land first on a foe standing on a car, the frontmost first, then on the first foe ahead, then on the first foe alongside, then on any other foe. A card you play hits the foe you aim it at." },
-    { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple on and each fires once, in flatcar order." : "When you end your turn, the cards you laid couple on. They first fire on the next pass." },
+    { id: "train.again", text: `A carriage that activates does what its card says, at once. One that activates again in the same turn is a repeat. A card activates a given carriage at most once in a chain. A chain is all that follows from one carriage activating, one card you play, or one carriage leaving. ${chain}` },
+    { id: "train.sit-out", text: "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass." },
+    { id: "train.aim", text: "Your carriages' hits land first on a foe standing on a carriage, the frontmost first, then on the first foe ahead, then on the first foe alongside, then on any other foe. A card you play hits the foe you aim it at." },
+    { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple on and each activates once, front to back." : "When you end your turn, the cards you laid couple on. They first activate on the next pass." },
     {
       id: "train.highball",
-      text: `Highball: pay ${t.highball} energy as you end your turn, and the whole train runs again. It runs past the Drag and clears it. Each car that ran throws a Cinder onto your next draw.`,
+      text: `Highball: pay ${t.highball} energy as you end your turn, and the whole train runs again. It runs past the Drag and clears it. Each carriage that ran throws a Cinder onto your next draw.`,
     },
     { id: "train.heat", text: "Heat stays between turns and costs nothing to hold. Heat and Drag are gone when the fight ends." },
     { id: "train.spend", text: "A card that spends Heat, Block or a Cinder you do not have does nothing, unless it says what it does without." },
-    { id: "train.foes", text: "Foes act on the train. A foe ahead lays Drag. A foe alongside hits the car its intent names. A foe aboard climbs onto a car." },
+    { id: "train.foes", text: "Foes act on the train. A foe ahead lays Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage." },
     { id: "train.car-hit", text: hitCar },
-    { id: "train.smoke", text: "A foe in the smoke hides its intent until something hits it this turn." },
+    { id: "train.smoke", text: "You can't see what a foe in the smoke will do until something hits it this turn." },
     { id: "train.end", text: "The fight ends when the last foe falls, or the Company Town does. Coupled and hooked cards go back into your deck." },
-    { id: "train.pick-up-cap", text: `A Pick-up at ${numberWord(t.cap)} flatcars brings no flatcar. Its riders pay you ${t.pickUpAtCap} scrip instead.` },
-    ...(t.backCar === "short" ? [{ id: "train.back-car", text: "Once the Hangman takes your back car, your train is a flatcar short until you beat the Hangman Express." }] : []),
+    { id: "train.pick-up-cap", text: `A Pick-up at ${numberWord(t.cap)} carriages brings no more. Its riders pay you ${t.pickUpAtCap} instead.` },
+    ...(t.backCar === "short" ? [{ id: "train.back-car", text: "Once the Hangman takes your back carriage, your train is a carriage short until you beat the Hangman Express." }] : []),
     { id: "train.offer", text: "The Offer pays you the shop's price for the card you leave on the siding. That card is gone for the run." },
     // Promise 21 (A1 fixer, verifier finding 8): the Berth's rule, which no module stated.
     // Promise 15: no rule names a turn's number, so "the fight's first pass", not "turn 1".
-    { id: "train.berth", text: "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its flatcar, so its car runs in the fight's first pass." },
+    { id: "train.berth", text: "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its carriage, so its carriage runs in the fight's first pass." },
   ];
 }
 
@@ -362,7 +372,7 @@ const flatcarOf = (ev: MechEvent): number | null => (ev.about?.block === undefin
 /** "Car 3" for an event about a flatcar, else "A car". */
 const carOf = (ev: MechEvent): string => {
   const f = flatcarOf(ev);
-  return f === null ? "A car" : `Car ${f}`;
+  return f === null ? "A carriage" : `Carriage ${f}`;
 };
 
 /**
@@ -385,30 +395,30 @@ const carOf = (ev: MechEvent): string => {
  * 1." named no card). Core's `tell`, which sees no card, says the line without it.
  */
 export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: string) => string>> = {
-  couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `flatcar ${flatcarOf(ev)}`}.`,
+  couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
   // A car starting to fire (run.ts `fireCar`): the log's and the screen's mark of whose hits follow, and no line; `fire`
   // says the car after its acts (T5 r2).
   firing: () => "",
-  fire: (ev) => `${carOf(ev)} fires${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
-  run: (ev) => (ev.n === 0 ? "The train runs, and no car fires." : `The train runs: ${ev.n === 1 ? "1 car fires" : `${ev.n} cars fire`}.`),
+  fire: (ev) => `${carOf(ev)} activates${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
+  run: (ev) => (ev.n === 0 ? "The train runs, and no carriage activates." : `The train runs: ${ev.n === 1 ? "1 carriage activates" : `${ev.n} carriages activate`}.`),
   // Ask T7-early-highball-words: a highball played before any car coupled said "the whole train runs again, 0 cars".
-  highball: (ev) => `Highball: ${ev.n === 0 ? "no car is coupled to run" : `the whole train runs again, ${ev.n === 1 ? "1 car" : `${ev.n} cars`}`}, and the Drag is gone.`,
+  highball: (ev) => `Highball: ${ev.n === 0 ? "no carriage is coupled to run" : `the whole train runs again, ${ev.n === 1 ? "1 carriage" : `${ev.n} carriages`}`}, and the Drag is gone.`,
   throw: (ev) => `${cinders(ev.n)} thrown onto your next draw.`,
   // The health it takes is the chassis's next line (whistle.ts): this says only why.
   boiler: () => "The Runaway Boiler runs too hot.",
-  loose: (ev, _w, card) => (named(ev, card) ? `${card} is knocked loose from flatcar ${flatcarOf(ev)}.` : `${carOf(ev)} is knocked loose.`),
-  uncouple: (ev, _w, card) => (named(ev, card) ? `${card} is uncoupled from flatcar ${flatcarOf(ev)}.` : `${carOf(ev)} is uncoupled.`),
-  hook: (ev, _w, card) => (named(ev, card) ? `The Hangman's hook takes ${card} from flatcar ${flatcarOf(ev)}.` : `The Hangman's hook takes ${flatcarOf(ev) === null ? "your rearmost car" : `car ${flatcarOf(ev)}`}.`),
-  drop: (ev) => `The hook car falls, and ${ev.n === 1 ? "its card drops" : `its ${ev.n} cards drop`} into your discard pile.`,
-  pull: (ev, _w, card) => (named(ev, card) ? `The Devil pulls ${card} off flatcar ${flatcarOf(ev)}.` : `The Devil pulls ${flatcarOf(ev) === null ? "a car" : `car ${flatcarOf(ev)}`} off the train.`),
-  board: (ev) => `A foe boards ${flatcarOf(ev) === null ? "the train" : `car ${flatcarOf(ev)}`}.`,
+  loose: (ev, _w, card) => (named(ev, card) ? `Carriage ${flatcarOf(ev)} is destroyed, and ${card} goes to your discard pile.` : `${carOf(ev)} is destroyed.`),
+  uncouple: (ev, _w, card) => (named(ev, card) ? `${card} is uncoupled from carriage ${flatcarOf(ev)}.` : `${carOf(ev)} is uncoupled.`),
+  hook: (ev, _w, card) => (named(ev, card) ? `The Hangman's hook takes ${card} from carriage ${flatcarOf(ev)}.` : `The Hangman's hook takes ${flatcarOf(ev) === null ? "your back carriage" : `carriage ${flatcarOf(ev)}`}.`),
+  drop: (ev) => `The Hook Car falls, and ${ev.n === 1 ? "its card drops" : `its ${ev.n} cards drop`} into your discard pile.`,
+  pull: (ev, _w, card) => (named(ev, card) ? `The Devil pulls ${card} off carriage ${flatcarOf(ev)}.` : `The Devil pulls ${flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} off the train.`),
+  board: (ev) => `A foe boards ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
   drag: (ev) => `${ev.n} more Drag on the line.`,
   // T5 r1 finding 9: the first model was "another" beside core's "Model arrives".
   build: (ev) => (ev.n <= 1 ? "The Company Town builds a model." : "The Company Town builds another model."),
   // LN213: the train picks up the damned on the way. n: the flatcars after it, 0 when the train was at its cap and the riders paid.
-  pickUp: (ev) => (ev.n === 0 ? "A Pick-up: the riders have no room, so they pay their fare." : `A Pick-up: riders climb aboard with a flatcar, and your train has ${ev.n} flatcars.`),
+  pickUp: (ev) => (ev.n === 0 ? "A Pick-up: the riders have no room, so they pay their fare." : `A Pick-up: riders climb aboard with a carriage, and your train has ${ev.n} carriages.`),
   heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} makes ${ev.n} Heat.`,
-  swap: (ev) => (flatcarOf(ev) === null ? "Two cars change places." : `Cars ${flatcarOf(ev)} and ${ev.n} change places.`),
+  swap: (ev) => (flatcarOf(ev) === null ? "Two carriages change places." : `Carriages ${flatcarOf(ev)} and ${ev.n} change places.`),
   sendOff: (ev) => `The Company Town falls, and ${ev.n === 1 ? "its model goes" : "its models go"} with it.`,
 };
 
@@ -448,8 +458,7 @@ export type TrainView = {
   readonly repeats: number;
   readonly drawnPast: number;
   /**
-   * The flatcars a foe's intent names this turn, in train order (ask T7-early-named: the fight brackets each in lemon).
-   * The A1 architect added it; it reads `turn.named`, which the train sets as the turn starts from the foes' shown intents.
+   * The flatcars the foes' shown intents name on the train as it stands, in train order (types.ts `carsNamed`).
    */
   readonly named: readonly number[];
 };
@@ -471,8 +480,8 @@ export function carWords(game: Game, key: string, tier: number, place: Place): s
   return d === null ? null : faceWords(d.coupled[at(tier)], "coupled", trainTuning(game), place);
 }
 
-/** What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid as text. */
-export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>): Json {
+/** What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid as text. `named`: the carriages the foes aim at. */
+export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, named: readonly number[] = []): Json {
   const data = dataOf(game);
   const t = trainTuning(game);
   const drag = dragged(s);
@@ -485,13 +494,13 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const uid = s.cars[String(f)];
     const boarded = s.boarders[String(f)] !== undefined;
     if (uid === undefined) {
-      flatcars.push({ flatcar: f, card: null, boarded, sits: null, chip: "free", last: 0 });
+      flatcars.push({ flatcar: f, card: null, boarded, sits: null, chip: "empty", last: 0 });
       continue;
     }
     const c = cards[String(uid)];
     const d = c === undefined ? null : data(c.key);
     const sits = boarded ? "boarder" : drag.has(f) ? "drag" : null;
-    const does = d === null || c === undefined ? "A dead car." : faceWords(d.coupled[at(c.tier)], "coupled", t, { flatcar: f, coupled });
+    const does = d === null || c === undefined ? "A dead carriage." : faceWords(d.coupled[at(c.tier)], "coupled", t, { flatcar: f, coupled });
     const chip = sits === "boarder" ? "Sits out: a foe stands on it." : sits === "drag" ? "Sits out: Drag." : does;
     flatcars.push({ flatcar: f, card: { uid, name: c?.name ?? "a card", key: c?.key ?? "", paint: d?.paint ?? null }, boarded, sits, chip, last: s.lastRun[String(f)] ?? 0 });
   }
@@ -504,7 +513,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     built: s.built,
     repeats: s.run.repeats,
     drawnPast: s.turn.drawnPast,
-    named: s.turn.named.map(Number).sort((a, b) => a - b),
+    named,
   };
   return view as unknown as Json;
 }
@@ -513,10 +522,10 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
 export function trainNarrate(view: Json, words: Words): readonly string[] {
   void words;
   const v = view as unknown as TrainView;
-  const lines = [`Train: Heat ${v.heat}, Drag ${v.drag}, ${v.free} of ${v.flatcars.length} flatcars free.`];
+  const lines = [`Train: Heat ${v.heat}, Drag ${v.drag}, ${v.free} of ${v.flatcars.length} carriages empty.`];
   // Each car's paint, which Pressure Gauge counts (T5 r1 finding 13: both first-timers met "three paints" on no screen).
-  for (const f of v.flatcars) lines.push(f.card === null ? `  Flatcar ${f.flatcar}: free.` : `  Flatcar ${f.flatcar}: ${f.card.name}${f.card.paint === null ? "" : ` (${f.card.paint})`}. ${f.chip}${f.last > 0 ? ` Last pass it dealt ${f.last}.` : ""}`);
-  if (v.repeats > 0) lines.push(`  Repeat fires this pass: ${v.repeats}.`);
+  for (const f of v.flatcars) lines.push(f.card === null ? `  Carriage ${f.flatcar}: empty.` : `  Carriage ${f.flatcar}: ${f.card.name}${f.card.paint === null ? "" : ` (${f.card.paint})`}. ${f.chip}${f.last > 0 ? ` Last pass it dealt ${f.last}.` : ""}`);
+  if (v.repeats > 0) lines.push(`  Repeats this pass: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Cards drawn past your hand this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the Hangman's hook: ${v.hook.join(", ")}.`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
@@ -538,18 +547,18 @@ export type OfferWords = { readonly name: string; readonly price: string; readon
  * flatcar 2: Brace, for free" did not read cold (readers: "Put Brace on flatcar 2, free").
  */
 export function berthOffer(flatcar: number, card: string): OfferWords {
-  return { name: `${card} starts every fight on flatcar ${flatcar}`, price: "free" };
+  return { name: `${card} starts every fight on carriage ${flatcar}`, price: "free" };
 }
 
 /** A Pick-up's one act, as the stop takes it (promise 22): the riders with one more flatcar, or at the cap their fare. */
 export function pickUpOffer(atCap: boolean, scrip: number, money: string): OfferWords {
-  if (atCap) return { name: "Take the riders' fare", price: `${scrip} ${money}`, gives: `Your train has no room for another flatcar, so the riders pay ${scrip} ${money}.` };
-  return { name: "Pick up the riders and their flatcar", price: "free", gives: "One more flatcar for your train." };
+  if (atCap) return { name: "Take the riders' fare", price: `${scrip} ${money}`, gives: `Your train has no room for another carriage, so the riders pay ${scrip} ${money}.` };
+  return { name: "Pick up the riders and their carriage", price: "free", gives: "One more carriage for your train." };
 }
 
 /** What a Pick-up stop holds, as the chart says it before the stop is chosen (core `HubActs.says`). */
 export function pickUpSays(atCap: boolean, scrip: number, money: string): string {
-  return atCap ? `a fare of ${scrip} ${money}` : "one more flatcar";
+  return atCap ? `a fare of ${scrip} ${money}` : "one more carriage";
 }
 
 /** The Offer's act for one card (promise 24): the card sold off at the siding for what it pays, gone for the run. */
@@ -566,29 +575,29 @@ export function offerSays(money: string): string {
 
 /** A fitting's words (its relic's `says`), by its key (content/keys.ts `FittingKey`), at the given numbers (8.3; fork flying-switch's arm). */
 export function fittingWords(key: string, t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
-  const berth = (n: number): string => `Choose a card for flatcar ${n}. It starts every fight on top of your draw pile and couples there free after your first draw.`;
+  const berth = (n: number): string => `Choose a card for carriage ${n}. It starts every fight on top of your draw pile and couples there free after your first draw.`;
   switch (key) {
     case "brass_bell":
-      return "Your first car fires twice each pass.";
+      return "Your first carriage activates twice each pass.";
     case "big_stack":
-      return `Each pass, the first car that makes Heat makes ${t.bigStack} more.`;
+      return `Each pass, the first carriage that makes Heat makes ${t.bigStack} more.`;
     case "brass_boiler":
       return `Runaway Boiler costs you 1 damage for every ${t.brassBoiler} Heat remaining, not every ${t.boilerEvery}.`;
     // Ask T7-cold-words: "if your cars come in three paints" did not read cold; a car wears its card's paint.
     case "pressure_gauge":
-      return `Each pass, gain ${t.gauge} energy if your cars show three or more colours.`;
+      return `Each pass, gain ${t.gauge} energy if your carriages show three or more colours.`;
     // Ask T7-cold-words: "Foes in the smoke show their intent." did not read cold.
     case "headlamp":
-      return "A foe hidden in smoke still shows its intent.";
+      return "You still see what a foe hidden in smoke will do.";
     // Ask T7-siding-cap: "past the cap of eight" read as a rule from nowhere to a player with three flatcars; the cap is
     // said where a Pick-up meets it (train.cars, train.pick-up-cap).
     case "long_siding":
-      return `${capital(numberWord(t.longSiding))} more ${t.longSiding === 1 ? "flatcar" : "flatcars"} for your train. Draw 1 fewer card each turn.`;
+      return `${capital(numberWord(t.longSiding))} more ${t.longSiding === 1 ? "carriage" : "carriages"} for your train. Draw 1 fewer card each turn.`;
     case "swing_coupling":
-      return "You may lay a card on a coupled car. The old card goes to your hand.";
+      return "You may lay a card on a loaded carriage. The old card goes to your hand.";
     case "flying_switch":
       if (t.flyingSwitch === "free") return "The first card you lay each turn costs nothing.";
-      if (t.flyingSwitch === "flatcar") return "The first card you lay each turn costs nothing. Your train has one flatcar fewer.";
+      if (t.flyingSwitch === "flatcar") return "The first card you lay each turn costs nothing. Your train has one carriage fewer.";
       return "On a turn you play no card, the first card you lay costs nothing.";
     case "berth_1":
       return berth(1);

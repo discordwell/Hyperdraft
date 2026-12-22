@@ -46,8 +46,10 @@ export const trophyId = (k: TrophyKey): RelicId => relicId(`${PREFIX}${k}`);
  * the thing's shown hit for each time it got out, gone with it when it is caged), Starstruck (core `dealsLess` at the
  * content's `shakenBps`, its next hit a quarter softer: one move) and the boss's count (core `hitBonus`, never
  * ticks; under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is, sim eval.ts
- * `statusValue`). Spooked, a prize and Hiding are the cage's marks, not statuses (types.ts `CageState`).
+ * `statusValue`) and what the Doorman makes of the bag (core `hitBonus`, never ticks; mechanics/cage/bag.ts). Spooked, a
+ * prize and Hiding are the cage's marks, not statuses (types.ts `CageState`).
  */
 export const CORNERED: StatusKey = "cornered";
 export const STARSTRUCK: StatusKey = "starstruck";
 export const COUNTED = "grit" as const satisfies StatusKey;
+export const BAG: StatusKey = "bag";

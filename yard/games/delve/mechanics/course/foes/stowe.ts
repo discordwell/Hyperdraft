@@ -59,7 +59,7 @@ export const stowe: Foe = {
     "He holds them until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what fires from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",
-    `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the horn.`,
+    `One more Hall Miner comes in after his blow when none has empty arms, while fewer than ${KING.rankCap} stand, unless you have the King's horn.`,
   ],
   has: (me, thing) => heldSaid(me, thing, "holds"),
   counted: (x, done) => {

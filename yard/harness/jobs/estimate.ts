@@ -129,7 +129,7 @@ export function stoppedChunk(chunks: string | null, id: string): { readonly ms: 
 }
 
 /** The lab tools that play on a budget and print what a start would spend with `--estimate` (harness unit IB, item 4). */
-export const BUDGETED_LABS: ReadonlySet<string> = new Set(["census", "growth", "player-cause"]);
+export const BUDGETED_LABS: ReadonlySet<string> = new Set(["growth", "player-cause"]);
 
 /**
  * What a budgeted tool's chunk would spend if started now, in thread-seconds, as its own bin says (`--estimate`: its

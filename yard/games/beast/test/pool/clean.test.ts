@@ -18,7 +18,7 @@ import { cageObserve } from "../../mechanics/cage/words.ts";
 import { dare } from "../../mechanics/dare/index.ts";
 import type { CageState, DareState, TrophyKey } from "../../mechanics/types.ts";
 import { DARE, POOL_WORDS, key } from "../../mechanics/types.ts";
-import { ruleCtx } from "../../mechanics/cage/index.ts";
+import { ruleCtx } from "../../mechanics/cage/data.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { cageEvents, cageIn, edit, endTurn, fightOf, fixture, frightOf, inHand, play, putIn, read, thingAt, toHand, withRisk } from "../helpers/cage-fixture.ts";
 
