@@ -162,6 +162,8 @@ export type Next = {
    * rest the run comes to on the way, the bunk's row before a boss (A1 r2, 2026-12-12, LN162).
    */
   readonly heal?: number;
+  /** What a skip gets back there, where it is not `heal`: passing the card heals first (core `passPay`), and health stops at its most. */
+  readonly skipHeal?: number;
   /**
    * Set when it is a harder fight the run goes straight on to, with no run page to mark its way: what it pays beyond the
    * ore dug in it, or null when it pays none (LN117, 2026-12-11, the maintainer).

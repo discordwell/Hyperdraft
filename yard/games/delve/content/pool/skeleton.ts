@@ -380,11 +380,20 @@ export const ROAD_POOL = {
 
 /**
  * The run's rules the pool sets (synthesis 6; P-rules builds them): the first morning's list of the six roads' scalers,
- * of which the run draws three (B10; ask A3-seeds, A3 r2), Keld's bench, and the offers' draft. Odds are basis points of 10000, as core's economy holds them.
+ * of which the run draws three (B10; ask A3-seeds, A3 r2), each with one of its partners, Keld's bench, and the offers' draft. Odds are basis points of 10000, as core's economy holds them.
  */
 export const RUN_POOL = {
   seeds: ["drive", "fold", "temper", "lightroom", "burst", "featherplug"],
   seedsDraw: 3,
+  // 2026-12-22 (BRIEF 5.95): the cards that feed each scaler, one of which the run lays out with it.
+  partners: {
+    drive: ["heaped", "waymark", "cairn"],
+    fold: ["turf", "hurdle", "raisecourse"],
+    temper: ["hatchet", "drawedge", "adze"],
+    lightroom: ["glowworm", "ineyes", "dazzle"],
+    burst: ["auger", "follow", "muffle"],
+    featherplug: ["wedge", "drill", "scoring"],
+  },
   bench: ["cairn", "wall", "lamp"],
   offers: {
     normal: { common: 5500, uncommon: 3700, rare: 800 },

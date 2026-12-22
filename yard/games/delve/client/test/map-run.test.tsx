@@ -24,7 +24,7 @@ import { FRAME, KEY } from "../shape.tsx";
 import { OPEN_REMOVAL, REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { STAGE_LINE_MS } from "../fight.tsx";
-import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cardsForSale, facesTaken } from "../../../../packages/core/src/index.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -133,8 +133,11 @@ describe("the run's first choice (LN122, LN123)", () => {
       expect(r.state.inner.screen.screen, l.key).toBe("encounter");
       const taken = l.action.t === "inner" && l.action.action.t === "takeCard" ? l.action.action.card : null;
       const deck = Object.values(r.state.inner.run.deck).map((c) => c.card as string);
-      if (taken !== null) expect(deck, l.key).toContain(taken);
-      expect(deck.length, l.key).toBe(game.content.starterDeck.length + (taken === null ? 0 : 1));
+      // A card is laid out with the partner that feeds it, and one take gives both.
+      const faces = taken === null ? [] : facesTaken(engine.observe(s).inner, taken);
+      if (taken !== null) expect(faces.map((f) => f.card), l.key).toContain(taken);
+      for (const f of faces) expect(deck, l.key).toContain(f.card);
+      expect(deck.length, l.key).toBe(game.content.starterDeck.length + faces.length);
     }
   });
 });

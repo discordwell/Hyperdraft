@@ -17,7 +17,7 @@ import { fightId } from "../content/fights.ts";
 import type { FoeKey } from "../content/foes.ts";
 import { FOE_KEYS, foeId } from "../content/foes.ts";
 import { KIT, PIECES } from "../content/kit.ts";
-import { OPENING, OPENING_DRAW, SEEDS } from "../content/seeds.ts";
+import { OPENING, OPENING_DRAW, PARTNERS, SEEDS } from "../content/seeds.ts";
 import { isNight } from "../mechanics/course/data.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -386,15 +386,18 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
 
   // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
   // (LN334, LN362): Keld lays out three of the six roads' scalers, drawn by the run's key.
-  it("promise 31: the run opens on the first morning: Keld offers three of the six roads' scalers, drawn by the run, Wren takes one, and its card is in the deck at the first fight", () => {
+  it("promise 31: the run opens on the first morning: Keld offers three of the six roads' scalers, drawn by the run, each with a card that feeds it, Wren takes one, and both its cards are in the deck at the first fight", () => {
     const shown = new Map<string, number>(OPENING.map((k) => [kindId(k), 0]));
+    const pairs = new Set<string>();
     const RUNS = 60;
     for (let n = 0; n < RUNS; n++)
       for (const difficulty of ["regular", "hard"] as const) {
         const s = newRun(game, { seed: seed(31 + n), difficulty });
         if (s.screen.screen !== "reward" || s.screen.opening !== true) throw new Error("the run did not open on the first morning");
         const head = s.screen.queue[0]!;
-        const offered = head.choice === "card" ? head.options.map((o) => o.card) : [];
+        const options = head.choice === "card" ? head.options : [];
+        const offered = options.map((o) => o.card);
+        for (const o of options) pairs.add(`${o.card} ${o.partner!.card}`);
         // Three different cards of the list, in the list's order.
         expect(offered).toHaveLength(OPENING_DRAW);
         expect(new Set(offered).size).toBe(OPENING_DRAW);
@@ -409,11 +412,46 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
         if (r.state.screen.screen !== "encounter") throw new Error(`the run did not go on to its first fight (${r.state.screen.screen})`);
         const enc = r.state.screen.enc;
         const pile = [...enc.piles.hand.map((h) => h.uid), ...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard];
-        const held = pile.filter((uid) => r.state.run.deck[uid]!.card === card).map((uid) => r.state.run.deck[uid]!.tier);
-        expect([card, difficulty, held]).toEqual([card, difficulty, [foundTier(game)]]);
+        for (const got of [card, options[n % OPENING_DRAW]!.partner!.card]) {
+          const held = pile.filter((uid) => r.state.run.deck[uid]!.card === got).map((uid) => r.state.run.deck[uid]!.tier);
+          expect([got, difficulty, held]).toEqual([got, difficulty, [foundTier(game)]]);
+        }
       }
+    // Every scaler opens with each of its three partners in some run: eighteen mornings (2026-12-22).
+    expect([...pairs].sort()).toEqual(OPENING.flatMap((k) => PARTNERS[k]!.map((p) => `${kindId(k)} ${kindId(p.card)}`)).sort());
     // Every scaler opens some runs, and none opens every run (LN334: no card a player counts on).
     for (const [c, k] of shown) expect([c, k > 0, k < RUNS]).toEqual([c, true, true]);
+  });
+
+  // 2026-12-22: a player lays what she has just chosen. Four of the six scalers were missing from about 60% of the run's
+  // first hands, and both cards of a pair stood together in 10 to 26% of them.
+  it("promise 20: the run's first fight deals the morning's pair first, then the shuffle's order, in a hand as large as any; a morning declined, and any later fight, deal as ever", () => {
+    const deal = (s: GameState, key: string): { readonly hand: readonly number[]; readonly pair: readonly number[]; readonly order: readonly number[] } => {
+      const r = step(game, s, legalAction(game, s, key)!.action, { events: true });
+      if (!r.ok || r.state.screen.screen !== "encounter") throw new Error(`${key} opened no fight`);
+      const shuffled = flatEvents(r.events as readonly EventBlock[]).find((e): e is Extract<GameEvent, { e: "shuffled" }> => e.e === "shuffled")!;
+      const pair = Object.values(r.state.run.deck).filter((c) => s.run.deck[c.uid] === undefined).map((c) => c.uid);
+      return { hand: r.state.screen.enc.piles.hand.map((h) => h.uid), pair, order: shuffled.order };
+    };
+    for (let n = 1; n <= 12; n++)
+      for (const difficulty of ["regular", "hard"] as const) {
+        const s = newRun(game, { seed: seed(n), difficulty });
+        const head = s.screen.screen === "reward" ? s.screen.queue[0]! : null;
+        if (head?.choice !== "card") throw new Error("the run did not open on the first morning");
+        const size = deal(s, "skipCard").hand.length;
+        for (const o of head.options) {
+          const { hand, pair, order } = deal(s, `takeCard:${o.card}`);
+          expect(pair).toHaveLength(2);
+          expect(hand).toEqual([...pair, ...order.filter((u) => !pair.includes(u as never))].slice(0, size));
+        }
+        // A run that has fought before: its gained cards wait their turn in the shuffle, as they do in every later fight.
+        const later = cloneState(s);
+        later.run.lastEncounter = { case: fightId(1), result: "victory", way: null, turns: 3 };
+        const moves = head.options.find((o) => o.card === kindId("burst") || o.card === kindId("featherplug"));
+        if (moves === undefined) continue;
+        const { hand, pair } = deal(later, `takeCard:${moves.card}`);
+        expect(hand.slice(0, 2)).not.toEqual(pair);
+      }
   });
 
   it(`promise 33: over ${OFFER_ROLLS} reward rolls on each difficulty, Light the Room and Struck Lode are each offered (LN92 (1), LN78, LN80)`, () => {

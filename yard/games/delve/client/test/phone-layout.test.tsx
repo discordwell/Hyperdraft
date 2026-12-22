@@ -14,6 +14,7 @@ import { cardText, tierName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
+import { PARTNERS } from "../../content/seeds.ts";
 import { OPENING_RULE, OPENING_STORY, removalLine, traderLine } from "../views.tsx";
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
@@ -70,6 +71,8 @@ const RELIC_TEXT = Object.values(played.content.relics ?? {})
 const RELIC_CHARS = RELIC_TEXT.length;
 
 /** The reward's opening lines, in letters. */
+/** What each of the first morning's pairs says under its cards. */
+const LINES = Object.values(PARTNERS).flatMap((ps) => ps.map((p) => p.says));
 const OPENING_CHARS = OPENING_STORY.length + 1 + OPENING_RULE.length;
 
 // A keepsake's words are read: the pool's are a hundred letters and more (Every Colour of Stone, the Mossy Stone).
@@ -332,6 +335,28 @@ describe("the pages on a phone", () => {
               }
             }
           }
+  });
+
+  // 2026-12-22 (docs/yard/BRIEF.md 5.95): the first morning lays out three pairs, six cards where the opening held three.
+  it("keeps the first morning's three pairs whole and unscrolled on every phone, each card a finger's size and wide enough to read", () => {
+    for (const s of SIZES)
+      for (const next of [false, true]) {
+        const r = phoneRewardLayout(s, { kind: "opening", cards: 3, relics: 0, gains: 0, next, skip: true, tiles: 0, leftover: 0, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS, pairs: true });
+        keep(r, `the first morning, next ${next}`);
+        expect(r.cardsScroll, at(s)).toBe(false);
+        for (const n of [1, 2, 3]) {
+          const [card, partner] = [`card ${n}`, `partner ${n}`].map((name) => r.parts.find((p) => p.name === name)!.r);
+          expect(partner!.w, `${at(s)} pair ${n}`).toBeGreaterThanOrEqual(96);
+          expect(card!.w, `${at(s)} pair ${n}`).toBeGreaterThan(partner!.w);
+        }
+        const lines = r.parts.find((p) => p.name === "opening lines")!;
+        expect(wrap(`${OPENING_STORY} ${OPENING_RULE}`, lines.px!, lines.r.w).lines, at(s)).toBeLessThanOrEqual(3);
+        for (const says of LINES) expect(wrap(says, 12, r.pair!.says.w).lines, `${at(s)} "${says}"`).toBeLessThanOrEqual(2);
+      }
+  });
+
+  it("keeps the pairs beside the column where a raise or a leftover action needs it, scrolling", () => {
+    for (const s of SIZES) for (const [tiles, leftover] of [[10, 0], [0, 1]] as const) keep(phoneRewardLayout(s, { kind: "opening", cards: 3, relics: 0, gains: 0, next: true, skip: true, tiles, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS, pairs: true }), `the first morning, ${tiles} tiles, ${leftover} leftover`);
   });
 
   it("keeps the trader whole, her wares at the read face's least, a finger's press each", () => {

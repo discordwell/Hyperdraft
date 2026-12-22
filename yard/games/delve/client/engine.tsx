@@ -12,7 +12,7 @@
 // so no run a player plays or a reader replays meets one.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, passPaid, passSaid, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, wordsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -185,10 +185,12 @@ function innerName(o: Observation, key: ActionKey): string {
   switch (a.t) {
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
-      return offer === undefined ? "Take the card" : `Take ${offer.name}`;
+      return offer === undefined ? "Take the card" : `Take ${offer.name}${offer.partner === undefined ? "" : ` and ${offer.partner.name}`}`;
     }
-    case "skipCard":
-      return "Skip the card";
+    case "skipCard": {
+      const pay = passPaid(o, a);
+      return pay === null ? "Skip the card" : `Skip the card for ${passSaid(pay, wordsOf(game))}`;
+    }
     case "travel": {
       // A stop of the act's map by its kind's word and what it holds and pays, as its tooltip says it (shell RunMap):
       // "Hard fight: 30 gold, a card and 3 bluesilver ore" (A1 r2, 2026-12-12, LN162).
@@ -255,11 +257,14 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
  */
 function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (o.screen.view !== "reward") return null;
-  const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
+  // The take first: a card taken changes no health, so what its step gives back is the way's own. A skip's heals too
+  // (core `passPay`), and says that on its control.
+  const skip = o.legal.find((l) => l.action.t === "skipCard");
+  const choice = o.legal.find((l) => l.action.t === "takeCard") ?? skip;
   if (choice === undefined) return null;
   // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
-  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss and
-  // a rest that would mend nothing, which wait on the run page (ADDENDUM 10 item 7; content/map.ts `waits`), so the
+  // by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss, which waits on the run
+  // page (ADDENDUM 10 item 7; content/map.ts `waits`), and the bunk, whose night is his to spend (2026-12-22), so the
   // client takes no step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it
   // stepped past, is gone with the board). No reward's choice opens the act's boss now.
   const r = step(g, state, choice.action);
@@ -268,15 +273,20 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (next.view !== "encounter") return null;
   // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
   const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
+  const back = (a: Action, s: GameState) => Math.max(0, s.run.hp - state.run.hp - (passPaid(o, a)?.health ?? 0));
+  const heal = back(choice.action, r.state);
+  // A skip that heals first can leave less to give back (health stops at its most): the tooltip says so.
+  const passed = skip === undefined || skip === choice || passPaid(o, skip.action) === null ? null : step(g, state, skip.action);
+  const skipHeal = passed !== null && passed.ok ? back(skip!.action, passed.state) : heal;
+  const heals = { ...(heal > 0 ? { heal } : {}), ...(skipHeal !== heal ? { skipHeal } : {}) };
   if (r.state.run.act === state.run.act) {
     // A rest the run comes to on the way (the bunk's row before a boss) mends health, and the line says by how much (A1 r2,
-    // 2026-12-12, LN162): a card taken changes no health, so what the step gives back is the rest's.
-    const heal = Math.max(0, r.state.run.hp - state.run.hp);
+    // 2026-12-12, LN162).
     // A harder fight the run goes straight on to says what it pays here, where its way would have (LN117 (1)).
-    return { name: next.case.name, boss, act: null, ...(heal > 0 ? { heal } : {}), ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
+    return { name: next.case.name, boss, act: null, ...heals, ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
   }
-  // A card taken changes no health, so what the step gives back is the heal between the acts.
-  return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
+  // The heal between the acts.
+  return { name: next.case.name, boss, act: r.state.run.act, ...heals, heal };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */

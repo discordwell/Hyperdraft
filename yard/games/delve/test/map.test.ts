@@ -287,7 +287,9 @@ describe("promise 31 and the first morning (LN122)", () => {
       const listed = OPENING.map(kindId);
       const offered = choice.choice === "card" ? choice.options.map((o) => o.card) : [];
       expect(offered).toEqual(listed.filter((c) => offered.includes(c)));
-      expect(choice).toEqual({ choice: "card", options: offered.map((card) => ({ card, tier: foundTier(game) })), opening: true });
+      const tier = foundTier(game);
+      const pairs = choice.choice === "card" ? choice.options.map((o) => ({ card: o.card, tier, partner: { card: o.partner!.card, tier } })) : [];
+      expect(choice).toEqual({ choice: "card", options: pairs, opening: true });
       expect(offered).toHaveLength(OPENING_DRAW);
     }
   });
