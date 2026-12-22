@@ -4,7 +4,7 @@ import { Pile, Stat, Thing, usePlay } from '../../kit';
 import { isUnsure, type Who } from '../../types';
 import type { Layout } from './layout';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
-import { drawn, num, type Day, type FinanceBoard } from './types';
+import { drawn, num, rateOn, type Day, type FinanceBoard } from './types';
 
 /** Today's Rate and the next three, each with what both sides would pay for their Debt that day. */
 export function Tape() {
@@ -15,14 +15,16 @@ export function Tape() {
   return (
     <div className="fi-tape" ref={bind('thing:tape')} role="group" aria-label="The Rate, today and the next three days">
       {days.map((d, i) => {
-        const rate = num(d.rate) ?? board.tape[i]?.rate ?? 0;
+        const rate = rateOn(d) ?? rateOn(board.tape[i]) ?? 0, printed = num(d.rate) ?? board.tape[i]?.rate ?? rate;
+        /** A Rate of its own, for a side that pays another than the flag says. */
+        const other = (r: unknown) => { const own = num(r); return own === null || own === rate ? null : <em>Rate {own}</em>; };
         const you = pays('you', d.your_rate), foe = pays('foe', d.their_rate);
         return (
           <div key={i} className="fi-flag" data-today={i === 0 ? '' : undefined} title={`${['Today', 'Tomorrow', 'In 2 days', 'In 3 days'][i]}: each Debt costs ${rate} Capital`}>
-            <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} /><b>{rate}</b></span>
+            <span className="fi-flag-cloth">{i < 2 && <small>{i ? 'tomorrow' : 'Rate today'}</small>}<Weather rate={rate} /><b>{rate}</b>{printed !== rate && <s>{printed}</s>}</span>
             <span className="fi-flag-slips">
-              {you > 0 && <span className="fi-pays" data-who="you" title={`You pay ${you}`}><Slip>{minus(-you)}</Slip>{you >= board.you.capital && <Star />}</span>}
-              {foe > 0 && <span className="fi-pays" data-who="foe" title={`They pay ${foe}`}><Slip>{minus(-foe)}</Slip>{foe >= board.foe.capital && <Star />}</span>}
+              {you > 0 && <span className="fi-pays" data-who="you" title={`You pay ${you}`}><Slip>{minus(-you)}</Slip>{other(d.your_rate)}{you >= board.you.capital && <Star />}</span>}
+              {foe > 0 && <span className="fi-pays" data-who="foe" title={`They pay ${foe}`}><Slip>{minus(-foe)}</Slip>{other(d.their_rate)}{foe >= board.foe.capital && <Star />}</span>}
             </span>
           </div>
         );

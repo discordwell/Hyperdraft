@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
-import { Blows } from './Blows';
+import { Blows, Throws } from './Blows';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
@@ -11,7 +11,7 @@ import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand } from './Street';
 import { Trader } from './Trader';
-import { drawn, list, num, type Card, type FinanceBoard } from './types';
+import { drawn, list, num, rateOn, type Card, type FinanceBoard } from './types';
 import TERMS from './terms.json';
 import { endMove } from './words';
 
@@ -33,7 +33,8 @@ function Lines({ pairs }: { pairs: { from: string; to: string; kind: string }[] 
         const hose = pair.kind === 'hose';
         const x0 = a.left + a.width * (hose ? 0.92 : 0.5) - box.left, y0 = a.top + a.height * (hose ? 0.8 : 0.35) - box.top;
         const x1 = b.left + b.width / 2 - box.left, y1 = b.top + b.height * (hose ? 0.86 : 0.55) - box.top;
-        path.setAttribute('d', hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`);
+        const d = hose ? `M${x0} ${y0}C${x0 + 90} ${y0 + 26} ${x1 - 10} ${y0 - 10} ${x1} ${y1}` : `M${x0} ${y0}Q${(x0 + x1) / 2 + 26} ${(y0 + y1) / 2} ${x1} ${y1}`;
+        if (path.getAttribute('d') !== d) path.setAttribute('d', d);
       });
       frame = requestAnimationFrame(draw);
     };
@@ -82,7 +83,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   // What is held is drawn beside the board, not in it, and must be as large there.
   useLayoutEffect(() => own.current?.closest<HTMLElement>('.t-table')?.style.setProperty('--u', `${lay.u}px`), [lay.u]);
   const then = play.preview?.board as FinanceBoard | undefined;
-  const rate = Math.min(3, num(then?.tape?.[0]?.rate) ?? board.tape[0]?.rate ?? 1);
+  const rate = Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
 
   // Where each balloon stood last: its scraps fly from there.
   const stood = useRef(new Map<string, Stood>());
@@ -102,6 +103,9 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   });
   useEffect(() => fetchAll([...board.you.floor, ...board.foe.floor, ...board.you.hand].map((id) => board.cards[id]?.draw ?? '')), [board]);
   useEffect(() => { for (let r = 0; r < 4; r++) new Image().src = picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`); }, [lay.phone]);
+  // How many cards they swap says nothing: your own hand is asked for at once.
+  const dealt = table.watching && !table.thinking && !table.lookingBack && table.steps[table.steps.length - 1]?.board.phase === 'deal';
+  useEffect(() => { if (dealt) table.skip(); }, [dealt, table]);
   const beat = table.beat;
   const burst = useMemo(() => (beat && Array.isArray(beat.burst) ? { ids: list(beat.burst), n: table.beats.length } : null), [beat, table.beats.length]);
 
@@ -129,7 +133,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   return (
     <div ref={own} className="fi" data-rate={rate} data-phone={lay.phone ? '' : undefined} data-phase={board.phase} style={{ '--u': `${lay.u}px`, '--ledge': `${lay.H - lay.ledge}px`, '--hand': Math.max(4, board.you.hand.length) } as CSSProperties}>
       {[0, 1, 2, 3].map((r) => <i key={r} className="fi-street" data-on={r === rate ? '' : undefined} style={{ backgroundImage: r === rate || size.w ? `url(${picture(`street-${lay.phone ? 'phone' : 'desk'}${r}`)})` : undefined }} />)}
-      <Sky rate={rate} burst={burst} stood={stood} />
+      <Sky rate={rate} burst={burst} stood={stood} calm={!!play.hold || deal} />
       <Tape />
       {WHO.map((who) => (
         <Place
@@ -160,6 +164,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
       <Blows />
+      <Throws />
       {sprung && <div className="fi-sprung"><Face id="" card={sprung} size="large" /></div>}
     </div>
   );
