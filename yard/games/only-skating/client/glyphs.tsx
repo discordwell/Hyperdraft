@@ -124,6 +124,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   yanked: { svg: dot(16.5, 5, 2.3) + pen("M14.5 8.5L9 14.5l4.5 2.5-1.5 4.5M9 14.5L5.5 20", 2.2) + pen("M2.5 7.5h8M5.5 4.5l-3 3 3 3", 1.8), title: "Yanked" },
   marked: { svg: ring(12, 12, 8.5, 2) + crack("M7 17L17 7", 1.6), title: "Marked" },
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
+  aim: { svg: pen("M12 4.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2), title: "Aim" },
   heckled: { svg: pen("M4 5h16v11h-9l-4 4v-4H4z", 2) + crack("M9 8l6 5M15 8l-6 5", 1.8), title: "Heckled" },
   framed: { svg: pen("M3.5 5.5h17v14h-17z", 2.6) + pen("M7 9h10v7H7z", 1.4) + pen("M8 5.5l4-3 4 3", 1.4), title: "Framed" },
   // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.

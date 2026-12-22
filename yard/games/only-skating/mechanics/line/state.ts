@@ -54,6 +54,7 @@ export function initLine(es: EncSim): LineState {
     rides: 0,
     plays: 0,
     flinch: [],
+    aimers: [],
     bailed: false,
   };
 }

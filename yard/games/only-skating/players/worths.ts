@@ -29,22 +29,29 @@ import { OWN, READS } from "../mechanics/line/deck-fit.ts";
 import { playerFlags } from "./forks.ts";
 import { QUICK } from "./rows.ts";
 
-/** One fight of a random deck: the cards beside the starter ("+" for one made better), the parts held, the fight, the health it cost. */
-export type Row = { readonly cards: readonly string[]; readonly parts?: readonly string[]; readonly fight: string; readonly lost: number };
+/** One fight of a random deck: the cards beside the starter ("+" for one made better), the starter's a shop has taken out, the parts held, the fight, the health it cost. */
+export type Row = { readonly cards: readonly string[]; readonly gone?: readonly string[]; readonly parts?: readonly string[]; readonly fight: string; readonly lost: number };
+
+/** The deck a row was played with, the Hard junk card with it. */
+const deckOfRow = (r: Pick<Row, "cards" | "gone">): string[] => {
+  const left = [...STARTER] as string[];
+  for (const c of r.gone ?? []) left.splice(left.indexOf(c), 1);
+  return [...left, game.content.hardJunk as string, ...r.cards];
+};
 
 export const OFFERED = Object.values(game.content.cards).filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare");
 const REFERENCE = parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK]).spec;
 /**
  * The places a deck is asked to stand, as often as each weighs here, with what a run brings there: how many cards beside
- * the starter, how many of them made better, how many parts. Act 1's plain fights say little of a deck, so few are played.
+ * the starter, how many of the starter gone at most, how many cards made better, how many parts. Act 1's plain fights say little of a deck, so few are played.
  */
 const PLACES = [
-  { act: 1, boss: false, often: 1, cards: [2, 7], better: 0.1, parts: 1 },
-  { act: 1, boss: true, often: 1, cards: [4, 9], better: 0.2, parts: 2 },
-  { act: 2, boss: false, often: 2, cards: [5, 12], better: 0.25, parts: 4 },
-  { act: 2, boss: true, often: 1, cards: [7, 13], better: 0.3, parts: 6 },
-  { act: 3, boss: false, often: 2, cards: [8, 16], better: 0.35, parts: 8 },
-  { act: 3, boss: true, often: 1, cards: [9, 17], better: 0.4, parts: 9 },
+  { act: 1, boss: false, often: 1, cards: [1, 7], gone: 1, better: 0.1, parts: 1 },
+  { act: 1, boss: true, often: 1, cards: [2, 9], gone: 2, better: 0.2, parts: 2 },
+  { act: 2, boss: false, often: 2, cards: [3, 14], gone: 3, better: 0.25, parts: 4 },
+  { act: 2, boss: true, often: 1, cards: [4, 16], gone: 4, better: 0.3, parts: 6 },
+  { act: 3, boss: false, often: 2, cards: [5, 20], gone: 6, better: 0.35, parts: 8 },
+  { act: 3, boss: true, often: 1, cards: [6, 22], gone: 7, better: 0.4, parts: 9 },
 ].map((p) => ({ ...p, fights: Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act === p.act && (FIGHTS[k]!.tier === "boss") === p.boss && FIGHTS[k]!.under !== true && FIGHTS[k]!.newcomer !== true) }));
 const PARTS = Object.values(game.content.relics).filter((r) => r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare").map((r) => r.id as string);
 
@@ -61,9 +68,9 @@ function* random(from: number): Generator<number, never> {
 }
 
 /** The health a deck loses in a fight; a fight lost is all of hers and as much again for the health the foes have left. */
-function loses(bot: ReturnType<typeof makeBot>, cards: readonly string[], parts: readonly string[], key: string, n: number): number {
+function loses(bot: ReturnType<typeof makeBot>, deck: readonly string[], parts: readonly string[], key: string, n: number): number {
   const hp = game.content.economy.maxHp;
-  const made = [...STARTER, game.content.hardJunk as string, ...cards].map((c) => ({ card: cardId(c.replace("+", "")), upgraded: c.endsWith("+"), tier: c.endsWith("+") ? 1 : 0 }));
+  const made = deck.map((c) => ({ card: cardId(c.replace("+", "")), upgraded: c.endsWith("+"), tier: c.endsWith("+") ? 1 : 0 }));
   const run = initialRun(game, { seed: seed(n), difficulty: "hard", forced: {}, hp, gold: 99, relics: parts.map((p) => relicId(p)), flags: [], deck: made });
   let state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(fight(key) as string), soured: false, street: null });
@@ -96,35 +103,37 @@ function play(seconds: number, from: number): void {
     const [least, most] = at.cards as [number, number];
     const cards = Array.from({ length: least + Math.floor(next() * (most - least + 1)) }, () => `${one(next() < 0.6 ? hers : OFFERED).id as string}${next() < at.better ? "+" : ""}`);
     const parts = [...new Set(Array.from({ length: at.parts }, () => one(PARTS)))];
+    const gone = [...STARTER].sort(() => next() - 0.5).slice(0, Math.floor(next() * (at.gone + 1)));
     const key = one(at.fights);
-    console.log(JSON.stringify({ cards, parts, fight: key, lost: loses(bot, cards, parts, key, n) } satisfies Row));
+    console.log(JSON.stringify({ cards, gone, parts, fight: key, lost: loses(bot, deckOfRow({ cards, gone }), parts, key, n) } satisfies Row));
   }
 }
 
 /** Each card's effect on the health lost, all cards at once, with every fight's own mean taken out first; `pull` shrinks a card seen little. */
 export function shares(rows: readonly Row[], pull = 20): Map<string, { readonly worth: number; readonly se: number; readonly n: number }> {
-  const ids = OFFERED.map((c) => c.id as string);
+  const ids = [...OFFERED.map((c) => c.id as string), ...new Set<string>(STARTER)];
   const at = new Map(ids.map((k, i) => [k, i]));
-  const means = new Map<string, { sum: number; n: number }>();
-  for (const r of rows) {
-    const m = means.get(r.fight) ?? { sum: 0, n: 0 };
-    means.set(r.fight, { sum: m.sum + r.lost, n: m.n + 1 });
-  }
   const k = ids.length;
-  const mean = rows.reduce((n, r) => n + r.cards.length, 0) / rows.length / k;
+  const counts = rows.map((r) => {
+    const x = new Array<number>(k).fill(0);
+    for (const c of r.cards) x[at.get(c.replace("+", ""))!]!++;
+    for (const c of r.gone ?? []) x[at.get(c)!]!--;
+    return x;
+  });
+  const means = new Map<string, { lost: number; n: number; x: number[] }>();
+  rows.forEach((r, i) => {
+    const m = means.get(r.fight) ?? { lost: 0, n: 0, x: new Array<number>(k).fill(0) };
+    means.set(r.fight, { lost: m.lost + r.lost, n: m.n + 1, x: m.x.map((v, j) => v + counts[i]![j]!) });
+  });
   const A = Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => (i === j ? pull : 0)));
   const b = new Array<number>(k).fill(0);
   const seen = new Array<number>(k).fill(0);
   let ss = 0;
-  for (const r of rows) {
-    const x = new Array<number>(k).fill(-mean);
-    for (const c of r.cards) {
-      const i = at.get(c.replace("+", ""))!;
-      x[i]!++;
-      seen[i]!++;
-    }
+  for (const [row, r] of rows.entries()) {
     const m = means.get(r.fight)!;
-    const y = m.sum / m.n - r.lost;
+    const x = counts[row]!.map((v, j) => v - m.x[j]! / m.n);
+    counts[row]!.forEach((v, j) => (seen[j]! += Math.abs(v)));
+    const y = m.lost / m.n - r.lost;
     ss += y * y;
     for (let i = 0; i < k; i++) {
       b[i]! += x[i]! * y;
@@ -154,9 +163,11 @@ const casesOf = (rows: readonly Row[]): Case[] => {
   const by = new Map(standsOf(game).map((s) => [s.id, s]));
   return rows.flatMap((r) => {
     const at = by.get(fight(r.fight) as string);
-    return at === undefined ? [] : [{ deck: deckOfNames([...STARTER, game.content.hardJunk as string, ...r.cards]), at, lost: r.lost }];
+    return at === undefined ? [] : [{ deck: deckOfNames(deckOfRow(r)), at, lost: r.lost }];
   });
 };
+
+const ownOfRow = (r: Row, own: (card: string) => number): number => r.cards.reduce((n, c) => n + own(c.replace("+", "")), 0) - (r.gone ?? []).reduce((n, c) => n + own(c), 0);
 
 const costOfRow = (r: Row, reads: Reads): number => {
   const [c] = casesOf([r]);
@@ -245,8 +256,8 @@ function fitTo(files: readonly string[]): void {
   };
   const kept = rows.filter((_, i) => i % 5 === 0);
   const tried = fitOn(rows.filter((_, i) => i % 5 !== 0));
-  const before = foretellsRows(kept, (r) => costOfRow(r, READS) - r.cards.reduce((n, c) => n + (OWN[c.replace("+", "")] ?? 0), 0));
-  const after = foretellsRows(kept, (r) => costOfRow(r, tried.reads) - r.cards.reduce((n, c) => n + (tried.own.get(c.replace("+", "")) ?? 0), 0));
+  const before = foretellsRows(kept, (r) => costOfRow(r, READS) - ownOfRow(r, (c) => OWN[c] ?? 0));
+  const after = foretellsRows(kept, (r) => costOfRow(r, tried.reads) - ownOfRow(r, (c) => tried.own.get(c) ?? 0));
   console.log(`${rows.length} fights. Of what a deck adds to a fight's cost, on ${kept.length} kept out of the fit: ${(100 * before).toFixed(0)}% foretold as it stood, ${(100 * after).toFixed(0)}% as fitted.`);
   const { reads, own } = fitOn(rows);
   writeFileSync(

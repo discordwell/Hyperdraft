@@ -1,13 +1,14 @@
 // Who wins Only Skating on Hard, on one page: three players over the same seeds, and each kind of deck forced.
 //
 // - **blind** takes a card at random at every reward and goes on along any path that pays for what it is by its own lights;
-// - **bold** has the owner's habits (packages/sim/src/habits.ts): every gift, every hard fight as soon as it opens, a card
-//   made better at a rest until her health is low, and picks cards as the careful player does;
+// - **habits** is the careful player with a strong person's habits whole (packages/sim/src/habits.ts `full`): nearly every hard
+//   fight and gift, cards made better at most rests, card rewards passed, and a new foe met without knowing its rule;
+//   **bold** has three of them only (every gift, every hard fight, better cards at a rest above a third of her health);
 // - **careful** is the best player there is (`playerFlags("reference")`), her cards priced in the deck they join;
 // - **a kind** (`spin`, `grind`, `hands`, `flip`, `ride`, `groove`; content/deck-kinds.ts) is the careful player held to that
 //   kind: she passes a card of another kind, and takes every card of her own until she has `KIND_FIRST`.
 //
-//   node games/only-skating/players/rows.ts --rows blind,bold,careful --runs 60 [--from 0] [--workers 4] --out rows.jsonl
+//   node games/only-skating/players/rows.ts --rows blind,habits,careful --runs 60 [--from 0] [--workers 4] --out rows.jsonl
 //   node games/only-skating/players/rows.ts --read rows.jsonl [more.jsonl]
 //
 // A run is a line of the file as soon as it ends, and a run the file already holds is not played again, so a stopped job
@@ -22,7 +23,7 @@ import type { Bot, BotSpec, Decision, PublicModel } from "../../../packages/sim/
 import { makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS } from "../content/keys.ts";
+import { FIGHTS, STARTER } from "../content/keys.ts";
 import { playerFlags } from "./forks.ts";
 
 /** The turn search as narrow as it can be with the same runs: 12 runs came out alike at 60 lines kept and at 12, in two thirds of the time. */
@@ -30,7 +31,7 @@ export const QUICK = ["--beam", "12", "--distinct", "1"] as const;
 /** The cards of her kind a forced player takes before she may pass one. */
 export const KIND_FIRST = 6;
 
-export const ROWS = ["blind", "bold", "careful", ...DECK_KINDS.map((k) => k.id)] as const;
+export const ROWS = ["blind", "habits", "bold", "careful", ...DECK_KINDS.map((k) => k.id)] as const;
 
 /** One run: how it ended, and every fight of it with the health going in and coming out. */
 export type Run = {
@@ -74,7 +75,7 @@ class KindBot implements Bot {
 }
 
 function specOf(row: string): BotSpec {
-  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : [];
+  const extra = row === "blind" ? ["--draft", "random:1"] : row === "bold" ? ["--habits", "bold"] : row === "habits" ? ["--habits", "full"] : [];
   return parseFlags(["--game", "only-skating", ...playerFlags("reference"), ...QUICK, ...extra]).spec;
 }
 
@@ -117,11 +118,12 @@ export function playRow(row: string, runSeed: number, bot: Bot = botOf(row)): Ru
 
 // ---- the page ----------------------------------------------------------------------------------------------------------
 
-/** The kind most of a deck's own cards are of, and how many. */
-function kindOfDeck(deck: readonly string[]): string {
-  const own = deck.map((c) => c.replace("+", ""));
-  const by = DECK_KINDS.filter((k) => k.id !== "groove").map((k) => [k.name, own.filter((c) => kindCards.get(k.id)!.has(c)).length] as const).sort((a, b) => b[1] - a[1]);
-  return `${by[0]![0]} ${by[0]![1]}`;
+const STARTS = new Set<string>(STARTER);
+/** The kind most of the cards she took are of, and their share of all she took. */
+function kindOfDeck(deck: readonly string[]): readonly [name: string, share: number] {
+  const took = deck.map((c) => c.replace("+", "")).filter((c) => !STARTS.has(c) && game.content.cards[c as keyof typeof game.content.cards]?.type !== "junk");
+  const by = DECK_KINDS.filter((k) => k.id !== "groove").map((k) => [k.name, took.filter((c) => kindCards.get(k.id)!.has(c)).length / Math.max(1, took.length)] as const).sort((x, y) => y[1] - x[1]);
+  return by[0]!;
 }
 
 const top = (xs: readonly string[], n: number): string => {
@@ -145,7 +147,7 @@ export function pageOf(runs: readonly Run[]): string {
     lines.push(
       `${row.padEnd(8)} won ${rs.length - lost.length} of ${rs.length} (${Math.round((100 * (rs.length - lost.length)) / rs.length)}%)  lost in act 1: ${in_(1)}, 2: ${in_(2)}, 3: ${in_(3)}, 4: ${in_(4)}  at a boss ${tier("boss")}, hard ${tier("elite")}, plain ${tier("normal")}`,
       `         ends: ${ends.join(", ")}`,
-      `         won decks: ${top(rs.filter((r) => r.won).map((r) => kindOfDeck(r.deck).replace(/ \d+$/, "")), 5) || "none"}; all decks: ${top(rs.map((r) => kindOfDeck(r.deck).replace(/ \d+$/, "")), 5)}; ${mean(rs.map((r) => r.deck.length)).toFixed(1)} cards, ${mean(rs.map((r) => r.parts.length)).toFixed(1)} parts, ${mean(rs.map((r) => r.gold)).toFixed(0)} coin left, ${mean(rs.map((r) => r.secs)).toFixed(0)} s a run`,
+      `         won decks: ${top(rs.filter((r) => r.won).map((r) => kindOfDeck(r.deck)[0]), 5) || "none"}; all decks: ${top(rs.map((r) => kindOfDeck(r.deck)[0]), 5)}, ${Math.round(100 * mean(rs.map((r) => kindOfDeck(r.deck)[1])))}% of what she took; ${mean(rs.map((r) => r.deck.length)).toFixed(1)} cards, ${mean(rs.map((r) => r.parts.length)).toFixed(1)} parts, ${mean(rs.map((r) => r.gold)).toFixed(0)} coin left, ${mean(rs.map((r) => r.secs)).toFixed(0)} s a run`,
     );
   }
   return lines.join("\n");
@@ -188,7 +190,7 @@ if (!isMainThread && (workerData as { readonly rows?: true } | null)?.rows === t
   } else {
     const out = arg("--out") ?? "rows.jsonl";
     const had = new Set(readRuns([out]).map((r) => `${r.row}:${r.seed}`));
-    const rows = (arg("--rows") ?? "blind,bold,careful").split(",");
+    const rows = (arg("--rows") ?? "blind,habits,careful").split(",");
     for (const r of rows) if (!(ROWS as readonly string[]).includes(r)) throw new Error(`no row ${r}: ${ROWS.join(", ")}`);
     const jobs = seedsOf("dev", Number(arg("--runs") ?? 60), Number(arg("--from") ?? 0)).flatMap((runSeed) => rows.map((row) => ({ row, runSeed }))).filter((j) => !had.has(`${j.row}:${j.runSeed}`));
     const threads = Math.min(Number(arg("--workers") ?? 4), jobs.length);
