@@ -47,7 +47,7 @@ import type { Laid } from "./core-acts.ts";
 import { boardGroups, layBoards } from "./core-board.ts";
 import { changesPages } from "./core-deal.ts";
 import type { OwnDeal } from "./core-deal.ts";
-import { BOSS, eachKind, stopGroups } from "./core-stops.ts";
+import { BOSS, eachKind, stopGroups, waitsFor } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { numberWord, shareWords } from "./core-words.ts";
 import { laidAt } from "./odds.ts";
@@ -96,6 +96,11 @@ export type OwnPlan = {
   readonly opens?: readonly Offer[];
   /** What the page keeps shut of an act beside core's, by the act's number. */
   readonly hidden?: Readonly<Record<number, readonly Hidden[]>>;
+  /**
+   * The run as it stands late in its last act, where the module's rule of what it still offers (core `offersRelic`) reads
+   * what he holds by then: Delve!'s ore, which a forge still takes. Absent: the run as it starts.
+   */
+  readonly late?: (run: RunState) => RunState;
   /** What the odds take for granted beside the page's own line. */
   readonly taken?: string;
   /** How the test plays the module's part of a run (core-deal.ts). */
@@ -480,9 +485,16 @@ function partnerPool(game: Game): Pool {
 }
 
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
-function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
+function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
-  const poolOf = (from: readonly RelicDef[]): Pool => ({ leaves: "owned", holds: from.map((d) => ({ id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }) })) });
+  const waits = waitsFor(game, own.late?.(run) ?? run);
+  const poolOf = (from: readonly RelicDef[]): Pool => ({
+    leaves: "owned",
+    holds: from.map((d) => {
+      const atLast = waits(d.id);
+      return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }) };
+    }),
+  });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
   const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true))));
   const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" ? d.place.cases : [])))];
@@ -773,7 +785,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const eco = game.content.economy;
   const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
   if (mechOfferWeight(game, run) !== null && own.page === undefined) throw new Error(`${game.content.name}'s module weighs the cards of a page (core Mechanic.offerWeight), and its wiki/plan.ts does not say how (OwnPlan.page)`);
-  const { pools, rarity } = poolsOf(game, own);
+  const { pools, rarity } = poolsOf(game, run, own);
   const pity = eco.rarePity;
   const luck: Luck | null = pity.start === 0 && pity.perCommon === 0 ? null : { raises: "rare", from: "common", start: pity.start / 100, adds: { common: pity.perCommon / 100 } };
   const r: Reader = { source, folds: Math.min(foldsFrom(game, source.foldsFrom), lastAct(game)), own, game, run, pools, rarity, luck };

@@ -355,15 +355,16 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
 }
 
 /**
- * The hits, marks, arrivals, deaths and healings a module tells itself, by their place in the step. A module that hands the whole of its event on
- * (core `MechAbout.own`: who, by what, how much) says what it did to a foe, or what a foe did, right after the chassis did
- * it: "Nip: the hunter takes 2." The chassis's own line for the same is then not said beside it.
+ * The hits, marks, arrivals, deaths and healings a module tells itself, by their place in the step. An event that says it
+ * does (core `MechAbout.retells`) tells what the module did to a foe, or what a foe did, right after the chassis did it:
+ * "Nip: the hunter takes 2." The chassis's own line for the same is then not said beside it. Every other event tells
+ * something else (2026-12-22: Delve's "Risen Stone drops Chisel." took "Risen Stone is defeated." out of the log).
  */
 function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
   const out = new Set<number>();
   let since = 0;
   for (const [i, e] of events.entries()) {
-    if (e.e !== "mech" || e.about?.own === undefined) continue;
+    if (e.e !== "mech" || e.about?.retells !== true) continue;
     // Health the module gave back, and says why: "Sailor's Ledger: you heal 1, to 51."
     const healed = events[i - 1];
     if (healed?.e === "hp" && healed.cause === "heal" && healed.unit.unit === "player" && healed.delta === e.n && e.told?.includes(` ${e.n}`) === true) out.add(i - 1);
@@ -389,6 +390,8 @@ function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
 function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string, w: Words): string {
   const lose = e.unit.unit === "player" ? "lose" : "loses";
   const health = lostWord(w, e.unit.unit === "player");
+  // One that takes its own (a Risen Stone splits) loses it to nobody.
+  if (e.by?.src === "enemy" && e.unit.unit === "enemy" && e.by.enemy === e.unit.uid) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.`;
   const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.card(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
   if (by !== null) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health} to ${by}.`;
   return overTime === "" ? `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.` : `${n.unit(e.unit)} ${lose} ${-e.delta} to ${overTime}.`;
