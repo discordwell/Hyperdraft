@@ -166,7 +166,7 @@ function beatsOf(e: TinyEvent): readonly Beat[] {
     case "guard":
       return [{ beat: "guard", who: e.who, amount: e.amount }];
     case "played":
-      return [{ beat: "pose", who: "hero", pose: "attack" }];
+      return [{ beat: "pose", who: "hero", pose: "attack", at: ["foe"] }];
     case "drew":
       return [{ beat: "card", uid: e.uid, from: "pile", to: "hand" }];
     case "arrive":
