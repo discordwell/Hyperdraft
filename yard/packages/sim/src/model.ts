@@ -15,6 +15,7 @@
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
 import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
 import { honestSample } from "./honest-sample.ts";
+import { restKey } from "./rest-key.ts";
 
 // ---------------------------------------------------------------------------
 // Keys
@@ -173,7 +174,7 @@ export function nodeKey(es: EncSim): string {
   k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
   // The drinks played change what the rest of the turn does (Breath Mints); the marks are on the hand cards above.
   k += `|${ts.drinksPlayed}`;
-  return k;
+  return k + restKey(es);
 }
 
 /** The key of the one sample every planKey is read on. */
@@ -221,7 +222,7 @@ function statusKey(game: Game, s: Statuses): string {
  */
 export function outcomeKey(es: EncSim): string {
   const enc = es.enc;
-  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}`;
+  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}|${JSON.stringify((es.run as { mech?: unknown }).mech) ?? ""}`;
   if (enc.outcome === "loss" || es.run.hp <= 0) return "lost";
   const p = enc.player;
   const ts = enc.turnState;
@@ -243,5 +244,5 @@ export function outcomeKey(es: EncSim): string {
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
   k += `|${ts.spendDelta},${enc.encounterSpendDelta},${bag(ts.bothPlayed)},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
-  return k;
+  return k + restKey(es, true);
 }

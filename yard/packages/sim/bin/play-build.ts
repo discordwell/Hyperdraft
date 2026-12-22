@@ -41,6 +41,7 @@ import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
 import { CannotPlay, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
+import { mendBuild } from "../src/kit-mend.ts";
 import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { seedsOf } from "../src/seeds.ts";
 
@@ -88,6 +89,7 @@ function buildOf(a: Args, game: string): Build {
   const commit = text(a, "commit") ?? hostedCommit(game);
   const kept = keptBuild({ repo: REPO, commit, yard: YARD });
   if ("why" in kept) throw new Say(kept.why);
+  mendBuild(kept.yard);
   return { ...kept, kit: layKit(kept.yard) };
 }
 
