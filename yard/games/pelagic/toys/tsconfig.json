@@ -1,0 +1,9 @@
+{
+  "extends": "../client/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "typeRoots": ["../../../packages/shell/node_modules/@types", "../../../node_modules/@types"]
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../../../packages/shell/src/virtual.d.ts", "../../../packages/shell/node_modules/vite/client.d.ts"],
+  "exclude": ["node_modules"]
+}
