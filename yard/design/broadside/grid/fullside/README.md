@@ -25,7 +25,7 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 
 - A card that does not fire (Shutter, Trapdoor) counts, and stays in its gun. The design spent it.
 - Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones too. They cost no order that turn. The card is then out for the fight.
-- On Hard a loaded gun stops 1 of a hit, not all of it. More foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
+- On Hard a loaded gun stops 1 of a hit, not all of it. Heavier foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
 - Her Torpedo hits for 1 more than the number of the side it leaves, not for 5. With a plain 5, one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
 - Bombers hit for 4, and 1 more for each other small ship that is out. Once they have struck they come home, to the cards that are spent, or to the hand with a Flight Deck.
@@ -47,34 +47,47 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 Somebody who had never seen the game won a whole voyage on Hard with 12 of 12 lights. A loaded gun stopped every hit whole, so a perfect turn cost nothing, and more foes changed nothing: with five, seven or nine in the first fight the strongest player still kept 10 of 12 lights or lost at once.
 So on Hard a loaded gun stops 1 of a hit. A hit of 2 costs 2 lights at an open gun and 1 at a loaded one, and the Chaser's shot of 1 at every gun is still stopped. Two more things come with it:
 
-- The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn. A Torpedo Boat and a second Chaser come at the end of turn 3, and a third Fire Boat after turn 4. Nobody can lose a light on turn one.
-- Each of the two middle fights has one Fire Boat more, and each of the last two has two. They come on the side she loads less, and their label says so.
+- The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn. In the later ones Fire Boats come to the side she loads less, and their label says so. Nobody can lose a light on turn one.
+- **Something in every fight has to be answered two turns early, and is told on the first turn.** Two foes do that, on Hard only:
 
-**The player that looks three turns ahead was too narrow until 17:15 on 22 December.** It kept 10 boards a turn and at most 4 with the same fire and wheel, so a card that pays two turns later was thrown away before it paid. With 40 and 16, on the same 96 voyages on Hard and the same rules (seeds 501 to 596):
+| Foe | Size | What it does | What answers it |
+|---|---|---|---|
+| Gun Barge | 8 | Lies ahead from the first turn, with its timer: 5 in the first fight, 4 in the others. From there its shot costs 5 lights that no gun stops, every third turn | After a swing it lies beside her for one turn, then ahead again. So the wheel two turns before, and a side of 8 that is ready when she comes round. End Guns reach it ahead. Fighters take one shot |
+| Laden Freighter | 8 | In the two long fights, at the end of turn 1, on the other side from the first Freighter. Hits each of three guns for 3, a loaded one for 2 | Her bow, where it glances off and comes again 1 smaller; or a side of 8 |
 
-| What is taken | 10 boards, 4 of a kind | 40 boards, 16 of a kind |
-|---|---|---|
-| A card and a part of the plan | 47 of 100 come home | 75 |
-| Any card and part | 46 | 89 |
-| The wrong card and part | 43 | 79 |
-| Nothing | 19 | 52 |
-| TWO, a card and a part of the plan | 4 | 14 |
+No fight has more foes than before: they took the places of Toll Boats, Chasers and one late Fire Boat. Each fight on Hard is a list of its own in `rules.mjs` (`hard`), with a sentence of its own.
 
-So looking far pays much more than was thought, Hard is too easy for who does it (the aim is 45 to 50), and the offer is still no choice. **Every other number of THREE in this file was counted with the narrow player**, unless it says 40 boards.
+How it was found, in the last fight, played by THREE with 40 boards from 9 lights, 48 fights each (7 off either way). Before it was 92 of 100, and after turn 4 she lost less than half a light a turn:
 
-Whole voyages by the narrow player, a card of one plan after each fight. **The three numbers of Hard for THREE (47, 48 and 21) are void**: the player was at fault, not the rules. They stand here only so that nobody counts them again.
+| In the place of two Toll Boats | Won of 100 |
+|---|---|
+| A far gun of size 5 that stays where it is when she swings, or two of them at right angles | 90 to 100 |
+| The same with a shot of 7 lights, or every third turn | 100, 98 |
+| A gun of size 5 that goes back ahead after a swing, one or two | 96 |
+| The same, size 7; size 9 | 81, 85 |
+| A Laden Freighter alone; two of them | 88, 88 |
+| Both | 83 |
 
-| Player | Hard: come home | First fight | Second | Third | Regular: come home |
+So the size does it, not the shot. A side comes to 5 without a plan, and whatever 5 wrecks is no question. One hard fight does not bring her down either; three in a row do, because the lights are carried over.
+
+**Whole voyages on Hard, 22 December, 18:30** (seeds 501 to 692, two copies of a card, one card of each plan in every offer; THREE keeps 40 boards a turn). 192 voyages can be 4 off either way, 96 voyages 5:
+
+| Player | What is taken | Come home | First fight | Second | Third |
 |---|---|---|---|---|---|
-| THREE (void on Hard) | 47 of 100 (192 voyages) | 89 won, 9.4 lights left | 86, 7.5 left | 62, 5.6 left | 98 (48) |
-| THREE, and takes any card and part (void) | 48 (192) | 89, 9.4 left | 90, 7.9 left | 60, 5.6 left | |
-| THREE, and takes no card and no part (void) | 21 (192) | 89, 9.4 left | 88, 7.6 left | 27, 5.7 left | |
-| TWO | 1 (96) | 55 | 45 | 4 | |
-| NEXT | 0 (96) | 32 | 52 | 0 | 19 (48) |
-| PLAIN | 0 (96) | 24 | 43 | 0 | 40 (48) |
+| THREE | the plan's card and part | 46 of 100 (192) | 100 won, 9.8 lights left | 91, 8.1 left | 51, 4.8 left |
+| TWO | the same | 5 (96) | 77, 6.9 left | 45, 5.5 left | 15, 3.0 left |
+| THREE | the plan's card, any part | 52 (192) | 100 | 91, 8.1 left | 57, 4.8 left |
+| THREE | any card, any part | 41 (192) | 100 | 91, 7.4 left | 45, 4.8 left |
+| THREE | a card of another plan, any part | 37 (192) | 100 | 91, 7.4 left | 41, 4.4 left |
+| THREE | no card, any part | 20 (96) | 100 | 88, 7.8 left | 23, 3.8 left |
+
+So the plan's card is worth 15 more than the wrong one and 11 more than any. Compare cards with the same part for everybody (`PART=any`): the Bellows is the strongest part and belongs to no plan.
+
+**Numbers of THREE from before that are void on Hard, here and further down.** Until 17:15 it kept 10 boards a turn and at most 4 with the same fire and wheel, so a card that pays two turns later was thrown away before it paid. On the old Hard and the same 96 voyages it brought home 47 of 100, 46 with any card and part, 43 with the wrong ones and 19 with nothing; with 40 boards and 16 of a kind 75, 89, 79 and 52, and TWO 14 for 4. No card can show what it is worth when 9 of 10 voyages come home anyway.
+
+Regular, by the narrow player, 48 voyages each: THREE 98 of 100, NEXT 19, PLAIN 40.
 
 - The second and third fights are counted of those who came to them.
-- Hard is counted from seed 501 with the rules as they are (22 December, after the last change to Fighters, Bombers and Trapdoor). Before that change and on other seeds the first three rows were 49, 40 and 15. Regular was not counted again.
 - The bolder cards (below) made Regular easier: before them THREE came home in 88, NEXT in 13 and PLAIN in 2. Hard was set again for them, Regular was not.
 - THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home fewer. A bar for the strongest player has to be set against the best weight.
 - A Toll Boat more in the first or the middle fights changed nothing: 53 to 56 of 100, against 53 without.
