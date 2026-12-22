@@ -5,10 +5,10 @@ from src.engine.hearthstone_core import CARDS, Deck
 LISTS: dict[str, dict[str, int]] = {
     "Mage": {"moon_spark": 2, "echo": 2, "cloud_reader": 2, "star_charts": 1, "cold_moon": 1, "sky_dancer": 1,
              "falling_star": 2, "moonlit_warden": 2, "mirror_twin": 2, "scroll_keeper": 2, "rising_tide": 1,
-             "moon_queen": 2, "red_sky_dragon": 1, "lantern_goblin": 2, "coal_thrower": 2, "temple_guardian": 2,
+             "moon_queen": 2, "red_sky_dragon": 1, "lantern_goblin": 2, "coal_thrower": 1, "silver_lancer": 1, "temple_guardian": 2,
              "stone_breaker": 1, "ash_gleaner": 1, "mirror_maiden": 1},
-    "Warrior": {"smelt": 2, "finishing_cut": 2, "hammer_ring": 2, "shield_rush": 2, "forge_maiden": 2, "pour": 2,
-                "red_mask": 1, "ember_blade": 2, "iron_wall": 1, "hearth_keeper": 1, "anvil_brute": 2, "last_one_standing": 1,
+    "Warrior": {"smelt": 2, "finishing_cut": 2, "hammer_ring": 1, "shield_rush": 2, "forge_maiden": 2, "pour": 2,
+                "red_mask": 1, "ember_blade": 2, "iron_wall": 1, "hearth_keeper": 1, "anvil_brute": 2, "last_one_standing": 2,
                 "forge_master": 2, "wounded_general": 1, "red_sky_dragon": 2, "old_river": 1, "ashborn_falconer": 2,
                 "stone_breaker": 2},
     "Hunter": {"snare": 1, "powder_keg": 2, "ambush": 2, "jaws": 2, "pack_leader": 2, "beetle_keeper": 2, "trapper": 1,
