@@ -295,9 +295,11 @@ export function boardAction(sim: Sim, action: Action): void {
       // One of the offers of the stop stood on (a module's act at a stop, content `StopDoes` mech): the stop's one act.
       const here = stopActHere(sim.game, sim.state.run);
       const atStop = here !== null && here.id === action.id && stopOffers(sim.game, sim.state.run, here).some((o) => o.payload === action.payload);
+      // One of the choices of the stop stood on (mechanic.ts `HubOffer.instead`) ends its day, as its rest does.
+      const chosen = choosingAt(sim.game, sim.state.run) !== null && hubOffers(sim.game, sim.state.run).some((h) => h.offer.instead === true && h.action.id === action.id && h.action.payload === action.payload);
       applyHub(sim, action.id, action.payload);
       if (atStop) markActed(sim.state.run.map!, here.stop);
-      return goOnFromBoard(sim);
+      return chosen ? endDay(sim) : goOnFromBoard(sim);
     }
     case "travel":
       return travel(sim, action.stop);

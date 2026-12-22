@@ -1,90 +1,92 @@
-// The sim's players at a stop of a module's act (core StopDoes mech; last-train A1): the route planner scores such a
-// stop by what its module offers there, each offer priced by the module's `leave.worth` and weighed as a relic's worth
-// is (a single forced offer whatever it is worth, else the best above nothing; nothing where the module prices none),
-// and the run policy takes a forced stop offer and weighs one it may leave against travelling on. On the stub map with
-// the yard's stops (packages/core/test/run/stops.ts).
+// A module's acts that are among the choices of the stop the run stands on (core `HubOffer.instead`; delve's bunk,
+// 2026-12-22): the board lists them beside the stop's rest, one taken ends the stop's day, and every player weighs them
+// against the rest where an act beside the day is simply taken.
 
 import { describe, expect, it } from "vitest";
-import type { Game, HubOffer, MapView } from "@yard/core";
-import { legalActions, observe, step } from "@yard/core";
-import type { RunPolicy } from "../src/index.ts";
-import { RUN_POLICY, boardInput, dot, routeFeatures, runChoice } from "../src/index.ts";
-import { boardBefore, stopsGame, travelTo } from "../../core/test/run/stops.ts";
+import type { Game, GameState, Json, MapRules, MapState, Mechanic, RunState, Sim } from "@yard/core";
+import { LAST_STOP, choosingAt, legalAction, newRun, observe, seed, step } from "@yard/core";
+import { HABITS, makeBot, parseFlags, publicModel, splitFlags, stopActs } from "../src/index.ts";
+import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 
-/** A fork of a plain fight or a stop of the yard's `kind`, then the act's last fight. */
-const mapWith = (kind: string, offers: readonly HubOffer[]): MapView => ({
-  stops: [
-    { id: "1a", kind: "fight", row: 0, col: 0, says: "" },
-    { id: "2a", kind: "fight", row: 1, col: 0, says: "" },
-    { id: "2b", kind, row: 1, col: 1, says: "", ...(offers.length === 0 ? {} : { offers }) },
-    { id: "3a", kind: "last", row: 2, col: 0, says: "" },
-  ],
-  paths: [["1a", "2a"], ["1a", "2b"], ["2a", "3a"], ["2b", "3a"]],
-  kinds: { fight: "Fight", [kind]: kind, last: "Boss" },
-  at: "1a",
-  next: ["2a", "2b"],
-  rows: 2,
-  hidden: 0,
-});
+/** The fixture, its Rest a choice of the heal or one of a module's two acts; the module sells one more act beside it, for gold. */
+const night = {
+  id: "night",
+  role: "risk",
+  secondWay: false,
+  writes: ["night"],
+  tuning: {},
+  rules: [{ id: "night.work", text: "At a Rest, work the night for gold in place of the heal." }],
+  check: () => [],
+  init: () => null,
+  hooks: {},
+  hub: {
+    menu: (g: Game, run: RunState) => [
+      ...(choosingAt(g, run) === null ? [] : [{ payload: "ten", name: "Work the night for 10", price: "nothing", instead: true }, { payload: "five", name: "Work the night for 5", price: "nothing", instead: true }]),
+      ...(run.gold >= 100 ? [{ payload: "beside", name: "Pay beside the day", price: "100 gold" }] : []),
+    ],
+    apply: (sim: Sim, _r: Json | null, payload: string) => {
+      sim.state.run.gold += payload === "ten" ? 10 : payload === "five" ? 5 : -100;
+      return null as unknown as Json;
+    },
+  },
+} as unknown as Mechanic;
+const map = stubMap.content.map!;
+const rules: MapRules = { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest"], acts: "work the night" } } } };
+const game: Game = { ...stubMap, content: { ...stubMap.content, map: rules }, rules: { ...stubMap.rules, mechanics: { ...stubMap.rules.mechanics, risk: night } } } as Game;
 
-/** The first game's policy weighs no module's worth (`misc` 0); a game's fitted one does, as this one. */
-const policy: RunPolicy = { ...RUN_POLICY, weights: { ...RUN_POLICY.weights, misc: 1 } };
-
-const pickUp: HubOffer = { payload: "pick-up", name: "Pick up a rider", price: "free", forced: true };
-const leaveCard = (uid: number): HubOffer => ({ payload: `offer:${uid}`, name: `Leave card ${uid}`, price: "pays 5 gold" });
-
-/** The route through the yard's stop as the planner scores it, under the module's prices. */
-function routeThrough(worth: ((payload: string) => number) | undefined, kind: string, offers: readonly HubOffer[]): number {
-  const g = stopsGame(worth === undefined ? {} : { worth });
-  const s = boardBefore(g, 1, "fight")!;
-  const map = mapWith(kind, offers);
-  const b = { ...boardInput(observe(g, s)), map, act: 1, hp: 45 };
-  return dot(policy.weights, routeFeatures(g, b, map, "2b", policy));
+/** A run standing at its Rest with the choice to make, a share of its health left. */
+function atRest(share: number, gold = 0): GameState {
+  const base = newRun(game, { seed: seed(1), difficulty: "regular" });
+  const fight = Object.values(game.content.cases).find((c) => c.tier === "normal")!.id;
+  const m: MapState = {
+    act: 1,
+    stops: [
+      { id: "1a", row: 0, col: 0, kind: "rest", case: null, to: ["2a", "2b"] },
+      { id: "2a", row: 1, col: 0, kind: "fight", case: fight, to: ["3a"] },
+      { id: "2b", row: 1, col: 1, kind: "rest", case: null, to: ["3a"] },
+      { id: "3a", row: 2, col: 0, kind: LAST_STOP, case: null, to: [] },
+    ],
+    at: "1a",
+    taken: ["1a"],
+    passed: [],
+  };
+  return { ...base, screen: { screen: "board" }, run: { ...base.run, day: 1, gold, hp: Math.floor(share * base.run.maxHp), map: m } };
 }
 
-describe("the route planner at a stop of a module's act", () => {
-  it("scores it by what its module prices its offers at, and as nothing where the module prices none", () => {
-    const none = routeThrough(undefined, "pickup", [pickUp]);
-    expect(routeThrough(() => 0, "pickup", [pickUp])).toBe(none);
-    expect(routeThrough(() => 4, "pickup", [pickUp])).toBeGreaterThan(none);
-    expect(routeThrough(() => 8, "pickup", [pickUp])).toBeGreaterThan(routeThrough(() => 4, "pickup", [pickUp]));
+const take = (s: GameState, key: string): GameState => {
+  const r = step(game, s, legalAction(game, s, key)!.action, { events: false });
+  if (!r.ok) throw new Error(r.rejected.reason);
+  return r.state;
+};
+
+describe("a module's acts among a stop's choices", () => {
+  it("are listed with the rest and no way on, said on the map with it, and one taken ends the day where an act beside it does not", () => {
+    const s = atRest(0.5, 100);
+    const o = observe(game, s);
+    expect(o.legal.map((l) => l.key)).toEqual(expect.arrayContaining(["offDuty:rest", "mech:night:ten", "mech:night:five", "mech:night:beside"]));
+    expect(o.legal.some((l) => l.action.t === "travel")).toBe(false);
+    expect(o.run.map!.stops.find((x) => x.id === "2b")!.says).toMatch(/^heal \d+ at most, or work the night$/);
+    expect(stopActs(o).map((l) => l.key)).toEqual(["mech:night:ten", "mech:night:five"]);
+    const beside = take(s, "mech:night:beside");
+    expect([beside.run.day, beside.run.gold]).toEqual([1, 0]);
+    expect(stopActs(observe(game, beside))).toHaveLength(2);
+    const spent = take(s, "mech:night:ten");
+    expect([spent.run.day, spent.run.gold, spent.run.hp]).toEqual([2, 110, s.run.hp]);
+    expect(stopActs(observe(game, spent))).toEqual([]);
+    expect(observe(game, spent).legal.filter((l) => l.action.t === "travel")).toHaveLength(2);
   });
 
-  it("counts a forced offer whatever it is worth, and only the best of offers a player may leave, never below nothing", () => {
-    const none = routeThrough(undefined, "pickup", [pickUp]);
-    expect(routeThrough(() => -4, "pickup", [pickUp])).toBeLessThan(none);
-    const left = routeThrough(undefined, "deal", [leaveCard(1), leaveCard(2)]);
-    expect(routeThrough(() => -4, "deal", [leaveCard(1), leaveCard(2)])).toBe(left);
-    const best = routeThrough((p) => (p === "offer:2" ? 5 : -3), "deal", [leaveCard(1), leaveCard(2)]);
-    expect(best).toBe(routeThrough(() => 5, "deal", [leaveCard(2)]));
-    expect(best).toBeGreaterThan(left);
-  });
-});
-
-/** The board on the stop of The Offer, its offers beside the ways on, under the module's prices. */
-function atOffer(g: Game) {
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const before = boardBefore(g, n, "deal");
-    if (before === null) continue;
-    const key = travelTo(g, before, "deal");
-    const r = step(g, before, legalActions(g, before).find((l) => l.key === key)!.action, { events: false });
-    if (r.ok && r.state.screen.screen === "board") return r.state;
-  }
-  throw new Error("no seed reaches The Offer");
-}
-
-describe("the run policy at a stop of a module's act", () => {
-  it("takes an offer it may leave where the module prices it above nothing, and travels on where it does not", () => {
-    const priced = stopsGame({ worth: (p) => (p === "offer:2" ? 3 : 0) });
-    expect(runChoice(priced, observe(priced, atOffer(priced)))[0]!.legal.key).toBe("mech:case:offer:2");
-    const unpriced = stopsGame({ worth: () => -1 });
-    expect(runChoice(unpriced, observe(unpriced, atOffer(unpriced)))[0]!.legal.action.t).toBe("travel");
-  });
-
-  it("takes a forced stop offer, whatever it is worth", () => {
-    const given = stopsGame({ worth: () => -1, forcedOffer: true });
-    const s = atOffer(given);
-    expect(legalActions(given, s).every((l) => l.action.t === "mech")).toBe(true);
-    expect(runChoice(given, observe(given, s))[0]!.legal.action.t).toBe("mech");
+  it("the plain players rest when badly hurt and take an act when a rest would mend nothing; the bold one takes the act while it stands", () => {
+    const pick = (share: number, flags: string): string => {
+      const s = atRest(share);
+      return makeBot(game, parseFlags(splitFlags(flags)).spec).decide(observe(game, s), publicModel(game, s)).key;
+    };
+    for (const p of ["--bot greedy", "--bot t2"]) {
+      expect([p, pick(0.2, p), pick(1, p)]).toEqual([p, "offDuty:rest", "mech:night:ten"]);
+      expect([p, pick(HABITS.bold.rest + 0.02, `${p} --habits bold`), pick(HABITS.bold.rest - 0.02, `${p} --habits bold`)]).toEqual([p, "mech:night:ten", "offDuty:rest"]);
+    }
+    const p4 = "--bot p4 --la-samples 1 --la-horizon 0 --la-boss 0";
+    expect(pick(1, `${p4} --habits bold`)).toMatch(/^mech:night:(ten|five)$/);
+    expect(["offDuty:rest", "mech:night:ten", "mech:night:five"]).toContain(pick(0.5, p4));
   });
 });

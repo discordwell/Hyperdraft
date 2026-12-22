@@ -3,6 +3,7 @@ import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import { PORTER, figureOf, makeCast, makeFallen } from "./cast.ts";
+import type { Act, Room } from "./hero.ts";
 import { makeWorld } from "./world.ts";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
@@ -32,12 +33,23 @@ const IN_A_FIGHT = { size: 0.93, right: 0.125 };
  */
 export function inFight(key: string) {
   if (key !== "hero") return cast(key);
-  const { root: him, animate } = makeCast(key, true);
+  const { root: him, animate, plays } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
   const root = new Group();
   root.add(him);
-  return { root, animate };
+  const { size, right } = IN_A_FIGHT;
+  return {
+    root,
+    ...(plays === undefined ? {} : { plays }),
+    // His acts are worked out in his own heights from where he stands, so what the stage says is put into those, and back.
+    animate: (time: number, attack: number, hit: number, act: Act | null = null, room?: Room): readonly [number, number] => {
+      const to = act?.to ?? null;
+      const mine = act === null || to === null ? act : { ...act, to: { across: (to.across - right) / size, up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
+      const [across, up] = animate(time, attack, hit, mine, room) ?? [0, 0];
+      return [across * size, up * size];
+    },
+  };
 }
 
 export const Broadcast = makeTitle(show);

@@ -2,7 +2,8 @@
 // by the frames runner (every legal action has its control on the page), the input loop's play spec and the whole-game
 // test. The gesture table (the architect's report, "The gesture table"):
 //
-//   play:<uid>, no target        a drag of the hand card onto the stage              fight.tsx
+//   play:<uid>, no target        a drag of the hand card onto the stage              fight.tsx (or a press on the card,
+//                                                                                    then on the stage)
 //   play:<uid>, aimed            a drag of the hand card onto its foe                fight.tsx (a press on the card,
 //                                (Pressure Flip, Carve)                              then on its foe's plate or figure,
 //                                                                                    however many foes stand; with one

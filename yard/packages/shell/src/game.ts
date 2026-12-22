@@ -390,7 +390,7 @@ export type Views<G extends GameShape> = {
   over(model: ModelOf<G>): { readonly name: string; readonly view: View<G> } | null;
   /** What the stage stands now, or null for a page with no stage. */
   stage(model: ModelOf<G>, box: DesignBox): StageScene | null;
-  /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z undoes. */
+  /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z and Command+Z undo. */
   keys(e: KeyboardEvent, model: ModelOf<G>, send: Send<G>): boolean;
 };
 
@@ -834,6 +834,11 @@ export type PlateModel = {
   readonly mark?: string;
   /** The figure's wiki page (a foe's `e:<id>`), where the game gives it: its explanation's Wiki control. Absent: none. */
   readonly page?: string;
+  /**
+   * Health it will lose by itself before it next moves (delve's Cracks), out of the `hp` it will have then: the health bar
+   * draws that part striped. Absent: none.
+   */
+  readonly soon?: { readonly hp: number; readonly loses: number };
 };
 
 // ---------------------------------------------------------------------------
@@ -1221,6 +1226,13 @@ export type GameClient<G extends GameShape> = {
    * `figure` stands on it. Absent, the page is the game's name alone.
    */
   readonly cover?: { readonly ground: string; readonly figure?: string };
+  /**
+   * The addresses (`ArtTable`) of the pictures the player meets next, nearest first, by what the run shows now (null
+   * before one): the scene after this one, the cards of the starter, then of the offers, then the foes of this act, and
+   * at the end every other picture of the game. The shell fetches them behind the page, one at a time (art/ahead.ts);
+   * one that is here, and a null, is passed over. Absent: `plainOrder`'s, by the game's wiki.
+   */
+  readonly nextPictures?: (obs: ObsOf<G> | null) => readonly (string | null)[];
   /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be

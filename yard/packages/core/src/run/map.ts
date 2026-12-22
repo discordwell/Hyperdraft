@@ -834,7 +834,7 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
     case "event":
       return { says: d.does.says };
     case "either":
-      return { says: d.does.of.map((x) => doesSays(game, run, x)).join(", or ") };
+      return { says: [...d.does.of.map((x) => doesSays(game, run, x)), ...(d.does.acts === undefined ? [] : [d.does.acts])].join(", or ") };
     case "mech": {
       // What its module says such a stop holds (HubActs.says), and, until it is reached, what it offers now.
       const says = stopSays(game, run, d.does.id, d.does.act);

@@ -27,6 +27,7 @@ import type { CaseDef, EnemySlot, Game, Observation } from "../../../packages/co
 import { LAST_STOP, caseSlots } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { caseDataOf, queueOf } from "../mechanics/cage/data.ts";
+import { WORN } from "../mechanics/cage/words.ts";
 
 export type Behind = {
   /** The stops walked past that left something a later fight reads, or the game names, by id. */
@@ -148,8 +149,8 @@ export function doorsNote(g: Game, o: Observation | null, open: readonly string[
   const kinds = leavingKinds(g);
   const hard = o?.run.map?.stops.find((s) => open.includes(s.id) && kinds.has(s.kind));
   const word = hard === undefined ? null : (g.content.map?.kinds[hard.kind]?.word ?? hard.kind);
-  if (word === null) return names.length === 0 ? null : `Behind the Doorman's doors: ${listOf(names)}.`;
-  return `Walk past the ${word}, and it ${CLIMBS}.${names.length === 0 ? "" : ` Behind his doors already: ${listOf(names)}.`}`;
+  if (word === null) return names.length === 0 ? null : `Behind the Doorman's doors, ${WORN}: ${listOf(names)}.`;
+  return `Walk past the ${word}, and it ${CLIMBS}.${names.length === 0 ? "" : ` Behind his doors, ${WORN}: ${listOf(names)}.`}`;
 }
 
 /** The run's map with what its route left behind said on its stops (page.ts `MapStopFacts.left`, `.waits`). */

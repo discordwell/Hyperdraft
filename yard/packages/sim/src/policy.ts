@@ -1321,6 +1321,13 @@ function stopFeatures(game: Game, b: BoardInput, s: MapView["stops"][number], ro
 }
 
 /**
+ * One of the modules' own choices at a stop that offers a rest or one of them (core `StopDoes` either, `acts`; delve's
+ * bunk: a raise for nothing, or a card burned): a Study's worth, on the base the rest there stands on, which a run
+ * spends by coming to the stop whichever it takes.
+ */
+export const STOP_ACT: Features = { restBase: 1, study: 1 };
+
+/**
  * stopFeatures by what the stop does; a stop of one thing or another (`StopDoes` either) is worth the best it offers; a
  * stop of a module's act, what its module offers there (`offers`, the map's `MapStopView.offers`).
  */
@@ -1332,6 +1339,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
   switch (def.does.does) {
     case "either": {
       const each = def.does.of.map((o) => doesFeatures(game, b, { does: o }, row, rows, hp, p));
+      if (def.does.acts !== undefined) each.push({ x: STOP_ACT, hp });
       return each.reduce((a, c) => (dot(p.weights, c.x) > dot(p.weights, a.x) ? c : a));
     }
     case "fight": {
@@ -1579,7 +1587,7 @@ function replacesItself(game: Game, card: string, upgraded: boolean): boolean {
 }
 
 /**
- * What passing a card pays (core rewards.ts `passPay`; the owner, 2026-12-22, BRIEF 5.95), by the features that price
+ * What passing a card pays (core rewards.ts `passPay`; in a game whose deck is chosen from a collection: BRIEF 5.101), by the features that price
  * health and money elsewhere: the health as a rest's, a share of the most she can have, and the money as money gained.
  */
 export function passFeatures(pay: PassPay | undefined, maxHp: number): Features {

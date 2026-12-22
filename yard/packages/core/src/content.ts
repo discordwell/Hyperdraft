@@ -967,8 +967,12 @@ export type StopDoes =
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
    * that kind does.
+   *
+   * `acts`: the game's modules have choices of their own there too (delve's bunk, 2026-12-22: sleep, or a night at the
+   * forge), each an act between fights its module lists while the stop waits and marks as one of the stop's choices
+   * (mechanic.ts `HubOffer.instead`). The words are what the map says of them, beside what it says of `of`.
    */
-  | { readonly does: "either"; readonly of: readonly EitherDoes[] }
+  | { readonly does: "either"; readonly of: readonly EitherDoes[]; readonly acts?: string }
   /**
    * A module's act at the stop (last-train A1; asks T2-herd-count and T2-scene-stop): entering it, the module `id` lists
    * what the stop offers (its `hub.menu` at `{ screen: "stop", act, stop, opening: false }`, mechanic.ts `HubAt`). One

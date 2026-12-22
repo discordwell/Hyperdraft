@@ -12,6 +12,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
+import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { ActionKey, Legal, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Says } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
@@ -22,6 +23,7 @@ import { CardOf, CardPage } from "../../../../packages/shell/src/ui/card/page.ts
 import { drags, designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/PlayHere.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useWhyNot } from "../wiki.tsx";
 import type { Shape } from "../shape.tsx";
@@ -213,17 +215,19 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card back in your ha
 /**
  * A card's sheet in `room` (the fight's `phone.sheet`): its picture with its cost, its name and its whole words at 12 px
  * or more beside it, and at the top right, where a right thumb reaches, the way to its wiki page and the close mark.
- * Picked up, the card's places are ringed under the sheet; shown only, it says after its name why it can go nowhere now
- * (`why`, the words its hover says: wiki.tsx `refusal`). Regression (the wiki's check, 2026-12-22): it said "can't go
+ * Picked up (`held`), it says what to do next, and the card's places are ringed under the sheet; shown only, it says why
+ * it can go nowhere now (`why`, the words its hover says: wiki.tsx `refusal`). Regression (the wiki's check, 2026-12-22): it said "can't go
  * anywhere now" and not what the card lacked.
  */
-export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly why: string | null; readonly close: () => void }) {
+export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard; readonly held: boolean; readonly why: string | null; readonly close: () => void }) {
   const closeTip = useTip(SHEET_CLOSE);
   const s = phoneCardSheet(props.room);
   const { card } = props;
-  // The name begins the sentence that says why ("Brace costs 1 energy, and you have none left.").
-  const why = props.why === null ? "" : props.why.replace(`${card.name} `, "");
-  const px = sheetHolds(s.words, why === "" ? card.name : `${card.name} ${why}`, card.text) ?? 12;
+  // A picked card says what to do next (LN4015); one only read, why it can go nowhere now, the name beginning the sentence
+  // ("Brace costs 1 energy, and you have none left.").
+  const next = WHERE_IT_GOES[useInputKind()];
+  const says = props.held ? next : (props.why ?? "").replace(`${card.name} `, "");
+  const px = sheetHolds(s.words, says === "" || props.held ? card.name : `${card.name} ${says}`, card.text) ?? 12;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -245,9 +249,9 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", overscrollBehavior: "contain" }}>
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
           {card.name}
-          {why !== "" && (
-            <span data-sheet-why="" style={{ fontSize: TEXT_LEAST, opacity: 0.8, fontFamily: "var(--font-body)", textTransform: "none" }}>
-              {` ${why}`}
+          {says !== "" && (
+            <span data-sheet-why={props.held ? undefined : ""} style={{ fontSize: TEXT_LEAST, opacity: 0.8, fontFamily: "var(--font-body)", textTransform: "none" }}>
+              {` ${says}`}
             </span>
           )}
         </div>

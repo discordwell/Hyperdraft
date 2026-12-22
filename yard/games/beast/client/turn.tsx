@@ -11,7 +11,7 @@ import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CageState } from "../mechanics/types.ts";
-import type { CageTurn, CageView, DareView, EndOffer, EndPayload, PlayPreview, TurnOf } from "./shape.tsx";
+import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, PlayPreview, TurnOf } from "./shape.tsx";
 import { END_PAYLOADS } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
@@ -19,6 +19,9 @@ export function waits(state: GameState): boolean {
   const s = state.screen;
   return s.screen === "encounter" && s.enc.outcome === null && s.enc.pending === null && s.enc.phase === "player";
 }
+
+/** How many of each stacking mark a thing holds, by the mark's id: Spooked and the cards' own marks. */
+export const stacksOn = (x: CageThing): Readonly<Record<string, number>> => Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n ?? 1] as const] : [])), ...x.family.map((m) => [m.id, m.n] as const)]);
 
 const NO_DARE: DareView = { open: [], due: [], mat: null };
 
@@ -158,6 +161,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     out[l.key as string] = {
       bars: cage.bars,
       push: cage.push,
+      own: cage.own,
       door: cage.door,
       block: r.state.screen.enc.player.block,
       hp: r.state.run.hp,
@@ -165,7 +169,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       noise: cage.noise,
       chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,
       runsIn: (cageStateOf(r.state)?.inCage ?? []).filter((u) => !was.has(u)),
-      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}) }])),
+      things: Object.fromEntries(cage.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t), ...(tried.unseen.has(t.uid) ? { atLeast: true as const } : {}) }])),
     };
   }
   return out;
