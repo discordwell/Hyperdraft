@@ -40,7 +40,8 @@ describe("enemy sentences", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       for (const e of Object.values(noir.content.enemies)) {
         const cases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(e.id));
-        const met = new Set(cases.flatMap((c) => Array.from({ length: 12 }, (_, i) => enemyMaxHp(noir, { difficulty, day: i + 1 }, e, c))));
+        // One who only gets up inside a fight is in no case's own rows.
+        const met = new Set(cases.length === 0 ? [enemyMaxHp(noir, { difficulty }, e)] : cases.flatMap((c) => Array.from({ length: 12 }, (_, i) => enemyMaxHp(noir, { difficulty, day: i + 1 }, e, c))));
         expect(healthMet(noir, e, difficulty), e.id).toEqual([Math.min(...met), Math.max(...met)]);
       }
     }
