@@ -36,6 +36,7 @@ import { PALETTE } from "./skin.tsx";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
 import { Box3, Vector3 } from "three";
 import { CONTAINMENT, drawnRoom } from "./skin/containment.ts";
+import { drawnPicture } from "./skin/stills.ts";
 import { Theatre, cast } from "./skin/theatre.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
@@ -60,8 +61,8 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
-/** Every final's address, in the names' order. */
-export const FINAL_URLS: readonly string[] = FINAL_NAMES.map((x) => FINALS[x]!);
+/** The address of every final a page draws, in the names' order: a card's picture is drawn by the game (skin/stills.ts), and only the wiki shows the painted ones. */
+export const FINAL_URLS: readonly string[] = FINAL_NAMES.filter((x) => !x.startsWith("card.")).map((x) => FINALS[x]!);
 
 /**
  * The art run's manifest of the kept style (`final/gloss/manifest.json`, written by `pnpm art:finals`): each figure's
@@ -1524,7 +1525,7 @@ export function standIns(): readonly StandIn[] {
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? drawnPicture(key),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
@@ -1579,15 +1580,6 @@ export function roomOf(caseId: string): string | null {
   return room === undefined || FINALS[`bg.cells.${room}`] === undefined ? null : `bg/cells/${room}`;
 }
 
-/** A card's picture by its content id: the style stage's, for the cards of the pack they were painted for. */
-const CARD_FINAL: Readonly<Record<string, string>> = {
-  beast_last_to_leave: "last_to_leave",
-  // An old thing handed a prize it never asked for (packet section 5): A Prize Nobody Asked For.
-  beast_prize: "the_prize",
-  // A hundred days in a box: the cage's A Hundred Days (the pen's was `beast_day_hundred`).
-  beast_hundred_days: "hundred_days",
-};
-
 /**
  * Each figure's poses painted off the ground (a jump, a ride in the air), by the art key the stage asks: none in the
  * gloss, whose every pose stands on its feet (the template's slot, kept for the pages that read it).
@@ -1615,10 +1607,6 @@ export const look: Look = {
     caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
       ? CONTAINMENT
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
-  cardArt: (card) => {
-    const fin = CARD_FINAL[card] ?? card;
-    return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;
-  },
   cage: openCage,
   cell,
   cagePainted: (figure) => cagePainted(figure),

@@ -1,8 +1,8 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a fight on a slow line does not open on empty frames; BRIEF of 2026-12-22): before a run the
-// introduction's; then the act's place, him and its first day's things; the cards of the deck; the cards and trophies a
-// win or the shop may offer; the act's story pictures; its other things, each with its room, the boss last; and at the
-// end every other picture of the game.
+// introduction's; then the act's place, him and its first day's things; the trophies a win or the shop may offer; the
+// act's story pictures; its other things, each with its room, the boss last; and at the end every other picture of the
+// game. A card's picture is no file: the game draws it as the card is first shown (skin/stills.ts).
 //
 // The 3D stage (skin/theatre.tsx) builds its places and figures in code and loads none of these, so on a page it draws
 // the stage's pictures come after everything the page itself shows.
@@ -16,14 +16,7 @@ import type { BeastObs } from "./shape.tsx";
 
 type Picture = string | null;
 
-/** The rarities a win offers, the commonest first. */
-const OFFERED = ["common", "uncommon", "rare"] as const;
-
 const poses = (key: string): readonly Picture[] => stage.poses(key).map((pose) => art.figure(key, pose));
-const card = (id: string): Picture => {
-  const key = look.cardArt(id);
-  return key === null ? null : art.picture(key);
-};
 
 /** An act's fights as its days come: the first day's, the others, the hard ones, the boss's. */
 function fightsOf(act: number): { readonly first: readonly string[]; readonly later: readonly string[] } {
@@ -53,16 +46,12 @@ function storyOf(act: number): readonly string[] {
 export function nextPictures(o: BeastObs | null, painted: boolean = unavailable()): readonly Picture[] {
   const run = o?.run;
   const act = run?.act ?? 1;
-  const deck = [...new Set(run === undefined ? game.content.starterDeck.map(String) : run.deck.map((c) => String(c.card)))];
-  const offers = OFFERED.flatMap((r) => Object.values(game.content.cards).filter((c) => c.rarity === r).map((c) => String(c.id)));
   const { first, later } = fightsOf(act);
   const opens = [...first.map((id) => art.picture(look.backdrop(id))), ...["hero", ...first.flatMap(thingsOf)].flatMap(poses)];
   const others = later.flatMap((id) => [art.picture(look.backdrop(id)), ...thingsOf(id).flatMap(poses)]);
   return [
     ...(run === undefined ? (INTRO.screens ?? []).flatMap((s) => filesIn(s.picture)) : []),
     ...(painted ? opens : []),
-    ...deck.map(card),
-    ...offers.map(card),
     ...Object.keys(game.content.relics).map((id) => art.picture(`relic/${id}`)),
     ...storyOf(act),
     ...(painted ? others : [...opens, ...others]),

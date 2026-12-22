@@ -72,7 +72,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   rise: { svg: keyed("M4.2 10.8L12 3L19.8 10.8", INK.moss) + keyed("M4.2 19.2L12 11.4L19.8 19.2", INK.moss), title: "Rise" },
   // The fang: the caves' things, starved in the dark.
   ravenous: { svg: inked(FANG, INK.paper) + flat(10.8, 2.4, 2.4, 6, INK.rose), title: "Ravenous" },
-  reach: { svg: block(8.4, 13.2, 7.2, 8.4, INK.stone) + line("M2.4 19.2C3.6 4.8 20.4 4.8 21.6 16.8", 2.2) + line("M18.6 14.2L21.6 17.2L24 13.8", 2.2), title: "Passes walls" },
+  reach: { svg: block(7.8, 12.6, 7.8, 9.6, INK.stone) + line("M2.2 20C3 3.4 19 3.4 20.4 15.4", 3.2, INK.hit) + line("M16.4 13.2L20.4 17.6L23.6 12.6", 3.2, INK.hit), title: "Passes walls" },
   batter: { svg: block(12, 2.4, 9.6, 9, INK.stone) + block(12, 12.6, 9.6, 9, INK.stone) + line("M15 3.6L17.4 8.4L15.4 12.6L17.8 18", 1.4, INK.key) + line("M1.8 7.2L6 12L1.8 16.8M6 7.2L10.2 12L6 16.8", 2.2, INK.hit), title: "Batters walls" },
   stretch: { svg: block(1.6, 7.2, 6.4, 6.4, INK.stone) + block(8.8, 7.2, 6.4, 6.4, INK.stone) + block(16, 7.2, 6.4, 6.4, INK.stone) + line("M2.4 18.6H21.6", 2.6, INK.hit), title: "Each block of your longest stretch" },
   rime: { svg: keyed(STAR, INK.rime, 2.6), title: "Rime" },
@@ -106,6 +106,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   dark: { svg: flat(9,11,6,11,INK.ice) + flat(5,1,14,14,INK.rime) + flat(8,4,8,8,INK.panel), title: "In the dark" },
   // A round moon, never a square one (packet section 7), with a night thing's bite out of it.
   night: { svg: `<path d="M12 2.4a9.6 9.6 0 1 0 8.6 13.8a6.6 6.6 0 1 1 -4.4 -12.8A9.6 9.6 0 0 0 12 2.4Z" fill="${INK.rime}" stroke="${INK.key}" stroke-width="1.4"/>`, title: "Night thing" },
+  // The dark drawing in: a wedge from each side, and what light is left between them. The wedges are the strike's rose: in
+  // the dark's own ink they could not be seen on a foe's plate.
+  closing: { svg: inked("M1.2 3.6H6L9.6 12L6 20.4H1.2Z", INK.rose) + inked("M22.8 3.6H18L14.4 12L18 20.4H22.8Z", INK.rose) + flat(10.8, 9, 2.4, 6, INK.gold), title: "Dark draws in" },
   stone: { svg: inked("M4.8 22.8V9.6L7.2 4.8L12 2.4L16.8 4.8L19.2 9.6V22.8Z", INK.slate) + flat(8.4, 9.6, 3.6, 2.4, INK.slateDeep) + flat(13.2, 14.4, 3.6, 2.4, INK.slateDeep), title: "Turned to stone" },
   // A move lost, whatever took it: a light it shied from or a card's stone (T7 r1 p1 fixer, 2026-12-09, looker-rules 2,
   // looker-first-timer F4: a wolf that shied read "Turned to stone").
@@ -134,7 +137,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   crawler: { svg: line("M12 0.6V7.2", 1.8) + solid("M7.2 9.6L12 6L16.8 9.6L15.6 16.8L12 19.8L8.4 16.8Z") + line("M7.8 10.2L3 6.6L1.2 12M8.4 14.4L3.6 15L2.4 21M16.2 10.2L21 6.6L22.8 12M15.6 14.4L20.4 15L21.6 21", 2), title: "Hangs here" },
   "got-up": { svg: solid("M12 1.2L20.4 10.2H15V16.2H9V10.2H3.6Z") + solid("M2.4 18.6H21.6V22.8H2.4Z"), title: "Got up" },
   // A light falling out of the sack.
-  loosed: { svg: solid("M6 1.2H18V4.2H6ZM7.2 5.4H16.8V13.2H7.2Z") + solid("M12 23.4L4.8 16.2H19.2Z"), title: "A light falls out" },
+  loosed: { svg: solid("M6 1.2H18V4.2H6ZM7.2 5.4H16.8V13.2H7.2Z") + solid("M12 23.4L4.8 16.2H19.2Z"), title: "Light falls out" },
   turned: { svg: line("M19.8 14.4A8.4 8.4 0 1 1 14.4 4.2", 3) + solid("M12.6 0L21.6 4.8L13.8 10.2Z"), title: "Turns" },
   thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },
   // A card half sunk in a stone.

@@ -59,18 +59,19 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // Cold opens: a run meets one (the profile's pick, rule 150).
   // Three of the King's Miners together: the crowd.
   { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household", "household", "household"] },
-  // One Mender alone: the heavy one who breaks walls.
-  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["tender"] },
+  // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
+  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"] },
   // Two Lamp-eaters in order: reach past every wall. The second comes in as the room is cleared (A4 r1, the fixer):
   // together, from the decks the reference player brought into act three (Hard dev seeds), this ordinary cold open took
   // 38.5 health on a win (90th percentile 60) and ended 2 of 16 decks' runs, more than either elite (the Lamp-thief
   // 24.7, the Shield-bearer 24.6); in order it takes 12.4 and ends none (L7: one ordinary fight does not end a healthy run).
   { n: 17, slot: "cold-open", kind: "normal", name: "Lamp-eaters", scene: "a3.open.eaters", foes: ["hungry"], then: ["hungry"] },
-  // The middle: two of the King's Miners come for the keystone, and a Mender after them, in order.
-  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household", "household"], then: ["tender"] },
+  // The middle: one of the King's Miners comes for the keystone, and the moment he is felled another and a Mender.
+  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["household", "tender"] },
   // The pool.
-  // A Mender and two Miners together, in the menders' yard; their bucket is the King's mend.
-  { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["tender", "household", "household"], gives: "dew" },
+  // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
+  // King's mend.
+  { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], gives: "dew" },
   // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more. Its
   // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).
   { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song", seam: { metal: 3, ore: 10 } },
@@ -78,8 +79,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "hungry"], then: ["household", "household"] },
   // Three Stone Hounds together: many small bites.
   { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"] },
-  // The late fight: his folk in rows before his hall, in order, two ranks of two.
-  { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "household"], then: ["household", "household"] },
+  // The late fight: his folk in rows before his hall, in order, two ranks of two: a Miner and a Mender, then a Miner and
+  // the Horn-blower.
+  { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "tender"], then: ["household", "hornblower"] },
   // The elites, each with a keeper's thing behind it.
   // The Lamp-thief alone: its sack lights the King's fight.
   { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], gives: "colour" },
