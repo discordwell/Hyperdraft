@@ -291,12 +291,13 @@ export function sourceHash(yardRoot: string, paths: readonly string[], ends: rea
 /**
  * Who played the runs: the sim's players and the run policy tables they read (packages/sim/policy: run-policy.json,
  * which they import, and prior.json and the others, which they read by name; named by no stamp before 2026-12-15, so a
- * refit there left every result standing), the runs by arm (this file, and what the lab reads of a game and of an
- * action), and a game's own players (its fitted run policy, `games/<id>/players/`). A result read by other players is
- * stale; a change to how a result is judged is not, since a check judges the runs again.
+ * refit there left every result standing), the routes the strongest players go by (packages/sim/players), the runs by
+ * arm (this file, and what the lab reads of a game and of an action), and a game's own players (its fitted run policy,
+ * `games/<id>/players/`). A result read by other players is stale; a change to how a result is judged is not, since a
+ * check judges the runs again.
  */
 export const playerHash = (yardRoot: string, gameDir: string | null): string =>
-  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), join(yardRoot, "packages/sim/policy"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"], PLAY_SILENT);
+  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), join(yardRoot, "packages/sim/policy"), join(yardRoot, "packages/sim/players"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"], PLAY_SILENT);
 
 /**
  * The sim's files no play reads: a measure's progress and timing files (progress.ts). A change there leaves every

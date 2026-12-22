@@ -35,6 +35,20 @@ const rowsOf = (out: string): KitRow[] => readRows(readFileSync(join(dir, out), 
 /** Rows by run, without what may differ between two plays of one run. */
 const same = (rows: readonly KitRow[]) => rows.map(({ seconds: _s, ...r }) => r).sort((a, b) => a.seed - b.seed || a.salt - b.salt);
 
+/** A repository of its own under this name, with what a run is played from, committed. */
+function aBuild(name: string): { readonly yard: string; readonly git: (...args: string[]) => string } {
+  const repo = join(dir, name);
+  const yard = join(repo, "yard");
+  for (const d of ["package.json", "packages", "harness", "games/stub-map"]) cpSync(join(YARD, d), join(yard, d), { recursive: true, filter: (f) => !["node_modules", "public", "test"].includes(basename(f)) });
+  const git = (...args: string[]): string => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], { cwd: repo, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } });
+  git("init", "-q");
+  writeFileSync(join(repo, ".gitignore"), "node_modules\n");
+  git("add", "-A");
+  git("commit", "-qm", "a build");
+  linkModules(yard, YARD);
+  return { yard, git };
+}
+
 describe("play-build", () => {
   it("plays the runs the sim's own command plays, writes each once, and goes on where a killed command stopped", () => {
     const flags = ["--bot", "random", "--hard", "--seeds", "dev", "--from", "2", "--runs", "6"];
@@ -137,17 +151,30 @@ describe("play-build", () => {
     expect(chose(habits)).not.toEqual(chose(strongest));
   }, 120_000);
 
+  it("has the strongest player go by the route it was measured to win more by, once, on a build that measures by it too, and the habits not", () => {
+    const { yard, git } = aBuild("routed");
+    const numbers = join(yard, "packages/sim/players/route/stub-map.json");
+    mkdirSync(join(numbers, ".."), { recursive: true });
+    const act = { hard: 30, plain: 6, boss: 20, from: { hard: 50, plain: 50, boss: 50 } };
+    writeFileSync(numbers, JSON.stringify({ v: 1, game: "stub-map", commit: "abc", player: "strongest", difficulty: "hard", runs: 50, reserve: 0.25, acts: { 1: act, 2: act, 3: act } }));
+    const file = join(yard, "packages/sim/players/strongest.json");
+    const all = JSON.parse(readFileSync(file, "utf8")) as { games: Record<string, unknown> };
+    writeFileSync(file, JSON.stringify({ ...all, games: { ...all.games, "stub-map": { player: "strongest", route: { name: "priced-rests", numbers: "route/stub-map.json" }, build: "abc", wins: { won: 1, of: 2 } } } }));
+    git("commit", "-qam", "the route is taken up");
+    const mine = ["--commit", "HEAD", "--runs", "4", "--player"];
+    const [its, asked, own, habits] = ([["strongest"], ["strongest", "--route", "priced-rests", "--route-numbers", numbers], ["strongest", "--route", "own"], ["habits"]] as const).map((flags, i) => {
+      const r = playIn(yard, `routed-${i}.jsonl`, [...mine, ...flags]);
+      expect(r).toMatchObject({ code: 0 });
+      return same(rowsOf(`routed-${i}.jsonl`));
+    });
+    expect(its).toEqual(asked);
+    expect(its!.every((r) => r.plays.split("--route ").length === 2)).toBe(true);
+    expect(its!.map((r) => r.fights)).not.toEqual(own!.map((r) => r.fights));
+    expect([...own!, ...habits!].filter((r) => `${r.player} ${r.plays}`.includes("--route"))).toEqual([]);
+  }, 180_000);
+
   it("plays a commit as it was committed, whatever the tree holds now", () => {
-    // A repository of its own, with what a run is played from.
-    const repo = join(dir, "repo");
-    const yard = join(repo, "yard");
-    for (const d of ["package.json", "packages", "harness", "games/stub-map"]) cpSync(join(YARD, d), join(yard, d), { recursive: true, filter: (f) => !["node_modules", "public", "test"].includes(basename(f)) });
-    const git = (...args: string[]): string => execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], { cwd: repo, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } });
-    git("init", "-q");
-    writeFileSync(join(repo, ".gitignore"), "node_modules\n");
-    git("add", "-A");
-    git("commit", "-qm", "a build");
-    linkModules(yard, YARD);
+    const { yard, git } = aBuild("repo");
     const map = join(yard, "games/stub-map/content/index.ts");
     writeFileSync(map, readFileSync(map, "utf8").replace("rows: 6,", "rows: 3,"));
     const mine = ["--player", "--bot random", "--runs", "3"];

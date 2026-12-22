@@ -201,6 +201,20 @@ describe("the ladder (A5, F2)", () => {
     expect(() => measuringRung(m)).toThrow(/yard\/games\/toy\/players\/search\.json must be \{ "beam": N \}/);
   });
 
+  it("measures by the route its strongest player was measured to win more by, and by the player's own way elsewhere", async () => {
+    const { measuringRung } = await import("../jobs/ladder.ts");
+    const root = join(tmp, "routed");
+    const players = join(root, "yard/packages/sim/players");
+    mkdirSync(players, { recursive: true });
+    const own = measuringRung(manifest(root))!.flags;
+    const measured = { player: "strongest", build: "abc", wins: { won: 1, of: 2 } };
+    writeFileSync(join(players, "strongest.json"), JSON.stringify({ games: { toy: measured } }));
+    expect(measuringRung(manifest(root))!.flags).toEqual(own);
+    writeFileSync(join(players, "strongest.json"), JSON.stringify({ games: { toy: { ...measured, route: { name: "rests", numbers: "route/toy.json" } } } }));
+    expect(measuringRung(manifest(root))!.flags).toEqual([...own, "--route", "rests", "--route-numbers", "packages/sim/players/route/toy.json"]);
+    expect(measuringRung(manifest(root, "another"))!.flags).not.toContain("--route");
+  });
+
   it("plays a game whose modules list no act between fights and grow no row as its rung plays it", async () => {
     const { RUN_SEARCH } = await import("../jobs/ladder.ts");
     const { parseFlags } = await import("../../packages/sim/src/cli.ts");
