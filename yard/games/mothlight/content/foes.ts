@@ -12,6 +12,8 @@ export const enemies: EnemyDef[] = [];
 type Role = "regular" | "elite" | "boss";
 /** How much harder the foes of an act hit, and how much more they stand, than they were first written: a foe that stands must be felt, and one hand must not settle a hard fight. */
 const HARDER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.4 }, 2: { regular: 1.1, elite: 1.25, boss: 1.3 }, 3: { regular: 1.25, elite: 1.35, boss: 1.45 } };
+/** And on Hard again: people who had never seen the game won five of six Hard runs, and half of their fights cost them nothing (22 December). */
+const FIERCER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1.2, elite: 1.15, boss: 1.15 }, 2: { regular: 1.15, elite: 1.05, boss: 1.1 }, 3: { regular: 1.2, elite: 1.1, boss: 1.2 } };
 const STOUTER: Readonly<Partial<Record<ActNo, Readonly<Record<Role, number>>>>> = { 1: { regular: 1, elite: 1.2, boss: 1.25 }, 2: { regular: 1, elite: 1.15, boss: 1.1 }, 3: { regular: 1, elite: 1.15, boss: 1.1 } };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
@@ -34,11 +36,11 @@ function foe(act: ActNo, key: string, name: string, role: Role, written: number,
   const hp = Math.round(written * (STOUTER[act]?.[role] ?? 1));
   const actions = [] as unknown as [ActionDef, ...ActionDef[]];
   const softer = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? { ...op, amount: op.amount - Math.floor((act - 1) / op.times) } : op);
-  const harder = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" ? { ...op, amount: Math.round(op.amount * (HARDER[act]?.[role] ?? 1)) } : op);
+  const by = (more: number) => (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" ? { ...op, amount: Math.round(op.amount * more) } : op);
+  const harder = HARDER[act]?.[role] ?? 1, onHard = harder * (FIERCER[act]?.[role] ?? 1);
   const move = ([label, ...written]: Move): ActionId => {
-    const effect = written.map(harder);
     const made = actionId(`${id}_${actions.length}`);
-    actions.push({ id: made, name: label, effect: effect.map(softer), hardEffect: effect });
+    actions.push({ id: made, name: label, effect: written.map(by(harder)).map(softer), hardEffect: written.map(by(onHard)) });
     return made;
   };
   const attack: Record<ActionId, ActionId> = {};
