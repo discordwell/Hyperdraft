@@ -6,8 +6,9 @@
 // from the manifest itself, so both say the same.
 //
 // 2026-12-19, LN2064d: the title says the hook alone, "You are an octopus fighting your way down to a dead whale."
-// (game.json `hook`), with no second sentence listing the gang, the hunters and the eggs. The shell's title page draws
-// the title and this one sentence; the intro's screens (intro.ts) say the rest.
+// (the first sentence of game.json's `hook`; the shelf shows the manifest's line whole, which goes on to say how it is
+// played), with no second sentence listing the gang, the hunters and the eggs. The shell's title page draws the title
+// and this one sentence; the intro's screens (intro.ts) say the rest.
 //
 // Drawn for the desk and for a phone held on its side (`forms`; LN2009): every view, the stage and the layouts branch on
 // `box.form`. No dress (dress.tsx), no game hooks. Its sound is
@@ -37,8 +38,10 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { tutorial } from "./guide.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
+import { mechOf } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { viewsOf } from "./views.tsx";
@@ -53,7 +56,7 @@ const id = env["VITE_YARD_GAME"] ?? manifest.id;
 export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? manifest.title,
-  hook: env["VITE_YARD_HOOK"] ?? manifest.hook,
+  hook: (env["VITE_YARD_HOOK"] ?? manifest.hook).split(/(?<=[.!?]) /)[0]!,
   ...GAME_WORDS,
   credits: CREDITS,
   terms: { ...terms, names: thingNames(game) },
@@ -75,13 +78,15 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   audio: pelagicAudio<Shape>(bedAt(game)),
   hooks: null,
+  tutorial,
   forms: ["desk", "phone"],
+  fillsWindow: true,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
   // A look at her deck is the shell's shared panel in the game's faces (the owner, 2026-12-21: "we should have common code
   // for "show the next X cards and let you sort them""): Pelagic says only where the cards she does not take go. Its own
   // panel, which stood under the shell's, is gone.
-  sort: { face: (c) => faceOf(c as unknown as CardView, c.uid), letGo: { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck" } },
+  sort: { face: (c) => faceOf(c as unknown as CardView, c.uid), letGo: (o) => (mechOf(o)?.fall.look?.letGo === "spent" ? { word: "SPENT", marked: "IN THE SPENT PILE", place: "your spent pile" } : { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck" }) },
 };
 
 /**

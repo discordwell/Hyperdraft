@@ -52,7 +52,9 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
     s.m,
     (id) => {
       const a = s.actor(id);
-      return a === undefined ? null : { x: a.x, y: a.y, w: a.w, h: a.h, beside: a.beside, lie: a.lie, fade: a.gone ? 0 : clamp(a.fade), up: a.up };
+      // Its numbers stand under it as big as it is drawn: on a phone one that waits is drawn bigger (stand.ts `roomy`).
+      const wide = a !== undefined && s.m.phone && id.startsWith("f") ? Math.max(1, a.s) : 1;
+      return a === undefined ? null : { x: a.x, y: a.y, w: a.w * wide, h: a.h * wide, beside: a.beside, lie: a.lie, fade: a.gone ? 0 : clamp(a.fade), up: a.up };
     },
     (id) => {
       const r = s.runs.get(id);

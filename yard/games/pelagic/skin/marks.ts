@@ -31,6 +31,9 @@ const fight = fill('M1 8Q12 8 11 16Q2 18 1 8ZM23 8Q12 8 13 16Q22 18 23 8Z' +
 // What cannot be known is a question, not a crossed eye: that is one that will die (Pelagic's screen, 2026-12-22: "90 → 90"
 // with a small crossed eye read as nothing happens).
 const hidden = line('M6 8.5C6 .5 18.5 .5 18.5 8Q18.5 12 12.2 15', 4.2) + fill(bead(12, 21.2, 2.7))
+// The hunter's stages are one fin in the water, by what it does: it goes round, it comes straight, it comes from everywhere.
+const fin = (x: number, foot: number, k: number) =>
+  `M${x-6*k} ${foot}Q${x-2.5*k} ${foot-4*k} ${x-1.5*k} ${foot-11*k}Q${x+6*k} ${foot-9*k} ${x+7*k} ${foot}Z`
 const tendril = line('M2 19C20 22 26 4 15 4C7 4 8 13 13 11', 3.6)
 
 export const marks = {
@@ -52,7 +55,12 @@ export const marks = {
   toughness: fill('M2 11Q1 5 6 5Q12 -2 18 5Q23 5 22 11L15 21H9ZM7 9L11 18L10 8ZM17 9L13 18L14 8Z'),
   eat: fill('M1 16Q3 3 22 3L16 8L8 12L18 17L23 15Q20 24 3 20Z' +
     bead(7,9,1.5) + bead(19,11,2.6)),
-  tend: line('M2 16Q12 25 22 16M12 3V13M7 8H17', 3.4),
+  // What a follower does by itself, at once: a bolt, and the bubbles it stirs. No ring round it: a sign in a disc is Magic's.
+  act: fill('M13 1L3.5 13.5H10L7.5 23L18.5 9H12Z' + bead(20, 16.5, 2.4) + bead(16, 21, 1.5)),
+  // It goes back to her hand: the card with the fish in it.
+  rise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M12 5Q16.4 9.5 13.4 14L16 18H8L10.6 14Q7.6 9.5 12 5Z'),
+  // A card made better: the card, and the plus its face carries after.
+  practise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M10.6 7H13.4V10.6H17V13.4H13.4V17H10.6V13.4H7V10.6H10.6Z'),
   // A wait is a closed eye (synthesis 3.1), not the pause bars it was (the slice's p1 fixer, 2026-12-20).
   wait: line('M2 11Q12 20 22 11', 3.2) + line('M6 15L4 19M12 17V21M18 15L20 19', 2.4),
   fall: fill(bead(13, 4, 2) + bead(6, 10, 3) + bead(17, 13, 3.5)) + line('M3 18Q11 23 21 19'),
@@ -65,18 +73,19 @@ export const marks = {
   through: line('M12 3V21M3 12H21M16 7L21 12L16 17', 3.2),
   beckon: tendril,
   gape: fill('M2 3H22L18 12L15 6L12 10L9 6L6 12ZM2 21H22L18 13L14 18L12 14L9 18L6 13Z'),
-  twice: fill('M1 22Q2 9 13 2L7 21ZM11 22Q12 9 23 2L17 21Z'),
-  'at-glow': line('M2 15Q12 19 22 15M6 21H18') + fill(bead(12, 8, 5)),
   hidden,
   new: line('M3 16Q12 26 21 16M12 3V10M3 6L6 10M21 6L18 10'),
   tapped: low,
   grown: line('M2 5L7 9Q15 1 22 12Q15 23 7 15L2 19Z',2.6) +
     fill('M8 12Q13 7 17 12Q13 17 8 12'),
   dazzled: line('M12 2V7M12 17V22M2 12H7M17 12H22M5 5L7 7M19 19L17 17M19 5L17 7M5 19L7 17'),
-  grabbed: line('M8 3H4V21H8M16 3H20V21H16') + fill(bead(12, 12, 4)),
-  glowing: fill(bead(12, 12, 5)) + line('M4 6Q0 12 4 18M20 6Q24 12 20 18'),
-  inked: cloud + line('M5 22H14', 2.3),
-  away: line('M3 8H12M3 16H12M14 4L22 12L14 20'),
+  // A stinger, hooked, and the drop at its point.
+  stung: fill('M11 7C10 1 20 -1 22 6C23.6 12.6 17 18 7.4 15.6C13 14.6 16.6 12 15.6 9.4C14.8 7.4 12.6 7.4 11 7Z') + fill('M4.6 14.5Q8.2 19 6.8 21.4A2.8 2.8 0 0 1 2.2 21.2Q1.2 19 4.6 14.5Z'),
+  circles: fill(fin(12, 15, 1)) + line('M7 12.4C1 13.6 0 17 4.5 19.2Q12 22.4 19.5 19.2C24 17 23 13.6 18.6 12.6', 2.4),
+  hunts: fill(fin(14, 16, 1.25)) + line('M1 20.5H23M1 14H5M2.5 8.5H7', 2.4),
+  frenzies: fill(fin(12, 10, .84) + fin(5.6, 20.4, .74) + fin(18, 20.4, .74)) + line('M1.4 22.8H22.6', 2),
+  // A mana stone, cut and not strung: it lies on the sea bed and gives the colour she chose.
+  stones: line('M2.5 14L7.5 5.5L16.5 4.5L21.5 12.5L17.5 20H6.5Z', 2.6) + line('M7.5 5.5L11 12L21 12.5M11 12L6.5 20', 1.8),
   'stop-fight': fight,
   'stop-hard': fight + line('M4 5Q12 -1 20 5M4 19Q12 25 20 19'),
   'stop-unknown': line('M6 8C6 0 19 1 18 8Q18 11 12 14', 3.4) + fill(bead(12, 20, 2.3)),

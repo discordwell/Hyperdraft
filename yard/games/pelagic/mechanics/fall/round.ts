@@ -82,7 +82,7 @@ function lands(es: EncSim, s: FallState, f: Follower, cause: Cause, o: { readonl
     const hunter = theHunter(es);
     if (past > 0 && hunter !== null) {
       const own = { who, foe: { e: hunter }, cause } as const;
-      const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { told: (n) => tell(es, s, FALL_EV.strike, n, own) });
+      const lost = foeTakes(es, s, hunter, past, FALL_SOURCE, { told: (n) => tell(es, s, FALL_EV.strike, n, kin === null ? own : { ...own, past: true }) });
       if (lost > 0 && es.enc.outcome !== null) s.flags[LAST_BLOW] = f.id;
       if (lost > 0) heard.push({ what: "hurts", n: lost, ...own, ...(kin === null ? {} : { blocked: true }) });
     }

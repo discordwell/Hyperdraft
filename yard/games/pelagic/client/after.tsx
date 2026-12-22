@@ -17,7 +17,7 @@ export function followerLine(a: After, id: number, foeName: (uid: number) => str
   if (f === undefined) return null;
   const end = falls(a);
   const parts = [
-    f.strike === null ? null : `strikes ${f.strike.at === "h" ? "the hunter" : foeName(f.strike.at)} for ${f.strike.n}`,
+    f.lands.length === 0 ? null : `strikes ${f.lands.map((x) => `${x.at === "h" ? "the hunter" : foeName(x.at)} for ${x.n}`).join(", then ")}`,
     f.eats > 0 ? `eats ${f.eats}` : null,
     f.dies === "end" ? "dies as the turn ends" : f.dies === "hunt" && !end ? "dies in the hunt's turn" : f.takes > 0 && !end ? `takes ${f.takes}` : null,
   ].filter((x) => x !== null);
@@ -25,7 +25,7 @@ export function followerLine(a: After, id: number, foeName: (uid: number) => str
   return f.doubt && !end ? `${said === null ? "" : `${said} `}A dark strike may pull it in front of Maren.` : said;
 }
 
-/** A foe's numbers in words, for its plate's tooltip; null where END TURN does nothing to it. */
+/** A foe's losses in words, for its plate's tooltip; null where END TURN takes nothing from it. What it eats has its own line (board/water.tsx `eatLine`). */
 export function foeLine(a: After, uid: number, hunter: boolean): string | null {
   const f = a.foes[uid];
   if (f === undefined) return null;
@@ -33,8 +33,8 @@ export function foeLine(a: After, uid: number, hunter: boolean): string | null {
   if (f.dies === "end") return "If you end the turn now, it dies as the turn ends.";
   if (end) return null;
   if (f.dies === "hunt") return "If you end the turn now, it dies before your next turn.";
-  const parts = [f.loses > 0 ? (hunter ? `loses ${f.loses}, to ${f.hp}` : `loses ${f.loses}`) : null, f.eats > 0 ? `eats ${f.eats} from the fall and gets +${f.eats}/+${f.eats}` : null].filter((x) => x !== null);
-  return parts.length === 0 ? null : `If you end the turn now, it ${parts.join(" and ")}.${hunter ? "" : " A kin's wounds wear off as your next turn starts."}`;
+  if (f.loses === 0) return null;
+  return hunter ? `If you end the turn now, it loses ${f.loses}, to ${f.hp}.` : `If you end the turn now, it loses ${f.loses}. A kin's wounds wear off as your next turn starts.`;
 }
 
 /** Maren's numbers in words, for her plate's tooltip. */
