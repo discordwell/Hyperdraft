@@ -9,6 +9,7 @@ import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts"
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
+import { DRESS_TIPS } from "./dress.tsx";
 import { TAKES_THING } from "./shape.tsx";
 import { encounterOf, faceOf, presentedHand } from "./table.tsx";
 
@@ -124,4 +125,15 @@ const COMPILED = compileTerms(terms);
 export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
+}
+
+/**
+ * The page of a tooltip the shell draws from the game's words, by its title (game.ts `WikiParts.thingPage`): the bar's
+ * watchers and likes open a cell's page, which answers what they are for, and a title that is a term's word whole opens
+ * the term's ("Hard", a new run's setting: its form reads the word after it, so the shell's own look at the forms misses it).
+ */
+export function tipPage(title: string): string | null {
+  if (title === DRESS_TIPS.watching.title || title === DRESS_TIPS.liked.title) return "t:cell";
+  const hit = findTerms(COMPILED, title)[0];
+  return hit !== undefined && hit.start === 0 && hit.end === title.length ? `t:${hit.term.id}` : null;
 }
