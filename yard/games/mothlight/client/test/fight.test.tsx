@@ -6,6 +6,7 @@ import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.t
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import client from "../index.tsx";
 import { outcomeOf } from "../outcome.tsx";
+import { KINDS, cardFace } from "../wiki.tsx";
 
 const frames = client.frames.scripted();
 
@@ -67,6 +68,12 @@ it("keeps the Power in play on a plaque of its own, and the queued energy visibl
   expect(next.html).toContain(plaque);
   expect(next.html).not.toContain('data-tip="Next turn"');
   expect(next.enc.energy).toBe(5);
+});
+
+it("a Power reads Power on its own face, with its rule behind the word", () => {
+  const power = cardFace("moth_anchor")!;
+  expect(power.kind).toBe("power");
+  expect(KINDS[power.kind]).toBeTruthy();
 });
 
 it("lights a Power's plaque as it does something, and as often", () => {
