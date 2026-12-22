@@ -207,6 +207,10 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       onDrop: (c, target) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
+        if ("up" in r) {
+          send({ kind: "local", msg: { t: "aim", card: c } });
+          return "taken";
+        }
         if ("why" in r) {
           b.say(r.why);
           return "none";

@@ -42,7 +42,11 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
+import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
+import { keyDoes } from "./hand-keys.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
@@ -163,11 +167,12 @@ export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
 
 /**
  * The play a card dropped on a figure (or on the stage) makes: a card with no target plays wherever it lands on the stage,
- * and so does a card that needs a target with one thing to go to. Dropped anywhere else with a choice of things, it says
- * where it goes. Regression (ADDENDUM 11, 2026-12-19): with one thing standing, a card that takes it dropped on the
+ * and so does a card that needs a target with one thing to go to. With a choice of things, dropped on the floor it stays
+ * picked up (`up`), its places shown, as the shell's hand does (the coordinator, 2026-12-22); on a thing it can't go to it
+ * says why. Regression (ADDENDUM 11, 2026-12-19): with one thing standing, a card that takes it dropped on the
  * floor beside it was refused, with words about the cage.
  */
-export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null): { readonly key: ActionKey } | { readonly why: string } | null {
+export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null): { readonly key: ActionKey } | { readonly up: true } | { readonly why: string } | null {
   const plays = playsOf(legal, card);
   if (plays.length === 0 || target === null) return null;
   const free = plays.find((p) => p.target === null);
@@ -176,7 +181,7 @@ export function dropKey(legal: readonly Legal<Shape>[], card: number, target: st
   if (aimed !== undefined) return { key: aimed.key };
   // LN503 (the owner's rule, 2026-12-19): a card that takes a thing, with one thing to go to, dropped anywhere on the
   // stage is played on it.
-  if (target === DROP.stage && plays.length === 1) return { key: plays[0]!.key };
+  if (target === DROP.stage) return plays.length === 1 ? { key: plays[0]!.key } : { up: true };
   return { why: "Drop it on a thing that's loose: one in the cage can't be picked." };
 }
 
@@ -1218,6 +1223,23 @@ export function justShut(m: Pick<Model, "obs" | "shown" | "view">): { readonly h
   return { heads, prices: pays !== undefined && pays.least === pays.most ? rungs.slice(0, at).map((p) => p.least) : [] };
 }
 
+/** Goes to a thing the card held can go to: the one `step` along from the one the keys are on, from the left. */
+function goToPlace(step: -1 | 0 | 1): void {
+  const all = [...document.querySelectorAll<HTMLElement>("button[data-figure-tip]")].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+  const now = all.indexOf(document.activeElement as HTMLElement);
+  const next = all[now < 0 ? 0 : (now + step + all.length) % all.length];
+  if (next !== undefined) focusQuietly(next);
+}
+
+/** The number that picks a card, on its top edge while the player plays by the keys (as the shell's hand has it). */
+function KeyOf(props: { readonly n: string; readonly at: number }) {
+  return (
+    <span data-hand-key={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.at - 11, top: -13, width: 22, height: 22, display: "grid", placeItems: "center", borderRadius: 11, background: "var(--ink)", color: "var(--paper)", border: "1.5px solid var(--paper)", fontSize: 14, lineHeight: 1, pointerEvents: "none" }}>
+      {props.n}
+    </span>
+  );
+}
+
 /** A card picked up whose one play aims at no thing: a click anywhere in the room above the hand plays it. */
 export type FreePlay = { readonly key: ActionKey; readonly name: string };
 
@@ -1317,6 +1339,15 @@ export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER
           },
           onPointerLeave: (e) => {
             words.onPointerLeave(e);
+            over(false);
+          },
+          // The keys go to it too, and the page shows the card held played on it.
+          onFocus: (e) => {
+            words.onFocus(e);
+            over(true);
+          },
+          onBlur: (e) => {
+            words.onBlur(e);
             over(false);
           },
         };
@@ -2016,6 +2047,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const places = useRef<Places | null>(null);
   const latest = useRef(m);
   latest.current = m;
+  // The keys that play a card of the row (hand-keys.ts), as the row stands below.
+  const input = useInputKind();
+  const handKeys = useRef<(e: HandKey) => boolean>(() => false);
+  handKeys.current = () => false;
+  useLayoutEffect(() => takeHandKeys((e) => handKeys.current(e)), []);
   const drag = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
   useEffect(() => {
     if (refusal === null) return;
@@ -2097,6 +2133,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       onDrop: (c, target) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
+        if ("up" in r) {
+          send({ kind: "local", msg: { t: "aim", card: c } });
+          return "taken";
+        }
         if ("why" in r) {
           say(r.why);
           return "none";
@@ -2106,7 +2146,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       },
     });
   };
-  // A card with a choice of things (`AimCard`): Enter picks it up, and a click on it held puts it down.
+  // A card with a choice of things (`AimCard`): Enter picks it up, and Enter again goes to the first of them.
   const pickCard = (uid: number) => send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   // The card held or dragged, and the things it can go to, each outlined (`AimRing`). LN503 (the owner's rule, 2026-12-19).
   const lifted = drag?.uid ?? aim;
@@ -2126,6 +2166,24 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const slotCount = Math.max(one ? ONE_AT + 2 : 0, held.hand.length, dealtTo(m.obs, v?.turn ?? enc.turn), ...[...kept.at.values()].map((i) => i + 1));
   const inSlot: (HandCard | undefined)[] = Array.from({ length: slotCount }, () => undefined);
   for (const h of held.hand) inSlot[kept.at.get(h.uid)!] = h;
+  handKeys.current = (e) => {
+    if (m.shell.intro) return false;
+    // Enter on a control is that control's.
+    if (e.key === "Enter" && e.target instanceof Element && e.target.closest("button, a[href], [role=button]") !== null) return false;
+    const does = keyDoes(e.key, { at: inSlot.map((x) => x?.uid), aim, playsOf: (uid) => playsOf(m.legal, uid), choosing: choice !== null });
+    if (does === null) return false;
+    if (does.t === "play") act(does.key);
+    else if (does.t === "place") goToPlace(does.step);
+    else {
+      // The card has the focus, so Enter is the card's, and no button pressed before it is pressed again.
+      const card = cardEls.current.get(does.uid)?.querySelector<HTMLElement>("button") ?? null;
+      if (does.t === "drop" || card === null) (document.activeElement as HTMLElement | null)?.blur();
+      else if (does.t === "read") card.focus();
+      else focusQuietly(card);
+      if (does.t !== "read") send({ kind: "local", msg: does.t === "drop" ? { t: "drop" } : { t: "aim", card: does.uid } });
+    }
+    return true;
+  };
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
   const inHand = slots.filter((_, i) => inSlot[i] !== undefined);
   const peekAt = peekOf(peek, aim, slots, inSlot);
@@ -2389,7 +2447,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 {face}
               </OneWayCard>
             ) : (
-              <AimCard name={h.name} now={does} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pickCard(h.uid)} raise={raise} style={style} attrs={fan}>
+              <AimCard name={h.name} now={does} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => (aim === h.uid ? goToPlace(0) : pickCard(h.uid))} raise={raise} style={style} attrs={fan}>
                 {face}
               </AimCard>
             );
@@ -2437,6 +2495,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   <CutStamp key="was" n={wasCut.n} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} was={levelOf(m.shell.settings.motion) === "off" ? "lies" : "comes"} />
                 ) : (cut !== null || spared) && <CutStamp n={cut?.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
+                {input === "keys" && i < HAND_KEYS.length && <KeyOf n={HAND_KEYS[i]!} at={(r.spine ? r.inSight : r.w) / 2} />}
               </div>
             );
           })}
