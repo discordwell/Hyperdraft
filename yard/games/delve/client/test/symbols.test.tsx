@@ -91,15 +91,22 @@ function hitsWhenLaid(k: KindKey, i: number): boolean {
  * The pictures a card wears that no face line holds, each for what its cards do: a digger's seam and a Mattock's head,
  * the Sledge's block, a hit on the farthest foe, the Dazzle's flash, a wall knocked down or turned to stone, a light, a
  * thing that stands, a spike, the Fold, Light the Room, ore shaken loose, the two pictures item 3 drew, a blade on its stone
- * and a board's grain.
+ * and a board's grain, a card pinned in the hand and one fired from it.
  */
-const PICTURES: ReadonlySet<string> = new Set(["seam", "mattock", "sledge", "far", "dazzle", "topple", "stone", "lamp", "stands", "spike", "fold", "light-room", "ore", "wall", "spread", "reveal", "hone", "grain"]);
+const PICTURES: ReadonlySet<string> = new Set(["seam", "mattock", "sledge", "far", "dazzle", "topple", "stone", "lamp", "stands", "spike", "fold", "light-room", "ore", "wall", "spread", "reveal", "hone", "grain", "kept", "fires"]);
 
 describe("a card's symbol is what it does (ADDENDUM 10 item 3)", () => {
   it("Staggered Stones wears the wall it feeds and Counting Stones what stands, not the hit's mark", () => {
     const of = (name: string) => windowGlyph(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
     expect(of("Staggered Stones")).toBe("wall");
     expect(of("Counting Stones")).toBe("stands");
+  });
+
+  // 2026-12-22: on a phone a laid card shows its sign alone. Two of these wore the spike and three a plain card.
+  it("the eight cards of the hand wear eight signs, none a spike's, a light's or a plain card's", () => {
+    const signs = (["grain", "gap", "clear", "aside", "wind", "salt", "crust", "noon"] as const).map((k) => windowGlyph(cardData(game, kindId(k))));
+    expect(new Set(signs).size, signs.join(" ")).toBe(8);
+    for (const other of ["spike", "lamp", "card"]) expect(signs).not.toContain(other);
   });
 
   it("over the whole pool, a card wears the hit's mark only where, laid, it hits a foe", () => {

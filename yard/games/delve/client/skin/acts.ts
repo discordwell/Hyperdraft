@@ -195,7 +195,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_rubble: ["gather", "block", in_("stone", 1.1), null, dust],
   delve_wind: ["rest", "here", null, in_("pick"), { of: "call" }],
   delve_spit: ["hone", "here", null, null, { of: "call" }],
-  delve_crust: ["rest", "here", in_("bread")],
+  delve_crust: ["throw", "here", in_("bread"), null, { of: "throw", item: in_("bread", .9), spin: 1 }],
   delve_hail: ["throw", "here", in_("stone", .7), null, { of: "throw", item: in_("stone", .7), spin: 1 }],
   delve_salt: ["throw", "block", in_("sack", .8), null, along],
   delve_peg: ["rap", "foe", in_("maul", 1.6, I.wood), null, dust],

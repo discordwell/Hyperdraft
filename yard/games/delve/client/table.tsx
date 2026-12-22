@@ -1601,6 +1601,12 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("twice")) return "twice";
   if (has("widen")) return "width";
   if (has("loose") || has("oreHits") || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) return "ore";
+  // The cards of the hand wear the mark they put on what they change (2026-12-22): laid, a card shows a phone its sign
+  // alone, and Crust of Bread and Clear the Rubble wore the spike, Set Aside and Bright as Day a plain card.
+  if (has("keep")) return "kept";
+  if (has("fireHand")) return "fires";
+  if (has("exhaustJunk")) return "exhausted";
+  if (has("mend") && has("hitPer")) return "health";
   if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";
   if (data.kind === "stands") return "stands";
   // Night Eyes gives the next card a tier too (2026-12-22): its own mark is what it shows.
