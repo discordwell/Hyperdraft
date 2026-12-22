@@ -9,6 +9,7 @@ import { readManifest } from "../../core/node/manifest.ts";
 import { askFor, packGame, writeAsk } from "../bin/ask.ts";
 import type { AskFile } from "../src/ask.ts";
 import { askBuild, shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
+import { OTHER_WORDS } from "../src/registry.ts";
 import { terms } from "../../../harness/scaffold/wiki/terms.ts";
 import { loadSource } from "../src/game.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -81,6 +82,18 @@ describe("the ask file of a game the shell draws", () => {
     // The word alone is the term's.
     const g = shellAskFile(pack, "stub", m.title, { ...terms, terms: [{ ...block, page: ["A Guard gives it."] }, guard, ...terms.terms.slice(1)] });
     expect(g.pages.find((p) => p.id === "t:block")!.links).toContain("t:guard");
+  });
+
+  // The words a player brings for a page (registry.ts `GameTerms.asks`), 2026-12-21: said in the text, where the site's ask
+  // finds a page by its words and an older one reads them too.
+  it("says the words a player brings for a page as its text's last line, a term's or a rule's, and refuses a page it does not hold", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const f = shellAskFile(pack, "stub", m.title, { ...terms, asks: { "t:block": ["shield", "take a hit"], "u:case.spend": ["pay"] } });
+    const last = (id: string) => f.pages.find((p) => p.id === id)!.text.split("\n").at(-1);
+    expect([last("t:block"), last("u:case.spend")]).toEqual([`${OTHER_WORDS}shield, take a hit.`, `${OTHER_WORDS}pay.`]);
+    expect(f.pages.filter((p) => p.text.includes(OTHER_WORDS))).toHaveLength(2);
+    expect(() => shellAskFile(pack, "stub", m.title, { ...terms, asks: { "t:nothing": ["shield"] } })).toThrow("t:nothing");
   });
 
   it("links only pages of the file", async () => {

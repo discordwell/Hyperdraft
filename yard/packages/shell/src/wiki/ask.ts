@@ -5,6 +5,7 @@
 // question of what one term is goes to no model: the file holds its author's own words for that (search.ts `meaningAsked`).
 
 import type { AskFile, AskPage } from "../../../wiki/src/registry.ts";
+import { OTHER_WORDS } from "../../../wiki/src/registry.ts";
 import type { WhyState } from "../game.ts";
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -21,11 +22,18 @@ const isPage = (p: unknown): p is AskPage => {
   return typeof o === "object" && o !== null && typeof o.id === "string" && typeof o.title === "string" && typeof o.text === "string" && Array.isArray(o.links);
 };
 
+/** A page with the words a player brings for it taken out of its text (its last line, `OTHER_WORDS`), into `asks`. */
+function withAsks(p: AskPage): AskPage {
+  const at = p.text.lastIndexOf("\n") + 1;
+  if (!p.text.startsWith(OTHER_WORDS, at)) return p;
+  return { ...p, text: p.text.slice(0, Math.max(0, at - 1)), asks: p.text.slice(at + OTHER_WORDS.length).replace(/\.$/, "").split(", ") };
+}
+
 /** Reads the file's JSON into its shape, dropping what is not a page; null for anything else. */
 export function parseAskFile(raw: unknown): AskFile | null {
   const o = raw as Partial<AskFile> | null;
   if (typeof o !== "object" || o === null || !Array.isArray(o.pages)) return null;
-  return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage) };
+  return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage).map(withAsks) };
 }
 
 /**
@@ -80,7 +88,8 @@ export const hostedPage = (path: string = typeof location === "undefined" ? "" :
 /** A refused action's state for its Why (the endpoint reads these keys alone). */
 export type WhyBody = { readonly action: string | null; readonly reason: string } & WhyState;
 
-export type ModelAnswer = { readonly answer: string; readonly pages: readonly string[] };
+/** The model's answer; `held` is false where it says the wiki does not hold one (or that the question is not the game's). */
+export type ModelAnswer = { readonly answer: string; readonly pages: readonly string[]; readonly held: boolean };
 
 /**
  * Asks the site's model. `state` goes only with a Why. Null for anything but a 200 with an answer: the caller keeps the
@@ -104,10 +113,10 @@ export async function askModel(q: string, opts: { readonly kind?: "ask" | "why";
   const asked = (async (): Promise<ModelAnswer | null> => {
     const r = await get("ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: stop.signal });
     if (r.status !== 200) return null;
-    const o = (await r.json()) as { ok?: unknown; answer?: unknown; pages?: unknown } | null;
+    const o = (await r.json()) as { ok?: unknown; answer?: unknown; pages?: unknown; held?: unknown } | null;
     if (o === null || o.ok !== true || typeof o.answer !== "string" || o.answer.trim() === "") return null;
     const pages = Array.isArray(o.pages) ? o.pages.filter((p): p is string => typeof p === "string") : [];
-    return { answer: o.answer, pages };
+    return { answer: o.answer, pages, held: o.held !== false };
   })().catch(() => null);
   try {
     return await Promise.race([asked, late]);

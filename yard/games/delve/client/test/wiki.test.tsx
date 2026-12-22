@@ -18,6 +18,8 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
+import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
@@ -90,6 +92,32 @@ function textsOf(markup: string): { readonly text: string; readonly inTerm: bool
 describe("the wiki's pages of delve's things", () => {
   const ask = shellAskFile(game, "delve", MANIFEST.title, terms);
   const ids = new Set(ask.pages.map((p) => p.id));
+
+  // Regression (2026-12-21): "How do I get a shield?" and "What does exhaust mean?" were answered with "The rules say
+  // nothing on that", and "How do I upgrade a card?" with Ravenous.
+  it("opens the ask box's answer to a question in a player's own words with the page that answers it", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const compiled = compileTerms(terms, MANIFEST.title);
+    for (const [page, ...asked] of [
+      ["t:guard", "How do I get a shield?", "What does armor do?"],
+      ["t:dark", "Why did the monster hit me through my shield?"],
+      ["t:rise", "Why did it hit harder?", "What does strength do?"],
+      ["t:exposed", "How do I make a monster take more damage?", "What is vulnerable?"],
+      ["t:shaken", "How do I make a foe weaker?"],
+      ["t:cracks", "Is there poison?"],
+      ["t:width", "What does a card cost?", "Is there mana or energy?"],
+      ["t:mend", "How do I heal?"],
+      ["t:used-up", "What does exhaust mean?", "Why did my card disappear?"],
+      ["t:forge", "How do I upgrade a card?"],
+      ["t:gold", "How do I get money?"],
+      ["t:keepsake", "Are there relics?"],
+      ["t:arrival", "Why did another monster come?"],
+      ["t:snap", "Why did it hit me back?"],
+      ["t:rime", "What does frozen mean?"],
+      ["u:course.draw", "How many cards do I draw?"],
+    ] as const)
+      for (const q of asked) expect([q, answerLocal(q, file, compiled).pages[0]], q).toEqual([q, page]);
+  });
 
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();

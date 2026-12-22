@@ -464,9 +464,41 @@ const row = (r: Row): GameTerm => ({ ...r, ...of(r.id as TermId) });
 
 const doorPrice = cage.doorPrice;
 
+/** What a Rest stop gives, from the pack's economy: the share of full health a rest heals, and the cards a Read makes better. */
+const restHeals = `${game.content.economy.restHeal / 100}%`;
+const readMakes = game.content.economy.studyUpgrades;
+
+/**
+ * What a player calls a thing here before they know the game's word for it, the genre's own words among them (exhaust,
+ * upgrade, gold), by the page that answers it. A phrase finds its page over a term said in passing; one word does not.
+ */
+const ASKS: Readonly<Record<string, readonly string[]>> = {
+  [`t:${T.cornered}`]: ["got out", "escaped", "broke out", "hit harder", "hits harder", "more damage", "stronger", "angrier"],
+  [`t:${T.burst}`]: ["get out", "gets out", "getting out", "escape", "escapes", "cage breaks", "cage broke", "breach"],
+  [`t:${T.nerve}`]: ["health", "hit points", "HP"],
+  "u:cage.nerve": ["kill", "killed", "die"],
+  [`t:${T.cage}`]: ["catch", "trap", "capture", "contain"],
+  [`t:${T.fright}`]: ["scare", "scared", "fear", "damage", "attack", "hurt"],
+  [`t:${T.starstruck}`]: ["weak", "weaker", "softer"],
+  [`t:${T.spooked}`]: ["vulnerable"],
+  [`t:${T.push}`]: ["how strong", "strength"],
+  [`t:${T.hold}`]: ["pay health"],
+  [`t:${T.loud}`]: ["noise", "noisy"],
+  [`t:${T.intent}`]: ["do next", "next move", "next attack"],
+  [`t:${T.dare}`]: ["bet", "wager"],
+  [`t:${T.block}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
+  [`t:${T.used}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
+  [`t:${T.money}`]: ["gold", "money", "coins", "cash"],
+  [`t:${T.rest}`]: ["heal", "healing", "recover", "health back", "more health"],
+  [`t:${T.read}`]: ["upgrade", "upgrades", "upgraded", "improve"],
+  [`t:${T.shop}`]: ["store", "merchant", "buy", "remove a card"],
+  "u:cage.hand": ["energy", "mana", "cost", "how many cards"],
+};
+
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  asks: ASKS,
   terms: [
     row({
       id: T.fright,
@@ -859,8 +891,9 @@ export const terms: GameTerms = {
       name: "Rest",
       kind: "term",
       forms: ["Rest"],
-      short: "A stop on the map where you rest, or Read to make cards better.",
-      page: ["At a Rest stop you rest, or Read to make cards better."],
+      // 2026-12-21: "How do I heal?" is this page's to answer, and it said neither that resting heals nor how much.
+      short: `A stop on the map where you rest, which heals ${restHeals} of your full health, or Read to make cards better.`,
+      page: [`At a Rest stop you rest and heal ${restHeals} of your full health, or you Read.`],
       rules: [],
     }),
     row({
@@ -868,8 +901,8 @@ export const terms: GameTerms = {
       name: "Read",
       kind: "term",
       forms: ["Read"],
-      short: "At a Rest stop, Read makes cards better in place of resting.",
-      page: ["At a Rest stop, Read makes cards better in place of resting."],
+      short: `At a Rest stop, Read makes as many as ${readMakes} cards better, in place of resting.`,
+      page: [`At a Rest stop, Read makes as many as ${readMakes} cards better, in place of resting.`],
       rules: [],
     }),
     // The map's Shop stop opens this page (client/grid.tsx `t:shop`), so the wiki in the game says what the hatch does.
