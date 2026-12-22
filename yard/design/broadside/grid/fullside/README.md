@@ -16,7 +16,7 @@ Open `index.html`. In the address, `#fight` skips the refresher, and `?ship=bloc
 | `lessons.mjs` | The refresher and the eight moving pictures of "Where to be" |
 | `test.mjs` | `node --test fullside/test.mjs` |
 | `mouse.check.mjs` | A hand on the built page, with a mouse and with a finger |
-| `count/` | The design's players on these rules (`minds.mjs`), and how often a deck wins with them (`count.mjs`) |
+| `count/` | The design's players on these rules (`minds.mjs`), and how often a deck wins with them (`count.mjs`). `sail.mjs`: whole voyages. `offer.mjs`: is the second offer a choice. `pairs.mjs`: which card goes with which. `half.mjs`: what a card costs a built deck. `taken.mjs`: how often a card is used |
 | `proof.mjs` | The hard fights for the players' table: `node players/table.mjs fullside/proof.mjs` |
 
 After a change to the rules, the words or the page, or to `../board/`: `node board/build.mjs fullside`, from the folder above.
@@ -28,13 +28,13 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - On Hard a loaded gun stops 1 of a hit, not all of it. Heavier foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
 - Her Torpedo hits for 1 more than the number of the side it leaves, not for 5. With a plain 5, one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
-- Bombers hit for 4, and 1 more for each other small ship that is out. Once they have struck they come home, to the cards that are spent, or to the hand with a Flight Deck.
+- Bombers hit for 4, and 2 more for each other small ship that is out. Once they have struck they come home, to the cards that are spent, or to the hand with a Flight Deck.
 - Fighters cost two orders once some have been shot down in this fight, until a Roll Call brings those back. The first deck has one, so they change nothing there. A Trapdoor costs no order in a gun that a foe stands before: the Winch brings one there, and so does the wheel.
-- The Winch and the Tug cost no order. Hard Over costs none while the wheel is over.
-- Double Charge is Hard Over, the card for the wheel: it counts 1, and 3 on the turn after she swings. As a plain 2 it was the best card anywhere.
+- The Winch and the Tug cost no order. Hard Over costs none while the wheel is over, Roll Call none while a small ship is away.
+- Double Charge is Hard Over, the card for the wheel: it counts 1, on the turn after she swings 2, and 4 if a Held Breath lies on its side. As a plain 2 it was the best card anywhere.
 - The first deck is six Charges, two Shutters, a Held Breath, a Hard Over, Fighters and a Winch, not eight Charges, two Shutters and two Tugs.
 - The last foe alone turns away and the fight is won. It stays while it is astern of her, and while one hit of it could sink her (`last` and `won` in `core.mjs`).
-- A hit on Held Breath costs lights too. Held Breath grows by 2 a turn and ends at 7. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
+- A hit on Held Breath costs lights too. Held Breath grows by 1 a turn, by 2 with a Hard Over on its side, and ends at 7. Grit counts the cards knocked out this fight, up to 5, and 2 more for each Trapdoor that went off. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
 - With an Anchor the wheel costs no order and answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every fifth turn, and closes no guns. The End Guns fire ahead when nobody is beside them, and sideways otherwise. The design's versions did little or nothing (see below).
 - Her own shots pass over her own Torpedo. A side that fired after one had gone out past it wrecked it.
@@ -81,7 +81,7 @@ So the size does it, not the shot. A side comes to 5 without a plan, and whateve
 | THREE | a card of another plan, any part | 37 (192) | 100 | 91, 7.4 left | 41, 4.4 left |
 | THREE | no card, any part | 20 (96) | 100 | 88, 7.8 left | 23, 3.8 left |
 
-So the plan's card is worth 15 more than the wrong one and 11 more than any. Compare cards with the same part for everybody (`PART=any`): the Bellows is the strongest part and belongs to no plan.
+That looks like a choice, and was not one yet: see "Which card goes with which". Compare cards with the same part for everybody (`PART=any`): the Bellows is the strongest part and belongs to no plan.
 
 **Numbers of THREE from before that are void on Hard, here and further down.** Until 17:15 it kept 10 boards a turn and at most 4 with the same fire and wheel, so a card that pays two turns later was thrown away before it paid. On the old Hard and the same 96 voyages it brought home 47 of 100, 46 with any card and part, 43 with the wrong ones and 19 with nothing; with 40 boards and 16 of a kind 75, 89, 79 and 52, and TWO 14 for 4. No card can show what it is worth when 9 of 10 voyages come home anyway.
 
@@ -94,6 +94,34 @@ Regular, by the narrow player, 48 voyages each: THREE 98 of 100, NEXT 19, PLAIN 
 - Tried and left: everybody loads one turn less (THREE still won 3 of 4 voyages), and one light through every loaded gun, whatever the hit (then the Chaser costs 5 whether the guns are loaded or not).
 
 `FOES=regular` before `count.mjs` or `sail.mjs` counts Regular. `half.mjs` counts on Regular's foes with 6 lights, as before.
+
+## Which card goes with which
+
+The owner: "adding a card that's kind of mid is a cost." So a card has to be good with its own plan and poor with another. The voyages alone do not tell that: a plan's card beat the wrong one by 15 because Held Breath is a strong card, not because it fitted. `count/pairs.mjs` tells it: the last fights on Hard, two of one card and two of another, every pair on the same seeds. Won of 100, nothing taken 0 to 10:
+
+| Version | Pairs of one plan | Mixed pairs |
+|---|---|---|
+| Pools as they were: Held Breath, Hard Over, Torpedo; Roll Call, Bombers, Tug, Fighters; Grit, Trapdoor, Shutter | 22 | 19 |
+| Torpedo and Shutter out, Fighters to Held Breath | 38 | 26 |
+| and Held Breath grows by 2 only with a Hard Over on its side, else by 1; Roll Call free while a small ship is away; Grit 2 more for each Trapdoor | 35 | 23 |
+| and Hard Over 2 after a swing, 4 with a Held Breath on its side; Bombers 2 for each other small ship, not 1 | **44** | **24** |
+
+The last one stands. Pairs of one plan play 48 fights each, mixed ones 24; the two means are 3 off either way.
+
+| Card | With its own kind | With others | Best friend |
+|---|---|---|---|
+| Held Breath | 51 | 35 | Hard Over 52, Fighters 50; but a Tug 63 |
+| Hard Over | 47 | 28 | Held Breath |
+| Fighters | 46 | 21 | Held Breath |
+| Bombers | 44 | 19 | Tug 67 |
+| Tug | 47 | 37 | Bombers |
+| Roll Call | 24 | 17 | Tug 27 |
+| Grit, Trapdoor | 46 | 20, 16 | each other |
+
+- **A Torpedo and a third Shutter are not offered any more.** With any other card they won what nothing wins (Torpedo -6 to +6 with six of eight). Both cards still exist; the first deck has two Shutters.
+- Two number cards do not add up as long as every foe needs 5. Since two need 8 on Hard, they do.
+- Tried and left: Hard Over and Fighters free beside a Held Breath, a Tug free only while another ship is out, Bombers 2 a ship without the 4: 35 against 23, and the boats were weaker. Without its bonus Grit with Trapdoors wins 31, with it 46. Without its order Roll Call with Bombers wins 21, with it 8.
+- Weak: Roll Call is still the poorest of the eight, and Tugs help a Held Breath as much as Bombers.
 
 ## Does what one takes do anything?
 
