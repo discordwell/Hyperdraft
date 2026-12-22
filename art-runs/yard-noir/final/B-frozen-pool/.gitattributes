@@ -3,6 +3,7 @@ bg.case.box_forty_one.webp -filter -diff -merge
 bg.case.captain_royce.webp -filter -diff -merge
 bg.case.cuffed_to_the_witness.webp -filter -diff -merge
 bg.case.election_night.webp -filter -diff -merge
+bg.case.fingers_farrow_wants_your_best.webp -filter -diff -merge
 bg.case.forty_men_at_the_pay_window.webp -filter -diff -merge
 bg.case.going_up.webp -filter -diff -merge
 bg.case.lot_thirty_one.webp -filter -diff -merge
@@ -22,6 +23,7 @@ bg.case.the_midnight_incline.webp -filter -diff -merge
 bg.case.the_other_mr_sloane.webp -filter -diff -merge
 bg.case.the_quiet_house.webp -filter -diff -merge
 bg.case.the_undertaker.webp -filter -diff -merge
+bg.case.the_wire_chief.webp -filter -diff -merge
 bg.case.the_women_at_the_gate.webp -filter -diff -merge
 bg.case.the_wrong_husband.webp -filter -diff -merge
 bg.case.three_minutes_with_victor.webp -filter -diff -merge
@@ -38,12 +40,16 @@ bust.captain_strake.webp -filter -diff -merge
 bust.cleo.webp -filter -diff -merge
 bust.colonel_bixby.webp -filter -diff -merge
 bust.committee_lady.webp -filter -diff -merge
+bust.counselor_rooke.webp -filter -diff -merge
+bust.cyril_voss.webp -filter -diff -merge
 bust.dead_watchman.webp -filter -diff -merge
+bust.deputy.webp -filter -diff -merge
 bust.dominic.webp -filter -diff -merge
 bust.drowned_miner.webp -filter -diff -merge
 bust.duchess.webp -filter -diff -merge
 bust.eddie_kane.webp -filter -diff -merge
 bust.ezra_lott.webp -filter -diff -merge
+bust.fingers_farrow.webp -filter -diff -merge
 bust.francis.webp -filter -diff -merge
 bust.hale_1889.webp -filter -diff -merge
 bust.hale_1909.webp -filter -diff -merge
@@ -95,10 +101,14 @@ char.captain_nye.idle.webp -filter -diff -merge
 char.captain_royce.idle.webp -filter -diff -merge
 char.captain_strake.idle.webp -filter -diff -merge
 char.committee_lady.idle.webp -filter -diff -merge
+char.counselor_rooke.idle.webp -filter -diff -merge
+char.cyril_voss.idle.webp -filter -diff -merge
+char.deputy.idle.webp -filter -diff -merge
 char.dominic.idle.webp -filter -diff -merge
 char.drowned_miner.idle.webp -filter -diff -merge
 char.duchess.idle.webp -filter -diff -merge
 char.ezra_lott.idle.webp -filter -diff -merge
+char.fingers_farrow.idle.webp -filter -diff -merge
 char.francis.idle.webp -filter -diff -merge
 char.hale_1889.idle.webp -filter -diff -merge
 char.hale_1909.idle.webp -filter -diff -merge

@@ -44,7 +44,7 @@ export const act1Look: ActLook = {
     box_forty_one: s("flats", "street", null, "potter's field at six in the morning, under the rail bridge"),
     ma_mulcahys_table: s("flats", "room", null, "the dining room of Ma Mulcahy's boarding house, the table laid"),
     the_dolan_brothers: s("narrows", "loft", null, "the cutting floor of the Harrow Packing House"),
-    fingers_farrow: s("flats", "street", "trolley", "the trolley barn in the Flats, the cars in for the night"),
+    fingers_farrow: s("flats", "room", null, "the trolley barn in the Flats, the cars in for the night"),
     down_in_the_third: s("flats", "room", "crates", "the ring at Kessler's Gym, the bell on its post"),
     ring_the_bell: s("narrows", "street", null, "Lakeside Park in the last week of the season, the high striker over the booths"),
     he_cant_talk: s("flats", "cellar", "fire", "the boiler room of the Harrow Steam Laundry"),
