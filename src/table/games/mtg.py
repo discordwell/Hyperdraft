@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import time
 from typing import Any, Optional
 
@@ -99,7 +100,7 @@ class _Watched:
             return super().apply(game, a)
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
-        asks, chosen = game.state.pending_choice, _chosen_names(game, a, mover)
+        moves, asks, chosen = dict(said), game.state.pending_choice, _chosen_names(game, a, mover)
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
@@ -108,12 +109,12 @@ class _Watched:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
-                elif asks is not None and said[seat].startswith(("Choose ", "Done: ")):
+                elif asks is not None and (move := moves[seat]).startswith(("Choose ", "Done: ")):
                     words = Words(g, seat)
                     what = came_of(words, g.state.event_log[since:])
                     if what:    # which were chosen is said once: here, or by what came of it
-                        by_itself = words.sees(asks.source_id) and (said[seat].startswith("Choose a card") or all(n in what for n in chosen))
-                        said[seat] = f"{words.name(asks.source_id) if by_itself else said[seat]}: {what}"
+                        by_itself = words.sees(asks.source_id) and (_UNNAMED.match(move) or all(n in what for n in chosen))
+                        said[seat] = f"{words.name(asks.source_id) if by_itself else move}: {what}"
                 elif seat not in own:
                     own[seat] = view.board(g, seat)
 
@@ -147,6 +148,9 @@ def _said(game: Any, reader: str, a: Action, mover: str) -> str:
         a = Action("choose:" + json.dumps(person(game, mover)["picked"], separators=(",", ":")), "", "choose")
     raw = next((r for r in P.PORT.legal(game, P.PORT.decision(game)) if r.id == a.id), a)
     return plain(Words(game, reader).move(raw, mover))
+
+
+_UNNAMED = re.compile(r"Choose (a card|\d+ cards)$")
 
 
 def _chosen_names(game: Any, a: Action, mover: str) -> list[str]:
