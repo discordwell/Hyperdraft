@@ -23,9 +23,8 @@ const at = (list: readonly (string | null)[], url: string | null): number => {
 describe("the pictures that come next", () => {
   it("before a run: the introduction, the first day's fight, the starting cards, then the offers, then the act's other foes", () => {
     const list = nextPictures(null);
-    // The Devil's desk is a drawing that stands four of the game's pictures in it: they come with the introduction too.
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(intro).toContain(finalUrl("char.villain.idle"));
+    expect(intro).toEqual(["panel.intro_road", "panel.devil_desk", "panel.devil_rides_up"].map((f) => finalUrl(f)));
     expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
     const starter = game.content.starterDeck.map((c) => at(list, art.picture(`card/${String(c)}`)));
     const scene = [art.picture(backdropOf(1)), figureUrl(ART.hero, "idle"), figureUrl(ART.engine, "idle"), figureUrl(ART.foe("heeler"), "idle")].map((u) => at(list, u));
