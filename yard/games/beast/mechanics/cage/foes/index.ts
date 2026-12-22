@@ -82,6 +82,9 @@ export function ruleOf(enemy: string): readonly string[] {
   return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(foe.more ?? [])];
 }
 
+/** Whether a kind's rule picks each of its moves, so that they go in no order. */
+export const noOrderOf = (enemy: string): boolean => FOES[keyOf(enemy)]?.noOrder === true;
+
 /** What a screen sees of what a thing holds; null for one that asks nothing. */
 export function askOf(s: CageState, uid: number): Omit<FoeState, "own"> | null {
   const me = s.foes?.[uid];

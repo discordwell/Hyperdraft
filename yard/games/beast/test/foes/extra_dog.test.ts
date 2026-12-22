@@ -1,6 +1,8 @@
 // The Extra Dog (mechanics/cage/foes/extra_dog.ts): it sits while it has company, and left alone it hits three times.
 
 import { describe, expect, it } from "vitest";
+import { game } from "../../content/index.ts";
+import { enemyParts } from "../../wiki/parts.ts";
 import { asShown, foeFight, moveOf, playIn, press } from "../helpers/foe-fight.ts";
 
 const kinds = (x: { readonly signs: readonly { readonly kind: string }[] }): string[] => x.signs.map((s) => s.kind);
@@ -32,6 +34,15 @@ describe("the Extra Dog", () => {
     const short = playIn(foeFight(row, ["surprise"], { bars: 12 }), 0, 1);
     expect(moveOf(short, 0)).toBe("Sit and Stare 0");
     expect(kinds(asShown(short))).toEqual(["sits"]);
+  });
+
+  // Its wiki page said "Alternates Sit and Stare and Fetch, starting with Sit and Stare" (2026-12-22).
+  it("has its rule on its wiki page where a thing with an order has its order", () => {
+    const [does] = enemyParts(game, "beast_a3_extra_dog").filter((p) => p.place === "moves");
+    expect(does?.title).toBe("What it does");
+    expect(does?.lines[0]).toBe("Its moves are Sit and Stare 0 and Fetch 8x3, in no set order.");
+    expect(does?.lines[1]).toContain("sits while anything else is loose");
+    expect(enemyParts(game, "beast_a3_kennel_dog").every((p) => p.place === undefined)).toBe(true);
   });
 
   it("two of them keep each other sitting", () => {

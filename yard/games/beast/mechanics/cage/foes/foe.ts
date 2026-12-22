@@ -141,6 +141,8 @@ export type Foe = {
   // ---- its own move (core `FoeRules`) ----
   /** The move it shows for the turn to come, by name, given the one its pattern chose. */
   readonly shows?: (x: FoeCtx, picked: string) => string;
+  /** `shows` picks every move whatever its pattern gives: its moves go in no order, so its wiki page says its rule in place of one. */
+  readonly noOrder?: true;
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */

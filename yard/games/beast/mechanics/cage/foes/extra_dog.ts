@@ -17,6 +17,7 @@ export const extraDog: Foe = {
   ],
   // The door that leaves it alone shows it getting up at once, as any door in the middle of a turn does.
   shows: (x) => (alone(x) ? GET_UP : SIT),
+  noOrder: true,
   shut: (x) => {
     if (alone(x)) x.show(GET_UP);
   },
