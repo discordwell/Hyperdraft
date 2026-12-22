@@ -20,7 +20,9 @@ from src.engine import draft_core as D
 
 GAME = "draft"
 CAPS = Caps(turns=100, decisions=1500)
-FIRST = ("WR", "BG")
+#: What somebody plays who only presses Play: creatures that grow against creatures that come twice. Even on Hard (51 of
+#: 100, 126 matches) and close on Regular (57, 120), eight turns each, and the lead changes hands two or three times.
+FIRST = ("WG", "WU")
 
 
 class Seat:

@@ -4,11 +4,11 @@ Many creatures, each a counter larger every turn. The first two or three bodies 
 
 ## What to keep
 
-One to three creatures for one or two mana and two to four lands. Without a cheap creature you win four in ten, with three of them eight in ten. Two lands are as good as three or four; five are a bad hand.
+Two or more creatures for one or two mana: such hands win two in three, the others half. Two or three lands are better than four.
 
 ## The turns that decide it
 
-The first two. Healer's Hawk or Llanowar Elves, then Luminarch Aspirant: it puts a counter on before each attack, on the turn it comes too. Hawk and Aspirant together win more than eight in ten.
+The first three. Luminarch Aspirant by the third turn wins seven in ten, later less than half: it puts a counter on before each attack, on the turn it comes too. Healer's Hawk first and Aspirant after it win eight in ten.
 
 ## Lines
 
@@ -20,8 +20,8 @@ Armadillo Cloak on a creature that has already grown, when they are tapped out.
 
 ## What to fear
 
-Ninjas are the hard one: they go past your large creatures; race, and block the small ones early. Spells: Glorybringer and Flametongue. Sacrifice: Zealous Conscripts attacks you with the creature you made large.
+Ninjas are the hard one: they go past your large creatures. Race them, and block the small ones early. Blink with Soulherder, Spells with Glorybringer: kill these two. Sacrifice: Zealous Conscripts attacks you with the creature you made large, so spread the counters.
 
 ## Traps
 
-Travel Preparations with one body on the table is half a card, and loses more than it wins when cast early. Scavenging Ooze on the second turn is a 2/2: with mana for its ability it is a real card. Do not put every counter on one creature against a deck that returns creatures to the hand or exiles them.
+Travel Preparations with one body on the table is half a card. Scavenging Ooze on the second turn is a 2/2: with mana for its ability it is a real card. Do not put every counter on one creature against a deck that returns creatures to the hand or exiles them.

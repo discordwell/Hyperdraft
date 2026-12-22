@@ -77,5 +77,9 @@ export default defineGame<Clankers>({
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through',
   })[move.kind] ?? move.label,
+  cause: (over, _last, _page, whose) => {
+    const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
+    return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
+  },
   dies: (from, to) => /robots/.test(from) && to === null,
 });

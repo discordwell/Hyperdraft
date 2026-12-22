@@ -568,11 +568,11 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
 
 
 def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None:
-    """A workshop loses ``n``. ``by``: the robot that got through to it."""
+    """A workshop loses ``n`` to ``cause``, a card's name or "overtime". ``by``: the robot that got through to it."""
     if n > 0:
         s.seats[i].life -= n
         s.cause = cause
-        note(s, "workshop", seat=SEATS[i], amount=n, by=by)
+        note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause)
 
 
 def repair(s: State, r: Robot, n: int = 99) -> int:
