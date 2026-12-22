@@ -91,7 +91,7 @@ export function tell(es: EncSim, s: FallState, ev: FallEv, n: number, own: ToldO
 }
 
 /** Events that are about a creature: a line's WHOM says whose. The rest are about her turn, and everyone who waits hears them. */
-const ABOUT_A_BODY: ReadonlySet<What> = new Set<What>(["joins", "leaves", "lifted", "sinks", "eats", "strikes", "hurts", "struck", "kills", "stung", "dazzled", "hostleaves", "noroom", "grows"]);
+const ABOUT_A_BODY: ReadonlySet<What> = new Set<What>(["joins", "leaves", "lifted", "sinks", "eats", "strikes", "hurts", "struck", "kills", "stung", "dazzled", "hostleaves", "noroom", "grows", "guards"]);
 /** Of those, the ones that happen to one body alone. The rest happen to the whole creature, its guests with it. */
 const ONE_BODY: ReadonlySet<What> = new Set<What>(["joins", "leaves", "lifted", "sinks", "hostleaves"]);
 /** Events a card can hear from a pile. */
