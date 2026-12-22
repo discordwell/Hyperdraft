@@ -10,7 +10,7 @@ import { writePage } from "../../cmd/advance.ts";
 import { readState, writeState } from "../../run/state.ts";
 import { brokenLinks } from "../page.ts";
 import { writeStopPage } from "../write.ts";
-import { type FixtureRun, HARNESS, furnishStop2, hoursLater, runAtStop } from "./fixture.ts";
+import { type FixtureRun, HARNESS, furnishStop2, hoursLater, openAt, runAtStop } from "./fixture.ts";
 
 const made: FixtureRun[] = [];
 afterEach(() => made.splice(0).forEach((f) => f.remove()));
@@ -247,17 +247,17 @@ describe("the stop page at the theme and at the end", () => {
   it("shows an advisory list's lines, on the stop page and the runner's page, from the stage's verdict file", async () => {
     const f = at(1);
     const s = readState(f.dir);
-    s.stages["T7"]!.listed.advisories = ["t.cold-list (2)"];
+    s.found.push(openAt("T7", "list", "t.cold-list", "2 listed: title, the button: Begin the night (and 1 more)", 2));
     writeState(f.dir, s);
     mkdirSync(join(f.dir, "verdicts"), { recursive: true });
     const lines = ["title, the button: Begin the night", "fight, a hover: play Strike #2 -> Dummy 1"];
-    writeFileSync(join(f.dir, "verdicts", "T7.json"), JSON.stringify({ game: f.game, ran: { stage: "T7" }, at: hoursLater(9), classes: { "t.cold-list": "advisory" }, verdicts: [{ check: "t.cold-list", state: "pass", examined: 2, entries: lines.map((path) => ({ path })), evidence: "" }], refused: [], blocking: [] }));
+    writeFileSync(join(f.dir, "verdicts", "T7.json"), JSON.stringify({ game: f.game, ran: { stage: "T7" }, at: hoursLater(9), classes: { "t.cold-list": "advisory" }, verdicts: [{ check: "t.cold-list", state: "pass", examined: 2, entries: lines.map((path) => ({ path })), evidence: "" }], refused: [], sides: {} }));
     const html = readFileSync((await writeStopPage({ dir: f.dir, n: 1, now: hoursLater(11), harness: HARNESS })).file, "utf8");
     const listed = part(html, "listed");
     expect(listed).toContain("t.cold-list");
     for (const l of lines) expect(listed).toContain(l.replace(/>/g, "&gt;"));
     const runner = readFileSync(join(f.dir, writePage(f.dir, readState(f.dir), 1)), "utf8");
-    expect(runner).toContain("- T7 advisory: t.cold-list (2)\n  - title, the button: Begin the night\n  - fight, a hover: play Strike #2 -> Dummy 1\n");
+    expect(runner).toMatch(/- list, t\.cold-list: 2 listed: .*\n  - title, the button: Begin the night\n  - fight, a hover: play Strike #2 -> Dummy 1\n/);
   });
 
   it("draws a run folder with nothing furnished, and says what was not read", async () => {
