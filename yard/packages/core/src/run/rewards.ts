@@ -294,6 +294,15 @@ export function closeCase(es: EncSim): void {
   // on: content that stops at Act 1 still pays them, then wins (rule 102).
   const bossWithExtras = def.tier === "boss" && run.act !== 3;
   es.log.open("reward", def.name);
+  // Somebody else closed it (ops/forfeit.ts): you go home with your health, and the day is done.
+  if (enc.forfeit === "all") {
+    if (!run.closed.includes(def.id)) run.closed.push(def.id);
+    es.log.close();
+    const over = { screen: "reward" as const, queue: [], later: [], followUps: def.followUps, bossClosed: false };
+    es.state.screen = over;
+    nextChoice(es, over);
+    return;
+  }
   runCloseEffect(es, def.onClose);
   if (def.told !== undefined) es.log.emit({ e: "told", case: def.id, says: def.told });
   // Rule 102 (run-whole.md R9, 2026-12-06): closing the last act's boss case wins the run and pays nothing. A card, gold
@@ -335,7 +344,7 @@ export function closeCase(es: EncSim): void {
   const choices: RewardRoll[] = [];
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
   // stream rule 100 drew one from, so the first option is the relic it drew.
-  if (def.tier === "elite") choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key) });
+  if (def.tier === "elite" && enc.forfeit === undefined) choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key) });
   // Rule 101: the boss relic; the heal after an Act 1 or 2 boss is rule 186's, between the acts (days.endDay).
   if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
   if (!soured && !joined) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier });

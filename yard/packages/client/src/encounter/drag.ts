@@ -22,8 +22,10 @@ import type { EncounterModel, PlayOption } from "./model.ts";
 import { tips } from "../shared/ui/Tip.tsx";
 import { peeks } from "../shared/ui/Peek.tsx";
 import { plainWhy } from "./why.ts";
+import { answerKey, answerTakes } from "./answer.ts";
 
-export type Zone = "play" | "spend";
+/** Where a dragged card would go: played, into the pitch tray, or to the enemy whose move it answers (AnswerSlot.tsx). */
+export type Zone = "play" | "spend" | "answer";
 
 export type DragState = {
   readonly uid: CardUid;
@@ -34,7 +36,7 @@ export type DragState = {
   /** Where on the card it was grabbed, so the card does not jump to the pointer. */
   readonly grab: { readonly x: number; readonly y: number };
   readonly zone: Zone | null;
-  /** The enemy under the pointer that the card can be played on. */
+  /** The enemy under the pointer that the card can be played on, or whose answer slot it is over. */
   readonly target: number | null;
 };
 
@@ -79,6 +81,21 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
   if (targets.size > 0 && m.extras.some((e) => inside(e.box, x, y))) return { zone: null, target: null };
   if (inside(l.stage, x, y)) return { zone: "play", target: null };
   return { zone: null, target: null };
+}
+
+/** How near an answer slot a card let go still lands in it, on the glass. */
+const ANSWER_SLOP = 10;
+
+/** What lies under a pointer at `client`, a card's answer slot first: it stands in an enemy's row, inside the stretch that plays on him. */
+function under(m: EncounterModel, uid: CardUid, client: { readonly x: number; readonly y: number }): { readonly zone: Zone | null; readonly target: number | null } {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-answer-of]")) {
+    const enemy = Number(el.dataset["answerOf"]);
+    if (!answerTakes(m, enemy, uid)) continue;
+    const r = el.getBoundingClientRect();
+    if (inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, ANSWER_SLOP)) return { zone: "answer", target: enemy };
+  }
+  const p = designPoint(client.x, client.y);
+  return hitTest(m, m.playsOf(uid), p.x, p.y);
 }
 
 /** How far an aimed card stands lifted out of its place (ui-v2-additions section 1: "it lifts 14 pixels"), at u = 1. */
@@ -163,6 +180,10 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
     store.stage(s.uid);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
   }
+  if (s.zone === "answer") {
+    if (s.from === "clip") store.unstage(s.uid);
+    return store.press(answerKey(s.target!, s.uid)) === null ? "played" : "refused";
+  }
   const options = m.playsOf(s.uid);
   const face = m.faceOf(s.uid);
   if (options.length === 0) {
@@ -197,7 +218,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
   const follow = (p: { readonly x: number; readonly y: number }) => {
     const m = model();
     if (m === null) return;
-    const hit = hitTest(m, m.playsOf(uid), p.x, p.y);
+    const hit = under(m, uid, client);
     dragStore.set({ uid, from, x: p.x, y: p.y, grab, zone: hit.zone, target: hit.target });
   };
   const move = (ev: PointerEvent) => {
@@ -256,7 +277,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const m = model();
     if (m === null || store.interceptsInput()) return;
     const point = designPoint(ev.clientX, ev.clientY);
-    const released = { ...s, ...point, ...hitTest(m, m.playsOf(uid), point.x, point.y) };
+    const released = { ...s, ...point, ...under(m, uid, { x: ev.clientX, y: ev.clientY }) };
     if (drop(store, m, released) === "none") dragStore.springBack(released);
   };
   /** The drag is taken away (a turned phone, a hidden page, a lost pointer): the card springs back, nothing drops. */

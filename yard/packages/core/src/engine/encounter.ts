@@ -402,6 +402,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
+  if (how === "killed" && caseDef(es.game.content, es.enc.caseId).spare === gone!.enemy) es.enc.forfeit = "relic";
   es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : { e: "defeated", enemy: uid, how });
 }
@@ -434,7 +435,14 @@ export function staysAtZero(game: Game): boolean {
  */
 export function aimable(es: EncSim): EnemyState[] {
   if (es.game.rules.mechanics.defining.aimable !== undefined) return es.enc.enemies.filter((e) => mechAimable(es, e.uid) === true);
-  return staysAtZero(es.game) ? es.enc.enemies.filter((e) => e.hp > 0) : es.enc.enemies;
+  const open = touchable(es);
+  return staysAtZero(es.game) ? open.filter((e) => e.hp > 0) : open;
+}
+
+/** The enemies a hand of yours can reach: all but those who are not yours to hit (content EnemyDef `untouchable`). */
+export function touchable(es: EncSim): EnemyState[] {
+  const out = es.enc.enemies;
+  return out.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true) ? out.filter((e) => enemyDef(es.game.content, e.enemy).untouchable !== true) : out;
 }
 
 /** How an enemy arrives: its origin (rule 129), its cast name, its case's step, and where in the picture it comes in (null: the right edge). */

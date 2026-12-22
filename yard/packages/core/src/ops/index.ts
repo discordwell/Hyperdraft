@@ -24,6 +24,7 @@ import { heal } from "./heal.ts";
 import { swapAction } from "./swapAction.ts";
 import { call } from "./call.ts";
 import { tip } from "./tip.ts";
+import { forfeit } from "./forfeit.ts";
 import { ifOp } from "./if.ts";
 import { delay } from "./delay.ts";
 import { topdeck } from "./topdeck.ts";
@@ -54,6 +55,7 @@ export const coreOps: CoreOps = {
   swapAction,
   call,
   tip,
+  forfeit,
   if: ifOp,
   delay,
   topdeck,

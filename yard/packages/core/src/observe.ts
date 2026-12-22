@@ -19,7 +19,8 @@ import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
-import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
+import { inFrontOf } from "./engine/damage.ts";
+import { cannotPlay, defeatEnemies, touchable } from "./engine/encounter.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
@@ -150,7 +151,15 @@ export type IntentView = {
   readonly heldBy?: string;
   /** What it does in order (rule 68), each number as it lands if you end your turn now (rule 47). Empty for Hesitate. */
   readonly parts: readonly PartView[];
+  /** What you can give him so that he does not do it (engine/answer.ts); absent when nothing stops it, and for Hesitate. */
+  readonly answer?: AnswerView;
 };
+
+/**
+ * An intent's answer: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the
+ * hand that would do. `open`: whether you can give it now.
+ */
+export type AnswerView = { readonly symbol: Sym; readonly gold: null; readonly cards: readonly CardUid[]; readonly open: boolean } | { readonly symbol: null; readonly gold: number; readonly cards: readonly CardUid[]; readonly open: boolean };
 
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
@@ -213,6 +222,10 @@ export type EnemyView = {
   readonly exposedFresh: boolean;
   /** Rule 188: its kind's traits, from turn 1; absent with none. */
   readonly traits?: readonly TraitView[];
+  /** Not yours to hit (content EnemyDef `untouchable`), so a screen shows no health; absent otherwise. */
+  readonly untouchable?: true;
+  /** Who stands in front of him now, so that your hits on him land there (content EnemyDef `behind`); absent with nobody there. */
+  readonly coveredBy?: EnemyUid;
   /**
    * Its moves in order, for a game whose rule makes the order public (content `movesShown`; delve's light.order, ask
    * T3-text-moves): absent otherwise.
@@ -980,6 +993,8 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   const { enc } = es;
   const kase = caseDef(es.game.content, enc.caseId);
   if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
+  // A room somebody stands in who is not yours to hit is never cleared.
+  if (touchable(es).length < enc.enemies.length) return null;
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
   const events: GameEvent[] = [];
@@ -1176,7 +1191,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const traits = def.traits === undefined || def.traits.length === 0 ? {} : { traits: def.traits.map((t): TraitView => ({ id: t.id, name: t.name, says: t.says })) };
     const hiddenNow = intentHidden(es, e.uid);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...moves };
+    const front = inFrontOf(es, { unit: "enemy", uid: e.uid });
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, justIn: e.justIn, exposedFresh: e.exposedFresh, ...traits, ...(def.untouchable === true ? { untouchable: true as const } : {}), ...(front.unit === "enemy" && front.uid !== e.uid ? { coveredBy: front.uid } : {}), ...moves };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;

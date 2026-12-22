@@ -195,6 +195,8 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
 /**
  * Rule 188's traits drawn in code (Her Mark 4b, K5): a webbed hand for Amphibious, a diving dress's brass helmet for
  * Diving Dress, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
+ * Harrow's: a fist crossed out for one not yours to hit, a man half behind another for one who hides behind somebody, and
+ * a heart in a ring for one to keep alive.
  */
 const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A hand, fingers spread, the webbing between them filled to the second knuckle.
@@ -205,6 +207,16 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   diving_dress:
     '<path fill-rule="evenodd" d="M12 1.8 C7.4 1.8 4.4 5.2 4.4 9.6 C4.4 12.2 5.5 14.2 7.2 15.4 L4.2 16.6 L4.2 19.6 L19.8 19.6 L19.8 16.6 L16.8 15.4 C18.5 14.2 19.6 12.2 19.6 9.6 C19.6 5.2 16.6 1.8 12 1.8 Z M12 5.6 C9.8 5.6 8.2 7.3 8.2 9.6 C8.2 11.9 9.8 13.6 12 13.6 C14.2 13.6 15.8 11.9 15.8 9.6 C15.8 7.3 14.2 5.6 12 5.6 Z M5.2 9.6 a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0 Z M16.6 9.6 a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0 Z"/>' +
     '<path d="M8.4 9.2 h7.2 v0.9 h-7.2 Z M11.55 5.8 h0.9 v7.6 h-0.9 Z"/><path d="M3 20.4 h18 v1.8 h-18 Z"/><circle cx="7" cy="18.1" r="0.8" opacity="0.45"/><circle cx="17" cy="18.1" r="0.8" opacity="0.45"/>',
+  not_yours_to_hit:
+    '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4.2 A7.8 7.8 0 1 1 12 19.8 A7.8 7.8 0 1 1 12 4.2 Z"/>' +
+    '<path d="M7.6 9.4 h2 v-1.2 h2 v0.7 h2 v0.7 h2 v1.4 l1 0.8 v2.6 c0 1.6-1.2 2.8-2.8 2.8 h-3.4 c-1.6 0-2.8-1.2-2.8-2.8 Z"/>' +
+    '<path d="M4.6 17.6 L17.6 4.6 L19.4 6.4 L6.4 19.4 Z"/>',
+  behind_her:
+    '<g opacity="0.5"><circle cx="15.6" cy="6" r="3.6"/><path d="M9.6 22 V15 C9.6 12 12 10.4 15.6 10.4 C19.2 10.4 21.6 12 21.6 15 V22 Z"/></g>' +
+    '<circle cx="8.4" cy="8" r="3.6"/><path d="M2.4 22 V17 C2.4 14 4.8 12.4 8.4 12.4 C12 12.4 14.4 14 14.4 17 V22 Z"/>',
+  keep_her_alive:
+    '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4 A8 8 0 1 1 12 20 A8 8 0 1 1 12 4 Z"/>' +
+    '<path d="M12 17.6 C8.4 14.8 6.6 12.8 6.6 10.6 C6.6 8.8 7.9 7.6 9.4 7.6 C10.5 7.6 11.5 8.2 12 9.2 C12.5 8.2 13.5 7.6 14.6 7.6 C16.1 7.6 17.4 8.8 17.4 10.6 C17.4 12.8 15.6 14.8 12 17.6 Z"/>',
 };
 
 /**

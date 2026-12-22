@@ -49,6 +49,10 @@ export type EvalWeights = {
   readonly optionalFilled: number;
   /** HP a dollar an optional step pays is worth (optionalWorth). */
   readonly optionalGold: number;
+  /** What an ordinary case's pay is worth, in HP: lost when somebody else closes it (core ops/forfeit.ts). */
+  readonly casePay: number;
+  /** An elite's relic, in HP: lost with whoever the case says to spare. */
+  readonly relicPay: number;
   /** Times the share of a rival's meter filled. */
   readonly meter: number;
   /**
@@ -125,6 +129,8 @@ export const EVAL_WEIGHTS: EvalWeights = {
   optionalFilled: 6,
   // A guess (game2-players, 2026-12-04): ten dollars about an HP, a mild preference; the glovebox's 10 is the one case.
   optionalGold: 0.1,
+  casePay: 12,
+  relicPay: 15,
   meter: -8,
   // Drinking's third design (2026-12-04): starting values, guessed from the rules and fitted below.
   missScale: 1,
@@ -755,8 +761,11 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
   // in the winning Work is carried out. 0 for the first game, whose modules state none.
   const mech = mechValue(es);
-  if (enc.outcome === "victory") return w.win + w.hp * hp + mech;
-  let v = w.hp * hp + caseValue(es, w) + mech;
+  // Gold paid in the fight is gold the run does not have (at what an optional step's is worth), and a case that pays
+  // nothing is won by somebody else.
+  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.forfeit === "all" ? w.casePay : enc.forfeit === "relic" ? w.relicPay : 0);
+  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid;
+  let v = w.hp * hp + caseValue(es, w) + mech - paid;
   const pace = paceOf(es, w);
   const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
@@ -798,7 +807,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   v += w.carried * enc.player.energy;
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
   // open state's own worth, part of which is the fight yet to come.
-  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mech));
+  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mech) - paid);
 }
 
 /** How far under a win's value an open state's value starts to bend (underTheWin). */

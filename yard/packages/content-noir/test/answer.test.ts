@@ -1,0 +1,90 @@
+// Answering an enemy (core engine/answer.ts), and what the two fights built on it add: a rival who cannot be hit and
+// takes the case home, and a man who stands behind a clerk.
+
+import { describe, expect, it } from "vitest";
+import type { CardUid, EnemyUid, GameState } from "@yard/core";
+import { legalActions, observe } from "@yard/core";
+import { noir } from "../src/index.ts";
+import { act, edit, enc, end, play, start } from "./verify/helpers.ts";
+
+const answers = (s: GameState): string[] => legalActions(noir, s).map((l) => l.key).filter((k) => k.startsWith("answer:"));
+const answer = (s: GameState, enemy: number, card: number | null): GameState => act(noir, s, { t: "answer", enemy: enemy as EnemyUid, card: card as CardUid | null }).state;
+const purse = (s: GameState, gold: number): GameState => edit(s, (x) => void (x.run.gold = gold));
+const hp = (s: GameState, uid: number): number => enc(s).enemies.find((e) => e.uid === uid)?.hp ?? 0;
+
+describe("an intent you can answer with a card", () => {
+  // Uids 1 to 5 are the first hand; the Bouncer is enemy 1 and swings on turn 1.
+  const s = start(noir, { case: "last_call_at_the_gilded_bell", deck: ["duck", "jab", "gumshoe", "duck", "snoop", ...Array<string>(6).fill("jab")] });
+
+  it("takes any card with his symbol, or a wild, and nothing else", () => {
+    expect(answers(s)).toEqual(["answer:e1:1", "answer:e1:3", "answer:e1:4"]);
+  });
+
+  it("stops his blow, uses one of the turn's pitches and gives the case nothing", () => {
+    const t = answer(s, 1, 1);
+    const limit = (x: GameState): number => { const o = observe(noir, x).screen; return o.view === "encounter" ? o.spendLimit : -1; };
+    expect(limit(t)).toBe(limit(s) - 1);
+    expect(answers(t)).toEqual([]);
+    expect(enc(t).progress).toEqual(enc(s).progress);
+    // Bounce is 12; the dry squad dick beside him still swings.
+    expect(end(noir, t).run.hp - end(noir, s).run.hp).toBe(12);
+  });
+
+  it("is gone with the pitches: with every one used, no card is taken", () => {
+    let t = s;
+    for (const card of [1, 3, 4]) if (answers(t).includes(`answer:e1:${card}`)) t = edit(answer(t, 1, card), (x) => void (enc(x).enemies[0]!.intent = enc(s).enemies[0]!.intent));
+    expect(answers(t)).toEqual([]);
+  });
+});
+
+describe("The Other Detective", () => {
+  const s = purse(start(noir, { case: "the_other_detective", deck: Array<string>(12).fill("jab") }), 40);
+
+  it("has her fifth box as turn 3 ends, and the case pays nothing", () => {
+    let t = s;
+    for (let i = 0; i < 2; i++) t = end(noir, t);
+    expect(enc(t).progress.meter?.filled).toBe(3);
+    const over = end(noir, t);
+    expect(over.screen.screen).not.toBe("encounter");
+    expect(over.run.lastEncounter?.way).toBe("forfeit");
+    expect(over.run.gold).toBe(40);
+  });
+
+  it("sits out a turn for 10, then for 15, and asks nothing you have not got", () => {
+    const once = answer(s, 1, null);
+    expect(once.run.gold).toBe(30);
+    expect(answers(once)).toEqual([]);
+    const next = end(noir, once);
+    expect(enc(next).progress.meter?.filled).toBe(0);
+    const twice = answer(next, 1, null);
+    expect(twice.run.gold).toBe(15);
+    expect(answers(end(noir, twice))).toEqual([]);
+  });
+
+  it("cannot be aimed at", () => {
+    expect(legalActions(noir, s).filter((l) => l.key.startsWith("play:"))).toEqual([]);
+  });
+});
+
+describe("Nobody Move", () => {
+  // Agnes is enemy 1, Lonnie Pike enemy 2. Uid 1 is a Sweet Talk, 2 to 5 Jabs.
+  const s = start(noir, { case: "nobody_move", deck: ["sweet_talk", ...Array<string>(11).fill("jab")] });
+
+  it("a hit on Pike lands on Agnes while he is calm, and on him once he is Shaken", () => {
+    const calm = play(noir, s, 2, 2);
+    expect([hp(calm, 1) < hp(s, 1), hp(calm, 2)]).toEqual([true, hp(s, 2)]);
+    const shaken = play(noir, play(noir, s, 1, 2), 2, 2);
+    expect([hp(shaken, 1), hp(shaken, 2) < hp(s, 2)]).toEqual([hp(s, 1), true]);
+  });
+
+  it("pays no relic once she is down", () => {
+    const pays = (from: GameState): string[] => {
+      const t = play(noir, edit(from, (x) => { const pike = enc(x).enemies.find((e) => e.uid === 2)!; pike.hp = 1; (pike.statuses as Record<string, number>)["shaken"] = 1; }), 5, 2);
+      if (t.screen.screen !== "reward") throw new Error(t.screen.screen);
+      return t.screen.queue.map((c) => c.choice);
+    };
+    const down = play(noir, edit(s, (x) => void (enc(x).enemies[0]!.hp = 1)), 2, 1);
+    expect(pays(s)).toContain("eliteRelic");
+    expect(pays(down)).not.toContain("eliteRelic");
+  });
+});

@@ -17,7 +17,7 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    id: ZUCKER, name: "Honest Abe Zucker", acts: [2], role: "caller", hp: 34, triggers: [],
+    id: ZUCKER, name: "Honest Abe Zucker", acts: [2], role: "caller", hp: 34, one: true, triggers: [],
     pattern: cycle([], [
       action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: 1 }]),
       action("votes_a_dead_man", "Votes a Dead Man", [summon(REPEATER, 1, 1)]),

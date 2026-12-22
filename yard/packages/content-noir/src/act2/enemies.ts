@@ -3,10 +3,10 @@
 // make sense, not tuned. "Grows" in each comment is the maintainer's ruling 17: "an ordinary enemy left alive gets
 // worse with time".
 
-import type { EnemyDef, StepGrowth } from "@yard/core";
+import type { EnemyDef } from "@yard/core";
 import { cardId, enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
-import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
+import { action, advance, allEnemies, apply, attack, cycle, gainBlock, player, self, stoppedBy, summon } from "../dsl.ts";
 
 export const BOOTLEGGER = enemyId("bootlegger");
 export const TORPEDO = enemyId("torpedo");
@@ -31,11 +31,6 @@ export const MAYOR_HALE = enemyId("mayor_hale");
 /** The neutral common Bourbon (cards/neutral.ts), handed over temporary (rule 144) by Benny, the wake and Act 2's pours. */
 export const BOURBON = cardId("bourbon");
 
-/** Rule 142: "his case's step asks 1 more, once" (the Bouncer's Bar the Door). */
-const ONE_MORE: StepGrowth = { grow: 1 };
-/** "His case's step becomes 'Defeat the Bookkeeper, or' that step plus 1, once" (Cook the Books). */
-const COOKED: StepGrowth = { grow: 1, orDefeat: true };
-
 const bottle = action("bottle_and_drunk", "Bottle", [attack(8), { op: "addDrunk", n: 1 }], "bottle");
 const stackCrates = action("stack_crates", "Stack Crates", [gainBlock(8), apply("grit", 1, self)]);
 // First pass, sized on the expert's 60 dev runs (acts-build, 2026-12-06): 3 x 3, not section 7's 3 x 4: Torpedoes are in most Act 2 cases, and the act cost the expert twice Act 1.
@@ -52,9 +47,9 @@ const nightstick = action("nightstick", "Nightstick", [attack(9)], "club");
 const collect = action("collect", "Collect", [gainBlock(10), apply("grit", 1, self)]);
 const rabbitPunch = action("rabbit_punch", "Rabbit Punch", [attack(8)], "fist");
 const bookHim = action("book_him", "Book Him", [{ op: "addJunk", card: BRUISE, to: "drawTop" }]);
-const bounce = action("bounce", "Bounce", [attack(11)], "fist");
+const bounce = stoppedBy({ symbol: "key" }, action("bounce", "Bounce", [attack(12)], "fist"));
 const foldArms = action("fold_arms", "Fold Arms", [gainBlock(12), apply("grit", 1, self)]);
-const ledgerSwat = action("ledger_swat", "Ledger Swat", [attack(5)], "club");
+const ledgerSwat = stoppedBy({ symbol: "book" }, action("ledger_swat", "Ledger Swat", [attack(8)], "club"));
 const dig = action("dig", "Dig", [attack(10)], "club");
 const hum = action("hum", "The Hum", [apply("grit", 1, allEnemies), apply("shaken", 1, player)]);
 const crawlerBite = action("bite_and_bleed", "Bite", [attack(10), apply("bleeding", 1, player)], "bite");
@@ -80,10 +75,10 @@ export const act2Enemies: readonly EnemyDef[] = [
   { id: FLATFOOT, name: "Flatfoot on the Take", acts: [2], role: "minion", hp: 20, pattern: cycle([action("look_the_other_way", "Look the Other Way", [])], [nightstick, collect]), triggers: [] },
   // Grows: your next hand, one dead card for each Book Him.
   { id: PRECINCT_DICK, name: "Precinct Dick", acts: [2], role: "nuisance", hp: 24, pattern: cycle([], [rabbitPunch, bookHim]), triggers: [] },
-  // Grows: 1 Grit every other turn behind a wall of Block. Bar the Door acts once, on turn 1 (lint 4), shown a turn ahead.
+  // Grows: 1 Grit every other turn behind a wall of Block. A key pitched at him stops his swing.
   {
     id: BOUNCER, name: "Bouncer", acts: [2], role: "blocker", hp: 34,
-    pattern: cycle([action("bar_the_door", "Bar the Door", [{ op: "rewriteStep", step: { step: "own" }, to: ONE_MORE }])], [bounce, foldArms]),
+    pattern: cycle([], [bounce, foldArms]),
     triggers: [],
   },
   // Grows: the room's Grit every other turn, and you Shaken. Not talked down (story v2 C4, first pass: 32 HP, Dig 10).
@@ -96,10 +91,10 @@ export const act2Enemies: readonly EnemyDef[] = [
     id: DIVER, name: "Diver", acts: [2], role: "support", hp: 34, pattern: cycle([], [standBetween, shove]), triggers: [],
     traits: [{ id: "diving_dress", name: "Diving Dress", says: "The water can't reach him." }],
   },
-  // Keeps one Bootlegger in the room. Killing him fills the step he cooked.
+  // Keeps one Bootlegger in the room. A book pitched at him stops his swing.
   {
-    id: BOOKKEEPER, name: "Bookkeeper", acts: [2], role: "rival of a step", hp: 18,
-    pattern: cycle([action("cook_the_books", "Cook the Books", [{ op: "rewriteStep", step: { step: "own" }, to: COOKED }])], [ledgerSwat, action("send_for_the_boys", "Send for the Boys", [summon(BOOTLEGGER, 1, 1)])]),
+    id: BOOKKEEPER, name: "Bookkeeper", acts: [2], role: "caller", hp: 18,
+    pattern: cycle([], [ledgerSwat, action("send_for_the_boys", "Send for the Boys", [summon(BOOTLEGGER, 1, 1)])]),
     triggers: [],
   },
 ];

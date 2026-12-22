@@ -21,6 +21,7 @@ import { cardUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
+import { answersTo, giveAnswer } from "./answer.ts";
 import { aimable, canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import { payloadsOf } from "../mechanic.ts";
@@ -63,6 +64,9 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       inBlock(es, "play", name, () => playCard(es, action.card, action.target));
       return;
     }
+    case "answer":
+      inBlock(es, "play", "answer", () => giveAnswer(es, action.enemy, action.card));
+      return;
     case "scryPlace":
       inBlock(es, "play", "scry", () => placeScried(es, action.window));
       return;
@@ -131,7 +135,7 @@ export function finishEndedEncounters(sim: Sim): void {
 }
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
-/** The plays a player-phase encounter allows (rules 15, 71), in hand order then target order: encounterActions without the spends, for a search that expands plays only. */
+/** The plays a player-phase encounter allows (rules 15, 71), in hand order then target order, then the answers to the enemies' intents (answer.ts): encounterActions without the spends, for a search that expands plays only. */
 export function playActionsOf(es: EncSim): Action[] {
   const out: Action[] = [];
   for (const { uid } of es.enc.piles.hand) {
@@ -143,6 +147,7 @@ export function playActionsOf(es: EncSim): Action[] {
       out.push({ t: "play", card: uid, target: null });
     }
   }
+  for (const e of es.enc.enemies) out.push(...answersTo(es, e));
   return out;
 }
 
@@ -164,7 +169,7 @@ function legal(action: Action): LegalAction {
 
 /**
  * Every legal action, in a deterministic order: plays (hand order, then target
- * order), then endTurn spends (by size, then ascending uids; optionalFirst
+ * order), answers (enemy order, then hand order), then endTurn spends (by size, then ascending uids; optionalFirst
  * false before true), or the answers to a pending choice (a scry's menu,
  * scry.ts scryMenu, of the many arrangements `step` takes; hand cards in
  * order, then doneChoosing), or the screen's actions. Empty only on the `over`
@@ -248,6 +253,8 @@ function keyText(a: Action): string {
   switch (a.t) {
     case "play":
       return a.target === null ? `play:${a.card}` : `play:${a.card}:e${a.target}`;
+    case "answer":
+      return `answer:e${a.enemy}:${a.card ?? "gold"}`;
     case "endTurn":
       return `endTurn:${a.payload}`;
     case "scryPlace":

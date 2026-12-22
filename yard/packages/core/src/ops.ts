@@ -242,6 +242,8 @@ export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef
  * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up).
  */
 export type CallOp = { readonly op: "call"; readonly upTo?: number };
+/** The case closes now, as passed, and pays nothing: somebody else got there first (a rival's result). */
+export type ForfeitOp = { readonly op: "forfeit" };
 /**
  * The hot tip (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived, other than Hard's first,
  * joins the board as the case closes, open the next day only; with none left, 15 gold at once (run/leads.ts tipLead).
@@ -276,6 +278,7 @@ export type Op =
   | AttackOp
   | GainBlockOp
   | MendOp
+  | ForfeitOp
   | MechOp
   | SummonOp
   | FleeOp
@@ -331,7 +334,7 @@ export const OPS_ALLOWED_IN = {
   intent: INTENT,
   /** A Scene's actions: an enemy's; `meter`, rule 60's drain (Sluice Gate Nine's water going down); and `call`, a room that lets its next people in (the elevator's doors). */
   scene: [...INTENT, "meter", "call"],
-  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
+  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "forfeit", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 

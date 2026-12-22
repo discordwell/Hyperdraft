@@ -6,6 +6,7 @@ import type { Json } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
+import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
 
 export type ActNo = 1 | 2 | 3;
@@ -152,7 +153,15 @@ export type ActionDef = {
   readonly hardEffect?: Effect;
   /** How its hits are done; every action that hits you has one, and no other (content lint). */
   readonly how?: HowDone;
+  /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
+  readonly answer?: Answer;
 };
+
+/**
+ * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
+ * turn's spends and gives the case nothing; or this much gold, `more` dearer each time it has been paid in the fight.
+ */
+export type Answer = { readonly symbol: Sym } | { readonly gold: number; readonly more: number };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -203,6 +212,12 @@ export type EnemyDef = {
   readonly mech?: MechData;
   /** Rule 188: shown from turn 1. Absent: none. */
   readonly traits?: readonly TraitDef[];
+  /** There is only one of him, so text calls him by name, as it does an elite or a boss. */
+  readonly one?: true;
+  /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
+  readonly untouchable?: true;
+  /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
+  readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -534,6 +549,8 @@ export type CaseDef = {
   readonly rival: RivalDef | null;
   /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */
   readonly onClose: Effect;
+  /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
+  readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
   readonly followUps: readonly LeadId[];
   /**

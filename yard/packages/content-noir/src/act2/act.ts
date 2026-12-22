@@ -39,7 +39,7 @@ export const act2Def: ActDef = {
   boss: act2BossDef,
   others: { bosses: fightBosses },
   midpoint: A2_MIDPOINT,
-  elites: [...act2EliteLeads],
+  elites: [...act2EliteLeads, ...fightLeads("elite")],
   pool: [...act2PoolLeads, ...fightLeads("pool")],
   street: [act2StreetLeads[0].id, ...act2StreetLeads.slice(1).map((l) => l.id)],
   // Act2-staged.md section 3, renamed by story v2 C7: the special police from day 5, the strike broken from day 9 (rule 185,

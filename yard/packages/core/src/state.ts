@@ -411,6 +411,8 @@ export type ActiveSwap = { readonly actor: ActorRef; readonly from: ActionId; re
 export type TurnState = {
   /** Rule 24: spend limit changes for this turn. */
   spendDelta: number;
+  /** Cards pitched at an enemy this turn as an answer (engine/answer.ts): each uses one of the turn's spends. Absent while none. */
+  answered?: number;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
   bothPlayed: CardUid[];
   /** V19: the Both cards that were Paired as they left the hand to be played. */
@@ -567,6 +569,12 @@ export type EncounterState = {
   turnState: TurnState;
   /** Spend limit changes that last the encounter (`spendLimit` with lasts: "encounter"). */
   encounterSpendDelta: number;
+  /** What the case will not pay as it closes: its relic (content CaseDef `spare`), or anything at all (ops/forfeit.ts). Absent: it pays. */
+  forfeit?: "relic" | "all";
+  /** Gold paid in this encounter, to an enemy (engine/answer.ts) or onto the case. Absent while none is. */
+  goldPaid?: number;
+  /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
+  paidOff?: Readonly<Record<EnemyUid, number>>;
   /** Shuffles so far, for the shuffle roll key. */
   shuffles: number;
   /** Cards scries have revealed this encounter (rule 86), for the `scriedThisEncounter` count (Paper Trail). */

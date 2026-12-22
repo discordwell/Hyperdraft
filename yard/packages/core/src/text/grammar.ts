@@ -104,22 +104,24 @@ export function enemyNames(tc: TextCtx, id: EnemyId): string {
   return `${enemyName(tc, id)}s`;
 }
 
+/** One of a kind, so called by name: an elite, a boss, or anybody the content says there is only one of. */
+const isOne = (def: ReturnType<typeof enemyDef>): boolean => def.role === "elite" || def.role === "boss" || def.one === true;
+
 /** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat", and one of a kind (an elite or a boss) by name alone: "Big Sal". */
 export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
   const def = enemyDef(tc.game.content, id);
   const name = def.name;
-  if (n === 1) return name.startsWith("The ") ? midSentence(name) : def.role === "elite" || def.role === "boss" ? name : `1 ${name}`;
+  if (n === 1) return name.startsWith("The ") ? midSentence(name) : isOne(def) ? name : `1 ${name}`;
   return `${n} ${enemyNames(tc, id)}`;
 }
 
 /**
- * A named selector as a noun: an elite or a boss is one of a kind and reads by name ("the Ragman", "Big Sal"), any
+ * A named selector as a noun: one of a kind reads by name ("the Ragman", "Big Sal"), any
  * other enemy as `each` of its kind ("each Debtor"), a cast name as itself.
  */
 export function namedPhrase(tc: TextCtx, sel: { readonly enemy: EnemyId; readonly cast?: string }, each: "each" | "every"): string {
   if (sel.cast !== undefined) return sel.cast;
-  const role = enemyDef(tc.game.content, sel.enemy).role;
-  return role === "elite" || role === "boss" ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
+  return isOne(enemyDef(tc.game.content, sel.enemy)) ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
 }
 
 /** How a unit selector reads as an object: "the target", "it", "you", "itself", "all enemies", "each Goon". */

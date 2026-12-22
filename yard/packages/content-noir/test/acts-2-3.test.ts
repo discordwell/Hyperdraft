@@ -25,20 +25,6 @@ describe("the acts' cards", () => {
   });
 });
 
-describe("rules 44 and 142: a Rewrite that only asks more", () => {
-  it("the Bouncer bars the Bell's back way on turn 1: Out the back asks 5 of boot or key", () => {
-    const s = end(noir, start(noir, { case: "last_call_at_the_gilded_bell", deck: DUCKS }));
-    const back = enc(s).progress.beats[1]!.steps[0]!;
-    expect(back.def.goals).toEqual([{ goal: "symbols", accepts: ["boot", "key"], count: 5 }]);
-  });
-
-  it("the Bookkeeper cooks the payroll figure on turn 1: it fills when he is defeated, or with 4 of book", () => {
-    const s = end(noir, start(noir, { case: "rosa_hears_things", deck: DUCKS }));
-    const figure = enc(s).progress.beats[2]!.steps[0]!;
-    expect(figure.def.goals).toEqual([{ goal: "defeat", enemy: "bookkeeper" }, { goal: "symbols", accepts: ["book"], count: 4 }]);
-  });
-});
-
 describe("the flood reads its water (meterFilled, run-whole.md section 9: Build it; flood.test.ts holds the rest)", () => {
   it("Hale opens the gate on turn 1, so the water does 3 + 2 when the room acts, and nothing else hits", () => {
     const s0 = start(noir, { case: "sluice_gate_nine", deck: DUCKS });

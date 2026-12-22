@@ -25,7 +25,7 @@ import type { Choice, EffectCtx, Frame } from "../state.ts";
 import type { GameEvent, UnitRef } from "../events.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
-import { finishCardPlay } from "./encounter.ts";
+import { finishCardPlay, touchable } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
@@ -240,7 +240,7 @@ export function selectEnemies(es: EncSim, sel: Sel, ctx: EffectCtx): EnemyUid[] 
     case "chosen":
       return onBoard(es, ctx.target);
     case "allEnemies":
-      return row.map((e) => e.uid);
+      return (actorOf(ctx)?.unit === "player" ? touchable(es) : row).map((e) => e.uid);
     case "player":
       return [];
     case "self":
