@@ -239,7 +239,7 @@ export type Points = {
   readonly heads?: (p: FoldCtx & { readonly th: ThingView; readonly heads: number }) => number;
   /** The heads in the cage as a card counts them, `n` as they are (Lean In Hard, Head Count): Clicker. Returns the count. */
   readonly headsRead?: (p: FoldCtx & { readonly n: number }) => number;
-  /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Hard Hat, Folding Chairs, Turnstile. */
+  /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Folding Chairs, Turnstile. */
   readonly door?: (p: PointCtx & { readonly mark: TurnMark; readonly cell: Cell; readonly mid: boolean; readonly held: boolean }) => void;
   /** The bars a door leaves standing, `left` as the cage's rules leave them of `before` for a push of `push`: Measure Twice, Folding Chairs. Returns the bars left. */
   readonly barsLeft?: (p: FoldCtx & { readonly held: boolean; readonly mid: boolean; readonly push: number; readonly before: number; readonly left: number }) => number;
@@ -251,7 +251,7 @@ export type Points = {
   readonly holdPrice?: (p: FoldCtx & { readonly short: number; readonly price: number }) => number;
   /** A held door cost `paid` health: Late Checkout's Block. */
   readonly held?: (p: PointCtx & { readonly paid: number }) => void;
-  /** The turn ends, before the door (`payload` the end he chose): a hold this turn. */
+  /** The turn ends, before the door (`payload` the end he chose): a hold this turn, Hard Hat. */
   readonly turnEnd?: (p: PointCtx & { readonly payload: DoorPayload }) => void;
   /** The bars a thing's move cuts (`n` as it says): Steel Bars' weld. Returns the bars it cuts. */
   readonly cut?: (p: FoldCtx & { readonly n: number }) => number;

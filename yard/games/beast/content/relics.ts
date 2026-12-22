@@ -108,8 +108,12 @@ export const TROPHY_NUMBERS = {
   clicker: { heads: 2 },
   /** Toolbox: bars up as each fight starts. */
   toolbox: { bars: 8 },
-  /** Hard Hat: Block each time a door shuts. */
-  hard_hat: { block: 4 },
+  /**
+   * Hard Hat: Block as each turn ends for every `per` bars up, before the door takes any. 2026-12-22 (the trophies round): it
+   * gave 4 Block at each door, to every deck alike. For every 5 bars it was worth twice what any other trophy is to a deck
+   * that builds its bars; for every 2 that deck lost next to nothing in a Hard room.
+   */
+  hard_hat: { block: 1, per: 10 },
   /**
    * Night-Vision Camera: the bars a thing that runs in puts up for each Creeped Out on it. 2026-12-22 (the trophies round):
    * it showed the intents of things that hide, which most rooms have none of. A Creeped Out deck has Fright to spare and no

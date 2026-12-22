@@ -229,7 +229,7 @@ export const TROPHIES = {
   glow_stick: { name: "Glow Stick", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage burst", opening: false, probe: false, does: "Each thing a burst lets out is Creeped Out 3." },
   clicker: { name: "Clicker", rarity: "common", builder: "P-trophies", lean: "Crowd", readAt: "cage heads", opening: true, probe: false, does: "Cards that count heads in the cage count 2 more (2026-12-22; it gave 2 Block each time a thing ran in)." },
   toolbox: { name: "Toolbox", rarity: "common", builder: "P-trophies", lean: "Build", readAt: "cage init", opening: true, probe: false, does: "Each fight starts with 8 bars up." },
-  hard_hat: { name: "Hard Hat", rarity: "common", builder: "P-trophies", lean: "Build", readAt: "cage door", opening: false, probe: false, does: "Block 4 each time a door shuts." },
+  hard_hat: { name: "Hard Hat", rarity: "common", builder: "P-trophies", lean: "Build", readAt: "cage turnEnd", opening: false, probe: false, does: "Block 1 for every 10 bars up as a turn ends (2026-12-22; it gave Block 4 each time a door shut)." },
   poker_chip: { name: "Poker Chip", rarity: "common", builder: "P-dares", lean: "risk", readAt: "cage dared", opening: true, probe: false, does: "5 bars for each dare you take." },
   gift_bag: { name: "Gift Bag", rarity: "common", builder: "P-giveaway", lean: "Giveaway", readAt: "cage used-up (ask A3-give-choice for give-aways)", opening: true, probe: false, does: "Block 3 each time a card is used up." },
   donation_box: { name: "Donation Box", rarity: "common", builder: "P-giveaway", lean: "Giveaway", readAt: "cage close", opening: false, probe: false, does: "As a fight closes, 2 prize money for each card used up in it." },

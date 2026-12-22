@@ -333,11 +333,21 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(says).toMatch(/but for what Echo Chamber and Feedback Loop carry over\.$/);
   });
 
-  it("Hard Hat and Folding Chairs: a door gives Block, and leaves 2 bars standing for each head it shuts on", () => {
-    const r = room(["hard_hat", "folding_chairs"], [MOTH, MOTH], { inside: [1, 2], s: { bars: 8 } });
+  // 2026-12-22: the bars as the turn ends, before the door takes them; with nothing in the cage they stay for the next turn.
+  it("Hard Hat: as a turn ends, 1 Block for every 10 bars up, whether a door takes them or no one is in", () => {
+    const blockOf = (bars: number, inside: readonly number[]): readonly (number | readonly number[])[] => {
+      const r = room(["hard_hat"], [MOTH, MOTH], { inside, s: { bars } });
+      endOfTurn(r.s, r.port, "press", r.ctx);
+      return [r.hero.block, told(r, "hard_hat")];
+    };
+    expect([blockOf(9, []), blockOf(10, []), blockOf(39, []), blockOf(39, [1])]).toEqual([[0, []], [1, [1]], [3, [3]], [3, [3]]]);
+  });
+
+  it("Folding Chairs: a door leaves 2 bars standing for each head it shuts on", () => {
+    const r = room(["folding_chairs"], [MOTH, MOTH], { inside: [1, 2], s: { bars: 8 } });
     endOfTurn(r.s, r.port, "press", r.ctx);
     expect(r.caged).toEqual([[1, 2]]);
-    expect([r.hero.block, r.s.bars]).toEqual([TROPHY_NUMBERS.hard_hat.block, 2 * TROPHY_NUMBERS.folding_chairs.bars]);
+    expect(r.s.bars).toBe(2 * TROPHY_NUMBERS.folding_chairs.bars);
   });
 
   it("Turnstile: a door shut in the middle of a turn draws 2 cards; a door at the turn's end none", () => {

@@ -379,7 +379,7 @@ export const TROPHY_TERMS: Readonly<Record<TrophyKey, Says>> = {
   glow_stick: CREEP,
   clicker: NONE,
   toolbox: BARS,
-  hard_hat: { makes: [T.block] },
+  hard_hat: { makes: [T.block], reads: [T.bars] },
   poker_chip: BARS,
   gift_bag: { makes: [T.block], reads: [T.used] },
   donation_box: { reads: [T.used] },

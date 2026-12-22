@@ -13,9 +13,10 @@
 //   an aimed card's Loud more.
 // - A card aimed: Prop Box's Fright for each status and mark on the thing, The Seeker's Lamp's Fright (and its price,
 //   the push of a thing aimed at this fight).
-// - A run-in: Foam Finger's Hype, Night-Vision Camera's bars. A door: Hard Hat's Block, Folding Chairs' bars for each
-//   head, and Turnstile's cards for a door in the middle of a turn. A burst: Catch and Release's Hype for each thing let
-//   out. A calm: Laugh Track's Hype. A held door: Late Checkout's price and its Block.
+// - A run-in: Foam Finger's Hype, Night-Vision Camera's bars. A turn's end: Hard Hat's Block for the bars
+//   up. A door: Folding Chairs' bars for each head, and Turnstile's cards for a door in the middle of a turn. A burst:
+//   Catch and Release's Hype for each thing let out. A calm: Laugh Track's Hype. A held door: Late Checkout's price and
+//   its Block.
 // - Hype as he gains it: Double or Nothing's twice, once he has enough. Hype as a card reads it: Second Camera's twice.
 //   The heads in the cage as a card counts them: Clicker's more.
 //
@@ -193,8 +194,9 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.toolbox.bars * BAR,
   },
   hard_hat: {
-    text: () => `Each time a door shuts, gain ${N.hard_hat.block} Block.`,
-    worth: () => N.hard_hat.block * FIGHT.doors * BLOCK,
+    text: () => `As your turn ends, gain ${N.hard_hat.block} Block for every ${N.hard_hat.per} bars up.`,
+    // A deck that builds its bars ends its turns with about 40 up; a plain one with fewer than 10.
+    worth: () => N.hard_hat.block * Math.floor(40 / N.hard_hat.per) * FIGHT.turns * BLOCK * FIGHT.reader,
   },
   night_vision: {
     text: () => `What runs in puts up ${barsWord(N.night_vision.bars)} for each Creeped Out on it.`,
@@ -367,7 +369,14 @@ const at: Points = {
       }
     }
   },
-  turnEnd: ({ s, ctx }) => {
+  turnEnd: ({ s, port, ctx }) => {
+    if (ctx.r.hard_hat) {
+      const block = N.hard_hat.block * Math.floor(s.bars / N.hard_hat.per);
+      if (block > 0) {
+        port.emit("trophies:hard_hat", block);
+        port.block(block);
+      }
+    }
     if (s.noise <= 0) return;
     // Feedback Loop carries all of it; Echo Chamber its share. Held together, the biggest share carries.
     const carrier = noiseCarrier(ctx.r);
@@ -430,10 +439,6 @@ const at: Points = {
     return push + N.seekers_lamp.push;
   },
   door: ({ s, port, ctx, kit, cell, mid }) => {
-    if (ctx.r.hard_hat) {
-      port.emit("trophies:hard_hat", N.hard_hat.block);
-      port.block(N.hard_hat.block);
-    }
     if (ctx.r.folding_chairs && cell.heads > 0) {
       const bars = N.folding_chairs.bars * cell.heads;
       s.bars += bars;
