@@ -937,7 +937,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const eight = KINDS.flatMap((k) => (BLESSINGS_OF[arm] as readonly BlessingId[]).filter((id) => godOfBlessing(g, id) === k).slice(0, each)).slice(0, perRun);
     if (eight.length < perRun) throw new Missed(`the ${arm} arm has ${eight.length} blessings to hold, not ${perRun}`);
     const deck = KINDS.flatMap((k) => tricksOf(k).slice(0, 3).flatMap((c) => [c, c, c]));
-    let s = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
+    const asked = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
+    push("last-ask", asked);
+    let s = press(asked, must(asked, (k) => k === "mech:line:call:spin", "her answer to the crowd"));
     if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the park opens with no Bailiff standing for her debt");
     const kindOfUid = (uid: number): Kind | null => {
       const card = (s.run.deck as unknown as Record<number, { readonly card: string }>)[uid]?.card;

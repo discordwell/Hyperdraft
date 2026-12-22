@@ -19,7 +19,7 @@ import type { At } from "./effects.ts";
 import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, blockOf, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
-import { ANSWER_FIRST, crowdAsks } from "./crowd.ts";
+import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign } from "./habits.ts";
 import { partDid } from "./parts.ts";
@@ -98,6 +98,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
+  if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");

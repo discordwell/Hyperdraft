@@ -484,6 +484,10 @@ export const LINE_EV = {
   skated: "skated",
   /** She told the crowd what she came for; n: the kind's place in `KINDS`. */
   called: "called",
+  /** A trick of the called kind joined the line; n: how many of them it holds. */
+  cheered: "cheered",
+  /** A line with the called kind in it is landed; n: how many of them it holds. */
+  roared: "roared",
   /** A card's clause happened, or a part of hers did something; n: how much; about.card or about.relic: whose. A Style in play and a part in the run bar light on it. */
   fired: "fired",
 } as const;

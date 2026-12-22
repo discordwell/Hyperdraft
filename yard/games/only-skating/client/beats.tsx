@@ -483,6 +483,9 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return KINDS[e.n] === undefined ? [] : [stamp(HERO, "ultimate")];
     case LINE_EV.hand:
       return handBeats(e, at);
+    case LINE_EV.called:
+      // Her answer to the crowd, on her as she gives it.
+      return KINDS[e.n] === undefined ? [] : [stamp(HERO, KINDS[e.n]!)];
     case LINE_EV.rode:
       return [hold(HOLD.ride, at.level)];
     case LINE_EV.held:

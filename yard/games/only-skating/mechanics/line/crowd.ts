@@ -30,9 +30,12 @@ export const crowdAdds = (t: LineTuning, n: number): number => (t.crowd.step * n
 /** Whether the crowd counts this card of the line: it put the called kind on the bar, and was not landed before. */
 export const ofTheCall = (s: LineState, c: LineCard): boolean => s.called != null && c.kept !== true && c.put[s.called] > 0;
 
+/** How many tricks of the called kind the line holds. */
+export const crowdCount = (s: LineState, cards: readonly LineCard[] = s.cards): number => cards.filter((c) => ofTheCall(s, c)).length;
+
 /** What the crowd adds to a line of these cards, or nothing. */
 export function crowdPart(t: LineTuning, s: LineState, cards: readonly LineCard[] = s.cards): readonly TimesPart[] {
-  const n = cards.filter((c) => ofTheCall(s, c)).length;
+  const n = crowdCount(s, cards);
   return n === 0 ? [] : [{ what: "crowd", n, adds: crowdAdds(t, n) }];
 }
 
@@ -87,7 +90,7 @@ export const crowdActs: Acts<LineState> = {
 export function crowdView(es: EncSim, s: LineState): CrowdView | null {
   if (caseLineOf(es.game, es.enc.caseId)?.park !== true) return null;
   const t = lineTuning(es.game);
-  const n = s.cards.filter((c) => ofTheCall(s, c)).length;
+  const n = crowdCount(s);
   const called = s.called ?? null;
   return {
     asks: crowdAsks(es, s) ? callable(es).map((c) => ({ ...c, key: `mech:${LINE}:${PAYLOAD}${c.kind}` })) : null,

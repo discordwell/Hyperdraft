@@ -37,7 +37,7 @@ const PLAYERS: Readonly<Record<string, readonly string[]>> = {
   careful: [...playerFlags("reference"), ...QUICK],
   habits: [...playerFlags("reference"), ...QUICK, "--habits", "full"],
 };
-const playerBy = (name: string): Bot => makeBot(shipped, parseFlags(["--game", "only-skating", ...(PLAYERS[name] ?? name.split(" "))]).spec);
+export const playerBy = (name: string): Bot => makeBot(shipped, parseFlags(["--game", "only-skating", ...(PLAYERS[name] ?? name.split(" "))]).spec);
 
 /** A card she took, by its own number in the deck, and what else the offer held. */
 export type Pick = { readonly uid: string; readonly card: string; readonly others: readonly string[] };
