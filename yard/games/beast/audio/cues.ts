@@ -252,9 +252,10 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       return e.amount > 0 && through <= 0 ? "hit.blocked" : "hit.beast";
     }
     case "hp":
-      // A thing's Fright is the cage's loss of its nerve (LN36): every one lands as a fright. His own losses are heard
+      // A thing's Fright is the cage's loss of its nerve (LN36): every one lands as a fright, and nerve it came in without
+      // (mechanics/cage/port.ts `nerveGone`) is none. His own losses are heard
       // through what took them (a hit, a held door, a forfeit); a thing's nerve given back through the burst or the calm.
-      if (e.unit.unit === "enemy") return e.delta < 0 ? "fright.land" : null;
+      if (e.unit.unit === "enemy") return e.delta < 0 && e.cause === "bleeding" ? "fright.land" : null;
       return e.cause === "heal" && e.delta > 0 ? "heal" : null;
     case "block":
       return e.unit.unit === "player" && e.delta > 0 ? "block.up" : null;

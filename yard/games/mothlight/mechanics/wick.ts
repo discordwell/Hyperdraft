@@ -47,6 +47,8 @@ export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "o
 export type WickView = {
   readonly lit: number; readonly next: number; readonly played: number; readonly caught: number; readonly ones: readonly number[];
   readonly twice: number; readonly wave: number; readonly raft: number; readonly waves: number;
+  /** Which card from now Every Third Wave has happen twice: 1 is the next; 0 without that Power. */
+  readonly third: number;
   /** The Flame a turn ended on such an energy gives. */
   readonly spark: number;
   /** Keep It Lit: every win gives a light, and a turn ended on another energy puts out the lantern and all Flame. */
@@ -509,7 +511,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
-    ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
+    ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), third: holds(es, "third") ? 3 - (s.plays % 3) : 0, spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
     won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy),
     warms: lightsAfter(es, s, MISSED).heals,
   }),

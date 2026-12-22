@@ -1,7 +1,7 @@
 // The Ash: cards burned out of the fight, what counts them, and what is worth more burned than played.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, grit, does, each, either, sparked, burned, own, scale, just, on, rule, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, grit, does, each, either, sparked, burned, own, scale, just, atLeast, when, on, rule, card, habit } from "./kit.ts";
 
 const burnt = just(own("burnt"));
 
@@ -9,9 +9,9 @@ export const ashCards: CardDef[] = [
   card("kindling", "Kindling", "common", 0, (up) => [up ? does("burnUpTo", 3) : does("burn"), draw(3)],
     ["Burn a card. Draw $1.",
     "Burn up to #0 cards. Draw $1."], { burns: true }),
-  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), block(scale(burned, 3, 2))],
-    ["Burn a card. Gain $1.",
-    "Burn up to #0 cards. Gain $1."]),
+  card("moult", "Moult", "common", 1, (up) => [up ? does("burnUpTo", 3) : does("burn"), when(atLeast(own("burnt"), 1), block(scale(burned, 3, 2)))],
+    ["Burn a card to gain $1.0.",
+    "Burn up to #0 cards to gain $1.0."]),
   card("ember", "Live Ember", "common", 1, (up) => [...(up ? [does("burnUpTo")] : []), hit(scale(burned, 11, 6))],
     ["Deal $0.",
     "You may burn a card. Deal $1."]),

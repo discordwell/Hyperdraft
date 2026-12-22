@@ -219,7 +219,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
     const n = ids.filter((x) => x === id).length, hp = healthOf(es, id), more = es.enc.enemies.some((e) => e.enemy === id);
     return n === 1 ? `${more ? "another" : "the"} ${nameOf(es, id).replace(/^The /, "")} (${hp} health)` : `${n} ${more ? "more " : ""}${nameOf(es, id)}s (${hp} health each)`;
   });
-  return `When ${es.enc.enemies.length > 1 ? "the last of these" : "it"} falls, ${said.join(" and ")} ${ids.length > 1 ? "come" : "comes"}${atOnce(es) ? `, and ${ids.length > 1 ? "strike" : "strikes"} at once` : ""}. Nothing hurts what comes until your next turn.`;
+  return `When ${es.enc.enemies.length > 1 ? "the last of these" : "it"} falls, ${said.join(" and ")} ${ids.length > 1 ? "come" : "comes"}${atOnce(es) ? `, and ${ids.length > 1 ? "strike" : "strikes"} at once if this is your turn` : ""}. Nothing hurts what comes until your next turn.`;
 }
 
 const risingWords = (es: EncSim): string => `Nothing hurts it until your next turn. ${atOnce(es) ? "It makes its move all the same." : "It makes no move before then."}`;

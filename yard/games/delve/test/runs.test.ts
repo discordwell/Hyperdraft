@@ -96,8 +96,10 @@ describe("a whole run, played", () => {
         expect(w.held, road).toBe(w.widths >= w.free && w.layable > w.laid);
         expect(w.walls, road).toBeLessThanOrEqual((w.stood["wall"] ?? 0) + (w.stood["fold"] ?? 0));
       }
-      // The first Work of a fight finds nothing standing: built things stand for their fight alone.
-      for (const f of r.fights) expect([f.works[0]!.stood, f.works[0]!.beside], `${road} ${f.fight}`).toEqual([{}, {}]);
+      // The first Work of a fight finds nothing standing: built things stand for their fight alone. The Ever-Lit Stone's
+      // light, once a run holds it, is beside the course from every fight's start.
+      const lit = r.fights.findIndex((f) => f.works[0]!.beside["lamp"] !== undefined);
+      r.fights.forEach((f, i) => expect([f.works[0]!.stood, f.works[0]!.beside], `${road} ${f.fight}`).toEqual([{}, lit >= 0 && i >= lit ? { lamp: 1 } : {}]));
       const shares = M.damageShares([r]);
       expect(shares.health, road).toBeGreaterThan(0);
       expect(shares.roads[road], road).toBeGreaterThan(0);

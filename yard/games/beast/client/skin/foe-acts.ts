@@ -8,7 +8,7 @@
 
 import type { SignKind } from "../../mechanics/types.ts";
 import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
-import { ease, type FoePose, leap, swell, trip } from "./foe-pose.ts";
+import { ease, type FoePose, heave, leap, swell, trip } from "./foe-pose.ts";
 
 /** How far into an act what the rule does lands, in ms at Normal. */
 export const FOE_LEAD = 300;
@@ -121,6 +121,10 @@ export const FLEES = "flees";
 /** As long as the longest way there takes (packages/shell/src/stage/director.ts `walkMs`), and until it stands still. */
 export const FLEES_MS = 1160;
 
+/** The move of a thing a cage that bursts lets go of, as its kind of body does (foe-bodies.ts `bursts`), and as long as one that runs in. */
+export const BURSTS = "bursts";
+export const BURSTS_MS = FLEES_MS;
+
 /** The move of a thing that another's act touches: it starts back as that lands, and shakes it off. */
 export const ANSWERS = "answers";
 const answers: FoeAct = {
@@ -155,6 +159,8 @@ export const STANCES = {
   apes: (t: number): FoePose => ({ attack: (0.34 + 0.12 * sin(t / 340)) * ease(t, 0, 320), tall: 1 + (0.07 + 0.03 * sin(t / 340)) * ease(t, 0, 320), tip: 0.1 * sin(t / 680) * ease(t, 0, 320), across: -0.14 * ease(t, 0, 320) }),
   // The Rat Swarm climbs up the bars, all of it shaking, once one more card of his is more than they hold.
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
+  // Everything in a cage that will burst as he ends the turn shoves at its bars, all together (2026-12-22).
+  shoves: (t: number): FoePose => ({ attack: (0.2 + 0.35 * heave(t)) * ease(t, 0, 260), across: 0.09 * heave(t), up: 0.03 * heave(t), tall: 1 + (0.03 + 0.08 * heave(t)) * ease(t, 0, 260), tip: -0.1 * heave(t) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).

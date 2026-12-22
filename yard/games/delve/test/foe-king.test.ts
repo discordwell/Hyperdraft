@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState } from "../../../packages/core/src/index.ts";
 import { toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { KING as NUMBERS } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
 import { CRACKS } from "../content/statuses.ts";
@@ -15,6 +16,7 @@ import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
 const MINER = "hallminer";
 const KING: FoePut = { key: "stowe" };
 const RANK: readonly FoePut[] = [{ key: MINER, move: "Strike" }, { key: MINER, move: "Close Ranks" }];
+const KING_PARTS = NUMBERS.parts;
 type Opts = { readonly foes?: readonly FoePut[]; readonly len?: number; readonly hard?: boolean; readonly before?: (es: EncSim, c: CourseState) => void };
 const fight = (row: Row, o: Opts = {}): FoeFight => foeFight(o.foes ?? [...RANK, KING], row, { len: 6, hard: true, ...o });
 const uid = (f: FoeFight, i: number): number => f.uids[i] as number;
@@ -32,7 +34,7 @@ const laden = (_es: EncSim, c: CourseState): void => void Object.values(c.foes!)
 
 describe("the King takes the card that hurt most, and its block", () => {
   // His opening Call the Rows, the first by that name, has no blow (2026-12-22).
-  it.each([[false, 640, [0, 38, 10, 26], 80, 14], [true, 1868, [0, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
+  it.each([[false, 980, [0, 38, 10, 26], 80, 14], [true, 2706, [0, 48, 14, 38], 171, 20]] as const)("on Hard %s: %i health and blows of %j; his Hall Miners %i and %i", (hard, hp, blows, minerHp, strike) => {
     const f = fight([], { hard });
     expect(read(f.s, game).enc.enemies.map((e) => e.hp)).toEqual([minerHp, minerHp, hp]);
     expect(["Call the Rows", "The Great Blow", "Stand in the Dark", "Blow"].map((move) => asShown(fight([], { hard, foes: [{ ...KING, move }] })).lost)).toEqual(blows);
@@ -89,6 +91,74 @@ describe("the King takes the card that hurt most, and its block", () => {
     expect([held(turn.next, wide, 2), courseIn(turn.next, game).len]).toEqual([[[uid(wide, 1)], 1], 5]);
   });
 
+  // 2026-12-22, as asked: "What falls in front of him falls on him."
+  it("a Hall Miner felled goes over onto him for all the health he came with, his Guard first; what the Miner carried is hers, and the blow is no card's harm", () => {
+    const f = fight(["pick", null, "pick"], { before: (es, c) => {
+      tough(es);
+      Object.assign(es.enc.enemies[0]!, { hp: 1, maxHp: 198 });
+      es.enc.enemies[2]!.block = 30;
+      c.foes![es.enc.enemies[0]!.uid]!.n = 1;
+    } });
+    const king = f.foes[2]!, his = (s: GameState) => read(s, game).enc.enemies.find((e) => e.enemy === "delve_stowe")!.hp;
+    const turn = asShown(f);
+    expect(turn.signs.slice(0, 2)).toEqual([
+      { foe: f.foes[0], kind: "topples", on: { foe: king }, n: 198 },
+      { foe: f.foes[0], kind: "gives", on: { foe: f.foes[0] } },
+    ]);
+    expect(turn.hits).toContainEqual([king, 198]);
+    // He mends as he acts, and the second Pick strikes the Miner behind the first.
+    expect(his(f.s) - his(turn.next)).toBe(198 - 30 - NUMBERS.mends);
+    expect(turn.signs.filter((s) => s.kind === "takes")).toHaveLength(2);
+  });
+
+  // 2026-12-22, as asked: "Each time a hit takes him past a notch a Miner steps in front of him at once, in the middle of her Work, and the hits that follow meet the Miner."
+  describe("at a notch of his health bar", () => {
+    /** The King `above` health over a notch, `k` quarters up his bar, behind these. */
+    const over = (row: Row, k: number, above: number, foes: readonly FoePut[] = [KING], more: (es: EncSim, max: number) => void = () => {}) =>
+      fight(row, { foes, before: (es) => {
+        tough(es);
+        const king = es.enc.enemies.at(-1)!;
+        king.hp = Math.floor((king.maxHp * k) / KING_PARTS) + above;
+        more(es, king.maxHp);
+      } });
+    const men = (s: GameState): number => keys(s).filter((k) => k === MINER).length;
+
+    it("a hit past it brings a Hall Miner in front of him, and the next card meets the Miner", () => {
+      const f = over(["pick", "pick"], 3, 1);
+      const turn = asShown(f);
+      expect(turn.signs[0]).toEqual({ foe: f.foes[0], kind: "calls", on: { foe: f.foes[0] } });
+      expect(turn.hits.map(([foe]) => foe === f.foes[0])).toEqual([true, false]);
+      expect(keys(turn.next)).toEqual([MINER, "stowe"]);
+    });
+
+    it("one who falls onto him past it brings the next, whom the next card meets", () => {
+      const f = over(["pick", "pick"], 3, 20, [RANK[0]!, KING], (es) => void (es.enc.enemies[0]!.hp = 1));
+      const turn = asShown(f);
+      expect(turn.signs.slice(0, 2).map((s) => s.kind)).toEqual(["topples", "calls"]);
+      expect(turn.hits.map(([foe]) => f.foes.indexOf(foe))).toEqual([0, 1, -1]);
+    });
+
+    it("past two at once two come, and no more than three ever stand", () => {
+      const fall = (foes: readonly FoePut[]) => men(asShown(over(["pick"], 3, 1, foes, (es, max) => void Object.assign(es.enc.enemies[0]!, { hp: 1, maxHp: Math.ceil(max / KING_PARTS) + 5 }))).next);
+      expect([fall([RANK[0]!, KING]), fall([...RANK, RANK[1]!, KING])]).toEqual([2, 3]);
+    });
+
+    it("what the Cracks take counts as his turn comes, and what he mends back is ahead of him again", () => {
+      const f = over([], 3, 5, [KING], (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 40 }));
+      expect(men(asShown(f).next)).toBe(1);
+      const mended = over([], 3, 1 - NUMBERS.mends);
+      expect(stateOfFoe(press(mended).next, mended.foes[0]!)!.own!["past"]).toBe(0);
+    });
+  });
+
+  it("one that goes over onto him at his last ends the fight", () => {
+    const f = fight(["pick"], { foes: [RANK[0]!, KING], before: (es) => {
+      es.enc.enemies[0]!.hp = 1;
+      es.enc.enemies[1]!.hp = 100;
+    } });
+    expect(press(f).next.run.lastEncounter?.result).toBe("victory");
+  });
+
   it("on his next turn the Hall Miner nearest Wren with empty arms carries it off, and he takes again", () => {
     const f = fight(["pick", null, "pick"], { before: tough });
     const first = press(f);
@@ -105,7 +175,7 @@ describe("the King takes the card that hurt most, and its block", () => {
     expect(read(turn.next, game).enc.enemies[0]!.intent!.action, "his second move").toBe("hallminer_2");
   });
 
-  it("with no arms empty he lets go, so it is hers again next turn, takes all the same, and one more comes after his blow, up to four, and none with the horn", () => {
+  it("with no arms empty he lets go, so it is hers again next turn, takes all the same, and one more comes after his blow while fewer than three stand, and none with the horn", () => {
     const f = fight(["pick", null, "pick"], { before: tough });
     const [taken, other] = [uid(f, 2), uid(f, 0)];
     const s = edit(press(f).next, (es, c) => (laden(es, c), toHandOrDiscard(es, other as CardUid)), game);
@@ -122,9 +192,7 @@ describe("the King takes the card that hurt most, and its block", () => {
     // One block came back and one went.
     expect([held(turn.next, f, 2), courseIn(turn.next, game).len, keys(turn.next)]).toEqual([[[other], 1], 5, [MINER, MINER, MINER, "stowe"]]);
     const next = asShown({ ...f, s: turn.next, payload: "" });
-    expect([held(next.next, f, 2), keys(next.next).length], "the new one carries the second Pick, so another comes").toEqual([[[], 0], 5]);
-    const four = fight([], { foes: [...RANK, ...RANK, KING], before: (es, c) => (tough(es), laden(es, c)) });
-    expect(keys(asShown(four).next)).toHaveLength(5);
+    expect([held(next.next, f, 2), keys(next.next).length], "the new one carries the second Pick, and with three standing no other comes").toEqual([[[], 0], 4]);
     const horn = fight([], { before: (es, c) => (tough(es), laden(es, c), void es.run.flags.push(KIT.song)) });
     expect(keys(asShown(horn).next)).toHaveLength(3);
   });
@@ -141,7 +209,7 @@ describe("the King takes the card that hurt most, and its block", () => {
       Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 5 });
     }, game);
     const turn = asShown({ ...f, s, payload: "" });
-    expect(turn.signs).toEqual([
+    expect(turn.signs.filter((x) => x.kind !== "topples")).toEqual([
       { foe: f.foes[0], kind: "gives", on: { card } },
       { foe: f.foes[0], kind: "gives", on: { foe: f.foes[0] } },
     ]);
