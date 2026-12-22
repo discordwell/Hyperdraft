@@ -111,6 +111,8 @@ export type ThingAfter = { readonly fright: number; readonly panic: number; read
 export type PlayPreview = {
   readonly bars: number;
   readonly push: number;
+  /** The cage's own panic after the play: a draw card's cards give it some, a calm takes it off. */
+  readonly own: number;
   readonly door: DoorForecast;
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
@@ -364,6 +366,8 @@ export const ZONE = {
   played: "played",
   /** Cards used up this fight (core `exhaust`: "Used up."). */
   exhausted: "exhausted",
+  /** The Cardboard Box (core `standing`): a card in it comes back to his hand as his next turn starts. */
+  box: "box",
   reward: "reward",
   deck: "deck",
 } as const;
@@ -423,10 +427,15 @@ export const VALUE = {
   discard: "discard",
   played: "played",
   exhausted: "exhausted",
+  /** Cards in the Cardboard Box until his next turn. */
+  box: "box",
   /** The cage (2.4, 2.9): its bars, what everything in it pushes with, the bars short; Hype; the big noise; the Stick of Chalk. */
   bars: "bars",
   push: "push",
   short: "short",
+  /** The cage's own panic, a part of its push, and the panic the next card drawn gives it. */
+  own: "cage-panic",
+  nextDraw: "next-draw",
   hype: "hype",
   noise: "noise",
   chalk: "chalk",
@@ -473,7 +482,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and the piles
-  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted",
+  "health", "prize", "trophy", "deck", "map", "draw", "discard", "played", "exhausted", "box",
   // the dress (LN17, LN24, LN25): an eye and a count, a thumbs-up, a bell, the play triangle
   "watching", "liked", "subscribed", "play",
   // a card and the turn: its Loud (a speaker), quiet, Block, bars put up, a scare
@@ -493,6 +502,8 @@ export const GLYPHS = [
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
   "swing", "parts",
+  // a thing that counts his cards
+  "tally",
   // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
   "fade",
   // a dare: its bet and its forfeit
@@ -510,7 +521,7 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts", tally: "tally" };
 /** A pool family's mark's chip, by its count's id (`FamilyMark.id`). */
 export const FAMILY_GLYPH: Readonly<Record<FamilyMark["id"], GlyphName>> = { creeped: "creeped", jittery: "jittery", onCamera: "onCamera", guest: "guest" };
 
@@ -717,6 +728,8 @@ export type Look = {
   tally(n: number): Drawn;
   /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */
   camera: Drawn;
+  /** The Cardboard Box's front, over the cards in it, on a fight's floor by him. */
+  cardBox: Drawn;
 };
 
 // ---- G2: every screen of the screen list (the G2 architect, 2026-12-17) ---------------------------------------------------

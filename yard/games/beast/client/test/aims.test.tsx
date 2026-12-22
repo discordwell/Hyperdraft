@@ -126,7 +126,7 @@ describe("what the page shows before a play is what the play does", () => {
   });
 
   it("Last One In made better marks the two it takes, and plain the one", () => {
-    const s = room("boss", [["last_one", 1], ["last_one", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach((e) => void (e.hp = Math.floor(e.maxHp / 2))));
+    const s = room("room_173", [["last_one", 1], ["last_one", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach((e) => void (e.hp = Math.floor(e.maxHp / 2))));
     const t = turn(s);
     const o = observe(game, s);
     const marked = (tier: number): readonly number[] => picksOn(t.cage, pickOf(o, { card: kindId("last_one"), tier } as never));

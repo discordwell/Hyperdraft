@@ -237,7 +237,8 @@ export function shortLine(cage: CagePlateProps["cage"]): string {
 /** Who is in the cage, for the push's hover. */
 function pushLine(cage: CagePlateProps["cage"]): string {
   const inside = cage.things.filter((x) => x.inCage);
-  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.`} ${says("push")}`;
+  const own = inside.length > 0 && cage.own > 0 ? ` ${cage.own} of the push is the cage's own panic.` : "";
+  return `${inside.length === 0 ? "Nothing is in your cage now." : `In your cage now: ${namesOf(inside.map((x) => x.name))}.${own}`} ${says("push")}`;
 }
 
 /** The bars' hover: the count's sentence, and The Old Padlock in its own words while it is in force (`CageView.padlock`). */
@@ -259,6 +260,7 @@ export function CagePlate(props: CagePlateProps) {
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
+  const ownThen = ghostOf(c.own, pv?.own);
   return (
     <div
       data-region="cage"
@@ -274,8 +276,10 @@ export function CagePlate(props: CagePlateProps) {
         /
       </span>
       <Count glyph="push" n={c.push} field={VALUE.push} ghost={ghostOf(c.push, pv?.push)} tip={{ title: `Push in your cage: ${c.push}`, line: pushLine(c) }} />
+      {/* With a card held it shows only what the card would make it, so the chips stay in one row on a phone. */}
+      {(c.own > 0 || ownThen !== null) && <Count glyph="panic" chip n={ownThen === null ? c.own : null} field={VALUE.own} size={14} ghost={ownThen} tip={{ title: `The cage's own panic: ${c.own > 0 ? c.own : (ownThen ?? 0)}`, line: says("own") }} />}
       {short > 0 && <Count glyph="short" n={short} field={VALUE.short} tone="warn" size={16} ghost={ghostOf(short, shortThen)} tip={{ title: `${short} ${bars(short)} short`, line: shortLine(c) }} />}
-      {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={16} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
+      {short === 0 && doorThen !== null && doorThen.short > 0 && <Count glyph="short" n={null} tone="warn" size={14} ghost={doorThen.short} tip={{ title: `This card leaves the bars ${doorThen.short} short`, line: shortLine({ ...c, door: doorThen }) }} />}
     </div>
   );
 }
@@ -304,7 +308,7 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
-/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn). */
+/** The number a mark's chip draws: its count, for a mark that has one (Spooked, who waits behind the Doorman's doors, what his cards can still take this turn, what a thing that counts his cards has counted). */
 export const markN = (m: CageThing["marks"][number]): number | null => m.n ?? null;
 
 /** The words of a card's own mark on a thing: its name with its count, and what it does to that thing now. */

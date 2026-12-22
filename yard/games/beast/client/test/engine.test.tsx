@@ -293,6 +293,7 @@ function afterPlay(a: Act) {
   return {
     bars: view.bars,
     push: view.push,
+    own: view.own,
     door: view.door,
     hp: a.after.run.hp,
     block: a.after.screen.block,
@@ -314,9 +315,9 @@ function expectPreviewsKept(s: BeastState): void {
 }
 
 describe("a card's preview", () => {
-  it("is the cage and his Block after the play, for every play along the worked example's first turn (synthesis 11)", () => {
+  it("is the cage and his Block after the play, for every play along a first turn against SCP-173 and two moths", () => {
     const deck: KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
-    const s0 = fightOf("boss", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]);
+    const s0 = fightOf("room_173", deck, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up", "surprise"]);
     const [m1, m2] = [thing(s0, "moth", 0), thing(s0, "moth", 1)];
     expectPreviewsKept(s0);
     let s = act(s0, playKey(s0, "surprise", m1)).state;
@@ -331,18 +332,18 @@ describe("a card's preview", () => {
   });
 });
 
-describe("a choice from the hand (Read Me the Rules' topdeck)", () => {
+describe("a choice from the hand (Give It Away's topdeck)", () => {
   it("leaves no turn while it waits, and a draw card's preview shows nothing of what it would draw", () => {
-    const s0 = fightOf("chairs", [...STARTER, "read_rules"], ["read_rules", "surprise", "duck", "put_up_bars", "hello"]);
-    const o0 = engine.observe(s0);
-    const before = o0.turn!.previews[playKey(s0, "read_rules")]!;
+    const s0 = fightOf("chairs", [...STARTER, "give_away"], ["give_away", "surprise", "duck", "put_up_bars", "hello"]);
+    const before = engine.observe(s0).turn!.previews[playKey(s0, "give_away")]!;
     expect(before).toMatchObject({ bars: 0, push: 0, block: 0, runsIn: [] });
-    const a = act(s0, playKey(s0, "read_rules"));
+    const pick = (o: BeastObs) => engine.legal(o).find((l) => l.action.t === "chooseCard")!.key;
+    const given = act(s0, playKey(s0, "give_away"));
+    const a = act(given.state, pick(given.after));
     expect(a.after.screen.view === "encounter" && a.after.screen.pending?.choice).toBe("topdeck");
     expect(a.after.turn).toBeNull();
     expect(engine.legal(a.after).some((l) => l.action.t === "endTurn")).toBe(false);
-    const back = engine.legal(a.after).find((l) => l.action.t === "chooseCard")!;
-    expect(act(a.state, back.key).after.turn).not.toBeNull();
+    expect(act(a.state, pick(a.after)).after.turn).not.toBeNull();
   });
 });
 
