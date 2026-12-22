@@ -620,7 +620,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
   drunk: "t:drunk", miss: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
   arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward",
-  hesitate: "t:hesitate", cuff: null, hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
+  hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:passed", meter: "t:rival",
   coin: "t:gold", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:incoming", heal: "t:hp", first: "t:optional-step", next: "t:turn",

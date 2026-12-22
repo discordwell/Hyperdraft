@@ -1,6 +1,8 @@
 // The title the page's first script draws before the game has come (run/Door.tsx): it reads the save by itself, and says
 // what the game's own title will say.
 
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { savedRun } from "../../src/run/Door.tsx";
@@ -19,5 +21,24 @@ describe("the title before the game", () => {
 
   it("offers no run where there is none to read", () => {
     for (const raw of [null, "", "{", "null", "[]", '{"state":null}', '{"state":{"run":{"act":1}}}']) expect(savedRun(raw)).toBeNull();
+  });
+
+  // It is up in two seconds on a slow line because it brings nothing of the game: a tooltip that asked the wiki for its page
+  // brought the whole pack and the wiki's words with it.
+  it("is drawn by a script that carries nothing of the game", () => {
+    const seen = new Set<string>();
+    const game: string[] = [];
+    const read = (file: string): void => {
+      if (seen.has(file) || !existsSync(file)) return;
+      seen.add(file);
+      for (const m of readFileSync(file, "utf8").matchAll(/^(?:import|export)\s+(?!type\b)(?:[^;"]*?\sfrom\s+)?"([^"]+)";/gm)) {
+        const from = m[1]!;
+        if (from.startsWith("@yard/") || /\/(?:games|wiki)\//.test(from)) game.push(`${file.split("/client/")[1] ?? file}: ${from}`);
+        else if (from.startsWith(".")) read(fileURLToPath(new URL(from, `file://${file}`)));
+      }
+    };
+    read(fileURLToPath(new URL("../../src/main.tsx", import.meta.url)));
+    expect(seen.size).toBeGreaterThan(20);
+    expect(game).toEqual([]);
   });
 });
