@@ -292,13 +292,15 @@ async def preview(match_id: str, ask: Move) -> dict[str, Any]:
 
 @router.post("/{match_id}/undo")
 async def undo(match_id: str, ask: At) -> dict[str, Any]:
+    """Take the last move back, once for each step it is asked at: a page that heard no answer asks again."""
     seated = await _at(match_id)
     async with seated.lock:
-        refused = "Not now" if seated.thinking or watched(seated) else await asyncio.to_thread(seated.match.undo)
-        if refused is None:
+        late = ask.at != len(seated.match.steps) - 1
+        refused = None if late else "Not now" if seated.thinking or watched(seated) else await asyncio.to_thread(seated.match.undo)
+        if refused is None and not late:
             await seated.save()
             seated.tell()
-        return {**_page(seated, ask.at), "refused": refused}
+        return {**_page(seated, ask.at), "refused": refused, "late": late}
 
 
 @router.post("/{match_id}/again")

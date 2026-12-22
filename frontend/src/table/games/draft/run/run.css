@@ -92,6 +92,9 @@
 .dr-rest { grid-area: rest; display: grid; grid-template-rows: 40px minmax(0, 1fr); min-height: 0; margin-right: 44px; } .dr-rest h3 { position: relative; margin: 0; font: 600 18px/40px var(--t-font); } .dr-rest h3 b { font-size: 21px; }
 .dr-rest-cards { display: flex; gap: 8px; justify-content: center; } .dr-rest-cards > div { width: var(--cw); }
 .dr-rest .dr-card .t-painting { filter: saturate(.75) brightness(.97); }
+/* What is left out lies so close that its own title is under the next card: a title of ours, as high as what shows of it. */
+.dr-title { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; height: max(18px, min(26px, var(--step))); padding: 0 6px 0 8px; border: 1.5px solid #17130f; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--edge, var(--edge-C)) 42%, #fffaf0); color: #14243c; font: 600 13.5px/1 var(--t-font); pointer-events: none; }
+.dr-title b { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; } .dr-title .mx-cost { flex: none; font-size: 11px; }
 .dr-swap { grid-area: deck; place-self: end center; z-index: 5; display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 8px 10px 8px 14px; border-radius: 14px; background: #fff9ec; font-size: 18px; box-shadow: 0 10px 26px rgb(40 30 80 / .5); } .dr-swap > div { width: 44px; }
 .dr-prize { grid-area: deck; place-self: start end; z-index: 4; display: flex; align-items: center; gap: 10px; max-width: 300px; margin: 8px 6px 0 0; font-size: 17px; line-height: 1.15; } .dr-prize > div { flex: none; width: 38px; } .dr-prize b { display: block; }
 .dr-foe { grid-area: go; display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding-right: 34px; } .dr-foe > .dr-bust { width: 146px; align-self: stretch; } .dr-foe .dr-go { width: 138px; font-size: 25px; }

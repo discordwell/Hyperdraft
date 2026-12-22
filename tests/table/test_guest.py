@@ -279,7 +279,7 @@ def test_a_guest_is_not_asked_again_only_to_end_its_turn():
             continue
         played, _ = chair.make([rng.choice(moves_of(match)).label])
         ended += len(played) == 2
-        assert not chair.mine or len(moves_of(match)) > 1
+        assert not chair.mine or [a.id for a in moves_of(match)] != ["end"]
     assert ended
 
 

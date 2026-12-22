@@ -24,12 +24,11 @@ NEUTRAL = "Neutral"
 
 
 def constants() -> dict[str, object]:
-    power, = {CARDS[cls].cost for cls in CLASSES}
     return {
         "LIFE": C.LIFE, "HAND": _WORDS[C.HAND_MAX], "BOARD": _WORDS[C.BOARD_MAX], "HEARTH": _WORDS[C.HEARTH_MAX], "FIRE": C.FIRE,
         "DRAWS": _WORDS[C.DRAWS], "DEALT_FIRST": _WORDS[C.OPENING[0]], "DEALT_SECOND": _WORDS[C.OPENING[1]],
         "DECK": len(decks.deck(CLASSES[0]).cards), "COPIES": _WORDS[max(n for cards in LISTS.values() for n in cards.values())],
-        "POWER": power, "LESS": Def.mellow, "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3,
+        "LESS": Def.mellow, "LATE": C.LATE_FIRE, "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3,
     }
 
 
@@ -67,7 +66,8 @@ MANUAL = (
         "Mana you have not spent is lost when the turn ends.",
     ), (
         ("What if my hand is full?", "It holds {HAND} cards. One drawn into a full hand goes to the graveyard."),
-        ("What if my deck is empty?", "Every draw hurts your hero instead: {ONE} the first time, then {TWO}, then {THREE}, and so on."),
+        ("What if my deck is empty?", "Every draw takes back your oldest stone instead. Without a stone it hurts your hero: {ONE} the first time, then {TWO}, then "
+         "{THREE}, and so on."),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("playing", "Playing cards", (
         "A card costs the mana in its corner. A minion joins your side of the table. A spell does what it says and goes to the graveyard. "
@@ -107,9 +107,9 @@ MANUAL = (
         ("Is there a limit to Armor?", "No."),
     ), "test_winning_as_the_wiki_tells_it"),
     ("start", "The start", (
-        "Chance says who begins. That player is dealt {DEALT_FIRST} cards, the other one {DEALT_SECOND}. Each may put back any of them, once, "
-        "and draws as many new ones.",
-        "A deck is {DECK} cards, no more than {COPIES} of each. Every class has one, and a hero power of its own for {POWER} mana.",
+        "Chance says who begins. That player is dealt {DEALT_FIRST} cards. The other one is dealt {DEALT_SECOND}, and has {LATE} more "
+        "mana in the first turn. Each may put back any of the cards, once, and draws as many new ones.",
+        "A deck is {DECK} cards, no more than {COPIES} of each. Every class has one, and a hero power of its own.",
     ), (
         ("Can a card I put back come straight back?", "No. The new ones are drawn first. If your deck holds a second copy, that one can come."),
     ), "test_the_start_as_the_wiki_tells_it"),

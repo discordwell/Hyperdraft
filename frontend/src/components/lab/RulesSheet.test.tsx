@@ -57,14 +57,12 @@ describe('RulesSheet', () => {
     expect(screen.getByText(/Magic: The Gathering/i)).toBeInTheDocument();
   });
 
-  it('honors an explicit engineId override (Yu-Gi-Oh!)', () => {
-    renderAt('/', 'yugioh');
+  it('honors an explicit engineId override (Hearthstone)', () => {
+    renderAt('/', 'hearthstone');
     fireEvent.keyDown(document, { key: '?' });
 
-    expect(screen.getByText(/Yu-Gi-Oh!/i)).toBeInTheDocument();
-    // YGO sheet mentions Life Points; smoke-check the body actually
-    // swapped (not just the title).
-    expect(screen.getByText(/8000/)).toBeInTheDocument();
+    // the body actually swapped, not just the title
+    expect(screen.getByTestId('lab-rules-sheet')).toHaveTextContent(firstHeading(SHEETS.hearthstone));
   });
 
   it('ignores `?` keystrokes while the user is typing in an input', () => {

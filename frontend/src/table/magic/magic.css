@@ -105,7 +105,7 @@
 .mx-row[data-who=you] { top: calc(var(--far) + var(--row) + var(--mid)); }
 .mx-unit { position: relative; width: var(--w); aspect-ratio: 1.34; flex: none; border-radius: 11px; }
 .mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s, filter .25s; }
-.mx-name { position: absolute; left: 0; right: 0; bottom: 0; padding: .16em 36cqw .2em .5em; overflow: hidden; background: var(--edge); color: #fff; font: 700 max(11px, 6.6cqw)/1.2 var(--t-font); white-space: nowrap; text-overflow: ellipsis; }
+.mx-name { position: absolute; left: 0; right: 0; bottom: 0; padding: .16em 36cqw .2em .5em; overflow: hidden; background: var(--edge); color: #fff; font: 700 max(11px, min(6.6cqw, 112cqw / var(--chars, 16)))/1.15 var(--t-font); text-wrap: balance; } /* the whole name: a long one is smaller, and in a small one it takes two lines */
 :is([data-frame=W], [data-frame=M]) > .mx-unit-in > .mx-name { color: var(--mx-ink); }
 .mx-pt { position: absolute; right: -1px; bottom: -1px; display: flex; align-items: baseline; justify-content: center; min-width: 30cqw; padding: .1em .32em .06em; border-radius: .36em 0 0 0; background: var(--mx-paper); color: var(--mx-ink); font: 900 max(17px, 14.5cqw)/1 var(--t-font); letter-spacing: -.01em; }
 .mx-pt i { margin: 0 .04em; font-weight: 500; font-style: normal; opacity: .55; }

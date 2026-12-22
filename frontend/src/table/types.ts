@@ -53,6 +53,8 @@ export type Beat = {
   shows?: string;
   /** How long it stays, against the others: 2 is twice as long. */
   lasts?: number;
+  /** What is used in this step does it before everybody's eyes: its card is held up only while it has words nobody has read. */
+  acts?: boolean;
   /** From this beat on the card that was played stands on the board, and is no longer held up over it. */
   down?: boolean;
   /** Its line in the log. After the name of `by`, from its verb on ("springs the trap Jaws"); without `by`, a whole line.

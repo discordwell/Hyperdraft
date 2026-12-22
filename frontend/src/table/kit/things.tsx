@@ -1,6 +1,6 @@
 /** The marks a board is made of: a thing (card, unit, hero), a place, a row with gaps, a number, and buttons for moves. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { usePlay } from '../here';
+import { NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
 import { endMoveOf, endWordOf, thing } from './acting';
 import { UNKNOWN, valueAt, type Value } from './compare';
@@ -237,7 +237,10 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     ref(own.current);
     return () => ref(null);
   }, [bind]);
-  const end = (game.endMove ?? endMoveOf)(table.moves);
+  // The button stays where it is while a move is on its way: one can end the turn before the last blow has come back.
+  const offered = (game.endMove ?? endMoveOf)(table.moves), last = useRef(offered), waits = table.busy || sent;
+  if (!waits) last.current = offered;
+  const end = waits ? last.current : offered;
   const reminder = end && ENDS_TURN.test(end.kind) ? typeof game.reminder === 'function' ? game.reminder(board) : game.reminder : null;
   const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
@@ -256,7 +259,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       {!table.page?.watch && <button
         type="button" className="t-button t-undo" aria-disabled={!undo.can || undefined}
         title={undo.can ? 'Take the last move back' : undo.why ?? undefined}
-        onClick={() => (undo.can ? void undo.take() : note(undo.why ?? 'Nothing to undo', 'controls'))}
+        onClick={() => (undo.can ? void undo.take() : note(waits ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
       >
         <span aria-hidden>↶</span> Undo
         {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}

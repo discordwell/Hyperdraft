@@ -1876,10 +1876,10 @@ def _attack(g: Game, group: tuple[str, ...]) -> None:
             g.obj[i].tapped = True
     g.vw = None
     note(g, "attack", tuple(group))
-    tell(g, "attack", sent=tuple(group))
     for i in group:
         emit(g, "attacks", {"id": i, "all": tuple(group)})
     _to(g, "attacked")
+    tell(g, "attack", sent=tuple(group))
 
 
 def _attacked(g: Game) -> None:
@@ -1954,11 +1954,12 @@ def _block(g: Game, pairs: tuple[tuple[str, str], ...]) -> None:
         g.obj[a].marks |= {"blocked"}
     if pairs:
         note(g, "block", tuple(pairs))
-        tell(g, "block", blocks=tuple(pairs))
         for b, a in pairs:
             emit(g, "blocks", {"id": b, "attacker": a}, [g.obj[b]])
     g.fs = ()
     _to(g, "blocked")
+    if pairs:
+        tell(g, "block", blocks=tuple(pairs))
 
 
 def _blocked(g: Game) -> None:
@@ -1993,8 +1994,6 @@ def _damage_step(g: Game) -> None:
     who = {i: (g.obj[i], vw[i].kw) for i, _, _ in blows}
     for i, ref, n in blows:
         hurt(g, *who[i], ref, n, combat=True)
-    if blows:
-        tell(g, "damage", first=now == "first", strikes=tuple(b for b in blows if b[2] > 0))
     if any(is_player(ref) and n > 0 for _, ref, n in blows):
         emit(g, "combat hits", {"ids": tuple(i for i, ref, n in blows if is_player(ref) and n > 0), "seat": 1 - g.active})
     if now == "first":
@@ -2003,6 +2002,8 @@ def _damage_step(g: Game) -> None:
         g.passed = 3 if not any(worth_asking(g, s, "blocks") for s in (0, 1)) else 0
     else:
         _to(g, "end of combat")
+    if blows:
+        tell(g, "damage", first=now == "first", strikes=tuple(b for b in blows if b[2] > 0))
 
 
 def _lethal(g: Game, a: str, b: str) -> int:
