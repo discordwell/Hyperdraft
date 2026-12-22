@@ -132,7 +132,7 @@ export function frame(camera, seconds, she = null, feel = null) {
   const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; her = she; look = camera.position; sunAt(plumes.material.uniforms.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); sea.k = plumes.k = 0; bits.count = 0
   for (const p of all) { step(p); if (p.parent) { rock(p, feel?.(p.position.x, p.position.z)); lie(p, dt) } }
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); broken = broken.filter(closing); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
-  blows.frame(seconds, { light, mark, plumes, flank, she: her }); hurt.frame(seconds, { light, mark }); light.end(seconds); sea.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
+  blows.frame(seconds, { light, mark, plumes, flank, she: her }); hurt.frame(seconds, { light, mark, she: her }); light.end(seconds); sea.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
 const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) sea.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
 /** whether her pipes can stand before it: it lies on the far side of her, and near */

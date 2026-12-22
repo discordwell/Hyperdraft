@@ -7,6 +7,7 @@ import { ice, ICE } from './around.js'
 import { Fx, RUN, Track } from './fx.js'
 import { without } from '../board/without.js'
 import { weather } from './weather.js'
+import { after, fails } from '../pieces/hurt.js'
 import { calm, late } from './weight.js'
 export { dawn, eyes, folk, near } from './dawn.js'
 /** the ice of the fights, for the first look */
@@ -30,7 +31,7 @@ export function begin(s, o = {}) { space = s; phone = !!o.phone; U.uFine.value =
 function build(p, groups) { if (p.body) { p.body.traverse((o) => o.geometry?.dispose()); p.body.removeFromParent() } const b = p.body = body({ small: phone, guns: groups }); p.groups = groups; b.scale.setScalar(1 / 20); p.sway.add(b); p.guns = b.guns.map((g) => ({ ...g, open: 0, glow: 0, flash: 0, leak: 0, want: LOOKS.shut, at: -1e9 })) }
 export function make(kind, { square = 50, guns = 5 } = {}) {
   const p = new T.Group(), sway = new T.Group(); p.add(sway); sway.name = 'her'; p.sway = sway; build(p, guns)
-  Object.assign(p, { kind: 'her', side: 'you', square, u: square / 50, act: null, queue: Promise.resolve(), at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false }, heel: 0, heelV: 0, shove: 0, shoveV: 0, dark: [], out: new Float32Array(LIGHTS), old: null, seen: clock, swing: 0, drive: 0 })
+  Object.assign(p, { kind: 'her', side: 'you', square, u: square / 50, act: null, queue: Promise.resolve(), at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false }, heel: 0, heelV: 0, shove: 0, shoveV: 0, dark: [], blows: [], out: new Float32Array(LIGHTS), old: null, seen: clock, swing: 0, drive: 0 })
   p.air = air; p.scale.setScalar(p.u); all.add(p); put(p); return p
 }
 export function pose(p, o = {}) { Object.assign(p.at0, o); if ('hurt' in o) wounds(p); put(p); return p }
@@ -44,16 +45,19 @@ export function arm(p, said) { const both = (s) => said[s] ?? [...(said[`${s} bo
 // ---- her lights go out
 /** the middle of each district, in metres */
 const MIDDLE = Array.from({ length: LIGHTS }, (_, d) => (d < 6 ? [2300 - (d % 3) * 2300, d < 3 ? -1000 : 1000] : [d === 6 ? 2400 : 7000 + 1000 - d * 1000, 0]))
+const lies = (d) => ({ x: MIDDLE[d][0] / 20, y: 30, z: MIDDLE[d][1] / 20 })
 /** as many districts are dark as her hull says: the ones that were struck, then what lies nearest to where she was struck last */
 function wounds(p) {
   const n = Math.min(LIGHTS, Math.ceil(p.at0.hurt * LIGHTS - 1e-6)), [x, z] = p.wound ?? [0, 1000], far = (d) => Math.hypot(MIDDLE[d][0] - x, MIDDLE[d][1] - z); while (p.dark.length > n) p.dark.pop()
   const lit = MIDDLE.map((_, d) => d).filter((d) => !p.dark.includes(d)).sort((a, b) => far(a) - far(b)); while (p.dark.length < n) p.dark.push(lit.shift())
 }
-/** a shot lands on her there, in the world, and takes a part of her hull: its district goes dark at once, and as many beside it as that part is worth. What is true at last is told by pose */
-export function struck(p, at, { harm = true, part = 1 / LIGHTS } = {}) {
-  p.updateWorldMatrix(true, false); const w = p.sway.worldToLocal(V(at[0], 0, at[1])), x = clamp(w.x * 20, -STEM + 200, STEM - 160), edge = half(x) - 90, z = clamp(w.z * 20, -edge, edge), q = p.sway.localToWorld(V(x / 20, 20, z / 20)); fx.wound(clock, [q.x, q.y, q.z], harm ? 1 : 0.6); p.heelV += (z > 0 ? -1 : 1) * 0.006
-  if (!harm) return
-  p.wound = [x, z]; const d = districtOf(x, z); p.at0.hurt = Math.min(1, p.at0.hurt + part); if (!p.dark.includes(d)) { p.out[d] = Math.max(p.out[d], 0.9); p.dark.push(d) } wounds(p) // the lights there fail at once, and come back when it was not enough to put them out
+/** A shot lands on her there, in the world, and takes a part of her hull: its district goes dark, and then as many beside it as that part is worth, one after another. over: it is what she runs over, and she does not notice. held: a gun or a Tug has taken it.
+ *  Gives where it was, and which lights it puts out, for ../pieces/hurt.js. What is true at last is told by pose */
+export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false, held = false } = {}) {
+  p.updateWorldMatrix(true, false); const w = p.sway.worldToLocal(V(at[0], 0, at[1])), x = clamp(w.x * 20, -STEM + 200, STEM - 160), edge = half(x) - 90, z = clamp(w.z * 20, -edge, edge), had = p.dark.length, side = Math.sign(z)
+  if (harm) { p.wound = [x, z]; const d = districtOf(x, z); p.at0.hurt = Math.min(1, p.at0.hurt + part); if (!p.dark.includes(d)) p.dark.push(d); wounds(p) }
+  const gone = p.dark.slice(had), n = gone.length, lights = (o, wait, k, far) => { const q = p.sway.localToWorld(V(o.x, o.y, o.z)); fx.light(clock + wait, [q.x, q.y + 8, q.z], '#ff9a50', k, far, 0.9) }, here = { x: x / 20, y: 24, z: z / 20 }
+  if (!over) { p.heelV -= side * 0.008 * (n || 0.5); p.shoveV -= side * 1.3 * n; lights(here, 0, 3 + Math.sqrt(n), 34 + 8 * n) } gone.forEach((d, j) => lights(lies(d), after(j), 3.2, 34)); p.blows.push({ gone, t0: clock }); return { ...here, out: gone.map(lies) }
 }
 
 // ---- her motions
@@ -97,7 +101,9 @@ function follow(p, dt) {
   const L = p.leans ?? 0, push = U.uPush.value, ease = (v, to, k = 5) => v + (to - v) * (1 - Math.exp(-dt * k)); push.set(ease(push.x, Math.max(0, L)), ease(push.y, Math.max(0, -L)), ease(push.z, Math.max(0, -L)), ease(push.w, Math.max(0, L))); U.uDrive.value = ease(U.uDrive.value, p.goes ?? 0, 2.2)
   p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = p.dawn ? g.say : !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0]; // what has fired is dark at once: a gun that glowed on looked like a loaded one
      g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, p.dawn ? 7 : busy ? (t < 0.55 ? 24 : 9) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, p.dawn ? g.say[2] : t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
-  for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0; p.out[i] = Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); const v = Math.max(p.out[i], hushed(p, i)); U.uOut.value[i] = to && v < 0.9 ? clamp(v + (Math.sin(clock * 41 + i) > 0.1 ? 0.45 : -0.1)) : v }
+  p.blows = p.blows.filter((b) => clock - b.t0 < 3); for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0, b = to && p.blows.find((q) => q.gone.includes(i)); p.out[i] = b ? 1 - fails(clock - b.t0 - after(b.gone.indexOf(i)), i) : Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); U.uOut.value[i] = Math.max(p.out[i], hushed(p, i)) }
+  const few = U.uFew.value = p.dawn ? 0 : smooth(6.4, 2.4, p.out.reduce((a, v) => a + 1 - Math.max(0, v), 0)); if (few) for (let i = 0; i < LIGHTS; i++) U.uOut.value[i] += (1 - U.uOut.value[i]) * few * 0.30 * (0.5 + 0.5 * Math.sin(clock * (2.1 + 0.37 * i) + i * 2)) ** 2 // the last of them waver
+  p.last = few ? MIDDLE.flatMap((_, i) => (p.out[i] < 0.5 ? [{ ...lies(i), k: few * (1 - U.uOut.value[i]) }] : [])) : null
 }
 /** her shadows on herself are painted again when she or the light has moved, and twice a second for whatever small thing stirs on her */
 function shadows() {

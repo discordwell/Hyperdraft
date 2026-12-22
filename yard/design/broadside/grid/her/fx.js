@@ -81,8 +81,6 @@ export class Fx extends T.Group {
   }
   /** cold water on a hot wall */
   steam(t, p, u) { const r = this.r, R = () => r() - 0.5; for (let i = 0; i < 7 * this.few; i++) this.air.put(SMOKE, t + i * 0.22 + r() * 0.2, [p[0] + R() * 7, p[1] - r() * 16, p[2] + R() * 7], [u[0] * (4 + r() * 8) + R() * 5, 9 + r() * 9, u[1] * (4 + r() * 8) + R() * 5], 2.4 + r() * 2, 3, 9 + r() * 7, PALE[Math.floor(r() * 3)], 0.24) }
-  /** a shot from outside gets through: fire on her, and smoke that goes on for a while */
-  wound(t, p, big = 1) { const r = this.r, R = () => r() - 0.5; this.air.put(FIRE, t, p, [0, 4, 0], 0.7, 30 * big, 0, [1, 0.42, 0.20], 2.4); this.light(t, [p[0], p[1] + 8, p[2]], '#ff7038', 4.5, 42, 1.0); for (let i = 0; i < 14; i++) this.air.put(CHIP, t, p, [R() * 60, 14 + r() * 40, R() * 60], 2.4, 0.5 + r() * 1.3, 0, [1, 0.7, 0.45]); for (let i = 0; i < 9; i++) this.air.put(SMOKE, t + i * 0.16, [p[0] + R() * 8, p[1], p[2] + R() * 8], [R() * 9, 14 + r() * 14, R() * 9], 1.8 + r() * 1.6, 3, 9 + r() * 8, [0.34, 0.27, 0.32], 0.7) }
   /** puts the lights of this moment where the surfaces find them */
   tick(t) {
     dark(); const on = []; this.lights = this.lights.filter((l) => t - l.t < l.life); for (const l of this.lights) { const a = t - l.t; if (a < 0) continue; const k = l.k * Math.min(1, a / 0.03) * (1 - a / l.life) ** 2; on.push({ l, k }) } on.sort((a, b) => b.k * b.l.reach - a.k * a.l.reach)
