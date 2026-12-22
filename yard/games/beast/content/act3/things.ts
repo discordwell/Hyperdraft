@@ -28,8 +28,8 @@
 //   middle. It is known for wanting out of every system it is put in: its hits break the cage's bars before they reach
 //   him (mechanics/cage/foes/scp_079.ts). Euclid.
 // - SCP-035, Possessive Mask (A4 r3, LN703): a white mask with a slow black tear, and a mouth that talks. Whoever puts it
-//   on is its next host: its opener puts it on a guard, then another (`call`, each once a fight). Keter. It speaks (the
-//   bible's `dread-5`).
+//   on is its next host: its opener puts it on three guards (`call`, each once a fight), and it falls off whoever
+//   runs in (mechanics/cage/foes/scp_035.ts). Keter. It speaks (the bible's `dread-5`).
 // - SCP-682, Hard-to-Destroy Reptile (A4 r3, LN703: "you're probably not taking on 682 in Act 1!"): the last Hard room,
 //   late in the last act. It is known for coming back from anything: hurt enough in a turn, it grows back in place of its
 //   bite (mechanics/cage/foes/scp_682.ts). Keter.
@@ -115,6 +115,9 @@ export type ActThreeThing = {
 /** The Doorman's door swinging back on him (mechanics/cage/index.ts `swing`): the word a move of his ends in, `n` the Fright. */
 const swing = (n: number): Move["cage"] => ({ ev: "swing", n });
 const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["cage"]): Move => (cage === undefined ? { name, how, hit, times } : { name, how, hit, times, cage });
+/** SCP-035's, between its guards and then turn about. */
+const RAISE = move("Raise Its Voice", "reach", 10);
+const CORRODE = move("Corrode", "reach", 7, 2);
 /** The turn before a hard hit: it hits nobody, with that hit over its head for the whole turn. */
 const windsFor = (name: string, next: Move): Move => ({ name, how: null, hit: 0, times: 1, cage: { ev: "winds", n: hitOf(next) } });
 /** A move that hits nothing and says nothing to the cage: a figure's turn that stands aside. */
@@ -235,11 +238,18 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "SCP-079", role: "elite", nerve: 228, push: 20, cls: "euclid",
     moves: [move("Out.", "club", 5), move("Override the Lock", "club", 9), move("Slam Every Door", "club", 13)],
   },
-  // SCP-035: its opener puts it on a guard, then on another (the case's calls, each once); then it talks, and corrodes.
+  // SCP-035: somebody puts it on (the case's calls, each once), it talks louder and louder, corrodes, and is put on again.
+  // 2026-12-22: both its guards were in by turn two, so turns three and four were 32 and 36 at most and cost more than the
+  // rest of the fight, and nobody was left to come after them: whoever was through turn four had won. The second comes in for
+  // turn six now and a third for turn nine. What it asks is in mechanics/cage/foes/scp_035.ts.
   scp_035: {
     name: "SCP-035", role: "elite", nerve: 230, push: 34, cls: "keter",
-    opener: [move("Put Me On", "reach", 5, 1, { ev: "call", n: 0 }), move("Another Face", "reach", 5, 1, { ev: "call", n: 1 })],
-    moves: [move("Speak Softly", "reach", 10), move("Corrode", "reach", 7, 2)],
+    opener: [
+      move("Put Me On", "reach", 5, 1, { ev: "call", n: 0 }), move("Speak Softly", "reach", 5), RAISE, CORRODE,
+      move("Another Face", "reach", 5, 1, { ev: "call", n: 1 }), RAISE, CORRODE,
+      move("One More Face", "reach", 5, 1, { ev: "call", n: 2 }),
+    ],
+    moves: [RAISE, CORRODE],
   },
   // SCP-682: 5, 10, then 16, or it grows back in place of any of them. 2026-12-22: 6 at first, and 5 mended with each move,
   // which he could do nothing about.
