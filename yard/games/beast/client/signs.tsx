@@ -300,6 +300,52 @@ function Rams(props: { readonly n: number; readonly block: number; readonly who:
   );
 }
 
+/** Fright past an Office Chair's nerve (mechanics/cage/foes/chair.ts): an arrow from it to the one it rolls on to, over both their heads, with how much. */
+function Rolls(props: { readonly n: number; readonly from: Signed; readonly to: Signed; readonly faint: boolean; readonly stage: Rect; readonly u: number }) {
+  const { n, from, to, faint, stage, u } = props;
+  const [w, h] = [104 * u, 54 * u];
+  const back = to.head.x < from.head.x;
+  const at = { x: (from.head.x + to.head.x) / 2 - w / 2, y: Math.max(stage.y + 50 * u, Math.min(from.head.y, to.head.y) - 44 * u), w, h };
+  return (
+    <Said tip={{ title: `${n} rolls on to ${to.x.name}`, line: `Fright past its nerve never panics ${from.x.name}: the next thing in the row gets it.` }} attrs={{ "data-rolls": String(n), "data-rolls-to": String(to.x.uid), ...(faint ? { "data-preview": "" } : {}) }} at={at}>
+      <svg width={w} height={h} viewBox="0 0 104 54" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        <path d="M102 27L74 3V15H4V39H74V51Z" transform={back ? "matrix(-1 0 0 1 104 0)" : undefined} fill={PALETTE.lemon} stroke={faint ? PALETTE.pink : INK} strokeWidth={faint ? 3 : 3.5} strokeLinejoin="round" strokeDasharray={faint ? "6 4" : undefined} />
+      </svg>
+      <span className="display" style={{ position: "absolute", left: (back ? 24 : 6) * u, right: (back ? 6 : 24) * u, top: 0, bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 3 * u, color: INK, fontSize: 24 * u, lineHeight: 1 }}>
+        <Glyph name="scare" size={20 * u} />
+        {n}
+      </span>
+    </Said>
+  );
+}
+
+/** What the Thing in Gold makes of a card of his (mechanics/cage/foes/gold.ts), of the signs every play of it makes: it comes back to him, or it hits harder by `n` for the card played again. */
+export function wishOf(does: readonly FoeSign[], card: number): { readonly back: true } | { readonly harder: number } | null {
+  const harder = does.filter((s) => s.kind === "harder").reduce((n, s) => n + (s.n ?? 0), 0);
+  if (harder > 0) return { harder };
+  return does.some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
+}
+
+/** On a card of the hand, at its top edge: what the Thing in Gold makes of it. */
+export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof wishOf>>; readonly name: string }) {
+  const { wish, name } = props;
+  const back = "back" in wish;
+  const tip = useTip(back ? { title: "Comes back to your hand", line: `${name} does all it says, and the Thing in Gold hands it back: it's your first card this turn.` } : { title: `It hits ${wish.harder} harder`, line: `The Thing in Gold handed ${name} back. Play it again and each of its hits grows by ${wish.harder}, for the fight.` }, { focusable: false });
+  return (
+    <span {...tip} {...(back ? { "data-comes-back": "" } : { "data-harder": String(wish.harder) })} data-preview="" role="img" aria-label={`${tip === null ? "" : name}: ${back ? "comes back to your hand" : `the Thing in Gold hits ${wish.harder} harder`}`} className="display" style={{ position: "absolute", left: "50%", top: -17, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", gap: 3, height: 24, boxSizing: "border-box", borderRadius: 13, padding: back ? "0 7px" : "0 8px", border: `2px solid ${INK}`, background: back ? PALETTE.cream : PALETTE.lemon, color: INK, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap" }}>
+      {back ? (
+        <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
+          <path d="M8 1.5L2.5 6L8 10.5M3 6H12.5A4 4 0 0 1 12.5 14H7" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ) : (
+        <>
+          <Glyph name="hit" size={16} />+{wish.harder}
+        </>
+      )}
+    </span>
+  );
+}
+
 /** Over a thing in the air that the card held goes under (mechanics/cage/foes/shoes.ts). */
 export function Misses(props: { readonly who: string; readonly uid: number; readonly at: Rect; readonly u: number }) {
   return (
@@ -311,6 +357,9 @@ export function Misses(props: { readonly who: string; readonly uid: number; read
 
 /** The things the card held misses whole, of the signs of its play. */
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
+
+/** The signs said over a loose thing on a desk, so that its plate says none of them again. A phone's line has them alone. */
+export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder"];
 
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
@@ -335,6 +384,11 @@ export function Signs(props: SignsProps) {
   const midRams = does.filter((s) => s.kind === "rams").map((s) => ({ s, faint: true }));
   const rams = midRams.length > 0 ? midRams : ending("rams");
   const barks = does.find((s) => s.kind === "barks");
+  // What rolls off a chair with the card held, or as the turn ends with what is typed.
+  const rolls = [...does.filter((s) => s.kind === "rolls").map((s) => ({ s, faint: true })), ...ending("rolls")].flatMap(({ s, faint }) => {
+    const [from, to] = [props.things.find((t) => t.x.uid === s.foe), props.things.find((t) => "thing" in s.on && t.x.uid === s.on.thing)];
+    return from === undefined || to === undefined ? [] : [{ n: s.n ?? 0, from, to, faint }];
+  });
   const { counted } = props.bars;
   const nameOf = (uid: number): string => props.things.find((t) => t.x.uid === uid)?.x.name ?? "It";
   // Everyone who waited goes in behind the one it waited for. Only a play aimed for good says so, never the least of several.
@@ -362,6 +416,15 @@ export function Signs(props: SignsProps) {
       {ending("stepsOut").slice(0, 1).map(({ s, faint }) => <StepsOut key="steps-out" who={nameOf(s.foe)} faint={faint} cage={props.cage} u={u} />)}
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}
       {rams.length > 0 && <Rams n={rams.reduce((n, { s }) => n + (s.n ?? 0), 0)} block={midRams.length > 0 ? props.block.now : props.block.end} who={nameOf(rams[0]!.s.foe)} faint={rams.every((r) => r.faint)} him={props.him} u={u} />}
+      {rolls.map((r, i) => <Rolls key={`rolls-${r.from.x.uid}-${r.to.x.uid}-${i}`} {...r} stage={props.stage} u={u} />)}
+      {loose.map((t) => {
+        const n = does.filter((s) => s.kind === "harder" && "thing" in s.on && s.on.thing === t.x.uid).reduce((a, s) => a + (s.n ?? 0), 0);
+        return n === 0 ? null : (
+          <Said key={`harder-${t.x.uid}`} tip={{ title: `Hits ${n} harder`, line: `It handed you this card. Play it again and each of its hits grows by ${n}, for the fight.` }} attrs={{ "data-harder-on": String(t.x.uid), "data-harder-n": String(n), "data-preview": "" }} at={tagAt(t, props.stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+            <Tag faint u={u}>HITS <Glyph name="hit" size={17 * u} />+{n}</Tag>
+          </Said>
+        );
+      })}
       {goes.length > 0 && <Goes from={goes.map((t) => t.box)} cage={props.cage} stage={props.stage} u={u} />}
       {props.things.flatMap((t) => {
         const n = props.typed[String(t.x.uid)];

@@ -594,8 +594,20 @@ function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
 /** Each place's figure's size: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
 function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, FigureSize> {
   const g = gameAt(pageObs(m));
-  return new Map(placesOf(m).map((x) => [x.uid, sizeOf(x.enemy, g)]));
+  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m));
+  return new Map(
+    placesOf(m).map((x) => {
+      const size = sizeOf(x.enemy, g);
+      const k = grown(lineOf(cage, x.uid), x.enemy, g);
+      // As wide in the row as it was, so no other moves over for it.
+      return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }];
+    }),
+  );
 }
+
+/** How much bigger than it was the One from the Vents or a Lab Specimen stands, by the push its rule has given it (2026-12-22). */
+const grown = (x: CageThing | null, enemy: string, g: Game): number =>
+  x === null || !["vents", "specimen"].includes(keyOf(enemy)) ? 1 : 1 + Math.min(0.28, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
@@ -666,11 +678,6 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const x = now(uid);
       return x === null ? null : x.leans === true ? "leans" : keyOf(enemy) === "patient" && x.inCage ? "lies" : keyOf(enemy) === "head" && x.waits === true ? "waits" : null;
     };
-    // The One from the Vents and a Lab Specimen are as big as the push their rule has given them.
-    const grown = (uid: number, enemy: string): number => {
-      const x = now(uid);
-      return x === null || !["vents", "specimen"].includes(keyOf(enemy)) ? 1 : 1 + Math.min(0.4, 0.05 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
-    };
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
@@ -690,7 +697,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
         const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy));
-        figures.push({ id: t.figure, art, faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : grown(t.uid, enemy)), weight: weightOf(enemy, g), kind: "fighter", dark: false });
+        figures.push({ id: t.figure, art, faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
       }
     }
     figures.push(...fallenFigures(fallenOf(m), l));
