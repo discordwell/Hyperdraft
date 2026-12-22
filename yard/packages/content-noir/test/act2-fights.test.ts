@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { observe } from "@yard/core";
-import { accepted, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
+import { cardUid, observe } from "@yard/core";
+import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 
 const view = (s: GameState) => {
   const v = observe(noir, s).screen;
@@ -411,5 +411,86 @@ describe("The Night Exchange", () => {
     for (let i = 0; i < 4; i++) t = end(noir, t);
     expect(t.run.lastEncounter).toBeNull();
     expect(end(noir, t).run.lastEncounter?.result).toBe("victory");
+  });
+});
+
+/** The place in your hand of a card, by what it is. */
+const uidOf = (s: GameState, card: string): number => view(s).hand.find((h) => (h.card as string) === card)!.uid as number;
+const held = (s: GameState, card: string): number => view(s).hand.filter((h) => (h.card as string) === card).length;
+
+describe("The Judge's Private Bottle", () => {
+  const s = start(noir, { case: "the_judges_private_bottle", deck: Array<string>(20).fill("sweet_talk") });
+
+  it("asks one less for each Drunk you are, and one more again as it wears off", () => {
+    expect(caseShape(s)).toEqual(["0/12"]);
+    const t = play(noir, s, uidOf(s, "good_scotch"));
+    expect(caseShape(t)).toEqual(["0/10"]);
+    const u = pitch(t, "sweet_talk", "sweet_talk");
+    const drunk = enc(u).player.drunk;
+    expect(caseShape(u)).toEqual([`2/${12 - drunk}`]);
+  });
+});
+
+describe("Bread over the Wall", () => {
+  const s = start(noir, { case: "bread_over_the_wall", deck: Array<string>(20).fill("jab") });
+
+  it("puts the bread in your hand, and draws you what room it leaves once the guard has had one", () => {
+    expect([held(s, "loaf_of_bread"), held(s, "jab")]).toEqual([5, 5]);
+    const t = pitch(s, "loaf_of_bread", "loaf_of_bread");
+    expect([held(t, "loaf_of_bread"), held(t, "jab")]).toEqual([2, 3]);
+    expect(enc(t).progress.optional).toBeNull();
+  });
+
+  it("lets you go with three over, and gives what the guard took back when he goes down", () => {
+    const t = pitch(s, "loaf_of_bread", "loaf_of_bread");
+    expect(held(play(noir, weak(t, "gate_guard"), uidOf(t, "jab"), man(t, "gate_guard")!.uid as number), "loaf_of_bread")).toBe(3);
+    const u = pitch(t, "loaf_of_bread");
+    expect(enc(u).progress.optional?.def.name).toBe("Walk away");
+    expect(end(noir, u, [uidOf(u, "jab")], true).run.lastEncounter?.result).toBe("victory");
+  });
+});
+
+describe("Too Heavy", () => {
+  const s = start(noir, { case: "too_heavy", deck: Array<string>(20).fill("jab") });
+  const weighs = (x: GameState): number => view(x).incoming.total;
+
+  it("hits you for what the boat weighs, less for a card thrown over and for the crate", () => {
+    expect(weighs(s)).toBe(14);
+    let t = play(noir, s, uidOf(s, "over_the_side"));
+    for (let i = 0; i < 2; i++) t = act(noir, t, { t: "chooseCard", card: cardUid(uidOf(t, "jab")) }).state;
+    expect(weighs(t)).toBe(10);
+    const u = edit(end(noir, t), (x) => { enc(x).enemies.splice(1, 1); enc(x).enemies[0]!.hp = 1; });
+    expect(held(u, "over_the_side")).toBe(1);
+    expect(weighs(play(noir, u, uidOf(u, "jab"), man(u, "ferry_bootlegger")!.uid as number))).toBe(6);
+  });
+});
+
+describe("Dutch Albrecht's Funeral", () => {
+  const s = start(noir, { case: "dutch_albrechts_funeral", deck: Array<string>(10).fill("sweet_talk").concat(Array<string>(10).fill("jab")) });
+  const ones = (x: GameState): string[] => shows(x).slice(0, 4);
+
+  it("sends all four at you on a turn you hit one", () => {
+    expect(ones(s)).toEqual(Array(4).fill("mourns"));
+    const t = end(noir, end(noir, s));
+    expect(ones(play(noir, t, uidOf(t, "jab"), 1))).toEqual(["comes_for_you_shooting", "comes_for_you_swinging", "comes_for_you_shooting", "comes_for_you_swinging"]);
+  });
+
+  it("sets the two gangs on each other with three Shaken on one man", () => {
+    let t = play(noir, s, uidOf(s, "sweet_talk"), 2);
+    expect(ones(t)).toEqual(Array(4).fill("mourns"));
+    t = play(noir, t, uidOf(t, "sweet_talk"), 2);
+    expect(ones(t)).toEqual(["lets_him_have_it_tully", "the_kneeler_lefty", "lets_him_have_it_big_ned", "the_kneeler_mr_schultz"]);
+    const u = end(noir, t);
+    expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp, hpOf(t, "dutchs_torpedo") - 6]);
+  });
+});
+
+describe("The Long Drift", () => {
+  it("has nobody in it until turn 4, on Hard too", () => {
+    let t = start(noir, { case: "the_long_drift", deck: Array<string>(20).fill("jab") });
+    const seen: number[] = [];
+    for (let i = 0; i < 4; i++) { seen.push(here(t).length); t = end(noir, t); }
+    expect(seen).toEqual([0, 0, 0, 5]);
+    expect(noir.content.cases["the_long_drift" as never]).toMatchObject({ waves: [{ turn: 4, onItsTurn: true }] });
   });
 });

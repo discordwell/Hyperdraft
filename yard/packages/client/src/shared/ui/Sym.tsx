@@ -264,6 +264,21 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // An envelope with an arrow bent back over it.
   returned:
     '<path fill-rule="evenodd" d="M2.4 11 H21.6 V22 H2.4 Z M5.4 13 L12 17.4 L18.6 13 Z"/><path fill="none" stroke="currentColor" stroke-width="2.4" d="M19 9.4 V6.6 C19 5 18 4 16.4 4 H8"/><path d="M9.4 0.4 V7.6 L3.8 4 Z"/>',
+  // A glass, two fingers full.
+  pours:
+    '<path fill-rule="evenodd" d="M4 3 H20 L18 21.4 H6 Z M6.4 5.2 L7 11.4 H17 L17.6 5.2 Z"/>',
+  // A loaf, three cuts across it.
+  takes_a_loaf:
+    '<path fill-rule="evenodd" d="M7 6.4 H17 C20.4 6.4 22.4 8.4 22.4 11 C22.4 12.6 21.6 13.8 20.4 14.4 V19.6 H3.6 V14.4 C2.4 13.8 1.6 12.6 1.6 11 C1.6 8.4 3.6 6.4 7 6.4 Z M7.4 8.8 L6 12.6 H7.8 L9.2 8.8 Z M12 8.8 L10.6 12.6 H12.4 L13.8 8.8 Z M16.6 8.8 L15.2 12.6 H17 L18.4 8.8 Z"/>',
+  // A crate, its boards and its brace.
+  on_the_crate:
+    '<path fill-rule="evenodd" d="M2.4 4 H21.6 V21.4 H2.4 Z M5 6.6 V8.9 H19 V6.6 Z M5 11.2 V14 L10.4 11.2 Z M13.6 11.2 L5 16 V18.8 H7.2 L19 12.2 V11.2 Z M19 15 L12.4 18.8 H19 Z"/>',
+  // A hat held over the heart.
+  wont_go_first:
+    '<path d="M6.4 13 L8 4.4 C8.2 3.4 9 2.8 10 3 L12 3.6 L14 3 C15 2.8 15.8 3.4 16 4.4 L17.6 13 Z"/><path d="M1.6 14.8 H22.4 C22.4 17.6 18 19.6 12 19.6 C6 19.6 1.6 17.6 1.6 14.8 Z"/>',
+  // A bottle on its side.
+  nobody_minds:
+    '<path fill-rule="evenodd" d="M1.8 10.2 H6.8 C8 10.2 8.6 7.6 11 7.6 H20 C21.4 7.6 22.2 8.4 22.2 9.8 V14.2 C22.2 15.6 21.4 16.4 20 16.4 H11 C8.6 16.4 8 13.8 6.8 13.8 H1.8 Z M13 9.8 V14.2 H19 V9.8 Z"/>',
   // A nail going into a lid.
   on_the_lid:
     '<path d="M2 17 H22 V21.4 H2 Z M9.4 2.4 H14.6 V5 H13.2 V12 L12 14.6 L10.8 12 V5 H9.4 Z"/>',

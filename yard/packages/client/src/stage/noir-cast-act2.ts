@@ -55,4 +55,15 @@ export const act2Bodies: Readonly<Record<string, Body>> = {
   voorhees_cousin_1: { like: "bookkeeper", cut: [0x7a7440, 0xe8ddaa, 1.04, "", 0.04] },
   voorhees_cousin_2: { like: "nightbird", cut: [0x3f6b5c, 0xd6eadb, 0.92, "cloche", 0] },
   family_doctor: { like: "professor", cut: [0x4a3f38, 0xd9cbb4, 1.1, "", 0.06] },
+  // The Judge's Private Bottle: the judge at his desk, and two nephews who see people out.
+  judge_birdsall: { like: "judge_amory" },
+  judges_nephew_1: { like: "bouncer", cut: [0x3c4a5e, 0xd8cdb8, 1.2, "", 0.04] },
+  judges_nephew_2: { like: "goon", cut: [0x5e4a3c, 0xe2d3b0, 1.06, "derby", 0.08] },
+  // Bread over the Wall: the man on the gate. Too Heavy: two men on a crate they won't leave.
+  gate_guard: { like: "flatfoot" },
+  ferry_bootlegger: { like: "bootlegger" },
+  // Dutch Albrecht's Funeral: two gangs in black, and a cousin who has been at the wake since noon.
+  dutchs_torpedo: { like: "torpedo", cut: [0x23222b, 0xd9d4c7, 1, "felt", 0.02] },
+  narrows_man: { like: "peacoat" },
+  cousin_otto: { like: "debtor", cut: [0x4b2f3a, 0xe3c39c, 1.16, "", 0.2] },
 };
