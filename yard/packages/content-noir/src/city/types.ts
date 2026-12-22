@@ -39,10 +39,6 @@ export type Building = {
 };
 
 export type ActCity = {
-  /** Districts with stations; a click on any other shows its plate dimmed and its teaser. */
-  readonly open: readonly DistrictId[];
-  /** A corner of a closed district that is open (Act 1's Ashworth tradesmen's gate on Crown Hill). */
-  readonly partial: readonly { readonly district: DistrictId; readonly poly: Poly }[];
   /** The lights painted for the act, laid over the map. */
   readonly lights: ArtKey;
   /** Rain clipped to these districts, and to the districts of these leads while they are on the board. */

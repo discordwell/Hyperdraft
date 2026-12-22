@@ -430,8 +430,6 @@ export type ShareBox = readonly [x: number, y: number, w: number, h: number];
 /** The painted map's measurements (`hub["map/harrow"]`): every polygon a share of the map picture. */
 export type HubMap = {
   readonly districts: Readonly<Record<string, Polygon>>;
-  /** A closed district's open corner by name (`act1_crown_hill_gate`). */
-  readonly partial: Readonly<Record<string, Polygon>>;
   /** The days off's buildings, each its painted sign or front. */
   readonly buildings: Readonly<Record<string, Polygon>>;
   /** Cases' pins the art moved onto their painted landmarks. */
@@ -548,7 +546,7 @@ function hubOf(v: unknown): HubManifest {
     const spot = pt(e?.["spot"]);
     if (e !== null && typeof e["district"] === "string" && spot !== null) where[c] = { district: e["district"], spot };
   }
-  const map: HubMap | null = m === null ? null : { districts: polys(m["districts"]), partial: polys(m["partial"]), buildings: polys(m["buildings"]), where };
+  const map: HubMap | null = m === null ? null : { districts: polys(m["districts"]), buildings: polys(m["buildings"]), where };
   const o = obj(h["office/base"]);
   const win = shareBox(o?.["window"]);
   const glass = shareBox(o?.["doorGlass"]);

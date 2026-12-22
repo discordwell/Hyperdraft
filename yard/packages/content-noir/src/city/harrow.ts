@@ -52,12 +52,8 @@ const buildings: City["buildings"] = {
   athenaeum: { name: "The Athenaeum", district: "crown_hill", poly: box(0.888, 0.225, 0.932, 0.275), scene: "bg/case/the_reading_room" },
 };
 
-const ASHWORTH_GATE: Poly = [[0.62, 0.17], [0.74, 0.17], [0.75, 0.31], [0.63, 0.32]];
-
 const acts: Readonly<Record<ActNo, ActCity>> = {
   1: {
-    open: ["flats", "narrows"],
-    partial: [{ district: "crown_hill", poly: ASHWORTH_GATE }],
     lights: "map/lights.1",
     rain: { districts: [], whileLead: [] },
     fog: ["narrows"],
@@ -67,8 +63,6 @@ const acts: Readonly<Record<ActNo, ActCity>> = {
     office: { window: "office/window.1", dusk: true },
   },
   2: {
-    open: ["flats", "narrows", "lantern_row", "cut"],
-    partial: [],
     lights: "map/lights.2",
     rain: { districts: ["lantern_row", "flats"], whileLead: [] },
     fog: ["narrows"],
@@ -78,8 +72,6 @@ const acts: Readonly<Record<ActNo, ActCity>> = {
     office: { window: "office/window.2", dusk: false },
   },
   3: {
-    open: ["flats", "narrows", "lantern_row", "cut", "crown_hill"],
-    partial: [],
     lights: "map/lights.3",
     rain: { districts: [], whileLead: ["a3_1_the_man_in_the_rain" as LeadId, "a3_1b_tuesdays_tally" as LeadId] },
     fog: [],
