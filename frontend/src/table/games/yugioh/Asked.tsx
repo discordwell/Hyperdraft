@@ -4,7 +4,7 @@ import { Controls, MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { Face } from './Face';
 import { NOBODY } from './Field';
-import { flat } from './layout';
+import { clearOf, flat, spanOf, type Point } from './layout';
 import { useCourt } from './Slab';
 import { Sign } from './signs';
 import type { DuelBoard, Moment } from './types';
@@ -84,8 +84,9 @@ export function Tray() {
   const court = useCourt(), river = flat(court, court.back('you', 0, NOBODY, true))[0][1];
   const [aside, setAside] = useState(false);
   const { moves } = table;
+  const picks = useMemo(() => [...new Set(moves.flatMap((m) => (m.why_not === null ? m.targets : [])))], [moves]);
   const shown = (id: string) => (['you', 'foe'] as const).some((s) => board[s].monsters.includes(id) || board[s].backs.includes(id) || board[s].hand.includes(id));
-  const away = useMemo(() => [...new Set(moves.flatMap((m) => (m.why_not === null ? m.targets : [])))].filter((id) => !shown(id)), [moves, board]); // eslint-disable-line react-hooks/exhaustive-deps
+  const away = useMemo(() => picks.filter((id) => !shown(id)), [picks, board]); // eslint-disable-line react-hooks/exhaustive-deps
   const wanted = sent || ways ? [] : away.filter((id) => asked.spots.has(`thing:${id}`));
   const key = wanted.join();
   useEffect(() => setAside(false), [key]);
@@ -95,16 +96,28 @@ export function Tray() {
   const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{m.modes.length ? m.label : asks!.what === 'banish both' ? 'Neither' : 'None'}</MoveButton>);
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
   const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
+  // Some of what may be picked stands on the table: the panel keeps off those rows, and on a phone off the line with the buttons.
+  const spans = asks ? (['you', 'foe'] as const).flatMap((s): Point[] => {
+    const { monsters, backs, hand } = board[s], has = (row: readonly (string | null)[]) => row.flatMap((id, i) => (id !== null && picks.includes(id) ? [i] : []));
+    return [
+      ...has(monsters).map((i) => spanOf(court, court.monster(s, i, monsters, board.cards[monsters[i]!].stands ?? 'atk', board.cards[monsters[i]!].atk ?? 0))),
+      ...has(backs).map((i) => spanOf(court, court.back(s, i, backs, true))),
+      ...(s === 'you' && has(hand).length ? [[court.hand.top, court.hand.top + court.hand.height] as Point] : []),
+    ];
+  }) : [];
+  const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, court.controls.top + court.controls.height]] : spans) : null;
   const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;
   return (
     <>
       {away.filter((id) => !wanted.includes(id)).map((id) => <Thing key={id} id={id} className="yg-buried" aria-hidden />)}
       {wanted.length > 0 && (
-        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} style={{ '--yg-room': court.phone && !hold?.source ? 'var(--yg-line)' : `${river}px` } as CSSProperties}>
+        <div className="yg-tray" data-held={hold?.source ? '' : undefined} data-aside={aside ? '' : undefined} data-clear={clear ? '' : undefined}
+          style={{ '--yg-room': clear ? `${clear[1] - clear[0]}px` : court.phone && !hold?.source ? 'var(--yg-line)' : `${river}px`, '--yg-from': `${clear?.[0] ?? 0}px` } as CSSProperties}
+        >
           <div className="yg-tray-head">
             <strong>{by?.name}</strong>{asks && <span>{ASKS[asks.what]?.[0] ?? ''}</span>}
             <span className="yg-tray-ways">
-              <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
+              {!(clear && court.phone) && <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>}
               {answers}
             </span>
           </div>

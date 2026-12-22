@@ -182,12 +182,17 @@ def _action(d: Duel, move: Move, words: _Words, *, chance: bool = False) -> Acti
 
 # ------------------------------------------------------------------------------------------------ why a card can do nothing
 
+SHEEP_ONLY = "No other summon on the turn you play Scapegoat"
+
+
 def why_not(d: Duel, seat: int, cid: str) -> str:
     """Why this card of ``seat`` has no move at its main decision."""
     card = d.card(cid)
     m, b = d.mon(cid), d.spell(cid)
     if m is not None:
         if m.pos == SET:
+            if d.flag("no_summon", seat):
+                return SHEEP_ONLY
             return "It cannot be flipped on the turn it was set"
         no = Y.why_no_attack(d, m)
         if no is not None and m.pos == ATK:
@@ -206,8 +211,6 @@ def why_not(d: Duel, seat: int, cid: str) -> str:
             return "It waits for their move"
         return _why_unplayable(d, seat, cid)
     if card.kind == MONSTER:
-        if d.flag("no_summon", seat):
-            return "You cannot summon this turn"
         if "no_normal" in card.tags:
             return "It comes only in its own way"
         if d.summoned:
@@ -223,6 +226,13 @@ def why_not(d: Duel, seat: int, cid: str) -> str:
 
 def _why_unplayable(d: Duel, seat: int, cid: str) -> str:
     card = d.card(cid)
+    if d.flag("no_summon", seat):
+        free = d.copy()
+        free.flags.pop(("no_summon", seat))
+        if Y.playable(free, seat, cid, card):
+            return SHEEP_ONLY
+    if card.name == "Scapegoat" and d.flag("came", seat):
+        return SHEEP_ONLY
     if card.pay is not None and card.pay(d, seat) >= d.lp[seat]:
         return "You cannot pay for it"
     if card.discard is not None and not [c for c in card.discard(d, seat) if c != cid]:
@@ -256,6 +266,9 @@ class DuelPort:
                 [b.id for b in duel.backs(ask.seat) if not b.up]
             out += [Action(f"no:{c}:", duel.name[c], "no", source=c, disabled_reason=why_not(duel, ask.seat, c))
                     for c in mine if c not in busy]
+            if duel.flag("no_summon", ask.seat):  # those that may only be set
+                out += [Action(f"no:{c}:summon", f"Summon {duel.name[c]}", "no", source=c, placement=ATK, disabled_reason=SHEEP_ONLY)
+                        for c in duel.hand[ask.seat] if c in busy and duel.card(c).kind == MONSTER]
         return out
 
     def apply(self, game: DuelGame, a: Action) -> Result:
