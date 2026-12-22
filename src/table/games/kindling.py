@@ -1,6 +1,7 @@
 """Kindling on the table: six decks, and the two rows of creatures as one side sees them."""
 from __future__ import annotations
 
+import time
 from typing import Any, Iterable, Optional
 
 from src.ai.core.port import Action
@@ -123,7 +124,7 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
             gives = _ghost_gives(st, form)
             cards[id] = {"name": f"Ghost of {form.name}", "form": form.id, "kind": "ghost", "size": words.size(form), "art": form.art,
                          "gives": list(gives), "haunt": _haunt(form.haunt),
-                         "text": f"Fed to a creature, it gives {words.lights(gives)}, and for good: {words.haunt(BOOK.haunts[form.haunt])}"}
+                         "text": f"Fed to a creature, it gives {words.lights(gives)}. That creature keeps this for good: {words.haunt(BOOK.haunts[form.haunt])}"}
         for id, card in s.pile:
             cards[id] = printed(card)
     for id, card in st.sides[me].hand:
@@ -242,6 +243,7 @@ class Kindling(TableGame):
 
     def lines(self, game: KindlingGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot = self.bot(seat, deck, "hard", seed)
+        bot.clock = time.monotonic
         said = []
         for line, _ in bot.ranked(game.st, seconds)[:LINES]:
             world, moves = game.copied(), []

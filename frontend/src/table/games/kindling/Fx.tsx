@@ -212,16 +212,16 @@ function show(beat: Beat, s: Stage) {
       if (!to) return;
       const card = cardOf(b.id);
       const mine = board.you.front === b.to || board.you.bench.includes(b.to ?? '');
-      const w = Math.min(96 * unit, Math.max(44 * unit, to.w * 0.42));
+      const w = mine ? Math.min(96 * unit, Math.max(44 * unit, to.w * 0.42)) : 112 * unit; // theirs is seen here for the first time
       const x = to.x + (mine ? 1 : -1) * to.w * 0.1;
       const y = to.y - to.h * 0.1;
-      const start = s.landed?.id === b.id ? s.landed : null;
+      const start = s.landed?.id === b.id ? s.landed : mine ? null : s.rect('kin:hand:foe');
       s.add(<>
-        <span className="kin-burning" style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(start ? start.x - x : 0), '--dy': px(start ? start.y - y : -60 * unit) } as CSSProperties}>
+        <span className="kin-burning" data-theirs={mine ? undefined : ''} style={{ left: px(x), top: px(y), '--w': px(w), '--dx': px(start ? start.x - x : 0), '--dy': px(start ? start.y - y : -60 * unit) } as CSSProperties}>
           <span className="kin-burning-sheet"><Slip id={b.id ?? ''} card={card} size="hand" /></span><i /><b />
         </span>
         {(b.lights ?? []).map((l, i) => <Light key={i} of={l} from={{ x, y }} to={{ x: to.x, y: to.y + to.h / 2 }} i={i} unit={unit} />)}
-      </>, 1100);
+      </>, mine ? 1100 : 1400);
       return;
     }
     case 'eat': {
