@@ -436,4 +436,6 @@ Used by Burn Both Ends, White Flame, Breakers, Updraft and Black Candle.
 
 ## What was measured
 
-@@MEASURED@@
+The test player drafts by `mechanics/measured.ts`: what each card and relic saves in the fights of Act 2, in a deck with no plan and in a deck of its own kind. `players/worth.ts` writes that table. Run it again after a change to a card, a relic or a foe.
+
+On 22 December the test player won 12 of 60 runs on Hard. An ordinary fight took 1.4 health in Act 1, 3.9 in Act 2 and 4.3 in Act 3, and 17 in 100 ended on turn 1.
