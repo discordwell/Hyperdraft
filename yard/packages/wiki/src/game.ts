@@ -16,9 +16,12 @@ import { HOW_SYMBOL, STATUS_SYMBOL, SYMBOLS } from "../../client/src/shared/them
 import { SHADE } from "../../client/src/stage/figure-shade.ts";
 import type { EnemyLook, GameArt } from "./art.ts";
 import type { AnyExample, ExampleStyle, ExampleWords } from "./examples.ts";
+import { terms } from "../../../games/four-dollars/wiki/terms.ts";
 import type { WikiGame } from "./build.ts";
 import type { WikiOwn } from "./own.ts";
 import { noirOwn } from "./noir/own.ts";
+import type { ComesBack } from "./pack.ts";
+import { entriesOf, glossaryOf } from "./pack.ts";
 import { BASELINE_PATH } from "./checks.ts";
 import { BIBLE_PATH, NO_EXAMPLE_PATH, RULES_JSON_PATH } from "./rules.ts";
 import { wikiExamples } from "./examples/index.ts";
@@ -62,6 +65,8 @@ export type Source = {
   readonly lastAct?: "left out";
   /** The first act it holds back, where that is earlier than the last (ask.ts `foldsFrom`). */
   readonly foldsFrom?: number;
+  /** The foes that come back as others when they fall (pack.ts `PackWikiData.comesBack`). */
+  readonly comesBack?: ComesBack;
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
@@ -131,6 +136,10 @@ export const noirArt: GameArt = {
         return "flee";
       case "cuff":
         return "cuff";
+      case "energy":
+        return "energy";
+      case "tag":
+        return "tag";
       case "junk":
         return "junk";
       case "card":
@@ -173,7 +182,10 @@ export function loadSource(): Source {
   const fromContent = contentExamples(noirIndex as unknown as Record<string, unknown>);
   const ids = new Set(fromContent.map((e) => e.id));
   const examples = [...fromContent, ...wikiExamples.filter((e) => !ids.has(e.id))];
-  return { game: noirIndex.noir, wiki: noirIndex.wiki, art: noirArt, own: noirOwn, examples };
+  // The glossary is the game's own terms, the list its page's words and its ask box read (games/four-dollars/wiki), so a
+  // word says one thing in the game and here. Its rules are the pack's numbered book's.
+  const book = { rules: Object.keys(noirIndex.wiki.rules).map((n) => ({ id: n, n: Number(n) })) };
+  return { game: noirIndex.noir, wiki: { ...noirIndex.wiki, terms: glossaryOf(terms, book) }, art: noirArt, own: { ...noirOwn, ...entriesOf(terms) }, examples };
 }
 
 /** Her Mark's wiki as the builder takes a game's (build.ts `WikiGame`): the manifest's `wiki` names this module. */

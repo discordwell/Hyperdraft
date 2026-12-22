@@ -5,7 +5,8 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Mechanic } from "@yard/core";
+import type { EnemyDef, Mechanic, Words } from "@yard/core";
+import { wordsOf } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
 import { askFor, packGame, writeAsk } from "../bin/ask.ts";
 import { wikiFrom } from "../bin/which-game.ts";
@@ -53,7 +54,7 @@ describe("the ask file of a game the shell draws", () => {
     expect(block.text.split("\n").at(-1)).toBe("Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.");
     expect(f.pages.find((p) => p.id === "c:scaffold_guard")).toMatchObject({ text: "Scaffold Guard (costs 1): Gain 5 Block.\nScaffold Guard+ (costs 1): Gain 8 Block.", links: ["t:block"] });
     expect(f.pages.some((p) => p.id === "e:scaffold_dummy") && f.pages.some((p) => p.id === "u:case.spend")).toBe(true);
-    expect(f.build).toBe(askBuild(JSON.stringify({ v: 1, game: f.game, title: f.title, pages: f.pages })));
+    expect(f.build).toBe(askBuild(JSON.stringify({ v: 1, game: f.game, title: f.title, relic: f.relic, pages: f.pages })));
   });
 
   it("is the pack's own where the pack exports one: a game with rules of its own has no core content to read", async () => {
@@ -143,6 +144,23 @@ describe("the ask file of a game the shell draws", () => {
       // A game that leaves its last act out has none of it in the file, held back or not.
       expect(shellAskFile(game, "stub", stub.title, terms, { foldsFrom: 2, lastAct: "left out" }).later!.map((p) => p.id)).toEqual(["e:eel"]);
     });
+
+    // A boss's second shape is a surprise in its own act too: opened by the act alone, its page stood in the game's list
+    // of foes from the act's first stop. That the boss comes back is none, for its plate says so from the start (the lead
+    // of Mothlight, 2026-12-22): its page left that out until it had happened.
+    it("says from the start that a foe comes back, and has no page of what rises before that has stood", async () => {
+      const { game } = await three();
+      const [eel, whale] = ["Eel", "Whale"].map((name) => Object.values(game.content.enemies as Readonly<Record<string, EnemyDef>>).find((d) => d.name === name)!);
+      const traits = [{ id: "bites", name: "Bites", says: "It bites." }, { id: "back", name: "Comes back", says: "When it falls, the Kraken." }];
+      const enemies = { ...game.content.enemies, [eel!.id]: { ...eel!, traits }, kraken: { ...eel!, id: "kraken" as EnemyDef["id"], name: "Kraken" } };
+      const f = shellAskFile({ ...game, content: { ...game.content, enemies } }, "stub", stub.title, terms, { foldsFrom: 2, comesBack: { [eel!.id]: ["kraken"] } });
+      expect(f.later!.map((p) => p.id)).toEqual(["e:eel", `e:${whale!.id}`]);
+      expect(JSON.stringify(f.pages)).not.toMatch(/Kraken|kraken/);
+      expect(f.later![0]!.text).toContain("Bites: It bites.\nComes back: When it falls, the Kraken.");
+      expect(JSON.stringify(f.later)).not.toContain("e:kraken");
+      expect(f.met!.map((p) => [p.id, p.met])).toEqual([["e:eel", ["e:kraken"]], ["e:kraken", ["e:kraken"]]]);
+      expect(f.met![0]).toMatchObject({ text: f.later![0]!.text, links: expect.arrayContaining(["e:kraken"]) });
+    });
   });
 
   // Regression (2026-12-22): what a game's wiki data says of a foe (how hard a thing pushes in the cage, where a foe of
@@ -210,6 +228,16 @@ describe("the ask file of a game the shell draws", () => {
     expect([last("t:block"), last("u:case.spend")]).toEqual([`${OTHER_WORDS}shield, take a hit.`, `${OTHER_WORDS}pay.`]);
     expect(f.pages.filter((p) => p.text.includes(OTHER_WORDS))).toHaveLength(2);
     expect(() => shellAskFile(pack, "stub", m.title, { ...terms, asks: { "t:nothing": ["shield"] } })).toThrow("t:nothing");
+  });
+
+  // Regression (the reading of Harrow's answers, 2026-12-22): the site's ask called every game's relics trophies, since the
+  // file said only that a page is of that kind.
+  it("says what its game calls a relic, for one and for many", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const called = (words: Partial<Words>) => shellAskFile({ ...pack, words: { ...wordsOf(pack), ...words } }, "stub", m.title, terms).relic;
+    expect(shellAskFile(pack, "stub", m.title, terms).relic).toEqual(["relic", "relics"]);
+    expect([called({ relic: "trophy" }), called({ relic: "fitting" })]).toEqual([["trophy", "trophies"], ["fitting", "fittings"]]);
   });
 
   it("holds the game's own pages, each with the words a player brings for it", async () => {

@@ -1,7 +1,7 @@
 // The fight unit's tests (table.tsx, gestures.tsx): the fight's layout holds a full course (8 blocks) and a full hand
 // (10 cards) at every size of the grid with nothing clipped and no part over another (T3-course-screen-r2); every lay
 // is a drag onto the block its drop resolves to, and every other action a click; each block's tier and fire count are
-// the forecast's; a card's face shows its width and its numbers at its tier; a hit's words for walls and rime are
+// the forecast's; a card's face shows its width and its numbers at its tier; a hit's words for walls are
 // chips on the intent; a foe in the Fell's dark says that its hits pass Guard. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/fight.test.tsx
 
@@ -31,7 +31,7 @@ import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
-import { script } from "../facts.tsx";
+import { PIECE, script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import { AWAY_LINE, LINE_LEAST, afterLine, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, refuser, waitingWords, watchAway } from "../fight.tsx";
@@ -58,7 +58,6 @@ import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { nextFace } from "../peek.tsx";
-import { PIECE } from "../fixtures.ts";
 
 const inside = (r: Rect, w: number, h: number): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
 const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -339,7 +338,7 @@ describe("a card's face", () => {
   // T7 r6 fixer, 2026-12-09 (looker-first-timer F10): the screen reader named the Chisel's picture "Passes walls" and
   // Topple's "Batters walls": the card window wore a foe's intent glyphs, whose names say what a foe's hit does to you.
   it("wears no foe's intent glyph in its picture window", () => {
-    const foeWords = new Set(["reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "ravenous"]);
+    const foeWords = new Set(["reach", "batter", "snap", "arrive", "flee", "act", "unread", "waits", "ravenous"]);
     for (const def of Object.values(game.content.cards)) {
       const d = cardData(game, def.id);
       if (d === null) continue;
@@ -466,15 +465,13 @@ describe("a card's face", () => {
 describe("a foe's intent and marks", () => {
   const hit = (flags: readonly string[]): IntentView => ({ action: "a" as never, name: "Batter", text: "Batter 9", hesitate: false, nothing: null, parts: [{ part: "hit", how: null, hits: 1, perHit: 9, byThen: [], flags }] });
 
-  it("marks a hit that batters walls, passes them or leaves rime, each a chip with its own words", () => {
-    const i = intentOf(hit(["batter", "reach", "rime:2"]), false)!;
+  it("marks a hit that batters walls or passes them, each a chip with its own words", () => {
+    const i = intentOf(hit(["batter", "reach"]), false)!;
     expect(i.chips.map((c) => [c.glyph, c.n])).toEqual([
       ["hit", 9],
       ["batter", null],
       ["reach", null],
-      ["rime", 2],
     ]);
-    expect(i.chips[3]!.tip).toContain("2 free blocks");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood in one
@@ -733,7 +730,7 @@ describe("what waits past the light", () => {
 });
 
 describe("a waiting figure's words", () => {
-  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", carried: false };
+  const wolf: Waiting = { id: "told0", enemy: "delve_wolf", name: "Starving Wolf", hp: 20, rise: 0, soonest: 1, latest: 2, from: "noise", waited: null, carried: false };
   // T7 r3 fixer, 2026-12-09 (looker-rules 7): the Woken Bear and the Great Tor opened on a told wolf before any card was
   // laid, and its chip said only when it comes; the act's count carried in is why. T7 r5 fixer, 2026-12-09
   // (looker-rules 5): only the arrival the act's noise told says so.
@@ -743,7 +740,14 @@ describe("a waiting figure's words", () => {
   });
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
   // next turn or the turn after; a won fight cancels it (2.10).
-  it("says a row that ends the fight cancels what waits", () => {
+  // 2026-12-22 (noise/waits.ts): what the noise told goes on to the act's boss.
+  it("says who a row that ends the fight sends on to the boss, and what waited steps in front of him", () => {
+    expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
+    expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
+    expect(waitingWords({ ...wolf, waited: "boss", rise: 2, latest: 1 }, false)).toBe("It has waited here for you, and it steps in front of him next turn, with 20 health, each hit 2 harder.");
+    expect(waitingWords({ ...wolf, waited: "next", latest: 1 }, false)).toBe("It has waited here for you, and it comes in next turn, with 20 health.");
+  });
+  it("says a row that ends the fight keeps out what waits", () => {
     for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
       expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
       expect(waitingWords(w, false)).toMatch(/gets here|comes in/);
@@ -1288,7 +1292,7 @@ describe("a card's line of glyphs, op by op", () => {
     twice: { op: "twice", at: "next" },
     widen: { op: "widen", n: 1 },
     muffle: { op: "muffle", at: "right" },
-    topple: { op: "topple", who: "front", more: { m: 1, plus: 0 } },
+    topple: { op: "topple", who: "front", again: 0 },
     stone: { op: "stone", who: "night", size: one },
     light: { op: "light" },
     edgeTier: { op: "edgeTier", count: "edges" },

@@ -38,8 +38,11 @@ export function rise(k: number): number {
   return k <= 0 ? 0 : (k * (k + 1)) / 2;
 }
 
-/** A thing that stands on the course now: on a block (`at` >= 0) and not lying flat. Beside the course is not on it. */
-export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat;
+/** Whether a thing is under no foe's shield, where it would do nothing (2026-12-22, types.ts `Built.under`). */
+export const works = (b: Built): boolean => b.under !== true;
+
+/** A thing that stands on the course now: on a block (`at` >= 0), not lying flat, and under no foe's shield. Beside the course is not on it. */
+export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat && works(b);
 
 /** A thing that stands, on the course or beside it (a thing beside the course is never flat). */
 const stands = (b: Built): boolean => b.at < 0 || onCourse(b);
@@ -64,7 +67,7 @@ export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op 
  */
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
 
-/** Whether a card is a wall the Fold counts, Topple throws down and a Fold standing has hit as it is built: every wall but a Fold. */
+/** Whether a card is a wall the Fold counts and Topple throws down: every wall but a Fold. */
 export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.some((op) => op.op === "foldMend");
 
 /**
@@ -320,10 +323,9 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "oreDug":
       return ["ore dug this fight", "ore dug this fight"];
-    case "oreBeyond": {
-      const said = "ore dug this Work, and for each ore dug before it beyond the seam's own";
-      return [said, said];
-    }
+    // What it counts from before the Work is a sentence of its own (`ORE_BEFORE`).
+    case "oreBeyond":
+      return ["ore dug this Work", "ore dug this Work"];
     case "oreLeft":
       return ["ore left in the seam", "ore left in the seam"];
     case "marks":
@@ -350,6 +352,9 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       return ["time it has fired this fight", "times it has fired this fight"];
   }
 }
+
+/** What the count `oreBeyond` takes from before this Work, after the words of the hit that reads it (Burst the Vein). */
+export const ORE_BEFORE = "Ore dug before it counts too, if beyond the seam's own";
 
 /** The words a count is said in after "for each" (words.ts reads them for `hitPer`): "ore dug this fight". */
 export function countWords(count: Count, say?: CountSay): string {

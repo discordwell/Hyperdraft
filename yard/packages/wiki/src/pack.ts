@@ -67,6 +67,13 @@ export type PackWikiData = {
    * asks; the page in the game has a foe's once a run has come as far as its act (ask.ts `foldsFrom`).
    */
   readonly foldsFrom?: number;
+  /**
+   * The foes that come back as others when they fall, where those are a surprise: by such a foe's id, the foes it comes
+   * back as. Its own page in the game says that it does, in its trait's words, as its plate does from the start (the lead
+   * of Mothlight, 2026-12-22); one that stands in no fight of its own has its page, its health and its moves, only once it
+   * has stood in front of the player (ask.ts; registry.ts `MetPage`).
+   */
+  readonly comesBack?: ComesBack;
   /** Its own lines, deck names, symbols and tables (own.ts), over those written from its words. */
   readonly own?: Partial<Omit<WikiOwn, "lines">> & { readonly lines?: Partial<OwnLines> };
   /** The rules marked as having no example, and the coverage floor: paths of the game's files, or none. */
@@ -99,6 +106,9 @@ export type PackWikiData = {
    */
   readonly drawn?: "client" | "glyphs";
 };
+
+/** `PackWikiData.comesBack`: by a foe's id, the foes it comes back as. */
+export type ComesBack = Readonly<Record<string, readonly string[]>>;
 
 /** The game a pack's wiki is built for: its manifest's title and hook, and its `Game`. */
 export type PackGame = { readonly title: string; readonly hook?: string; readonly game: Game };
@@ -213,7 +223,7 @@ export function packArt(game: Game, data: PackWikiData = {}): GameArt {
  * A game's registry terms (registry.ts, its `wiki/terms.ts`) as glossary entries: each cites its rules by their numbers
  * in the pack's book (`MechRule.id` to the rule's `n`); a rule id the book does not hold is left out.
  */
-export function glossaryOf(terms: GameTerms, book: RuleBook): WikiTerm[] {
+export function glossaryOf(terms: GameTerms, book: { readonly rules: readonly Pick<RuleBook["rules"][number], "id" | "n">[] }): WikiTerm[] {
   const n = new Map(book.rules.flatMap((r) => (r.id === undefined ? [] : [[r.id, r.n] as const])));
   return terms.terms.map((t) => ({
     id: t.id,
@@ -232,6 +242,9 @@ const questionsByTerm = (terms: GameTerms): Record<string, readonly Question[]> 
   Object.fromEntries(Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => (page.startsWith("t:") ? [[page.slice(2), qs] as const] : [])));
 /** The questions every other page answers, by the page's id: a card's, a relic's, a foe's, a rule's (registry.ts `pageOf`). */
 const questionsByPage = (terms: GameTerms): Record<string, readonly Question[]> => Object.fromEntries(Object.entries(terms.questions ?? {}).filter(([page]) => !page.startsWith("t:")));
+
+/** What the glossary's entries say past their popouts: the terms' pages and the questions they answer, by term, and every other page's questions (own.ts). */
+export const entriesOf = (terms: GameTerms): Pick<WikiOwn, "termPages" | "termQuestions" | "pageQuestions"> => ({ termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])), termQuestions: questionsByTerm(terms), pageQuestions: questionsByPage(terms) });
 
 /**
  * The wiki's source for a game from its declarations, its wiki module's data and its registry's terms (`terms`): the
@@ -260,12 +273,13 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     game: g.game,
     wiki,
     art: packArt(g.game, data),
-    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : { termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])), termQuestions: questionsByTerm(terms), pageQuestions: questionsByPage(terms) }) },
+    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : entriesOf(terms)) },
     examples: data.examples ?? [],
     ...(data.exampleWords === undefined ? {} : { exampleWords: data.exampleWords }),
     ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),
     ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),
     ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
+    ...(data.comesBack === undefined ? {} : { comesBack: data.comesBack }),
   };
 }
 

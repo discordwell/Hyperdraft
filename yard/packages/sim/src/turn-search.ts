@@ -21,7 +21,8 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, mechTurnsLeft, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
+import { clocked } from "./clock.ts";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowReader } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -627,7 +628,7 @@ export function rootContext(game: Game, root: GameState, params: T2Params, count
   const habits = es.enc.piles.hand.filter((h) => defOf(game, es.run, h.uid).type === "habit");
   if (habits.length === 0) return { ...NO_CONTEXT, dues };
   const left = caseTurnsLeft(es, paceOf(es, params.weights));
-  const all = Math.max(0, left.turns - 1);
+  const all = Math.max(0, Math.max(left.turns, mechTurnsLeft(es)) - 1);
   const symbolsNow = openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols"));
   const turns: HabitTurns = { all, symbols: Math.min(all, Math.max(0, left.symbolTurns - (symbolsNow ? 1 : 0))) };
   const values = new Map<CardUid, number>();
@@ -707,11 +708,11 @@ function oneOfEach(game: Game, sorted: readonly Node[], beam: number): Node[] {
  * Searches the turn from a player-phase sample with no choice pending.
  * `chanceSamples: 0` treats chance plays like any other (the continuation
  * searches use it, so they never recurse). `ctx` is the root's LeafContext,
- * which a continuation search inherits; a root search builds its own.
+ * which a continuation search inherits; a root search builds its own, with the fight's clock (clock.ts).
  */
 export function searchTurn(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx?: LeafContext): SearchResult {
   const w = params.weights;
-  const leafCtx = ctx ?? rootContext(game, root, params, counter);
+  const leafCtx = ctx ?? clocked(rootContext(game, root, params, counter), simIn(game, root));
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));

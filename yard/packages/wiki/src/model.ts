@@ -5,7 +5,7 @@
 // wiki data), numbered and grouped as the bible numbers them (data/rules.json).
 
 import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
-import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
+import { actionText, answerSays, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, insteadOf, mechCardHead, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
 import { foldsFrom, spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
@@ -21,6 +21,7 @@ import { actionChips } from "./intents.ts";
 import type { LeftOut } from "./left-out.ts";
 import { leftOutOf, shownGame } from "./left-out.ts";
 import type { WikiOwn } from "./own.ts";
+import type { ComesBack } from "./pack.ts";
 import { moveNames } from "./registry.ts";
 import type { NoExample, RuleBook } from "./rules.ts";
 import type { Entity } from "./site/html.ts";
@@ -100,6 +101,8 @@ export type Model = {
   readonly leftOut: LeftOut | null;
   /** The first act the site folds away until asked (ask.ts `foldsFrom`); Infinity for none. */
   readonly foldsFrom: number;
+  /** By a foe's id, the foes it comes back as when it falls (pack.ts `PackWikiData.comesBack`); null where the game names none. */
+  readonly comesBack: ComesBack | null;
   readonly wiki: WikiData;
   readonly art: GameArt;
   /** What the game's wiki says in its own words: its manual and the lines of its pages (own.ts). */
@@ -194,7 +197,7 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
 function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef, from: number, called: string | undefined): EnemyFacts {
   const behaviour = describeEnemy(game, def, called);
   const itc = withVoice({ game, combat: null }, "it");
-  const intents = movesOf(def.pattern).map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
+  const intents = movesOf(def.pattern).map((act) => ({ name: act.name, text: `${actionText(itc, act, "enemy")}${act.answer === undefined ? "" : ` (${answerSays(act.answer, wordsOf(game))})`}${insteadOf(game, null, def.pattern, act, "enemy")}`, chips: actionChips(game.content, act, art.mechChips, art.hitGlyph) }));
   const hard = initialRun(game, { seed: seed(0), difficulty: "hard", forced: {} });
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();
@@ -306,7 +309,7 @@ function intentIcons(art: GameArt, terms: readonly Term[], enemies: readonly Ene
   return [...out.values()].sort((x, y) => FAMILY_ORDER.indexOf(x.family) - FAMILY_ORDER.indexOf(y.family));
 }
 
-export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
+export function buildModel(source: { readonly game: Game; readonly wiki: WikiData; readonly art: GameArt; readonly own: WikiOwn; readonly exampleWords?: ExampleWords; readonly exampleStyle?: ExampleStyle; readonly lastAct?: "left out"; readonly foldsFrom?: number; readonly comesBack?: ComesBack }, bible: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const { wiki, art } = source;
   const leftOut = source.lastAct === "left out" ? leftOutOf(source.game) : null;
   const game = leftOut === null ? source.game : shownGame(source.game, leftOut);
@@ -355,6 +358,7 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
     game,
     leftOut,
     foldsFrom: from,
+    comesBack: source.comesBack ?? null,
     wiki,
     art,
     own,

@@ -6,8 +6,9 @@
 // no health. Regular keeps its foes: they were the same on both, and a player who plays every card as the hand lays it
 // wins 38% of Regular runs, so a growth both shared would have made Regular the hard one.
 //
-// The foes of Acts 2 and 3 have a question each since the foes' round (2026-12-22), and they grow in health alone: six
-// fights in ten were over within two turns, before the question was asked twice. Core plays a
+// The foes of Acts 2 and 3 have a question each since the foes' round (2026-12-22). They grow in health, since six fights
+// in ten were over within two turns, before the question was asked twice; those of act two in what they hit for as well,
+// and four of act three hit for less, where two or three strike together (`hits`). Core plays a
 // move's `hardEffect` on Hard in place of its `effect`, and a foe's `hardBaseHp` in place of its `hp` (an elite's and a
 // boss's then take `economy.hard.eliteBossHp` too). The measures behind each number are beside its act below.
 
@@ -60,10 +61,11 @@ export type Growth = {
 };
 
 /**
- * Each foe's growth. Sized on Hard with the searching player and bold habits (t2, games/delve/players/run-policy.json),
- * 40 runs a size on the same seeds, dev[600..640) (2026-12-22): this size won 11 of 40, and of the runs that reached each
- * act it ended 1 of 40, 11 of 39 and 17 of 28. With no growth 27 were won, with a smaller one 17, with a larger one 7;
- * those three were played before the player priced a wave to come at Hard's health (mechanics/course/value.ts).
+ * Each foe's growth. Sized on Hard with the searching player and bold habits (t2, games/delve/players/run-policy.json) on
+ * the same seeds, dev[600..) (2026-12-22). With no growth it won 27 of 40. Commit bf03d2afc's size won 27 of 60, a player
+ * with a person's habits 22 of 60 and random cards 11 of 100; Act 3's plain fights then cost more than its harder ones.
+ * The rows of the Miner, the Menders and the Shield-bearer below are newer: sized over single fights, each played again
+ * with the hands runs had met it with, and not yet over whole runs.
  * A foe that is not named here is as its own file has it.
  */
 const GROWS: Partial<Record<FoeKey, Growth>> = {
@@ -74,24 +76,29 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
 
   // ---- act two. The Eel's and the Shell-Beast's questions are what makes them hard, so they grow least. The Serpent is
   // six coils of 40 and the Horn-blower stands behind a Watch: as they are.
+  // What its Shock hits for on each block is its rule's (mechanics/course/foes/eel.ts `SHOCK`).
   eel: { health: 1.4 },
   shell: { health: 1.4 },
-  crawler: { health: 1.7 },
-  watch: { health: 1.9 },
-  hod: { health: 2 },
-  climber: { health: 2 },
+  crawler: { health: 1.7, hits: 1.05 },
+  watch: { health: 1.9, hits: 1.1 },
+  hod: { health: 2, hits: 1.25 },
+  climber: { health: 2, hits: 1.2 },
   foreman: { health: 1.6 },
   maren: { health: 1.6 },
 
-  // ---- act three, and the King's Miner, whom the horn calls into act two as well. The Lamp-thief grows least for his
-  // question, the Hound for being what the noise wakes.
-  household: { health: 2.5 },
-  tender: { health: 2.2 },
-  tender2: { health: 2.5 },
+  // ---- act three, and the King's Miner, whom the horn calls into act two as well. Where two or three strike at once
+  // (the Miners, a Mender behind one, the Shield-bearer and his) they hit for about what they do on Regular, the
+  // Menders a little less (as asked on 2026-12-22: over whole runs on Hard the Mender behind a Miner took 32 health a
+  // fight). The Lamp-thief grows least for his question, the Shield-bearer for his rule, the Hound for being what the
+  // noise wakes.
+  // What his Pick strikes for is his rule's too (content/act3/foes.ts `MINERS_PICK`).
+  household: { health: 2.5, hits: 0.8, moves: { Pick: { hits: 1 } } },
+  tender: { health: 2.2, hits: 0.55 },
+  tender2: { health: 1.6, hits: 0.6 },
   hungry: { health: 2 },
   hound: { health: 2 },
   thief: { health: 1.8 },
-  bearer: { health: 2.5 },
+  bearer: { health: 1.6, hits: 0.7 },
   hallminer: { health: 1.9 },
   stowe: { health: 2.2 },
 };

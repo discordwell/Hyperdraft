@@ -8,7 +8,7 @@
 import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, Game, MechCheck } from "../../../../packages/core/src/index.ts";
 import { runExample } from "../../../../packages/core/src/index.ts";
-import { FOES, startOf } from "../../content/foes.ts";
+import { FOES, PRESS, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { FightKey, FittingKey, FoeKey } from "../../content/keys.ts";
 import { CINDER, fight, fitting, foe } from "../../content/keys.ts";
@@ -27,7 +27,7 @@ export function blow(k: FoeKey, turn: number, nth = 0): number {
   const hit = at(from + turn - 1).does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0];
   if (hit === undefined) throw new Error(`${k}'s move on turn ${turn} hits nothing`);
   let grown = 0;
-  for (let i = from; i < from + turn - 1; i++) grown += at(i).grow ?? 0;
+  for (let i = from; i < from + turn - 1; i++) grown += at(i).grow === undefined ? 0 : at(i).grow! + Math.floor(grown / PRESS);
   return hit + grown;
 }
 

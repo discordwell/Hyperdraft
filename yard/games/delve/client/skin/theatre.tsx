@@ -1,12 +1,14 @@
+import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
+import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.ts";
 import { INK as I } from "../skin.tsx";
-import { HERO } from "../shape.tsx";
-import { drawFigure, surface } from "./paint.ts";
+import { HERO, HERO_OUT } from "../shape.tsx";
+import { drawFigure, flat, surface } from "./paint.ts";
 import { FightStage } from "./stage.ts";
 import { chamber, doorstep, entrance, homeyard, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
@@ -44,7 +46,7 @@ function sceneRaster(scene: Scene, w: number, h: number, clear: number, right: n
   return doorstep(w, h, Math.max(0, Math.floor(w*(1-clear)/2)));
 }
 
-function Scenery({ scene, clear = 0, right = 0 }: { scene: Scene; clear?: number; right?: number }) {
+function Scenery({ scene, clear = 0, right = 0, wears }: { scene: Scene; clear?: number; right?: number; wears?: CSSProperties }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const form = useForm();
   useLayoutEffect(() => {
@@ -69,11 +71,16 @@ function Scenery({ scene, clear = 0, right = 0 }: { scene: Scene; clear?: number
     resize.observe(el);
     return () => resize.disconnect();
   }, [scene, clear, right, form]);
-  return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
+  return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 
+/** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). */
 export function Descent() {
-  return <Scenery scene="title" />;
+  const early = useEarlyPainting("title", shape => {
+    const mine = sceneRaster("title", Math.round(168*shape), 168, 0, 0);
+    return flat(mine, "hero", "idle", mine.w*titleHero.x, mine.h*titleHero.y, mine.h*titleHero.height);
+  }, titleHero);
+  return <Scenery scene="title" wears={early} />;
 }
 
 /** A scene under a page's own things, in none of their room. */
@@ -87,7 +94,7 @@ export function RewardRoom() {
 
 /**
  * ADDENDUM-13 item 3 (2026-12-20): Tansy's place behind her shelves, the house's door and her handcart at night
- * (world.ts `doorstep`). `clear`: the share of the page's width her shelves take, which the door and the cart stand outside.
+ * (world.ts `doorstep`). `clear`: the share of the page's width between the door's side and the cart's.
  */
 export function TraderRoom(props: { readonly clear: number }) {
   return <Behind scene="trader" clear={props.clear} />;
@@ -98,10 +105,13 @@ export function RestYard(props: { readonly left: number; readonly right: number 
   return <Behind scene="rest" clear={props.left} right={props.right} />;
 }
 
+/** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */
+const NUMBER = 8;
+
 // StageDriver owns the replay clock and motion, including skips and arrivals.
 // Resize, placement and the first draw all happen before the browser paints.
 export function Theatre(props: StageProps) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), wren = useRef<HTMLSpanElement>(null);
   const latest = useRef(props);
   latest.current = props;
   const place = useRef(() => {});
@@ -121,11 +131,28 @@ export function Theatre(props: StageProps) {
       gpu.begin(w, h);
       const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen });
       gpu.flush();
+      carry();
       facts = drawn.facts;
+      const her = facts.figures.find(f => f.id === HERO);
+      if (her !== undefined) wren.current!.style.transform = `translate(${her.x}px,${her.y+NUMBER}px)`;
       if (shown !== drawn.ids.join("|")) {
         shown = drawn.ids.join("|");
         p.onPresent(drawn.ids);
       }
+    }
+    // A foe's plate and marks go where the stage has it while the ring turns (2026-12-22: "the health plates must not vanish
+    // while the ring turns"), and dim as it passes behind the others'.
+    let moved: readonly HTMLElement[] = [];
+    function carry() {
+      const now = [...stage.carried()].flatMap(([who, { x, behind }]) => {
+        const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
+        if (parts === null) return [];
+        parts.style.transform = `translateX(${x}px)`;
+        parts.style.opacity = String(1-.6*behind);
+        return [parts];
+      });
+      for (const parts of moved) if (!now.includes(parts)) parts.style.transform = parts.style.opacity = "";
+      moved = now;
     }
     const lost = (e: Event) => e.preventDefault();
     const restore = () => {
@@ -141,7 +168,7 @@ export function Theatre(props: StageProps) {
     };
     const { director } = stage.driver;
     // Wren's way to what she strikes is in her act's own time (plays.ts), never on top of it.
-    replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target));
+    replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target === HERO_OUT ? HERO : target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => stage.placed());
     const off = replay.subscribe(cue => { stage.cue(cue); draw(); });
@@ -172,6 +199,8 @@ export function Theatre(props: StageProps) {
   useLayoutEffect(() => place.current(), [props.scene, props.scale]);
   return <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
     <canvas ref={canvas} data-cinema="fight" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
+    {/* Where Wren is, for the number of a blow that finds her out in her row. */}
+    <span ref={wren} data-card-zone={HERO_OUT} style={{ position: "absolute", left: 0, top: 0 }} />
   </div>;
 }
 
@@ -206,4 +235,6 @@ export const minePhoneStyle = mineStyle.replace(
   [data-form="phone"] .mine-title [data-region=title]>.col{flex:none!important;gap:6px!important}
   [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;gap:8px!important}
   [data-form="phone"] .mine-title button:not([data-deal]){min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
+  /* The shortest phone has no room for his last runs beside a save that was not loaded: the save's line is the one he needs. */
+  @media (max-height:330px){[data-form="phone"] .mine-title [data-region=title]:has([data-save-stale]) [data-region=past]{display:none}}
 `;

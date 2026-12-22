@@ -18,6 +18,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
+import { cagePort } from "../../mechanics/cage/port.ts";
 import { stepOf } from "../../mechanics/cage/steps.ts";
 import type { CageState, DareState } from "../../mechanics/types.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
@@ -48,13 +49,16 @@ function wonIn(key: string, day = 1, during: (es: EncSim) => void = () => {}): G
   const es = encSim({ game, state, log: createLog(false) });
   const s = es.enc.mech![CAGE] as unknown as CageState;
   const kinds = es.enc.enemies.map((e) => e.enemy as string);
-  s.cells = [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: 1, hundred: false }];
+  s.cells = [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: cagePort(es, null).row(), hundred: false }];
   s.cornered = {};
   during(es);
   es.enc.outcome = "victory";
   finishEncounter(es);
   return state;
 }
+
+/** A plain fight's room that asks for no optional step, so its cells alone pay. */
+const PLAIN = Object.values(game.content.cases).find((c) => c.tier === "normal" && stepOf(game, c.id) === null)!.id.replace(/^beast_/, "");
 
 function page(state: GameState): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -102,7 +106,7 @@ describe("the reward page after a floor's boss", () => {
 
 describe("the reward page after a plain fight", () => {
   it("draws the cells' pay alone", () => {
-    const state = wonIn("guards");
+    const state = wonIn(PLAIN);
     const paid = engine.observe(state).paid!;
     expect(paid.tier).toBeUndefined();
     expect(paid.pay).toBe(state.run.gold - game.content.economy.startGold);
@@ -129,7 +133,7 @@ describe("the reward page's sum is what the purse gained", () => {
   });
 
   it("with the Donation Box's money and a dare won as the room cleared, each by its name", () => {
-    const state = wonIn("guards", 1, (es) => {
+    const state = wonIn(PLAIN, 1, (es) => {
       es.run.relics.push(trophyId("donation_box"));
       es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!.uid);
       const s = es.enc.mech![CAGE] as unknown as CageState;
@@ -137,7 +141,7 @@ describe("the reward page's sum is what the purse gained", () => {
       (es.enc.mech![DARE] as unknown as DareState).open = [{ bet: 2, forfeit: 5, pays: 4, card: 0, from: 0 }];
     });
     const paid = engine.observe(state).paid!;
-    expect(paid.extra).toEqual([{ name: "Dares won", n: 4 }, { name: "Donation Box", n: 2 }]);
+    expect(paid.extra).toMatchObject([{ name: "Dares won", n: 4 }, { name: "Donation Box", n: 2 }]);
     expect(paidAll(paid)).toBe(gained(state));
     const markup = page(state);
     for (const x of paid.extra!) expect(markup).toContain(x.name);
@@ -155,5 +159,40 @@ describe("the reward page's sum is what the purse gained", () => {
     expect(gained(r.state)).toBeLessThan(gained(won));
     expect(paidAll(paid)).toBe(gained(r.state));
     expect(total(page(r.state), gained(r.state))).toBe(true);
+  });
+
+  // Regression (the player of whole runs, 2026-12-22, on an older build): a won dare's 10 and a bonus's 5 reached the purse
+  // and stood nowhere, so the Filing Room said +4 for 19. Every room, by every way it pays, before and after its offer.
+  it.each([
+    ["its cells and its own pay", [], false],
+    ["a dare won twice over", ["double"], true],
+    ["the Donation Box", ["donation_box"], false],
+    ["Mixed Bag", ["mixed_bag"], false],
+    ["all of them", ["double", "donation_box", "mixed_bag"], true],
+  ] as const)("in every room, with %s", (_, trophies, dare) => {
+    const wrong = (Object.keys(game.content.cases) as CaseId[]).flatMap((id) => {
+      const won = wonIn(id.replace(/^beast_/, ""), 1, (es) => {
+        for (const t of trophies) es.run.relics.push(trophyId(t));
+        es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!.uid);
+        const s = es.enc.mech![CAGE] as unknown as CageState;
+        s.cells = s.cells.map((c) => ({ ...c, classes: c.classes.map((x, i) => (i === 0 ? "keter" : x)) }));
+        if (!dare) return;
+        s.marks = [{ kind: "door", heads: 1 }] as unknown as CageState["marks"];
+        (es.enc.mech![DARE] as unknown as DareState).open = [{ bet: 1, forfeit: 5, pays: 4, card: 0, from: 0 }];
+      });
+      const taken = engine.legal(engine.observe(won as BeastState)).flatMap((l) => {
+        if (!(l.key as string).includes("step:")) return [];
+        const r = engine.step(won as BeastState, l.key);
+        return r.ok ? [r.state as GameState] : [];
+      });
+      return [won, ...taken].flatMap((s) => {
+        // The run's last fight ends the run, on a page that sums no pay.
+        if (s.screen.screen !== "reward") return [];
+        const paid = engine.observe(s as BeastState).paid;
+        const said = paid === undefined ? 0 : paidAll(paid);
+        return said === gained(s) ? [] : [`${id}: ${said} said, ${gained(s)} gained`];
+      });
+    });
+    expect(wrong).toEqual([]);
   });
 });

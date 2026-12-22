@@ -19,13 +19,13 @@
 // off the walls and the stair. Every number of a fight here is a draft; A6 tunes it.
 
 import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
-import { HERO, caseId } from "../../../../packages/core/src/index.ts";
+import { HERO, actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine } from "../../../../packages/lint/src/story/types.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
 import { bossOpening } from "../told.ts";
-import type { InActTwo } from "./foes.ts";
+import type { FirstTurn, InActTwo } from "./foes.ts";
 import { foeIdTwo, slotsTwo } from "./foes.ts";
 import { sceneTwo } from "./scenes.ts";
 
@@ -42,6 +42,14 @@ export type ActTwoFight = {
   readonly foes: readonly InActTwo[];
   /** In order: the second wave, which the cleared room brings in. Absent: together, one wave. */
   readonly then?: readonly InActTwo[];
+  /**
+   * The second wave stands up after the Work that felled the first (core `WaveDef.afterTurnEnd`). 2026-12-22, as asked,
+   * for the Watch on the Shelf, Shell and Eel, the Ravine and Marl's Lamp: "what comes in must not be struck by the rest of the row
+   * that felled the first." On Hard a strong row felled both watches in one Work.
+   */
+  readonly after?: true;
+  /** What the last foe of the first wave does on the foes' first turn (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
+  readonly last?: FirstTurn;
   /** What the noise wakes here. */
   readonly sends: "eel" | "crawler";
   /** Its seam where it is not the caves' plain one (tuning seamMetal and seamOre). */
@@ -64,22 +72,26 @@ const own = (piece: string): CaseId => caseId(`delve_a2_${piece}`);
 export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // ---- the cold opens: a run meets one, as the act's first fight -------------------------------------------------------
   // In order: two eels, then a third (the probe pack's fight 8).
-  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], then: ["eel"], sends: "eel" },
+  // 2026-12-22 (the first turn): the second opens on Coil and bites on turn 3. Its Bite beside the first one's Shock cost
+  // health in 6 first hands of 40 on Hard, whatever was laid.
+  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], last: { opensOn: actionId("eel_2") }, then: ["eel"], sends: "eel" },
   // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
-  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], then: ["crawler"], sends: "crawler" },
+  // 2026-12-22 (the first turn): the second bites from turn 2. Both at once cost health in 5 first hands of 40 on Hard,
+  // whatever was laid.
+  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], last: "waits", then: ["crawler"], sends: "crawler" },
   // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
   // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
-  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], sends: "crawler" },
+  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], after: true, sends: "crawler" },
 
   // ---- the middle fight, every route's: the Mason takes Marl (story 7.2, boss-2.harm) ----------------------------------
   // In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
-  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], then: ["crawler"], sends: "crawler", over: "last" },
+  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], then: ["crawler"], after: true, sends: "crawler", over: "last" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).
   { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], sends: "eel" },
-  // Together: the shell-beast and an eel (the probe pack's fight 12).
-  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell", "eel"], sends: "eel" },
+  // In order: the shell-beast, then an eel (the probe pack's fight 12, where they came together until 2026-12-22).
+  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], then: ["eel"], after: true, sends: "eel" },
   // In order: two eels, then what moves under the water comes up when they fall.
   { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
   // In order: two crawlers grazing, then two more off the wall.
@@ -91,7 +103,7 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // loud), and holds a third more ore for that.
   { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["watch", "hornblower"], sends: "crawler", gives: "song", seam: { metal: 2, ore: 8 } },
   // In order: two climb out, then two more.
-  { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], then: ["climber", "climber"], sends: "crawler" },
+  { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], then: ["climber", "climber"], after: true, sends: "crawler" },
   // The story's "Dig the whole bed": a seam of half as much ore again. In order: an eel, and over the face what heard the
   // pick, then an eel.
   { key: "a2.iron", id: own("iron"), slot: "pool", foes: ["eel", "crawler"], then: ["eel"], sends: "eel", seam: { metal: 3, ore: 9 }, over: "last" },
@@ -138,11 +150,11 @@ export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 function caseOf(f: ActTwoFight): CaseDef {
   const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: null, ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes), waves,
+    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes, f.last), waves,
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

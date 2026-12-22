@@ -9,7 +9,7 @@
 // What a foe leaves on the course for good (a stone) is the course's, not the foe's: `FoeState` goes when it falls.
 
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, Tallied } from "../../types.ts";
+import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, Tallied } from "../../types.ts";
 
 /** What every hook of a foe is given. */
 export type FoeCtx = {
@@ -19,7 +19,7 @@ export type FoeCtx = {
   /** Its own state in the fight, which it alone writes; the page reads all of it but `own`. */
   readonly me: FoeState;
   readonly hard: boolean;
-  /** The move it makes in the foes' turn to come, by name; null when it makes none (it has lost it, or came in this turn). True in the dark too: a mark on Wren's own things is never hidden. */
+  /** The move it makes in the foes' turn to come, by name; null when it makes none (it has lost it, or came in this turn). True in the dark too: a mark on Wren's own things is never hidden. As it falls, the one it was to make. */
   readonly move: string | null;
   /** The move its order chose for that turn, by name, whatever move it shows. */
   readonly order: string;
@@ -33,7 +33,7 @@ export type FoeCtx = {
   readonly open: () => readonly number[];
   /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
   readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
-  /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. */
+  /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. One it makes as it falls has none of its statuses. */
   readonly strike: (amount: number, flags?: readonly string[]) => void;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
   readonly lands: (amount?: number) => number;
@@ -43,11 +43,18 @@ export type FoeCtx = {
   readonly show: (move: string) => void;
   /** Makes a move now, the one it shows or the one named. */
   readonly make: (move?: string) => void;
-  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so. */
-  readonly throwDown: (uid: number) => void;
+  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
+  readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
+  /** Brings the blow of the move it shows down on one wall of hers and nothing else, wherever it stands: a hit as any other, but what passes that wall is lost. */
+  readonly strikeWall: (uid: number) => void;
+  /** It falls now, whatever health it has left. */
+  readonly fall: () => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };
+
+/** Whether a foe with a move to make has fallen to her Work: not to what strikes back or bites in the foes' turn. The one time a last act is due (`Foe.falls`). */
+export const inHerWork = (x: FoeCtx): boolean => x.es.enc.phase === "player" && x.move !== null;
 
 /** A Work that has ended, as `counted` reads it. */
 export type WorkDone = {
@@ -60,7 +67,7 @@ export type WorkDone = {
 };
 
 /**
- * A foe's hooks, in the turn's order. `before`, `fired`, `counted`, `acts` and `after` belong to its move: they are not
+ * A foe's hooks, in the turn's order. `starts`, `before`, `fired`, `counted`, `acts` and `after` belong to its move: they are not
  * asked while it has none (`FoeCtx.move` null). One that came in this turn, by the noise as the turn started or in the
  * Work, has none in that Work or in the foes' turn after it (core rule 54). The rest are what it is, and are asked always.
  */
@@ -81,8 +88,12 @@ export type Foe = {
   readonly readies?: (x: FoeCtx) => void;
   /** Blocks no card may be laid on now. */
   readonly shuts?: (me: FoeState, len: number) => readonly number[];
+  /** The blocks, first and last, where nothing of hers does anything but dig while it stands: no hit, Guard, wall or light, and no count of what stands there. */
+  readonly covers?: (me: FoeState) => readonly [number, number] | null;
   /** The line as a hit from blocks `from` to `to` finds it, front to back; `who` is the end the hit looks from. -1 beside the course. A hit on every foe asks nothing. */
   readonly line?: (x: FoeCtx, line: readonly FoeRef[], who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
+  /** The Work starts, with the row as she laid it: nothing has fired. */
+  readonly starts?: (x: FoeCtx, laid: readonly LaidAt[]) => void;
   /** The Work comes to a block, before it fires, an empty one too. */
   readonly before?: (x: FoeCtx, at: AtBlock) => void;
   /** It stops a hit on any foe, itself or another (true). A stopped hit does nothing at all. */
@@ -97,6 +108,8 @@ export type Foe = {
   readonly fired?: (x: FoeCtx, at: AtBlock) => void;
   /** The Work has ended, before the noise is heard and the hand goes. */
   readonly counted?: (x: FoeCtx, done: WorkDone) => void;
+  /** The Work has ended, as in `counted`, whatever move it has. */
+  readonly ends?: (x: FoeCtx) => void;
   /** The move it shows for its next turn, by name, given the one its order chose. */
   readonly shows?: (x: FoeCtx, picked: string) => string;
   /** Its move's attack as it lands now: the number on its head, read from what `counted` wrote; null as the move says it. Rise and the rest come after. */
@@ -105,15 +118,19 @@ export type Foe = {
   readonly acts?: (x: FoeCtx) => boolean | void;
   /** Its move is made and it stands. */
   readonly after?: (x: FoeCtx) => void;
-  /** It has fallen, by any cause. It is off the board already. */
+  /** It has fallen, by any cause. It is off the board already. A blow it makes here asks how the row was laid, and never that she should not have hit it (the owner, 2026-12-22: "Never punish attacking"). */
   readonly falls?: (x: FoeCtx) => void;
+  /** Its snap (content `snaps`) goes past any wall, and is a mark on the card that draws it. Absent: it snaps only while no wall stands. */
+  readonly snapsPast?: true;
   /** Another foe has fallen while it stands. */
   readonly sees?: (x: FoeCtx, fallen: FallenFoe) => void;
   // What only its own state knows and the test player has to (value.ts `foesHold`), as numbers of its rule, never prices.
   /** The full health of every foe it can still get up, standing or lying. */
   readonly raises?: (x: FoeCtx) => number;
+  /** How much of the health it has left is as good as gone by its own rule. */
+  readonly spent?: (x: FoeCtx) => number;
   /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
   readonly blows?: (x: FoeCtx) => number;
-  /** While it stands, everything on the course moves one block right each turn and falls off its end. */
-  readonly pushes?: true;
+  /** The Works a thing of hers on the course has, the next one with them, before this foe has it down, as things stand; Infinity where it leaves it alone. */
+  readonly works?: (x: FoeCtx, thing: Built) => number;
 };

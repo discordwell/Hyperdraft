@@ -4,13 +4,19 @@
 // deals.
 
 import { afterEach, describe, expect, it } from "vitest";
+import { caseId, enemyId, mechFoePuts } from "../../../../packages/core/src/index.ts";
+import { describeEnemy, foeOrder, plainSentence } from "../../../../packages/wiki/src/behaviour.ts";
+import type { Readings } from "../../../../packages/wiki/src/own.ts";
+import { checkClaim, simulateFights } from "../../../../packages/wiki/src/simulate.ts";
 import { game } from "../../content/index.ts";
+import { extraDog } from "../../mechanics/cage/foes/extra_dog.ts";
 import type { Foe } from "../../mechanics/cage/foes/foe.ts";
 import { FOES, keyOf, ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { kitOf } from "../../mechanics/cage/rules.ts";
 import { ruleCtx } from "../../mechanics/cage/data.ts";
 import { cagePort } from "../../mechanics/cage/port.ts";
 import type { FoeSign } from "../../mechanics/types.ts";
+import { READINGS } from "../../wiki/readings.ts";
 import { cageEvents, cageIn, edit, endTurn, frightOf, read, thingAt } from "../helpers/cage-fixture.ts";
 import type { FoeFight } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, press, viewOf } from "../helpers/foe-fight.ts";
@@ -21,6 +27,7 @@ const says = (): string => "A made-up question.";
 afterEach(() => {
   delete table["eyes"];
   delete table["monitor"];
+  table["extra_dog"] = extraDog;
 });
 const cageOf = (f: FoeFight) => cageIn(f.s, f.game);
 const fright = (f: FoeFight, i: number): number => frightOf(f.s, thingAt(f.s, i, f.game), f.game);
@@ -38,8 +45,38 @@ describe("the table", () => {
   });
 });
 
+// Regression (2026-12-22): the Extra Dog's page said it alternates sitting and fetching, and the Masked Man's that
+// something else comes "when the fight calls for it", so no turn of either could be planned from it.
+describe("a move a thing's own rule puts in", () => {
+  const putters = Object.values(game.content.enemies).filter((e) => mechFoePuts(game, e.id) !== null);
+
+  it.each(putters.map((e) => [e.name, e] as const))("%s: is no part of its order, and its page and its hover's page say when it comes", (_name, e) => {
+    const put = mechFoePuts(game, e.id)!;
+    const { pattern } = e;
+    expect([...pattern.opener, ...(pattern.then.kind === "cycle" ? pattern.then.order : pattern.then.options.map((o) => o.action))]).not.toContain(put.move);
+    expect(describeEnemy(game, e).sentences.map(plainSentence).join(" ")).toContain(put.says);
+    expect(foeOrder(game, e)).toContain(put.says);
+  });
+
+  /** The claim on the dog's sentence, over a few fights of its room. */
+  const held = (readings: Readings) => {
+    const e = game.content.enemies[enemyId("beast_a3_extra_dog")]!;
+    const tracks = simulateFights(game, 6, [caseId("beast_a3_extra_dog")], readings).enemies.get(e.id)!;
+    return checkClaim(describeEnemy(game, e).claims.find((c) => c.kind === "put")!, tracks);
+  };
+
+  it("is held in play to a reading of its sentence, which fails a rule that does otherwise and a sentence nobody has read", () => {
+    expect(held(READINGS)).toMatchObject({ ok: true });
+    const { puts } = extraDog;
+    table["extra_dog"] = { ...extraDog, puts: { move: puts!.move, when: (x) => x.kit.loose().length <= 2 } };
+    expect(held(READINGS)).toMatchObject({ ok: false });
+    table["extra_dog"] = { ...extraDog, says: () => "It sits while two things or more are loose." };
+    expect(held(READINGS)).toMatchObject({ ok: false, detail: "the game's wiki has no reading of “It sits while two things or more are loose.”" });
+  });
+});
+
 describe("the order the hooks are asked in", () => {
-  it("on a card: where it lands, the noise, each run-in, all of them in, the card done", () => {
+  it("on a card: where it lands, the noise, each run-in, the card done", () => {
     const heard: string[] = [];
     const log = (who: string): Foe => ({
       says,
@@ -49,7 +86,6 @@ describe("the order the hooks are asked in", () => {
         hears: (_x, p) => (heard.push(`${who} hears`), p.n),
         ran: (_x, p) => void heard.push(`${who} ran${p.mine ? "" : " by another"}`),
       },
-      ranIn: () => void heard.push(`${who} ranIn`),
       done: (_x, c) => void heard.push(`${who} done ${c.landed}`),
     });
     const f = foeFight([{ key: "eyes", fright: 28 }, "monitor"], ["found_you"]);
@@ -59,7 +95,7 @@ describe("the order the hooks are asked in", () => {
     expect(cageOf(f).foes).toBeUndefined();
     playIn(g, 0, 0);
     const once = heard.filter((x) => !x.includes("hears"));
-    expect(once).toEqual(["eyes reaches", "monitor reaches", "eyes aim", "monitor aim", "eyes ran", "monitor ran by another", "eyes ranIn", "monitor ranIn", expect.stringMatching(/^eyes done/), expect.stringMatching(/^monitor done/)]);
+    expect(once).toEqual(["eyes reaches", "monitor reaches", "eyes aim", "monitor aim", "eyes ran", "monitor ran by another", expect.stringMatching(/^eyes done/), expect.stringMatching(/^monitor done/)]);
   });
 
   it("at his turn's end: what types, who walks in, what forgets, who is pulled out, then the door, then what it shut without", () => {
@@ -290,7 +326,7 @@ describe("where an aimed card lands", () => {
 
 describe("its card and its hit", () => {
   it("a card it shuts is refused with its reason, and a hit at once is met by his Block", () => {
-    table["eyes"] = { says, shuts: (_x, card) => (card.uid === undefined ? null : "the Eyes are on it"), pulls: (x) => x.strike(9) };
+    table["eyes"] = { says, shuts: () => "the Eyes are on it", pulls: (x) => x.strikeFlat(9) };
     const f = foeFight(["eyes", "monitor"], ["found_you"]);
     expect(() => playIn(f, 0, 0)).toThrow("not legal");
     const es = read(f.s, f.game);

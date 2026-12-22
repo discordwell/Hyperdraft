@@ -95,6 +95,8 @@ export type RuleKit = {
   readonly heads: () => number;
   /** Put up n bars, told. */
   readonly addBars: (n: number) => void;
+  /** Take n bars down as a thing's cut does, through the `cut` point and no lower than none: returns what it took, which the caller tells. */
+  readonly cutBars: (n: number) => number;
   /** Gain n Hype, told as `ev` (a card's own gain, `hypeUp`, where none is named). */
   readonly addHype: (n: number, ev?: CageEvent, foe?: number) => void;
   /** His Hype as a card reads it (the `hypeRead` point folded in: Second Camera). */
@@ -226,8 +228,8 @@ export type Points = {
   readonly echoed?: (p: PointCtx & { readonly from: ThingView; readonly n: number }) => void;
   /** A thing ran into the cage (it is in; before Everybody Back In's echo): Contagious, Help Me Out, Clicker, Foam Finger, Name Tags. */
   readonly ran?: (p: PointCtx & { readonly th: ThingView }) => void;
-  /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. Returns the push. */
-  readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly push: number }) => number;
+  /** A thing's push in the cage, its panic in it: Velvet Rope, Clown Car, The Seeker's Lamp's and Found Footage's prices. `halved`: a thing in there with it makes it push half as hard. Returns the push. */
+  readonly push?: (p: FoldCtx & { readonly th: ThingView; readonly halved: boolean; readonly push: number }) => number;
   /** How many heads a thing counts as in the cage (a door's heads, a cell's, a dare's, every heads reader): Special Guest, Collector's Shelf. Returns the heads. */
   readonly heads?: (p: FoldCtx & { readonly th: ThingView; readonly heads: number }) => number;
   /** A door shut (its mark, its cell made, its things caged): Nightmare Fuel, Hard Hat, Folding Chairs, Turnstile. */
@@ -254,7 +256,7 @@ export type Points = {
    * The bars a card puts up, before they stand (rules.ts `addBars`, where the port is made for a card): Deluxe Cage.
    * Returns the bars. (A3 r1, P-build's report: the call in addBars is the integrator's.)
    */
-  readonly barsPut?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
+  readonly barsPut?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number; /** They go up as a later turn starts. */ readonly later?: true }) => number;
   /** The Hype he is given, before it is his (rules.ts `addHype`; `card` null at a turn's start or end): Superfan's better face. Returns the Hype. */
   readonly hypeGiven?: (p: FoldCtx & { readonly card: CardInfo | null; readonly n: number }) => number;
   /** He gained `n` Hype, whatever gave it: The Front Row. */
@@ -273,10 +275,10 @@ export type Points = {
  * What a word reads its count from, for the number its card says now (`Family.now`; the cards round, 2026-12-22). `fight`
  * is the fight as the word starts, were its card played now with no target: its state, a port for the card, the rules'
  * context and kit, so the word reads what its `apply` reads. Null where the card is not in the hand: a count of the
- * fight's says no number there. `run` and `cells` (every cell of the run, the fight's under way among them) stand on
- * every page of the run.
+ * fight's says no number there. `run`, `cells` (every cell of the run, the fight's under way among them) and `shut` (how
+ * many of them are this fight's) stand on every page of the run.
  */
-export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly fight: PointCtx | null };
+export type WordNow = { readonly run: RunState; readonly cells: readonly Cell[]; readonly shut: number; readonly fight: PointCtx | null };
 
 // ---- a family -------------------------------------------------------------------------------------------------------
 
@@ -306,7 +308,7 @@ export type Family = {
    */
   readonly now?: (ev: PoolCardEv, n: number, p: WordNow) => number | null;
   /** What each of its words that grows grows with (scales.ts). */
-  readonly grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>>;
+  readonly grows: Partial<Readonly<Record<PoolCardEv, ScalesCount | readonly ScalesCount[]>>>;
   /** Its event's line ("dread:ticked"), or null: `names` the thing it is about, where there is one. */
   readonly line: (ev: string, n: number, names: readonly string[]) => string | null;
   /** The counts it keeps on a fight's screen (core `CountDef`; LN172, LN174, LN229). */

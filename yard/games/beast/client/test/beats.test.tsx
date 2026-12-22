@@ -17,6 +17,7 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED } from "../../content/keys.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
@@ -38,7 +39,7 @@ const cageOf = (o: Observation): CageView | undefined => (o.screen.view === "enc
 function turnOf(o: Observation, played: readonly number[]): CageTurn | null {
   const cage = cageOf(o);
   if (o.screen.view !== "encounter" || cage === undefined) return null;
-  return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, played, chalk: 0 };
+  return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, kept: [], field: null, played, chalk: 0 };
 }
 const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
 
@@ -212,8 +213,9 @@ describe("beast's cue table on the cage", () => {
   // The clean break (2026-12-22, the cards round's Part 2b): a run-in with no panic is told from a panicked one, and a
   // stop and a halved push are seen on their thing as they land, each under the mark it then wears.
   it("tells a clean run-in from a panicked one, and stamps a stop and a halved push on their thing", () => {
-    const { view, obs, things } = handOpen();
-    const [a, b] = things as [number, number];
+    const f = foeFight(["moth", "moth"]);
+    const [view, obs] = [playerView(f.s), beastObs(observe(game, f.s))];
+    const [a, b] = f.things as [number, number];
     const laid = layOut(view, [block("play", fright(a, 8, 0), fright(b, 8, 0), cage("panicked", 3, b), cage("ran", 1, a), cage("ran", 1, b), cage("clean:stopped", 0, a), cage("calmed", 3, b), cage("clean:halved", 0, b))], obs, obs);
     const stamps = all(laid, "status").map((x) => [x.b.who, x.b.glyph]);
     expect(stamps).toEqual([
