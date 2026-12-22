@@ -8,10 +8,12 @@ import type { Family, FoldCtx, PointCtx, Points } from "../ops/family.ts";
 import { stubFamily } from "../ops/family.ts";
 import type { CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
+import { head } from "./head.ts";
 import { specimen } from "./specimen.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  head,
   specimen,
 };
 

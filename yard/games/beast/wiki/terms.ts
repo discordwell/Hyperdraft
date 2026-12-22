@@ -663,6 +663,7 @@ export const terms: GameTerms = {
       short: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve.",
       page: [
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
+        "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve, more Fright on it is panic, and it runs in the moment it's let go.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
         "Nothing is in the cage during the things' turn.",

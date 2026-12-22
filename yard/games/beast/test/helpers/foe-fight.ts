@@ -84,7 +84,12 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
         const move = x.move === undefined ? actions[0] : actions.find((m) => m.name === x.move);
         if (move === undefined) throw new Error(`${x.key} has no move ${x.move}`);
         e.intent = { action: move.id, hesitate: false };
-        if (x.fright !== undefined) frighten(es, uid, x.fright);
+        if (x.fright !== undefined) {
+          frighten(es, uid, x.fright);
+          // At its nerve and past it, as one that waits stands: no nerve left, and the rest is panic.
+          if (x.fright >= e.maxHp) e.hp = 0;
+          if (x.fright > e.maxHp) c.panic[String(uid)] = x.fright - e.maxHp;
+        }
         if (x.in === true) putIn(es, c, uid, x.panic ?? 0);
       }
       opts.before?.(es, c);
