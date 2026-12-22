@@ -46,7 +46,7 @@ test('nobody stands on somebody, nobody leaves the board, and everything has its
 test('looking at a state and playing from it leave it as it was', () => { // 22 December: a Winch in the hand sent the Fire Boat to another place, because its try-outs wrote into a list that the copy shared
   const frozen = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(frozen) } return o }
   let pulled = 0
-  for (const { id } of rules.LINEUPS) for (const deck of ['great', 'boats', 'anvil']) for (const seed of [1, 2, 3]) play(seed, id, deck, (s) => {
+  for (const { id } of rules.LINEUPS) for (const deck of ['great', 'boats', 'anvil', { deck: [...rules.DECKS.first, 'tow', 'tow', 'tow', 'torpedo'], parts: ['fires'] }]) for (const seed of [1, 2, 3]) play(seed, id, deck, (s) => {
     frozen(s); rules.see(s)
     for (const { key, card } of rules.legal(s)) { rules.step(s, key); if (s.hand.find((c) => c.uid === card)?.id === 'tow' && s.pieces.some((p) => p.kind === 'fireboat')) pulled++ }
   })
@@ -55,7 +55,7 @@ test('looking at a state and playing from it leave it as it was', () => { // 22 
 
 test('a torpedo of hers is as good as the side it leaves', () => { // 22 December: it hit for 5 with nothing loaded, and one of them in the deck won the fight for a player who only looks at this turn
   let s = rules.start(1, 'ice', 'hard', { deck: Array(12).fill('torpedo') }); assert.ok(!rules.legal(s).some((k) => k.card))
-  const load = (n) => Array.from({ length: 5 }, (_, g) => (g < n ? { card: 'shell', ready: true, holds: 1, waited: 0, since: 0 } : null))
+  const load = (n) => Array.from({ length: 5 }, (_, g) => (g < n ? { card: 'shell', ready: true, holds: 1, waited: 0 } : null))
   for (const n of [1, 4]) {
     const t = structuredClone(s); t.guns = { L: load(n), R: load(0) }; const keys = rules.legal(t).filter((k) => k.card).map((k) => k.key.split(':')[2])
     assert.ok(keys.length && keys.every((k) => k[0] === 'L')); const q = rules.see(rules.step(t, rules.legal(t).find((k) => k.card).key).state).small.find((p) => p.kind === 'torpedo'); assert.equal(q.hits, n)
