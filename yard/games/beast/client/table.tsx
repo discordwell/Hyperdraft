@@ -1123,12 +1123,14 @@ export const LOUD_TITLE_MOST = 20;
  * Whether a hand card's title stands beside its Loud chip: its longest word, in capitals at the title's least size (11
  * px), fits the room the chip leaves on a face `w` wide. Where it does not, the chip stands off the title, over the
  * picture. Regression (the first-timer, T7 r3, 2026-12-12): the chip left Megaphone a 49 px name box ("MEGAPH / ONE").
+ * And its words take no more than the three lines a title may have, at the least size it is drawn at. Regression (the
+ * sweep of every card at 1280 by 800, 2026-12-22): beside its chip The Crowd Goes Wild lost its last word.
  */
 export function loudBesideTitle(title: string, w: number, upgraded = false): boolean {
   const room = w - LOUD_TITLE_ROOM;
   // A better card's "+" stands beside both of its title's lines.
   if (w > SLOT.w) return titleLines(title, Math.floor(room / GROWN_CAP) - (upgraded ? 1 : 0)) <= 2;
-  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room;
+  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room && titleLines(title, Math.floor(room / TITLE_CAP_LEAST) - (upgraded ? 1 : 0)) <= 3;
 }
 /** The widest capitals' width in a grown card's title, tracking and all, at the least size its words are drawn at: a title that would go under it beside the chip has its row to itself. */
 const GROWN_CAP = HAND_WORDS * 0.8;
@@ -1139,6 +1141,8 @@ const titleLines = (title: string, most: number): number =>
     { n: 0, at: 0 },
   ).n;
 const TITLE_CAP = 11 * 0.68;
+/** The same at the least size a title is drawn at, on three lines (the shell's `nameSteps`). */
+const TITLE_CAP_LEAST = 9 * 0.68;
 const LOUD_TITLE_ROOM = 71;
 
 /**
@@ -1311,10 +1315,6 @@ export function signAfter(e: EnemyView, move: ThingAfter["move"], prized: boolea
   return move === undefined ? { enemy: e, prized, style: {} } : { enemy: { ...e, intent: move.intent, statuses: move.statuses }, prized: move.prized, style: { opacity: 0.7 } };
 }
 
-/** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */
-export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you end the turn: it's caught in a cell and never moves again.";
-
-/**
 /**
  * The sign over a thing with an antimemetic field while the next card he plays also costs him one from his hand, beside
  * its move: a card and 1. With a card held or pointed at, it says what that card costs, so none over a card that costs
@@ -1329,6 +1329,10 @@ export function withTaken(i: Intent | null, turn: Pick<CageTurn, "field"> | null
   return { chips: [...(i?.chips ?? []), chip], unread: i?.unread ?? false };
 }
 
+/** What the cage chip says over a thing in the cage that every end of the turn shuts in: it never moves again. */
+export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you end the turn: it's caught in a cell and never moves again.";
+
+/**
  * A thing's intent as chips, each with its own words (synthesis 2.7): a thing in the cage that every end of the turn
  * shuts in (`caught`) shows the cage, since it never moves again; the unread stamp while it is hidden; one that loses its
  * next move (core's Hesitate) a move lost, by a prize where it is `prized` (its mark, `holdsPrize`) and by his look at a

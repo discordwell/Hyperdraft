@@ -6,7 +6,7 @@
 // browser: gfx/input/fill.spec.ts and gfx/input/names.spec.ts; the titles as drawn, gfx/input/titles.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { WORDS_PAST_FIT, fitText, nameFits, windowGap, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
+import { TEXT_LAST, WORDS_PAST_FIT, fitText, nameFits, windowGap, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 const rect = (left: number, top: number, width: number, height: number): Rect => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -158,7 +158,7 @@ describe("the least size a face's words are kept at", () => {
   const WINDOW = [40, 30, 20, 10, 0];
   const SIZES = [16, 14, 12, 11];
   /** A face 100 px tall whose words take `lines` lines at every size, 1.25 of the size each, whatever the line height asked. */
-  const fitted = (lines: number, least?: number) => {
+  const fitted = (lines: number, least?: number, under: readonly number[] = []) => {
     const pic = { style: { height: "40px", marginBottom: `${windowGap(40)}px` } };
     const style = { fontSize: "16px", lineHeight: "" };
     const text = {
@@ -174,8 +174,8 @@ describe("the least size a face's words are kept at", () => {
       offsetHeight: 10,
       ownerDocument: { createRange: () => ({}) },
     };
-    const got = fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => WINDOW[step]!, SIZES, least);
-    return { px: SIZES[got.text], art: got.art, fits: got.fits };
+    const got = fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => WINDOW[step]!, SIZES, least, under);
+    return { px: [...SIZES, ...under][got.text], art: got.art, fits: got.fits };
   };
 
   it("cuts the picture before the words go under it", () => {
@@ -193,5 +193,15 @@ describe("the least size a face's words are kept at", () => {
     expect(fitted(6)).toEqual({ px: 11, art: 3, fits: true });
     expect(fitted(6, 14)).toEqual(fitted(6));
     expect(fitted(8, 14)).toEqual(fitted(8));
+  });
+
+  // Regression (the Beast's fresh player, 2026-12-22): at 1280 by 800 three upgraded cards' words needed a line more than
+  // their box held at 11 px with no window, and the line was cut.
+  it("words too tall at every size with the window gone go under the least size, and are not cut", () => {
+    // Eight lines: 110 px at 11, in a box of 100 with no picture, and 100 at 10. Nine: 102 at the smallest.
+    expect(fitted(8)).toEqual({ px: 11, art: 4, fits: false });
+    expect([fitted(8, undefined, TEXT_LAST), fitted(8, 14, TEXT_LAST)]).toEqual(Array(2).fill({ px: 10, art: 4, fits: true }));
+    expect(fitted(9, undefined, TEXT_LAST)).toEqual({ px: 9, art: 4, fits: false });
+    expect(fitted(6, undefined, TEXT_LAST)).toEqual(fitted(6));
   });
 });
