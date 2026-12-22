@@ -29,6 +29,8 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, NamedTuple, Optional
 
+from src.engine import faults
+
 SURFACE, PERISCOPE, MID, DEEP, CRUSH = DEPTHS = range(5)
 FLAG_IDS = ("f0", "f1")  # the two Flagships, by side
 DEPTH_NAMES = ("Surface", "Periscope", "Mid", "Deep", "Crush")
@@ -73,6 +75,9 @@ class Card:
     worth: float = 0.0
     art: str = ""
     fleet: str = ""
+
+    def __post_init__(self) -> None:
+        faults.spare(self, self.name, aura=0)
 
     def __reduce__(self):
         return _card_called, (self.name,)

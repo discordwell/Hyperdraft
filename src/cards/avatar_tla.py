@@ -5375,8 +5375,8 @@ def seismic_sense_resolve(targets: list, state: GameState) -> list[Event]:
                 chosen = tid
                 continue
         rest.append(tid)
-    import random as _random
-    _random.shuffle(rest)
+    from src.engine.turn_state import _get_rng
+    _get_rng(state).shuffle(rest)
     events: list[Event] = []
     if chosen is not None:
         events.append(Event(

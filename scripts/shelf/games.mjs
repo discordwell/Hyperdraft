@@ -14,8 +14,11 @@ export const RECIPES = {
   pelagic: { pick: 'compose-fight-blue' },
   'only-skating': { pick: 'fight-land-light' },
   hearthstone: { seed: 42, pick: 'turn8', unready: '.hs-glass:not([data-ready])' },
+  mtg: { seed: 11, pick: 'turn8-played' },
   cats: { pick: 'turn8' },
   pokemon: { pick: 'turn8' },
   draft: { pick: 'pack3' },
+  kindling: { pick: 'turn3' },
+  scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
   minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
 };

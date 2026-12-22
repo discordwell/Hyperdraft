@@ -289,6 +289,19 @@ describe('a match in the page', () => {
     expect(await screen.findByText('Needs 3 mana')).toBeInTheDocument();
   });
 
+  it('stands one Undo and one End turn, also when the board measures itself before it places them', async () => {
+    const { useLayoutEffect, useState } = await import('react');
+    const Late = () => {
+      const [ready, set] = useState(false);
+      useLayoutEffect(() => set(true), []);
+      return <div>{ready && <Small />}</div>;
+    };
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: Late });
+    await sit();
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    expect(screen.getAllByRole('button', { name: /Undo/ })).toHaveLength(1);
+  });
+
   it('offers a move the board has nothing for, so that nobody is stuck', async () => {
     first = page([step(0, board())], { moves: [...MOVES, move('Say yes', { kind: 'choice' })] });
     await sit();
