@@ -731,7 +731,7 @@ export const PROOFS: Proofs = {
           end("{Shovel}@1,{Hammer}@2"),
           now(heatIs(2 * (SHOVEL - HAMMER_SPENDS))),
           end(":hb"),
-          now(events(...shovels("Shovel", 1), ...fires("Hammer", 2, [], HAMMER), "highball:2", "drag:1", ...shovels("Shovel", 1), "run:1"), foeHp("Drovers", DROVERS - 3 * HAMMER)),
+          now(events(...shovels("Shovel", 1), ...fires("Hammer", 2, [], HAMMER), "highball:2", "drag:1", ...shovels("Shovel", 1), "run:1"), foeHp("Drovers", DROVERS - 3 * HAMMER), heatIs(4 * SHOVEL - 3 * HAMMER_SPENDS)),
         ],
       },
     ],
