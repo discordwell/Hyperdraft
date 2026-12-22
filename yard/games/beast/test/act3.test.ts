@@ -533,7 +533,7 @@ describe("the Doorman's doors", () => {
     const { state, events } = putToWork(["help_me_out", "scaffolding", "night_shift"]);
     expect(events.flatMap((e) => (e.e === "mech" && e.ev === "keyHung" ? [e.n] : []))).toEqual([1, 2, 3]);
     expect(countNow(state)).toBe(0);
-    expect(renderObservation(observe(joined, state))).toContain("Ring of Keys: 3 on it, one for each card you have at work.");
+    expect(renderObservation(observe(joined, state))).toContain("Ring of Keys: 3 keys, one for each card you have at work.");
     let s = shutAndEnd(state, [ONE]).state;
     const counts: number[] = [], guests: number[] = [];
     for (let turn = 0; turn < 5; turn++) {
