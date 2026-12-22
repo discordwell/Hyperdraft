@@ -16,6 +16,7 @@ import { caseDef, cardUid, cloneState, createCard, createLog, encSim, gainPlace,
 import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { countsOne } from "../mechanics/course/forge.ts";
 import { countedCard } from "../mechanics/course/ops/edges.ts";
 import { onCourse } from "../mechanics/course/ops/counts.ts";
@@ -204,7 +205,7 @@ export function dealtIn(entries: readonly LogEntry[], fired: (x: MechLine) => st
         const inner = x.block === "endTurn" ? true : NOT_THE_WORK.has(x.block) ? false : work;
         walk(x.children, inner);
         if (inner !== work) firing = null;
-      } else if (x.e === "mech" && x.by === COURSE && x.ev === "fired") firing = work ? fired(x) : null;
+      } else if (x.e === "mech" && x.by === COURSE && startsFire(x.ev)) firing = work ? fired(x) : null;
       else if (x.e === "hp" && x.unit.unit === "enemy" && x.cause === "damage") bump(into, work && firing !== null ? firing : OTHER, -x.delta);
     }
   };

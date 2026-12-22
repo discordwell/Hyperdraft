@@ -691,6 +691,11 @@ export type BasePort = {
    * which tier", promises 3 and 30) and the text game read it from a dry run; the real port ignores it.
    */
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
+  /**
+   * What a card does after this Work begins (2026-12-22): the card `card` of block `at`, for its `times`th fire, at the
+   * tier of that fire. It is no fire more. What it deals until the next `acts` or `fired` is that fire's.
+   */
+  readonly acts: (at: number, card: number, tier: number, times: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**
@@ -742,6 +747,7 @@ export const COURSE_EVENTS = {
   beside: "a thing built this Work moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",
   stoned: "a foe turned to stone: it lost its next move (n: 1)",
   fired: "a card fired in its block (n: the tier it fired at); the narration's line for each fire, heard by no one",
+  acted: "a card did what it does after this Work, once the whole row had fired (n: the tier of the fire it is for; about: the card and its block)",
   nothing: "a card's word for the next block found nothing there, so it did nothing (n: 1)",
   alone: "a card's word for every block to its right found no card it changes there, so it did nothing (n: the cards to its right, 0 when none)",
   unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",

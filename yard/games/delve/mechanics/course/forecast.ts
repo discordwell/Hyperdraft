@@ -21,9 +21,14 @@ import { rowOf, rowProblem } from "./row.ts";
 /**
  * One fire the Work would make: its block (from 0, or -1 for a thing beside the course, which fires as the Work starts:
  * T4 round 4, Temper), the card's uid, the tier it fires at, and which fire of the card it is this
- * Work (from 1). An edge's tier holds Temper's lift (promise 30).
+ * Work (from 1). An edge's tier holds Temper's lift (promise 30). With `after` it is no fire more: it is what that fire
+ * does after this Work (2026-12-22; work.ts, "After this Work"), in its own place in the order, so the hits it deals are
+ * its own and the page lights the card's block again as it comes.
  */
-export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number };
+export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number; readonly after?: true };
+
+/** The course's events that begin the entries of `Preview.fires`, one each, in order: what a replay counts to know which is on. */
+export const startsFire = (ev: string): boolean => ev === "fired" || ev === "acted";
 
 /**
  * One hit the Work deals a foe: the card (or thing standing) that made it, the foe, what core's hit was for, and the fire
@@ -108,6 +113,10 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times });
       },
+      acts: (at, uid, tier, times) => {
+        settle();
+        fires.push({ at, uid, tier, times, after: true });
+      },
       hitting: (card, foe, deal) => {
         const fire = fires.length - 1;
         striking = { card, foe, fire: fire >= 0 && fires[fire]!.uid === card ? fire : -1 };
@@ -144,13 +153,13 @@ export function preview(game: Game, state: GameState, payload: string): Preview 
  * drawn from public information, only for a row `problem` takes, and drops the copy after, so the turn's end runs on it.
  * A thing beside the course fires from no block, and the contract's fire has a place from 0 (`mechanic.forecast`), so
  * the member leaves those fires out: the edges' tiers still hold Temper's lift, and `forecast` below keeps them for the
- * page's marks beside the course. Ask A1-forecast-bounds (to the harness) asks the contract for a fire from no place;
+ * page's marks beside the course. What a card does after this Work is no fire, and is left out too. Ask A1-forecast-bounds (to the harness) asks the contract for a fire from no place;
  * with it, these fires join the member.
  */
 export function fires(es: EncSim, payload: string): PayloadFire[] | null {
   const seen = watched(es, payload, false);
   if (seen === null) return null;
-  return seen.fires.flatMap((f) => (f.at < 0 ? [] : [{ at: f.at, card: f.uid as CardUid, tier: f.tier, times: f.times }]));
+  return seen.fires.flatMap((f) => (f.at < 0 || f.after === true ? [] : [{ at: f.at, card: f.uid as CardUid, tier: f.tier, times: f.times }]));
 }
 
 /**

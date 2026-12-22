@@ -23,6 +23,7 @@ import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from ".
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
@@ -70,7 +71,8 @@ const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unse
 // ---- reading the log ---------------------------------------------------------------------------------------------
 
 const isMech = (e: DelveEvent, by: string, ev: string): boolean => e.e === "mech" && e.by === by && e.ev === ev;
-const isFire = (e: DelveEvent): boolean => isMech(e, COURSE, "fired");
+/** A card's turn in the Work: it fires, or does what it does after this Work (course/forecast.ts `startsFire`). */
+const isFire = (e: DelveEvent): boolean => e.e === "mech" && e.by === COURSE && startsFire(e.ev);
 /** A fire of a thing beside the course: it fires from no block (its `about.block` is -1), as the Work starts. */
 const isBesideFire = (e: DelveEvent): boolean => isFire(e) && e.e === "mech" && (e.about?.block ?? 0) < 0;
 
@@ -266,7 +268,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (e.by === NOISE) return e.ev === "told" ? [{ beat: "hold", ms: HOLD.told }] : [];
   if (e.by !== COURSE) return [];
   switch (e.ev) {
-    case "fired": {
+    case "fired":
+    case "acted": {
       const blow = wrensBlow(cue, at);
       // With motion off nothing waits for a wind-up (the maintainer's ruling on ask T7-off-pace, LN39 (1)): read where
       // the shell's cue table gives the level, and before it does the hold stands as it was.
