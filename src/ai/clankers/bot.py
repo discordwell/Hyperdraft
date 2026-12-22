@@ -12,29 +12,13 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from src.ai.clankers.port import SEATS, deal_hidden, parse, position
+from src.ai.clankers.judge import SCALE, WON, Judge, learned
 from src.ai.core.port import Action, Decision, GamePort
 from src.engine import clankers_core as C
-
-
-@dataclass(frozen=True)
-class Weights:
-    power: float = 1.0
-    body: float = 0.35
-    both: float = 0.035  # power times body: a robot that is big in both lasts and hits
-    robot: float = 0.8
-    mount: float = 0.6  # a free one
-    rooted: float = 0.45  # what power is worth on a robot that cannot attack
-    shut: float = 0.25  # what power is worth on a robot that is held
-    life: float = 15.0
-    machine: float = 2.0  # by its price
-    yard: float = 0.45  # a part in it, to the side that picks first
-    card: float = 0.25  # each in hand
-    ready: float = 0.7  # power that can still attack this turn
-    danger: float = 2.0  # life the other side could take beyond what it shows
 
 
 @dataclass(frozen=True)
@@ -49,6 +33,10 @@ class Level:
     after: int
     reply: bool
     seconds: float = 3.0  # at the table, where a person waits
+    tries: int = 0  # how often the best ``lines`` are played on, all together, for ``ahead`` turns by a quick player
+    lines: int = 8
+    ahead: int = 4
+    trust: float = 2.0  # how many tries the search's own word counts for
 
 
 QUICKEST = Level(beam=1, depth=6, ends=1, attacks=1, after=1, reply=False)
@@ -56,73 +44,7 @@ REGULAR = Level(beam=3, depth=5, ends=3, attacks=1, after=1, reply=False, second
 QUICK = Level(beam=6, depth=7, ends=8, attacks=2, after=2, reply=True)
 HARD = Level(beam=18, depth=9, ends=36, attacks=3, after=4, reply=True)
 
-WON = 1e6
-EVEN = 22.0  # a lead in ``worth`` that wins about three times in four
-_WEAPONLIKE: dict[str, float] = {}
-
-
-def piece_worth(c: C.Card, w: Weights) -> float:
-    """What a part is worth to whoever can weld it."""
-    got = _WEAPONLIKE.get(c.name)
-    if got is None:
-        got = _WEAPONLIKE[c.name] = c.power + 0.55 * c.body + 0.5 * c.cost
-    return got
-
-
-def robot_worth(r: C.Robot, power: int, w: Weights) -> float:
-    b = C.body(r)
-    c = r.card
-    hits = w.rooted if c.rooted else 1.0
-    if C.shut(r):  # what holds it is no shield of its owner's
-        b -= r.parts[-1].body
-        hits = w.shut
-    n = w.robot + w.power * power * hits + w.body * b + w.both * power * b * hits + _extra(c)
-    free = c.mounts
-    for p in r.parts:
-        free -= p.card.size
-        n += _extra(p.card)
-    if free > 0 and c.kind == C.CHASSIS:
-        n += w.mount * min(free, 3)
-    if r.stuck:
-        n -= 0.45 * power + 0.15 * b
-    return n
-
-
-_EXTRA: dict[str, float] = {}
-
-
-def _extra(c: C.Card) -> float:
-    """What a card's words are worth beside its numbers: its price, less what its numbers would cost."""
-    got = _EXTRA.get(c.name)
-    if got is None:
-        plain = (c.power + 0.55 * c.body - (1.2 if c.kind == C.CHASSIS else 0)) / 2.0
-        got = _EXTRA[c.name] = 0.0 if not c.text and not c.acts else min(2.5, max(0.4, 1.1 * (min(c.cost, 6) - plain)))
-    return got
-
-
-def life_worth(n: int, w: Weights) -> float:
-    return w.life * math.log((max(n, 0) + 3) / 3)
-
-
-def worth(s: C.State, me: int, w: Weights) -> float:
-    """The position for ``me``, whoever moves next."""
-    if s.phase == "over":
-        return 0.0 if s.winner is None else WON if s.winner == me else -WON
-    total = 0.0
-    for i in (me, 1 - me):
-        seat = s.seats[i]
-        n = life_worth(seat.life, w) + w.card * len(seat.hand)
-        for r, p in zip(seat.floor, C.powers(s, i)):
-            n += robot_worth(r, p - r.turn if p > r.turn else 0, w)
-        for m in seat.machines:
-            n += w.machine * m.card.cost
-        n += seat.bonus
-        total += n if i == me else -n
-    if s.yard:
-        best = sorted((piece_worth(p.card, w) for p in s.yard), reverse=True)[:4]
-        total += (1 if s.active == me else -1) * w.yard * sum(best)
-    return total
-
+JUDGE = learned()
 
 # ---------------------------------------------------------------- one attack
 def _like(r: C.Robot) -> tuple:
@@ -135,8 +57,8 @@ class Lanes:
     """Every attacker of the active seat against every blocker, fought out alone. ``cost[a][b]`` is what the pair
     does to the attacker's side beside the workshops; ``left[a][b]`` what gets through."""
 
-    def __init__(self, s: C.State, w: Weights, attackers: list[str]):
-        self.s, self.w = s, w
+    def __init__(self, s: C.State, judge: Judge, attackers: list[str]):
+        self.s, self.judge = s, judge
         a, d = s.active, 1 - s.active
         self.a, self.d = a, d
         self.ids = attackers
@@ -168,26 +90,26 @@ class Lanes:
             self.table[x] = row
 
     def _robots(self, s: C.State) -> float:
-        w, n = self.w, 0.0
+        judge, n = self.judge, 0.0
         for i, sign in ((self.a, 1), (self.d, -1)):
             for r, p in zip(s.seats[i].floor, C.powers(s, i)):
-                n += sign * robot_worth(r, p, w)
+                n += sign * judge.robot_worth(r, p)
         for lying in s.yard:
-            n += 0.12 * piece_worth(lying.card, w)  # the attacker picks first
+            n += 0.27 * judge.laid[lying.card.name]  # the attacker picks first
         return n
 
     def answer(self, sent: list[str]) -> tuple[float, dict[str, str], int]:
         """The defender's best blocks against ``sent``: the attacker's worth then, the blocks, the damage."""
         best: Optional[tuple[float, dict[str, str], int]] = None
-        w = self.w
-        for each in (w.life / (self.life + 3), 2.2, 40.0):  # what a point of workshop is held to be worth
+        judge = self.judge
+        for each in (judge.slope(self.life), 2.2, 40.0):  # what a point of workshop is held to be worth
             blocks = self._assign(sent, each)
             gain, damage = 0.0, 0
             for x in sent:
                 g, n = self.table[x].get(blocks.get(x)) or self.table[x][None]
                 gain += g
                 damage += n
-            total = gain + life_worth(self.life, w) - life_worth(self.life - damage, w)
+            total = gain + judge.life_worth(self.life) - judge.life_worth(self.life - damage)
             if damage >= self.life:
                 total += WON
             if best is None or total < best[0]:
@@ -243,14 +165,14 @@ class Lanes:
         return blocks
 
 
-def attacks(s: C.State, w: Weights, most: int, guard: float) -> list[tuple[float, list[str], dict[str, str]]]:
+def attacks(s: C.State, judge: Judge, most: int, guard: float) -> list[tuple[float, list[str], dict[str, str]]]:
     """The best attacks from here with the blocks they meet, best first; staying home is one of them. ``guard``: how
     much a robot that attacks is missed at home."""
     i = s.active
     can = [r.id for r in s.seats[i].floor if C.why_no_attack(s, r) is None]
     if s.fought or not can:
         return [(0.0, [], {})]
-    lanes = Lanes(s, w, can)
+    lanes = Lanes(s, judge, can)
     threat = sum(C.powers(s, 1 - i))
     missed = {}
     for r in s.seats[i].floor:
@@ -305,6 +227,15 @@ class Line:
     score: float
 
 
+@dataclass
+class _Tried:
+    """A plan and how it fared: ``won`` of ``tries``, a guess at the chance counting as that much of one."""
+
+    moves: list[str]
+    tries: float
+    won: float
+
+
 _FIGHTING = ("send", "back", "fight", "end")
 
 
@@ -312,11 +243,13 @@ class Bot:
     """``sees``: the position it is given is already a deal of what its seat cannot see. ``clock`` is set at the table:
     it then goes by what it has found once the level's seconds are up."""
 
-    def __init__(self, seat: str, level: Level, rng: random.Random, weights: Weights = Weights(), sees: bool = False):
+    def __init__(self, seat: str, level: Level, rng: random.Random, judge: Judge = JUDGE, sees: bool = False,
+                 end: Optional[Judge] = None):
         self.seat, self.me, self.sees = seat, SEATS.index(seat), sees
-        self.level, self.rng, self.w = level, rng, weights
+        self.level, self.rng, self.judge, self.end = level, rng, judge, end or judge
         self.plan: list[str] = []
         self.turn = 0  # the turn the plan is for
+        self.seen = 0  # the cards it had turned up when it made the plan
         self.clock: Optional[Callable[[], float]] = None
         self._until = 0.0
 
@@ -331,8 +264,8 @@ class Bot:
 
     def move(self, s: C.State) -> C.Move:
         legal = C.moves(s)
-        if s.turn != self.turn:
-            self.turn, self.plan = s.turn, []
+        if s.turn != self.turn or s.seen[self.me] != self.seen:  # a card turned up is a reason to think again
+            self.turn, self.seen, self.plan = s.turn, s.seen[self.me], []
         if len(legal) == 1:
             self.plan = self.plan[1:]
             return legal[0]
@@ -348,7 +281,7 @@ class Bot:
             self.plan = []
         world = self._dealt(s)
         found = self._plans(world)
-        self.plan = found[0][1] if found else [" ".join(C.moves(world)[0])]
+        self.plan = self._best(s, found) if found else [" ".join(C.moves(world)[0])]
         m = parse(self.plan.pop(0))
         return m if m in legal else legal[-1]
 
@@ -378,26 +311,69 @@ class Bot:
         if not s.blocks:
             t = C.clone(s)
             t.phase = "main"
-            lanes = Lanes(t, self.w, list(s.sent))
+            lanes = Lanes(t, self.judge, list(s.sent))
             options = [lanes.answer(list(s.sent))[1], {}]
             for each in (0.3, 0.6, 1.2, 2.5, 60.0):
                 options.append(lanes._assign(list(s.sent), each))
-            best = None
+            found: list[tuple[float, list[str]]] = []
             for blocks in options:
                 u = C.clone(s)
                 u.blocks = dict(blocks)
                 C.hold(u)
-                n = worth(u, self.me, self.w)
+                n = self.judge.worth(u, self.me)
                 if u.phase != "over" and self.level.reply:
                     n += 0.5 * self._mine_next(u)
-                if best is None or n > best[0]:
-                    best = (n, blocks)
-            self.plan = [f"block {b} {x}" for x, b in best[1].items()]
+                found.append((n, [f"block {b} {x}" for x, b in blocks.items()] + ["hold"]))
+            self.plan = self._best(s, sorted(found, key=lambda x: -x[0]))
         while self.plan:
             m = parse(self.plan.pop(0))
             if m in C.moves(s):
                 return m
         return ("hold",)
+
+    # ------------------------------------------------------------ playing on
+    def _best(self, s: C.State, found: list[tuple[float, list[str]]]) -> list[str]:
+        """Of these plans, best first, the one that fares best when it is played on in deals of what is hidden."""
+        lv = self.level
+        if lv.tries <= 0 or len(found) < 2 or found[0][0] >= WON / 2:
+            return found[0][1]
+        first, alive, met = self._dealt(s), [], set()
+        for worth, moves in found:
+            w = C.clone(first)
+            self._play(w, moves)
+            key = position(w)
+            if key not in met:
+                met.add(key)
+                alive.append(_Tried(moves, lv.trust, lv.trust * chance(worth)))
+            if len(alive) == lv.lines:
+                break
+        rounds = max(1, (len(alive) - 1).bit_length())
+        for _ in range(rounds):
+            if len(alive) == 1:
+                break
+            for _ in range(max(1, lv.tries // rounds // len(alive))):
+                if self._late():
+                    break
+                deal, seed = self._dealt(s), self.rng.randrange(1 << 30)
+                for x in alive:
+                    w = C.clone(deal)
+                    self._play(w, x.moves)
+                    x.tries += 1
+                    x.won += play_on(w, self.me, random.Random(seed), s.turn + lv.ahead, judge=self.end)
+            alive.sort(key=lambda x: -x.won / x.tries)
+            alive = alive[:(len(alive) + 1) // 2]
+        return alive[0].moves
+
+    def _play(self, w: C.State, moves: list[str]) -> None:
+        """Make a plan's moves in this deal, up to the first that turns up a card or cannot be made here."""
+        seen = w.seen[self.me]
+        for x in moves:
+            m = parse(x)
+            if w.phase == "over" or m not in C.moves(w):
+                break
+            C.do(w, m)
+            if w.seen[self.me] != seen:
+                break
 
     def _mine_next(self, s: C.State) -> float:
         """What my own attack is worth from here, were it my turn."""
@@ -405,7 +381,7 @@ class Bot:
         t.active, t.fought, t.phase, t.sent, t.blocks = self.me, False, "main", [], {}
         for r in t.seats[self.me].floor:
             r.ready, r.fresh = not r.stuck, False
-        return attacks(t, self.w, 1, 0.1)[0][0]
+        return attacks(t, self.judge, 1, 0.1)[0][0]
 
     # ------------------------------------------------------------ the plan
     def _late(self) -> bool:
@@ -413,9 +389,9 @@ class Bot:
 
     def _beam(self, root: C.State, width: int, depth: int) -> list[Line]:
         """Lines of building from here, the root among them, each position once."""
-        me, w = self.me, self.w
+        me = self.me
         first = Line(root, (), self._look(root))
-        seen = {position(root)}
+        seen = {position(root)} if width > 1 else set()
         out, front = [first], [first]
         for _ in range(depth):
             if self._late():
@@ -428,10 +404,11 @@ class Bot:
                         continue
                     t = C.clone(line.s)
                     C.do(t, m)
-                    key = position(t)
-                    if key in seen:
-                        continue
-                    seen.add(key)
+                    if width > 1:
+                        key = position(t)
+                        if key in seen:
+                            continue
+                        seen.add(key)
                     new = Line(t, line.moves + (" ".join(m),), self._look(t))
                     nxt.append(new)
             nxt.sort(key=lambda x: -x.score)
@@ -440,12 +417,7 @@ class Bot:
         return out
 
     def _look(self, s: C.State) -> float:
-        n = worth(s, self.me, self.w)
-        if s.phase != "over" and not s.fought and s.active == self.me:
-            for r, p in zip(s.seats[self.me].floor, C.powers(s, self.me)):
-                if C.why_no_attack(s, r) is None:
-                    n += self.w.ready * p
-        return n
+        return self.judge.worth(s, self.me)
 
     def lines(self, s: C.State, most: int) -> list[list[str]]:
         """The best few ways to play the turn from this dealt position, best first."""
@@ -477,11 +449,11 @@ class Bot:
                 break
             s = line.s
             if s.phase == "over":
-                found.append((worth(s, me, self.w), list(line.moves)))
+                found.append((self.judge.worth(s, me), list(line.moves)))
                 continue
             if s.asks:
                 continue
-            for _, sent, blocks in attacks(s, self.w, lv.attacks, 0.0 if lv.reply else 0.22) if not s.fought else [
+            for _, sent, blocks in attacks(s, self.judge, lv.attacks, 0.0 if lv.reply else 0.22) if not s.fought else [
                     (0.0, [], {})]:
                 t = C.clone(s)
                 if sent:
@@ -495,11 +467,11 @@ class Bot:
 
     def _finish(self, s: C.State) -> tuple[float, list[str]]:
         """What is left to build after the attack, then the other side's turn as far as it can be seen."""
-        lv, me, w = self.level, self.me, self.w
+        lv, me, judge = self.level, self.me, self.judge
         if s.phase == "over":
-            return worth(s, me, w), []
+            return judge.worth(s, me), []
         if s.asks and s.asks[0].seat != me:
-            return worth(s, me, w), []
+            return judge.worth(s, me), []
         lines = [Line(s, (), 0.0)] if not s.asks else []
         if s.fought or s.asks:
             lines = self._beam(s, lv.after, 5)
@@ -510,7 +482,7 @@ class Bot:
                 continue
             ends = [(line.s, line.moves)]
             if line.moves and not line.s.fought and line.s.phase == "main":  # a card lets it attack once more
-                for _, sent, blocks in attacks(line.s, w, 1, 0.0):
+                for _, sent, blocks in attacks(line.s, judge, 1, 0.0):
                     if sent:
                         t = C.clone(line.s)
                         _attack(t, sent, blocks)
@@ -521,37 +493,33 @@ class Bot:
                     if n > best[0]:
                         best = (n, list(moves))
         if best[0] == -math.inf:
-            return worth(s, me, w), []
+            return judge.worth(s, me), []
         return best
 
     def _after(self, s: C.State) -> float:
         """The turn ended, and the other side's best attack with what stands there now."""
-        me, w = self.me, self.w
+        me, judge = self.me, self.end
         if s.phase == "over":
-            return worth(s, me, w)
+            return judge.worth(s, me)
         t = C.clone(s)
         C.do(t, ("end",)) if not t.sent else None
         for _ in range(4):
             if not t.asks or t.phase == "over":
                 break
             C.do(t, C.moves(t)[0])
-        if t.phase == "over":
-            return worth(t, me, w)
-        n = worth(t, me, w)
-        if not self.level.reply:
-            return n
-        got, sent, blocks = attacks(t, w, 1, 0.12)[0]
+        if t.phase == "over" or not self.level.reply:
+            return judge.worth(t, me)
+        got, sent, blocks = attacks(t, self.judge, 1, 0.12)[0]
         if sent:
-            n -= max(0.0, got)
-        i = 1 - me
-        guards = sum(1 for r in t.seats[me].floor if r.ready and not C.shut(r))
-        bare = sorted((p for r, p in zip(t.seats[i].floor, C.powers(t, i)) if C.why_no_attack(t, r) is None),
-                      reverse=True)
-        open_ = sum(bare[guards:]) + (4 if bare else 0)
-        life = t.seats[me].life
-        if open_ >= life:
-            n -= w.danger * (3 + open_ - life)
-        return n
+            _attack(t, sent, blocks)
+        if t.phase == "over":
+            return judge.worth(t, me)
+        t.active, t.fought, t.phase, t.asks = me, False, "main", []  # as if they did nothing else
+        for r in t.seats[me].floor:
+            r.ready, r.stuck, r.fresh, r.turn = not r.stuck, False, False, 0
+        for r in t.seats[1 - me].floor:
+            r.turn = 0
+        return judge.worth(t, me)
 
 
 def _twins(s: C.State, i: int) -> set[str]:
@@ -576,17 +544,21 @@ def _first_copy(s: C.State, m: C.Move) -> C.Move:
     return (m[0], next(x for x in hand if s.names[x].name == name), *m[2:])
 
 
-def play_on(s: C.State, me: int, rng: random.Random, turns: int = 99, level: Level = QUICKEST) -> float:
+def play_on(s: C.State, me: int, rng: random.Random, last: int = 999, level: Level = QUICKEST, judge: Judge = JUDGE) -> float:
     """Play a dealt position on with a quick player on both sides: 1.0 if ``me`` wins, 0.0 if not, 0.5 for a draw, and
-    after ``turns`` more turns the chance the position gives. ``s`` is used up."""
-    bots = [Bot(seat, level, rng, sees=True) for seat in SEATS]
-    s.log, last = None, s.turn + turns
-    while (who := C.to_move(s)) is not None and s.turn <= last:
+    once turn ``last`` of the match begins the chance the position gives. ``s`` is used up."""
+    bots = [Bot(seat, level, rng, judge, sees=True) for seat in SEATS]
+    s.log = None
+    while (who := C.to_move(s)) is not None and s.turn < last:
         C.do(s, bots[who[0]].move(s))
     if s.phase != "over":
-        return 1 / (1 + math.exp(-worth(s, me, Weights()) / EVEN))
+        return chance(judge.worth(s, me))
     return 0.5 if s.winner is None else float(s.winner == me)
 
 
-def make(level: Level, **weights: float) -> Callable[[str, random.Random], Bot]:
-    return lambda seat, rng: Bot(seat, level, rng, replace(Weights(), **weights))
+def chance(worth: float) -> float:
+    return 1 / (1 + math.exp(-max(-30.0, min(30.0, worth / SCALE))))
+
+
+def make(level: Level) -> Callable[[str, random.Random], Bot]:
+    return lambda seat, rng: Bot(seat, level, rng)

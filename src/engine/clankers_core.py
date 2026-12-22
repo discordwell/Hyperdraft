@@ -426,16 +426,21 @@ def flag_on(r: Robot, key: str) -> bool:
     return key in r.card.on or any(key in p.card.on for p in r.parts)
 
 
-def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = False, alone: bool = False) -> int:
-    """What a card costs now; a part's price is for welding it on ``r``, a drone's ``alone`` for building it."""
+def _cuts(s: State, i: int) -> list[tuple[Callable, Optional[Robot]]]:
+    """What changes a seat's prices, and the robot it is on."""
+    return [(c.on["prices"], r) for c, r, _ in sources(s, i) if "prices" in c.on]
+
+
+def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = False, alone: bool = False,
+          cuts: Optional[list] = None) -> int:
+    """What a card costs now; a part's price is for welding it on ``r``, a drone's ``alone`` for building it. ``cuts``:
+    ``_cuts`` of the seat, for whoever asks many prices of one position."""
     n = YARD_PRICE if yard else c.cost + (DRONE_ALONE if alone and c.drone else 0)
     own = c.on.get("price")
     if own and not yard:
         n += own(s, i)
-    for src, holder, _ in sources(s, i):
-        cut = src.on.get("prices")
-        if cut:
-            n += cut(s, i, holder, c, r, yard)
+    for cut, holder in _cuts(s, i) if cuts is None else cuts:
+        n += cut(s, i, holder, c, r, yard)
     return n if n > 0 else 0
 
 
@@ -868,19 +873,20 @@ def moves(s: State) -> list[Move]:
             out += [("block", b.id, x) for b in free if can_block(s, i, b, a)]
         return out + [("hold",)]
     out = []
+    cuts = _cuts(s, i)
     for x, c in in_hand(s, i):
         if c.kind == CHASSIS or c.drone:
-            if price(s, i, c, alone=True) <= seat.compute:
+            if price(s, i, c, alone=True, cuts=cuts) <= seat.compute:
                 out.append(("build", x))
         if c.kind in PARTS:
-            out += [("weld", x, r.id) for side, r in weld_targets(s, i, c) if price(s, i, c, r) <= seat.compute]
-        elif c.kind == PROGRAM and price(s, i, c) <= seat.compute:
+            out += [("weld", x, r.id) for side, r in weld_targets(s, i, c) if price(s, i, c, r, cuts=cuts) <= seat.compute]
+        elif c.kind == PROGRAM and price(s, i, c, cuts=cuts) <= seat.compute:
             out += [("run", x)] if c.needs is None else [("run", x, t) for t in c.needs(s, i)]
-        elif c.kind == MACHINE and price(s, i, c) <= seat.compute:
+        elif c.kind == MACHINE and price(s, i, c, cuts=cuts) <= seat.compute:
             out.append(("set up", x))
     for p in s.yard:
         out += [("yard", p.id, r.id) for side, r in weld_targets(s, i, p.card)
-                if price(s, i, p.card, r, yard=True) <= seat.compute]
+                if price(s, i, p.card, r, yard=True, cuts=cuts) <= seat.compute]
     for r in seat.floor:
         out += [("down", p.id) for p in r.parts if p.card.drone and not p.used]
         if r.card.kind != CHASSIS and r.ready and not r.used:
