@@ -21,6 +21,8 @@ import type { ComesRow } from "../ahead.tsx";
 import { ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
+import { Standing } from "../staged.tsx";
+import { BILL_IS_ON } from "../stop.tsx";
 import type { HandCard } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, sheetHolds, sheetRoom } from "./fight.tsx";
@@ -75,6 +77,11 @@ export function Tab(props: CardState & { readonly card: Held; readonly spot: Han
         <span className="display" data-card-also="" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 2, fontSize: 13, lineHeight: 1 }}>
           {face.also.glyph !== undefined && <Glyph name={face.also.glyph} size={12} />}
           {face.also.text}
+        </span>
+      )}
+      {face.pinned !== undefined && (
+        <span data-bill="" role="img" aria-label={BILL_IS_ON} style={{ display: "inline-flex", flex: "none" }}>
+          <Standing art={face.pinned} h={TAB_COST} />
         </span>
       )}
       <span className="display" style={{ flex: 1, minWidth: 0, fontSize: props.px, lineHeight: `${lineH(props.px)}px`, textAlign: "left", textTransform: "uppercase", display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal", hyphens: "none" }}>

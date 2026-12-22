@@ -990,10 +990,12 @@ export type CardFace = {
    */
   readonly marks?: readonly (readonly CardMark[])[];
   /**
-   * What playing it takes besides its cost, as it stands now (Last Train's health for the energy she is short of): a mark
+   * What playing it takes besides its cost, as it stands now (health, for the energy she is short of): a mark
    * under the cost, off the name, wherever the face is drawn.
    */
   readonly also?: CardMark;
+  /** What the game has pinned on this card, by the name its `CardSlots.pinned` draws it by (a bill of sale). */
+  readonly pinned?: string;
 };
 
 /** One icon with its number, an icon alone, or a number or sign alone. */
@@ -1009,6 +1011,8 @@ export type CardSlots = {
    * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
    */
   readonly rarityRoom?: (face: CardFace, w: number) => number;
+  /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
+  readonly pinned?: (what: string, h: number) => ReactNode;
   /** The strip across the face's foot; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean) => ReactNode;
   /**

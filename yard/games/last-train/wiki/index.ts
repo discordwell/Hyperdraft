@@ -23,6 +23,7 @@ import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
+import { foeSign, signNumber } from "../client/foe-signs.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
@@ -82,19 +83,28 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   drag: { title: "Lays Drag", line: "It adds the number beside it to your Drag." },
   board: { title: "Climbs aboard", line: "It climbs onto one of your carriages, which then sits out." },
   hook: { title: "Hooks a carriage", line: "It takes your back carriage off the train." },
+  pull: { title: "Pull", line: "It takes the carriage that hit hardest in your last pass off the train, into your discard pile." },
   light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass, and burns up as that turn ends." },
   build: { title: "Builds", line: "It builds a model out of its own health. If it can't, it hits you and your back carriage for the number beside it." },
+  freeze: { title: "Freezes a carriage", line: "It freezes one of your carriages, which sits out your next pass." },
+  turn: { title: "Turns the train", line: "It turns your train end for end: your back carriage is now at the front." },
+  rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its hit gets past your Block." },
+  halve: { title: "Halves your Heat", line: "It lets out half of your Heat." },
+  tip: { title: "Tips a carriage", line: "It destroys the carriage it stands on." },
+  cut: { title: "Cuts a carriage off", line: "It destroys your back carriage, unless you Highball this turn." },
+  kick: { title: "Kicks a carriage off", line: "It destroys the carriage it stands on and steps onto the one ahead. On your front carriage it hits you instead." },
+  arrive: { title: "Arrives", line: "It calls in a helper. While the helper stands, it hits you instead." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 
-/** The chips the fight draws for a foe's word to the train, as the client does (client/facts.tsx `heldChip`). */
+/** What follows the number of a word that hits once for that much of each thing it counts. */
+const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each" };
+/** The chips the fight draws for a foe's word to the train (client/foe-signs.ts). */
 const mechChips: MechChips = (op) => {
-  if (op.id !== TRAIN) return [];
-  const n = typeof op.n === "number" && op.n > 0 ? String(op.n) : "";
-  if (op.ev.startsWith("board:")) return [{ glyph: "board", n, family: "harm" }];
-  if (op.ev.startsWith("light:")) return [{ glyph: "light", n: "", family: "harm" }];
-  if (op.ev === "drag" || op.ev === "hook") return [{ glyph: op.ev, n, family: "harm" }];
-  return op.ev === "town" ? [{ glyph: "build", n, family: "board" }] : [];
+  const sign = op.id === TRAIN ? foeSign(op.ev) : null;
+  if (sign === null) return [];
+  const n = signNumber(op.ev, typeof op.n === "number" ? op.n : 0);
+  return [{ glyph: sign.glyph, n: n === null ? "" : `${n}${FOR_EACH[op.ev] ?? ""}`, family: sign.glyph === "build" ? "board" : "harm" }];
 };
 /** A hit on a carriage has a glyph of its own (`car:rear`, `car:front`, `car:mine`). */
 const hitGlyph: HitGlyph = (flags) => (flags.some((f) => f.startsWith("car:")) ? "car-hit" : null);

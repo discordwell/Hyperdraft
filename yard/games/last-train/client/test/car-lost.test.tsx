@@ -13,6 +13,7 @@ import { aspectOf } from "../art.tsx";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { RATTLED, STRENGTH } from "../../content/foes.ts";
+import { movesOf } from "../../../../packages/wiki/src/behaviour.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { hookLoadRect, lostLine } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -192,6 +193,34 @@ describe("a hit aimed at a carriage", () => {
     const onDaisy = intentOf({ name: "Snap", text: "", parts: [{ ...part, flags: undefined }] } as never, false)!.chips[0]!;
     expect(onDaisy.glyph).toBe("hit");
     expect(onDaisy.tip).toBe("Snap: 8 damage.");
+  });
+});
+
+describe("a foe's word to the train", () => {
+  // Regression (played, 2026-12-22): one about to kick a carriage off showed the 48 it throws the brake for, which it does
+  // only from the front carriage, and eight different words showed the one plain sign.
+  it("has a sign of its own, the same on its plate, to the facts and on the wiki, and a number only where the word deals or takes it now", async () => {
+    const { intentOf } = await import("../table.tsx");
+    const { heldChip } = await import("../facts.tsx");
+    const { wikiData } = await import("../../wiki/index.ts");
+    const { glyphs } = await import("../glyphs.tsx");
+    const evs = [...new Set(Object.values(game.content.enemies).flatMap((d) => movesOf(d!.pattern).flatMap((m) => m.effect.flatMap((op) => (op.op === "mech" && op.id === TRAIN ? [op.ev] : [])))))];
+    expect(evs.length).toBeGreaterThan(15);
+    const drawn = new Map(evs.map((ev) => {
+      const part = { part: "mech", by: TRAIN, ev, n: 48, text: "does it" } as never;
+      const chip = intentOf({ name: "Move", text: "", parts: [part] } as never, false)!.chips[0]!;
+      expect(heldChip(part), ev).toEqual({ glyph: chip.glyph, n: chip.n, times: 1 });
+      expect(Object.keys(glyphs), ev).toContain(chip.glyph);
+      const [on] = wikiData.mechChips!({ op: "mech", id: TRAIN, ev, n: 48 } as never);
+      expect([on?.glyph, on?.n === ""], ev).toEqual([chip.glyph, chip.n === null]);
+      expect(wikiData.glyphs![chip.glyph], ev).toBeDefined();
+      return [ev.split(":")[0]!, { glyph: chip.glyph, n: chip.n }] as const;
+    }));
+    expect([...drawn.values()].filter((d) => d.glyph === "act")).toEqual([]);
+    expect([drawn.get("kick"), drawn.get("call")]).toEqual([{ glyph: "kick", n: null }, { glyph: "arrive", n: null }]);
+    // Those two deal the same thing: a hit for each of something.
+    const apart = [...drawn].filter(([w]) => w !== "bill" && w !== "pack").map(([, d]) => d.glyph);
+    expect(new Set(apart).size).toBe(apart.length);
   });
 });
 

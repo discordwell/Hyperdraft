@@ -398,15 +398,19 @@ describe("a row of plates", () => {
 // ---- the struck figure (screen.figure-size) --------------------------------------------------------------------------
 
 /**
- * A figure's drawn height in a pose as a share of its idle's: the stage draws every pose at its idle's scale
- * (packages/shell/src/stage/actors.ts `scaleOf`), and a pose it has no picture of as its idle.
+ * A figure's drawn size in a pose as a share of its idle's: the stage draws every pose at its idle's scale
+ * (packages/shell/src/stage/actors.ts `scaleOf`), and a pose it has no picture of as its idle. One doubled up by a blow
+ * (the Cow Tipper, a Gandy Dancer) is as large as it was, and only lower: its size is its height, or the side of the square
+ * it fills where that is more.
  */
 function poseShare(artKey: string, pose: string): number {
   const id = paintedId(artKey);
   const idle = id === null ? undefined : SIZES[`char.${id}.idle`];
   const own = id === null ? undefined : SIZES[`char.${id}.${pose}`];
-  return idle === undefined || own === undefined ? 1 : (own.box[3] - own.box[1]) / (idle.box[3] - idle.box[1]);
+  return idle === undefined || own === undefined ? 1 : Math.max((own.box[3] - own.box[1]) / (idle.box[3] - idle.box[1]), Math.sqrt(filled(own) / filled(idle)));
 }
+
+const filled = ({ box: [x0, y0, x1, y1] }: { readonly box: readonly [number, number, number, number] }): number => (x1 - x0) * (y1 - y0);
 
 const LEVELS: readonly MotionLevel[] = ["off", "light", "lively"];
 

@@ -16,7 +16,7 @@ import type { DesignBox, FigureId, PageKind, StageFigure, StageScene, Weight } f
 import { aspectOf } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, LtObs, Model, Spot, TrainLayout } from "./shape.tsx";
 import type { DrawnTrain } from "./road.tsx";
-import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainNow } from "./road.tsx";
+import { BILL, NAILED, OFF_CARS, RIDER_TALL, SUNK, trainInFight, trainNow } from "./road.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
 import { RAIL, bareTrain, trainLayout, trainUnits } from "./layout.tsx";
@@ -97,7 +97,8 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
+  const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
+  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), ...bills], acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
 }
 
 const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));
@@ -128,14 +129,16 @@ export function titleScene(box: DesignBox): StageScene {
   return runningScene(box, "title", 1, { cars: TITLE_CARS, rail, engine, x: (w - engine) / 2 });
 }
 
-/** The riders on a train alone on its rail, each where she sits (road.tsx), and the Devil's bills on its carriages: each goes with what it is on. */
-function onBoard(run: DrawnTrain, l: ReturnType<typeof bareTrain>): { readonly aboard: readonly StageFigure[]; readonly bills: readonly StageFigure[] } {
+/** The riders on a train, each where she sits (road.tsx), those on one roof side by side, and the Devil's bills on its carriages: each goes with what it is on. */
+function onBoard(run: Pick<DrawnTrain, "bills" | "seated">, l: { readonly engine: Spot; readonly cars: readonly Spot[]; readonly caboose: Spot }): { readonly aboard: readonly StageFigure[]; readonly bills: readonly StageFigure[] } {
   const spot = (id: FigureId, art: string, feet: Spot["feet"], height: number): Spot => ({ id, art, feet, height, box: { x: feet.x, y: feet.y - height, w: 0, h: height } });
   const E = l.engine.box;
+  const back = run.seated.filter((r) => r.seat === "back").map((r) => r.key);
   const aboard = run.seated.map(({ key, seat }) => {
     const off = seat === "front" || seat === "tender" ? OFF_CARS[seat] : null;
     const on = off !== null ? l.engine : typeof seat === "number" ? (l.cars[seat - 1] ?? l.caboose) : l.caboose;
-    const feet = off === null ? { x: on.feet.x, y: on.box.y + SUNK * on.height } : { x: E.x + off.x * E.w, y: on.feet.y - off.up * E.h };
+    const x = seat === "back" ? on.box.x + (on.box.w * (back.indexOf(key) + 1)) / (back.length + 1) : on.feet.x;
+    const feet = off === null ? { x, y: on.box.y + SUNK * on.height } : { x: E.x + off.x * E.w, y: on.feet.y - off.up * E.h };
     return figure(spot(`rider:${key}`, key, feet, RIDER_TALL[key] * E.h), "medium", "left", on.id);
   });
   const bills = run.bills.flatMap((n) => {

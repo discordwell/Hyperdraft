@@ -11,7 +11,7 @@ import { OFFER_KEYS } from "../content/events/offers.ts";
 import type { OfferKey } from "../content/events/offers.ts";
 import { CAST_FIGHTS, CAST_FOES } from "../content/events/cast.ts";
 import type { FightKey } from "../content/keys.ts";
-import { CINDER, fight, foe } from "../content/keys.ts";
+import { CINDER, FIGHTS, fight, foe } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { OWED, RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import type { OwedKey, RiderKey } from "../content/riders.ts";
@@ -20,6 +20,7 @@ import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { Term } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Way } from "../mechanics/road/index.ts";
+import { turnHard } from "../mechanics/road/chart.ts";
 import { standsOnTrain } from "../mechanics/road/train.ts";
 import { fightTrain, runTrain, take, winFight } from "./helpers/chart-walk.ts";
 import type { Difficulty, Has, Run } from "./helpers/road-stops.ts";
@@ -628,6 +629,23 @@ describe("a fight that a stop starts or puts on the line", () => {
     const later = stops.filter((x) => x.row > (ahead[0]?.row ?? 0) && x.kind === "fight");
     const as = standing("unknown", { act: 3, stands: "a3-moon" }).run.map!.stops;
     for (const x of later) expect(x).toEqual(as.find((y) => y.id === x.id));
+  });
+
+  // Regression: late, she could come to the hard fight she had already fought in the act.
+  it("late: the hard fight she comes to is one that stands nowhere else on the chart, or failing that one she has not fought", () => {
+    let turned = 0;
+    for (let n = 1; n <= 24; n++) {
+      const { run } = standing("unknown", { act: 3, stands: "a3-moon", seed: n });
+      const all = Object.values(FIGHTS).filter((f) => f.kind === "hard" && f.act === 3).length;
+      const on = new Set(run.map!.stops.flatMap((s) => (s.kind === "hard" ? [s.case] : [])));
+      const fought = new Set(run.map!.stops.flatMap((s) => (s.kind === "hard" && run.map!.taken.includes(s.id) ? [s.case] : [])));
+      const was = new Map(run.map!.stops.map((s) => [s.id, s.kind]));
+      turnHard(run, runTrain({ run } as never));
+      const laid = run.map!.stops.filter((s) => s.kind === "hard" && was.get(s.id) === "fight").map((s) => s.case);
+      turned += laid.length;
+      for (const k of laid) expect((on.size < all ? on : fought).has(k), `seed ${n}: ${k}`).toBe(false);
+    }
+    expect(turned).toBeGreaterThan(5);
   });
 
   it("the Big Moon jumped: the next stops are those a row further on, and the day is theirs", () => {

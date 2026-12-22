@@ -28,6 +28,7 @@ import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
 import { seamOf } from "./engine.tsx";
+import { foeSign, signNumber } from "./foe-signs.ts";
 import { INTRO } from "./intro.ts";
 import type { BerthSet, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
@@ -36,9 +37,6 @@ import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
 import { townWork } from "./table.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
-
-/** The train's words to a foe's intent, by the glyph the fight draws each with (contract.md section 6). */
-const TRAIN_GLYPH: Readonly<Record<string, string>> = { drag: "drag", hook: "hook", pull: "pull", town: "build" };
 
 /**
  * An intent's part as the state holds it, by the glyph the fight draws it with: a hit, Block as a guard, a status by
@@ -62,10 +60,8 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
       return { glyph: "act", n: p.amount, times: 1 };
     case "mend":
       return { glyph: "health", n: p.amount, times: 1 };
-    case "mech": {
-      const glyph = p.ev.startsWith("board:") ? "board" : p.ev.startsWith("light:") ? "light" : (TRAIN_GLYPH[p.ev] ?? "act");
-      return { glyph, n: p.n > 0 ? p.n : null, times: 1 };
-    }
+    case "mech":
+      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1 };
     default:
       return { glyph: "act", n: null, times: 1 };
   }
