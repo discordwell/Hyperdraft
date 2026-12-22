@@ -418,11 +418,14 @@ export const ZONE = {
   fix: "study",
   line: "line",
   inPlay: "in-play",
+  /** The Wood Chipper: what it eats flies there, and what comes out flies from there. */
+  chipper: "chipper",
 } as const;
 
-/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land). */
+/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it). */
 export const DROP = {
   stage: "stage",
+  chipper: "chipper",
   foe: (uid: number): string => `e${uid}`,
 } as const;
 
@@ -430,6 +433,7 @@ export const DROP = {
 export const CONTROL = {
   endTurn: "end-turn",
   playHere: "play-here",
+  feed: "feed",
   line: "line",
   deck: "deck",
   map: "map",
@@ -495,7 +499,7 @@ export const GLYPHS = [
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, put by for the next fight, or free
-  "worm", "put_by", "stamped",
+  "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
   "seen", "fat", "gets_up", "long",
   // intents, by the parties' wants (packet section 4) and their acts

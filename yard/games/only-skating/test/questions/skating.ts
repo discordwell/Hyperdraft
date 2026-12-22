@@ -256,6 +256,17 @@ export const PROOFS: Proofs = {
       expect(lineIn(game, rides(s)).grip).toBe(2);
     },
   },
+  "how-many-grips": {
+    says: "fact",
+    shows: "with two Grips she rides through two such turns, and with one she falls on the second; blocked whole, a turn takes none",
+    run: () => {
+      const s = plays(start({ foes: 2 }), ["kickflip"]);
+      const next = (grip: number): GameState => rides(marked(s, { grip }));
+      expect(falls(marked(s, { grip: 2 }))).toBe(false);
+      expect([falls(next(2)), falls(next(1))]).toEqual([false, true]);
+      expect(lineIn(game, rides(blockIs(marked(s, { grip: 2 }), 99))).grip).toBe(2);
+    },
+  },
   "grip-and-decay": {
     says: "no",
     shows: "a ride with nothing getting through takes the hand trick off the bar and leaves the Grip",
@@ -291,12 +302,22 @@ export const PROOFS: Proofs = {
   },
   "harder-every-turn": {
     says: "fact",
-    shows: "the closing-in hits of rides in a row are the answer's, and after a landing the first again",
+    shows: "the closing-in hits of rides in a row are the answer's, and after a landing the first again; landing every turn, the first turn they close in all the same is the answer's",
     run: (a) => {
       expect(a).toContain(`${closingHits(start(), 3).join(", then ")}, doubling`);
       const s = rides(rides(start()));
       const landed = lands(lined(s, 1));
       expect(closingHits(landed, 1)).toEqual(closingHits(start(), 1));
+      // Landing every turn, the first on which a landing brings as many hits as a ride: they close in on both.
+      let x = start();
+      let turn = 1;
+      for (; turn < 30; turn++) {
+        const up = lined(x, 1);
+        const land = `land:${foes(up)[0]}`;
+        if (hitsOn(up, land).length === hitsOn(up).length) break;
+        x = lands(up);
+      }
+      expect(a).toContain(`From turn ${turn} of a fight`);
     },
   },
   "block-the-closing-in-hit": {
@@ -316,6 +337,15 @@ export const PROOFS: Proofs = {
       const s = start({ hand: ["three_sixty", "frontside_180", "frontside_180"] });
       expect(timesOf(plays(s, ["three_sixty"]))).toBe(timesOf(plays(s, ["frontside_180", "frontside_180"])));
       expect(a).toContain(`makes a landing ×${timesOf(plays(s, ["frontside_180"]))}, two make it ×${timesOf(plays(s, ["three_sixty"]))}`);
+    },
+  },
+  "three-spins-or-four": {
+    says: "fact",
+    shows: "a line lands at the answer's two figures with three spins up and with four, and no step before or after is as big",
+    run: (a) => {
+      const at = (spin: number): number => timesOf(lined(start(), 9, { spin }));
+      expect(a).toContain(`three spins land at ×${at(3)}, four at ×${at(4)}.`);
+      for (const n of [1, 2, 4, 5, 6]) expect(at(n + 1) - at(n), `${n} to ${n + 1}`).toBeLessThan(at(4) - at(3));
     },
   },
   "past-four-spins": {
@@ -359,6 +389,16 @@ export const PROOFS: Proofs = {
       expect(barOf(more)).toEqual(barOf(s));
       const deals = (x: GameState): number => foeHp(x)[0]! - foeHp(lands(x))[0]!;
       expect(deals(more) - deals(s)).toBe(lineIn(game, more).plainPoints);
+    },
+  },
+  "is-an-ollie-worth-it": {
+    says: "fact",
+    shows: "with one spin up, a trick of each other kind lands for more than an Ollie does, though none has as many points; an Ollie lands for its points and no more",
+    run: (a) => {
+      const s = lined(start(), 9, { spin: 1 });
+      const more = (k: "ollie" | "frontside_180" | "kickflip" | "fifty_fifty" | "tail_grab"): number => foeHp(lands(s))[0]! - foeHp(lands(plays(s, [k])))[0]!;
+      expect(a).toContain(`adds its ${more("ollie")} `);
+      for (const k of ["frontside_180", "kickflip", "fifty_fifty", "tail_grab"] as const) expect(more(k), k).toBeGreaterThan(more("ollie"));
     },
   },
   "double-take-a-landing": {

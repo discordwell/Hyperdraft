@@ -200,6 +200,7 @@ const words: Partial<Words> = {
   fightPassed: "Fight won",
   dayOffName: { rest: "Rest", study: "Fix", fence: "Shop" },
   dayOffAction: { rest: "rest", study: "fix a card", fence: "shop" },
+  upgrade: { act: "fix", done: "fixed" },
   finishUpgrades: "leave without fixing a card",
   leaveShop: "leave the shop",
   money: "coin",

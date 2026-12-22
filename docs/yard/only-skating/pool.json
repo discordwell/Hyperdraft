@@ -4526,10 +4526,11 @@
   "name": "Wood Chipper",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "The first card you play each fight leaves your deck for good.",
-  "job": "Ten fights take the starter out, one card at a time, and she picks which.",
+  "text": "Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good.",
+  "job": "Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight.",
   "enables": [
-   "shuffle"
+   "shuffle",
+   "energy"
   ],
   "wants": [],
   "builds": [
