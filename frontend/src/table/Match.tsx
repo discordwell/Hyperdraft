@@ -1,0 +1,267 @@
+/** `/play/<match>`: a board with the frame around it. */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { DRAFT, doorOf, playOf } from '../routes';
+import { table as server } from './api';
+import { End } from './End';
+import { Connect, Said, across } from './Guest';
+import { Intro } from './Intro';
+import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
+import { Log, standing, teller } from './Log';
+import { PACES, forget, introSeen, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
+import type { GameModule } from './module';
+import { PlayProvider, usePlay } from './play';
+import { useTable, type Table } from './useTable';
+import { AskedChoice } from './kit/Choice';
+import { Controls } from './kit/things';
+import { Inspect } from './kit/Inspect';
+import { Motion } from './kit/motion';
+import { Announce, Banner, Held, Notes } from './kit/Over';
+import { Sheet } from './kit/Sheet';
+import { BookSign, LogSign, MenuSign } from './kit/icons';
+
+const END_AFTER_MS = 1300; // the last blow is seen before the end is told
+
+export default function MatchPage() {
+  const { matchId = '' } = useParams();
+  return <Match key={matchId} id={matchId} />;
+}
+
+function Match({ id }: { id: string }) {
+  const [pace, setPace] = useState<Pace>(readPace);
+  const table = useTable(id, PACES[pace]);
+  const loaded = useGameModule(table.page?.game ?? null);
+  const { page, step, gone } = table;
+  const turn = step?.board.turn ?? 0;
+  useEffect(() => {
+    if (page) remember(page, turn);
+  }, [page, turn]);
+  const [was] = useState(() => Object.values(leftMatches()).find((m) => m.id === id) ?? null);
+  useEffect(() => {
+    if (gone) forget(id);
+  }, [gone, id]);
+
+  const door = page?.game ?? was?.game;
+  if (gone) return <Plain title={gone}>{door && <Link className="t-button t-main" to={doorOf(door)}>New match</Link>}</Plain>;
+  if (loaded.state === 'none') return <Plain title="This game has no board here yet." />;
+  if (loaded.state === 'failed') return <Plain title="The game did not load."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Try again</button></Plain>;
+  if (loaded.state === 'loading' || !table.board) return <Waiting />;
+  const keepPace = (p: Pace) => {
+    writePace(p);
+    setPace(p);
+  };
+  return (
+    <Dressed game={loaded.game} page="match">
+      <Framed table={table} game={loaded.game} pace={pace} setPace={keepPace} />
+    </Dressed>
+  );
+}
+
+type Panel = 'log' | 'menu' | 'intro' | null;
+
+function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void }) {
+  const go = useNavigate();
+  const page = table.page!;
+  const [panel, setPanel] = useState<Panel>(() => (introSeen(game.id) ? null : 'intro'));
+  const [ended, setEnded] = useState<'no' | 'told' | 'aside'>('no');
+  const [again, setAgain] = useState<'ready' | 'busy' | 'failed'>('ready');
+  const tell = useMemo(() => teller(game, page), [game, page]);
+
+  const over = !!table.over;
+  const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
+  useEffect(() => {
+    if (!over) return;
+    const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), END_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [over]);
+
+  const closeIntro = useCallback(() => {
+    markIntro(game.id);
+    setPanel(null);
+  }, [game.id]);
+
+  const rematch = () => {
+    setAgain('busy');
+    server.again(page.id).then((next) => go(playOf(next.id)), () => setAgain('failed'));
+  };
+
+  const { Board } = game;
+  return (
+    <PlayProvider
+      game={game} table={table}
+      over={(
+        <>
+          <Motion />
+          {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
+          {panel !== 'intro' && !empty && <YourTurn table={table} game={game} />}
+          <Announce />
+          <Held />
+          <AskedChoice />
+          <SpareControls />
+          <Inspect />
+          <Notes />
+          {panel === 'log' && <Log table={table} game={game} tell={tell} onClose={() => setPanel(null)} />}
+          {panel === 'menu' && (
+            <Menu
+              table={table} game={game} pace={pace} setPace={setPace} onClose={() => setPanel(null)}
+              onIntro={() => setPanel('intro')}
+            />
+          )}
+          {empty && <Connect guest={page.guest!} onLeave={() => go(doorOf(game.id))} />}
+          {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} />}
+          {ended === 'told' && over && (
+            <End
+              table={table} game={game} tell={tell} again={again} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
+              onLookBack={() => {
+                setEnded('aside');
+                setPanel('log');
+              }}
+            />
+          )}
+        </>
+      )}
+      strip={(
+        <Strip
+          table={table} game={game} tell={tell} panel={panel} setPanel={setPanel}
+          onEnd={ended === 'aside' ? () => {
+            table.revisit(null);
+            setPanel(null);
+            setEnded('told');
+          } : undefined}
+        />
+      )}
+    >
+      <Board board={table.board!} table={table} />
+    </PlayProvider>
+  );
+}
+
+/** The frame's one line: what game, whose turn, what is happening; the log and the menu. Looking back, it is the way through the steps. */
+function Strip({ table, game, tell, panel, setPanel, onEnd }: {
+  table: Table; game: GameModule; tell: ReturnType<typeof teller>; panel: Panel; setPanel: (p: Panel) => void; onEnd?: () => void;
+}) {
+  const { page, step, steps, coming, board } = table;
+  const lines = useMemo(() => standing(steps), [steps]);
+  const say = coming ?? (table.watching || table.lookingBack ? step : null);
+  const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board) : null;
+  const at = lines.findIndex((s) => s.n === step?.n);
+  const to = (i: number) => {
+    const next = lines[i];
+    if (next) table.revisit(next.n === steps.length - 1 ? null : next.n);
+  };
+  const live = useRef(to);
+  live.current = to;
+  useEffect(() => {
+    if (!table.lookingBack) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') live.current(at - 1);
+      else if (e.key === 'ArrowRight') live.current(at + 1);
+      else if (e.key === 'Escape') table.revisit(null);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [table, at]);
+  const toggle = (p: Panel) => setPanel(panel === p ? null : p);
+
+  if (table.lookingBack) {
+    return (
+      <header className="t-strip" data-back="">
+        <button type="button" className="t-icon" aria-label="The step before" disabled={at <= 0} onClick={() => to(at - 1)}>‹</button>
+        <button type="button" className="t-icon" aria-label="The next step" onClick={() => to(at + 1)}>›</button>
+        <span className="t-strip-said">{said ?? step?.label}</span>
+        <button type="button" className="t-icon" aria-label="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
+        <button type="button" className="t-button t-main" onClick={() => table.revisit(null)}>Back to now</button>
+      </header>
+    );
+  }
+  const other = across(page!);
+  const mover = page!.watch && page!.moving === 'you' ? page!.guest?.name ?? 'Your AI' : other;
+  const away = !!page!.guest?.name && !page!.guest.here && page!.moving === page!.guest.side;
+  const whose = table.over ? null
+    : away && table.thinking ? `${page!.guest!.name} has gone quiet. Tell it to go on in its own app.`
+      : table.thinking ? `${mover} is thinking` : table.watching ? other : 'Your turn';
+  return (
+    <header className="t-strip" data-said={said ? '' : undefined}>
+      <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
+      <span className="t-strip-turn">{game.turnName?.(board!) ?? `Turn ${board!.turn}`}</span>
+      <span className="t-strip-said" aria-live="polite">
+        {table.offline ? 'The server does not answer. Trying again.' : said ?? whose}
+      </span>
+      {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
+      <span className="t-strip-decks">{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
+      <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
+      <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
+      <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
+    </header>
+  );
+}
+
+/** Who plays the other side: our bot at its level, or the person's AI by its name. */
+const opponent = (page: NonNullable<Table['page']>): string =>
+  (page.guest?.side === 'foe' ? page.guest.name ?? 'your AI' : page.level === 'hard' ? 'Hard' : 'Regular');
+
+const PACE_WORDS: Record<Pace, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
+
+function Menu({ table, game, pace, setPace, onClose, onIntro }: {
+  table: Table; game: GameModule; pace: Pace; setPace: (p: Pace) => void; onClose: () => void; onIntro: () => void;
+}) {
+  const page = table.page!;
+  const [sure, setSure] = useState(false);
+  return (
+    <Sheet title={game.name} onClose={onClose} className="t-menu">
+      <dl className="t-menu-facts">
+        <div><dt>{page.watch ? page.guest?.name ?? 'Your AI' : 'You'}</dt><dd>{page.decks.you.name}</dd></div>
+        <div><dt>Against</dt><dd>{page.decks.foe.name}</dd></div>
+        {page.guest?.side === 'foe' ? <div><dt>Played by</dt><dd>{page.guest.name ?? 'Your AI'}</dd></div>
+          : <div><dt>Level</dt><dd>{page.level === 'hard' ? 'Hard' : 'Regular'}</dd></div>}
+      </dl>
+      <div className="t-menu-pace" role="group" aria-label="How fast the other side moves">
+        <span>Its moves</span>
+        {(Object.keys(PACES) as Pace[]).map((p) => (
+          <button key={p} type="button" className="t-button" aria-pressed={p === pace} onClick={() => setPace(p)}>{PACE_WORDS[p]}</button>
+        ))}
+      </div>
+      <div className="t-menu-ways">
+        <button type="button" className="t-button" onClick={onIntro}>How it plays</button>
+        {game.wiki && <Link className="t-button" to={`${DRAFT}/${game.id}/wiki`} target="_blank">Wiki</Link>}
+        <Link className="t-button" to={DRAFT}>Leave, and come back later</Link>
+        {!table.over && !page.watch && (sure
+          ? <button type="button" className="t-button t-danger" onClick={() => { void table.concede(); onClose(); }}>Yes, give up</button>
+          : <button type="button" className="t-button" onClick={() => setSure(true)}>Give up</button>)}
+      </div>
+    </Sheet>
+  );
+}
+
+function YourTurn({ table, game }: { table: Table; game: GameModule }) {
+  const [words, setWords] = useState<string | null>(null);
+  const last = useRef<number | null>(null);
+  const turn = table.board?.turn ?? 0;
+  useEffect(() => {
+    if (!table.yours || last.current === turn) return;
+    last.current = turn;
+    setWords(null);
+    const say = game.banner ? game.banner(table.board!) : 'Your turn';
+    const timer = setTimeout(() => setWords(say), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table.yours, turn, game]);
+  // A card that broke is told where the person looks.
+  const { note } = usePlay();
+  const { step } = table;
+  useEffect(() => {
+    if (step?.kind === 'fault' && !table.lookingBack) note(step.label);
+  }, [step, table.lookingBack, note]);
+  return <Banner words={words} />;
+}
+
+/** Undo and End turn for a board that does not place them itself. */
+function SpareControls() {
+  const { el, table } = usePlay();
+  const [spare, setSpare] = useState(false);
+  useEffect(() => {
+    const own = el('controls');
+    setSpare(own === null || !!own.closest('.t-spare'));
+  }, [el, table.step]);
+  return spare ? <div className="t-spare"><Controls /></div> : null;
+}

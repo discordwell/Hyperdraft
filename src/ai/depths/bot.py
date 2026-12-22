@@ -53,7 +53,7 @@ from __future__ import annotations
 import random
 from typing import Any, Optional
 
-from src.ai.core.budget import HARD, REGULAR, Budget
+from src.ai.core.budget import HARD_CEILING_S, Budget, tiers
 from src.ai.core.fork import fork
 from src.ai.core.planner import WIN, PlannerBot
 from src.ai.core.port import Action, Decision, GamePort
@@ -64,10 +64,7 @@ from src.engine import depths
 from src.engine import depths_actions as A
 
 TIERS = ("regular", "hard")
-BUDGETS = {
-    "regular": Budget(search_nodes=24, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-    "hard": Budget(search_nodes=128, beam=8, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
-}
+BUDGETS = tiers(Budget(search_nodes=128, beam=8, worlds=3, replay_lines=3, wall_ceiling_s=HARD_CEILING_S))
 EVALUATION = Evaluation.load()
 # How far ``leaf`` plays the other seat's answers on before it scores: a reply, then a pay offer at most.
 _FOLLOW = 4

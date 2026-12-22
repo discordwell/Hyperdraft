@@ -1,0 +1,81 @@
+/** A painting at the size it is drawn, and a plain card face that a game colours with its own CSS. */
+import { useState, type CSSProperties, type ReactNode } from 'react';
+
+const WIDTHS = [160, 320, 640, 1280];
+
+/** The address of a painting: "card/depths/submarine_fleet/x.png", "scp/...", "clankers/CLAN/..." (see `/api/pic`). */
+export function pic(art: string, width: number): string {
+  if (/^(https?:)?\//.test(art)) return art;
+  const w = WIDTHS.find((x) => x >= width) ?? 1280;
+  return `/api/pic/${art.split('/').map(encodeURIComponent).join('/')}?w=${w}`;
+}
+
+export interface PaintingProps {
+  art?: string | null;
+  /** About how wide it is drawn, in CSS pixels. */
+  width: number;
+  alt?: string;
+  className?: string;
+  /** Where to look when it is cropped, as CSS object-position. */
+  focus?: string;
+  /** Drawn when there is no picture. */
+  children?: ReactNode;
+}
+
+export function Painting({ art, width, alt = '', className = '', focus, children }: PaintingProps) {
+  const [broken, setBroken] = useState<string | null>(null);
+  if (!art || broken === art) return <div className={`t-painting t-blank ${className}`}>{children}</div>;
+  const own = pic(art, width);
+  return (
+    <img
+      className={`t-painting ${className}`} src={own} alt={alt} draggable={false} decoding="async"
+      srcSet={own.startsWith('/api/pic/') ? `${own} 1x, ${pic(art, width * 2)} 2x` : undefined}
+      style={focus ? { objectPosition: focus } : undefined} onError={() => setBroken(art)}
+    />
+  );
+}
+
+export interface CardFaceProps {
+  name: string;
+  art?: string | null;
+  /** About how wide it is drawn, in CSS pixels, for the painting. The face itself scales with its box. */
+  width?: number;
+  focus?: string;
+  /** Top left. */
+  cost?: ReactNode;
+  /** Bottom left and right: attack and health, value, points. */
+  left?: ReactNode;
+  right?: ReactNode;
+  /** Rules text; draw it only where it can be read (`size === 'large'`). */
+  text?: ReactNode;
+  /** A line over the text: the kind of card. */
+  line?: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+  /** Drawn in place of a missing painting. */
+  children?: ReactNode;
+}
+
+/** The painting fills the card; the name lies along its foot. Colour it by `--t-frame`; sizes are in `cqw`, so it reads the same at any width. */
+export function CardFace({ name, art, width = 160, focus, cost, left, right, text, line, className = '', style, children }: CardFaceProps) {
+  return (
+    <div className={`t-face ${className}`} style={style} data-text={text ? '' : undefined}>
+      <div className="t-face-in">
+        <Painting art={art} width={width} focus={focus}>{children}</Painting>
+        {cost !== undefined && <span className="t-face-cost">{cost}</span>}
+        <div className="t-face-foot">
+          <span className="t-face-name">{name}</span>
+          {line && <span className="t-face-line">{line}</span>}
+          {text && <div className="t-face-text">{text}</div>}
+        </div>
+        {left !== undefined && <span className="t-face-left">{left}</span>}
+        {right !== undefined && <span className="t-face-right">{right}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** The back of a card nobody may see. */
+export function CardBack({ className = '', children }: { className?: string; children?: ReactNode }) {
+  return <div className={`t-face t-back ${className}`}><div className="t-face-in">{children}</div></div>;
+}
