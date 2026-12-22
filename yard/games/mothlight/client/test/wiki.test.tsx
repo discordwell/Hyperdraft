@@ -45,7 +45,7 @@ describe("a thing's wiki page", () => {
       ["Win now and the lantern stays lit", "t:lantern"],
       ["Win with exactly 0, 1 or 2 energy left", "t:lantern"],
       ["Your lantern is out", "t:lantern"],
-      ["Lantern lit for 2 fights in a row", "t:lantern"],
+      ["Your lantern: 2 lights", "t:lantern"],
       ["The map", "t:chart"],
       ["Skip", null],
       ["Undo", null],
@@ -53,7 +53,7 @@ describe("a thing's wiki page", () => {
       expect(thingPage(title), title).toBe(page);
   });
 
-  it("is the dark water's for an ambush, so the chart's page gives none away", () => {
+  it("is the dark water's for an ambush, which is told of there", () => {
     expect([stopPage("ambush"), stopPage("dark"), stopPage("unknown")]).toEqual(["t:dark-water", "t:dark-water", "t:dark-water"]);
   });
 
