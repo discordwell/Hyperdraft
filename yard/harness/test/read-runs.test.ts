@@ -62,7 +62,7 @@ function setUp(over: Partial<WatchOptions> = {}, factsOf: (run: string) => Parti
       for (const f of runs) {
         const h = f.log.header;
         read.push(h.runId);
-        const facts: RunFacts = { run: h.runId, game: "stub", title: "Stub", commit, seed: 1, difficulty: "regular", startedAt: h.startedAt, result: f.log.footer === null ? "unfinished" : "lost", actions: f.log.actions.length, packStart: true, playedMs: 3000, undos: 0, row: part, fightMs: [], relics: [], unplayed: [], held: {}, left: null, pauses: [], names: {}, problems: [], ...factsOf(h.runId) };
+        const facts: RunFacts = { run: h.runId, game: "stub", title: "Stub", commit, seed: 1, difficulty: "regular", startedAt: h.startedAt, result: f.log.footer === null ? "unfinished" : "lost", actions: f.log.actions.length, packStart: true, starter: [], acts: 1, playedMs: 3000, undos: 0, row: part, fightMs: [], plays: [], relics: [], unplayed: [], held: {}, left: null, pauses: [], names: {}, problems: [], ...factsOf(h.runId) };
         onRead(f, { facts, commit });
       }
       return Promise.resolve();
