@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyId, FlagId, LeadDef, RunState } from "@yard/core";
 import { caseSteps, createLog, endingPanels, initialRun, newRun, seed, startDay } from "@yard/core";
 import { content } from "../src/index.ts";
+import { CASES, MEN } from "../src/level.ts";
 import { edit, enc, end, printed, start, noir } from "./verify/helpers.ts";
 
 const leadsOf = (act: number) => Object.values(content.leads).filter((l) => l.act === act);
@@ -13,6 +14,13 @@ const stepOf = (c: CaseDef | undefined, key: string) => {
   return caseSteps(c).find((s) => s.key === key)!;
 };
 const DUCKS = Array<string>(12).fill("duck");
+
+describe("the level of Acts 2 and 3 (level.ts)", () => {
+  it("names only people and cases there are", () => {
+    expect(Object.keys(MEN).filter((id) => content.enemies[id as EnemyId] === undefined)).toEqual([]);
+    expect(Object.keys(CASES).filter((id) => content.cases[id as CaseDef["id"]] === undefined)).toEqual([]);
+  });
+});
 
 describe("the acts' cards", () => {
   it("rule 186: each act's card is its number and name with no quoted line (story v3 7: ON ACCOUNT, BLACK WATER, THE LONG NIGHT)", () => {

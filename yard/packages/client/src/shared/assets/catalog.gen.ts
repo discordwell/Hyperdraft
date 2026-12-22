@@ -120,6 +120,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/court_deputy/idle","kind":"char","contentId":"court_deputy","pose":"idle","file":"char.deputy.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":2,"standinFacing":"left"},
   {"key":"char/court_deputy/attack","kind":"char","contentId":"court_deputy","pose":"attack","file":"char.deputy.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":2,"standinFacing":"left"},
   {"key":"char/court_deputy/hit","kind":"char","contentId":"court_deputy","pose":"hit","file":"char.deputy.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":2,"standinFacing":"left"},
+  {"key":"char/cousin_otto/idle","kind":"char","contentId":"cousin_otto","pose":"idle","file":"char.cousin_otto.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/cousin_otto/attack","kind":"char","contentId":"cousin_otto","pose":"attack","file":"char.cousin_otto.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/cousin_otto/hit","kind":"char","contentId":"cousin_otto","pose":"hit","file":"char.cousin_otto.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/coyle/idle","kind":"char","contentId":"coyle","pose":"idle","file":"char.coyle.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":2,"standinFacing":"left"},
   {"key":"char/coyle/attack","kind":"char","contentId":"coyle","pose":"attack","file":"char.coyle.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":2,"standinFacing":"left"},
   {"key":"char/coyle/hit","kind":"char","contentId":"coyle","pose":"hit","file":"char.coyle.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":2,"standinFacing":"left"},
@@ -168,12 +171,18 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/duchess/idle","kind":"char","contentId":"duchess","pose":"idle","file":"char.duchess.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
   {"key":"char/duchess/attack","kind":"char","contentId":"duchess","pose":"attack","file":"char.duchess.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
   {"key":"char/duchess/hit","kind":"char","contentId":"duchess","pose":"hit","file":"char.duchess.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
+  {"key":"char/dutchs_torpedo/idle","kind":"char","contentId":"dutchs_torpedo","pose":"idle","file":"char.dutchs_torpedo.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/dutchs_torpedo/attack","kind":"char","contentId":"dutchs_torpedo","pose":"attack","file":"char.dutchs_torpedo.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/dutchs_torpedo/hit","kind":"char","contentId":"dutchs_torpedo","pose":"hit","file":"char.dutchs_torpedo.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/ezra_lott/idle","kind":"char","contentId":"ezra_lott","pose":"idle","file":"char.ezra_lott.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":3,"standinFacing":"left"},
   {"key":"char/ezra_lott/attack","kind":"char","contentId":"ezra_lott","pose":"attack","file":"char.ezra_lott.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":3,"standinFacing":"left"},
   {"key":"char/ezra_lott/hit","kind":"char","contentId":"ezra_lott","pose":"hit","file":"char.ezra_lott.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":3,"standinFacing":"left"},
   {"key":"char/family_doctor/idle","kind":"char","contentId":"family_doctor","pose":"idle","file":"char.professor.idle","parent":"char/professor/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/family_doctor/attack","kind":"char","contentId":"family_doctor","pose":"attack","file":"char.professor.attack","parent":"char/professor/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/family_doctor/hit","kind":"char","contentId":"family_doctor","pose":"hit","file":"char.professor.hit","parent":"char/professor/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/ferry_bootlegger/idle","kind":"char","contentId":"ferry_bootlegger","pose":"idle","file":"char.ferry_bootlegger.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/ferry_bootlegger/attack","kind":"char","contentId":"ferry_bootlegger","pose":"attack","file":"char.ferry_bootlegger.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/ferry_bootlegger/hit","kind":"char","contentId":"ferry_bootlegger","pose":"hit","file":"char.ferry_bootlegger.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/fingers_farrow/idle","kind":"char","contentId":"fingers_farrow","pose":"idle","file":"char.fingers_farrow.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
   {"key":"char/fingers_farrow/attack","kind":"char","contentId":"fingers_farrow","pose":"attack","file":"char.fingers_farrow.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
   {"key":"char/fingers_farrow/hit","kind":"char","contentId":"fingers_farrow","pose":"hit","file":"char.fingers_farrow.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"elite","act":1,"standinFacing":"left"},
@@ -189,6 +198,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/gate_bull/idle","kind":"char","contentId":"gate_bull","pose":"idle","file":"char.yard_bull.idle","parent":"char/yard_bull/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/gate_bull/attack","kind":"char","contentId":"gate_bull","pose":"attack","file":"char.yard_bull.attack","parent":"char/yard_bull/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/gate_bull/hit","kind":"char","contentId":"gate_bull","pose":"hit","file":"char.yard_bull.hit","parent":"char/yard_bull/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
+  {"key":"char/gate_guard/idle","kind":"char","contentId":"gate_guard","pose":"idle","file":"char.gate_guard.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/gate_guard/attack","kind":"char","contentId":"gate_guard","pose":"attack","file":"char.gate_guard.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/gate_guard/hit","kind":"char","contentId":"gate_guard","pose":"hit","file":"char.gate_guard.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/goon/idle","kind":"char","contentId":"goon","pose":"idle","file":"char.goon.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
   {"key":"char/goon/attack","kind":"char","contentId":"goon","pose":"attack","file":"char.goon.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
   {"key":"char/goon/hit","kind":"char","contentId":"goon","pose":"hit","file":"char.goon.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":1,"standinFacing":"left"},
@@ -252,6 +264,15 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/judge_amory/idle","kind":"char","contentId":"judge_amory","pose":"idle","file":"char.judge_amory.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
   {"key":"char/judge_amory/attack","kind":"char","contentId":"judge_amory","pose":"attack","file":"char.judge_amory.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
   {"key":"char/judge_amory/hit","kind":"char","contentId":"judge_amory","pose":"hit","file":"char.judge_amory.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
+  {"key":"char/judge_birdsall/idle","kind":"char","contentId":"judge_birdsall","pose":"idle","file":"char.judge_birdsall.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hostage","act":2,"standinFacing":"left"},
+  {"key":"char/judge_birdsall/attack","kind":"char","contentId":"judge_birdsall","pose":"attack","file":"char.judge_birdsall.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hostage","act":2,"standinFacing":"left"},
+  {"key":"char/judge_birdsall/hit","kind":"char","contentId":"judge_birdsall","pose":"hit","file":"char.judge_birdsall.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"hostage","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_1/idle","kind":"char","contentId":"judges_nephew_1","pose":"idle","file":"char.judges_nephew_1.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_1/attack","kind":"char","contentId":"judges_nephew_1","pose":"attack","file":"char.judges_nephew_1.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_1/hit","kind":"char","contentId":"judges_nephew_1","pose":"hit","file":"char.judges_nephew_1.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_2/idle","kind":"char","contentId":"judges_nephew_2","pose":"idle","file":"char.judges_nephew_2.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_2/attack","kind":"char","contentId":"judges_nephew_2","pose":"attack","file":"char.judges_nephew_2.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/judges_nephew_2/hit","kind":"char","contentId":"judges_nephew_2","pose":"hit","file":"char.judges_nephew_2.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/julian_voorhees/idle","kind":"char","contentId":"julian_voorhees","pose":"idle","file":"char.torpedo.idle","parent":"char/torpedo/idle","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/julian_voorhees/attack","kind":"char","contentId":"julian_voorhees","pose":"attack","file":"char.torpedo.attack","parent":"char/torpedo/attack","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/julian_voorhees/hit","kind":"char","contentId":"julian_voorhees","pose":"hit","file":"char.torpedo.hit","parent":"char/torpedo/hit","standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
@@ -337,6 +358,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/mugger/idle","kind":"char","contentId":"mugger","pose":"idle","file":"char.mugger.idle","parent":null,"standin":"hoodlum_idle","facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/mugger/attack","kind":"char","contentId":"mugger","pose":"attack","file":"char.mugger.attack","parent":null,"standin":"hoodlum_attack","facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/mugger/hit","kind":"char","contentId":"mugger","pose":"hit","file":"char.mugger.hit","parent":null,"standin":"hoodlum_idle","facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
+  {"key":"char/narrows_man/idle","kind":"char","contentId":"narrows_man","pose":"idle","file":"char.narrows_man.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/narrows_man/attack","kind":"char","contentId":"narrows_man","pose":"attack","file":"char.narrows_man.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
+  {"key":"char/narrows_man/hit","kind":"char","contentId":"narrows_man","pose":"hit","file":"char.narrows_man.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":2,"standinFacing":"left"},
   {"key":"char/nell_asleep/idle","kind":"char","contentId":"nell_asleep","pose":"idle","file":"char.nightbird.idle","parent":"char/nightbird/idle","standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
   {"key":"char/nell_asleep/attack","kind":"char","contentId":"nell_asleep","pose":"attack","file":"char.nightbird.attack","parent":"char/nightbird/attack","standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
   {"key":"char/nell_asleep/hit","kind":"char","contentId":"nell_asleep","pose":"hit","file":"char.nightbird.hit","parent":"char/nightbird/hit","standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
@@ -480,6 +504,9 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/the_conductor/idle","kind":"char","contentId":"the_conductor","pose":"idle","file":"char.the_conductor.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
   {"key":"char/the_conductor/attack","kind":"char","contentId":"the_conductor","pose":"attack","file":"char.the_conductor.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
   {"key":"char/the_conductor/hit","kind":"char","contentId":"the_conductor","pose":"hit","file":"char.the_conductor.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
+];
+
+const PART_1: readonly CatalogRow[] = [
   {"key":"char/the_man_at_the_gate/idle","kind":"char","contentId":"the_man_at_the_gate","pose":"idle","file":"char.lamplighter.idle","parent":"char/lamplighter/idle","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
   {"key":"char/the_man_at_the_gate/attack","kind":"char","contentId":"the_man_at_the_gate","pose":"attack","file":"char.lamplighter.attack","parent":"char/lamplighter/attack","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
   {"key":"char/the_man_at_the_gate/hit","kind":"char","contentId":"the_man_at_the_gate","pose":"hit","file":"char.lamplighter.hit","parent":"char/lamplighter/hit","standin":null,"facing":"left","poseScale":1,"role":"hostage","act":3,"standinFacing":"left"},
@@ -507,9 +534,6 @@ const PART_0: readonly CatalogRow[] = [
   {"key":"char/tuesday_asleep/idle","kind":"char","contentId":"tuesday_asleep","pose":"idle","file":"char.ragpicker.idle","parent":"char/ragpicker/idle","standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
   {"key":"char/tuesday_asleep/attack","kind":"char","contentId":"tuesday_asleep","pose":"attack","file":"char.ragpicker.attack","parent":"char/ragpicker/attack","standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
   {"key":"char/tuesday_asleep/hit","kind":"char","contentId":"tuesday_asleep","pose":"hit","file":"char.ragpicker.hit","parent":"char/ragpicker/hit","standin":null,"facing":"left","poseScale":1,"role":"minion","act":3,"standinFacing":"left"},
-];
-
-const PART_1: readonly CatalogRow[] = [
   {"key":"char/usher/idle","kind":"char","contentId":"usher","pose":"idle","file":"char.usher.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":3,"standinFacing":"left"},
   {"key":"char/usher/attack","kind":"char","contentId":"usher","pose":"attack","file":"char.usher.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":3,"standinFacing":"left"},
   {"key":"char/usher/hit","kind":"char","contentId":"usher","pose":"hit","file":"char.usher.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":3,"standinFacing":"left"},
@@ -540,9 +564,6 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"char/window_dummy/idle","kind":"char","contentId":"window_dummy","pose":"idle","file":"char.masked_guest.idle","parent":"char/masked_guest/idle","standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
   {"key":"char/window_dummy/attack","kind":"char","contentId":"window_dummy","pose":"attack","file":"char.masked_guest.attack","parent":"char/masked_guest/attack","standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
   {"key":"char/window_dummy/hit","kind":"char","contentId":"window_dummy","pose":"hit","file":"char.masked_guest.hit","parent":"char/masked_guest/hit","standin":null,"facing":"left","poseScale":1,"role":"hitter","act":3,"standinFacing":"left"},
-];
-
-const PART_1: readonly CatalogRow[] = [
   {"key":"char/yard_bull/idle","kind":"char","contentId":"yard_bull","pose":"idle","file":"char.yard_bull.idle","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/yard_bull/attack","kind":"char","contentId":"yard_bull","pose":"attack","file":"char.yard_bull.attack","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
   {"key":"char/yard_bull/hit","kind":"char","contentId":"yard_bull","pose":"hit","file":"char.yard_bull.hit","parent":null,"standin":null,"facing":"left","poseScale":1,"role":"bruiser","act":1,"standinFacing":"left"},
@@ -834,6 +855,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bg/case/big_sals_back_office","kind":"bgCase","contentId":"big_sals_back_office","file":"bg.case.big_sals_back_office","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/both_sides_of_the_street","kind":"bgCase","contentId":"both_sides_of_the_street","file":"bg.case.both_sides_of_the_street","parent":"bg/case/fulton_street_at_dawn","standin":"bg_alley_red","facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/box_forty_one","kind":"bgCase","contentId":"box_forty_one","file":"bg.case.box_forty_one","parent":null,"standin":"bg_alley","facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
+  {"key":"bg/case/bread_over_the_wall","kind":"bgCase","contentId":"bread_over_the_wall","file":"bg.case.bread_over_the_wall","parent":"bg/case/chalk_on_the_water_tower","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/captain_royce","kind":"bgCase","contentId":"captain_royce","file":"bg.case.captain_royce","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/chalk_on_the_water_tower","kind":"bgCase","contentId":"chalk_on_the_water_tower","file":"bg.case.chalk_on_the_water_tower","parent":null,"standin":"bg_alley","facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/closing_time_at_the_anchor","kind":"bgCase","contentId":"closing_time_at_the_anchor","file":"bg.case.closing_time_at_the_anchor","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
@@ -846,6 +868,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bg/case/dips_on_the_trolley_act1","kind":"bgCase","contentId":"dips_on_the_trolley_act1","file":"bg.case.dips_on_the_trolley_act1","parent":null,"standin":"bg_alley","facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/down_in_the_third","kind":"bgCase","contentId":"down_in_the_third","file":"bg.case.down_in_the_third","parent":"bg/case/soldier_dace","standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/down_number_nine","kind":"bgCase","contentId":"down_number_nine","file":"bg.case.down_number_nine","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
+  {"key":"bg/case/dutch_albrechts_funeral","kind":"bgCase","contentId":"dutch_albrechts_funeral","file":"bg.case.dutch_albrechts_funeral","parent":"bg/case/the_athenaeum_choir","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/election_night","kind":"bgCase","contentId":"election_night","file":"bg.case.election_night","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/every_death_in_harrow","kind":"bgCase","contentId":"every_death_in_harrow","file":"bg.case.every_death_in_harrow","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/everybody_sit_down","kind":"bgCase","contentId":"everybody_sit_down","file":"bg.case.everybody_sit_down","parent":"bg/case/the_civic_improvement_ball","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
@@ -913,11 +936,13 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bg/case/the_gray_homburg","kind":"bgCase","contentId":"the_gray_homburg","file":"bg.case.the_gray_homburg","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_hill_account","kind":"bgCase","contentId":"the_hill_account","file":"bg.case.the_hill_account","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_ice_house","kind":"bgCase","contentId":"the_ice_house","file":"bg.case.the_ice_house","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
+  {"key":"bg/case/the_judges_private_bottle","kind":"bgCase","contentId":"the_judges_private_bottle","file":"bg.case.the_judges_private_bottle","parent":"bg/case/ashworth_study","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_jungle_under_the_viaduct","kind":"bgCase","contentId":"the_jungle_under_the_viaduct","file":"bg.case.the_jungle_under_the_viaduct","parent":null,"standin":"bg_alley","facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_lamplighters_round","kind":"bgCase","contentId":"the_lamplighters_round","file":"bg.case.the_lamplighters_round","parent":"bg/case/chalk_on_the_water_tower","standin":"bg_lodge","facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_last_car_up_the_hill_act3","kind":"bgCase","contentId":"the_last_car_up_the_hill_act3","file":"bg.case.the_last_car_up_the_hill_act3","parent":"bg/case/dips_on_the_trolley_act1","standin":"bg_lodge","facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_leagues_free_clinic","kind":"bgCase","contentId":"the_leagues_free_clinic","file":"bg.case.the_leagues_free_clinic","parent":"bg/case/wine_cellar","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_ledger_cage","kind":"bgCase","contentId":"the_ledger_cage","file":"bg.case.the_ledger_cage","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
+  {"key":"bg/case/the_long_drift","kind":"bgCase","contentId":"the_long_drift","file":"bg.case.the_long_drift","parent":"bg/case/section_four","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_man_in_the_rain","kind":"bgCase","contentId":"the_man_in_the_rain","file":"bg.case.the_man_in_the_rain","parent":"bg/case/the_jungle_under_the_viaduct","standin":"bg_lodge","facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_mayors_special","kind":"bgCase","contentId":"the_mayors_special","file":"bg.case.the_mayors_special","parent":null,"standin":"bg_alley_red","facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_midnight_incline","kind":"bgCase","contentId":"the_midnight_incline","file":"bg.case.the_midnight_incline","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
@@ -949,6 +974,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bg/case/the_women_at_the_gate","kind":"bgCase","contentId":"the_women_at_the_gate","file":"bg.case.the_women_at_the_gate","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/the_wrong_husband","kind":"bgCase","contentId":"the_wrong_husband","file":"bg.case.the_wrong_husband","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/three_minutes_with_victor","kind":"bgCase","contentId":"three_minutes_with_victor","file":"bg.case.three_minutes_with_victor","parent":null,"standin":null,"facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
+  {"key":"bg/case/too_heavy","kind":"bgCase","contentId":"too_heavy","file":"bg.case.too_heavy","parent":"bg/district/cut","standin":null,"facing":"right","poseScale":1,"role":null,"act":2,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/twelve_dollars_and_a_watch","kind":"bgCase","contentId":"twelve_dollars_and_a_watch","file":"bg.case.twelve_dollars_and_a_watch","parent":null,"standin":"bg_alley","facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/two_drunks_swinging_act1","kind":"bgCase","contentId":"two_drunks_swinging_act1","file":"bg.case.two_drunks_swinging_act1","parent":null,"standin":"bg_alley","facing":"right","poseScale":1,"role":null,"act":1,"pose":null,"standinFacing":"right"},
   {"key":"bg/case/two_drunks_swinging_act3","kind":"bgCase","contentId":"two_drunks_swinging_act3","file":"bg.case.two_drunks_swinging_act3","parent":"bg/case/two_drunks_swinging_act1","standin":"bg_lodge","facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"standinFacing":"right"},
@@ -976,10 +1002,14 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"scene/big_sals_back_office","kind":"scene","contentId":"big_sals_back_office","file":"scene.big_sals_back_office","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/both_sides_of_the_street","kind":"scene","contentId":"both_sides_of_the_street","file":"scene.both_sides_of_the_street","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/box_forty_one","kind":"scene","contentId":"box_forty_one","file":"scene.box_forty_one","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"scene/bread_over_the_wall","kind":"scene","contentId":"bread_over_the_wall","file":"scene.bread_over_the_wall","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/captain_royce","kind":"scene","contentId":"captain_royce","file":"scene.captain_royce","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/chalk_on_the_water_tower","kind":"scene","contentId":"chalk_on_the_water_tower","file":"scene.chalk_on_the_water_tower","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/closing_time_at_the_anchor","kind":"scene","contentId":"closing_time_at_the_anchor","file":"scene.closing_time_at_the_anchor","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/coffee_in_the_jungle_act1","kind":"scene","contentId":"coffee_in_the_jungle_act1","file":"scene.coffee_in_the_jungle_act1","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
+];
+
+const PART_2: readonly CatalogRow[] = [
   {"key":"scene/coffee_in_the_jungle_act3","kind":"scene","contentId":"coffee_in_the_jungle_act3","file":"scene.coffee_in_the_jungle_act3","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/coffee_on_the_picket_line_act2","kind":"scene","contentId":"coffee_on_the_picket_line_act2","file":"scene.coffee_on_the_picket_line_act2","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/crates_off_the_molly_b","kind":"scene","contentId":"crates_off_the_molly_b","file":"scene.crates_off_the_molly_b","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
@@ -988,6 +1018,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"scene/dips_on_the_trolley_act1","kind":"scene","contentId":"dips_on_the_trolley_act1","file":"scene.dips_on_the_trolley_act1","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/down_in_the_third","kind":"scene","contentId":"down_in_the_third","file":"scene.down_in_the_third","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/down_number_nine","kind":"scene","contentId":"down_number_nine","file":"scene.down_number_nine","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"scene/dutch_albrechts_funeral","kind":"scene","contentId":"dutch_albrechts_funeral","file":"scene.dutch_albrechts_funeral","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/election_night","kind":"scene","contentId":"election_night","file":"scene.election_night","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/every_death_in_harrow","kind":"scene","contentId":"every_death_in_harrow","file":"scene.every_death_in_harrow","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/everybody_sit_down","kind":"scene","contentId":"everybody_sit_down","file":"scene.everybody_sit_down","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
@@ -1013,9 +1044,6 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"scene/pour_night","kind":"scene","contentId":"pour_night","file":"scene.pour_night","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/pruitt_against_the_ashworth_trust","kind":"scene","contentId":"pruitt_against_the_ashworth_trust","file":"scene.pruitt_against_the_ashworth_trust","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/rats_in_the_coal_cellar_act1","kind":"scene","contentId":"rats_in_the_coal_cellar_act1","file":"scene.rats_in_the_coal_cellar_act1","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
-];
-
-const PART_2: readonly CatalogRow[] = [
   {"key":"scene/rats_in_the_coal_cellar_act3","kind":"scene","contentId":"rats_in_the_coal_cellar_act3","file":"scene.rats_in_the_coal_cellar_act3","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/ring_the_bell","kind":"scene","contentId":"ring_the_bell","file":"scene.ring_the_bell","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/rosa_hears_things","kind":"scene","contentId":"rosa_hears_things","file":"scene.rosa_hears_things","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
@@ -1058,14 +1086,13 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"scene/the_gray_homburg","kind":"scene","contentId":"the_gray_homburg","file":"scene.the_gray_homburg","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_hill_account","kind":"scene","contentId":"the_hill_account","file":"scene.the_hill_account","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_ice_house","kind":"scene","contentId":"the_ice_house","file":"scene.the_ice_house","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"scene/the_judges_private_bottle","kind":"scene","contentId":"the_judges_private_bottle","file":"scene.the_judges_private_bottle","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_jungle_under_the_viaduct","kind":"scene","contentId":"the_jungle_under_the_viaduct","file":"scene.the_jungle_under_the_viaduct","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_lamplighters_round","kind":"scene","contentId":"the_lamplighters_round","file":"scene.the_lamplighters_round","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_last_car_up_the_hill_act3","kind":"scene","contentId":"the_last_car_up_the_hill_act3","file":"scene.the_last_car_up_the_hill_act3","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_leagues_free_clinic","kind":"scene","contentId":"the_leagues_free_clinic","file":"scene.the_leagues_free_clinic","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_ledger_cage","kind":"scene","contentId":"the_ledger_cage","file":"scene.the_ledger_cage","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
-];
-
-const PART_2: readonly CatalogRow[] = [
+  {"key":"scene/the_long_drift","kind":"scene","contentId":"the_long_drift","file":"scene.the_long_drift","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_man_in_the_rain","kind":"scene","contentId":"the_man_in_the_rain","file":"scene.the_man_in_the_rain","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_mayors_special","kind":"scene","contentId":"the_mayors_special","file":"scene.the_mayors_special","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_midnight_incline","kind":"scene","contentId":"the_midnight_incline","file":"scene.the_midnight_incline","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
@@ -1097,6 +1124,7 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"scene/the_women_at_the_gate","kind":"scene","contentId":"the_women_at_the_gate","file":"scene.the_women_at_the_gate","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/the_wrong_husband","kind":"scene","contentId":"the_wrong_husband","file":"scene.the_wrong_husband","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/three_minutes_with_victor","kind":"scene","contentId":"three_minutes_with_victor","file":"scene.three_minutes_with_victor","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"scene/too_heavy","kind":"scene","contentId":"too_heavy","file":"scene.too_heavy","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/twelve_dollars_and_a_watch","kind":"scene","contentId":"twelve_dollars_and_a_watch","file":"scene.twelve_dollars_and_a_watch","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/two_drunks_swinging_act1","kind":"scene","contentId":"two_drunks_swinging_act1","file":"scene.two_drunks_swinging_act1","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/two_drunks_swinging_act3","kind":"scene","contentId":"two_drunks_swinging_act3","file":"scene.two_drunks_swinging_act3","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
@@ -1190,6 +1218,7 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"card/get_it_in_writing","kind":"card","contentId":"get_it_in_writing","file":"card.get_it_in_writing","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/get_under_his_skin","kind":"card","contentId":"get_under_his_skin","file":"card.get_under_his_skin","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/gin_rickey","kind":"card","contentId":"gin_rickey","file":"card.gin_rickey","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"card/good_scotch","kind":"card","contentId":"good_scotch","file":"card.good_scotch","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/grease_palm","kind":"card","contentId":"grease_palm","file":"card.grease_palm","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/gumshoe","kind":"card","contentId":"gumshoe","file":"card.gumshoe","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/hangover","kind":"card","contentId":"hangover","file":"card.hangover","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1218,6 +1247,7 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"card/lean_on_him","kind":"card","contentId":"lean_on_him","file":"card.lean_on_him","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/legman","kind":"card","contentId":"legman","file":"card.legman","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/lit_stick","kind":"card","contentId":"lit_stick","file":"card.lit_stick","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"card/loaf_of_bread","kind":"card","contentId":"loaf_of_bread","file":"card.loaf_of_bread","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/long_memory","kind":"card","contentId":"long_memory","file":"card.long_memory","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/long_way_round","kind":"card","contentId":"long_way_round","file":"card.long_way_round","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/loose_lips","kind":"card","contentId":"loose_lips","file":"card.loose_lips","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1247,6 +1277,7 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"card/on_a_roll","kind":"card","contentId":"on_a_roll","file":"card.on_a_roll","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/on_the_payroll","kind":"card","contentId":"on_the_payroll","file":"card.on_the_payroll","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/one_for_the_road","kind":"card","contentId":"one_for_the_road","file":"card.one_for_the_road","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"card/over_the_side","kind":"card","contentId":"over_the_side","file":"card.over_the_side","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/owed_big_sal","kind":"card","contentId":"owed_big_sal","file":"card.owed_big_sal","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/owed_captain_toomey","kind":"card","contentId":"owed_captain_toomey","file":"card.owed_captain_toomey","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/owed_caspar_lund","kind":"card","contentId":"owed_caspar_lund","file":"card.owed_caspar_lund","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1479,6 +1510,9 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"office/prop/chalk","kind":"hub","contentId":"office/prop/chalk","file":"office.prop.chalk","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"office/prop/blotter","kind":"hub","contentId":"office/prop/blotter","file":"office.prop.blotter","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"office/glass/ida","kind":"hub","contentId":"office/glass/ida","file":"office.glass.ida","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+];
+
+const PART_3: readonly CatalogRow[] = [
   {"key":"office/glass/tuesday","kind":"hub","contentId":"office/glass/tuesday","file":"office.glass.tuesday","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"office/glass/cobbler","kind":"hub","contentId":"office/glass/cobbler","file":"office.glass.cobbler","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"office/glass/kowalczyk","kind":"hub","contentId":"office/glass/kowalczyk","file":"office.glass.kowalczyk","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1531,9 +1565,6 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"bust/professor","kind":"bust","contentId":"professor","file":"bust.professor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/sal_boy","kind":"bust","contentId":"sal_boy","file":"bust.sal_boy","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/anchor","kind":"hub","contentId":"close/anchor","file":"close.anchor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_3: readonly CatalogRow[] = [
   {"key":"close/ashworth_house","kind":"hub","contentId":"close/ashworth_house","file":"close.ashworth_house","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/ashworths_mirrors","kind":"hub","contentId":"close/ashworths_mirrors","file":"close.ashworths_mirrors","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/athenaeum_choir","kind":"hub","contentId":"close/athenaeum_choir","file":"close.athenaeum_choir","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1571,9 +1602,6 @@ const PART_3: readonly CatalogRow[] = [
   {"key":"close/numbers_man","kind":"hub","contentId":"close/numbers_man","file":"close.numbers_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/paddy_wagon.a3","kind":"hub","contentId":"close/paddy_wagon.a3","file":"close.paddy_wagon.a3","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/picket","kind":"hub","contentId":"close/picket","file":"close.picket","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-];
-
-const PART_3: readonly CatalogRow[] = [
   {"key":"close/pit_mouth","kind":"hub","contentId":"close/pit_mouth","file":"close.pit_mouth","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/pour_night","kind":"hub","contentId":"close/pour_night","file":"close.pour_night","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"close/ragman","kind":"hub","contentId":"close/ragman","file":"close.ragman","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

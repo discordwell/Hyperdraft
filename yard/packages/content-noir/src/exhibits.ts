@@ -1,10 +1,6 @@
-<<<<<<< HEAD
-// The exhibits a lead stamped Evidence turns up (jobs.ts), and the one the divers came for (act2/fights/air.ts), held for
-// the last act like the ones the cases give: each starts a symbol of what you serve on Ashworth (act3/spine.ts BALL_EXHIBITS).
-=======
-// The exhibits no case gives: the ones a lead stamped Evidence turns up (jobs.ts) and a caller's, held for the last act like the ones the cases give: each
-// starts a symbol of what you serve on Ashworth (act3/spine.ts BALL_EXHIBITS).
->>>>>>> origin/harrow/main
+// The exhibits a lead stamped Evidence turns up (jobs.ts), a caller's, and the one the divers came for (act2/fights/air.ts),
+// held for the last act like the ones the cases give: each starts a symbol of what you serve on Ashworth (act3/spine.ts
+// BALL_EXHIBITS).
 
 import type { FlagDef, FlagId } from "@yard/core";
 import { flagId } from "@yard/core";

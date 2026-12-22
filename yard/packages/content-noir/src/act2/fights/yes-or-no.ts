@@ -3,8 +3,9 @@
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
-import { always, attack, defeat, inOrder, says, step, symbols, wave } from "../../dsl.ts";
+import { action, always, attack, cycle, defeat, inOrder, onHard, says, saysOnHard, step, symbols, wave } from "../../dsl.ts";
 import type { Fight } from "../fight.ts";
 
 const YES_OR_NO = caseId("yes_or_no");
@@ -13,18 +14,20 @@ const DEPUTY = enemyId("court_deputy");
 
 /** What he hits for, and what each different symbol you pitch puts on it. */
 const EACH = 6;
+const EACH_ON_HARD = 8;
+const rule = (each: number): CaseRules => ({ says: { line: `A card with one symbol counts twice. Rooke hits for ${each}, and ${each} more for each different symbol you spend.`, short: "One symbol counts twice" }, rule: { id: "yes_or_no", enemy: ROOKE, each } });
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const people: readonly EnemyDef[] = [
-  { id: ROOKE, name: "Counselor Rooke", acts: [2], role: "elite", hp: 80, named: true, triggers: [], pattern: always("the_question", "The Question", [attack(EACH)], "club") },
+  { id: ROOKE, name: "Counselor Rooke", acts: [2], role: "elite", hp: 80, named: true, triggers: [], pattern: cycle([], [onHard([attack(EACH_ON_HARD)], action("the_question", "The Question", [attack(EACH)], "club"))]) },
   { id: DEPUTY, name: "Deputy", acts: [2], role: "minion", hp: 27, triggers: [], pattern: always("sit_down", "Sit Down", [attack(10)], "club") },
 ];
 
 export const yesOrNo: Fight = {
   kase: {
     id: YES_OR_NO, name: "Yes or No, Mr. Sloane", act: 2, tier: "elite", street: false,
-    mech: says(`A card with one symbol counts twice. Rooke hits for ${EACH}, and ${EACH} more for each different symbol you spend.`, "One symbol counts twice", { rule: { id: "yes_or_no", enemy: ROOKE, each: EACH } }),
+    mech: saysOnHard(rule(EACH), rule(EACH_ON_HARD)),
     place: { plate: "bg/case/night_court", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ROOKE }, says: "Yes or no, Mr. Sloane. The jury is easily tired." },
     people: [],
