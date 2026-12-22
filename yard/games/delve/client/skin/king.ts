@@ -6,7 +6,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STANDS, slabsUnder } from "../foe-looks.ts";
 import type { KingSeen } from "../plan.ts";
-import { GROUND, INK as I, type Lighting } from "../skin.tsx";
+import { DARKER, GROUND, INK as I, type Lighting } from "../skin.tsx";
 import { crown, plain } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
@@ -187,6 +187,11 @@ export class King {
   }
   /** How many steps darker a figure stands in it that wears no lamp of its own. */
   dims(now: number): number { return Math.round(this.lampsOut(now)); }
+  /** How much of the dark lies over the page's ground under the hall, whose floor it is: as much as over the hall. */
+  dusk(now: number): number {
+    const n = this.lampsOut(now), whole = Math.floor(n), shade = SHADES[whole]!;
+    return DARKER*(shade+(n-whole)*((SHADES[whole+1] ?? shade)-shade));
+  }
 
   /** How tall he is, and how far under the place the page has for his feet: over it, on so many slabs, which he steps down from on his way to her (`gone`, px from his place). */
   stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number } {
