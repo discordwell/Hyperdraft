@@ -11,7 +11,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { EncounterView, Game, Observation } from "../../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyView, Game, Observation } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, PlateModel, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
@@ -104,7 +104,7 @@ export type PhoneFightBits = {
   readonly calming: boolean;
   readonly pick: CardPick | null;
   readonly pickOn: readonly number[];
-  readonly things: readonly { readonly uid: unknown; readonly name: string; readonly enemy: unknown }[];
+  readonly things: readonly (Pick<EnemyView, "intent"> & { readonly uid: unknown; readonly name: string; readonly enemy: unknown })[];
   readonly caged: readonly { readonly uid: number; readonly name: string; readonly enemy: string }[];
   readonly said: readonly { readonly by: string | null; readonly text: string }[];
   readonly held: { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; readonly out: readonly HandCard[]; readonly exhausted: number | null; readonly box: readonly HandCard[] };
@@ -558,7 +558,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     if (c === undefined && (e === undefined || t.stand === "shut")) continue;
     const name = e?.name ?? c?.name ?? "";
     const x = b.lineOf(t.uid);
-    const moves = e === undefined ? null : movesLine(e.enemy as string, b.played);
+    const moves = e === undefined ? null : movesLine(e.enemy as string, b.played, e.intent?.action);
     // A prop has no Fright line. Its trait carries the warning at the door and the promise of the next spider. Any other
     // thing's trait follows its moves, as in the desk's hover: SCP-173's look, SCP-096's face (2026-12-22).
     const traits = e === undefined ? null : traitsLine(e.enemy as string, b.played);

@@ -15,7 +15,7 @@
 // (bars over push) stands under the cage.
 
 import type { CSSProperties } from "react";
-import type { CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -1560,11 +1560,12 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game,
 /**
  * A kind of thing's moves in order, for its hover (G2's standing affordance: "Every enemy's hover shows its pattern"), in
  * the words its wiki page has (`foeOrder`). The intent over its head says which comes next, and the hover opens with what
- * the thing asks, so a move its own rule puts in is named here and not said twice. Null for a kind the game lacks.
+ * the thing asks, so a move its own rule puts in is named here and not said twice. `next`: the move it makes next, so that
+ * only what this fight has it open with is said. Null for a kind the game lacks.
  */
-export function movesLine(enemy: string, g: Game = game): string | null {
+export function movesLine(enemy: string, g: Game = game, next: ActionId | null = null): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true));
+  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true, next));
 }
 
 /**
