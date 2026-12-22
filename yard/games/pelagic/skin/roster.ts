@@ -11,9 +11,6 @@ const hunt: Record<string, Animal> = {
   kin_squid: 'pack_squid', kin_thread: 'thread', kin_light: 'little_light', kin_drawn: 'lightfish', kin_hagfish: 'slime_eel', kin_isopod: 'isopod',
   hunter_a1_first_stragglers: 'pack_leader', hunter_a1_first_threads: 'jelly', hunter_a1_first_fangs: 'lancetfish', hunter_a1_long: 'siphonophore',
   hunter_a1_shark: 'blue_shark', hunter_a1_biggest: 'biggest', hunter_boss_1: 'broadbill',
-  // Until their own bodies are drawn, each wears the nearest animal there is.
-  hunter_a1_barracudinas: 'snipe_eel', hunter_a1_tiger: 'sixgill_shark', hunter_a1_gannets: 'hatchetfish', hunter_a1_mackerel: 'lancetfish',
-  hunter_a1_thresher: 'kitefin_shark', hunter_a1_humpback: 'beaked_whale', kin_gannet: 'hatchetfish',
   hunter_a2_first_lamp: 'dragonfish', hunter_a2_first_teeth: 'daggertooth', hunter_a2_first_cold: 'kit_deserter', hunter_a2_fangtooth: 'fangtooth',
   hunter_a2_red: 'loosejaw', hunter_a2_giant: 'bigfin', hunter_boss_2: 'glim',
   hunter_a3_first_slime: 'hagfish_knot', hunter_a3_first_shells: 'giant_isopod', hunter_a3_first_frozen: 'kit_deserter_late', hunter_a3_unfed: 'unfed',
