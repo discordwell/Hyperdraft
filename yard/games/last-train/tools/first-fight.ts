@@ -7,7 +7,8 @@
 //   node games/last-train/tools/first-fight.ts --url http://127.0.0.1:4931/ --out /tmp/first-fight-phone --phone
 //
 // It draws with the machine's own Chrome (Playwright's "chrome" channel); on a machine with no graphics card add
-// --software. It exits 1 when the page raised an error or the fight came to no end.
+// --software. It exits 1 when the page raised an error, when a health the page promised as a turn was ended is not the
+// health that came, or when the fight came to no end.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -91,6 +92,27 @@ const HELD = '[data-control="aim"]';
 const END = '[data-control="end-turn"]:not([disabled]):not([aria-disabled="true"])';
 const health = (): Promise<string> => page.evaluate(() => [...document.querySelectorAll("[data-plate], [data-region='plate'], [data-figure]")].map((e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()).filter((x) => /\d+ ?\/ ?\d+/.test(x)).join(" | "));
 
+/** Each plate's health now, and the health the page says it will have after the turn (`data-after`, "?" where it cannot say). */
+const plates = (): Promise<{ readonly now: Readonly<Record<string, number>>; readonly after: Readonly<Record<string, string>> }> =>
+  page.evaluate(() => {
+    const now: Record<string, number> = {};
+    const after: Record<string, string> = {};
+    for (const e of document.querySelectorAll<HTMLElement>('[data-value-of$=".hp"]')) now[e.dataset["valueOf"]!.slice(0, -3)] = Number(/\d+/.exec(e.textContent ?? "")?.[0]);
+    for (const e of document.querySelectorAll<HTMLElement>("[data-after-of]")) if (e.dataset["afterOf"]! in now) after[e.dataset["afterOf"]!] = e.dataset["after"]!;
+    return { now, after };
+  });
+/** What the page promised as the last turn was ended, and every promise that did not come true. */
+let promised: Readonly<Record<string, string>> | null = null;
+const broken: string[] = [];
+async function kept(turn: number): Promise<void> {
+  if (promised === null) return;
+  const { now } = await plates();
+  const came = Object.entries(promised).filter(([, n]) => n !== "?").map(([who, n]) => ({ who, n: Number(n), now: now[who] ?? 0 }));
+  say(`  turn ${turn} promised and came: ${came.map((x) => `${x.who} ${x.n} ${x.now}`).join(", ")}`);
+  for (const x of came) if (x.n !== x.now) broken.push(`turn ${turn}: ${x.who} was to have ${x.n} and has ${x.now}`);
+  promised = null;
+}
+
 /** Drags the first card of a name to a place; whether it left the hand. */
 async function play(card: string, drop: string, picture?: string): Promise<boolean> {
   const before = (await names(HELD, "aria-label")).length;
@@ -126,6 +148,7 @@ let over = false;
 for (let turn = 1; turn <= MOST_TURNS && !over; turn++) {
   await page.waitForSelector(END, { timeout: 30_000 }).catch(() => null);
   await rest(600);
+  await kept(turn - 1);
   await shot(`turn-${turn}`);
   say(`turn ${turn}: hand ${(await names(HELD, "aria-label")).join(", ")}; ${await health()}`);
   const first = turn === 1;
@@ -143,6 +166,7 @@ for (let turn = 1; turn <= MOST_TURNS && !over; turn++) {
       await rest(500);
       await shot("highball-pointed-at");
     }
+    promised = (await plates()).after;
     await press(highball);
     say("  Highball");
     await rest(700);
@@ -159,6 +183,7 @@ for (let turn = 1; turn <= MOST_TURNS && !over; turn++) {
     const next = await foe();
     if (next !== undefined) await play("Headbutt", next);
     await shot(`turn-${turn}-played`);
+    promised = (await plates()).after;
     if (await press(END)) {
       await rest(900);
       await shot(`turn-${turn}-ends`);
@@ -191,5 +216,6 @@ if (over) {
   }
 }
 for (const e of errors) say(`the page said: ${e}`);
+for (const b of broken) say(`a number was wrong: ${b}`);
 await browser.close();
-process.exitCode = over && errors.length === 0 ? 0 : 1;
+process.exitCode = over && errors.length === 0 && broken.length === 0 ? 0 : 1;
