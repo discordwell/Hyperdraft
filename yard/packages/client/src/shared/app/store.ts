@@ -172,6 +172,8 @@ export type Snapshot = {
   readonly told: Told | null;
   /** The picture the newest close scene stands on. */
   readonly toldPlace: string | null;
+  /** The painted place of the fight just finished (Session.room). */
+  readonly room: string | null;
   /** The run's opening, while it plays (§1.2), or null. */
   readonly prologue: Prologue | null;
   /**
@@ -452,6 +454,7 @@ export class Store {
       page: this.page,
       told: this.session?.told() ?? null,
       toldPlace: this.session?.toldPlace() ?? null,
+      room: this.session?.room() ?? null,
       prologue: this.prologue,
       seam: this.seam,
       cutscene: this.cutscene,

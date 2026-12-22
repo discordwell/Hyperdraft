@@ -28,6 +28,7 @@ import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
 import type { Told } from "@yard/content-noir";
 import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
+import { plateKeyOf } from "../assets/resolve.ts";
 import type { Cutscene, CutsceneId } from "../app/seam.ts";
 import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
 
@@ -190,6 +191,12 @@ export class Session {
   /** One cutscene this run has seen, from its first picture, or null. */
   scene(id: CutsceneId): Cutscene | null {
     return sceneOf(this.game, this.state.run, id);
+  }
+
+  /** The painted place of the fight just finished, which its reward is chosen in; null before the run's first ends. */
+  room(): string | null {
+    const last = this.state.run.lastEncounter;
+    return last === null ? null : plateKeyOf(last.case, this.state.run.act);
   }
 
   /** The picture the newest close scene stands on, or null. */

@@ -20,6 +20,7 @@ import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { catalogRow } from "../shared/assets/resolve.ts";
+import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
@@ -58,7 +59,7 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
     <div data-region="receipt" className="receipt">
       {head !== null && (
         <span className="receipt-head" data-receipt-head={head} aria-hidden="true">
-          <Art assetKey={head} act={props.act} fit="cover" />
+          <Portrait art={head} act={props.act} />
         </span>
       )}
       {/* How the case ended, never when (screen look 1, defect 8; the owner: "I don't want a timer"). */}
@@ -207,7 +208,7 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
 }
 
 const PayPart = (props: { readonly sym: "heart" | "coin"; readonly n: number }) => (
-  <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+  <span style={{ display: "inline-flex", alignItems: "center", gap: 3, ["--cut" as string]: "var(--ink)" }}>
     <Sym name={props.sym} size={20} />
     {`+${props.n}`}
   </span>
@@ -248,7 +249,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
   return (
-    <RunScreen region="reward">
+    <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
