@@ -684,6 +684,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if (left > 0) port.emit("unfired", left);
   };
 
+  port.foesAsk?.starts(row);
   // Things beside the course fire first, in the order they were set (T4 round 4): a Temper reads the row, Light the
   // Room grows and strikes, a Lampstone's fire does nothing. The next card of one there is the card on block 1.
   for (const thing of c.built.filter((x) => x.at < 0)) {
@@ -750,7 +751,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   for (const more of w.again) {
     port.emit("again", c.built.length);
     // The foes that wait at a block have struck in the Work itself.
-    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, before: () => undefined, fired: () => undefined, stilled: () => undefined } }, r, more);
+    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, starts: () => undefined, before: () => undefined, fired: () => undefined, stilled: () => undefined } }, r, more);
     if (port.over()) return;
   }
 
