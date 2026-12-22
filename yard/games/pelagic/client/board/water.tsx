@@ -47,6 +47,8 @@ import { DOOM, LOSS, PLATE } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { plateH, restPins } from "./pins.ts";
 import { small as smaller } from "./saddle.ts";
+import type { Corner } from "./stings.ts";
+import { FIRST_CORNER, markSize, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
 import { buttonAt, byHunter, fishSize, ghostsAt, guardSpot, hunterSize, hunterTag, kinSize, lies, restOf, roomy, statusesOn } from "./stand.ts";
 
@@ -111,6 +113,10 @@ function Plate(props: { readonly fig: string; readonly p: { readonly power: numb
 }
 
 const stungNow = (e: { readonly statuses: Statuses }): number => (e.statuses as Readonly<Record<string, number | undefined>>)["stung"] ?? 0;
+
+/** What its Sting will take from one of hers, or from a kin; of one that dies first, nothing. */
+const fishSting = (f: Fish): number => f.stings?.n ?? (f.dies === null ? f.view.stung : 0);
+const kinSting = (x: Kin): number => x.stings?.n ?? (x.dies === null ? stungNow(x.foe) : 0);
 
 /** What a creature comes to, beside what it is: "2/3 → 4/5". */
 const Then = (props: { readonly p: { readonly power: number; readonly toughness: number } }) => (
@@ -193,7 +199,7 @@ function Held(props: { readonly fig: string; readonly statuses: Readonly<Record<
  * What its Sting takes from a creature, on the creature: a drop of it at the corner of its numbers, with the number that
  * will be lost (the plate's own count is of what stands on it now). One that sinks of it wears it in the colour of the dying.
  */
-function StungMark(props: { readonly fig: string; readonly n: number; readonly sinks: boolean; readonly hers: boolean; readonly size: number; readonly at?: CSSProperties }) {
+function StungMark(props: { readonly fig: string; readonly n: number; readonly sinks: boolean; readonly hers: boolean; readonly size: number; readonly at: CSSProperties }) {
   if (props.n <= 0) return null;
   const { size } = props;
   const look: CSSProperties = props.sinks ? PLATE.dying : { background: props.hers ? LOSS : "var(--game-hunt)", color: "var(--ink)", borderColor: "var(--ink)" };
@@ -203,8 +209,13 @@ function StungMark(props: { readonly fig: string; readonly n: number; readonly s
     </span>
   );
 }
-/** Where that hangs on a creature's plate: over its corner, on the body, so the plate stays as wide as its numbers. */
-const corner = (size: number): CSSProperties => ({ position: "absolute", left: `calc(100% - ${Math.round(size * 1.6)}px)`, bottom: "calc(100% - 1px)", zIndex: 1 });
+/** Where that hangs on a creature's plate: past a corner of it, its own point to the numbers, so the plate stays as wide as they are (stings.ts `markAt`). */
+function corner(c: Corner = FIRST_CORNER, size: number): CSSProperties {
+  const point = Math.round(size * 0.2);
+  const round = [!c.up && c.right, !c.up && !c.right, c.up && !c.right, c.up && c.right].map((x) => `${x ? point : size}px`).join(" ");
+  const past = `calc(100% - ${Math.round(size * c.reach)}px)`;
+  return { position: "absolute", zIndex: 1, borderRadius: round, [c.right ? "left" : "right"]: past, [c.up ? "bottom" : "top"]: "calc(100% - 1px)" };
+}
 /** The same in words. `turn`: whose turn it is taken at. */
 const stungLine = (s: { readonly n: number; readonly sinks: boolean } | null, turn: string): string => (s === null ? "" : `Its Sting takes ${s.n} as ${turn} starts${s.sinks ? ", and it sinks" : ""}.`);
 
@@ -389,7 +400,8 @@ export function Water(props: Props) {
   const pin = (key: string): Pin | undefined => pinsAt.get(key);
   const k = u.k;
   const size = letter(u, 20, 13);
-  const small = letter(u, 16, 11.5);
+  const small = markSize(u);
+  const corners = stingCorners(b, u, rest, pinsAt, [...b.fish.filter((f) => fishSting(f) > 0), ...b.kin.filter((x) => kinSting(x) > 0)].map((x) => x.fig));
   const ways = [...rest.ways.values()];
   const names = new Map(b.fish.map((f) => [f.id, f.name]));
   // The order her strikes land in: the order they joined.
@@ -465,7 +477,7 @@ export function Water(props: Props) {
             {x.eats !== null && x.dies === null && <WillEat eats={x.eats} size={size} short={phone} />}
             {math && !b.playing && x.dies === null && x.takes > 0 && <Note side="right"><Tag size={small} tone="hunt" field={VALUE.foeLoses(x.uid)}>−{x.takes}</Tag></Note>}
             <Held fig={x.fig} statuses={{ ...x.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.8)} />
-            <StungMark fig={x.fig} n={x.stings?.n ?? (x.dies === null ? stungNow(x.foe) : 0)} sinks={x.stings?.sinks === true} hers={false} size={small} at={corner(small)} />
+            <StungMark fig={x.fig} n={kinSting(x)} sinks={x.stings?.sinks === true} hers={false} size={small} at={corner(corners.get(x.fig), small)} />
           </Plate>
         </Pinned>
       ))}
@@ -475,7 +487,7 @@ export function Water(props: Props) {
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
             {f.view.strikes > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.view.strikes} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.view.strikes}</span>}
-            <StungMark fig={f.fig} n={f.stings?.n ?? (f.dies === null ? f.view.stung : 0)} sinks={f.stings?.sinks === true} hers size={small} at={corner(small)} />
+            <StungMark fig={f.fig} n={fishSting(f)} sinks={f.stings?.sinks === true} hers size={small} at={corner(corners.get(f.fig), small)} />
             {f.doubt && <span style={{ marginLeft: 3, display: "inline-flex" }}><Doubt size={size * 0.8} /></span>}
           </Plate>
         </Pinned>

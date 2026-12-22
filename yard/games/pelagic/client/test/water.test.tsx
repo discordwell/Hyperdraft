@@ -28,6 +28,7 @@ import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
+import { markAt, markSize, platesAt, stingCorners } from "../board/stings.ts";
 import { attackers, fishScale, fishSize, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
@@ -89,6 +90,15 @@ const withKin = turns.filter((s) => (engine.observe(s).screen as { readonly enem
 const crowds = [["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]].map(([hunt, act]): PgState => {
   const kin = Array.from({ length: 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
   return { inner: new Water({ hunt: hunt as string, floor: FISH, hand: ["nip", "krill"], kin, food: 4 }).state, draft: NO_DRAFT, spending: false };
+});
+
+/** The same water with two guests on each of three of hers, the biggest and the smallest among them. */
+const laden = crowds.map((_, i): PgState => {
+  const [hunt, act] = ([["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]] as const)[i]!;
+  const guests = ["remora", "tongue-louse", "pilotfish", "fire-urchin", "pearlfish", "cloak-anemone"];
+  const w = new Water({ hunt, floor: FISH, hand: guests, kin: Array.from({ length: 6 }, (_, k) => `kin-${["squid", "thread", "isopod", "light"][k % 4]}-${act}`), food: 4 });
+  for (const [k, g] of guests.entries()) w.board([FISH[0]!, FISH[2]!, FISH[3]!][k % 3]!, g);
+  return { inner: w.state, draft: NO_DRAFT, spending: false };
 });
 
 /** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. */
@@ -439,9 +449,10 @@ describe("where everyone stands", () => {
     let read = 0;
     for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
       const box = boxOf(w, h, form);
-      for (const [n, s] of crowds.flatMap((q) => [q, spread(q, 1), spread(q, 2)]).entries()) {
+      for (const [n, s] of [...crowds, ...laden].flatMap((q) => [q, spread(q, 1), spread(q, 2)]).entries()) {
         const { b, u } = at(modelOf(s), box);
         const rest = restOf(b, u, new Map());
+        const carry = b.fish.some((f) => f.riders.length > 0);
         // Everyone is in the water, whole or nearly.
         for (const [id, p] of rest.figures) if (p.x - p.w * 0.25 < 0 || p.x + p.w * 0.25 > u.W || p.y - p.h * 0.3 < 0 || p.y + p.h * 0.4 > u.H) faults.push(`${form} ${w}x${h} crowd ${n}: ${id} (${doing(b, id)}) stands out of the water`);
         const pins = restPins(b, u, rest);
@@ -452,6 +463,11 @@ describe("where everyone stands", () => {
         const add = (what: string, p: Pt, wide: number, high: number): void => void rects.push({ what, l: p.x * u.k - wide / 2, r: p.x * u.k + wide / 2, t: p.y * u.k - high / 2, b: p.y * u.k + high / 2 });
         for (const f of b.fish) add(f.fig, pins.get(`plate:${f.fig}`)!, px * (`${f.plate.power}/${f.plate.toughness}`.length * 0.56 + 0.9), plateH(u) * u.k);
         for (const k of b.kin) add(k.fig, pins.get(`plate:${k.fig}`)!, px * (`${k.plate.power}/${k.plate.toughness}`.length * 0.56 + 0.9), plateH(u) * u.k);
+        // With guests aboard, everybody Stung too: what each will lose hangs over a corner of its numbers.
+        if (carry) {
+          const plates = platesAt(b, u, pins);
+          for (const [fig, c] of stingCorners(b, u, rest, pins, [...plates.keys()])) rects.push({ what: `the Sting of ${fig}`, ...markAt(plates.get(fig)!, c, markSize(u)) });
+        }
         for (const [what, p] of [["hero", u.marenBar], ["hunter", u.hunterBar]] as const) {
           // With all a life may carry: a promise, what the dark hides, two statuses.
           const box_ = lifeBox(u, { moves: true, doubt: what === "hero", marks: what === "hero" ? 2 : 1 });
