@@ -9,7 +9,7 @@
 // lead's last day is a red last dot and a curled corner on its tag; a red string joins two pins that lead to one case.
 // The office is the shoe repair's iron boot sign, OFFICE under the pointer.
 
-import type { ActNo, BoardView, LeadView, Observation } from "@yard/core";
+import type { ActNo, AheadPerson, AheadView, BoardView, LeadView, Observation } from "@yard/core";
 import type { City, CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, centroid, inside, noirCity } from "@yard/content-noir";
 import { useEffect, useState } from "react";
@@ -21,6 +21,7 @@ import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
+import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
@@ -187,6 +188,40 @@ export function DayStrip(props: { readonly day: number; readonly style: React.CS
 }
 
 /**
+ * The two the act is about, over their days on the strip from its first morning: who comes on day 4 and who waits on day
+ * 12 (core observe.ts `AheadView.people`), a face and the case's name each. A run is dealt them, so two runs of an act differ here
+ * first. The midpoint's goes once its lead is on the map, where it has a pin of its own.
+ */
+function AheadFaces(props: { readonly ahead: AheadView | undefined; readonly act: number; readonly stripW: number; readonly phone: boolean }) {
+  if (props.ahead === undefined) return null;
+  const { boss, midpoint } = props.ahead.people;
+  const day = props.ahead.day;
+  return (
+    <>
+      {midpoint !== null && midpoint.day > day && <AheadFace p={midpoint} act={props.act} what="midpoint" stripW={props.stripW} phone={props.phone} />}
+      <AheadFace p={boss} act={props.act} what="boss" stripW={props.stripW} phone={props.phone} />
+    </>
+  );
+}
+
+function AheadFace(props: { readonly p: AheadPerson; readonly act: number; readonly what: "midpoint" | "boss"; readonly stripW: number; readonly phone: boolean }) {
+  const { p, phone } = props;
+  const boss = props.what === "boss";
+  const name = p.who?.name ?? p.title;
+  const tip = useTip({ title: p.title, line: boss ? `${name}, on day ${p.day}. The last case of the act.` : `${name}. The case comes on day ${p.day}.` });
+  const size = phone ? 34 : boss ? 62 : 48;
+  // The strip's cells share its width; a face stands over the middle of its day's, the last one flush with the strip's end.
+  const cell = props.stripW / DAYS_PER_ACT;
+  const right = 16 + (boss ? 0 : props.stripW - cell * (p.day - 0.5) - size / 2);
+  return (
+    <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 48 : 60 }}>
+      <span className="ahead-name">{p.title}</span>
+      {p.who === null ? <Sym name="ko" size={size * 0.7} /> : <EnemyFace enemy={p.who.enemy} act={props.act} size={size} ring={boss ? "var(--mark)" : "var(--paper)"} />}
+    </div>
+  );
+}
+
+/**
  * Harrow's light and weather over the painted map, all in the picture's own pixels: dusk everywhere but the lit
  * districts, the act's rain and fog, and the districts' shapes the pointer finds. A district's outline is a few straight
  * lines over a painted shore, so its edge fades: drawn hard, slivers of the next district showed along every border.
@@ -292,6 +327,7 @@ export function CityMap(props: { readonly frame: Frame }) {
   // The lead's card over the map: room for its picture with its bringer's face, the title and their speech, which a
   // lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
   const cardW = 264;
+  const stripW = Math.min(360, props.frame.size.w * 0.3);
   const cardH = 456;
   return (
     <div data-region="map" data-hub="map" data-act={act} className="hub">
@@ -382,8 +418,9 @@ export function CityMap(props: { readonly frame: Frame }) {
           ))}
         </div>
       )}
-      <DayStrip day={obs.run.day} glow={first} style={{ right: 16, bottom: 16, width: Math.min(360, props.frame.size.w * 0.3) }} />
-      <div data-region="off-duty" className="day-line-map" style={{ right: 16, bottom: 66 }}>
+      <DayStrip day={obs.run.day} glow={first} style={{ right: 16, bottom: 16, width: stripW }} />
+      <AheadFaces ahead={board.ahead} act={act} stripW={stripW} phone={phone} />
+      <div data-region="off-duty" className="day-line-map" style={{ right: 28 + stripW, bottom: 18 }}>
         <DaysOffPips board={board} />
       </div>
       <button type="button" className="back" data-control="back-office" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>

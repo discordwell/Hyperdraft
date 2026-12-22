@@ -9,8 +9,9 @@
 import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
-import { COURSE, placeIndex } from "../types.ts";
+import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, metalOf, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { getsUp, handTopple, layFelled, layLent, lookBeforeWork, markLent, returnLent } from "./deals.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
@@ -79,8 +80,8 @@ const openLength = (t: CourseTuning, pi: number): number => (t.cap > 0 ? Math.mi
 
 /** Rule course.fold-strike's sentence for a wall built under the Fold, by `foldFresh` (fork mason-blow). */
 const FOLD_FRESH: Readonly<Record<CourseTuning["foldFresh"], string>> = {
-  whole: "A wall built while the Fold stands hits at once, for what it will gain. ",
-  base: "A wall built while the Fold stands hits at once, for its own gain alone. ",
+  whole: "A wall built while the Fold stands hits at once, for what it will gain, and a Rampart gives that much Guard. ",
+  base: "A wall built while the Fold stands hits at once, for its own gain alone, and a Rampart gives that much Guard. ",
   none: "",
 };
 
@@ -197,7 +198,7 @@ function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {
   if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
   else emitAbout(es, "walled", w.took, about);
   if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);
-  if (w.fell === "broke") {
+  if (w.fell === "broke" && !getsUp(es, w)) {
     // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
     emitAbout(es, "broke", 1, about);
     falls(c, dataFn(es.game), coursePort(es), { uid: w.uid, card: es.run.deck[w.uid as CardUid]!.card });
@@ -375,6 +376,7 @@ function init(es: EncSim): Json {
   // length, with the keepsakes writing what stands to the state.
   c.len = atPoint("fightStart", { es, c, n: c.len });
   foesEnter(es, c);
+  layFelled(es, c);
   return c as unknown as Json;
 }
 
@@ -653,7 +655,7 @@ const RULES: readonly MechRule[] = [
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
-  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, no higher than the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and lifts a card no higher than the metal of the act's own seams." },
+  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, past the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and is for a card below the metal of the act's own seams." },
   { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than the course has blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
@@ -703,6 +705,9 @@ export const course: Mechanic = {
       const keep = (o: CourseRun["ore"]): CourseRun => ({ ...owed, ore: o });
       if (s === null) return keep(ore);
       const c = st(s);
+      if (es.enc.outcome === "victory") layFelled(es, c);
+      const back = es.enc.outcome === "victory" ? returnLent(es, c) : 0;
+      if (back > 0) emitAbout(es, "returned", back);
       // ADDENDUM-16 item 1 (2026-12-20): the cards a Work did not fire because Wren went down in it, after "You go down".
       if ((c.unfired ?? 0) > 0) emitMech(es, COURSE, "unfired", c.unfired!);
       // Keepsake point `close` (Ore Sack): the ore a fight won pays.
@@ -729,6 +734,8 @@ export const course: Mechanic = {
       const c = st(s);
       const t = courseTuning(es.game);
       countFallen(es, c);
+      layFelled(es, c);
+      handTopple(es);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
       foesEnter(es, c);
       strikeFromBehind(es, c);
@@ -750,13 +757,20 @@ export const course: Mechanic = {
       const r = withHeld(workRules(es.game, c.place), es.run.relics);
       // A light set down falls on the foes as it is built, before the cards to its right fire (rule light.fell-shy): a
       // night thing in the dark then shies, though the front foe falls later in the same Work (T5 r1 finding F4).
+      for (const uid of layLent(es, c, row, r.t.seamMetal[placeIndex(c.place)]!)) emitAbout(es, "raised", 1, { card: uid });
       const port = coursePort(es);
       const built = (card: number) => {
         port.built(card);
         shy(es, c, r.t);
       };
       const laid = keptRow(es.run.relics, laidCards(es, row, r.t));
-      work(c, laid, { ...port, built }, r);
+      lookBeforeWork(es, c);
+      const fired = (at: number, uid: number, tier: number, times: number): void => {
+        if (at === FROM_HAND) markLent(es, c, uid);
+        port.fired(at, uid, tier, times);
+      };
+      work(c, laid, { ...port, built, fired }, r);
+      layFelled(es, c);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
       if (es.enc.outcome !== null) return;

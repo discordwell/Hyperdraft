@@ -871,7 +871,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
   const phone = isPhone(props.l);
   const signs = signsOn(signsOf(props.m)).light;
   const told = items.map((b) => signsListed(signs.get(b.uid), namesOn(props.m)));
-  const rows: readonly Listed[] = phone ? items.flatMap((b, k) => [{ glyph: BESIDE_GLYPH[b.look], title: said[k]!.title, line: said[k]!.line, n: b.n ?? b.scale?.count ?? null }, ...told[k]!]) : NONE;
+  const rows: readonly Listed[] = phone ? items.flatMap((b, k) => [{ glyph: BESIDE_GLYPH[b.look] ?? "wall", title: said[k]!.title, line: said[k]!.line, n: b.n ?? b.scale?.count ?? null }, ...told[k]!]) : NONE;
   return (
     <div data-zone={ZONE.beside} data-region="beside" style={{ ...place(col), pointerEvents: "none" }}>
       {rows.length > 0 && <BesideReach r={{ x: 0, y: 0, w: col.w, h: col.h }} rows={rows} />}

@@ -10,7 +10,7 @@
 // move's `hardEffect` on Hard in place of its `effect`, and a foe's `hardBaseHp` in place of its `hp` (an elite's and a
 // boss's then take `economy.hard.eliteBossHp` too). The measures behind each number are beside its act below.
 
-import type { ActionDef, Difficulty, EnemyDef, Op } from "../../../packages/core/src/index.ts";
+import type { ActionDef, Difficulty, Economy, EnemyDef, Op } from "../../../packages/core/src/index.ts";
 import type { FoeKey } from "./foes.ts";
 import { RISE } from "./statuses.ts";
 
@@ -27,6 +27,13 @@ export const ELITE_BOSS_HP = 11000;
 
 /** A foe's `hardBaseHp` for the health `met` a player meets on Hard: an elite's and a boss's before `ELITE_BOSS_HP`. */
 export const hardBase = (role: EnemyDef["role"], met: number): number => (role === "elite" || role === "boss" ? Math.floor((met * 10000) / ELITE_BOSS_HP) : met);
+
+/**
+ * What Hard changes in the run (`economy.hard`): an elite's and a boss's health over its own (`ELITE_BOSS_HP`), and the
+ * lead board's parts. Hard's elite is followed by day 4, the day before the midpoint must be (core leads.ts
+ * firstEliteBy): on day 5 both were due, and the midpoint was dropped unfought (T5 r1).
+ */
+export const HARD: Economy["hard"] = { leadLifespan: 0, eliteBossHp: ELITE_BOSS_HP, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 };
 
 /** What a move gains on Hard beyond its size, in words the game has. */
 export type MoveGain = {

@@ -7,7 +7,7 @@
 //   symbol in its one ink, a skate spot's shape the symbol of the kind it helps, each god's mark the look's (LN617, LN624).
 // - Every final the art run keeps is drawn by the shell's own call for its name; every foe of the pack draws its idle,
 //   attack and hit as a final or a stand-in; Scuff is drawn by her finals whatever gods her key carries.
-// - Every card she can play has a planned move, and the 2D stage draws a final for it (ask T4-card-poses).
+// - The 2D stage draws a final for every card she can play.
 // - No ink is red, the war's rose and the gods' violet keep their roles, and the words read against what they stand on.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -299,23 +299,19 @@ describe("the figures", () => {
 });
 
 describe("the pose plan", () => {
-  type Plan = { readonly painted: readonly string[]; readonly code: readonly string[]; readonly cards: Readonly<Record<string, string>> };
+  type Plan = { readonly painted: readonly string[]; readonly code: readonly string[] };
   const plan = JSON.parse(readFileSync(join(import.meta.dirname, "../../style/poses.json"), "utf8")) as Plan;
-  const MOVES = ["flip", "spin", "grind", "grab", "ollie", "play"];
 
   it("plans a pose made in code for the 720, her pop and the beats' own poses (LN331)", () => {
     for (const pose of [SEVEN_TWENTY, "pop", LAND_POSE, WIPE_OUT_POSE]) expect(plan.code, pose).toContain(pose);
     for (const pose of plan.code) expect(plan.painted, pose).not.toContain(pose);
   });
 
-  // Ask T4-card-poses: the T4 r4 pool added 33 cards the plan had no move for.
-  it("plans a move for every card she can play, by its kind of trick, and the 2D stage draws a final for it", () => {
+  it("draws a final for every card she can play on the 2D stage, by its kind of trick (its trick on the 3D stage: vigil.test.tsx)", () => {
     const played = Object.entries(CARDS).filter(([, c]) => c.type !== "junk").map(([id]) => cardSlug(id));
     expect(played.length).toBeGreaterThan(50);
     const hers = stage.poses(ART.hero);
     for (const slug of played) {
-      expect(plan.code, slug).toContain(slug);
-      expect(MOVES, slug).toContain(plan.cards[slug]);
       expect(hers, slug).toContain(poseOfCard(slug));
     }
     expect(poseOfCard("five_forty")).toBe(KIND_POSE.spin);

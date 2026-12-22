@@ -13,9 +13,9 @@
 // it. A moment the script cannot reach is left out and named in `script(...).missed`; the client's test fails on any.
 
 import type { CardId, CaseDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { cardsForSale, createLog, gameForRun, newRun, seed, startEncounter } from "../../../packages/core/src/index.ts";
+import { cardsForSale, createLog, dealsOf, gameForRun, newRun, seed, startEncounter, stateUnder } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
-import { STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
+import { DEALS_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
@@ -998,6 +998,36 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     for (let i = 0; i < 30 && inFight(s); i++) s = press(s, KEY.work);
     if (s.inner.screen.screen !== "over") throw new Missed("Wren never fell");
     push("ending-lost", s);
+  });
+
+  // The King's wagers (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the slabs on the new-run page,
+  // a run that plays one, its lost ending, and the summary of a run won on Hard under another.
+  moment("the wagers", () => {
+    const [first, second, third] = dealsOf(game);
+    if (first === undefined) return;
+    out.push({ id: "new-run-deals", tags: ["page:newRun", DEALS_TAG], save: null });
+    const opened = engine.newRun({ seed: runSeed, difficulty: "hard", variant: first.tuning }, engine.profiles.fresh);
+    const s = press(opened, innerKey(opened, "skipCard"));
+    push("fight-deal", s);
+    push("fight-deal-deck", s, ["drawer:deck"]);
+    push("fight-deal-stats", s, [`drawer:${DRAWER.stats}`]);
+    // The longest course a wager gives, Act 3's; and two cards on loan, one laid before a Pick, which gains a tier for good.
+    push("fight-deal-long", enter(Object.values(game.content.cases).find((c) => c.act === 3)!, { variant: first.tuning, difficulty: "hard" }));
+    if (second !== undefined) push("fight-deal-lent", layRow(enter(fight(1), { variant: second.tuning, difficulty: "hard", deck: kinds("doubleshift", "guide", "pick", "pick", "brace") }), "Guide Stone", "Pick"));
+    // The first wolf felled, on the block it fell to, with Topple laid after it.
+    if (third !== undefined) {
+      const wolves = enter(fight(1), { variant: third.tuning, difficulty: "hard", deck: kinds("mattock", "pick", "brace", "wall", "topple") });
+      const felled = press(lay(lay(wolves, "Mattock", 0), "Pick", 2), KEY.work);
+      push("fight-deal-felled", lay(felled, "Topple", (courseOf(felled)?.blocks.findIndex((b) => b.stands !== null) ?? 0) + 1));
+      push("fight-deal-felled-deck", felled, ["drawer:deck"]);
+    }
+    // The deal with the longest name, which the lost page's one button says.
+    const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
+    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
+      const f = out.find((x) => x.id === from)?.save as S | undefined;
+      if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);
+      push(id, { ...f, inner: stateUnder(game, f.inner, deal.tuning, "hard") }, tags);
+    }
   });
 
   // Every fight of the pack, by act: its first turn. The wiring check holds each to a frame tagged with its id; the
