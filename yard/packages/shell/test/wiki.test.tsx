@@ -171,14 +171,14 @@ describe("the wiki panel's pages", () => {
   // Regression (shell-wiki verify, round 2): the site's model's answer to a refused action's Why took the place of the
   // engine's own reason ("Spend limit reached." was gone once the model answered).
   it("keeps a refused action's reason above the model's answer to its Why", () => {
-    const answer = modelDrawn({ answer: "Each card can be played once a turn here.", pages: ["t:cracks"] }, 2, "Spend limit reached.");
+    const answer = modelDrawn({ answer: "Each card can be played once a turn here.", pages: ["t:cracks"], held: true }, 2, "Spend limit reached.");
     const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
     expect(m).toContain('data-from="model"');
     expect(tagsWith(m, { "data-wiki-reason": "" })).toHaveLength(1);
     expect(m.indexOf("Spend limit reached.")).toBeGreaterThan(-1);
     expect(m.indexOf("Spend limit reached.")).toBeLessThan(m.indexOf("Each card can be played once a turn here."));
     // A question's answer carries no reason.
-    expect(modelDrawn({ answer: "Lay Wedge.", pages: [] }, 3, null)).toEqual({ answer: "Lay Wedge.", pages: [], from: "model", seq: 3 });
+    expect(modelDrawn({ answer: "Lay Wedge.", pages: [], held: true }, 3, null)).toEqual({ answer: "Lay Wedge.", pages: [], from: "model", seq: 3 });
   });
 
   // Regression (shell-wiki verify, round 1): a term's page said its "Makes it: ..." line in its text, and again as the
@@ -217,9 +217,10 @@ describe("the ask endpoint's client", () => {
   afterEach(() => vi.useRealTimers());
   const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
 
-  it("takes a 200's answer and pages", async () => {
+  it("takes a 200's answer and pages, and whether the wiki held it", async () => {
     const got = await askModel("how do I give a foe Cracks", { fetch: reply(200, { ok: true, answer: "Lay Wedge.", pages: ["t:cracks", 3], held: false, from: "model" }) });
-    expect(got).toEqual({ answer: "Lay Wedge.", pages: ["t:cracks"] });
+    expect(got).toEqual({ answer: "Lay Wedge.", pages: ["t:cracks"], held: false });
+    expect(await askModel("why", { fetch: reply(200, { ok: true, answer: "Lay Wedge.", pages: [], held: true }) })).toEqual({ answer: "Lay Wedge.", pages: [], held: true });
   });
 
   it("keeps the wiki's answer, silently, on a 429, a 503, an old server's 405 and a body that is no answer", async () => {

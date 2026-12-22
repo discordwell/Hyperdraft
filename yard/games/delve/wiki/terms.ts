@@ -393,9 +393,32 @@ const SPIKES = Object.values(game.content.cards).flatMap((def) => (def.type !== 
  */
 const MORE_GOLD = ((ways: readonly string[]) => `To gain more gold, ${ways.length <= 1 ? (ways[0] ?? "") : `${ways.slice(0, -1).join(", ")} or ${ways.at(-1)}`}: what each pays is on its own page.`)([...new Set(roles.makes(T.gold).map(say))]);
 
+/**
+ * What a player calls a thing here before they know the game's word for it, the genre's own words among them (exhaust,
+ * upgrade, poison), by the page that answers it. A phrase finds its page over a term said in passing; one word does not.
+ */
+const ASKS: Readonly<Record<string, readonly string[]>> = {
+  [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
+  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard"],
+  [`t:${T.rise}`]: ["strength", "hit harder", "hits harder", "stronger", "more damage"],
+  [`t:${T.undermined}`]: ["vulnerable", "take more damage", "takes more damage"],
+  [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
+  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding"],
+  [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
+  [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
+  [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
+  [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
+  [`t:${T.gold}`]: ["money", "coins", "cash"],
+  [`t:${T.keepsake}`]: ["relic", "relics"],
+  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies"],
+  [`t:${T.snap}`]: ["hit me back", "hits me back", "thorns"],
+  [`t:${T.rime}`]: ["frozen", "freeze", "ice"],
+};
+
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  asks: ASKS,
   terms: [
     row({
       id: T.work,

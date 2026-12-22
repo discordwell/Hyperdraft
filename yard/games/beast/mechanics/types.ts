@@ -226,7 +226,12 @@ export type CardData = {
  * Not aimed:
  * - `loud`: the card's Loud number, last (2.3). `scareLoose`: frighten every loose thing n (Bump in the Night; Air
  *   Horn's floor). `bars`: put up n bars. `hype`: Hype +n. `draw`: draw n (every draw a card makes is the cage's, so
- *   it counts them for Previously On). `calm` (n 0): everything in the cage falls back to its nerve, its panic gone.
+ *   it counts them for Previously On). `calm` (n percent, the share of its panic each thing in the cage keeps, rounded
+ *   down): 0 takes it all, so each falls back to its nerve (every found calm); 50 is Duck's calm, halfway.
+ * - What a calm pays (2026-12-21), counted by the panic the card's own calm takes off and paid as the card is done, so a
+ *   calm that lands after the run-in (`calmAfter`) pays for all of it: `barsByCalm` (n percent of it as bars, rounded
+ *   down), `drawByCalm` (a card for every n of it). Each is worth under a bar a point, so a thing broken with no panic
+ *   costs less than one frightened too far and calmed.
  * - `prizeAll` (n 0): every loose thing holds a prize (You Won a House!).
  * - Powers, each used up and down for the fight, every copy adding (F4): `scaffold` (n 0: a shut door takes only the
  *   bars it needs, and each copy past the first puts up bars as it shuts; B5), `echo` (n percent: each thing that runs
@@ -259,7 +264,7 @@ export type CardData = {
  */
 export type BuiltCardEv =
   | "aimed" | "scare" | "spook" | "star" | "prize" | "scareByHype" | "scareByPush" | "scareByStatuses" | "doubleFright"
-  | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "prizeAll"
+  | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "barsByCalm" | "drawByCalm" | "prizeAll"
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
   | "barsByHype" | "reveal" | "cooldown" | "doubleHype" | "hypeByPanic"
   | "scareByNoise" | "barsByNoise"
@@ -269,7 +274,7 @@ export type BuiltCardEv =
 /** The probe's words, which rules.ts, words.ts and value.ts say case by case (the part P-rules'). */
 export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
-  "loud", "scareLoose", "bars", "hype", "draw", "calm", "prizeAll",
+  "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm", "prizeAll",
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
   "barsByHype", "reveal", "cooldown", "doubleHype", "hypeByPanic",
   "scareByNoise", "barsByNoise",
@@ -296,9 +301,10 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   this turn), `hypeBlock` (power: at each turn's start, Block of all the Hype, which is spent), `hypeLoud` (power: each
  *   card that gives Hype is louder by n for each Hype it gives), `premiere` (spend all the Hype: n Fright on it for each),
  *   `blockByHype` (n Block for each Hype, the Hype kept; A3 r2 referee G3, Thumbnail Face).
- * - volume: `mosh` (the cage's panic, n percent, onto what is loose, then calm), `aimByNoise` (n on it for each point of
+ * - volume: `mosh` (the cage is calmed, and n percent of the panic taken off lands on what is loose), `aimByNoise` (n on it for each point of
  *   big noise this turn), `stack` (power: each card of the big noise's size puts up n percent of its Loud as bars),
- *   `loudUp` (every card after it this turn is Loud n more), `calmAfter` (its noise lands, then the cage is calmed).
+ *   `loudUp` (every card after it this turn is Loud n more), `calmAfter` (what its card
+ *   frightens runs in, then the cage is calmed: Mic Drop, and since 2026-12-21 Bump in the Night).
  * - dread: Creeped Out, Fright that lands again every turn (L122; synthesis 9.1): `creep` n on it, `creepLoose` n on
  *   every loose thing, `creepOthers` n on every other loose thing, `doubleCreep` (its stack doubles), `haunt` (power: each
  *   tick first adds n), `tickNow` (every loose thing takes n percent of its stack now, then has none), `scareByCreep`
@@ -456,6 +462,11 @@ export type CageState = {
   inCage: number[];
   /** Fright past each thing's nerve, by uid (2.1, panic): what the chassis's health cannot hold. */
   panic: Record<string, number>;
+  /**
+   * The card being played, while it is played: the panic its calms have taken off, and what it pays for it
+   * (`barsByCalm`, `drawByCalm`), paid as the card is done (rules.ts `payCalm`). Absent between cards.
+   */
+  calming?: { taken: number; pays: { ev: "barsByCalm" | "drawByCalm"; n: number }[] };
   /** His Hype (3.2): one way up, down only by a card that spends it. */
   hype: number;
   /** The turn's big noise (2.9, 8.2): the Loud, as it landed, of each card of the big noise's size played this turn. */

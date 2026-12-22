@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, teal, white } from './kit.ts';
 
-// Act 2's things (content/act2/things.ts) and the Director in the 3D cast (beast cast-3d, 2026-12-20), each a figure of
+// Act 2's things (content/act2/things.ts) in the 3D cast (beast cast-3d, 2026-12-20), each a figure of
 // its own, built by Codex from the art tables' words (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind:
 // the key behind `enemy/` and `beast_`.
 
@@ -32,86 +32,6 @@ function sleeve(kit: Kit, parent: Piece, start: Point, tool: Piece, end: Point, 
   arm.cord(cloth, radius, [0, 0, 0], [elbow, -radius * 1.35, 12], [0, 0, 24]);
   arm.ball(cloth, 0, 0, 24, radius, radius, 1.6);
   arm.ball(cuff, elbow * .34, -radius * .57, 21, radius * 1.16, radius * 1.16, 3);
-}
-
-// The Director — straight, silver at the temples, a long fitted slate coat and a big warded key held out on its cord.
-// Breathes as the key turns, orders the way clear with a flat palm, steps back chin high as the hem swings.
-function director(kit: Kit) {
-  const { body, joint, move } = kit;
-  kit.turn(.23);
-  const wool = 0x324d76, facing = 0x48648b, hair = 0xa9b1b8;
-  const step = joint(body, 7, -30);
-  for (const side of sides) {
-    const foot = side > 0 ? step : body, x = side > 0 ? 0 : -7, y = side > 0 ? -15 : -45;
-    foot.ball(night, x, y + 12, 0, 4.3, 14, 4.6);
-    foot.box(ink, x, y - 3, 2, 9.8, 2.8, 17);
-    foot.ball(navy, x, y - .7, 3, 5.3, 3.6, 9.6);
-  }
-  const back = joint(body);
-  const skirt = joint(back, 0, -2);
-  skirt.shape(wool, lathe([0, -33], [17, -33], [18, -32], [14, -12], [11.8, 3], [0, 3]).scale(1, 1, .69), 0, 0, 0);
-  skirt.cord(night, .62, [0, 2, 8.3], [0, -13, 9.7], [0, -32, 12.4]);
-  back.shape(wool, lathe([0, -4], [12.4, -4], [12, 1], [14.8, 15], [14, 18], [10, 20], [0, 21])
-    .scale(1, 1, .71), 0, 0, 0);
-  back.cord(night, .64, [0, -3, 8.6], [0, 2, 8.6], [0, 16, 10.5]);
-  for (let i = 0; i < 6; i++) {
-    const y = 13 - i * 6.6;
-    if (y > -2) back.ball(steel, 0, y, 8.6 + y * .14, 1.12);
-    else skirt.ball(steel, 0, y + 2, 8.1 - y * .12, 1.12);
-  }
-  back.ball(skin, 0, 23, 0, 5.4, 7, 5);
-  back.shape(night, new THREE.CylinderGeometry(8.3, 9.1, 6, 20), 0, 20.6, 0);
-  for (const side of sides) {
-    back.box(facing, side * 6.9, 19.6, 6, 5.4, 8.3, 4, -side * .22);
-    back.box(cream, side * 2.9, 19.4, 9.2, 4.4, 8, 2, -side * .61);
-    back.ball(wool, side * 12.6, 15, 0, 5, 5, 6);
-  }
-  const head = joint(back, 0, 34, 1.8);
-  head.ball(hair, 0, 2, -2, 12.8, 12.9, 10.7);
-  head.ball(skin, 0, 0, 0, 11.6, 12.6, 10.5);
-  for (const side of sides) {
-    head.ball(skin, side * 11.1, -1.6, 1.2, 2, 3.2, 1.9);
-    head.ball(hair, side * 10.1, 5, 2.7, 2.8, 7.1, 4.4, side * .24);
-    head.ball(white, side * 10.4, 3.3, 5.1, 1.45, 5.1, 2.5, side * .28);
-    head.ball(iron, side * 4.7, 3.8, 9.5, 3.3, .66, .8, -side * .12);
-    head.cord(0xc29689, .43, [side * 2.8, -2, 9.9], [side * 5, -2.5, 9.3], [side * 7.2, -2, 8.2]);
-  }
-  // A low side part and one brushed-back wave, clear of her brows.
-  head.ball(hair, -3.7, 10.7, 4, 9.2, 4.6, 6.6, .35);
-  head.ball(hair, 7.2, 9.4, 4, 6.3, 4.1, 5.9, -.65);
-  head.ball(0xd4dce2, -4.8, 9.6, 9, 6.9, 1.25, 1.5, .38);
-  kit.eyes(head, .55, 9.45, 4.35, 2.16);
-  head.ball(skin, 0, -2.1, 10.3, 1.8, 2.1, 2.2);
-  head.box(ink, 0, -6.05, 9.35, 7.3, 1.15, 1.35);
-
-  const arm = joint(back, -13, 15);
-  arm.cord(wool, 4.45, [0, 0, 0], [-1.8, -14, 1], [0, -29, 3.7]);
-  arm.ball(facing, 0, -28, 3.6, 4.7, 2.4, 4.7);
-  const palm = kit.hand(arm, [0, -32, 4], .57, skin, -1, 5);
-  back.cord(wool, 4.6, [13, 15, 0], [20, .5, 3], [29, 7.8, 12]);
-  back.ball(facing, 28.3, 7.2, 11.4, 4.6, 3.1, 4.7, .7);
-  const grip = kit.hand(back, [30, 8.6, 12.6], .44, skin, -1);
-  grip.rotation.set(.58, .3, -.45);
-  grip.scale.y = .32;
-  back.cord(ink, .74, [-6, 22, 6], [-4, 15, 11.4], [12, 8.1, 14.5], [33, 11, 15],
-    [16, 12, 12], [8, 17, 8.6], [6, 22, 6]);
-  const key = joint(back, 33, 11, 15);
-  key.cord(ink, .8, [0, 0, 0], [0, -6, 0]);
-  key.ring(brightSteel, 0, -10, 0, 4.45, 1.46);
-  key.box(brightSteel, 0, -21, 0, 3, 15, 3);
-  for (const y of [-16.5, -27.5]) key.ring(steel, 0, y, 0, 1.7, .75, PI / 2);
-  for (const y of [-22, -26]) key.box(brightSteel, 2.9, y, 0, y === -22 ? 5.4 : 7, 2.6, 2.8);
-  move((time, attack, hit) => {
-    const breath = sin(time * 1.74);
-    step.position.set(7 + 5 * hit, -30 + 7 * hit * (1 - hit), -3 * hit);
-    back.position.set(3 * hit - 1.7 * attack, .44 * breath, 0);
-    back.rotation.z = .11 * attack + .075 * hit;
-    skirt.rotation.z = -.11 * attack + .17 * hit;
-    head.rotation.set(-.22 * hit, -.13 - .09 * attack, -.09 * attack);
-    arm.rotation.z = -.18 - 1.56 * attack - .08 * hit;
-    palm.rotation.set(0, -.35 - .69 * attack, PI - 3.17 * attack - arm.rotation.z, 'ZXY');
-    key.rotation.set(.07 * breath, .28 + .73 * sin(time * 1.1), .05 * breath + .47 * attack - .37 * hit);
-  });
 }
 
 function peakedCap(kit: Kit, head: Piece, up: number, captain: boolean) {
@@ -1011,151 +931,6 @@ function headOfTable(kit: Kit) {
   }
 }
 
-const chalkWhite = coat(0xf1faff, .01, .16), iceShade = 0xb3d6e9;
-
-// The Thing in the White Room — hunched ice-white limbs, a long smooth egg of a head and a raised white chalk stub.
-// Scratches then stares, rises with both arms up and its head thrust far forward, recoils with hands to chest.
-function whiteRoom(kit: Kit) {
-  const { body, joint, move } = kit;
-  kit.turn(.32);
-  for (const side of sides) {
-    const x = side * 6.6, z = -side * 3;
-    body.cord(iceShade, 3.3, [side * 4, -12, 0], [x - 2, -29, z + 2], [x, -47, z]);
-    body.cord(chalkWhite, 3.2, [side * 4, -12, 1], [x - 2, -29, z + 3.2], [x, -47, z + 1]);
-    body.ball(chalkWhite, x, -47, z + 3, 4.3, 3, 8.2);
-  }
-  const back = joint(body, 0, -12);
-  back.shape(chalkWhite, lathe([0, -5], [6, -4], [8, 0], [6.5, 9], [8.8, 20],
-    [9.7, 24], [8.9, 27], [5, 30], [0, 30]).scale(1, 1, .84), 0, 0, 0);
-  back.ball(iceShade, 0, 23, -2, 11, 6, 5.9);
-  const head = joint(back);
-  head.shape(chalkWhite, lathe([0, -17], [3.8, -16], [7, -13], [9.3, -8], [10.7, 0],
-    [10.9, 5], [9.9, 10], [7.8, 14], [4, 16.5], [0, 17.2]).scale(1, 1, .96), 0, 0, 0);
-  const gaze = joint(head, 0, .7, 9.5);
-  kit.eyes(gaze, 0, 0, 4.45, 1.9);
-  for (const side of sides) gaze.ball(ink, side * 4.45, 0, .88, 2.15, 2.53, 1.38);
-  move((time, attack, hit) => {
-    back.rotation.set(.16 - .15 * attack + .13 * hit, 0, .13 - .095 * attack - .21 * hit);
-    back.scale.y = 1 + .08 * attack - .13 * hit;
-    head.position.set(-3 - 17 * attack + 4 * hit, 45 + .28 * sin(time * 1.8) - 3 * attack - 4 * hit, 6 + 8 * attack);
-    head.rotation.set(-.13 - .1 * attack, -.18 - .28 * attack, .05 + .4 * attack + .11 * hit);
-    gaze.scale.y = 1 - .87 * hit;
-  });
-  const neck = span(kit, back, [0, 24, 0], head, [0, -8, -2], 15);
-  neck.cord(iceShade, 3.9, [0, 0, 0], [0, 0, 15]);
-  neck.cord(chalkWhite, 3.6, [-.9, -.45, 0], [-.9, -.45, 15]);
-
-  for (const side of sides) {
-    const writing = side < 0, shoulder: Point = [side * 9, 24, 0];
-    back.ball(chalkWhite, ...shoulder, 4.45, 4.9, 4.6);
-    const elbow = joint(back);
-    elbow.ball(chalkWhite, 0, 0, 0, 3.25);
-    const hand = kit.hand(elbow, [0, 0, 0], .53, chalkWhite, side, 5);
-    hand.scale.y = writing ? .48 : .62;
-    // Flat worn ends on the long fingers. The chalk is wedged between thumb and first finger.
-    for (const s of [-1.5, -.5, .5, 1.5]) {
-      hand.shape(iceShade, new THREE.CylinderGeometry(1.93, 2, 2.6, 10), s * 5.9, 24.8 - 2 * s * s, 2);
-    }
-    if (writing) {
-      hand.shape(white, new THREE.CylinderGeometry(3.6, 3.9, 23, 14), -14, 13, 4, 1.05);
-      hand.shape(iceShade, new THREE.CylinderGeometry(3.7, 3.7, 1, 14), -23.95, 18.72, 4, 1.05);
-    }
-    const origin = new THREE.Vector3(...shoulder), axis = new THREE.Vector3(), bend = new THREE.Vector3();
-    move((time, attack, hit) => {
-      // A short downward stroke and a recovery, then hold still for most of the loop.
-      const beat = Math.min(1, (time % 4.6) / 1.28);
-      const scratch = sin(PI * beat) ** 2 * (1 - attack);
-      const wrist = hand.position;
-      if (writing) {
-        wrist.set(-27 - 2 * scratch - 13 * attack, 27 - 9 * scratch + 9 * attack, 13 + 5 * attack);
-      } else {
-        wrist.set(16 + 14 * attack + 10 * sin(PI * attack), -14 + 42 * attack, 8 + 12 * attack);
-      }
-      wrist.x += (side * 6 - wrist.x) * hit;
-      wrist.y += ((writing ? 13 : 8) - wrist.y) * hit;
-      wrist.z += (12 - wrist.z) * hit;
-      // Two equal links. Bend the elbows down and out as the wrists trace their arcs.
-      axis.subVectors(wrist, origin);
-      const half = axis.length() / 2;
-      axis.normalize();
-      bend.set(side * .68, -1, -.44);
-      bend.addScaledVector(axis, -bend.dot(axis)).setLength(Math.sqrt(Math.max(0, 21 ** 2 - half ** 2)));
-      elbow.position.copy(origin).addScaledVector(axis, half).add(bend);
-      wrist.sub(elbow.position);
-      const angle = writing ? .24 + .19 * scratch + .14 * attack : -2.98 + 2.72 * attack;
-      hand.rotation.set(.08, -.16, angle * (1 - hit) + side * .45 * hit);
-    });
-    const upper = span(kit, back, shoulder, elbow, [0, 0, 0], 21);
-    const forearm = span(kit, elbow, [0, 0, 0], hand, [0, 0, 0], 21);
-    upper.shape(chalkWhite, new THREE.CylinderGeometry(2.81, 3.32, 21, 16).rotateX(PI / 2), 0, 0, 10.5);
-    forearm.shape(chalkWhite, new THREE.CylinderGeometry(2.27, 2.98, 21, 16).rotateX(PI / 2), 0, 0, 10.5);
-  }
-}
-
-const felt = coat(0xb3aec4, 0, .06), piping = 0x827d9e, thread = 0xe6dfed;
-
-// The Quiet Thing — stitched grey-lilac cushion with a single enormous teal dish ear and two soft mittens.
-// Breathes and swivels its ear, leans in with mouth wide and mittens up, squashes and clasps the ear shut.
-function quietThing(kit: Kit) {
-  const { body, joint, move } = kit;
-  kit.turn(.29);
-  const cushion = joint(body, 0, -16);
-  cushion.ball(piping, 0, 0, -3, 36.5, 34, 22.5);
-  cushion.ball(felt, 0, 0, 0, 36, 34, 24);
-  cushion.shape(piping, new THREE.TorusGeometry(1, .026, 8, 64).scale(31, 29.25, 34), 0, 0, 12.2);
-  // Blanket stitches cross the welt just inside the front edge.
-  for (let i = 0; i < 30; i++) {
-    const a = 2 * PI * i / 30;
-    cushion.cord(thread, .66, [29.8 * sin(a), 28 * cos(a), 14],
-      [31 * sin(a), 29.25 * cos(a), 13.1], [32.3 * sin(a), 30.6 * cos(a), 10.4]);
-  }
-  const mouth = joint(cushion, 0, -1);
-  mouth.ball(0x233551, 0, 0, 16.3, 28, 14.6, 11);
-  const lip = new THREE.TorusGeometry(1, .146, 10, 48).scale(26, 12.7, 21);
-  const rim = lip.getAttribute('position');
-  for (let i = 0; i < rim.count; i++) {
-    rim.setZ(i, rim.getZ(i) - .009 * rim.getX(i) ** 2);
-  }
-  lip.computeVertexNormals();
-  mouth.shape(0x948aa9, lip, 0, 0, 23.5);
-
-  const ear = joint(cushion, 0, 46, 1);
-  ear.shape(felt, lathe([0, -12], [10, -11], [18, -8], [23, -3], [25, 2], [25, 6],
-    [23, 9], [20, 10], [18, 8]).rotateX(PI / 2), 0, 0, 0);
-  ear.shape(teal, lathe([18.5, 8.5], [17, 6], [15, 2], [11, -2], [6, -4], [0, -5])
-    .rotateX(PI / 2), 0, 0, 0);
-  ear.ring(piping, 0, 0, 3, 24.8, 1.2);
-  ear.ring(0xcfc7da, 0, 0, 8.8, 20.6, 1.85);
-  ear.ball(0x10545d, -4, -4, -2.4, 7, 8, 2.6, -.46);
-  ear.cord(0x299b92, 2.6, [-10, 9, 2], [-1, 13, 2], [9, 9, 2], [11, 0, 1],
-    [5, -5, -.8], [2, 1, -2.5], [-4, 3, -3]);
-  ear.ball(felt, -12, -11.5, 5, 6.2, 8, 5, -.65);
-  move((time, attack, hit) => {
-    const breath = sin(time * 1.87);
-    const height = 1 + .022 * breath - .32 * hit;
-    cushion.position.set(-6 * attack + 4 * hit, -50 + 34 * height, 0);
-    cushion.scale.set(1 - .012 * breath + .19 * hit, height, 1 + .025 * breath);
-    cushion.rotation.z = .022 * sin(time * 1.36) + .22 * attack + .081 * hit;
-    ear.rotation.set(-.19 + .1 * breath, (.49 * sin(time * 1.45) - .17) * (1 - hit), -.12 + .16 * breath);
-    mouth.scale.y = .082 + 1.1 * attack;
-  });
-  for (const side of sides) {
-    const mitten = kit.hand(cushion, [0, 0, 0], .81, felt, -side);
-    mitten.scale.y = .69;
-    mitten.ball(felt, 0, 12, 1.7, 11.2, 11.6, 7.6);
-    mitten.ball(piping, 0, -3.5, 0, 8.8, 3, 6.1);
-    move((time, attack, hit) => {
-      const wave = sin(time * 2.2 + side);
-      const reach = 40 + 3 * attack + 10 * sin(PI * hit);
-      mitten.position.set(side * (reach * (1 - hit) + 12 * hit),
-        (-8 + wave + 24 * attack) * (1 - hit) + 40 * hit, 10 + 5 * attack + 7 * hit);
-      mitten.rotation.z = side * ((-2.21 + .12 * wave + 1.95 * attack) * (1 - hit) + .46 * hit);
-    });
-    const arm = span(kit, cushion, [side * 29, 5, 4], mitten, [0, 0, 0], 24);
-    arm.cord(felt, 5.3, [0, 0, 0], [side * 9, 0, 12], [0, 0, 24]);
-  }
-}
-
 const linen = 0xfff6da, fold = 0xbeb5d7, lipLilac = 0xdfc9ed;
 const singingBlue = coat(0x2436ab, 0, .14);
 
@@ -1254,7 +1029,6 @@ function choir(kit: Kit) {
 }
 
 export const ACT_TWO_FIGURES: Readonly<Record<string, Build>> = {
-  director,
   a2_security: security,
   a2_clerk: clerk,
   a2_masked: masked,
@@ -1266,7 +1040,5 @@ export const ACT_TWO_FIGURES: Readonly<Record<string, Build>> = {
   a2_specimen: specimen,
   a2_vents: vents,
   a2_head: headOfTable,
-  a2_white: whiteRoom,
-  a2_quiet: quietThing,
   a2_choir: choir,
 };

@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import { cardTextAt, goldText, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, TutorialSeen } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -17,6 +17,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
+import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
@@ -97,6 +99,14 @@ describe("the beast's terms where its pages draw them", () => {
     expect(missed).toEqual([]);
   });
 
+  // Regression (2026-12-21): asked "what does a Hard fight pay?", the wiki said it does not cover it: no page named it.
+  it("says on prize money's page what a Hard fight and a floor's boss pay on top of the cells", () => {
+    const page = terms.terms.find((t) => t.id === "prize-money")!.page.join(" ");
+    const { elite, boss } = game.content.economy.gold;
+    expect(page).toContain(`A Hard fight pays ${goldText(elite)} more`);
+    expect(page).toContain(`the boss of each floor but the last ${goldText(boss)} more`);
+  });
+
   it("never marks a term's word inside a thing's name: a card, a trophy, a foe", () => {
     const names = [...Object.values(game.content.cards), ...Object.values(game.content.relics), ...Object.values(game.content.enemies)].map((d) => d.name);
     expect(names.filter((n) => findTerms(compiled, n).length > 0)).toEqual([]);
@@ -129,6 +139,36 @@ describe("the beast's cards in the wiki", () => {
     const named = { uid: 0, title: "Surprise!", text: "", kind: "", rarity: base.rarity, art: null, glyph: null, cost: null, upgraded: false };
     expect(upgradesFor(named)?.length).toBe(topTier(game));
     expect(upgradesFor({ ...named, title: "No Such Card" })).toBeNull();
+  });
+});
+
+describe("the ask box, asked in a player's own words", () => {
+  // Regression (2026-12-21): the first was refused by the site's ask and answered with Monster in the Vents by the page;
+  // of thirty such questions the page's own search opened with the right page for three.
+  it("opens with the page that answers each, the genre's words and a monster's among them", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "beast", client.words.title, terms))));
+    const first = (q: string) => answerLocal(q, file, compiled);
+    for (const [page, ...asked] of [
+      ["t:cornered", "Why did the monster hit harder after it got out?", "Why does it hit harder after it escaped?", "Why is the creature stronger now?", "why did the thing do more damage after it got out of the cage"],
+      ["t:burst", "What happens when a monster escapes?", "What happens if the cage breaks?"],
+      ["t:nerve", "How much health does a monster have?", "What are its hit points?"],
+      ["u:cage.nerve", "How do I kill a monster?"],
+      ["t:cage", "How do I catch a monster?", "How do I trap it?"],
+      ["t:fright", "How do I scare a monster?", "How do I attack?"],
+      ["t:block", "How do I get a shield?", "What does armor do?"],
+      ["t:prize-money", "How do I get gold?", "How do I earn money?"],
+      ["t:rest", "How do I heal?"],
+      ["t:read", "How do I upgrade a card?"],
+      ["t:used-up", "What does exhaust mean?", "Why did my card disappear?"],
+      ["t:shop", "Where is the store?", "How do I remove a card from my deck?"],
+      ["t:intent", "What will the enemy do next?"],
+      ["t:loud", "What does noise do?"],
+      ["t:hold-the-door", "Can I pay health to shut the door?"],
+      ["u:cage.hand", "How many cards do I draw?", "Is there mana or energy?", "What does a card cost?"],
+      ["u:cage.win", "How do I win a fight?"],
+    ] as const)
+      for (const q of asked) expect([q, first(q).pages[0], first(q).named], q).toEqual([q, page, true]);
+    expect(first("How do I heal?").answer).toContain(`${game.content.economy.restHeal / 100}%`);
   });
 });
 

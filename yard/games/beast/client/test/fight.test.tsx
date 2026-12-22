@@ -199,6 +199,18 @@ describe("the fight's layout", () => {
     }
   });
 
+  it("keeps room below five figures for a full-width bar and wrapped chips above a hand of nine", () => {
+    const box = boxAt(1024, 768);
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3, 4, 5], sizes: new Map(), stands: new Map(), fallen: [] });
+    for (const t of l.things) {
+      const line = l.lines.get(t.uid)!;
+      expect(t.box.y + t.box.h).toBeLessThanOrEqual(line.y);
+      expect(line.w).toBeGreaterThanOrEqual(100);
+      expect(line.h).toBeGreaterThanOrEqual(38 + 2 * 24);
+      for (const s of l.slots(9)) expect(line.y + line.h).toBeLessThan(l.hand.y + s.y);
+    }
+  });
+
   // Regression (T7 r10 p1, looker-screen 10, 2026-12-15): the top card out's tag covered the "A" of DISCARD under NAMES,
   // and its Loud number was cut by 3 px in a spine 44 px wide.
   it("stands the cards out a tag's height under the discard pile, each wide enough for its Loud chip", () => {
@@ -895,7 +907,10 @@ describe("a card's face on the cage", () => {
     expect(cardGlyph(o, face("hello"))).toBe("scare");
     expect(cardGlyph(o, face("lights_out"))).toBe("loud");
     expect(cardGlyph(o, face("hundred_days"))).toBe("cell");
-    expect(cardNumbers(o, face("duck")).map((x) => x.glyph)).toEqual(["block", "calm"]);
+    // Duck's calm says its half; a calm that takes it all has no number (LN743), and what it pays is by the panic.
+    expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "panic"]]);
+    expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "panic"]]);
+    expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "panic"]]);
     expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
   });
 
@@ -923,7 +938,7 @@ describe("a card's face on the cage", () => {
     ]);
     expect(chipNumber({ glyph: "scare", n: 3, per: "hype", scaled: true })).toBe("3×");
     expect(cardNumbers(o, { card: "beast_buffering" as never, tier: 0 })).toEqual([{ glyph: "lost", n: null }]);
-    expect([shareMark(25), shareMark(100), shareMark(150), shareMark(30)]).toEqual(["¼", "1", "1½", "30%"]);
+    expect([shareMark(25), shareMark(33), shareMark(100), shareMark(150), shareMark(30)]).toEqual(["¼", "⅓", "1", "1½", "30%"]);
   });
 
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {

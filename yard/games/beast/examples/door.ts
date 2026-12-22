@@ -108,7 +108,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.panic (promise 4) --------------------------------------------------------------------------------------
   {
     id: "panic-duck",
-    title: "Every point of Fright past its nerve pushes the bars one harder, and Duck calms the cage back to its nerve",
+    title: "Every point of Fright past its nerve pushes the bars one harder, and Duck takes half of it off, rounded down",
     teaches: [],
     setup: fight(TENANT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), card("Duck", "duck"), card("BarsA", "put_up_bars")], { enemies: ONE_MOTH }),
     script: [
@@ -119,13 +119,14 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       // Hello, Everybody!'s 2 reaches nothing loose; its Loud 2 reaches the cage: 2 more panic, 2 more push.
       play("Hello"),
       { expect: [events("panicked:2/Hello"), ...thing(0, { fright: 14, panic: 6, push: 10 })] },
-      // Duck takes every point of panic off: it is back at its nerve, still in the cage, pushing its own 4.
+      // Duck leaves it half its panic: 3 past its nerve, still in the cage, pushing its 4 and 3 more.
       play("Duck"),
-      { expect: [events("calmed:6/Duck"), ...thing(0, { fright: 8, panic: 0, push: 4, inCage: true }), { check: "block", is: 5 }] },
+      { expect: [events("calmed:3/Duck"), ...thing(0, { fright: 11, panic: 3, push: 7, inCage: true }), { check: "block", is: 5 }] },
       play("BarsA"),
-      // Shut with none out: the Tenant's bonus pays (A4 r1).
-      end(),
-      { expect: [events("shut:1", "taken:6", "paid:1", "step:1"), { check: "ended", result: "victory" }] },
+      // Its push of 7 is one more than the 6 bars: he holds the door for it. Shut with none out: the Tenant's bonus pays
+      // (A4 r1).
+      end("hold"),
+      { expect: [events("held:2", "shut:1", "taken:6", "paid:1", "step:1"), { check: "ended", result: "victory" }] },
     ],
   },
 

@@ -15,6 +15,7 @@
 // choice: the first game since 2026-12-08 (the owner, BRIEF 5.19: "we shouldn't have two selectors for 'sort of more
 // powerful' and 'even more powerful' ... I like the regular and hard selections").
 
+import type { ReactNode } from "react";
 import type { TuningName } from "@yard/core";
 import { variantsOf, withNamedTuning } from "@yard/core";
 import { RECORD_NOTICE } from "@yard/protocol";
@@ -49,6 +50,15 @@ function VariantOption(props: { readonly name: TuningName; readonly title: strin
   );
 }
 
+/** What pressing REGULAR or HARD loses: the run in the save's one slot. */
+function Replaces(props: { readonly children: ReactNode }) {
+  return (
+    <p className="serif" data-region="replaces" style={{ margin: 0, fontSize: "var(--fs-sm)", borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 10 }}>
+      {props.children}
+    </p>
+  );
+}
+
 export function NewRun() {
   const store = useStore();
   const snap = useSnap();
@@ -71,10 +81,13 @@ export function NewRun() {
           <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ title: `${deck} cards`, line: "" }} />
         </div>
         {env !== null && (
-          <p className="serif" data-region="replaces" style={{ margin: 0, fontSize: "var(--fs-sm)", borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 10 }}>
+          <Replaces>
             A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.
-          </p>
+          </Replaces>
         )}
+        {/* A saved run this build can't open is still in the slot, and the new run takes its place (the hosted phone build,
+            2026-12-20: NEW RUN over one gave no warning). */}
+        {snap.save.kind === "stale" && <Replaces>A new run throws away your saved one, which this version can't open.</Replaces>}
         {variants.length > 1 && (
           <div role="radiogroup" aria-label="Game version" data-region="variants" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
             {variants.map((v) => (

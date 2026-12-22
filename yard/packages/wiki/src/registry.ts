@@ -48,7 +48,16 @@ export type GameTerm = {
  * A game's terms. `names`: the names of its things (cards, trophies, foes, places; `thingNames`), which are no terms: each
  * is found first, whole and as written, and a term's word inside one is not marked ("Behind the Wall" says no wall).
  */
-export type GameTerms = { readonly game: string; readonly terms: readonly GameTerm[]; readonly names?: readonly string[] };
+export type GameTerms = {
+  readonly game: string;
+  readonly terms: readonly GameTerm[];
+  readonly names?: readonly string[];
+  /**
+   * The words a player brings for a page before they know the game's own ("escaped", "shield", "upgrade"), by the page's
+   * id (`t:cornered`, `u:cage.hand`). The ask finds the page by them, in any case; no text marks one and no page shows one.
+   */
+  readonly asks?: Readonly<Record<string, readonly string[]>>;
+};
 
 export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
 export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
@@ -111,7 +120,7 @@ export function statusRow(d: Pick<StatusDef, "id" | "name">, note: string): Game
 export function withStatusRows(rows: readonly GameTerm[], terms: GameTerms): GameTerms {
   const given = new Map(terms.terms.map((t) => [t.id, t]));
   const rowIds = new Set(rows.map((r) => r.id));
-  return { game: terms.game, terms: [...rows.map((r) => given.get(r.id) ?? r), ...terms.terms.filter((t) => !rowIds.has(t.id))], ...(terms.names === undefined ? {} : { names: terms.names }) };
+  return { ...terms, terms: [...rows.map((r) => given.get(r.id) ?? r), ...terms.terms.filter((t) => !rowIds.has(t.id))] };
 }
 
 // The shape of `wiki/ask.json` (the YARD kit's design 2.2; ask.ts writes it): here, beside the terms, so a game's page
@@ -132,7 +141,15 @@ export type AskPage = {
   /** A term's makers and readers, as page ids. */
   readonly makes?: readonly string[];
   readonly reads?: readonly string[];
+  /** The words a player brings for it (`GameTerms.asks`): in the file they are its text's last line, `OTHER_WORDS`. */
+  readonly asks?: readonly string[];
 };
+
+/**
+ * How a page's text in the file opens its line of `asks`. They are said there, beside "Makes it:", because the site's
+ * ask ranks pages by their text's words; a page in the game takes the line off again (the shell's `parseAskFile`).
+ */
+export const OTHER_WORDS = "Other words for it: ";
 
 export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[] };
 

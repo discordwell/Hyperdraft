@@ -96,7 +96,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   duck: (t) => {
     const { s, uid } = one("eyes", "duck", t, inCage([1, 3]));
     const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).panic, cageIn(after).inCage]).toEqual([num("duck", t, "block"), {}, [thingAt(s, 1)]]);
+    expect([block(after) - block(s), cageIn(after).panic, cageIn(after).inCage]).toEqual([num("duck", t, "block"), { [String(thingAt(s, 1))]: 1 }, [thingAt(s, 1)]]);
   },
   // T5 r9: Hello, Everybody! frightens every loose thing 2 and is Loud 2 (its better face Loud 4): what is loose takes
   // both, what is in the cage its Loud alone.
@@ -140,7 +140,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   hold_still: (t) => {
     const { s, uid } = one("eyes", "hold_still", t, inCage([1, 3]));
     const after = play(s, uid).state;
-    expect([cageIn(after).panic, cageIn(after).bars, cageIn(after).inCage]).toEqual([{}, num("hold_still", t, "bars"), [thingAt(s, 1)]]);
+    expect([cageIn(after).panic, cageIn(after).bars, cageIn(after).inCage]).toEqual([{}, num("hold_still", t, "bars") + Math.floor((3 * num("hold_still", t, "barsByCalm")) / 100), [thingAt(s, 1)]]);
   },
   selfie: (t) => {
     const { s, uid } = one("eyes", "selfie", t);
