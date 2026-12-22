@@ -26,7 +26,8 @@ import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads } from "./lead
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
-import { applyHub, hubAtOf, hubOffers, mechOfferWeight } from "../mechanic.ts";
+import type { OfferPlace } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechOfferWeight, settleRun } from "../mechanic.ts";
 import { dealOnClose } from "./kit.ts";
 
 type RewardRarity = keyof ByRarity<number>;
@@ -34,6 +35,8 @@ export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
 
 /** Roll counters within one offer stream: three per card (rarity, pick, upgrade). */
 const ROLLS_PER_CARD = 3;
+/** The defining module's own rolls on a page (mechanic.ts `OfferPlace.roll`), apart from every slot's. */
+const PLACE_ROLLS = 100;
 
 // ---------------------------------------------------------------------------
 // Run-level changes with their events
@@ -181,15 +184,20 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
   return "common";
 }
 
-function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], start: number): CardOffer[] {
+function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], tier: OfferPlace["tier"]): CardOffer[] {
   const eco = game.content.economy;
   const pool = rewardCards(game);
   // The defining module's weight on each card (Mechanic.offerWeight; ask T3-weights), read from the run as it stands now.
   const weigh = mechOfferWeight(game, run);
   const out: CardOffer[] = [];
   slots.forEach((slot, i) => {
-    const n = start + ROLLS_PER_CARD * i;
-    const left = pool.filter((c) => !out.some((o) => o.card === c.id));
+    const n = ROLLS_PER_CARD * i;
+    const at: OfferPlace = { place: i, of: slots.length, tier, roll: (k, below) => rollBelow(run.seed, key, PLACE_ROLLS + k, below) };
+    const weight = new Map(weigh === null ? [] : pool.map((c) => [c.id, weigh(c.id, at)] as const));
+    const all = pool.filter((c) => !out.some((o) => o.card === c.id));
+    // A card that weighs 0 does not stand here, unless every one does.
+    const may = all.filter((c) => weight.get(c.id) !== 0);
+    const left = may.length > 0 ? may : all;
     if (left.length === 0) return;
     // The maintainer's ruling (2026-12-07, teeth-check): a power slot is one of the decks' powers, whatever its rarity,
     // else a rare.
@@ -197,7 +205,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     const wanted = slot === "power" || slot === "rare" ? "rare" : rollRarity(eco.offerOdds[slot], run.rarePity, rollBelow(run.seed, key, n, 10000));
     const ofRarity = power.length > 0 ? power : left.filter((c) => c.rarity === wanted);
     const from = ofRarity.length > 0 ? ofRarity : left;
-    const card = (weigh === null ? drawFrom(run.seed, key, n + 1, from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, from, (c) => c.id, (c) => weigh(c.id)))!;
+    const card = (weigh === null ? drawFrom(run.seed, key, n + 1, from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, from, (c) => c.id, (c) => (may.length > 0 ? weight.get(c.id)! : 1)))!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
     out.push({ card: card.id, tier: offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, n + 2, 10000)) });
@@ -211,7 +219,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
  * by the defining module's weight where it states one (Mechanic.offerWeight). Updates run.rarePity.
  */
 export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", joins?: CaseTier): CardOffer[] {
-  return rollOffer(game, run, key, offerSlots(game, run, tier, joins), 0);
+  return rollOffer(game, run, key, offerSlots(game, run, tier, joins), tier);
 }
 
 /**
@@ -556,6 +564,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       const uid = createCard(sim.state.run, got.card, got.tier, "run", gainPlace(sim.state, screen.later.length));
       sim.log.emit({ e: "cardGained", card: uid, def: got.card, tier: got.tier, lifetime: "run" });
     }
+    settleRun(sim, "card");
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
@@ -565,6 +574,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       healRun(sim, pay.health);
       if (pay.gold > 0) gainGold(sim, pay.gold);
     }
+    if (head.opening !== true) settleRun(sim, "pass");
   } else if (!(mayLeave(sim.game, head.choice) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }

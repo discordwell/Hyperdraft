@@ -1,45 +1,15 @@
-// Pelagic's statuses (T4 unit pack, round 1, 2026-12-19; docs/yard/pelagic/mechanic/synthesis.md 8.4): the eight a
-// fight's screen shows, each applied and read. Five stand on a chassis unit (Maren, a foe) and are the pack's status
-// table (`Game.statuses`); New, Tapped and Glowing stand on what the fall keeps itself (a follower, a kin, the floor) and are
-// the fall's own view of its state (mechanics/fall/observe.ts), never a chassis status.
-//
-// Each of the five takes a behaviour from core's list only so the chassis can carry its stacks. Grown is
-// `hitBonus`: a foe's shown strike is the strike that comes (promise 8; the architect's choice). The other four are
-// marks the fall and the ink read, and do nothing in core's hit: they are `takesMore`, which the pack's tuning holds
-// at no change (`exposedBps` 10000, content/index.ts). Each says what it does in its own note, so the text game never
-// words it from that stand-in behaviour.
+// The marks a foe carries where all can see them. Core holds each as a status only to carry its number: what Stung and
+// Dazzled do is the fall's (mechanics/fall/verbs/mark.ts, round.ts), and core's own rule for them changes no hit, since
+// the pack holds `takesMore` at no change (content/index.ts `exposedBps`). Grown is core's bonus to a foe's strikes, so a
+// strike shows the number that lands. The fall takes each off itself, so none ticks.
 
 import type { StatusDef, StatusTable } from "../../../packages/core/src/index.ts";
-import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { grownWords } from "../mechanics/fall/words.ts";
-import { STATUS, STATUSES_SHOWN } from "./keys.ts";
+import { STATUS } from "./keys.ts";
 
-/** Where each status of 8.4 stands: on a chassis unit (the table's), or in the fall's own state (its view's). */
-export type ShownOn = "chassis" | "fall";
+const mark = (id: string, name: string, note: string): StatusDef => ({ id, behaviour: "takesMore", ticks: "never", name, note });
 
-const mark = (id: string, name: string, ticks: StatusDef["ticks"], note: string): StatusDef => ({ id, behaviour: "takesMore", ticks, name, note });
-const bonus = (id: string, name: string, note: string): StatusDef => ({ id, behaviour: "hitBonus", ticks: "never", name, note });
-
-/**
- * The pack's status table, in 8.4's order. Grown is the one `hitBonus` status, so core's `hitBonusStatus` (a foe's own
- * growth) is Grown. Dazzled and Grabbed last the round: they drop as the hunt's side ends its turn.
- */
 export const STATUSES: StatusTable = [
-  bonus(STATUS.grown, "Grown", grownWords(FALL_TUNING)),
-  mark(STATUS.dazzled, "Dazzled", "sideEnd", "This kin cannot block this round."),
-  mark(STATUS.grabbed, "Grabbed", "sideEnd", "This kin neither acts nor blocks this round."),
-  mark(STATUS.inked, "Inked", "never", "How many times Maren has inked this fight: her cards that count inks read it, and so does the next bill."),
-  mark(STATUS.away, "Away", "never", "The next hit that reaches Maren this round is stopped."),
+  { id: STATUS.grown, behaviour: "hitBonus", ticks: "never", name: "Grown", note: "It has eaten, or Grown by itself: a kin is that much bigger, and each strike of the hunter's hits for that much more, until the fight ends." },
+  mark(STATUS.stung, "Stung", "It takes this much as the hunt's turn starts, and then this falls by 1."),
+  mark(STATUS.dazzled, "Dazzled", "A kin does nothing and blocks nothing this round. The hunter's next strike is halved, once for each Dazzle."),
 ];
-
-/** The eight of 8.4 (content/keys.ts `STATUSES_SHOWN`), each with where it stands. */
-export const SHOWN: Readonly<Record<(typeof STATUSES_SHOWN)[number], ShownOn>> = {
-  new: "fall",
-  tapped: "fall",
-  grown: "chassis",
-  dazzled: "chassis",
-  grabbed: "chassis",
-  glowing: "fall",
-  inked: "chassis",
-  away: "chassis",
-};
