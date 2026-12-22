@@ -12,6 +12,8 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { HpBar, HpNumbers, valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { wickOf } from "../../mechanics/wick.ts";
+import { waitsNow } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { habitLine } from "../table.tsx";
 import type { Over, Row } from "./words.tsx";
@@ -36,6 +38,7 @@ export function setRows(enc: EncounterView): readonly Row[] {
   for (const h of enc.habits) times.set(`${cardLabel(h)}\n${habitLine(h)}`, (times.get(`${cardLabel(h)}\n${habitLine(h)}`) ?? 0) + 1);
   return [
     ...[...times].map(([said, n]) => ({ glyph: "habit", name: `${said.split("\n")[0]}${n > 1 ? ` ×${n}` : ""}.`, line: said.split("\n")[1]! })),
+    ...waitsNow(wickOf(enc)).map((line) => ({ glyph: "later", name: "Now.", line })),
     ...enc.nextTurn.map((line) => ({ glyph: "later", name: "Next turn.", line: line.replace(/^Next turn: /, "") })),
   ];
 }

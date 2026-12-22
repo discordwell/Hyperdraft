@@ -24,7 +24,7 @@ import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { DIG, digRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
-import { BossHead, WaitFigure } from "./waits.tsx";
+import { BossHead, GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.tsx";
 
 /** Its key among the page's legal actions. */
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
@@ -57,7 +57,8 @@ export function digOnWords(f: OpenFace): string {
   if (f.left === 0) return "This face is dug out.";
   const { who, was } = f.more;
   const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which waits with ${f.boss} and steps in front of him on turn ${NOISE_TUNING.waitTurn}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}.`;
-  return `Take ${digOnOreWords(f)}. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here.`;
+  const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
+  return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)}. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here.`;
 }
 
 /** The parts of a dig, each in slow moves of the shell's (320 ms) from the press: when it starts, and how long it takes. */
@@ -181,11 +182,13 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const pip = Math.round(h * 0.24);
   const { n: swing, before } = useDug(f, (room ? BEATS.room : BEATS.control).heard);
-  // Who waits, as he did until he has heard this one.
-  const { more: { who, was }, left } = before ?? f;
+  const { more, left } = before ?? f;
+  // Who waits, as he did until he has heard this one; and before any, as he takes in the one the fight's last Work sent him.
+  const grows = useGrowing(f.grew, f.more.was ?? f.more.who);
+  const who = more.who, was = f.grew === undefined ? more.was : grows.who;
   // 2026-12-22, asked for: the boss's own small head with what he has gained so far, and what this dig adds, a sign and a number.
   // The health stands on his side of the button: beside the ore it read as hers.
-  const adds = who.hp - (was?.hp ?? 0);
+  const adds = who.hp - (more.was?.hp ?? 0);
   const px = tight ? 15 : Math.round(h * 0.4);
   const ore = (
     <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: px, lineHeight: 1 }}>
@@ -197,7 +200,9 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
     <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center" }}>
       <BossHead foe={f.foe} h={Math.round(h * (tight ? 0.52 : 0.8))} />
       <span key={before === null ? swing : "before"} data-waits-for={f.boss} style={{ position: "relative", display: "inline-flex", marginLeft: Math.round(h * -0.16), ...(swing === null || before !== null ? {} : { animation: `delve-dig-grows ${over(0, 1.2)}` }) }}>
-        <WaitFigure who={who} bare h={Math.round(h * (tight ? 0.5 : 0.72))} />
+        <GrowingFigure g={f.grew === undefined ? { who, runs: null, gained: null } : grows} h={Math.round(h * (tight ? 0.5 : 0.72))}>
+          <WaitFigure who={who} bare h={Math.round(h * (tight ? 0.5 : 0.72))} />
+        </GrowingFigure>
       </span>
     </span>
   );
@@ -206,6 +211,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
       <Glyph name="health" size={tight ? 12 : px} />
       {was !== null && <span>{was.hp}</span>}
       {left > 0 && <span style={{ color: INK.hot }}>{`+${adds}`}</span>}
+      {was !== null && was.rise > 0 && <Rise n={was.rise} size={tight ? 12 : px} />}
     </span>
   );
   return (

@@ -1,16 +1,19 @@
 // What stands works at the tier it last fired at. Regression (2026-12-22, a player's Hard run, twice): Raise the Fold
 // lifted a tier by a Cairn or by Night's Bargain said 24, 72 and 144 on its face, and the walls gained the 12 and 36 of its
 // own metal; Prospector's Lamp's dig and Shale Wall's Cracks were read the same way. Here every card that stands is lifted,
-// and does what the same card forged that high does, its counts by its own metal kept, which is what its face says.
+// and does what the same card forged that high does, its counts by its own metal kept, which is what its face says. What
+// adds to every dig counts by the tier it stands at, and keeps the highest: regression (2026-12-22, a fresh player), a Shim
+// before Mother Lode was thrown away.
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../../../packages/core/src/index.ts";
 import { game as PACK } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { cardDefOf, KINDS, kindId } from "../../mechanics/course/kinds.ts";
-import { idleAt, isTable, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
+import { idleAt, isTable, ridesDigs, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { NEVER_RAISED, cardText } from "../../mechanics/course/words.ts";
+import type { CourseView } from "../../mechanics/course/words.ts";
+import { NEVER_RAISED, cardText, growsTo } from "../../mechanics/course/words.ts";
 import type { CourseCardData, CourseOp } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { fight } from "../helpers/pack-fight.ts";
@@ -21,12 +24,12 @@ const OWN = [0, 1, 2, 3] as const;
 const M = (tier: number): number => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, tier);
 const STANDS = (Object.keys(KINDS) as KindKey[]).filter((k) => ["stands", "spike"].includes(KINDS[k].course.kind));
 
-/** The pack with each of the kind's counts by metal (`Steps`) the same at every metal, as it is at `own`; an op whose count is 0 there is left out. */
+/** The pack with each of the kind's counts by metal (`Steps`) the same at every metal, as it is at `own`, but those that add to every dig; an op whose count is 0 there is left out. */
 function countsOf(key: KindKey, own: number): Game {
   const def = cardDefOf(key);
   const d: CourseCardData = KINDS[key].course;
   const level = <T extends object>(x: T): T => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, isTable(v) ? v.map(() => stepsAt(v, own)) : v])) as T;
-  const of = (ops: readonly CourseOp[]): CourseOp[] => ops.filter((op) => !idleAt(op, own)).map(level);
+  const of = (ops: readonly CourseOp[]): CourseOp[] => ops.filter((op) => !idleAt(op, own)).map((op) => (ridesDigs({ ops: [op] }) ? op : level(op)));
   const { onBuild, ...rest } = level(d);
   const built = of(onBuild ?? []);
   const data: CourseCardData = { ...rest, ops: of(d.ops), ...(built.length === 0 ? {} : { onBuild: built }) };
@@ -70,6 +73,13 @@ describe("a card that stands, lifted a tier: its face says what it does", () => 
   });
 });
 
+describe("what a tier the row gives changes of a card (words.ts `growsTo`)", () => {
+  it("every number of Mother Lode and a wall, some of Topple (its throws go by its metal), none of a Cairn", () => {
+    const grows = (key: KindKey) => growsTo(KINDS[key].course, 1, 4, COURSE_TUNING);
+    expect((["motherlode", "cart", "wall", "topple", "cairn", "temper"] as const).map(grows)).toEqual(["all", "all", "all", "some", "none", "none"]);
+  });
+});
+
 describe("Raise the Fold, lifted", () => {
   const gives = (walls: number): number => [1, 1, 3, 6][walls]!;
   // The Cairn on block 1, the Fold on block 2, the walls past it, and at the second Work a Brace beside the last of them.
@@ -94,5 +104,44 @@ describe("Raise the Fold, lifted", () => {
     expect(mends(f.work("1@1"))).toEqual([plain, 3 * plain, 3 * plain, up, plain]);
     expect(mends(f.work("4@1"))).toEqual([plain, 3 * up, 3 * up, plain, plain]);
     expect(mends(f.work("5@1"))).toEqual([plain, 3 * plain, 3 * plain, plain, plain]);
+  });
+});
+
+describe("a Shim laid once before a card that stands", () => {
+  // The same row with the Shim in the hand, and the card forged as high as the Shim would lift it, its other counts by its own metal.
+  const SHIM = 2;
+  const cards = (card: Card): readonly Card[] => ["shim", card, "sledge", "pick", "pick", "pick", "burst"];
+  const setup: Setup = { place: "hall", foes: [{}], seam: { metal: 0, ore: 5000 } };
+  const left = (f: Fight, key: KindKey) => {
+    const c = f.course, thing = c.built.find((b) => b.card === kindId(key));
+    return { dug: c.dug, beyond: c.beyond ?? 0, extra: c.extra ?? 0, health: thing?.health ?? null, hurt: f.hurt() };
+  };
+  const long = (f: Fight): Fight => f.change((c) => void (c.len = 6));
+  const isWalled = (k: KindKey): boolean => (KINDS[k].course as CourseCardData).wall !== undefined;
+  const KEPT = STANDS.filter((k) => ridesDigs(KINDS[k].course) || isWalled(k));
+
+  it("is said of Mother Lode, Ore Cart, Prospector's Lamp and every wall", () => {
+    expect(KEPT.filter((k) => !isWalled(k)).sort()).toEqual(["cart", "motherlode", "prospector"]);
+    expect(KEPT.length).toBeGreaterThan(8);
+  });
+
+  it.each(KEPT.map((k) => [KINDS[k].name, k] as const))("%s keeps the Shim in the Works after it", (_name, key) => {
+    for (const own of OWN) {
+      const lifted = long(fight(cards([key, own]), setup)), forged = long(fight(cards([key, own + SHIM]), { ...setup, game: countsOf(key, own) }));
+      lifted.work("0@0 1@1 3@5");
+      forged.work("1@1 3@5");
+      expect(left(lifted, key)).toEqual(left(forged, key));
+      if (!ridesDigs(KINDS[key].course)) continue;
+      // It fires at its own metal again, and what it adds to a dig is still the Shim's.
+      for (const row of ["4@5", "5@5", "6@4"]) expect(left(lifted.work(row), key)).toEqual(left(forged.work(row), key));
+    }
+  });
+
+  it("the course's view says the tier it stands at, and nothing of one that no longer stands lifted", () => {
+    const f = long(fight(["shim", "motherlode", "shim", "wall", "cart", "shim"], setup)).work("0@0 1@1 2@2 3@3");
+    const stands = () => (f.screen.mech![COURSE] as CourseView).blocks.flatMap((b) => (b.stands === null ? [] : [[b.stands.name, b.stands.lift]]));
+    expect(stands()).toEqual([["Mother Lode", SHIM], [KINDS.wall.name, undefined]]);
+    f.work("5@4 4@5");
+    expect((f.screen.mech![COURSE] as CourseView).beside).toMatchObject([{ name: "Ore Cart", lift: SHIM }]);
   });
 });

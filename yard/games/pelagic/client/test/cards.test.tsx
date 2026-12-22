@@ -17,6 +17,7 @@ import { cardOf, faceAt } from "../../mechanics/fall/data.ts";
 import { KIND_WORD, faceInHand, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, upgradesOf } from "../cards.tsx";
 import { marks } from "../../skin/marks.ts";
 import { GLYPHS, mechOf } from "../shape.tsx";
+import { handViewOf } from "../table.tsx";
 import client from "../index.tsx";
 import { terms } from "../../wiki/terms.ts";
 import { skins } from "../skin.tsx";
@@ -156,5 +157,15 @@ describe("a card in her hand", () => {
       if (view.body !== null) expect(head.body, h.name).toMatchObject({ ...view.body.now, powerIs: view.body.now.power > view.body.printed.power ? "more" : "printed" });
       expect(head.cost, h.name).toEqual(view.cost?.now ?? null);
     }
+  });
+
+  it("costs what it now does from the moment it rises, though the step that took it there still plays", () => {
+    const w = new Water({ hunt: "a1-shark", floor: ["nautilus"], hand: ["krill"] });
+    const card = w.follower("nautilus").card!;
+    const seen = () => engine.observe({ inner: w.state, draft: null, spending: false });
+    const shown = seen();
+    const obs = (w.rise("nautilus"), seen());
+    expect(handViewOf({ obs: shown, shown: null }, card)).toBeNull();
+    expect(handViewOf({ obs, shown }, card)?.cost?.now).toEqual({ generic: 0, pips: { glow: 1, drift: 1 } });
   });
 });

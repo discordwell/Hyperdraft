@@ -32,15 +32,16 @@ export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
   if (!whole) s.fall -= took;
   if (owns(es.run, "glass_shrimp")) s.ledger.used[`ate ${f.id}`] = 1;
   const who = { f: f.id };
-  tell(es, s, how === "eat" ? FALL_EV.eat : FALL_EV.gulp, took, { who, cause });
   let food = took * foodCounts(es, s, f);
-  for (const b of [f, ...f.guests]) {
-    if (b.young === null) continue;
-    const used = Math.min(food, b.young);
-    b.young -= used;
+  const young = [f, ...f.guests].filter((b) => b.young !== null);
+  for (const b of young) {
+    const used = Math.min(food, b.young!);
+    b.young! -= used;
     food -= used;
-    if (b.young <= 0) growUp(es, s, b, cause);
   }
+  // Told with what a young one still needs.
+  tell(es, s, how === "eat" ? FALL_EV.eat : FALL_EV.gulp, took, { who, cause });
+  for (const b of young) if (b.young !== null && b.young <= 0) growUp(es, s, b, cause);
   // One who doubles all growth doubles this too, and the two do not multiply.
   const each = floorStatic(es, s, "grow_each") > 0 ? 1 : Math.max(1, floorStatic(es, s, "eat_each"));
   grow(es, s, f, food * each, cause);

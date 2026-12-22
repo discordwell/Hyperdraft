@@ -11,6 +11,7 @@ import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, Stat
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
+import type { HandView } from "../mechanics/fall/observe.ts";
 import { EAT_GONE, eatShown } from "../mechanics/fall/words.ts";
 import { figureOf } from "../skin/roster.ts";
 import { BAR_H, barHeight } from "./bar.tsx";
@@ -27,15 +28,27 @@ export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 
 /** The parts' sizes by form, in design px. `end` is END TURN's shell (L61). */
 const SIZES = {
-  desk: { band: 200, left: 100, right: 352, card: { w: 140, h: 170 }, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
-  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
+  desk: { band: 200, left: 100, right: 352, card: { w: 140, h: 170 }, widest: 140, gap: 10, least: 5, end: { w: 132, h: 120 }, undo: { w: 126, h: 46 }, math: { w: 84, h: 34 } },
+  phone: { band: 60, left: 104, right: 252, card: { w: 104, h: 56 }, widest: 104, gap: 4, least: 3, end: { w: 104, h: 50 }, undo: { w: 72, h: 50 }, math: { w: 0, h: 0 } },
 } as const;
 
 /** The form a box is laid out for. */
 export const formOf = (box: DesignBox): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
 
-/** The sizes the layout of a box uses: the cards', the controls'. */
-export const sizesOf = (box: DesignBox) => SIZES[formOf(box)];
+/** The least a desk's window is high for a taller hand, and how high it has all of it: the player's own window. */
+const TALL = { from: 800, to: 934 } as const;
+
+/**
+ * The sizes the layout of a box uses: the cards', the controls'. A desk's hand grows with the window: at 170 high a card
+ * with four lines of words had a strip of 14 for its picture, while the water had room to spare (seen 2026-12-22).
+ */
+export function sizesOf(box: DesignBox) {
+  if (formOf(box) === "phone") return SIZES.phone;
+  const more = Math.min(1, Math.max(0, (box.size.h - TALL.from) / (TALL.to - TALL.from)));
+  const grown = (least: number, by: number): number => Math.round(least + by * more);
+  const { band, card, widest, ...rest } = SIZES.desk;
+  return { ...rest, band: grown(band, 36), card: { w: grown(card.w, 6), h: grown(card.h, 36) }, widest: grown(widest, 26) };
+}
 
 /**
  * The fight's layout for a box. `opts.window` is the part of the box the page stands in (a dressed frame's window); absent,
@@ -100,7 +113,8 @@ export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number)
   const phone = formOf(box) === "phone";
   const k = phone ? Math.max(1, n) : Math.max(1, n, z.least);
   const gap = 4;
-  const w = Math.max(SLOT_LEAST, Math.min(z.card.w, Math.floor((l.hand.w - gap * (k - 1)) / k)));
+  const eased = Math.floor((l.hand.w - z.gap * (k - 1)) / k);
+  const w = eased > z.card.w ? Math.min(z.widest, eased) : Math.max(SLOT_LEAST, Math.min(z.card.w, Math.floor((l.hand.w - gap * (k - 1)) / k)));
   const between = k < 2 ? 0 : Math.max(gap, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
   const x0 = phone ? 0 : Math.max(0, (l.hand.w - w * k - between * (k - 1)) / 2);
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + between)), y: 0, w, h: z.card.h, brief: phone || w < WORDS_LEAST, less: phone || w < z.card.w }));
@@ -157,6 +171,9 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
       if (p.ev === "grow") return [{ glyph: "grow", n: p.n, times: 1, tip: said(p.text) }];
       // A kin that waits has her followers' own mark for a wait (one mark a thing, LN2088), its line the term's.
       if (p.ev === "wait") return [{ glyph: "wait", n: null, times: 1, tip: termShort(TERM.waitIntent) }];
+      // A hunter's quiet turn, by its own word ("Dive"): the mark is a wait's, for nothing comes of either.
+      if (p.ev === "rest") return [{ glyph: "wait", n: null, times: 1, tip: said(p.text) }];
+      if (p.ev === "tail") return [{ glyph: "tail", n: p.n, times: 1, tip: said(p.text) }];
       return [{ glyph: "hidden", n: null, times: 1, tip: said(p.text) }];
     case "arrives":
     case "call":
@@ -183,7 +200,7 @@ export function foeIntent(e: EnemyView): Intent | null {
 /** What the water draws of a hunter's move beside its strike, which is its lane: an Eat, a Grow, a Call, a Wait. A kin's is where it stands. */
 export function besideLanes(e: EnemyView): readonly IntentChip[] {
   const i = isHunter(e) ? foeIntent(e) : null;
-  return i === null || i.unread ? [] : i.chips.filter((c) => ["eat", "grow", "call", "wait", "hidden"].includes(c.glyph));
+  return i === null || i.unread ? [] : i.chips.filter((c) => ["eat", "grow", "tail", "call", "wait", "hidden"].includes(c.glyph));
 }
 
 // ---- the hand ---------------------------------------------------------------------------------------------------------
@@ -215,6 +232,22 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { reado
   });
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
   return { hand, draw: v.unseen.length + v.window.length, discard: v.discard.length };
+}
+
+/** The hand's row: what stands in Maren's arms has left it. */
+export const handRow = (m: Pick<Model, "obs" | "shown" | "view" | "local">): readonly HandCard[] => (presentedHand(m)?.hand ?? []).filter((x) => !m.local.arms.some((a) => a.card === x.uid));
+
+/**
+ * What the page knows of a card of her hand: its body, its cost, what it may name. One that came back while a step still
+ * plays is not in the hand the page shows yet, and is what it is once the step is over. Regression (2026-12-22): a follower
+ * let go over the hand lay there for a moment at its old price.
+ */
+export function handViewOf(m: Pick<Model, "obs" | "shown">, card: number): HandView | null {
+  for (const o of [pageObs(m), m.obs]) {
+    const view = (o === null ? null : mechOf(o))?.fall.hand.find((x) => x.card === card);
+    if (view !== undefined) return view;
+  }
+  return null;
 }
 
 // ---- the stage ----------------------------------------------------------------------------------------------------------

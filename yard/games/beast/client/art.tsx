@@ -38,13 +38,15 @@ import { NEAR_FOOT, drawSet, edgesOver, frontOf, hornIn, lightOf, loudspeaker, s
 import { PALETTE } from "./skin.tsx";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
-import { drawnPicture } from "./skin/pictures.ts";
+import { cardPictured, drawnPicture } from "./skin/pictures.ts";
 import { greyManShutIn } from "./skin/shut_in.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
+import type { KindKey } from "../mechanics/cage/cards.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
 import { story } from "../bible/story.ts";
 
 // ---- the finals -------------------------------------------------------------------------------------------------------
@@ -1532,6 +1534,12 @@ export function standIns(): readonly StandIn[] {
 
 const drawnBackdrop = (key: string): Drawn => key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-"));
 
+/** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */
+const pictureGround = (card: string): Drawn => ({ w, h }) => {
+  const scare = (pack.content.cards as Readonly<Record<string, { readonly type: string } | undefined>>)[kindId(card as KindKey)]?.type === "attack";
+  return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
+};
+
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key),
   figure: figureUrl,
@@ -1547,7 +1555,8 @@ export const art: ArtTable = {
     if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key);
     if (key.startsWith("card/")) return cardStandIn(key);
     if (key.startsWith("relic/")) return trophy(key);
-    return missing;
+    const pictured = cardPictured(key);
+    return pictured === null ? missing : pictureGround(pictured);
   },
 };
 

@@ -12,7 +12,8 @@ import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
-import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
+import { actGoes, buildHero, type Hero } from './hero.ts';
+import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
 import { BURSTS, FLEES, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
@@ -172,13 +173,14 @@ export function makeCast(key: string, close = false): Figure {
     return palm;
   }
 
-  const stands: Kit['stands'] = (so, time) => {
+  const wears: Kit['wears'] = (so, time) => {
     const way = ways.get(so);
-    return !measured || way === undefined ? 0 : into(way, time) * (1 - blow);
+    return !measured || way === undefined ? 0 : into(way, time);
   };
+  const stands: Kit['stands'] = (so, time) => wears(so, time) * (1 - blow);
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, mood, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;

@@ -47,6 +47,7 @@ export function parseHow(s: string): How | Refused {
 export function actText(a: FallAct): string {
   if (a.act === "stones") return `stones:${a.colours.join(".")}`;
   if (a.act === "ink") return `ink:${a.cards.map((c) => `c${c.card}${c.colour === undefined ? "" : LETTER[c.colour]}`).join(".")}`;
+  if (a.act === "rise") return `rise:f${a.follower}`;
   const named = a.things.map(thingText).join(".");
   return `act:f${a.follower}${a.target === null ? "" : `>e${a.target}`}${named === "" ? "" : `:${named}`}`;
 }
@@ -69,6 +70,10 @@ export function parseAct(s: string): FallAct | Refused {
       cards.push({ card: Number(m[1]), ...(colour === undefined ? {} : { colour }) });
     }
     return cards.length === 0 ? { refused: "an ink gives at least one card" } : { act: "ink", cards };
+  }
+  if (head === "rise") {
+    const m = /^f([1-9]\d*)$/.exec(rest);
+    return m === null ? { refused: `"${s}" names no follower to rise` } : { act: "rise", follower: Number(m[1]) };
   }
   if (head === "act") {
     const m = /^f([1-9]\d*)(?:>e([1-9]\d*))?(?::(.*))?$/.exec(rest);

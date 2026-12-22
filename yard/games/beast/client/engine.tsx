@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, legalActions, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -185,13 +185,51 @@ function fallenOf(state: GameState): readonly Fallen[] {
   return fallenIn(state.run.seed as number, state.run.act, planRow(state), s.enc.caseId as string);
 }
 
+/** The state behind each page seen, for the pages behind its ways on. */
+const seen = new WeakMap<BeastObs, GameState>();
+
+/**
+ * The shops behind the ways on from the plan, each stepped to only when it is called: the pictures of what one sells are
+ * drawn before he walks in (cards-next.ts). Nothing is saved or recorded.
+ */
+export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
+  const state = seen.get(o);
+  if (state === undefined || o.screen.view !== "board") return [];
+  const g = played(state), kinds = g.content.map?.kinds, stops = state.run.map?.stops ?? [];
+  const shops = o.legal.filter(({ action: a }) => a.t === "travel" && kinds?.[stops.find((x) => x.id === a.stop)?.kind ?? ""]?.does.does === "fence");
+  return shops.map((l) => () => {
+    const r = step(g, state, l.action);
+    return r.ok ? engine.observe(r.state) : null;
+  });
+}
+
 // ---- the engine ------------------------------------------------------------------------------------------------------
+
+/**
+ * A run an earlier build saved, on this build's content, or null where this one lacks a card or a trophy it holds, cannot
+ * show it, or cannot take a step its player has there. Its deal is kept: core's `continueRetired` takes a run with no
+ * tuning named, so it is asked under the run's own. Regression (the harness's reader, 2026-12-22): every new build
+ * refused the run its player was in the middle of.
+ */
+export function goesOn(state: GameState): GameState | null {
+  const { tuning, ...run } = state.run;
+  if (tuning !== undefined && knownVariant(game, tuning) === null) return null;
+  const g = gameForRun(game, state.run);
+  const moved = continueRetired(g, { ...state, run });
+  if (moved === null) return null;
+  try {
+    return legalActions(g, moved).every((l) => step(g, moved, l.action).ok) ? moved : null;
+  } catch {
+    return null;
+  }
+}
 
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
+  migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state): BeastObs => {
@@ -200,7 +238,9 @@ export const engine: Engine<Shape> = {
     const block = blockOf(state);
     const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
     const owed = (dares?.owed ?? []).slice();
-    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...((n) => (n === 0 ? {} : { cardsNext: n }))(state.screen.screen === "reward" ? state.screen.later.filter((x) => x.choice === "card").length : 0), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...((n) => (n === 0 ? {} : { cardsNext: n }))(state.screen.screen === "reward" ? state.screen.later.filter((x) => x.choice === "card").length : 0), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    seen.set(page, state);
+    return page;
   },
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).
