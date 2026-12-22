@@ -43,7 +43,7 @@ export const tooHeavy: Fight = {
     // Until the ferry is painted: the Cut going away behind.
     place: { plate: "bg/district/cut", mirror: false, ways: [] },
     opening: { who: { by: "person", person: TOOMEY }, says: "Throw your hat in too. I mean it." },
-    people: [{ who: TOOMEY, at: 0.07 }],
+    people: [{ who: TOOMEY, at: 0.085 }],
     enemies: [slot(SITTER), slot(SITTER)],
     waves: [],
     scene: { name: "The River", pattern: cycle([], [action("comes_over_the_side", "Comes over the Side", [attack({ base: 0, per: 1, of: weight })], "water")]), at: { x: 0.5, lift: 0.02 } },
