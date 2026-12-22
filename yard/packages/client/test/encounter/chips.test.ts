@@ -7,8 +7,8 @@
 // slight tooltip says the rest, and nothing on a plate is a word.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, GameState } from "@yard/core";
-import { endTurnPlan, observe, parseSpendPayload } from "@yard/core";
+import type { EncounterView, GameState, IntentView } from "@yard/core";
+import { actionId, endTurnPlan, enemyId, observe, parseSpendPayload } from "@yard/core";
 import { noir, wiki } from "@yard/content-noir";
 
 const glossaryShaken = wiki.terms.find((t) => t.id === "shaken")!.short;
@@ -83,6 +83,13 @@ describe("an intent's chips", () => {
     const rags = e.enemies.filter((x) => x.name === "Ragpicker").map((x) => intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, steps: [] })).find((cs) => cs[0]!.sym === "junk")!;
     expect(rags.map(look)).toEqual([{ family: "harm", sym: "junk", times: null, n: "1", riders: [], byThen: null, faces: [] }]);
     expect(rags[0]!.tip.line).toBe("Puts a Bruise into your discard pile. It can't be played or spent.");
+  });
+
+  it("draws health given back as the heart, how much, and the face of whoever gets it", () => {
+    const mends: IntentView = { action: actionId("claps"), name: "Claps for Him", text: "Claps for Him: mends Mayor Hale 12", hesitate: false, nothing: null, parts: [{ part: "mend", amount: 12, who: enemyId("mayor_hale"), name: "Mayor Hale" }] };
+    const chips = intentChips(mends, { actor: null, you: ref("v2-boss").statuses, meter: null, steps: [] });
+    expect(chips.map(look)).toEqual([{ family: "self", sym: "heal", times: null, n: "+12", riders: [], byThen: null, faces: ["mayor_hale"] }]);
+    expect(chips[0]!.tip.line).toBe("Gives Mayor Hale back 12 health.");
   });
 
   it("draws an arrival as the door, the faces of who comes and how many; at its cap dashed with 0 and why", () => {

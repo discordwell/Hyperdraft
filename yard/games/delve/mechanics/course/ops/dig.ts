@@ -81,6 +81,9 @@ export function digsHere(x: FireCtx): boolean {
   return there && canDig(x.s.data, x.tier, x.r.t, x.c.seam.metal, digsOf(x.s.card, x.s.data, heldBy(x.r)));
 }
 
+/** Whether a card is one that digs, wherever it lies and whatever the seam: what breaks a foe's stone and still fires. */
+export const isDigger = (card: string, data: CourseCardData, r: WorkRules): boolean => digsOf(card, data, heldBy(r)) > 0;
+
 /** The ops a digger fires as it digs (S31: Plug Drill's), after its dig; the Work fires them as a card's ops. */
 export const faceOps = (data: CourseCardData): readonly CourseOp[] => data.onFace ?? [];
 
@@ -116,7 +119,7 @@ function take(x: FireCtx, got: number, along: boolean): void {
   port.emit(quietHere(x) ? "quiet" : "dug", got, { card: x.s.uid, block: x.b });
   for (const cart of c.built) for (const op of x.r.data(cart.card).ops) if (op.op === "oreExtra") packOre(x, stepsAt(op.n, cart.tier) * got, cart.at < 0 ? { card: cart.uid } : { card: cart.uid, block: cart.at });
   for (const lode of [...c.built])
-    for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who), () => op.per * got, { block: lode.at });
+    for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who, lode), () => op.per * got, { block: lode.at });
 }
 
 /**

@@ -32,7 +32,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BAR_H, RunBar, placeNow } from "./bar.tsx";
-import { PartNote } from "./pops.tsx";
+import { OfferNotes, PartNote } from "./pops.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -418,7 +418,7 @@ function Reward(props: Props) {
             had no heading, and the cut was said only to a screen reader). */}
         {!home && m.won != null && <FightWon coin={m.won} cut={m.cut ?? null} />}
         {!home && m.won != null && m.told != null && <ToldLine text={m.told} />}
-        {choice?.choice === "card" && choice.all === true && <PartNote part="shopping_cart" relics={o?.run.relics ?? []} />}
+        {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
         {choice?.choice === "prizeRelic" && !home && (

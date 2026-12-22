@@ -29,6 +29,7 @@ import type { CageState, GateData, GateStage } from "../types.ts";
 import { CAGE, key } from "../types.ts";
 import { caseDataOf } from "./data.ts";
 import { cagePort } from "./port.ts";
+import { checkBag } from "./bag.ts";
 import { scriptSaid } from "./words.ts";
 
 /** The front gate's chain in this fight's room, or undefined in any other. */
@@ -39,7 +40,9 @@ export const GATE_WRITTEN = 2 + SPIDERS;
 
 /** The chain's state as the fight starts: the Doorman alone. */
 export function gateStart(es: EncSim): CageState["gate"] {
-  return gateOf(es) === undefined ? undefined : { stage: "one", since: 0 };
+  if (gateOf(es) === undefined) return undefined;
+  for (const e of es.enc.enemies) checkBag(es, e.uid);
+  return { stage: "one", since: 0 };
 }
 
 const stageTo = (s: CageState, stage: GateStage, since: number): void => {
@@ -51,6 +54,7 @@ function bring(es: EncSim, s: CageState, enemy: string): EnemyUid {
   const id = enemyId(enemy);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
   s.arrived[key(uid)] = es.enc.turn;
+  checkBag(es, uid);
   cagePort(es, null).emit("arrived", 1, uid);
   return uid;
 }
