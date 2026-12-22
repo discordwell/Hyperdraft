@@ -9,8 +9,8 @@ export type Load = { readonly c: string; g?: number; w?: number; old?: 1; /** It
 /** One gun of a driver. `touch`: what it does by driving into you; `round`: to everything near it, once it stands. */
 export type Gun = { readonly side: Side | "touch" | "round"; readonly reach?: number; readonly hit: number };
 
-/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. */
-export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow";
+/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. `on`: nor does it: it goes straight on and never looks. Both run into what is in the way. */
+export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow" | "on";
 
 /** A driver, as data. */
 export type Kind = {
@@ -38,10 +38,12 @@ export type Kind = {
   readonly shuts?: true;
   /** A part that is left behind when what tows it is wrecked. */
   readonly load?: true;
+  /** It drives in lanes: it changes them without turning, and where the road ends it drives off and comes in again at the other end. */
+  readonly lanes?: true;
 };
 
-/** A course: how far, and how much it bends. It belongs to its ship: shove the ship and the course goes along. */
-export type Plan = { len: number; turn: number };
+/** A course: how far, and how much it bends; `lane`: and then as much back. It belongs to its ship: shove the ship and the course goes along. */
+export type Plan = { len: number; turn: number; lane?: 1 };
 
 export type Foe = {
   readonly id: string;
@@ -61,6 +63,10 @@ export type Foe = {
   tar?: number;
   /** How many times harder. */
   tarBy?: number;
+  /** The turn in which it was made to stop. */
+  halted?: number;
+  /** How often you have passed it. */
+  met?: number;
   /** Towed on this side, while you drive. */
   towed?: Side;
 };
@@ -70,6 +76,9 @@ export type Due = Foe & { readonly turn: number };
 
 /** Something left on the road. `mine`: you left it. */
 export type Mine = { readonly x: number; readonly y: number; readonly hit: number; readonly mine?: 1; readonly by?: string; dead?: 1 };
+
+/** What stands on the road and is nobody's, a wreck with the id it had as a driver. Whoever drives into it crashes. */
+export type Block = { readonly id: string; readonly kind: string; readonly r: number; x: number; y: number; h: number };
 
 /** What lies along the way you drove: `p` is x, y, x, y; `lay` the cards in it, with what they had when they were laid. */
 export type Wake = { readonly id: number; readonly p: readonly number[]; readonly lay: readonly { readonly c: string; readonly w: number; readonly n: number; readonly r: number }[]; readonly wide?: 1 };
@@ -101,12 +110,14 @@ export type Fight = {
   /** The course drawn: length, bend, and how far she swings at its end. */
   plan: { len: number; turn: number; swing: number };
   /** What went to the wheel this turn; `n` counts the cards. */
-  helm: { turn: number; thrust: number; n: number; skid: 0 | 1; back: 0 | 1 };
+  helm: { turn: number; thrust: number; n: number; skid: 0 | 1; back: 0 | 1; /** No bend at all. */ straight?: 1; /** The cards, in the order they went. */ went: string[] };
   ports: Record<Side, Load[]>;
   /** What every honk does more, this fight. */
   drill: number;
   /** What every crash does more for each space, this fight. */
   pile: number;
+  /** How often you have passed a ship, this fight. */
+  passes: number;
   /** What the bumpers stopped, kept for the next honk. */
   saved: number;
   top: number;
@@ -127,6 +138,7 @@ export type Fight = {
   due: Due[];
   wakes: Wake[];
   mines: Mine[];
+  blocks: Block[];
   item: Item;
   /** The number of the next thing that needs one. */
   n: number;
@@ -138,7 +150,7 @@ export type Fight = {
 export type Ev = {
   readonly t:
     | "sail" | "pass" | "ram" | "hit" | "dies" | "burn" | "drill" | "push" | "crash" | "boom" | "mine" | "mute" | "hook" | "towed" | "stop" | "smoked" | "miss"
-    | "bow" | "wake" | "hurt" | "yields" | "draw" | "cover" | "test" | "spin";
+    | "bow" | "wake" | "hurt" | "yields" | "draw" | "cover" | "test" | "spin" | "leaves";
   readonly at?: number;
   readonly act?: number;
   readonly by?: string;

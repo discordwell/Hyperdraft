@@ -54,6 +54,37 @@ export function drive(b: Drive, x: number, y: number, heading: number, len: numb
   return b;
 }
 
+/**
+ * A change of lanes: as much of a bend one way as the other, so that it ends facing as it began. Who drives in lanes is
+ * not swept along the rim: the road goes on there, and so does the ship.
+ */
+export function merge(b: Drive, x: number, y: number, heading: number, len: number, turn: number): Drive {
+  const n = 2 * Math.max(2, Math.min(MAXN / 4 - 1, Math.ceil(len / 0.9)));
+  const half = (turn * RAD) / (n / 2) / 2;
+  let h = heading * RAD;
+  b.x[0] = x; b.y[0] = y; b.h[0] = h; b.c[0] = Math.cos(h); b.s[0] = Math.sin(h);
+  b.ds = len / n;
+  b.n = n;
+  for (let i = 1; i <= n; i++) {
+    const by = i <= n / 2 ? half : -half;
+    x += Math.cos(h + by) * b.ds; y += Math.sin(h + by) * b.ds;
+    h += 2 * by;
+    b.x[i] = x; b.y[i] = y; b.h[i] = h; b.c[i] = Math.cos(h); b.s[i] = Math.sin(h);
+    if (rim(x, y) >= 1) { b.n = i; break; }
+  }
+  return b;
+}
+/** How much a change of lanes bends each way, to end so far to the side of where it began. */
+export function bendFor(aside: number, len: number): number {
+  const q = Math.min(0.59, Math.abs(aside) / len);
+  let t = 2 * q;
+  for (let i = 0; i < 5; i++) t = 2 * q + t ** 3 / 12;
+  return (Math.sign(aside) * Math.round((t / RAD) * 10)) / 10 + 0;
+}
+/** The way a driver has planned. */
+export const course = (b: Drive, at: { readonly x: number; readonly y: number; readonly h: number }, p: { readonly len: number; readonly turn: number; readonly lane?: 1 }): Drive =>
+  p.lane ? merge(b, at.x, at.y, at.h, p.len, p.turn) : drive(b, at.x, at.y, at.h, p.len, p.turn);
+
 /** The drive as x, y, heading, x, y, heading and so on, up to a step. */
 export function pathOf(b: Drive, upto = b.n): number[] {
   const p: number[] = [];

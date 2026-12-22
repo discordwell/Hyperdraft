@@ -15,6 +15,10 @@ export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
   pot: "Road Flare", kindle: "Hot Engines", cones: "Road Work", tar: "Fresh Tar", bellows: "Can of Gas", flash: "Backfire", smoke: "Bad Exhaust", slow: "Skid Marks",
   wheel: "Running Start", spill: "White Knuckles", prow: "Bull Bar", sail: "Overdrive", skid: "Parking Brake", back: "Back It Up",
   sledge: "Cut Them Off", spin: "Wrong Way", stare: "Rubberneck", pile: "Pile-Up", save: "Buckle Up", burst: "Double Park", heavy: "Right of Way",
+  through: "Pass It On", full: "Everybody In", hold: "Bottled Up", haze: "Heat Haze", slick: "Oil Leak", bump: "Speed Bump", fuel: "Fuel Leak",
+  decoy: "Fake Left", recall: "Forgot Something", renew: "Extra Credit", dare: "Game of Chicken",
+  floor: "Floor It", short: "Short Stop", donut: "Donuts", about: "U-Turn", plow: "Hit and Run",
+  blind: "Blind Spot", grudge: "Remember Me", echo: "What He Said", over: "Write-Off", litter: "Litterbug", taste: "Taste of Your Own", feud: "Not My Fault",
   hook: "Tow Rope", chain: "High Beams", lookout: "Look Both Ways", answer: "Car Alarm", tip: "Insurance Claim",
   leak: "Unpaid Ticket", ballast: "Parking Ticket", bag: "The Bag", yellow: "Gloria's Ticket",
 };
@@ -37,12 +41,12 @@ export const EVENT_NAMES: Record<keyof typeof EVENTS, string> = {
 };
 
 export const FOE_NAMES: Record<keyof typeof FOES, string> = {
-  courier: "Courier", paper: "Paper Boy", sunday: "Sunday Driver", milk: "Milk Truck", tailgater: "Tailgater", camper: "Camper", rig: "Big Rig", load: "Trailer", bus: "School Bus", trailer: "Back Seats",
+  courier: "Courier", paper: "Paper Boy", sunday: "Sunday Driver", milk: "Milk Truck", tailgater: "Tailgater", camper: "Camper", phone: "On the Phone", rig: "Big Rig", load: "Trailer", bus: "School Bus", trailer: "Back Seats",
 };
 
 export const GROUP_NAMES: Record<keyof typeof GROUPS, string> = {
   gate: "Two Couriers", sunday: "Sunday Traffic", round: "The Milk Round", brakes: "Brake Check", pair: "Family Outing", wide: "Wide Turn", picket: "The Morning Rush", tail: "Too Close Behind", jam: "The Jam", bossOne: "The School Bus",
-  gateTwo: "Express Lane", roundTwo: "Spilt Milk", pairTwo: "Long Weekend", picketTwo: "Gridlock", tailTwo: "Fast Lane", bossTwo: "Wide Load",
+  dial: "Speed Dial", roundTwo: "Spilt Milk", pairTwo: "Long Weekend", picketTwo: "Gridlock", tailTwo: "Fast Lane", bossTwo: "Wide Load",
   gateThree: "The Chauffeurs", roundThree: "Cream Delivery", pairThree: "Private Party", picketThree: "The Motorcade", tailThree: "The Escort", bossThree: "Gloria",
 };
 
