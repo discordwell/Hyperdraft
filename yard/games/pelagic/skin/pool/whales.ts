@@ -6,8 +6,8 @@ import type { Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
 import type { Made } from './make.ts'
 
-const { sin, cos, PI, max, min, floor } = Math
-const { lerp } = T.MathUtils
+const { sin, cos, tan, PI, abs, max, min, floor } = Math
+const { lerp, clamp } = T.MathUtils
 
 // Where an animal needs a colour between two of the palette's, it is mixed from them.
 const mix = (a: string, b: string, k: number) => '#' + new T.Color(a).lerp(new T.Color(b), k).getHexString()
@@ -35,13 +35,43 @@ function trunk(knots: Knot[], n = 16) {
     return [at.x - d.y / m * r, at.y + d.x / m * r, at.z + deep]
   }
   const shift = (j: Joint, [x, y, z]: V): V => [x - j.position.x, y - j.position.y, z - j.position.z]
+  /** How far along the body is at x. */
+  const at = (x: number) => {
+    let a = 0, b = 1
+    for (let i = 0; i < 18; i++) if (line.getPoint((a + b) / 2).x < x) a = (a + b) / 2; else b = (a + b) / 2
+    return a
+  }
   return {
-    on, path,
+    on, path, at,
     skin(j: Joint, color: string, belly: string, from = 0, to = n, finish = 0) {
       j.tube(color, path.slice(from, to + 1).map(([x, y, z, r, deep]): Knot => [...shift(j, [x, y, z]), r, deep!]), finish, belly, 1)
     },
     mark(j: Joint, color: string, points: [u: number, v: number, r: number][], out = 1, steps = 3) {
       j.tube(color, points.map(([u, v, r]): Knot => [...shift(j, on(u, v, out)), r]), 0, undefined, steps)
+    },
+    /** A piece of the skin itself, from x = `from` to x = `to`, either of which can change round the body: two pieces that share an edge lie flush. */
+    piece(j: Joint, color: string, belly: string, from: (v: number) => number, to: (v: number) => number, cols: number) {
+      const rows = j.detail ? 10 : 4, long = j.detail ? 2 * cols : cols
+      // The half towards us, then the far one. The flat drawing takes each by its edge.
+      for (const half of [-PI / 2, PI / 2]) {
+        const points: number[] = [], normals: number[] = [], faces: number[] = []
+        for (let i = 0; i <= rows; i++) {
+          const v = half + PI * i / rows, a = at(from(v)), b = at(to(v))
+          for (let k = 0; k <= long; k++) {
+            const u = lerp(a, b, k / long), here = new T.Vector3(...on(u, v)), n = points.length / 3
+            const along = new T.Vector3(...on(min(1, u + .004), v)).sub(new T.Vector3(...on(max(0, u - .004), v)))
+            const round = new T.Vector3(...on(u, v + .01)).sub(new T.Vector3(...on(u, v - .01)))
+            points.push(...here.toArray())
+            normals.push(...along.cross(round).normalize().toArray())
+            if (i && k) faces.push(n - long - 2, n - long - 1, n, n - long - 2, n, n - 1)
+          }
+        }
+        const g = new T.BufferGeometry()
+        g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+        g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+        g.setIndex(faces)
+        j.paint(g, color, 0, belly)
+      }
     },
     spot(j: Joint, color: string, u: number, v: number, a: number, b = a, roll = 0, out = 1) {
       j.oval(color, ...shift(j, on(u, v, out)), a, b, min(a, b) * .32, roll)
@@ -71,30 +101,95 @@ function chain(j: Joint, n: number, step: number, draw: (part: Joint, i: number,
   }
 }
 
+/** Where a bent body has each point of it, and how far it is turned and rolled at x. */
+type Bend = { at: (x: number, y: number, z: number) => V, turn: (x: number) => [angle: number, roll: number] }
+
+/** A long body turns by `angle` little by little between x = `from` and x = `to`, about its middle line at the height `mid`,
+ * and swings on straight from there. It can roll on its length over the same stretch. */
+function bend(from: number, to: number, mid: number, angle: number, roll = 0): Bend {
+  const long = to - from, part = (x: number) => clamp((x - from) / long, 0, 1), flat = abs(angle) < 1e-4
+  return {
+    turn: x => [angle * part(x), roll * part(x)],
+    at(x, y, z) {
+      const s = part(x), a = angle * s, w = roll * s, past = x - from - long * s, up = (y - mid) * cos(w) - z * sin(w)
+      return [
+        from + long * (flat ? s : sin(a) / angle) + past * cos(a) - up * sin(a),
+        mid + long * (flat ? 0 : (1 - cos(a)) / angle) + past * sin(a) + up * cos(a),
+        (y - mid) * sin(w) + z * cos(w)
+      ]
+    }
+  }
+}
+
+/** A part in one skin, so that no joint shows in it: in each frame every point of it goes where the bend has it. */
+function supple(j: Joint) {
+  let still: { from: ArrayLike<number>, to: T.BufferAttribute | T.InterleavedBufferAttribute, spin: boolean }[] = [], laid = false
+  return ({ at, turn }: Bend) => {
+    const mesh = j.children.find(child => child instanceof T.Mesh)
+    if (!mesh) {
+      // The flat drawing has no mesh. It is laid once, at rest.
+      if (!laid) j.deform(at)
+      laid = true
+      return
+    }
+    if (!still.length) {
+      const own = (name: string, spin: boolean) => {
+        const to = mesh.geometry.getAttribute(name)
+        return { from: to.array.slice(), to, spin }
+      }
+      still = [own('position', false), own('normal', true)]
+      if (mesh.geometry.getAttribute('outward') !== still[1]!.to) still.push(own('outward', true))
+      mesh.traverse(it => { it.frustumCulled = false })
+    }
+    const place = still[0]!.from
+    for (const { from, to, spin } of still) {
+      for (let i = 0; i < to.count; i++) {
+        const x = from[3 * i]!, y = from[3 * i + 1]!, z = from[3 * i + 2]!
+        if (spin) {
+          const [a, w] = turn(place[3 * i]!), up = y * cos(w) - z * sin(w)
+          to.setXYZ(i, x * cos(a) - up * sin(a), x * sin(a) + up * cos(a), y * sin(w) + z * cos(w))
+        } else to.setXYZ(i, ...at(x, y, z))
+      }
+      to.needsUpdate = true
+    }
+  }
+}
+
+// The inside of a mouth: a flat dark that hangs at the corner of the jaws, set back from the lips. It is stretched as far as
+// the jaws part, so a shut mouth has none.
+function maw(j: Joint, x: number, y: number, long: number, deep: number, color: string, dark: string) {
+  const inside = j.joint(x, y), d = deep / 1.92
+  inside.fin(color, [[0, 0], [long, long], [long * .8, long * .42], [long * .72, 0], [long * .8, -long * .42], [long, -long]], 0, d, 1)
+  inside.fin(dark, [[0, 0], [long * .56, long * .5], [long * .4, 0], [long * .56, -long * .5]], .8, d, 1)
+  return (upper: number, lower: number, at = x) => {
+    inside.position.x = at
+    inside.rotation.z = (upper + lower) / 2
+    inside.scale.y = max(.02, tan((upper - lower) / 2))
+  }
+}
+
 // ---- sperm whale -----------------------------------------------------------------------------------------------------------
 
 const giant = { hide: '#8695a4', belly: '#b9c2c9', fold: '#66727f', lip: p.pearl, gum: p.rose, scar: '#c3ccd2' }
 
 // A third of it is brow. The jaw under it is a rod, and everything behind the head is wrinkled like a prune.
 function spermWhale({ body: j, moves }: Rig) {
-  const hull = trunk([[-32, 1, 0, 20, 16], [-14, -1, 0, 27, 21], [4, -1, 0, 30, 23], [22, 1, 0, 31, 23], [38, 2, 0, 31, 22]], 8)
+  const hide = j.joint(), lay = supple(hide)
+  const hull = trunk([[-68, 18, 0, 2.6, 2.4], [-62, 13.4, 0, 6, 4.8], [-52, 7.4, 0, 10.4, 8], [-42, 3.4, 0, 15.4, 12.2], [-31, .6, 0, 20.6, 16.4], [-14, -1, 0, 27, 21], [4, -1, 0, 30, 23], [22, 1, 0, 31, 23], [38, 2, 0, 31, 22]], 20)
   // The brow is blunt: it goes from its whole height to nothing in the length of a hand.
-  j.tube(giant.hide, [...hull.path, [48, 3, 0, 30.6, 21], [55, 4, 0, 28.4, 19], [59.6, 5, 0, 24.4, 16], [62.6, 5.6, 0, 18.6, 12.4], [64.2, 6, 0, 11, 7], [64.8, 6, 0, .1]], 0, giant.belly, 2)
-  const rear = j.joint(-32, 1)
-  rear.oval(giant.hide, 0, 0, 0, 13, 20.2, 16.2, 0, 0, giant.belly)
-  rear.tube(giant.hide, trunk([[5, 0, 0, 20.6, 16.4], [-1, 0, 0, 20.2, 16.2], [-9, 2, 0, 16.2, 12.8], [-19, 6, 0, 10.8, 8.2], [-28, 11, 0, 7, 5.4], [-34, 16, 0, 5, 4], [-37, 19, 0, .1]], 14).path, 0, giant.belly, 1)
-  rear.fin(giant.hide, soft([[8, 15], [0, 25], [-6, 25], [-10, 17], [-6, 6]]), 0, 4)
-  for (let i = 0; i < 3; i++) rear.oval(giant.hide, -13.4 - i * 5.4, 16 + i * 1.8, 0, 3.6, 3, 3, -.4)
-  const flukes = rear.joint(-33, 15)
+  hide.tube(giant.hide, [...hull.path, [48, 3, 0, 30.6, 21], [55, 4, 0, 28.4, 19], [59.6, 5, 0, 24.4, 16], [62.6, 5.6, 0, 18.6, 12.4], [64.2, 6, 0, 11, 7], [64.8, 6, 0, .1]], 0, giant.belly, 1)
+  hide.fin(giant.hide, soft([[-24, 16], [-32, 26], [-38, 26], [-42, 18], [-38, 7]]), 0, 4)
+  for (let i = 0; i < 3; i++) hide.oval(giant.hide, -45.4 - i * 5.4, 17 + i * 1.8, 0, 3.6, 3, 3, -.4)
+  const stock = j.joint(), flukes = stock.joint()
   for (const s of [-1, 1]) flukes.fin(giant.hide, soft(mirror([[9, 0], [3, 10], [-6, 24], [-17, 36], [-23, 38], [-21, 22], [-15, 8], [-10, 0]], s)), 0, 2.6)
   const paddle = j.joint(-7, -19, 17)
   paddle.fin(giant.fold, soft([[6, 4], [-6, 4], [-17, -3], [-20, -12], [-13, -16], [-2, -11], [6, -4]]), 0, 3)
   for (let i = 0; i < 6; i++) {
     // The lowest stop short of the eye.
-    const v = .98 - i * .32, u = .04 + .05 * (i % 2), k = i < 4 ? 1 : .72
-    hull.mark(j, giant.fold, [[u, v, .3], [u + .16 * k, v + .07, 1.6], [u + .32 * k, v - .06, 1.7], [u + .48 * k, v + .05, 1.3], [u + (.58 - .04 * (i % 3)) * k, v, .2]], .985)
+    const v = .98 - i * .32, k = i < 4 ? 1 : .72, x = -29 + 3.6 * (i % 2), long = (40 - 2.8 * (i % 3)) * k
+    hull.mark(hide, giant.fold, [[0, 0, .3], [.27, .07, 1.6], [.55, -.06, 1.7], [.82, .05, 1.3], [1, 0, .2]].map(([q, w, r]) => [hull.at(x + long * q!), v + w!, r!]), .985)
   }
-  for (let i = 0; i < 3; i++) rear.tube(giant.fold, [[2, 10 - i * 8, 13, .3], [-7, 10 - i * 6.6, 12.6, 1.4], [-17, 10 - i * 4, 8.4, .2]])
+  for (let i = 0; i < 3; i++) hull.mark(hide, giant.fold, [[-35, .62, .3], [-42, .56, 1.4], [-51, .5, .2]].map(([x, v, r]) => [hull.at(x! - 2 * (i % 2)), v! - i * .52, r!]), .985)
   // Rings the squid left on it.
   for (const [x, y, r] of [[49, 19, 4.4], [39, 10, 3.6], [54, 6, 2.8]] as const) {
     const z = 21.6 * Math.sqrt(1 - ((y - 3) / 31) ** 2) - (x > 52 ? 2.4 : 0)
@@ -104,17 +199,23 @@ function spermWhale({ body: j, moves }: Rig) {
   j.oval(p.pupil, 55, 32, 6, 4.4, 1.5, 2, -.3)
   // The roof of the mouth is a white lip along the foot of the head.
   j.tube(giant.lip, [[13, -23, 13, .4], [22, -26.4, 12, 2.8], [36, -27, 11.4, 3], [48, -24.6, 10, 2.6], [56, -20, 7, .4]], 0)
-  j.oval(giant.gum, 33, -26, 0, 22, 4, 10)
+  j.oval(giant.gum, 33, -26, -7, 22, 4, 4)
   eye(j, 11, -13, 20.6, 3.6, p.foam)
   const jaw = j.joint(9, -25)
   jaw.tube(giant.lip, [[-6, 1, 0, 5, 7], [6, -1, 0, 4.6, 7], [20, -2, 0, 3.6, 4.6], [36, -2, 0, 3, 3.6], [43, -1, 0, 2.4, 3], [45, -1, 0, .1]], 0, giant.belly, 3)
-  for (let i = 0; i < 6; i++) jaw.tube(p.foam, [[13 + i * 5.4, 0, 2.6, 2], [13.4 + i * 5.4, 7, 3, .1]], 0, undefined, 1)
+  const teeth = jaw.joint()
+  for (let i = 0; i < 6; i++) teeth.tube(p.foam, [[13 + i * 5.4, 0, 2.6, 2], [13.4 + i * 5.4, 7, 3, .1]], 0, undefined, 1)
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
     const live = 1 - s, stroke = sin(t * 1.15) * live
     // It backs off with its brow down and its tail high, and comes in like a ram.
-    rear.rotation.z = .1 * stroke - .36 * c + .42 * a + .3 * h + .2 * s
+    const swing = .1 * stroke - .36 * c + .42 * a + .3 * h + .2 * s, spine = bend(-18, -58, 1, swing)
+    lay(spine)
+    stock.position.set(...spine.at(-65, 16, 0))
+    stock.rotation.z = swing
     flukes.rotation.set(.86 + .16 * stroke + .3 * a, 0, -.5 + .3 * sin(t * 1.15 - .9) * live - .4 * c + .6 * a + .3 * h)
-    jaw.rotation.z = -.22 - .05 * b - .16 * c - .56 * a + .2 * h - .3 * s
+    jaw.rotation.z = -.09 - .03 * b - .2 * c - .69 * a + .07 * h - .43 * s
+    // They stand up out of their sockets as it opens.
+    teeth.scale.y = clamp(-1.6 * jaw.rotation.z, .2, 1)
     paddle.rotation.z = .1 * b + .5 * a - .5 * c - .6 * h
     j.rotation.set(.1 + .03 * b + .62 * h + .3 * s, -.34 + .14 * a, .03 * b - .2 * c + .13 * a + .3 * h + 1.5 * s)
     j.position.set(20 * a - 10 * c - 9 * h, 1.6 * b - 3 * c + 3 * a + 4 * h - 30 * s, 50)
@@ -129,37 +230,41 @@ const diver = { hide: '#a08570', belly: '#cdbba6', pale: p.paper, scar: p.foam, 
 // A spindle with next to nothing on it: the fins are small, the beak is short, and an old bull is white to the nape. Two
 // teeth stand at the very tip of its chin, and the tracks of other bulls' are all over it.
 function beakedWhale({ body: j, moves }: Rig) {
-  const hull = trunk([[-30, -4, 0, 14.6, 12], [-12, 0, 0, 21, 17.4], [8, 2, 0, 23, 19], [24, 2, 0, 19, 16.6], [36, 1, 0, 14, 13]], 9)
-  hull.skin(j, diver.hide, diver.belly)
-  const rear = j.joint(-30, -4)
-  rear.oval(diver.hide, 0, 0, 0, 10, 14.8, 12.2, 0, 0, diver.belly)
-  rear.tube(diver.hide, trunk([[4, .4, 0, 15, 12.4], [-1, 0, 0, 14.8, 12.2], [-10, -3, 0, 11, 9], [-21, -7, 0, 6.6, 5.4], [-30, -11, 0, 3.4, 2.4], [-34, -13, 0, .1]], 12).path, 0, diver.belly, 1)
-  rear.fin(diver.web, soft([[1, 11], [-6, 17], [-12, 19], [-13, 14], [-10, 5]]), 0, 2.4)
-  const flukes = rear.joint(-34, -13)
+  const hide = j.joint(), lay = supple(hide)
+  const hull = trunk([[-64, -17, 0, 2.2, 2], [-59, -14.6, 0, 3.8, 2.9], [-51, -11, 0, 6.8, 5.5], [-41, -7.4, 0, 10.8, 8.8], [-29, -3.8, 0, 15.4, 12.6], [-12, 0, 0, 21, 17.4], [8, 2, 0, 23, 19], [22, 2, 0, 20, 17.4], [32, 1.4, 0, 16.4, 15], [40, .2, 0, 12.4, 12.2], [46, -1.8, 0, 7.6, 8.4], [52, -3, 0, 4, 5], [56, -3, 0, 2.8, 3], [57.6, -3, 0, .1, .1]], 26)
+  // The white runs back along the nape, and gives out under the throat.
+  const edge = (v: number) => 19 - 10 * sin(v) + 1.4 * sin(5 * v + 1)
+  hull.piece(hide, diver.hide, diver.belly, () => -64, edge, 11)
+  hull.piece(hide, diver.pale, diver.belly, edge, () => 57.6, 9)
+  hide.fin(diver.web, soft([[-29, 7], [-36, 13], [-42, 15], [-43, 10], [-40, 1]]), 0, 2.4)
+  const stock = j.joint(), flukes = stock.joint()
   for (const s of [-1, 1]) flukes.fin(diver.web, soft(mirror([[8, 0], [2, 8], [-5, 20], [-14, 31], [-19, 31], [-16, 16], [-13, 0]], s)), 0, 2)
   const paddle = j.joint(17, -12, 13)
   paddle.fin(diver.web, soft([[4, 3], [-6, 2], [-15, -5], [-17, -11], [-9, -11], [2, -5]]), 0, 2)
-  const head = j.joint(34, 1)
-  head.oval(diver.pale, -1, 0, 0, 12, 14.8, 13.8, 0, 0, diver.belly)
-  head.tube(diver.pale, [[-13, .6, 0, 12, 11], [-8, .8, 0, 18.3, 16.3], [0, 0, 0, 15.4, 14.4], [8, -1, 0, 11.4, 11.4], [13, -3, 0, 7, 8], [18, -4, 0, 4, 5], [22, -4, 0, 2.8, 3], [23.6, -4, 0, .1]], 0, diver.belly, 4)
-  eye(head, 0, -2, 13, 3.8, p.iris)
-  const jaw = head.joint(3, -6)
-  jaw.tube(diver.pale, [[-7, 0, 0, 6, 9], [3, -2.6, 0, 6.4, 8], [11, -2.6, 0, 4.4, 5.4], [18, -1, 0, 3.4, 3.8], [23, 0, 0, 2.8, 2.8], [25, 0, 0, .1]], 0, diver.belly, 3)
+  const head = j.joint()
+  eye(head, 2, -2, 13, 3.8, p.iris)
+  const jaw = head.joint(4, -6), gape = maw(head, 7, -6.4, 9, 6, p.wine, p.pupil)
+  jaw.tube(diver.pale, [[-9, 2, 0, 3, 7], [-3, 0, 0, 6, 9], [4, -2.6, 0, 6.2, 8], [11, -2.6, 0, 4.4, 5.4], [18, -1, 0, 3.4, 3.8], [23, 0, 0, 2.8, 2.8], [25, 0, 0, .1]], 0, diver.belly, 3)
   for (const s of [-1, 1]) jaw.tube(p.foam, [[21.6, 1, s * 2, 2], [23, 5, s * 2.2, 1.4], [23.2, 8.4, s * 2.2, .1]], 0, undefined, 2)
-  jaw.tube(diver.web, [[-6, 6, 11, .2], [2, 3, 9, 1], [10, 1.4, 5.8, 1], [18, 2, 3, .2]])
-  for (const [u, v, long, lean] of [[.22, .9, .3, -.8], [.29, .92, .3, -.8], [.1, -.1, .32, .7], [.17, -.2, .32, .7], [.56, .7, .2, -.9], [.62, .1, .2, -.5]] as const) {
-    hull.mark(j, diver.scar, [[u, v, .2], [u + long * .5, v + lean * .5, 1.1], [u + long, v + lean, .2]], 1.005)
+  for (const [x, v, long, lean] of [[-14, .9, 20, -.8], [-9, .92, 20, -.8], [-23, -.1, 21, .7], [-18, -.2, 21, .7], [8, .7, 13, -.9], [12, .1, 13, -.5], [-32, .5, -4, -1], [-37, .5, -4, -1]] as const) {
+    hull.mark(hide, diver.scar, [[hull.at(x), v, .2], [hull.at(x + long * .5), v + lean * .5, 1.1], [hull.at(x + long), v + lean, .2]], 1.005)
   }
-  for (const k of [0, 1]) rear.tube(diver.scar, [[-3 - 4 * k, 9 - k, 9.4 - 1.4 * k, .2], [-7 - 4 * k, 0, 10.4 - 1.6 * k, 1], [-7 - 4 * k, -7, 7.6 - k, .2]])
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
     const live = 1 - s, stroke = sin(t * 1.6) * live
-    rear.rotation.z = .13 * stroke + .3 * c - .16 * a + .36 * h - .4 * s
-    flukes.rotation.set(.9 + .2 * stroke, 0, .34 + .34 * sin(t * 1.6 - .9) * live - .3 * a + .4 * c)
-    head.rotation.z = .04 * b + .12 * a - .16 * c + .14 * h
+    // The roll of the strike runs out along the body: the flukes stay level.
+    const swing = .13 * stroke + .3 * c - .16 * a + .36 * h - .4 * s, nod = .04 * b + .12 * a - .16 * c + .14 * h, level = .8 * a
+    const rear = bend(-6, -52, -3, swing, level), neck = bend(20, 32, 1, nod)
+    lay({ at: (x, y, z) => (x < 7 ? rear : neck).at(x, y, z), turn: x => (x < 7 ? rear : neck).turn(x) })
+    stock.position.set(...rear.at(-63, -16, 0))
+    stock.rotation.z = swing
+    flukes.rotation.set(1.12 + .2 * stroke + level, 0, .34 + .34 * sin(t * 1.6 - .9) * live - .1 * a + .4 * c)
+    head.position.set(...neck.at(32, 1, 0))
+    head.rotation.z = nod
     jaw.rotation.z = -.05 - .03 * b - .66 * a - .1 * s
+    gape(-.1, jaw.rotation.z - .1)
     paddle.rotation.z = .12 * sin(t * 1.6) + .5 * h - .5 * a
     // It hangs head up as if for air, rears back, then dives in turning on its own length, to rake with the chin.
-    j.rotation.set(.12 + .04 * b - .95 * a + .6 * h + 2.4 * s, -.3 + .12 * a, .42 + .05 * b + .34 * c - .66 * a + .4 * h - 1.4 * s)
+    j.rotation.set(.12 + .04 * b - .75 * a + .6 * h + 2.4 * s, -.3 + .12 * a, .42 + .05 * b + .34 * c - .66 * a + .4 * h - 1.4 * s)
     j.position.set(18 * a - 8 * c - 9 * h, 2 * b - 3 * a + 4 * c + 5 * h - 30 * s, 50)
     j.scale.set(1 + .05 * a - .08 * h, 1 + .04 * h, 1)
   })
@@ -222,49 +327,52 @@ const bull = { coat: '#8f6f58', belly: '#c4a184', nose: '#a98067', chest: mix('#
 
 // All of him is behind the nose. He heaves half of himself up and comes down with it.
 function elephantSeal({ body: j, moves }: Rig) {
-  const loin = trunk([[-58, -19, 0, 5, 6], [-46, -19, 0, 11, 11], [-28, -15, 0, 20, 18], [-8, -10, 0, 26, 23]], 8)
-  loin.skin(j, bull.coat, bull.belly)
+  const hide = j.joint(), lay = supple(hide)
+  const hull = trunk([[-58, -19, 0, 5, 6], [-46, -19, 0, 11, 11], [-28, -15, 0, 20, 18], [-9, -10, 0, 26.4, 23], [7, -3, 0, 28, 24], [21, 11, 0, 25, 22], [28, 26, 0, 20, 18], [31, 38, 0, 15.6, 15]], 18)
+  hull.skin(hide, bull.coat, bull.belly)
   const heel = j.joint(-56, -19)
   for (const s of [-1, 1]) {
     heel.fin(bull.web, soft(mirror([[6, -2], [1, 5], [-9, 11], [-19, 15], [-22, 10], [-15, 4], [-14, -1]], s)), s * 2, 3)
   }
-  const chest = j.joint(-8, -10)
-  const neck = trunk([[-8, -10, 0, 26, 23], [7, -3, 0, 28, 24], [21, 11, 0, 25, 22], [28, 26, 0, 20, 18], [31, 38, 0, 16, 15]], 8)
-  chest.oval(bull.coat, 0, 0, 0, 25.6, 25.6, 22.6, 0, 0, bull.belly)
-  neck.skin(chest, bull.coat, bull.belly)
   // The shield of his chest, thick with old bites.
   for (let i = 0; i < 6; i++) {
-    const v = -1.72 + i * .235, from = .12 + .05 * Math.abs(i - 2), to = .97 - .03 * i
-    neck.mark(chest, bull.chest, [[from, v, 1.5], [from + .1, v, 4.2], [lerp(from, to, .5), v, 4.6], [to - .06, v, 3.4], [to, v, 1]], .9, 2)
+    const v = -1.72 + i * .235, from = .49 + .03 * abs(i - 2), to = .95 - .02 * i
+    hull.mark(hide, bull.chest, [[from, v, 1.5], [from + .06, v, 4.2], [lerp(from, to, .5), v, 4.6], [to - .04, v, 3.4], [to, v, 1]], .9, 2)
   }
-  const arm = chest.joint(12, -9, 20)
+  const arm = j.joint()
   arm.fin(bull.web, soft([[7, 5], [-6, 5], [-17, -5], [-24, -17], [-20, -23], [-8, -17], [5, -7]]), 0, 4)
-  const head = chest.joint(40, 50)
+  const head = j.joint()
   head.oval(bull.coat, -1, 0, 0, 16.4, 16.6, 15.4, 0, 0, bull.belly)
-  head.tube(bull.coat, [[-4, -1, 0, 14, 13], [6, 0, 0, 13, 13], [15, -3, 0, 9, 11], [21, -5, 0, 5, 7], [23, -5, 0, .1]], 0, bull.belly, 3)
+  head.tube(bull.coat, [[-4, -1, 0, 14, 13], [6, 0, 0, 13, 13], [15, -2, 0, 9, 11], [23, -4, 0, 5, 7], [25, -4, 0, .1]], 0, bull.belly, 3)
   eye(head, 0, 4, 13, 4.8, p.cream)
-  head.oval(bull.belly, 14, -7, 4.6, 9.4, 6, 7.4, -.1)
-  const jaw = head.joint(1, -9)
-  jaw.tube(bull.belly, [[-8, 0, 0, 8, 11], [5, -3, 0, 7, 9.4], [16, -3, 0, 5, 7], [21, -2, 0, 3, 4], [22.4, -2, 0, .1]], 0, bull.belly, 3)
-  jaw.oval(p.red, 8, 2.2, 0, 11, 3.6, 7)
-  for (const s of [-1, 1]) jaw.tube(p.foam, [[16, 1, s * 4, 2.4], [17, 9, s * 4, .1]], 0, undefined, 1)
+  head.oval(bull.belly, 16, -6, 4.4, 10.4, 5.6, 7.2, -.06)
+  head.oval(bull.belly, 16, -6, -4.4, 10.4, 5.6, 7.2, -.06)
+  // His teeth stand up out of the jaw as it opens.
+  const jaw = head.joint(4, -9), gape = maw(head, 6, -9.4, 14.6, 8, p.red, p.wine)
+  jaw.tube(bull.belly, [[-9, 1, 0, 5, 8], [0, -2, 0, 7, 10], [10, -3.4, 0, 6, 9.4], [18, -3, 0, 4.8, 7.6], [23, -2, 0, 3, 4.6], [24.6, -1.6, 0, .1]], 0, bull.belly, 3)
+  const teeth = jaw.joint(16.6, -1)
+  for (const s of [-1, 1]) teeth.tube(p.foam, [[0, 0, s * 5, 2.4], [1.2, 5.6, s * 5, 1.7], [.4, 10.6, s * 4.6, .1]], 0, undefined, 2)
   // The nose is a bag in folds, and swings after him.
   const folds = [11.4, 12.6, 12.6, 11.6, 9.4]
-  const lay = chain(head, folds.length, 8, (part, i) => {
+  const nose = chain(head, folds.length, 8, (part, i) => {
     const r = folds[i]!
     part.oval(i % 2 ? bull.nose : bull.coat, 0, 0, 0, 10, r, r * .94, 0, 0, bull.nose)
     if (i === folds.length - 1) for (const s of [-1, 1]) part.oval(p.pupil, 8.6, 1, s * 4 + 1, 1.6, 2.6, 2)
   })
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
     const live = 1 - s, sway = .1 * sin(t * 1.7 - .6) * live
-    lay(10, 6, 0, u => .16 - 1.76 * u + sway * (.4 + 1.6 * u) + (1.3 * a - .5 * h - .5 * c) * u + .9 * a - .2 * h, 1 - .14 * a - .22 * h)
+    const heave = .04 * b + .3 * c - .56 * a + .3 * h - .5 * s, spine = bend(-24, 6, -8, heave)
+    lay(spine)
+    nose(10, 7, 0, u => .16 - 1.76 * u + sway * (.4 + 1.6 * u) + (1.3 * a + .7 * h - .5 * c) * u + .42 * a + .1 * h, 1 - .14 * a - .16 * h)
     heel.rotation.z = .16 * sin(t * 1.7) * live - .4 * a + .3 * c
     heel.rotation.x = .5 + .2 * sin(t * 1.7 + 1) * live
-    chest.rotation.z = .04 * b + .3 * c - .56 * a + .3 * h - .5 * s
-    chest.scale.setScalar(1 + .02 * b + .05 * c)
-    head.rotation.z = .04 * b + .16 * c + .46 * a + .34 * h - .3 * s
-    jaw.rotation.z = -.12 - .04 * b - .3 * c - .95 * a - .5 * h
-    arm.rotation.z = .1 * sin(t * 1.7) + .7 * a - .5 * c - .5 * h
+    head.position.set(...spine.at(32, 40, 0))
+    head.rotation.z = heave + .04 * b + .16 * c + .86 * a + .34 * h - .3 * s
+    jaw.rotation.z = .05 - .03 * b - .3 * c - .9 * a - .4 * h - .1 * s
+    gape(-.1, jaw.rotation.z - .1)
+    teeth.scale.setScalar(clamp(-3 * jaw.rotation.z, .05, 1))
+    arm.position.set(...spine.at(4, -19, 20))
+    arm.rotation.z = heave + .1 * sin(t * 1.7) + .7 * a - .5 * c - .5 * h
     j.rotation.set(.08 + .3 * h, -.34 + .1 * a, .02 * b + .1 * c - .06 * a + .16 * h - .3 * s)
     j.position.set(16 * a - 8 * c - 10 * h, 1.4 * b + 5 * c - 2 * a - 30 * s, 40)
     j.scale.set(1 + .04 * a - .06 * h, 1 - .03 * a + .03 * h, 1)
@@ -320,13 +428,13 @@ function giantSquid({ body: j, moves }: Rig) {
       const turn = (u: number) => {
         const wave = .16 * sin(t * 1.5 - u * 3 + s) * live
         const back = far ? 1.4 + 2.5 * u : 1.7 + 1.8 * u
-        const shot = s * (.34 - .78 * u)
+        const shot = s * (.42 - .56 * u)
         const limp = -1.5 + .7 * s * u
         return lerp(lerp(lerp(rest(u) + wave, back, coil), shot, strike), limp, sink) + recoil * s * (.3 - .9 * u)
       }
       const end = lash(10, 5 * s, s * 5, turn, 1 - .1 * coil + .16 * strike - .2 * recoil + .02 * breath)
       club.position.set(end.x, end.y, end.z)
-      club.rotation.z = turn(1) - s * .5 * strike
+      club.rotation.z = turn(1) - s * .16 * strike
       club.scale.setScalar(1 + .16 * strike)
     })
   }
@@ -343,9 +451,14 @@ function giantSquid({ body: j, moves }: Rig) {
 
 const mime = { dark: '#85513a', light: p.cream, belly: p.foam }
 
-// A tube whose colour changes at every length of it.
+// A tube in bands. The dark ones run on a little way under the pale, so that none gapes where the tube bends.
 const banded = (j: Joint, path: Knot[], wide = 1) => {
-  for (let i = 0; i + 1 < path.length; i += wide) j.tube((i / wide) % 2 ? mime.light : mime.dark, path.slice(i, i + wide + 1), 0, undefined, 1)
+  const under = (i: number, to: number) => path[i]!.map((n, k) => lerp(n!, path[to]![k]!, .14)) as Knot
+  for (let i = 0; i + 1 < path.length; i += wide) {
+    const end = min(i + wide, path.length - 1), part = path.slice(i, end + 1)
+    if ((i / wide) % 2) j.tube(mime.light, part.map(([x, y, z, r, deep]): Knot => [x, y, z, r * 1.02, (deep ?? r) * 1.02]), 0, undefined, 1)
+    else j.tube(mime.dark, [...i ? [under(i, i - 1)] : [], ...part, ...end + 1 < path.length ? [under(end, end + 1)] : []], 0, undefined, 1)
+  }
 }
 
 // Two arms held out make one sea snake, with the rest of it hung below out of the way. It strikes as the snake would,
@@ -377,8 +490,9 @@ function mimicOctopus({ body: j, moves }: Rig) {
   for (const s of [-1, 1]) {
     const snake = chain(body, n, step, (part, i, u) => {
       const a = 4.7 - 1.5 * u
-      part.tube(mime.dark, [[-.6, 0, 0, a], [step * .56, 0, 0, a]], 0, undefined, 1)
-      part.tube(mime.light, [[step * .5, 0, 0, a], [step + .6, 0, 0, a - .15]], 0, undefined, 1)
+      // The lengths meet in the dark, where the joint does not show.
+      part.tube(mime.dark, [[-.8, 0, 0, a], [step + .8, 0, 0, a - .15]], 0, undefined, 1)
+      part.tube(mime.light, [[step * .25, 0, 0, a * 1.02], [step * .75, 0, 0, a * 1.02 - .1]], 0, undefined, 1)
       if (i === n - 1) part.oval(mime.dark, step + .4, 0, 0, 4.4, 3.6, 3.6)
     })
     moves.push(({ t, coil, strike, recoil, sink }) => {
@@ -428,19 +542,18 @@ function grouper({ body: j, moves }: Rig) {
     hull.spot(j, pouter.spot, u, v, r, r * .9, 0, .975)
   }
   eye(j, 21, 12, 17.4, 6.2, p.iris)
-  const face = j.joint(23, -2), jaw = j.joint(20, -10)
-  face.fin(pouter.mouth, [[-8, -2], [14, -5], [15, -8], [0, -13], [-8, -12]], 0, 8)
-  jaw.fin(pouter.mouth, [[-6, 0], [2, 7], [17, 6], [18, 2], [6, -4]], 0, 8)
-  face.tube(pouter.coat, [[-10, 3, 0, 22, 17], [0, 1, 0, 18, 16], [9, -2, 0, 12, 13], [16, -4, 0, 7, 9], [19, -4, 0, .1]], 0, pouter.coat, 4)
-  face.oval(pouter.spot, 6, 9, 11.6, 2.6, 2.2, 1.4)
-  jaw.tube(pouter.coat, [[-10, 0, 0, 17, 16], [2, -4, 0, 14, 15], [13, -5, 0, 9.6, 12], [21, -4, 0, 5, 8], [24, -4, 0, .1]], 0, pouter.belly, 4)
+  // Both halves of the face turn about the corner of the mouth.
+  const face = j.joint(25, -10.5), jaw = j.joint(25, -10.5), gape = maw(j, 25, -10.5, 13, 18, pouter.mouth, p.pupil)
+  face.tube(pouter.coat, [[-12, 14, 0, 9, 10], [-8, 12.5, 0, 14, 14], [-2, 9.5, 0, 18, 16], [7, 6.5, 0, 12, 13], [14, 4.5, 0, 7, 9], [17, 4.5, 0, .1]], 0, pouter.coat, 4)
+  face.oval(pouter.spot, 4, 17.5, 11.6, 2.6, 2.2, 1.4)
+  jaw.tube(pouter.coat, [[-15, 2, 0, 9, 11], [-10, -.4, 0, 13, 14], [-3, -3.5, 0, 14, 15], [8, -4.5, 0, 9.6, 12], [16, -3.5, 0, 5, 8], [19, -3.5, 0, .1]], 0, pouter.belly, 4)
   // Each lip goes right round the front from one corner of the mouth to the other, and pouts.
   for (const s of [1, -1]) {
-    face.tube(pouter.lip, [[2, -9, s * 14.6, 2.1], [11, -5.4, s * 12.6, 5], [20, -3, s * 7.6, 6.4], [24, -2, 0, 6.8]], 0, undefined, 3)
-    jaw.tube(pouter.lip, [[4, 0, s * 15, 2.1], [13, -3, s * 13, 5.4], [23, -4, s * 8, 7.4], [28.6, -3.6, 0, 8]], 0, undefined, 3)
+    face.tube(pouter.lip, [[0, -.5, s * 14.6, 2.1], [9, 3.1, s * 12.6, 5], [18, 5.5, s * 7.6, 6.4], [22, 6.5, 0, 6.8]], 0, undefined, 3)
+    jaw.tube(pouter.lip, [[-1, .5, s * 15, 2.1], [8, -2.5, s * 13, 5.4], [18, -3.5, s * 8, 7.4], [23.6, -3.1, 0, 8]], 0, undefined, 3)
   }
-  face.oval(pouter.lip, 23.6, -2, 0, 6.4, 6.8, 7)
-  jaw.oval(pouter.lip, 28, -3.6, 0, 7.4, 8, 8)
+  face.oval(pouter.lip, 21.6, 6.5, 0, 6.4, 6.8, 7)
+  jaw.oval(pouter.lip, 23, -3.1, 0, 7.4, 8, 8)
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
     const live = 1 - s, mull = .5 + .5 * sin(t * 2.3)
     sail.forEach((web, i) => { web.rotation.z = .3 + .06 * sin(t * 1.6 - i * .7) * live - .36 * a + .5 * c - .5 * h + .6 * s })
@@ -448,10 +561,11 @@ function grouper({ body: j, moves }: Rig) {
     paddle.rotation.set(.12 + .26 * sin(t * 1.9 + 1) * live, 0, .16 * sin(t * 1.9) * live - .6 * a + .5 * c + .6 * h)
     keel.rotation.z = .1 * b + .4 * a
     // The lips work all the time, as if on a thought.
-    face.position.set(23 + 9 * a - 3 * c, -2 + 2 * a, 0)
-    face.rotation.z = .02 * mull * live + .46 * a - .06 * c + .05 * s
-    jaw.position.set(20 + 9 * a - 3 * c, -10 - 2 * a, 0)
-    jaw.rotation.z = .04 - .07 * mull * live - .74 * a + .06 * c - .3 * s
+    const out = 25 + 7 * a - 3 * c
+    face.position.x = jaw.position.x = out
+    face.rotation.z = .02 * mull * live + .5 * a - .06 * c + .05 * s
+    jaw.rotation.z = .04 - .07 * mull * live - .7 * a + .06 * c - .3 * s
+    gape(face.rotation.z + .1, jaw.rotation.z - .04, out)
     j.rotation.set(.06 + .03 * b + .5 * h + 2.5 * s, -.36 + .06 * b + .08 * a - .2 * h, .02 * b + .12 * c + .04 * a + .34 * h + .3 * s)
     j.position.set(10 * a - 6 * c - 10 * h, 2 * b + 4 * h - 28 * s, 40)
     // It draws itself in first, and is a ball when it is hurt.
@@ -490,6 +604,7 @@ function goatfish({ body: j, moves }: Rig) {
   for (const s of [-1, 1]) {
     const feeler = chain(j, n, step, (part, i, u) => {
       part.tube(goat.stripe, [[-.6, 0, 0, 2.6 - 1.2 * u], [step + .6, 0, 0, 2.4 - 1.2 * u]], 0, undefined, 1)
+      if (!i) part.oval(goat.stripe, 0, 0, 0, 2.7)
       if (i === n - 1) part.oval(goat.stripe, step, 0, 0, 2.2)
     })
     moves.push(({ t, coil, strike, recoil, sink }) => {
@@ -497,7 +612,7 @@ function goatfish({ body: j, moves }: Rig) {
       // One reaches while the other taps the sand under it.
       const rest = (u: number) => (s > 0 ? -1.5 : -.86) + (s > 0 ? 1.1 : 1.5) * u + (.22 + .4 * u) * sin(t * 2.6 + s * 1.5 - u * 1.6) * live
       const turn = (u: number) => lerp(lerp(lerp(rest(u), -2.5 - .8 * u, max(coil, recoil)), s > 0 ? -.42 + .5 * u : .3 - .4 * u, strike), .8 + .6 * u, sink)
-      feeler(27, -17, s * 4, turn, 1 + .5 * strike)
+      feeler(30 + 3 * strike, -14.4, s * 2.6, turn, 1 + .5 * strike)
     })
   }
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
