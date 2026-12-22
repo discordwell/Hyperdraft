@@ -508,3 +508,17 @@ def test_an_answer_in_sight_shows_what_they_may_do_with_it():
     assert bets[cat_id(E.SIDE)]["lost"]["you"]["points"] == [-14, -14, 0]
     assert cat_id(E.SIDE + 1) not in bets  # the Earl does not win against that one: a smaller number does
     assert "they may choose more" in CATS_TABLE.tell(CATS_TABLE.board(h, "p2"))
+
+
+@pytest.mark.parametrize("other, heads, said", [
+    ("sneaky:1", ("nobody", "nobody"), "Both cats to the sunbeam"),
+    ("cinnamon", ("nobody", "nobody"), "Mister Whiskers to the sunbeam, Cinnamon Bun goes home"),
+    ("sneaky:1", ("nobody", "reginald"), "Mister Whiskers to the sunbeam, sneaky:1 goes home"),
+    ("crumpet", ("nobody", "nobody"), "Mister Whiskers to the sunbeam, Crumpet goes home to the couch"),
+    ("phantom", ("nobody", "nobody"), "Mister Whiskers to the sunbeam, The Alley Phantom goes back to the hand"),
+    ("knives", ("nobody", "nobody"), "Knives to the sunbeam, Mister Whiskers runs off"),
+])
+def test_a_place_picked_says_who_really_goes_there(other, heads, said):
+    """The headline was "You take both cats to the couch" while Cinnamon Bun walked home."""
+    h = Table("whiskers", other, heads=heads).trick("whiskers", "couch", other).h
+    assert next(a.label for a in PORT.legal(h, PORT.decision(h)) if a.id == "place:sunbeam") == said
