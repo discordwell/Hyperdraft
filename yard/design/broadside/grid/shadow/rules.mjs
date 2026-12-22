@@ -10,8 +10,8 @@ export const FOES_OF = {
   morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 11, 8, 2], [1, 'chaser', -7, -4, 0]],
   ferries: [[0, 'ferry', 11, 2, 2], [0, 'freighter', 8, 6, 3], [1, 'chaser', -7, -4, 0], [1, 'ferry', 8, 5, 3]],
   depot: [[0, 'depot', 13, 10, 2], [0, 'freighter', 9, -2, 2], [1, 'chaser', -7, -5, 0], [1, 'freighter', 8, -4, 2]],
-  convoy: [[0, 'laden', 9, 3, 2], [1, 'icebreaker', 9, -4, 2], [1, 'chaser', -7, -4, 0], [2, 'laden', 9, 3, 2]],
-  last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'chaser', -7, 5, 0], [1, 'icebreaker', 8, -4, 2], [2, 'laden', 9, 3, 2]],
+  convoy: [[0, 'laden', 9, 3, 2], [1, 'icebreaker', 9, -4, 2], [1, 'laden', -7, -4, 0], [2, 'laden', 9, 3, 2]],
+  last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'chaser', -7, 5, 0], [1, 'icebreaker', 8, -4, 2], [1, 'laden', 9, 3, 2]],
 }
 export const LINEUPS = Object.keys(FIGHTS).map((id) => ({ id, name: FIGHTS[id].name, about: FIGHTS[id].asks }))
 export const DECKS = {
@@ -90,7 +90,7 @@ export function see(s) {
   if (s.fire) orders.push({ text: 'every loaded bay fires', in: 1 })
   const ready = (q) => !!s.fire && [0, 1, 2].some((i) => count(s, q + i) > 0)
   return told(s, {
-    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
+    turn: s.turn, crew: [s.orders, RULES.orders], hand: s.hand.map((c) => (asNow(s, c.id) === c.id ? c : { ...c, as: { text: NOTES.asTug, goes: WORDS.cards.tug.goes } })), note: s.dark === 1 ? NOTES.dark : s.leave ? NOTES[s.alone > RULES.alone ? 'leaveLast' : s.foes.some((f) => f.kind === 'depot') ? 'leaveDepot' : 'leave'] : s.strung > 0 && s.strung === s.turn - 1 ? /* the first chain of a voyage only: later it would play for him (the lead, 2026-12-22) */ NOTES[s.chains[0]?.kind] : s.low === s.turn && canHide(s) ? NOTES.brink : s.steam ? NOTES.steam : s.warned === s.turn ? NOTES.wake : undefined, piles: { draw: s.deck.length, spent: s.pile.length }, steam: !!s.steam,
     me: {
       id: 'me', kind: 'her', n: 0, at: [s.x, s.y], face: s.face, facing: [...B.dirs[s.face]], cells: B.cells(me).map((c) => [...c]), hull: Math.max(0, s.lights), hullMax: s.lightsMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       parts: s.parts.map((id) => ({ id, on: STANDS[id].slice(0, 2), piece: STANDS[id][2] })), speed: s.speed,

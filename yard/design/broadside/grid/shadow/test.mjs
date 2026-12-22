@@ -69,7 +69,7 @@ test('the board has no edge: she goes on for ever, and on the board nobody jumps
     assert.ok(far(a.me.at, b.me.at) <= rules.OPEN[0]); const open = new Set(b.me.wake.map(String)); assert.ok(a.me.cells.every((c) => open.has(String(c)) || b.me.cells.some((q) => String(q) === String(c))), 'her wake begins where she lay')
     for (const f of b.foes) { const was = a.foes.find((q) => q.id === f.id); if (was && !moved.has(f.id) && far(f.at, b.me.at) < 9) assert.deepEqual(f.at, was.at) }
   })
-  let s = board([['depot', 9, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99; s.foes[0].wait = 99 // it throws nothing, so it stays
+  let s = board([['depot', 9, 0, 1], ['depot', 14, 0, 1]]); const x = rules.see(s).me.at[0]; s.lights = 99; for (const f of s.foes) f.wait = 99 // two that throw nothing, so they stay
   for (let i = 0; i < 12; i++) s = rules.step(s, 'end').state
   assert.equal(rules.see(s).me.at[0] - x, 24)
 })
@@ -123,6 +123,17 @@ test('a fight ends: a Depot Ship left alone breaks off once its ice is thrown', 
   assert.equal(rules.over(s), 'won')
 })
 
+test('a fight ends: the last big ship breaks off after eight turns alone, and that is said', () => { // 22 December: bays full of Deep Notes and one Icebreaker, and neither could hurt the other
+  let s = { ...board([['icebreaker', 12, 9, 2]], { bays: { 0: 'deep', 1: 'deep', 2: 'deep', 3: 'deep', 4: 'deep', 5: 'deep' } }), lights: 99 }, n = 0, said = 0
+  while (!rules.over(s) && n++ < 30) { said ||= rules.see(s).note === NOTES.leaveLast; s = rules.step(s, 'end').state }
+  assert.deepEqual([rules.over(s), said], ['won', true]); assert.ok(n < 12)
+})
+test('An Icebreaker under her is shoved aside whole, and what it fires goes past a card but not past a Tug', () => { // the lead, 22 December: a foe that cannot be crushed and has to be shot
+  const s = board([['icebreaker', 11, 6, 2, { held: 2 }], ['freighter', 1, 20, 0]]), next = rules.step(s, 'end').state, lies = new Set(rules.see(next).me.cells.map(String)), ship = rules.see(next).foes.find((f) => f.kind === 'icebreaker')
+  assert.ok(ship && !ship.cells.some((c) => lies.has(String(c))))
+  const loses = (more) => { const q = board([['icebreaker', 6, 9, 3, { aims: 1, to: [6, 9, 3] }]], { bays: { 4: 'double' }, wake: [[6, 9], [7, 9], [6, 10], [7, 10]], ...more }); return q.lights - rules.step(q, 'end').state.lights }
+  assert.deepEqual([loses({}), loses({ tugs: [4] })], [4, 0])
+})
 test('In the dark the wheel answers at once, whether it was ordered before the lights went out or after', () => { // 22 December: ordered first, it still came a turn late
   const s = { ...board([['freighter', 1, 8, 2]], { orders: 2 }), lights: 3 }, press = (q, key) => rules.step(q, key).state, wheel = rules.legal(s).find((k) => k.key.startsWith('wheel')).key
   for (const both of [[wheel, 'dark'], ['dark', wheel]]) { const q = both.reduce(press, s); assert.equal(q.helm.in, 1); assert.notEqual(press(q, 'end').face, s.face) }
