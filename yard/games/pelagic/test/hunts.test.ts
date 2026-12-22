@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, EnemyDef, Op } from "../../../packages/core/src/index.ts";
+import { legalAction, legalActions } from "../../../packages/core/src/index.ts";
 import { FIGHT_DEFS, FIGHT_SPECS, fightId } from "../content/fights.ts";
 import { FOE_DEFS, foeId } from "../content/foes.ts";
 import { game } from "../content/index.ts";
@@ -9,7 +10,7 @@ import { FIGHTS, KIN, STARTER, hunterOf } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import type { FallCase, FallFoe } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
-import { endTurn, fightOf, read } from "./helpers/fight.ts";
+import { act, endTurn, fightOf, read } from "./helpers/fight.ts";
 
 const foes = new Map(FOE_DEFS.map((e) => [e.id as string, e]));
 const fallFoe = (e: EnemyDef) => (e.mech as unknown as { readonly [FALL]: FallFoe })[FALL];
@@ -84,6 +85,8 @@ describe("the hunts", () => {
     const comes = arrivalsOf(key);
     const frenzy = fallFoe(hunter).stages!.frenzies;
     let s = fightOf(game, fightId(key), STARTER.map(idOf), { hp: 1_000_000, act: FIGHTS.find((f) => f.key === key)!.act });
+    // In the acts after the first her stones' colours are chosen before all else.
+    if (legalAction(game, s, "endTurn:") === null) s = act(game, s, legalActions(game, s)[0]!.key).state;
     const lost: number[] = [];
     let due = 0;
     for (let turn = 1; turn <= frenzy + 3; turn++) {
