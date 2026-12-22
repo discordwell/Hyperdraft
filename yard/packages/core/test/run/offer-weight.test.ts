@@ -1,7 +1,7 @@
 // A card reward's roll weighted by the defining module (Mechanic.offerWeight; ask T3-weights, T3-reward-weight; LN2066
 // (1) narrowed by LN2068a): pelagic's rewards lean toward the deck's colours (LN2008, LN2031). The rarity is rolled as
 // before; each card of it is drawn with odds in proportion to its weight (rng.ts drawWeighted), rule 129 still holds,
-// a weight of 0 is refused, and a game whose module states no weight rolls exactly the offers it rolled before.
+// a card of weight 0 does not stand at the place it was weighed for, and a game whose module states no weight rolls exactly the offers it rolled before.
 
 import { describe, expect, it } from "vitest";
 import type { ActionCardDef, CardDef, CardId, Game, Mechanic } from "../../src/index.ts";
@@ -110,11 +110,36 @@ describe("Mechanic.offerWeight in a card reward's roll", () => {
     expect(new Set(seen)).toEqual(new Set([123]));
   });
 
-  it("refuses a weight of 0: LN2031, a card is never leant to nothing", () => {
-    const zero = withDefining(six, { offerWeight: (_g, _r, card) => (card === SIX[0] ? 0 : 1) });
-    expect(() => {
-      for (const n of SEEDS) rollCardOffer(zero, newRun(six, { seed: seed(n), difficulty: "regular" }).run, KEY, "normal");
-    }).toThrow(/invalid weight 0 for scaffold_six_a/);
+  it("keeps a card of weight 0 from the place it names and from no other, and fills the place where every card weighs 0", () => {
+    const [kept] = SIX;
+    const atSecond = withDefining(six, { offerWeight: (_g, _r, card, at) => (at.place === 1 ? Number(card === kept) : 1) });
+    const nothing = withDefining(six, { offerWeight: () => 0 });
+    let elsewhere = 0;
+    for (const n of SEEDS) {
+      const run = newRun(six, { seed: seed(n), difficulty: "regular" }).run;
+      const cards = rollCardOffer(atSecond, structuredClone(run), KEY, "normal").map((o) => o.card);
+      expect(cards).toHaveLength(six.content.economy.offerSize);
+      if (cards.includes(kept!)) expect(cards.indexOf(kept!) <= 1).toBe(true);
+      if (cards[0] === kept) elsewhere += 1;
+      else expect(cards[1]).toBe(kept);
+      expect(rollCardOffer(nothing, structuredClone(run), KEY, "normal")).toEqual(rollCardOffer(six, structuredClone(run), KEY, "normal"));
+    }
+    expect(elsewhere).toBeGreaterThan(0);
+  });
+
+  it("gives a module rolls of the page's own, the same at every place, that move no card the page draws", () => {
+    const run = newRun(six, { seed: seed(7), difficulty: "regular" }).run;
+    const seen: { place: number; of: number; tier: string; roll: number }[] = [];
+    const rolling = withDefining(six, {
+      offerWeight: (_g, _r, card, at) => {
+        if (card === SIX[0]) seen.push({ place: at.place, of: at.of, tier: at.tier, roll: at.roll(0, 1000) });
+        return 1;
+      },
+    });
+    expect(rollCardOffer(rolling, structuredClone(run), KEY, "elite")).toEqual(rollCardOffer(six, structuredClone(run), KEY, "elite"));
+    const of = six.content.economy.offerSize;
+    expect(seen.map((x) => [x.place, x.of, x.tier])).toEqual(Array.from({ length: of }, (_, i) => [i, of, "elite"]));
+    expect(new Set(seen.map((x) => x.roll)).size).toBe(1);
   });
 
   it("a game whose module states no weight rolls exactly the offers it rolled before: weights of 1 roll the same offers as none", () => {

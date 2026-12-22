@@ -48,6 +48,7 @@ function notFunctions(m: Mod, path: string): Fault[] {
   if (m.hub?.leave !== undefined) fn(m.hub.leave.worth, "hub.leave.worth");
   if (m.enemyOp !== undefined) for (const k of ["apply", "text"] as const) fn(m.enemyOp[k], `enemyOp.${k}`);
   if (m.cleared !== undefined) fn(m.cleared.say, "cleared.say");
+  if (m.handChoice !== undefined) for (const k of ["take", "words", "pick"] as const) fn(m.handChoice[k], `handChoice.${k}`);
   if (m.endTurn !== undefined) {
     for (const k of ["none", "menu", "problem", "name", "cards", "read", "forecast"] as const) fn(m.endTurn[k], `endTurn.${k}`);
     fn(m.endTurn.search?.seeds, "endTurn.search.seeds");
@@ -112,6 +113,7 @@ async function newMemberFaults(game: Game): Promise<Fault[]> {
     if (m.tierWord !== undefined)
       for (let tier = 0; tier <= core.topTier(game); tier++) {
         const w = m.tierWord(tier);
+        if (w === null) continue;
         if (typeof w === "string" && w.trim() !== "") continue;
         out.push(fault("mechanic.tier-word", `${path}.tierWord`, `the module ${m.id} gives tier ${tier} no word: a card there would read by an empty name`));
         break;

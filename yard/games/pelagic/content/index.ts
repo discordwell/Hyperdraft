@@ -91,9 +91,10 @@ const economy: Economy = {
   startGold: 60,
   // The fall pays the mana; core spends no energy (types.ts `PLAY`).
   energy: 0,
-  // Promise 3: a draw draws nothing while ten cards are in the hand.
-  handCap: 10,
-  playsPerTurn: { limit: 30, shownFrom: 20 },
+  // In her turn a hand has no limit (rules 3: she lets go of what is over eight as it ends); the chassis's own stands past any
+  // deck. The plays of a turn stop where the fall's own chains do, at 99.
+  handCap: 60,
+  playsPerTurn: { limit: 99, shownFrom: 80 },
   healAfterCase: { regular: 0, hard: 0 },
   bossHealMissing: { regular: 9000, hard: 9000 },
   restHeal: 3000,
@@ -101,10 +102,13 @@ const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
-  // One shelf while the trunk's second is not built (LN2068a): five cards, three keepsakes and the clean-out.
-  fence: { cards: 5, relics: 3, halfPrice: 0 },
-  // A plain fight offers three cards; a hard fight three at uncommon or better, and a keepsake (draft-2 11.1).
-  offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 0, uncommon: 8000, rare: 2000 } },
+  // Five cards, three keepsakes, and the clean-out until a card can be left at home: then practice is sold in its place.
+  fence: { cards: 5, relics: 3, halfPrice: 0, ...(FALL_TUNING.collection ? { removal: "none" as const } : {}) },
+  // The owner, 2026-12-22: "that's a pelagic change because when you can swap cards around, there's no downside. I want
+  // skip to be a meaningful choice." So a pass pays only where a card taken can be left at home.
+  ...(FALL_TUNING.collection ? { passPays: { health: FALL_TUNING.pass.heal, gold: FALL_TUNING.pass.catch } } : {}),
+  // A plain fight offers three cards; a hard fight three at uncommon or better, and a keepsake.
+  offerOdds: { normal: { common: 5000, uncommon: 4200, rare: 800 }, elite: { common: 0, uncommon: 7000, rare: 3000 } },
   rarePity: { start: 0, perCommon: 0 },
   upgradedOfferByAct: [0, 0, 0],
   offerSize: 3,
@@ -235,6 +239,8 @@ const words: Partial<Words> = {
   notesOnIntent: true,
   statusEnds: "ends",
   hits: "reached",
+  // "Lancetfish hits for 8: 8 stopped on your floor, and you take nothing": guards meet a strike before anything of hers.
+  takenBeforeBlock: "stopped on your floor",
   // A kin's health rising: its damage worn off as her turn starts, or a bite's +1 toughness (promise 8: nothing heals).
   foeRecovers: "gains",
   dayOffName: { rest: "Rest", study: "Practise", fence: "The cleaners" },

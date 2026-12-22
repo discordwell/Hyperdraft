@@ -513,13 +513,17 @@ export type Frame = {
  * `revealed` of the first card revealed after the scry shuffled the discard
  * pile in (rule 90), or null. V12: `remaining` cards of the hand still to put
  * on top of the draw pile. V13: up to `remaining` more cards of the hand to
- * Exhaust. A scry with `take` (ask pelagic, 2026-12-21, the owner: "always show them the next 3 cards and then let them
- * pick one") takes the one card of its answer into the hand: its game puts it there, and says where the others go.
+ * Exhaust, or, where a module's word asked (`by`), to hand to that module (mechanic.ts `handChoice`). A scry with
+ * `take` (ask pelagic, 2026-12-21, the owner: "always show them the next 3 cards and then let them pick one") takes the
+ * one card of its answer into the hand: its game puts it there, and says where the others go.
  */
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord };
+
+/** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
+export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
 
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */
 export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number };

@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechChoicePick, openBeatIndex, openSteps, payloadsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -188,10 +188,14 @@ export function scryExact(es: EncSim): Action {
   return { t: "scryPlace", window: best!.w };
 }
 
-/** V12 and V13, one card at a time: put the best card on top; Exhaust Junk, then cards worth less than nothing. */
+/** V12 and V13, one card at a time: put the best card on top; Exhaust Junk, then cards worth less than nothing. A module's choice is answered as the module says. */
 export function handChoice(es: EncSim): Action {
   const pending = es.enc.pending;
   if (pending === null || pending.choice.choice === "scryPlace") throw new Error("handChoice: no hand choice pending");
+  if (pending.choice.choice === "exhaustFromHand" && pending.choice.by !== undefined) {
+    const card = mechChoicePick(es, pending.choice.by);
+    return card === null ? { t: "doneChoosing" } : { t: "chooseCard", card };
+  }
   const options = handChoiceOptions(es.enc);
   const scored = options
     .filter((a): a is Extract<Action, { t: "chooseCard" }> => a.t === "chooseCard")

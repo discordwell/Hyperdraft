@@ -13,7 +13,10 @@ import type { Stills } from "./cinema/use-still.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { RunKept, RunSaid } from "./session/past.ts";
+import { runKeptOf } from "./session/past.ts";
 
+export type { RunKept, RunSaid };
 export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
@@ -49,7 +52,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", settings: "settings", last: "last", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device" } as const;
+export const KEY = { save: "save", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -83,6 +86,8 @@ export type Envelope<G extends GameShape> = {
    * a reload on a won run's ending lost its pictures and its summary). Absent: not won, or a save of before it was kept.
    */
   readonly won?: true;
+  /** What the runs remembered here need of this one (session/past.ts): absent in a save of before they were. */
+  readonly run?: RunKept;
 };
 
 export type UndoHistory<G extends GameShape> = { readonly base: StateOf<G>; readonly keys: readonly string[] };
@@ -166,7 +171,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: this build's schema and content hash say this build wrote it.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -376,7 +381,8 @@ export type Views<G extends GameShape> = {
   readonly rest: View<G> | null;
   /** Shops, upgrades and their kin, by the game's name for each. */
   readonly services: Readonly<Record<string, View<G>>>;
-  readonly ending: View<G>;
+  /** The shell's own when absent (app/Ending.tsx): won or lost, what beat him, his row of wins, and the next run in one press. */
+  readonly ending?: View<G>;
   /** The game's drawers (the deck, the log), by name; the shell adds its own settings drawer. */
   readonly drawers: Readonly<Record<string, View<G>>>;
   route(model: ModelOf<G>, shell: ShellState): Route;
@@ -439,7 +445,15 @@ export type Delivered<E extends GameEvent> = {
   readonly snap: boolean;
   /** Which replay of the page it belongs to. */
   readonly replay: number;
+  /**
+   * The blows to come, by who strikes them, of each attack that starts here and of each figure whose `pose` here is its
+   * move into an attack: a stage carries a figure to where its next blow lands, on the frame it lands.
+   */
+  readonly blows?: Readonly<Record<FigureId, readonly BlowAhead[]>>;
 };
+
+/** A blow the replay has laid out: on whom, when it lands, its hit's window and the pause it holds (ms, the replay's clock). */
+export type BlowAhead = { readonly who: FigureId; readonly at: number; readonly dur: number; readonly pause: number };
 
 /**
  * A cue as the stage is given it: its beats and its place on the replay's clock, without the game's event it was made
@@ -546,8 +560,14 @@ export type Beat =
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
    * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
+   *
+   * On a stage that has a move of the figure's own by that name (cinema/scene.tsx `Cast.plays`) the pose starts it, and
+   * the figure's attack after it is struck in it (stage/director.ts `Act`). A `hold` between the two is the move's time to
+   * get there. `ms`: the move runs evenly over that long instead; it runs on under the cues after it until another move
+   * or a hit cuts it. `after`: how far into its cue it begins, so one cue can hold several, one after another. `at`: whom
+   * the move is aimed at, where no attack follows it.
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /** A card flies between zones (page.ts `data-zone`). */
@@ -1214,6 +1234,17 @@ export type GameClient<G extends GameShape> = {
    * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
    */
   readonly fillsWindow?: boolean;
+  /**
+   * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
+   * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
+   * the run, on its last. Absent: a run is remembered by its result alone.
+   */
+  readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
+  /**
+   * The game's own picture for the page of a phone held upright (app/Upright.tsx), by its art keys: `ground` fills it,
+   * `figure` stands on it. Absent, the page is the game's name alone.
+   */
+  readonly cover?: { readonly ground: string; readonly figure?: string };
   /**
    * The first fight's guide (the YARD kit's design 2.5; wiki/Tutorial.tsx): a few steps, each a few words beside
    * the thing to touch, moving on when the player does it. It runs in the first fight of a browser's first run, can be
