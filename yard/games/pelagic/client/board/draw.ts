@@ -67,8 +67,9 @@ export function order(s: Scene): Actor[] {
     if (a.side === "hers") return a.goal.z < 2 ? 0 : a.goal.z >= 6 ? 60 : 30;
     return a.reach > 0.3 ? 40 : 20;
   };
-  const list = all.filter((a) => a.on === null).sort((a, b) => z(a) - z(b) || (a.side === "hers" && z(a) === 30 ? b.x - a.x : a.y - b.y));
-  // Each guest right over the one that carries it, the one behind first.
+  const list = all.filter((a) => a.on === null).sort((a, b) => z(a) - z(b) || a.y - b.y);
+  // Each guest right over the one that carries it, the one behind first. The lower of two is over the upper, so that what
+  // rides on it is seen before the upper one's belly.
   const riders = all.filter((a) => a.on !== null).sort((a, b) => b.on!.i - a.on!.i);
   return list.flatMap((a) => [a, ...riders.filter((q) => q.on!.host === a.id)]);
 }
