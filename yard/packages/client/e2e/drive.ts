@@ -102,7 +102,19 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
       return;
     }
+    // At the desk, and where a case pays work on the deck, the first press picks the card up and the second does it.
+    case "upgrade":
+    case "copyCard":
+    case "letGo":
+      await page.locator(pickSel(key)).click();
+      await pressKey(page, key);
+      return;
     case "removeCard": {
+      if (await visible(page, "[data-region=study]")) {
+        await page.locator(pickSel(key)).click();
+        await pressKey(page, key);
+        return;
+      }
       // At the Fence the deck opens in a dialog. Where a gift takes a card out, the deck is the screen and each card is
       // its own button.
       if (await visible(page, "[data-open=remove]")) {
@@ -140,10 +152,14 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       return;
     }
     default:
+      // What somebody at the office door has: his tag opens it, and the press that buys it is on it.
+      if (await visible(page, pickSel(key))) await page.locator(pickSel(key)).click();
       await pressKey(page, key);
   }
 }
 
+/** A card of the deck to pick up; the press that works on it is on the card picked up. */
+const pickSel = (key: string): string => `[data-pick-up="${key.replace(/["\\]/g, "\\$&")}"]`;
 const lookSel = (key: string): string => `[data-look-key="${key.replace(/["\\]/g, "\\$&")}"]`;
 
 /** Goes to a day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) and opens its look. */
@@ -169,6 +185,7 @@ export async function performLook(page: Page, what: "study" | "fence", then: str
     await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
     await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
   }
+  if (action.t === "upgrade") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
   const enabled = page.locator(`[data-region=dayoff-look] ${lookSel(then)}:not([disabled])`);
   await expect(enabled, `exactly one enabled control in the look carries ${then}`).toHaveCount(1);
   await enabled.click();

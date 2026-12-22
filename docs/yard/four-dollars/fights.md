@@ -40,7 +40,7 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 1. **Nobody swings on turn 1**, unless you did something that turn to earn it, and the fight says so. The first people in the room count as just in, the way arrivals do. The old cases lose a turn of damage by this, out of three or four. Give it back as a quarter more on their people's hits.
 2. **The odd rule is said at the start, with its number,** before the first card, and a short form stays by the End Turn button. The words are written here under **Says**. A fight with no Says line has no odd rule.
 3. **Beating everybody still closes an ordinary case, and pays its gold and its card.** What somebody gives you because you helped (a favor, an exhibit, an upgrade, a relic, a removal) comes only by the steps.
-4. **A case ends with its man.** When the elite or the boss whose defeat stands in the last scene goes down for good, the others run, what the scene still asked is over, and the case closes. So the other steps of that scene are help and never homework: each does something to him or his people while he stands (his men leave, his worst move becomes Hesitate, he is Exposed), and its line says what. The scenes before the last still have to be done. A case that is about something else goes on without him and says why on its page (`goesOn`): Ma Mulcahy's Table. (The lead, 2026-12-22, from a player who beat Royce and was then asked to read him his testimony.)
+4. **A case ends with its man.** When the elite or the boss whose defeat stands in the last scene goes down for good, the others run, what the scene still asked is over, and the case closes. So the other steps of that scene are help and never homework: each does something to him or his people while he stands (his men leave, his worst move becomes Hesitate, he is Exposed), and its line says what. The scenes before the last still have to be done. A case that is about something else goes on without him and says why on its page (`goesOn`): Ma Mulcahy's Table (two more brothers), Coyle's Furnace (the fire), the Ashworth House (the way back through the glass). (The lead, 2026-12-22, from a player who beat Royce and was then asked to read him his testimony.)
 5. **In Act 3 the League's people get up.** Ushers, Lamplighters, Masked and Faceless Guests, Choristers, Dead Men, and the new ones marked *gets up*. Beaten, one lies where he fell. He is still for your next two turns, then stands again with half his health. Everybody down at once, with nobody left to come, closes the case. A room where all are down stays quiet until the next people's own turn: in Act 3, beating a room brings nobody early. So a beating buys two quiet turns to pitch in, and closing an Act 3 case on fists alone is a feat.
 6. **An elite or a boss who gets up gets up once,** and not at all when the other steps of his scene are done.
 7. **"Asks more" goes.** The people who make a step ask for more (Butler, Bouncer, Bookkeeper, Usher) trouble the thinker and never the fighter. Each gets a swing you can answer instead (section 6).
@@ -1527,6 +1527,26 @@ How often each is worth it is for the owner's runs to say. Act 1 on Hard with th
 | Careful | 6 | 6 | 3.7 | 3.9 | 6.7 |
 
 The last two rows are short: too few fights to set a number by. Of four blind runs that borrowed 120 from Big Sal and reached day 6 of Act 2, none had the 170.
+
+### At the door
+
+**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks. He stands in the door's pane with his price on a tag. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
+
+| Who | What | Gold |
+|---|---|---|
+| Sid Pomeroy | A card of the kind most of your deck is, upgraded | 75, 112 or 225 by rarity |
+| The Stevedore | A relic | 225, 375 or 450 by rarity |
+| Madame Zofia | One of three rare cards, upgraded | 240 |
+| Kid Donnelly | Every Jab and every Duck upgraded | 180 |
+| Emil Ostrow (Acts 1 and 3) | A second copy of a card you hold | 130 |
+| The Super | Takes a card out of your deck | 112, and more after each |
+| Local 12 | Owes you one | 100 |
+| The Landlady | 10 max health | 120 |
+| The Doc | All your health back, when you are at 60% or less | 100 |
+| The Night Man | Upgrades a card | 90 |
+| Opal Finch | Every lead waits a day longer | 60 |
+
+**The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Otherwise only a boss's case pays one. That is the thing worth a day off when the pocket is full.
 
 ### Act 1
 

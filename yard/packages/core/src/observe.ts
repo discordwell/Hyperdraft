@@ -56,7 +56,8 @@ import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, paidAs, rewardsOf } from "./run/leads.ts";
 import { fightsLeft } from "./run/worn.ts";
-import { callerAct, callerNow, wayWords } from "./run/callers.ts";
+import { callerAct, callerNow, giftWords, wayWords } from "./run/callers.ts";
+import { atDoor, doorAct } from "./run/door.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
@@ -650,6 +651,8 @@ export type ReadyView = {
   readonly who: { readonly name: string; readonly health: number; readonly tomorrow: number };
 };
 
+export type DoorView = { readonly name: string; readonly by: string; readonly says: string; readonly price: number; /** What he sells, in words. */ readonly gets: string; readonly key: string | null; readonly card?: CardFaceView; readonly relic?: ReturnType<typeof relicView> };
+
 export type BoardView = {
   readonly view: "board";
   readonly leads: readonly LeadView[];
@@ -680,6 +683,11 @@ export type BoardView = {
   readonly hub?: readonly HubView[];
   /** Somebody in the office (content `Callers`), who waits for one of his answers before a lead can be picked; `key` null: it cannot be paid for. */
   readonly caller?: { readonly name: string; readonly by: string; readonly says: string; readonly ways: readonly { readonly label: string; /** What it costs, "" for nothing. */ readonly pays: string; readonly gets: string; /** What comes of it another day. */ readonly later?: string; readonly key: ActionKey | null }[] };
+  /**
+   * Who stands at the office door today with one thing to sell (content `Door`), and it, as a card's face or a relic where
+   * it is one; `key` buys it, null while there is not the gold for it. He waits for no answer.
+   */
+  readonly door?: DoorView;
   /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
   readonly settings?: readonly SettingView[];
   /**
@@ -1723,6 +1731,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         view: "board",
         ...hubView(game, state),
         ...callerView(game, run),
+        ...doorView(game, state),
         ...(economyValue(game, run, "offDutyPerAct") === 0 ? { noDaysOff: true as const } : {}),
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
@@ -1893,9 +1902,28 @@ function callerView(game: Game, run: RunState): Pick<BoardView, "caller"> {
   return { caller: { name: c.name, by: c.by, says: c.says, ways } };
 }
 
+/** Who is at the office door this morning, as a field to spread: none when nobody is, or he has sold what he had. */
+function doorView(game: Game, state: GameState): Pick<BoardView, "door"> {
+  const { run } = state;
+  const o = atDoor(game, run);
+  if (o === null) return {};
+  const { who, gift, price } = o;
+  const act = hubOffers(game, run).find((h) => h.offer.payload === doorAct(who))?.action;
+  const wilds = relicWilds(game, run);
+  return {
+    door: {
+      name: who.name, by: who.by, says: who.says, price, gets: giftWords(game, run, gift), key: act === undefined ? null : actionKey(act),
+      ...("card" in gift ? { card: offerView(game, { card: gift.card, tier: gift.up === true ? topTier(game) : 0 }, wilds, run) } : {}),
+      ...("relic" in gift ? { relic: relicView(game, gift.relic) } : {}),
+    },
+  };
+}
+
 /** Whose gift a reward screen is, as a field to spread: none for a fight's pay. */
 function giverView(game: Game, run: RunState, screen: Extract<Screen, { screen: "reward" }>): Pick<RewardView, "from"> {
-  const who = screen.stays === true ? game.content.callers?.list.find((c) => c.id === run.called?.at(-1)?.id) : undefined;
+  // What is bought at the door this morning is given there; every other gift between fights is a caller's.
+  const bought = run.door?.now?.sold === true ? game.content.door?.list.find((d) => d.id === run.door!.now!.id) : undefined;
+  const who = screen.stays === true ? (bought ?? game.content.callers?.list.find((c) => c.id === run.called?.at(-1)?.id)) : undefined;
   return who === undefined ? {} : { from: { name: who.name, by: who.by } };
 }
 
