@@ -25,8 +25,8 @@ export interface Places {
   line(lane: number): number | null;
   node(who: Who, lane: number): P3;
   home(who: Who): P3;
-  /** Where a player stands who mines a lane, or strikes down it. */
-  out(who: Who, lane: number, mines: boolean): P3;
+  /** Where a player stands who mines a lane, or strikes down it at the front of so many mobs: no nearer the middle than they must, for the other may stand there too. */
+  out(who: Who, lane: number, mines: boolean, mobs?: number): P3;
   torch(lane: number): P3;
   /** Where the sun or the moon stands when `station` turns of its half day are gone, and how large it is. */
   sun(station: number): { x: number; y: number; r: number };
@@ -112,7 +112,7 @@ export function placesOf(w: number, h: number): Places {
     line: (lane) => (phone ? null : cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1]),
     node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
     home: (who) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8)),
-    out: (who, lane, mines) => (phone ? L.spot(lane, along(who, mines ? 13 : 29), mines ? 0.62 : 0.5) : L.spot(lane, along(who, mines ? 12 : 51), 0.8)),
+    out: (who, lane, mines, mobs = 0) => (phone ? L.spot(lane, along(who, mines ? 13 : 29), mines ? 0.62 : 0.5) : L.spot(lane, along(who, mines ? 12 : [45, 45, 48, 49][mobs] ?? 51), 0.8)),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;

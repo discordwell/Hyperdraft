@@ -9,7 +9,6 @@ import asyncio
 import json
 import random
 import re
-import time
 import uuid
 from collections import OrderedDict
 from pathlib import Path
@@ -26,7 +25,6 @@ from src.table.game import Setup
 
 router = APIRouter(prefix="/draft", tags=["draft"], dependencies=[Depends(touched)])
 _ID = re.compile(r"[0-9a-f]{16}")
-KEEP_S = 60 * 24 * 3600
 _open: "OrderedDict[str, Drafting]" = OrderedDict()     # the runs asked for lately; every one is on disk
 _locks: dict[str, asyncio.Lock] = {}
 
@@ -58,13 +56,6 @@ def _load(run_id: str) -> Drafting:
             _open.popitem(last=False)
     _open.move_to_end(run_id)
     return drafting
-
-
-def _tidy() -> None:
-    now = time.time()
-    for path in _folder().glob("*.json"):
-        if now - path.stat().st_mtime > KEEP_S:
-            path.unlink(missing_ok=True)
 
 
 async def _page(drafting: Drafting) -> dict[str, Any]:
@@ -109,7 +100,6 @@ async def begin(ask: Begin) -> dict[str, Any]:
     drafting = await asyncio.to_thread(Drafting, Run(uuid.uuid4().hex[:16], seed, ask.level))
     _open[drafting.run.id] = drafting
     await asyncio.to_thread(_save, drafting.run)
-    await asyncio.to_thread(_tidy)
     return await _page(drafting)
 
 
