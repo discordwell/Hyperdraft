@@ -7,24 +7,17 @@ import type { EventDef } from "../../../packages/mechanics/src/index.ts";
 
 export const EVENTS: readonly EventDef[] = [
   {
-    id: "cart", name: "The Cart in the Drift", says: "A supply cart lies on its side in the snow. The driver left on foot, and in a hurry.", leave: "Leave it be",
+    id: "dealer", name: "A Dealer's Cart", says: "A plate dealer has a cart half full of shells and a pair of scales.", leave: "Walk on",
     choices: [
-      { label: "Dig out the cash box", pays: [{ health: 8 }], gets: [{ gold: 45 }] },
-      { label: "Take the driver's boots", pays: [{ curse: "blister" }], gets: [{ relic: "boots" }] },
+      { label: "Sell him a rib or two", pays: [{ health: 8 }], gets: [{ gold: 45 }] },
+      { label: "Buy the stone off his neck", pays: [{ gold: 40 }], gets: [{ relic: "stone" }] },
     ],
   },
   {
-    id: "trader", name: "A Fire off the Road", says: "A trader warms her hands at a small fire. She has soup, and she likes the look of your coat.", leave: "Walk on",
+    id: "burrow", name: "A Dry Burrow", says: "Somebody has slept here, and barred it from inside.", leave: "Walk on",
     choices: [
-      { label: "Buy a bowl of soup", pays: [{ gold: 30 }], gets: [{ health: 20 }] },
-      { label: "Give a coat for her lantern", pays: [{ card: "coat" }], gets: [{ relic: "lantern" }] },
-    ],
-  },
-  {
-    id: "shrine", name: "The Frozen Shrine", says: "Old coins are set in the ice, and under them something made of brass.", leave: "Bow and walk on",
-    choices: [
-      { label: "Reach into the ice", pays: [{ health: 10 }], gets: [{ card: "horn" }] },
-      { label: "Chip the coins loose", pays: [{ curse: "blister" }], gets: [{ gold: 70 }] },
+      { label: "Dig for what they left", pays: [{ curse: "grit_in" }], gets: [{ gold: 70 }] },
+      { label: "Sit and set your plates", pays: [{ gold: 20 }], gets: [{ health: 15 }] },
     ],
   },
 ];
