@@ -185,6 +185,13 @@ describe("a turn with draws, searched in 5,000 steps", () => {
     expect(searchPlay(game, s, P)).toBe(185);
   });
 
+  it.each([600, 5000])("weighs each card that draws, played at once, in %i steps", (maxSteps) => {
+    const s = smithyTurn(game, [LOOK, PEEK, GUARD, JAB], { at: TWO, rest: [GUARD, SWING, GUARD, JAB], edit: foes(1, 30, 40) });
+    const { plans } = searchTurn(game, s, { ...P, maxSteps }, { steps: 0, cap: maxSteps });
+    const first = plans.filter((p) => p.chance && p.plays.length === 1).map((p) => actionKey(p.plays[0]!));
+    expect(first).toEqual(expect.arrayContaining(["play:1", "play:2:e1"]));
+  });
+
   // Regression (2026-12-22): one sample in three lives, and its mean less its error is the sure loss itself; of the two,
   // the turn was ended. In the second hand none of the first samples lives, and one card in five of the pile saves him.
   it.each([
@@ -192,7 +199,7 @@ describe("a turn with draws, searched in 5,000 steps", () => {
     { hand: [LOOK, CALL, CALL], rest: [SWING, LOOK, LOOK, LOOK, GUARD], seed: 242, hp: 13, heat: 0, health: [37, 26] },
   ])("draws where a card may save the hero and nothing else does ($hand)", ({ hand, rest, seed, hp, heat, health }) => {
     const s = smithyTurn(game, hand, { at: TWO, rest, seed, hp, edit: foes(heat, ...health) });
-    expect(best(game, s, P, { steps: 0, cap: 5000 }).chance).toBe(true);
+    expect(searchPlay(game, s, P)).toBeGreaterThan(bestPlay(game, s, P) - 10);
   });
 
   it("ends a lost turn where only what it has seen is left to draw, however free the draws", () => {

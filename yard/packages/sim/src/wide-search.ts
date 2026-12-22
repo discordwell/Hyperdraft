@@ -288,7 +288,7 @@ export function searchWide(game: Game, root: GameState, params: T2Params, counte
     }
   }
   if (draws.length > 0) {
-    const weighed = weighDraws(game, root, params, counter, ctx, draws, Math.max(...plans.map((p) => p.value)), start + all);
+    const weighed = weighDraws(game, root, params, counter, ctx, draws, start + all);
     plans.push(...weighed.plans);
     done &&= weighed.whole;
   }

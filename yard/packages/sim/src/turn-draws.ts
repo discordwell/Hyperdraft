@@ -12,9 +12,8 @@ import { canMake } from "./moves.ts";
 import type { Plan, SearchCounter, T2Params } from "./turn-search.ts";
 import { makeMove, searchWide } from "./wide-search.ts";
 
-/** The share of the draws' steps that finds lines to weigh, and of what is left each time, the share the next weighing may spend. */
+/** The share of the draws' steps that finds lines to weigh; the others weigh them. */
 const FINDING_SHARE = 0.4;
-const WEIGHING_SHARE = 0.5;
 /** Steps the rest of a turn after a draw is given at the least: with fewer it misses kills of four moves (2026-12-22). */
 const REST_STEPS = 150;
 /** The same where a module grows the end of its turn, and one end costs tens of steps (wide-search.ts QUICK_BEAM). */
@@ -23,8 +22,6 @@ const GROWN_REST_STEPS = 400;
 const DRAW_LINES = 12;
 /** Lines found on one sample that are tried on the others. */
 const HINTS = 4;
-/** A line still open is weighed on this many times `chanceSamples` samples at the most. */
-const MOST_SAMPLES = 4;
 
 /** A line that ends in a draw: the outcome it comes to on the searched sample, and what the turn is worth ended before the draw. */
 export type DrawLine = { readonly plays: readonly Action[]; readonly key: string; readonly at: number };
@@ -36,13 +33,14 @@ export type DrawLine = { readonly plays: readonly Action[]; readonly key: string
  */
 export type Weighed = Plan & { readonly hope?: number };
 
+/** The rest of a turn as one sample had it. */
+type Got = { readonly value: number; readonly kind: string; readonly cut: boolean };
+
 /**
  * `draws` weighed on the turn's `root`, each at its mean over the samples less `chanceShrink` standard errors (T2Params)
- * and never under its worst sample. `sure` is the worth of the best line that draws nothing, and `until` the count of
- * steps to stop at. Those that can yet win are weighed again, on more samples with more steps. `whole`: no line was left
- * out and no search cut.
+ * and never under its worst sample, until the counter stands at `until`. `whole`: no line was left out and no search cut.
  */
-export function weighDraws(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx: LeafContext, draws: readonly DrawLine[], sure: number, until: number): { readonly plans: readonly Weighed[]; readonly whole: boolean } {
+export function weighDraws(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx: LeafContext, draws: readonly DrawLine[], until: number): { readonly plans: readonly Weighed[]; readonly whole: boolean } {
   const { turn, piles } = simIn(game, root).enc;
   const salt = mix(root.run.seed, turn, piles.hand.length);
   const samples = params.chanceSamples;
@@ -117,48 +115,28 @@ export function weighDraws(game: Game, root: GameState, params: T2Params, counte
   const others = new Map(draws.filter((d) => !taken.has(d)).map((d) => [d.key, d]));
   for (const d of [...others.values()].sort((a, b) => b.at - a.at).slice(0, DRAW_LINES)) take(d.plays);
 
-  const weighed = [...found.values()]
-    .slice(0, Math.max(always, Math.floor((left() * WEIGHING_SHARE) / (samples * least))))
-    .map((line) => ({ ...line, got: [] as { readonly value: number; readonly kind: string; readonly cut: boolean }[], value: -Infinity, high: Infinity, hope: -Infinity }));
-  /** Weighs `lines` on samples 1 to `n`, the same for every line; one whose search was cut is searched again with `steps`. */
-  const weigh = (lines: readonly (typeof weighed)[number][], n: number, steps: number): void => {
-    for (let k = 0; k < n; k++)
-      for (const x of lines) {
-        const had = x.got[k];
-        if (had?.cut === false || left() === 0) continue;
-        const es = simIn(game, determinize(game, x.state, mix(salt, k + 1)));
-        makeMove(es, x.plays.at(-1)!, counter);
-        const plan = es.enc.outcome !== null ? null : rest(es.state, steps);
-        if (plan !== null) hint(plan);
-        const now = plan ?? { value: evaluate(es, params.weights), kind: outcomeKey(es), cut: false };
-        x.got[k] = had === undefined || now.value > had.value ? now : { ...had, cut: now.cut };
-      }
-    for (const x of lines) {
-      const values = x.got.map((g) => g.value);
-      if (values.length === 0) continue;
-      const mean = values.reduce((a, v) => a + v, 0) / values.length;
-      const error = values.length < 2 ? 0 : Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / (values.length - 1) / values.length);
-      const cut = x.got.some((g) => g.cut);
-      x.value = Math.max(Math.min(...values), mean - params.chanceShrink * error);
-      const lost = x.value < params.weights.loss / 2;
-      x.high = cut || lost ? Infinity : mean + error;
-      x.hope = cut && lost ? Infinity : mean;
+  const lines = [...found.values()].slice(0, Math.max(always, Math.floor(left() / (samples * least)))).map((line) => ({ ...line, got: [] as Got[] }));
+  let searches = lines.length * samples;
+  // The same samples for every line, one after another, so that where the steps run out no line has had luck of its own.
+  for (let k = 0; k < samples; k++)
+    for (const { plays, state, got } of lines) {
+      if (left() === 0) break;
+      const es = simIn(game, determinize(game, state, mix(salt, k + 1)));
+      makeMove(es, plays.at(-1)!, counter);
+      const plan = es.enc.outcome !== null ? null : rest(es.state, left() / searches);
+      searches--;
+      if (plan !== null) hint(plan);
+      got.push(plan ?? { value: evaluate(es, params.weights), kind: outcomeKey(es), cut: false });
     }
-  };
-  let field = weighed;
-  let steps = (left() * WEIGHING_SHARE) / (field.length * samples);
-  for (let n = samples; ; n *= 2) {
-    weigh(field, n, steps);
-    weighed.sort((a, b) => b.value - a.value);
-    const best = weighed[0]!;
-    const open = weighed.filter((x) => x.high > Math.max(sure, best.value));
-    // Nothing else can win: the best line goes on whatever more it is worth.
-    if (open.every((x) => x === best && x.value >= sure) || n >= samples * MOST_SAMPLES || left() < least) break;
-    field = open.slice(0, Math.max(1, Math.ceil(field.length / 2)));
-    steps = (left() * WEIGHING_SHARE) / (field.length * n * 2);
-  }
-  const whole = others.size <= DRAW_LINES && weighed.length === found.size && weighed.every((x) => x.got.length > 0 && x.got.every((g) => !g.cut));
-  const plans = weighed.filter((x) => x.got.length > 0).map((x): Weighed => ({ plays: x.plays, end: null, value: x.value, hope: x.hope, chance: true, kind: `chance|${x.got.map((g) => g.kind).join("~")}` }));
+  const plans = lines.filter((x) => x.got.length > 0).map(({ plays, got }): Weighed => {
+    const values = got.map((g) => g.value);
+    const mean = values.reduce((a, v) => a + v, 0) / values.length;
+    const error = values.length < 2 ? 0 : Math.sqrt(values.reduce((a, v) => a + (v - mean) ** 2, 0) / (values.length - 1) / values.length);
+    const value = Math.max(Math.min(...values), mean - params.chanceShrink * error);
+    const hope = value < params.weights.loss / 2 && got.some((g) => g.cut) ? Infinity : mean;
+    return { plays, end: null, value, hope, chance: true, kind: `chance|${got.map((g) => g.kind).join("~")}` };
+  });
+  const whole = others.size <= DRAW_LINES && lines.length === found.size && lines.every((x) => x.got.length === samples && x.got.every((g) => !g.cut));
   return { plans, whole };
 }
 
