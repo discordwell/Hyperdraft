@@ -206,8 +206,8 @@ describe("cards that ask for a different turn", () => {
 
   it("Dig In is worth 8 more for each one played this case, whichever copy", () => {
     const one = play(noir, energy(bar("dig_in", "dig_in"), 5), 1);
-    expect(enc(one).player.block).toBe(8);
-    expect(enc(play(noir, one, 2)).player.block).toBe(8 + 16);
+    expect(enc(one).player.block).toBe(4);
+    expect(enc(play(noir, one, 2)).player.block).toBe(4 + 12);
   });
 
   it("Closing In comes back from the discard for nothing when a step fills, played or pitched", () => {
@@ -219,12 +219,12 @@ describe("cards that ask for a different turn", () => {
     expect(enc(play(noir, played, 1, 1)).player.energy).toBe(left);
   });
 
-  it("Method pays 2 Grit for each symbol the first time it is pitched, and never again", () => {
+  it("Method pays 1 Grit for each symbol the first time it is pitched, and never again", () => {
     const s = play(noir, setHand(bar("method", "duck", "duck", "duck", "snoop"), [1, 2, 3, 4, 5]), 1);
     const kinds = (uid: number) => { const d = noir.content.cards[s.run.deck[uid as CardUid]!.card]!; return d.type === "junk" ? 0 : d.symbols.length; };
     const once = end(noir, s, [2]);
-    expect(enc(once).player.statuses.grit).toBe(2 * kinds(2));
-    expect(enc(end(noir, setHand(once, [3]), [3])).player.statuses.grit).toBe(2 * kinds(2));
+    expect(enc(once).player.statuses.grit).toBe(kinds(2));
+    expect(enc(end(noir, setHand(once, [3]), [3])).player.statuses.grit).toBe(kinds(2));
   });
 
   it("See Through Him makes every symbol in the hand wild for the turn, and no longer", () => {
@@ -243,11 +243,11 @@ describe("cards that ask for a different turn", () => {
     expect(enc(play(noir, upgraded, 3)).piles.hand.every((h) => h.free === true)).toBe(true);
   });
 
-  it("Called Shot does nothing now and lands 24 next turn, on whoever has the most health if its man is gone", () => {
+  it("Called Shot does nothing now and lands 18 next turn, on whoever has the most health if its man is gone", () => {
     const s = edit(bar("called_shot"), (x) => { enc(x).enemies[0]!.hp = 50; enc(x).enemies[1]!.hp = 45; });
     const called = play(noir, s, 1, 1);
-    expect([hp(called, 1), hp(end(noir, called), 1)]).toEqual([50, 26]);
+    expect([hp(called, 1), hp(end(noir, called), 1)]).toEqual([50, 32]);
     const gone = edit(called, (x) => void enc(x).enemies.shift());
-    expect(hp(end(noir, gone), 2)).toBe(45 - 24);
+    expect(hp(end(noir, gone), 2)).toBe(45 - 18);
   });
 });

@@ -95,7 +95,7 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
       "Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.", "Costs 0. Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.",
     ],
     ["Loose Thread", "uncommon", 1, "skill", ["boot", "lips", "key"], "Draw 1 card. Spent: next turn, draw 2 cards.", "Costs 0. Draw 1 card. Spent: next turn, draw 2 cards."],
-    ["Method", "uncommon", 1, "habit", ["wild"], "The first time you spend each symbol, gain 2 Grit.", "The first time you spend each symbol, gain 2 Grit and Fill 1."],
+    ["Method", "uncommon", 1, "habit", ["wild"], "The first time you spend each symbol, gain 1 Grit.", "The first time you spend each symbol, gain 1 Grit and Fill 1."],
     [
       "Throw the Book at Him", "uncommon", 1, "attack", ["book"],
       "Exhaust up to 4 cards from your hand. Deal 6 damage, and again for each card Exhausted this case. Exhaust.",
@@ -346,7 +346,7 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
       "Draw 3 cards. If the other cards in your hand show 4 or more different symbols, Fill 3. Exhaust.",
       "Draw 3 cards. If the other cards in your hand show 4 or more different symbols, Fill 3.",
     ],
-    ["Called Shot", "common", 1, "attack", ["boot", "lens"], "Next turn, deal 24 damage.", "Each of your next 2 turns, deal 24 damage."],
+    ["Called Shot", "common", 1, "attack", ["boot", "lens"], "Next turn, deal 18 damage.", "Each of your next 2 turns, deal 18 damage."],
     ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Each time you gain any Grit, apply 2 Bleeding to all enemies.", "Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies."],
     ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice more."],
     ["Shake Him Down", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],

@@ -272,8 +272,8 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("dig_in"), name: "Dig In", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
     // Sandbag on sandbag: it is worth a second copy, a thin deck and a long fight.
-    base: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 4, 8))]),
-    upgraded: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 4, 8)), { op: "comeBack", to: "drawTop" }]),
+    base: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 8, 4))]),
+    upgraded: face(1, [block(per({ count: "timesPlayed", card: cardId("dig_in") }, 8, 4)), { op: "comeBack", to: "drawTop" }]),
   },
   {
     id: cardId("the_hard_way"), name: "The Hard Way", rarity: "uncommon", archetype: "neutral", type: "attack", symbols: ["boot", "book"],
