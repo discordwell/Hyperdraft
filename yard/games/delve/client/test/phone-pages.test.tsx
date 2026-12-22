@@ -327,7 +327,7 @@ describe("what a finger presses on a phone (verify-r1)", () => {
 
   it("makes the rim one column, a finger's size, that lists each foe told there; the told foes take no press", () => {
     for (const s of TWO) {
-      const { markup } = onPhone(frame("fell-told"), s);
+      const { markup } = onPhone(frame(FRAME.fightWaits), s);
       const waiting = tagsWith(markup, { "data-waiting": null });
       expect(waiting.length, at(s)).toBeGreaterThan(0);
       expect(waiting.every(quiet), at(s)).toBe(true);
@@ -361,7 +361,7 @@ describe("what a finger presses on a phone (verify-r1)", () => {
     let rows = 0;
     let covered = 0;
     let wall = false;
-    for (const id of ["fight", "fell-told", "beside", "salt-row", "hall-8-row", "tor", "fell-row", "two-folds"])
+    for (const id of ["fight", "fell-woken", "beside", "salt-row", "hall-8-row", "tor", "fell-row", "two-folds"])
       for (const s of TWO) {
         const { markup } = onPhone(frame(id), s);
         const blockAt = (k: string): Rect => boxOf(tagsWith(markup, { "data-block": k })[0]!);

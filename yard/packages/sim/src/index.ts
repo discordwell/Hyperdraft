@@ -18,6 +18,7 @@ export * from "./own-table.ts";
 export * from "./bots.ts";
 export * from "./metrics.ts";
 export * from "./encounter-search.ts";
+export * from "./next-turn.ts";
 export * from "./harness.ts";
 export * from "./seeds.ts";
 export * from "./overrides.ts";

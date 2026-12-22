@@ -12,7 +12,7 @@ import { encounterState } from "../src/index.ts";
 export type Helper = { readonly id: number; readonly card: number; readonly key: string; tired: boolean };
 /** A blow leaves its mark, kept by the card's number in the deck alone. */
 export type Mark = { readonly card: number; readonly hot: boolean };
-export type Smithy = { heat: number; helpers: Helper[]; next: number; told?: string[]; marks?: Mark[] };
+export type Smithy = { heat: number; helpers: Helper[]; next: number; told?: string[]; marks?: Mark[]; banked?: number };
 
 /** Its state in the run, with `counts`: how often each card was played, by its number. */
 export type Counted = Record<string, number>;
@@ -30,6 +30,10 @@ export type SmithyOptions = {
   readonly counts?: boolean;
   /** As the turn ends each helper who is not tired may be told to hit a foe or to shield the smith, so the turn's end grows by an order at a time. */
   readonly orders?: boolean;
+  /** Every card but a Jab draws one as well, and costs 1 at the least, so a turn has as many draws as energy. */
+  readonly draws?: boolean;
+  /** Every Swing is played hot, whatever way is named: for a game that lists no ways. */
+  readonly hot?: boolean;
   /** The helpers a fight starts with. */
   readonly helpers?: number;
   readonly over?: Partial<Mechanic<Smithy, Counted>>;
@@ -44,6 +48,8 @@ export const GUARD = id("guard");
 export const LOOK = id("look");
 export const PEEK = id("peek");
 export const PICK = id("pick");
+/** Heat for the next turn, which no leaf prices. */
+export const BANK = id("bank");
 
 const op = (ev: string, n: number, aimed = false): Op => ({ op: "mech", id: ID, ev, n, ...(aimed ? { target: { sel: "chosen" } } : {}) });
 const face = (cost: number, ...effect: Op[]): CardFace => ({ cost, keywords: [], effect });
@@ -57,6 +63,7 @@ const CARDS: CardDef[] = [
   card(LOOK, "Look", "skill", "common", face(0, { op: "draw", n: 1 }), face(0, { op: "draw", n: 2 })),
   card(PEEK, "Swing and Look", "attack", "common", face(1, op("swing", 3, true), { op: "draw", n: 1 }), face(1, op("swing", 5, true), { op: "draw", n: 1 })),
   card(PICK, "Pick", "skill", "common", face(0, op("pick", 3), { op: "draw", n: 1 }), face(0, op("pick", 4), { op: "draw", n: 1 })),
+  card(BANK, "Bank", "skill", "common", face(1, op("bank", 5)), face(1, op("bank", 7))),
   { type: "junk", id: id("junk"), name: "Slag", rarity: "special", leaves: "never" },
 ];
 
@@ -98,6 +105,8 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy, Counted> {
     hooks: {
       turnStart: (_es, s) => {
         for (const h of s.helpers) h.tired = false;
+        s.heat += s.banked ?? 0;
+        delete s.banked;
       },
       ...(o.orders === true ? { turnEnd: (es: EncSim, s: Smithy, end: { readonly payload: string }): void => {
         for (const [who, what] of ordersOf(end.payload)) {
@@ -143,13 +152,17 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy, Counted> {
     cardOp: {
       apply: (es, s, ev, n, at) => {
         told(s, `${ev} ${at.card}`);
-        const how = at.how ?? "";
+        const how = o.hot === true ? "hot" : (at.how ?? "");
         if (o.counts === true) {
           const r = es.run.mech![ID] as Counted;
           es.run.mech = { ...es.run.mech, [ID]: { ...r, [at.card]: (r[at.card] ?? 0) + 1 } };
         }
         if (ev === "call") {
           s.helpers.push({ id: s.next++, card: at.card, key: deckKey(es, at.card), tired: how === "young" });
+          return;
+        }
+        if (ev === "bank") {
+          s.banked = (s.banked ?? 0) + n;
           return;
         }
         if (ev === "pick") {
@@ -161,7 +174,7 @@ export function smithy(o: SmithyOptions = {}): Mechanic<Smithy, Counted> {
         s.marks?.push({ card: at.card, hot: how === "hot" });
         if (at.target !== null) hit(es, at.card, at.target, Math.max(0, n + HOT * heat - blunt(how) + (how === "true" ? o.last! : 0)));
       },
-      text: (ev) => (ev === "call" ? "call a helper" : ev === "pick" ? "look at some cards and take one" : "swing"),
+      text: (ev) => (ev === "call" ? "call a helper" : ev === "bank" ? "bank the fire" : ev === "pick" ? "look at some cards and take one" : "swing"),
     },
     ...(o.says === true ? { position: (_es: EncSim, s: Smithy) => [s.heat, s.helpers.map((h) => `${h.key}${h.tired ? " tired" : ""}`).sort(), s.marks?.map((m) => ({ ...m })) ?? null] } : {}),
     value: (es, s) => (es.enc.outcome === "victory" ? 0 : 2 * s.helpers.length + 0.5 * s.heat),
@@ -208,9 +221,10 @@ export const PASSED = caseId("smithy_passed");
 /** The game: the map's fixture pack with these cards, foes and this module. */
 export function smithyGame(o: SmithyOptions = {}): Game {
   const cases = Object.fromEntries(Object.entries(stubMap.content.cases).map(([k, c]) => [k, { ...c, enemies: c.enemies.map(() => ({ enemy: RAT.id, cast: null, ownStep: null })), beats: fight(k, c.tier, RAT).beats }])) as Content["cases"];
+  const drawing = (f: CardFace): CardFace => ({ ...f, cost: Math.max(1, f.cost ?? 1), effect: [...f.effect.filter((x) => x.op !== "draw"), { op: "draw", n: 1 }] });
   const content: Content = {
     ...stubMap.content,
-    cards: indexById(CARDS),
+    cards: indexById(o.draws === true ? CARDS.map((c): CardDef => (c.type === "junk" || c.type === "habit" || c.id === JAB ? c : { ...c, base: drawing(c.base), upgraded: drawing(c.upgraded) })) : CARDS),
     enemies: indexById([RAT, OGRE]),
     cases: { ...cases, ...indexById([fight(ONE, "normal", RAT), fight(TWO, "normal", RAT, RAT), fight(BIG, "normal", OGRE, RAT), passed]) },
     starterDeck: [SWING, SWING, SWING, SWING, GUARD, GUARD, GUARD, CALL, CALL, JAB],

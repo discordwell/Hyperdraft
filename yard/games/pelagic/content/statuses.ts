@@ -10,7 +10,7 @@ import { STATUS } from "./keys.ts";
 export const MARK_SAID = {
   grown: "It is this much bigger than it was, a kin in its body and the hunter in each of its strikes, until the fight ends.",
   stung: "It takes N as its own side's turn starts, and then N falls by 1.",
-  dazzled: "A kin does nothing and blocks nothing this round. The hunter's next strike is halved, and the one after it too if you Dazzle it twice.",
+  dazzled: "This round a kin does nothing and blocks nothing, and the hunter's first strike is halved. Dazzle it twice, and its second is too.",
 } as const;
 
 const mark = (id: string, name: string, note: string): StatusDef => ({ id, behaviour: "takesMore", ticks: "never", name, note });

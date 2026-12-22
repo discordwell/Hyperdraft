@@ -340,6 +340,8 @@ export type Local = {
   readonly kept: Kept | null;
   /** Who went home, who came back by themselves and who grew for the run, told under the bar until she travels on (deck.tsx). */
   readonly went: Went | null;
+  /** Whether the newest step was a night's sleep at a Rest, whose den stands over the slope a moment (rest.tsx `Slept`). */
+  readonly slept?: boolean;
 };
 
 /** The cards a step sent home, those it brought back into the deck, and those with a bigger body in the fights to come, by uid. */
@@ -472,6 +474,8 @@ export const ART = {
   ending: (result: "won" | "lost") => `panel/${result}`,
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
   met: (piece: string) => `met/${piece}`,
+  /** The place a stop is, by its name in the skin (skin/stops/index.ts): `stop/rest-1`. */
+  stop: (name: string) => `stop/${name}`,
   /** A fight's place, by depth and the skin's place kind (skin/places.ts `Place`): `bg.blue.fight`, `bg.bottom.ribs`. */
   backdrop: (depth: Depth, place: string) => `bg.${depth}.${place}`,
   /** The run page's slope for an act. */

@@ -25,6 +25,7 @@ import { game } from "../../content/index.ts";
 import { act3FightId } from "../../content/act3/fights.ts";
 import { EVENTS } from "../../content/events.ts";
 import type { Change } from "../../content/events.ts";
+import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
@@ -44,7 +45,7 @@ import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, offerWords, raisedCard, rewardParts, route, runForge, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeShort, forgeTiles, mapBox, offerWords, rewardParts, route, runForge, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
@@ -123,6 +124,7 @@ function wordsAtRest(markup: string): string[] {
 }
 
 /** `s` with the ore the pack holds set to `ore`, by metal. */
+const press = (store: Store<Shape>, key: ActionKey) => store.send({ kind: "act", key });
 const withOre = (s: DelveState, ore: Readonly<Record<string, number>>): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore } } } } }) as DelveState;
 
 describe("the run page's words at rest (L60: no label names what the screen shows)", () => {
@@ -231,7 +233,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       // The card raised keeps its place in the forge, at the tier it stands at now.
       store.send({ kind: "act", key: past[0]!.key });
       expect(store.getSnapshot().model.raised, box.form).toMatchObject({ uid: past[0]!.card!.uid, tier: past[0]!.to });
-      expect(raisedCard(store.getSnapshot().model, store.obs()!)?.uid, box.form).toBe(past[0]!.card!.uid);
+      expect(tagsWithAttr(pageOf(store), "data-raised").map((t) => /data-raised="(\d+)"/.exec(t)![1]), box.form).toEqual([String(past[0]!.card!.uid)]);
     }
     const nights = nightsAt(engine.observe(whole(frame(FRAME.rest))))!.cards.sit;
     expect(nights.length).toBe(offers.length);
@@ -271,6 +273,69 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     expect(p3).not.toContain("A raise here takes");
   });
 
+  // Regression (a fresh player, 2026-12-22): with Keld's File the Pick's tile said 3 ore while the pack held them and 4
+  // while it was short.
+  it.each([[["file"]], [["heavyhammer"]], [["file", "heavyhammer"]], [["oldapron"]]] as const)("says of a raise short of ore the price the forge then takes, holding %s", (held) => {
+    const base = frame("run");
+    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, act: 2, relics: held.map((k) => keepsakeId(k)) } } } as unknown as DelveState;
+    const none = engine.observe(withOre(s, {}));
+    const raises = forgeRaises(none);
+    expect(raises.length).toBeGreaterThan(0);
+    for (const r of raises) {
+      const at = (n: number) => {
+        const o = engine.observe(withOre(s, { [String(r.ore!.metal)]: n }));
+        return forgeOffers(o, o.legal).find((f) => f.card?.uid === r.card.uid)?.ore;
+      };
+      expect([at(r.ore!.n - 1), at(r.ore!.n)], `${r.card.name} at tier ${r.card.tier}`).toEqual([undefined, r.ore]);
+    }
+    // Its own line names no other price.
+    expect(forgeShort(none)).not.toBe("No card in your deck can go higher here.");
+  });
+
+  // Regression (a fresh player, 2026-12-22): one of three Picks raised made a new tile, every tile after it moved one
+  // place, and the next press raised Auger where Shim had stood.
+  it("keeps every tile where it stood while cards are raised on its page: the run page's, the reward's and the phone's", () => {
+    const phone = boxFor({ w: 750, h: 340 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    const rich = (name: string): DelveState => {
+      const s = frame(name);
+      const pick = Object.values(s.inner.run.deck).find((c) => c.card === kindId("pick"))!;
+      const deck = { ...s.inner.run.deck, ...Object.fromEntries([901, 902].map((uid) => [uid, { ...pick, uid }])) };
+      return withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, act: 2, deck } } } as unknown as DelveState, { "2": 99, "3": 99 });
+    };
+    for (const [name, box] of [["run", BOX], ["reward-raised", BOX], ["run", phone.box]] as const) {
+      const store = storeOf(rich(name));
+      const deck = () => store.obs()!.inner.run.deck;
+      /** The forge's row as its page draws it: each place by its card and tier, or by the card raised out of it. */
+      const row = () => {
+        const page = pageOf(store, box);
+        const forge = page.slice(page.indexOf('data-region="forge"'));
+        const places = [...forge.matchAll(/data-(?:action-key="[^"]*raise:|raise-short="|raised=")(\d+)"/g)].map((m) => {
+          const c = deck().find((x) => String(x.uid) === m[1])!;
+          return m[0].startsWith("data-raised") ? `raised ${m[1]}` : `${c.card}@${c.tier}`;
+        });
+        // Its column is centred on its page: what a raise adds to the row is given back over it, so its first tile stands still.
+        const top = box.form === "phone" ? 0 : name === "run" ? Number(/top:(\d+)(?:px)?;bottom:0;display:flex/.exec(page)![1]) : px(tagsWithAttr(page, "data-region").find((t) => t.includes('"reward"'))!, "padding-top");
+        return { places, still: top - px(tagsWithAttr(forge, "data-forge-tiles")[0]!, "min-height") };
+      };
+      const first = row();
+      expect(new Set(first.places).size, `${name}: a place for each card and tier`).toBe(first.places.length);
+      for (const want of ["pick", "brace", "pick", "wall"] as const) {
+        const before = row();
+        const o = store.obs()!;
+        const f = forgeOffers(o, o.legal).find((x) => x.card?.card === kindId(want) && x.card.tier === 1)!;
+        const at = before.places.indexOf(`${kindId(want)}@1`);
+        expect(press(store, f.key), `${name}, ${want}`).toBeNull();
+        store.settleNow();
+        const after = row();
+        expect(after.places.slice(0, before.places.length), `${name}, ${want} raised`).toEqual(before.places.with(at, `raised ${f.card!.uid}`));
+        if (box.form !== "phone") expect(after.still, `${name}, ${want}: the row's first tile`).toBe(before.still);
+      }
+      // The third Pick still has its tile, after the places the row opened with.
+      expect(row().places.slice(first.places.length)).toContain(`${kindId("pick")}@1`);
+    }
+  });
+
   it("gives every legal raise its tile and its key, at each count of ore", () => {
     for (const ore of [{}, { "2": 1 }, { "2": 3 }, { "2": 7 }, { "2": 99 }]) {
       const s = withOre(frame("run"), ore);
@@ -308,7 +373,6 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     return store;
   }
   const bunk = () => storeOf(frame(FRAME.rest));
-  const press = (store: Store<Shape>, key: ActionKey) => store.send({ kind: "act", key });
 
   // Regression (the gate at the base): the rest drew the run page, 13 stops of a map on a page that declares none
   // (screen.map-undeclared on the rest at every size).

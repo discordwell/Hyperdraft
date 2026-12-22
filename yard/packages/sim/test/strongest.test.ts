@@ -8,7 +8,7 @@ import { testDir } from "../../tmp/src/test.ts";
 import { parseFlags } from "../src/cli.ts";
 import { readRouteNumbers } from "../src/route-price.ts";
 import type { Strongest, Tried } from "../src/strongest.ts";
-import { flagsTakenUp, routeTakenUp, strongestOf, wonMore } from "../src/strongest.ts";
+import { draftTakenUp, flagsTakenUp, routeTakenUp, strongestOf, wonMore } from "../src/strongest.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const all = Object.entries((JSON.parse(readFileSync(join(YARD, "packages/sim/players/strongest.json"), "utf8")) as { games: Record<string, Strongest> }).games);
@@ -17,7 +17,8 @@ describe("the strongest players", () => {
   it.each(all)("%s: takes up only what won more, laid on the very player it is laid on now", (id, s) => {
     expect(s.wins.won).toBeLessThanOrEqual(s.wins.of);
     const flags = flagsTakenUp(YARD, id);
-    if (flags.length > 0) expect(s.tried!.filter((t) => t.laid === s.flags && t.on === "strongest" && wonMore(t)), `${s.flags} was measured to win more`).not.toEqual([]);
+    // The player with its flags is one that won a trial, however the trial shared them between the player and what was laid on it.
+    if (flags.length > 0) expect(s.tried!.filter((t) => `${t.on} ${t.laid}` === `strongest ${s.flags}` && wonMore(t)), `${s.flags} was measured to win more`).not.toEqual([]);
     // The game may be hosted from a branch of its own and not be in this tree, so its flags are read for another.
     expect(() => parseFlags(["--game", "stub-map", ...flags])).not.toThrow();
     for (const t of s.tried ?? []) {
@@ -26,11 +27,26 @@ describe("the strongest players", () => {
     }
   });
 
+  it("drafts by trials on every build of a game where that very player won more by it, until a later trial says otherwise", () => {
+    const yard = testDir("yard-strongest-");
+    const won: Tried = { laid: "--draft trials", on: "strongest --bot t2", build: "abc", pairs: 60, own: 21, with: 34, points: 21.7, interval: [8.4, 34.9], p: 0.004 };
+    const at = (tried: readonly Tried[], player = "strongest --bot t2", game = "toy") => {
+      mkdirSync(join(yard, "packages/sim/players"), { recursive: true });
+      writeFileSync(join(yard, "packages/sim/players/strongest.json"), JSON.stringify({ games: { toy: { player: "strongest", build: "abc", wins: { won: 34, of: 60 }, tried } } }));
+      return draftTakenUp(yard, game, player);
+    };
+    const lost: Tried = { ...won, build: "next", with: 20, points: -1.7, interval: [-15, 11.6], p: 1 };
+    expect(at([won])).toBe("trials");
+    expect(at([lost, won])).toBe("trials");
+    expect([at([won, lost]), at([lost]), at([won], "strongest"), at([won], "strongest --bot t2", "another"), at([{ ...won, laid: "--boss-c3 4,6,4" }])]).toEqual(Array(5).fill(null));
+  });
+
   it("takes up nothing in a game nobody measured", () => {
     expect(strongestOf(YARD, "stub-map")).toBeNull();
     for (const yard of [YARD, join(YARD, "no-such")]) {
       expect(flagsTakenUp(yard, "stub-map")).toEqual([]);
       expect(routeTakenUp(yard, "stub-map", { player: "strongest", build: "abc" })).toBeNull();
+      expect(draftTakenUp(yard, "stub-map", "strongest")).toBeNull();
     }
   });
 

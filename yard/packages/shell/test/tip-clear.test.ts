@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeOver, placeTip } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeOver, placeSparing, placeTip } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -56,6 +56,26 @@ describe("a tooltip's place", () => {
     }
   });
 
+  // Regression (a first-time player, shot-0223, 2026-12-22): the Grey Man's words leaned out under him, over three cards of
+  // the hand, with the stage beside him empty.
+  it("stands beside a tall thing with no room over it, before it leans out under it", () => {
+    const grey = { x: 1160, y: 180, w: 340, h: 410 };
+    const kept = [{ x: 1200, y: 143, w: 46, h: 27 }, { x: 1110, y: 603, w: 225, h: 56 }, { x: 115, y: 603, w: 235, h: 72 }];
+    const at = placeTip(grey, { w: 312, h: 177 }, { w: 1728, h: 934 }, kept);
+    expect(at).toEqual({ x: 840, y: 296.5 });
+  });
+
+  // Regression (the Beast's fresh player, 2026-12-22): at 1024 by 768 a foe's long explanation lay over its own forecast, its
+  // neighbour's and the line that opened the fight: every place by the foe covered one of them.
+  it("stands against the box's side, level with its anchor, where every place by it covers a part kept clear", () => {
+    const line = [{ x: 72, y: 76, w: 830, h: 32 }, { x: 336, y: 114, w: 302, h: 32 }];
+    const signs = [494, 666, 870].map((x) => ({ x, y: 270, w: 56, h: 26 }));
+    const plates = [44, 444, 616, 788].map((x) => ({ x, y: 480, w: 200, h: 60 }));
+    const foe = { x: 616, y: 308, w: 156, h: 170 };
+    const at = placeTip(foe, { w: 300, h: 267 }, { w: 1024, h: 768 }, [...line, ...signs, ...plates]);
+    expect(at).toEqual({ x: 8, y: 205 });
+  });
+
   // Regression (a player's notes, 2026-12-22): with a card picked up, the tooltip over delve's first two blocks covered the
   // hero's health and forecast. Every place that touches the block covered the plate or the hand, so it stood on the plate.
   describe("over delve's course at 1728 by 934", () => {
@@ -74,10 +94,53 @@ describe("a tooltip's place", () => {
       }
     });
 
+    // Regression (a first player, 2026-12-22): the words of a keepsake offered stood on the gold won and half of DIG ON.
+    it("of three things offered in a row, the words of each cover nothing else that may be pressed", () => {
+      const things = [396, 714, 1032].map((x) => ({ x, y: 232, w: 300, h: 308 }));
+      const kept = [{ x: 575, y: 147, w: 777, h: 57 }, { x: 453, y: 565, w: 822, h: 262 }];
+      for (const words of [{ w: 247, h: 60 }, { w: 311, h: 203 }, { w: 311, h: 260 }])
+        for (const thing of things) {
+          const others = [...kept, ...things.filter((t) => t !== thing)];
+          const at = { ...placeTip(thing, words, room, others), ...words };
+          expect([thing, ...others].filter((c) => meets(at, c)), `${words.h} tall by the thing at ${thing.x}`).toEqual([]);
+        }
+    });
+
     it("stands where it did when nothing near its anchor is clear", () => {
       const all = { x: 0, y: 200, w: 1728, h: 734 };
       expect(placeTip(block(0), tip, room, [all])).toEqual(placeTip(block(0), tip, room));
     });
+  });
+});
+
+// Regression (a first-time player, 2026-12-22): what a thing of the Beast's pushes opened under its number, over two cards of
+// the hand, with the stage above it empty; and at 1024 by 768 a thing's hover lay over the cage's prices.
+describe("a tooltip on a page with parts it would rather not cover", () => {
+  const room = { w: 1728, h: 934 };
+  const words = { w: 312, h: 120 };
+  const plates = [747, 966, 1207].map((x) => ({ x, y: 603, w: 215, h: 60 }));
+  const hand = { x: 290, y: 693, w: 910, h: 202 };
+  const covers = (at: { x: number; y: number }, tip: { w: number; h: number }, c: { x: number; y: number; w: number; h: number }) => at.x < c.x + c.w && c.x < at.x + tip.w && at.y < c.y + c.h && c.y < at.y + tip.h;
+
+  it("stands clear of them where another place is, though it is farther from its anchor", () => {
+    const push = { x: 827, y: 637, w: 40, h: 22 };
+    const at = placeSparing(push, words, room, plates, [hand]);
+    expect([...plates, hand].filter((c) => covers(at, words, c))).toEqual([]);
+    expect(covers(placeTip(push, words, room, plates), words, hand)).toBe(true);
+  });
+
+  it("gives up the page's last first where it can't be clear of them all, and none of what must stay in sight", () => {
+    const sign = { x: 269, y: 349, w: 106, h: 31 };
+    const all = { x: 0, y: 420, w: 1024, h: 348 };
+    const thing = { x: 460, y: 308, w: 100, h: 60 };
+    const tip = { w: 300, h: 180 };
+    const small = { w: 1024, h: 768 };
+    expect(covers(placeSparing(thing, tip, small, [], [sign, { x: 0, y: 0, w: 1024, h: 300 }, all]), tip, sign)).toBe(false);
+  });
+
+  it("covers the part its anchor stands in, as a card's own words may lie over the hand", () => {
+    const card = { x: 475, y: 693, w: 169, h: 202 };
+    expect(placeSparing(card, words, room, plates, [hand])).toEqual(placeTip(card, words, room, plates));
   });
 });
 

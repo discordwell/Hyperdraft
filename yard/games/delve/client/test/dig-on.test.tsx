@@ -72,6 +72,16 @@ describe("dig on's control", () => {
     ]);
   });
 
+  // Regression (a fresh player, 2026-12-22): the tooltip of "Take Bag of Wedges" lay over the ore won and half of Dig on.
+  it("stands with what the fight paid in one row that every tooltip keeps clear of", () => {
+    const markup = page(frame("reward-keepsake"), "desk", FORMS[0][1]);
+    const row = markup.lastIndexOf("data-tip-clear", markup.indexOf("data-won"));
+    const kept = markup.slice(row, markup.indexOf("</button>", row));
+    expect(row).toBeGreaterThan(0);
+    for (const part of ["data-won", "data-dig-on"]) expect(kept).toContain(part);
+    expect(kept).not.toContain('aria-label="Take ');
+  });
+
   it.each(FORMS)("on a %s, the act's map shows the same sum by the boss's stop", (form, size) => {
     const run = frame("run");
     const dug = press(press(frame("reward")));
@@ -85,6 +95,31 @@ describe("dig on's control", () => {
     expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2. You can do this 3 times here.`);
     expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here.`);
     expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
+  });
+
+  // A first player's wolf: 56 health as he left it, 60 on the page after the next win, and nothing had said why.
+  const WOLF = "delve_wolf";
+  const grown = (was: number | null): DelveState => {
+    const s = frame("reward"), run = s.inner.run;
+    const noise = { act: run.act, count: 9, waits: { kind: WOLF, level: (was ?? 0) + 1 }, grew: { by: WOLF, was: was === null ? null : { kind: WOLF, level: was } } };
+    return { ...s, inner: { ...s.inner, run: { ...run, mech: { ...run.mech, noise } } } };
+  };
+
+  it.each(FORMS)("on a %s, shows what the fight's last Work made of him who waits, until she digs on", (form, size) => {
+    const s = grown(4), now = engine.observe(s).face!;
+    const was = now.grew!.was!, is = now.more.was!;
+    const [hp, rise] = [is.hp - was.hp, is.rise - was.rise];
+    expect(Math.min(hp, rise)).toBeGreaterThan(0);
+    const m = page(s, form, size);
+    expect(shown(m)).toMatchObject({ gained: is.hp });
+    expect(m).toContain(`data-wait-gains="${hp}/${rise}"`);
+    expect(m).toContain(`data-wait-rise="${is.rise}"`);
+    expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the Great Tor heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
+    expect(page(press(s), form, size)).not.toContain("data-wait-gains");
+    // The first of all has nothing to add to: he is there, with the health he comes with.
+    const first = page(grown(null), form, size);
+    expect(shown(first)).toMatchObject({ gained: A });
+    expect(first).not.toContain("data-wait-gains");
   });
 
   it("is on no page but one after a fight won", () => {

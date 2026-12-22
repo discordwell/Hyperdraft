@@ -1050,27 +1050,29 @@ const CARDS: Readonly<Record<string, Rows>> = {
   },
   // ---- step 4: guests, Young, and what stings ------------------------------------------------------------------------------
   "alarm-jelly": {
-    // When a foe strikes it, your biggest follower strikes that foe back.
+    // When a foe strikes it, your biggest other follower strikes that foe back.
     plain: [
       [{ floor: ["alarm-jelly", "wreckfish", "krill"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 4 }],
+      // Beside smaller ones it is the biggest itself, with nothing to strike with: it calls another.
+      [{ floor: ["alarm-jelly", "krill"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 1 }],
       [{ floor: ["alarm-jelly", "wreckfish"], kin: ["kin-squid-1"] }, (w) => w.end([["alarm-jelly", "g>kin-squid-1"]]), { kin: [], dealt: 0 }],
       // Another is struck, and it has nothing to say.
       [{ floor: ["alarm-jelly", "wreckfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 0 }],
     ],
-    // When a foe strikes any follower, your biggest follower strikes that foe back.
+    // When a foe strikes any follower, your biggest other follower strikes that foe back.
     practised: [
       [{ floor: ["alarm-jelly+", "wreckfish", "krill"] }, (w) => w.end([["krill", "g>h"]]), { dealt: 4 }],
       [{ floor: ["alarm-jelly+", "wreckfish"] }, (w) => w.end([["alarm-jelly", "g>h"]]), { dealt: 4 }],
     ],
   },
   "trailing-threads": {
-    // A foe is Stung 1 for each follower you have. (A guest aboard is one creature with its host.)
+    // A foe is Stung 1 for each follower you have. Draw a card. (A guest aboard is one creature with its host.)
     plain: [
-      [{ floor: ["krill", "fry", "ghost"], hand: ["trailing-threads"], kin: ["kin-squid-1"] }, (w) => w.cast("trailing-threads", { at: "hunter" }), { also: stung({ hunter: 3, "kin-squid-1": 0 }) }],
+      [{ floor: ["krill", "fry", "ghost"], hand: ["trailing-threads"], kin: ["kin-squid-1"] }, (w) => w.cast("trailing-threads", { at: "hunter" }), { also: (w) => { stung({ hunter: 3, "kin-squid-1": 0 })(w); expect(w.hand.length).toBe(1); } }],
       [{ floor: ["krill", "fry"], hand: ["pilotfish", "trailing-threads"] }, (w) => w.board("krill", "pilotfish").cast("trailing-threads", { at: "hunter" }), { also: stung({ hunter: 2 }) }],
     ],
-    // Each foe is Stung 1 for each follower you have.
-    practised: [[{ floor: ["krill", "fry", "ghost"], hand: ["trailing-threads+"], kin: ["kin-squid-1"] }, (w) => w.cast("trailing-threads+"), { also: stung({ hunter: 3, "kin-squid-1": 3 }) }]],
+    // Each foe is Stung 1 for each follower you have. Draw a card.
+    practised: [[{ floor: ["krill", "fry", "ghost"], hand: ["trailing-threads+"], kin: ["kin-squid-1"] }, (w) => w.cast("trailing-threads+"), { also: (w) => { stung({ hunter: 3, "kin-squid-1": 3 })(w); expect(w.hand.length).toBe(1); } }]],
   },
   pilotfish: {
     // Guest. Its host can strike and still guard. (4/4 and 1/1 are one 5/5.)
@@ -1084,12 +1086,17 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["wreckfish"], hand: ["pilotfish+"], food: 3 }, (w) => w.board("wreckfish", "pilotfish+").end([["wreckfish", "s>h"]]), { dealt: 7, hurt: 0, food: 1, floor: ["wreckfish 7/7"] }]],
   },
   "anglers-mate": {
-    // Guest. When its host strikes, a fry joins.
-    plain: [[{ floor: ["wreckfish"], hand: ["anglers-mate"] }, (w) => w.board("wreckfish", "anglers-mate").end([["wreckfish", "s"]]), { dealt: 4, floor: ["wreckfish 4/5", "fry 1/1"] }]],
-    // Guest. When its host strikes, a fry joins and strikes with it. (Two that strike are two for a Shoal: a krill has 1 for each.)
+    // Guest. When its host strikes or guards, a fry joins. (It guards whether or not a strike meets it, and before one does; one that waits does neither.)
+    plain: [
+      [{ floor: ["wreckfish"], hand: ["anglers-mate"] }, (w) => w.board("wreckfish", "anglers-mate").end([["wreckfish", "s"]]), { dealt: 4, floor: ["wreckfish 4/5", "fry 1/1"] }],
+      [{ floor: ["wreckfish"], hand: ["anglers-mate"] }, (w) => w.board("wreckfish", "anglers-mate").end([["wreckfish", "g>h"]]), { dealt: 0, floor: ["wreckfish 4/5", "fry 1/1"] }],
+      [{ floor: ["krill"], hand: ["anglers-mate"] }, (w) => w.board("krill", "anglers-mate").end([["krill", "g>h"]]), { floor: ["fry 1/1", "anglers-mate 0/1"] }],
+      [{ floor: ["wreckfish"], hand: ["anglers-mate"] }, (w) => w.board("wreckfish", "anglers-mate").end([["wreckfish", "w"]]), { floor: ["wreckfish 4/5"] }],
+    ],
+    // Guest. When its host strikes or guards, two fry join.
     practised: [
-      [{ floor: ["wreckfish"], hand: ["anglers-mate+"] }, (w) => w.board("wreckfish", "anglers-mate+").end([["wreckfish", "s"]]), { dealt: 5, floor: ["wreckfish 4/5", "fry 1/1"] }],
-      [{ floor: ["krill"], hand: ["anglers-mate+"] }, (w) => w.board("krill", "anglers-mate+").end([["krill", "s"]]), { dealt: 1 + 1 + 1 }],
+      [{ floor: ["wreckfish"], hand: ["anglers-mate+"] }, (w) => w.board("wreckfish", "anglers-mate+").end([["wreckfish", "s"]]), { dealt: 4, floor: ["wreckfish 4/5", "fry 1/1", "fry 1/1"] }],
+      [{ floor: ["wreckfish"], hand: ["anglers-mate+"] }, (w) => w.board("wreckfish", "anglers-mate+").end([["wreckfish", "g>h"]]), { floor: ["wreckfish 4/5", "fry 1/1", "fry 1/1"] }],
     ],
   },
   viperfish: {
@@ -1109,13 +1116,14 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["wreckfish"], hand: ["tongue-louse+"], food: 3 }, (w) => w.board("wreckfish", "tongue-louse+").end([["wreckfish", "g>h"]]), { food: 2, floor: ["wreckfish 6/6"] }]],
   },
   pearlfish: {
-    // Guest. When its host leaves or sinks, this keeps all the host had grown.
+    // Guest. Its host grows 1 as this joins. When its host leaves or sinks, this keeps all it had grown. (By itself it is a plain body.)
     plain: [
-      [{ floor: ["wreckfish^3"], hand: ["pearlfish", "sinking"] }, (w) => w.board("wreckfish", "pearlfish").cast("sinking", { name: ["wreckfish"] }), { floor: ["pearlfish 4/4", "fry 1/1", "fry 1/1"] }],
-      [{ floor: ["wreckfish^3"], hand: ["pearlfish", "undertow"] }, (w) => w.board("wreckfish", "pearlfish").cast("undertow", { name: ["wreckfish"] }), { floor: ["pearlfish 4/4"], hand: ["wreckfish"] }],
+      [{ floor: ["wreckfish^3"], hand: ["pearlfish", "sinking"] }, (w) => w.board("wreckfish", "pearlfish").cast("sinking", { name: ["wreckfish"] }), { floor: ["pearlfish 5/5", "fry 1/1", "fry 1/1"] }],
+      [{ floor: ["wreckfish^3"], hand: ["pearlfish", "undertow"] }, (w) => w.board("wreckfish", "pearlfish").cast("undertow", { name: ["wreckfish"] }), { floor: ["pearlfish 5/5"], hand: ["wreckfish"] }],
+      [{ floor: ["krill"], hand: ["pearlfish"] }, (w) => w.cast("pearlfish"), { floor: ["krill 1/1", "pearlfish 1/1"] }],
     ],
-    // Guest. When its host leaves or sinks, this keeps all the host had grown and moves into your biggest other follower.
-    practised: [[{ floor: ["wreckfish^3", "krill", "rockfish"], hand: ["pearlfish+", "sinking"] }, (w) => w.board("wreckfish", "pearlfish+").cast("sinking", { name: ["wreckfish"] }), { floor: ["krill 1/1", "rockfish 6/6", "fry 1/1", "fry 1/1"] }]],
+    // Guest. Its host grows 1 as this joins. When its host leaves or sinks, this keeps all it had grown and moves into your biggest other follower. (Which grows 1 as well, for it has joined that one.)
+    practised: [[{ floor: ["wreckfish^3", "krill", "rockfish"], hand: ["pearlfish+", "sinking"] }, (w) => w.board("wreckfish", "pearlfish+").cast("sinking", { name: ["wreckfish"] }), { floor: ["krill 1/1", "rockfish 8/8", "fry 1/1", "fry 1/1"] }]],
   },
   remora: {
     // Guest. When its host hurts the hunter, draw a card. (Then the turn's two.)
@@ -1165,28 +1173,28 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ floor: ["ghost", "hoff-crab+", "fry"] }, (w) => w.end([["ghost", "g>h"], ["hoff-crab", "g>h"], ["fry", "g>h"]]), { floor: ["ghost 0/3", "hoff-crab 1/3", "fry 1/1"], hurt: 0 }]],
   },
   "deep-mantis-shrimp": {
-    // It strikes once more for each guest it carries. (2/3 with 1/1 and 1/1 is 4/5.)
+    // It strikes once more for each guest it carries. (3/4 with 1/1 and 1/1 is 5/6, and Pearlfish has it grow 1.)
     plain: [
-      [{ floor: ["deep-mantis-shrimp"] }, (w) => w.end([["deep-mantis-shrimp", "s"]]), { dealt: 2 }],
-      [{ floor: ["deep-mantis-shrimp"], hand: ["pilotfish", "pearlfish", "remora"] }, (w) => { w.board("deep-mantis-shrimp", "pilotfish", "pearlfish"); expect(() => w.board("deep-mantis-shrimp", "remora")).toThrow(); w.end([["deep-mantis-shrimp", "s"]]); }, { dealt: 3 * 4 }],
+      [{ floor: ["deep-mantis-shrimp"] }, (w) => w.end([["deep-mantis-shrimp", "s"]]), { dealt: 3 }],
+      [{ floor: ["deep-mantis-shrimp"], hand: ["pilotfish", "pearlfish", "remora"] }, (w) => { w.board("deep-mantis-shrimp", "pilotfish", "pearlfish"); expect(() => w.board("deep-mantis-shrimp", "remora")).toThrow(); w.end([["deep-mantis-shrimp", "s"]]); }, { dealt: 3 * 6 }],
     ],
     // It can carry three guests, and strikes once more for each.
-    practised: [[{ floor: ["deep-mantis-shrimp+"], hand: ["pilotfish", "pearlfish", "tongue-louse"] }, (w) => w.board("deep-mantis-shrimp", "pilotfish", "pearlfish", "tongue-louse").end([["deep-mantis-shrimp", "s"]]), { dealt: 4 * 5 }]],
+    practised: [[{ floor: ["deep-mantis-shrimp+"], hand: ["pilotfish", "pearlfish", "tongue-louse"] }, (w) => w.board("deep-mantis-shrimp", "pilotfish", "pearlfish", "tongue-louse").end([["deep-mantis-shrimp", "s"]]), { dealt: 4 * 7 }]],
   },
   "jelly-bloom": {
-    // Everything on both sides is Stung 2, yours too. (The foes take it as the hunt's turn starts, hers as her turn does; then it is 1.)
-    plain: [[{ floor: ["krill", "wreckfish"], hand: ["jelly-bloom"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => { w.cast("jelly-bloom"); stung({ hunter: 2, "kin-squid-1": 2, "kin-isopod-1": 2 })(w); expect(w.s.followers.map((f) => f.stung)).toEqual([2, 2]); w.end(); }, { dealt: 2, floor: ["wreckfish 4/4"], also: (w) => { stung({ hunter: 1, "kin-isopod-1": 1 })(w); expect([w.follower("wreckfish").damage, w.follower("wreckfish").stung]).toEqual([2, 1]); expect(() => w.foe("kin-squid-1")).toThrow(); } }]],
-    // Everything on both sides is Stung 2, yours too. The hunter is Stung 1 more for each follower you have.
-    practised: [[{ floor: ["krill", "rockfish"], hand: ["jelly-bloom+"], kin: ["kin-squid-1"] }, (w) => w.cast("jelly-bloom+"), { also: stung({ hunter: 2 + 2, "kin-squid-1": 2 }) }]],
+    // Each foe is Stung 3, and each of your followers 1. Draw a card. (The foes take it as the hunt's turn starts, hers as her turn does; then it is 1 less.)
+    plain: [[{ floor: ["krill", "wreckfish"], hand: ["jelly-bloom"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => { w.cast("jelly-bloom"); stung({ hunter: 3, "kin-squid-1": 3, "kin-isopod-1": 3 })(w); expect(w.s.followers.map((f) => f.stung)).toEqual([1, 1]); expect(w.hand.length).toBe(1); w.end(); }, { dealt: 3, floor: ["wreckfish 4/4"], also: (w) => { stung({ hunter: 2, "kin-isopod-1": 2 })(w); expect([w.follower("wreckfish").damage, w.follower("wreckfish").stung]).toEqual([1, 0]); expect(() => w.foe("kin-squid-1")).toThrow(); } }]],
+    // Each foe is Stung 3, and each of your followers 1. The hunter is Stung 1 more for each follower you have. Draw a card.
+    practised: [[{ floor: ["krill", "rockfish"], hand: ["jelly-bloom+"], kin: ["kin-squid-1"] }, (w) => w.cast("jelly-bloom+"), { also: (w) => { stung({ hunter: 3 + 2, "kin-squid-1": 3 })(w); expect(w.hand.length).toBe(1); } }]],
   },
   "cloak-anemone": {
-    // Guest. When its host would sink, this sinks instead. (It leaves the 2 food of its own body, and the host is unhurt.)
+    // Guest. When its host would sink, this sinks instead, and the host grows 2. (It leaves the 2 food of its own body, and the host is unhurt.)
     plain: [
-      [{ floor: ["wreckfish"], hand: ["cloak-anemone", "sinking"] }, (w) => w.board("wreckfish", "cloak-anemone").cast("sinking", { name: ["wreckfish"] }), { floor: ["wreckfish 4/4", "fry 1/1", "fry 1/1"], food: 2, also: (w) => expect(w.spent).toContain("cloak-anemone") }],
-      [{ floor: ["krill"], hand: ["cloak-anemone"] }, (w) => w.board("krill", "cloak-anemone").end([["krill", "g>h"]]), { floor: ["krill 1/1"], food: 2 }],
+      [{ floor: ["wreckfish"], hand: ["cloak-anemone", "sinking"] }, (w) => w.board("wreckfish", "cloak-anemone").cast("sinking", { name: ["wreckfish"] }), { floor: ["wreckfish 6/6", "fry 1/1", "fry 1/1"], food: 2, also: (w) => expect(w.spent).toContain("cloak-anemone") }],
+      [{ floor: ["krill"], hand: ["cloak-anemone"] }, (w) => w.board("krill", "cloak-anemone").end([["krill", "g>h"]]), { floor: ["krill 3/3"], food: 2 }],
     ],
-    // Guest. When its host would sink, this sinks instead, and goes back to your hand.
-    practised: [[{ floor: ["wreckfish"], hand: ["cloak-anemone+", "sinking"], deck: ["nip", "scraps", "krill"] }, (w) => w.board("wreckfish", "cloak-anemone+").cast("sinking", { name: ["wreckfish"] }), { floor: ["wreckfish 4/4", "fry 1/1", "fry 1/1"], food: 2, also: (w) => expect(w.hand).toContain("cloak-anemone+") }]],
+    // Guest. When its host would sink, this sinks instead and goes back to your hand, and the host grows 2.
+    practised: [[{ floor: ["wreckfish"], hand: ["cloak-anemone+", "sinking"], deck: ["nip", "scraps", "krill"] }, (w) => w.board("wreckfish", "cloak-anemone+").cast("sinking", { name: ["wreckfish"] }), { floor: ["wreckfish 6/6", "fry 1/1", "fry 1/1"], food: 2, also: (w) => expect(w.hand).toContain("cloak-anemone+") }]],
   },
   "mauve-stinger": {
     // What hits it or blocks it is Stung 2. (An isopod takes 1 of its 2 as the hunt's turn starts.)
@@ -1207,10 +1215,10 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [[{ hand: ["numb+"] }, (w) => { w.cast("numb+", { at: "hunter" }).end(); expect(w.hurt).toBe(4 - 2); w.end(); }, { hurt: 2 + (8 - 1), dealt: 3 + 2 }]],
   },
   "blanket-octopus": {
-    // Any Sting put on a follower is put on the hunter too. (2 of its own, and 2 for each of hers.)
-    plain: [[{ floor: ["blanket-octopus", "krill"], hand: ["jelly-bloom"], kin: ["kin-squid-1"] }, (w) => w.cast("jelly-bloom"), { also: stung({ hunter: 2 + 2 + 2, "kin-squid-1": 2 }) }]],
+    // Any Sting put on a follower is put on the hunter too. (3 of its own, and 1 for each of hers.)
+    plain: [[{ floor: ["blanket-octopus", "krill"], hand: ["jelly-bloom"], kin: ["kin-squid-1"] }, (w) => w.cast("jelly-bloom"), { also: stung({ hunter: 3 + 1 + 1, "kin-squid-1": 3 }) }]],
     // Any Sting put on a follower is put on every foe too.
-    practised: [[{ floor: ["blanket-octopus+", "krill"], hand: ["jelly-bloom"], kin: ["kin-squid-1"] }, (w) => w.cast("jelly-bloom"), { also: stung({ hunter: 6, "kin-squid-1": 6 }) }]],
+    practised: [[{ floor: ["blanket-octopus+", "krill"], hand: ["jelly-bloom"], kin: ["kin-squid-1"] }, (w) => w.cast("jelly-bloom"), { also: stung({ hunter: 5, "kin-squid-1": 5 }) }]],
   },
   "sea-nettle": {
     // When a follower hurts a foe, that foe is Stung 1. (Three strikes are 3, which the hunter takes as its turn starts.)
@@ -1563,7 +1571,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
       // While it stands: 3, then 2.
       [{ floor: ["lions-mane"], hand: ["sinking"], stung: 3 }, (w) => w.cast("sinking", { name: ["lions-mane"] }).end().end(), { dealt: 3 + 2 }],
       // On foes. Hers wears off as ever.
-      [{ floor: ["lions-mane"], hand: ["jelly-bloom"] }, (w) => w.cast("jelly-bloom").end(), { dealt: 2, also: (w) => expect([w.mark("hunter", "stung"), w.follower("lions-mane").stung]).toEqual([3, 1]) }],
+      [{ floor: ["lions-mane"], hand: ["jelly-bloom"] }, (w) => w.cast("jelly-bloom").end(), { dealt: 3, also: (w) => expect([w.mark("hunter", "stung"), w.follower("lions-mane").stung]).toEqual([4, 0]) }],
       // Regression (the player of the tide, 2026-12-22): a leatherback beside it took the Sting that "no longer wears off".
       [{ floor: ["lions-mane"], hand: ["leatherback"], stung: 4 }, (w) => w.cast("leatherback"), { dealt: 10, also: stung({ hunter: 4 }) }],
     ],

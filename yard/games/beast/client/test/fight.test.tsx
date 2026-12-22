@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CaseId, EnemyId, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -1183,6 +1183,27 @@ describe("a thing's hover", () => {
     const r = render(example());
     const moth = encOf(example()).enemies.find((e) => e.enemy === thingId("moth"))!;
     expect(r.markup).toContain(movesLine(moth.enemy as string)!);
+  });
+
+  // Regression (2026-12-22): the Drain Hands' hover told of two ways they open in other fights, four lines of its twelve, and
+  // at 1024 by 768 it lay over the cage's prices.
+  it("says what this fight has it open with, once, and nothing of how it opens in others", () => {
+    const g = gameAt(null);
+    // One that makes its order's own first move twice (the Fence Walker's) can't be told apart by the move it makes.
+    const inOrder = (enemy: EnemyId, id: ActionId | undefined): boolean => { const { then } = g.content.enemies[enemy]!.pattern; return id !== undefined && then.kind === "cycle" && then.order.includes(id); };
+    const slots = Object.values(g.content.cases).flatMap((c) => c.enemies).filter((s) => (s.opensWith ?? []).length > 0 && !inOrder(s.enemy, s.opensWith![0]));
+    expect(slots.length).toBeGreaterThan(0);
+    for (const { enemy, opensWith } of slots) {
+      const [first, second] = opensWith!;
+      const nameOf = (id: ActionId) => g.content.enemies[enemy]!.pattern.actions.find((a) => a.id === id)!.name;
+      const opening = movesLine(enemy as string, g, first)!;
+      expect(opening, enemy).toMatch(/^After this move /);
+      if (second !== undefined) expect(opening, enemy).toContain(`After this move comes ${nameOf(second)}`);
+      const { then } = g.content.enemies[enemy]!.pattern;
+      const later = movesLine(enemy as string, g, then.kind === "cycle" ? then.order[0] : then.options[0]!.action)!;
+      expect(later, enemy).not.toContain("After this move");
+      for (const line of [opening, later, movesLine(enemy as string, g)!]) expect(line, enemy).not.toContain("some fights");
+    }
   });
 
   // Regression (A4 r3, the fixer, 2026-12-21; LN746): the content gave the gate's things what A Hundred Days does to them,
