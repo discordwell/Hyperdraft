@@ -1,121 +1,128 @@
-// The slice's keepsakes (T4 unit pool, round 1, 2026-12-19; docs/yard/pelagic/mechanic/synthesis.md 8.3; LN2063a,
-// LN2079): the twelve named ones (ten of the pool and the two bosses' own), the ten more 8.3 asks and Gizzard Stone,
-// each naming one
-// rule of the fall, Shoal, Vent, ink or a colour. A keepsake is a relic whose `mech` is its rule (mechanics/types.ts
-// `KeepsakeData`); the pack builds each relic as the fixture does, with no passives.
-//
-// The ten new rules are not yet in the contract's closed `KeepsakeRule`: `PoolKeepsakeRule` holds them, and the
-// integrator joins them (types.ts, data.ts `KEEPSAKES_FALL`, words.ts, value.ts, terms.ts, and each reading site
-// below). Each is read at one place the fall already has:
-//
-// | Keepsake      | Rule            | Read where                                                                    |
-// |---------------|-----------------|-------------------------------------------------------------------------------|
-// | Cracked Jar   | `tendMore`      | round.ts, a tend: the follower's Tend and n more                              |
-// | Picked Bones  | `deathsFeed`    | floor.ts `followerDies`: each of her followers has n more Rich                |
-// | Bright Pebble | `fryAtStart`    | turn.ts `fallTurnStart` on turn 1: n fry join                                 |
-// | Pearl Shell   | `twoColours`    | turn.ts `fallTurnStart`: two or more colours among her sources, put n in      |
-// | Jawbone       | `gulpMore`      | floor.ts `gulpMore`: every gulp takes up to n more, a strike's or a card's    |
-// | Sea Glass     | `shoalVent`     | round.ts, beside the `shoalStrike` triggers: `least` or more struck, Vent n   |
-// | Crab Claw     | `theirDeadMine` | floor.ts `foeSinks`: a foe's death is put down by her                         |
-// | Cuttlebone    | `inkedVent`     | round.ts `fallTurnEnd`, after the floor's own: a turn she inks (flag taken, or given), Vent n |
-// | Sunken Log    | `eatMore`       | round.ts, an eater: the tuning's `eat` and n more (payload.ts's forecast too) |
-// | Pumice        | `ventKin`       | cardop.ts `vent`: when a Vent takes any food, each kin takes n                |
-// | Gizzard Stone | `gulpAny`       | round.ts `beforeBlocks`: Gulp on a guard, an eat and a tend too, after the strikers' |
-//
-// Their words go in words.ts `keepsakeText` and their roles in terms.ts `keepsakeRoles`, beside the named twelve's: the
-// result of this unit names each. The file imports no value but types.ts's two module ids, so mechanics (data.ts's list
-// of the fall's rules) may import it without a cycle.
+// The keepsakes: things Maren keeps for the run, each changing a rule. A keepsake's lines are the cards' own
+// (mechanics/fall/lines.ts); `fight:`, `won:` and `run:` lines are read outside a turn. The pack makes each a relic whose
+// `mech` is its rule. One that waits for a part of the game not there yet is marked so, and is in no offer.
 
 import type { ActNo, RelicDef } from "../../../packages/core/src/index.ts";
-import type { KeepsakeData, KeepsakeRule } from "../mechanics/types.ts";
-import { FALL, INK } from "../mechanics/types.ts";
+import type { Keepsake } from "../mechanics/types.ts";
+import { FALL } from "../mechanics/types.ts";
 
-/** The eleven rules the pool adds to the contract's `KeepsakeRule` (8.3). Every field beside `k` is a whole number (data.ts). */
-export type PoolKeepsakeRule =
-  | { readonly k: "tendMore"; readonly n: number } // Cracked Jar
-  | { readonly k: "deathsFeed"; readonly n: number } // Picked Bones
-  | { readonly k: "fryAtStart"; readonly n: number } // Bright Pebble
-  | { readonly k: "twoColours"; readonly n: number } // Pearl Shell
-  | { readonly k: "gulpMore"; readonly n: number } // Jawbone
-  | { readonly k: "shoalVent"; readonly least: number; readonly n: number } // Sea Glass
-  | { readonly k: "theirDeadMine" } // Crab Claw
-  | { readonly k: "inkedVent"; readonly n: number } // Cuttlebone
-  | { readonly k: "eatMore"; readonly n: number } // Sunken Log
-  | { readonly k: "ventKin"; readonly n: number } // Pumice
-  | { readonly k: "gulpAny" }; // Gizzard Stone
+export type NamedKeepsake = {
+  readonly name: string;
+  readonly rarity: RelicDef["rarity"];
+  readonly data: { readonly [FALL]: Keepsake };
+  /** The act whose boss alone gives it. */
+  readonly act?: ActNo;
+  /** What the game must have before it is offered. */
+  readonly waits?: string;
+};
 
-/** The contract's rule with the ten joined (types.ts `KeepsakeRule` holds both). */
-export type SliceKeepsakeRule = KeepsakeRule | PoolKeepsakeRule;
-/** A keepsake's data once the ten are joined: the fall reads every new rule. */
-export type SliceKeepsakeData = KeepsakeData | { readonly [FALL]: PoolKeepsakeRule };
+const keepsake = (name: string, rarity: RelicDef["rarity"], text: string, ...rule: readonly string[]): NamedKeepsake => ({ name, rarity, data: { [FALL]: { rule, text } } });
+const boss = (act: ActNo, name: string, text: string, ...rule: readonly string[]): NamedKeepsake => ({ ...keepsake(name, "boss", text, ...rule), act });
+const waits = (what: string, k: NamedKeepsake): NamedKeepsake => ({ ...k, waits: what });
 
-/** Their kinds, for data.ts `KEEPSAKES_FALL`. */
-export const POOL_KEEPSAKE_KINDS: readonly PoolKeepsakeRule["k"][] = ["tendMore", "deathsFeed", "fryAtStart", "twoColours", "gulpMore", "gulpAny", "shoalVent", "theirDeadMine", "inkedVent", "eatMore", "ventKin"];
-
-/**
- * A keepsake as the pack keys it, as cards.ts `NamedCard` is a card: its name, rarity and rule; a boss's own names the act
- * of its boss (keys.ts `FIGHTS`), whose reward alone offers it (core `RelicDef.acts`; the integrator's open item 4).
- */
-export type NamedKeepsake = { readonly name: string; readonly rarity: RelicDef["rarity"]; readonly data: SliceKeepsakeData; readonly act?: ActNo };
-
-const fallRule = (rule: SliceKeepsakeRule): SliceKeepsakeData => ({ [FALL]: rule }) as SliceKeepsakeData;
-
-/**
- * The relic's fields beside its `mech` that core reads itself: Mussel Shell's most health is core's `maxHp`, added as the
- * keepsake is given (no module reads a run's most health). The pack and the tests' fixture build each keepsake with it.
- */
-export function keepsakeCore(data: SliceKeepsakeData): Pick<RelicDef, "maxHp"> {
-  const rule = FALL in data ? data[FALL] : null;
-  return rule !== null && rule.k === "mostHealth" ? { maxHp: rule.n } : {};
-}
-
-/** The twelve named (8.3; keys.ts `KEEPSAKES` and `BOSS_KEEPSAKES`), with the rules the fixture holds. */
 export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
-  "glass-bottle": { name: "Glass Bottle", rarity: "common", data: fallRule({ k: "firstDeathFeeds", n: 3 }) },
-  "mussel-shell": { name: "Mussel Shell", rarity: "common", data: fallRule({ k: "mostHealth", n: 6 }) },
-  "old-shell": { name: "Old Shell", rarity: "uncommon", data: { [INK]: { k: "oldShell" } } },
-  squirt: { name: "Squirt", rarity: "uncommon", data: { [INK]: { k: "squirt", n: 1 } } },
-  "comb-of-light": { name: "Comb of Light", rarity: "uncommon", data: fallRule({ k: "combOfLight", n: 1 }) },
-  "shark-tooth": { name: "Shark Tooth", rarity: "uncommon", data: fallRule({ k: "firstStrikerThrough" }) },
-  // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence. It once spelled Gulp out (eating did not
-  // rest, and strikers and guards ate up to 2 as they acted) and doubled the hunt's Eats; with the keyword alone the
-  // doubled Eats left it worth nothing over 400 Hard fights, so they went too.
-  "hollow-stone": { name: "Hollow Stone", rarity: "rare", data: fallRule({ k: "hollowStone", gulp: 2 }) },
-  "warm-stone": { name: "Warm Stone", rarity: "rare", data: fallRule({ k: "ventMore", n: 1 }) },
-  "lantern-shard": { name: "Lantern Shard", rarity: "rare", data: fallRule({ k: "shoalMore", n: 2 }) },
-  blot: { name: "Blot", rarity: "rare", data: fallRule({ k: "blot" }) },
-  // Broadbill's at Act 1's boss, Auntie Glim's at Act 2's (synthesis 8.3: "Bill Chip (Broadbill's)").
-  "boss-1-keepsake": { name: "Bill Chip", rarity: "boss", data: fallRule({ k: "firstStrikerFight", power: 2 }), act: 1 },
-  "boss-2-keepsake": { name: "Scrap of Glim's Light", rarity: "boss", data: fallRule({ k: "alwaysGlow" }), act: 2 },
+  // ---- the run ---------------------------------------------------------------------------------------------------
+
+  "mussel-shell": keepsake("Mussel Shell", "common", "+8 most health.", "run: maxhp+8"),
+  "small-net": waits("a deck that can leave cards at home", keepsake("Small Net", "common", "Your deck may be two cards smaller.", "run: least-2")),
+  "fishing-float": keepsake("Fishing Float", "common", "As a fight opens, look at the top four cards of your deck and take one.", "fight: look(4)"),
+  "tide-table": keepsake("Tide Table", "common", "On your fourth turn of each fight, draw three more cards.", "starts if turn==4: draw(3)"),
+  "ships-bell": keepsake("Ship's Bell", "common", "The first follower you cast each fight costs 1 less and is Quick.", "static first_less: 1"),
+  spyglass: waits("an offer of four", keepsake("Spyglass", "uncommon", "Each offer shows a fourth card, one that goes with the deck you have.", "run: offer+1 leaning")),
+  purse: waits("a practice for passing", keepsake("Purse", "uncommon", "Every third time you pass a card, practise one of your cards.", "run: passes%3==0: practise(1)")),
+  "manganese-heart": keepsake("Manganese Heart", "uncommon", "On your first turn you can lay two sources.", "starts if turn==1: morelay(1)"),
+  "twin-shells": waits("a card taken twice", keepsake("Twin Shells", "rare", "The first card you take in each act comes twice.", "run: firsttake twice")),
+  "sailors-ledger": keepsake("Sailor's Ledger", "rare", "As your turn ends, each mana you leave unspent heals Maren 1, up to 10 a fight.", "ends: heal(unspent,10)"),
+
+  // ---- many small ones -------------------------------------------------------------------------------------------
+
+  "bright-pebble": keepsake("Bright Pebble", "common", "Each fight starts with a fry on your floor.", "fight: fry(1)"),
+  "sea-glass": keepsake("Sea Glass", "uncommon", "When four or more followers strike together, nothing can block them.", "static mass_clear: 4"),
+  "mermaids-purse": keepsake("Mermaid's Purse", "uncommon", "Every third fry that joins you in a fight is a 3/3 pup.", "static third_pup: 1"),
+  "full-net": keepsake("Full Net", "uncommon", "The first time each turn a follower finds no room on your floor, draw a card.", "noroom once: draw(1)"),
+  "lantern-shard": keepsake("Lantern Shard", "rare", "Shoal gives +2 for each other striker, not +1.", "static shoal_each: 2"),
+
+  // ---- up and back again -----------------------------------------------------------------------------------------
+
+  "brass-pulley": keepsake("Brass Pulley", "common", "The first follower you take back each turn costs 1 less to cast.", "lifted yours once: cheaper(it,1)"),
+  "egg-case": keepsake("Egg Case", "common", "When a follower goes back to your hand, drop 1 food.", "lifted yours: drop(1)"),
+  cork: keepsake("Cork", "uncommon", "When a fourth follower joins in one turn, gain 2 mana of any colour and draw a card.", "joins yours if n==4: mana(2); draw(1)"),
+  barnacles: keepsake("Barnacles", "uncommon", "The first follower to join each turn has grown 2.", "joins yours if n==1: grow(it,2)"),
+  "divers-weight": keepsake("Diver's Weight", "rare", "What the first follower you cast each fight does as it joins happens three times.", "static first_thrice: 1"),
+
+  // ---- mouths ----------------------------------------------------------------------------------------------------
+
+  "lunch-tin": keepsake("Lunch Tin", "common", "The first time food drops each fight, 3 more drop.", "drops oncefight: drop(3)"),
+  "crab-claw": keepsake("Crab Claw", "common", "When a kin sinks, your smallest follower grows 1.", "sinks kin: grow(small,1)"),
+  jawbone: keepsake("Jawbone", "uncommon", "Gulp eats up to 1 more.", "static gulp_more: 1"),
+  "gizzard-stone": keepsake("Gizzard Stone", "uncommon", "Gulp also works when a follower guards or eats. Strikers gulp first.", "static gulp_any: 1"),
+  "sunken-log": keepsake("Sunken Log", "uncommon", "A follower told to eat takes up to 4 food, not 2.", "static eat: 4"),
+  // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence.
+  "hollow-stone": keepsake("Hollow Stone", "rare", "All followers gain Gulp 2.", "static all_gulp: 2"),
+  "whale-tooth": waits("growth kept from fight to fight", keepsake("Whale Tooth", "rare", "Your biggest follower keeps half of what it has grown for the next fight it joins.", "won: carry(big,0.5)")),
+  "crossed-spines": keepsake("Crossed Spines", "rare", "The first time each follower grows in a turn, the hunter takes 1.", "grows yours each: hit(hunter,1)"),
+
+  // ---- fire ------------------------------------------------------------------------------------------------------
+
+  kettle: keepsake("Kettle", "common", "Your first Vent each turn burns 1 food more than there is.", "static kettle: 1"),
+  "cracked-jar": keepsake("Cracked Jar", "common", "As your turn ends, drop 1 food for each mana you leave unspent.", "ends: drop(unspent)"),
+  pumice: keepsake("Pumice", "uncommon", "When you Vent, each kin takes 1 for every two food burned, at least 1.", "vents: hit(kins,max(1,n//2))"),
+  "ash-tray": keepsake("Ash Tray", "uncommon", "For every three food you Vent at once, drop 1.", "vents: drop(n//3)"),
+  "warm-stone": keepsake("Warm Stone", "rare", "Vent deals 1 more for each food.", "static vent_more: 1"),
+
+  // ---- the dead --------------------------------------------------------------------------------------------------
+
+  "glass-bottle": keepsake("Glass Bottle", "common", "The first follower to sink each fight leaves 3 more food.", "sinks yours oncefight: drop(3)"),
+  "picked-bones": keepsake("Picked Bones", "common", "Your followers leave 1 more food when they sink.", "sinks yours: drop(1)"),
+  "rusty-bell": keepsake("Rusty Bell", "common", "The first time a follower sinks each turn, the hunter takes 3.", "sinks yours once: hit(hunter,3)"),
+  "whale-rib": waits("a deck that can leave cards at home", keepsake("Whale Rib", "uncommon", "Each fight starts with the two dearest followers you left at home in your spent pile.", "fight: homebones(2)")),
+  "rib-cage": keepsake("Rib Cage", "uncommon", "Followers that join from your spent pile are Quick and have grown 2.", "static fromspent: 2"),
+  "bit-of-amber": keepsake("Bit of Amber", "uncommon", "Once a fight, as your turn starts, the biggest follower to sink last round joins again.", "starts oncefight: amber()"),
+  "grave-goods": keepsake("Grave Goods", "rare", "When four followers have sunk in a fight, you have one more mana each turn for that fight.", "sinks yours if n==4: stone(1)"),
+
+  // ---- spines ----------------------------------------------------------------------------------------------------
+
+  "spiny-shell": keepsake("Spiny Shell", "common", "The first follower hit each round deals its power to the hunter.", "struck yours once: hit(hunter,pw(sub))"),
+  "iron-filings": keepsake("Iron Filings", "uncommon", "After a round in which none of your guards sank, each of them grows 1.", "survives: growguards(1)"),
+  "loose-spine": keepsake("Loose Spine", "uncommon", "What strikes one of your guards is Stung 1.", "struck yours: sting(it,1)"),
+  "jar-of-stings": waits("the cards that sting", keepsake("Jar of Stings", "rare", "Whenever a foe is Stung, it is Stung 1 more.", "static sting_more: 1")),
+
+  // ---- ink and tricks --------------------------------------------------------------------------------------------
+
+  "message-in-a-bottle": keepsake("Message in a Bottle", "common", "The first trick you play each fight costs nothing.", "static firsttrick_free: 1"),
+  "squid-pen": keepsake("Squid Pen", "common", "When you ink, a follower in your hand that costs 2 or less joins, free.", "ink: freejoin(2)"),
+  squirt: keepsake("Squirt", "uncommon", "When you ink, each foe takes 1 for each ink this fight.", "ink: hit(foes,inks)"),
+  cuttlebone: keepsake("Cuttlebone", "uncommon", "When you ink, take the dearest trick in your spent pile back to your hand.", "ink: regaintrick()"),
+  "music-box": keepsake("Music Box", "uncommon", "Your first trick each turn costs 1 less.", "static trick_less: 1"),
+  "moon-snail-collar": keepsake("Moon Snail Collar", "uncommon", "When you play your third trick in a turn, gain three mana of any colour.", "trick if tricks==3: mana(3)"),
+  inkwell: keepsake("Inkwell", "rare", "A source you ink with does what all three colours do.", "static ink_source_all: 1"),
+  blot: keepsake("Blot", "rare", "On a turn you ink, the hunt neither eats nor Calls.", "static blot: 1"),
+
+  // ---- sources, guests and giants --------------------------------------------------------------------------------
+
+  "pearl-shell": keepsake("Pearl Shell", "common", "When you lay a source, drop 1 food.", "lays: drop(1)"),
+  "cracked-stone": keepsake("Cracked Stone", "uncommon", "When you lay a source, each foe takes 1.", "lays: hit(foes,1)"),
+  driftwood: keepsake("Driftwood", "uncommon", "When one of your sources sinks, take it back to your hand.", "sourcesinks: sourceback()"),
+  cairn: keepsake("Cairn", "rare", "You can lay two sources a turn.", "static lays: 1"),
+  "mooring-rope": waits("guests", keepsake("Mooring Rope", "common", "A follower with a guest has +0/+2.", "static host_tough: 2")),
+  "rent-book": waits("guests", keepsake("Rent Book", "rare", "A follower with two guests strikes once more.", "static two_guests: 1")),
+  "leather-trunk": keepsake("Leather Trunk", "uncommon", "Your Young need 2 less food to grow up.", "static young_less: 2"),
+  ambergris: keepsake("Ambergris", "uncommon", "The first time each turn a follower hits the hunter for 6 or more, draw two cards.", "hurts yours if n>=6 and it is hunter once: draw(2)"),
+  "twin-pearl": keepsake("Twin Pearl", "rare", "The first follower you cast each fight that costs 5 or more joins with a twin.", "static twin: 5"),
+
+  // ---- the bosses' own -------------------------------------------------------------------------------------------
+
+  "bill-chip": boss(1, "Bill Chip", "Your first striker each turn has Through, and +1 power for each turn of the fight so far.", "static firststriker: turn"),
+  "torn-sail": boss(1, "Torn Sail", "The first follower to sink each turn comes back to your hand as your next turn starts, and costs 1 less.", "sinks yours once: sail(it)"),
+  "scrap-of-glims-light": boss(2, "Scrap of Glim's Light", "The first kin you Dazzle each fight joins you.", "dazzled kin oncefight: takeit(it)"),
+  "glims-rod": boss(2, "Glim's Rod", "The kin block your smallest strikers first.", "static kin_small: 1"),
 };
 
-/** The ten more (8.3): four common, four uncommon, two rare; and Gizzard Stone, uncommon: the pool of twenty-one is 6, 9 and 6. */
-export const POOL_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
-  // The fall: Tend pays more (Heat's waiters).
-  "cracked-jar": { name: "Cracked Jar", rarity: "common", data: fallRule({ k: "tendMore", n: 1 }) },
-  // The fall: every loss feeds a little, where Glass Bottle feeds the first a lot.
-  "picked-bones": { name: "Picked Bones", rarity: "common", data: fallRule({ k: "deathsFeed", n: 1 }) },
-  // Shoal: a fry waiting on the floor when each fight opens.
-  "bright-pebble": { name: "Bright Pebble", rarity: "common", data: fallRule({ k: "fryAtStart", n: 1 }) },
-  // A colour: a second colour among her sources feeds the fall each turn (Comb of Light's partner).
-  "pearl-shell": { name: "Pearl Shell", rarity: "common", data: fallRule({ k: "twoColours", n: 1 }) },
-  // The fall: Gulp's partner (the Pelican Eel, Basket Star).
-  jawbone: { name: "Jawbone", rarity: "uncommon", data: fallRule({ k: "gulpMore", n: 1 }) },
-  // The owner, 2026-12-21: "split it into two artifacts "All followers gain Gulp 2" and "Gulp triggers on any action, not
-  // only attacking (attackers eat first)"". Hollow Stone is the first; this is the second, a gizzard's own stone. A Wait is
-  // no action, so a follower that waits gulps nothing.
-  "gizzard-stone": { name: "Gizzard Stone", rarity: "uncommon", data: fallRule({ k: "gulpAny" }) },
-  // Shoal meets Vent (the Glow and Heat bridge).
-  "sea-glass": { name: "Sea Glass", rarity: "uncommon", data: fallRule({ k: "shoalVent", least: 3, n: 1 }) },
-  // The fall: what she kills counts toward what she put down (the Vent Keeper's count).
-  "crab-claw": { name: "Crab Claw", rarity: "uncommon", data: fallRule({ k: "theirDeadMine" }) },
-  // Ink meets Vent: the turn she inks vents, before the hunt can eat.
-  cuttlebone: { name: "Cuttlebone", rarity: "uncommon", data: fallRule({ k: "inkedVent", n: 1 }) },
-  // The fall: every eater takes more, so every bite grows more.
-  "sunken-log": { name: "Sunken Log", rarity: "rare", data: fallRule({ k: "eatMore", n: 1 }) },
-  // Vent past the kin: each Vent wounds every kin too.
-  pumice: { name: "Pumice", rarity: "rare", data: fallRule({ k: "ventKin", n: 1 }) },
-};
+/** The keepsakes in the game: every one that waits for nothing. */
+export const SLICE_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = Object.fromEntries(Object.entries(NAMED_KEEPSAKES).filter(([, k]) => k.waits === undefined));
 
-/** The slice's keepsakes whole: the pool's twenty-one and the bosses' two. */
-export const SLICE_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = { ...NAMED_KEEPSAKES, ...POOL_KEEPSAKES };
+/** What core itself reads of a keepsake: the most health its `run: maxhp+N` line adds as she gets it. */
+export function keepsakeCore(data: NamedKeepsake["data"]): Pick<RelicDef, "maxHp"> {
+  const more = data[FALL].rule.map((r) => /^run: maxhp\+(\d+)$/.exec(r)?.[1]).find((n) => n !== undefined);
+  return more === undefined ? {} : { maxHp: Number(more) };
+}
