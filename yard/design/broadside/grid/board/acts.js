@@ -21,7 +21,7 @@ export function acts(events, bodies) {
       if (now?.do !== 'side' || now.id !== e.id || now.side !== e.side) now = push({ do: 'side', id: e.id, side: e.side, face: e.face, lines: [] })
       now.lines.push({ from: e.from, cells: e.cells }); if (e.shot) now.some = e.shot
     } else if (e.t === 'shot') now = push({ do: 'shot', id: e.id, cells: e.cells, at: e.at })
-    else if (e.t === 'held') now = next?.t === 'hit' && events.slice(i + 1, i + 4).some((g) => g.t === 'gone' && g.id === e.id) ? push({ do: 'strike', id: e.id, at: next.cell ?? at.get(e.by), on: e.by }) : push({ do: 'held', id: e.id, by: e.by })
+    else if (e.t === 'held') now = next?.t === 'hit' && events.slice(i + 1, i + 8).some((g) => g.t === 'gone' && g.id === e.id) ? push({ do: 'strike', id: e.id, at: next.cell ?? at.get(e.by), on: e.by }) : push({ do: 'held', id: e.id, by: e.by })
     else if (e.t === 'hit') { if (!now) now = push({ do: 'push' }); now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e, cell: e.cell ?? at.get(e.to) }) }
     else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e }); else push({ do: 'gone', id: e.id, why: e.why }) }
     else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece }) }

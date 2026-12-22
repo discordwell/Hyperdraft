@@ -10,8 +10,8 @@ export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 4
 const both = (o) => [...o, ...o.slice().reverse().map(([x, z]) => [x, -z])], PI = Math.PI
 
 /** the lamps and the drives. `ice`: what a ship's own lamps give to the ice round it */
-export const COLD = { lamp: '#e2f3ff', drive: '#58b4ff', ice: '#4b9dff' }, WARM = { lamp: '#ffe0ae', drive: '#ffab52', ice: '#ff9a40' }
-const MINT = { lamp: '#d6fff0', drive: '#4be0c0', ice: '#34c8a8' }, VIOLET = { lamp: '#eae4ff', drive: '#9a8cff', ice: '#7f70ff' }
+export const COLD = { lamp: '#e2f3ff', drive: '#58b4ff', ice: '#6fb2ff' }, WARM = { lamp: '#ffe0ae', drive: '#ffab52', ice: '#ffd8a4' }
+const MINT = { lamp: '#d6fff0', drive: '#4be0c0', ice: '#62dcc0' }, VIOLET = { lamp: '#eae4ff', drive: '#9a8cff', ice: '#9d92ff' }
 
 // ---------------------------------------------------------------- the shapes. hue(colour, how much it shines by itself)
 const hue = (g, c, shine = 0) => { g.K = { c: new T.Color(c), r: 0, m: 0, g: shine, d: 0, t: 0 }; return g }
@@ -54,6 +54,20 @@ const SHAPES = {
   torpedo(g) { hue(g, '#cfeeff', 0.5).spun(0, 0, 0, [[0.5, -5.4], [1.25, -4.4], [1.25, 1.8]], 12); hue(g, '#ffffff', 2.6).spun(0, 0, 0, [[1.25, 1.8], [1.05, 3.6], [0.1, 5.2]], 12); g.sides((s) => hue(g, '#8fd0ff', 0.4).box(-4.4, -0.1, s * 1.8, 1.8, 0.3, 1.5)) },
   /** hers: short, thick, all engine, and a great fender at its bow */
   tug(g) { hull(g, [[-6, 2.5], [-5, 3.5], [3, 3.5], [5.8, 2.1]], 1.8, { paint: '#7a3a2a', deck: '#c99a5c' }); hue(g, '#fff2da', 0.7).box(0.6, 1.8, 0, 3.6, 3.2, 4, { bev: 0.3 }); hue(g, '#c8863a', 0.4).box(-2.8, 1.8, 0, 1.8, 3.8, 1.8); hue(g, '#2a1c18', 0).prism(both([[5, 2.9], [7, 1.9], [7.4, 0]]), 0, 2.4, { bev: 0.3 }) },
+  /** a raft with a ramp at each end and the wheel in the middle that its chain runs over: it has no bow */
+  ferry(g) {
+    hue(g, '#3a6ea8', 0.1).prism([[-13, -7], [13, -7], [13, 7], [-13, 7]], -1, 1.8, { bev: 0.5 }); hue(g, '#d3e6f7', 0.25).box(0, 1.8, 0, 24.6, 0.3, 12.6, { bev: 0 }); hue(g, '#2f5a90', 0).box(0, 2.1, 0, 25, 0.2, 3, { bev: 0 })
+    for (const e of [-1, 1]) { hue(g, '#f4faff', 0.9).prism([[13, -5.2], [17.5, -4], [17.5, 4], [13, 5.2]].map(([x, z]) => [x * e, z]), 0.4, 1.6, { bev: 0.2 }); g.sides((s) => hue(g, '#8fb9e2', 0.3).box(e * 7, 2.1, s * 4.4, 7, 2.4, 2.6, { bev: 0.2 })) }
+    g.sides((s) => hue(g, '#f4faff', 0.6).box(0, 2.1, s * 5, 3, 7, 2.2, { bev: 0.2 })); hue(g, '#f4faff', 0.6).box(0, 8, 0, 2.4, 1.6, 12, { bev: 0.2 })
+  },
+  /** a floating dock that lies where it lies: two walls, a lit slot between them, and boats inside */
+  depot(g) {
+    g.sides((s) => { hue(g, '#37679c', 0.1).box(0, -1, s * 9.6, 40, 8, 5.4, { bev: 0.6 }); hue(g, '#d9e8f6', 0.25).box(0, 7, s * 9.6, 38.4, 0.4, 4.2, { bev: 0 }); for (let i = 0; i < 4; i++) hue(g, i % 2 ? '#7fb2e4' : '#f4faff', 0.4).box(-14 + i * 9, 7.4, s * 9.6, 5, 1.6 + (i % 3), 3, { bev: 0.2 }) })
+    hue(g, '#28538c', 0.1).box(-2, -1, 0, 35, 1.4, 15, { bev: 0 }); hue(g, '#9fd0ff', 1.6).box(-2, 0.4, 0, 33, 0.15, 11, { bev: 0 }); hue(g, '#f4faff', 0.55).box(-17, 0, 0, 5, 9.5, 24, { bev: 0.5 }).box(-17, 9.5, 0, 3, 4, 9, { bev: 0.3 })
+    for (const x of [-8, 2, 11]) hue(g, '#1f3d66', 0).prism(both([[x - 3.6, 1.6], [x + 1, 1.9], [x + 4, 0.2]]), 0.6, 2.6, { bev: 0.3 }); g.sides((s) => hue(g, '#e6f2ff', 0.5).box(15, 7.4, s * 6.4, 1.4, 1.4, 11, { bev: 0.1 }))
+  },
+  /** hers: three that go together, each most of all what it carries */
+  bombers(g) { for (const [x, z] of [[5, 0], [-4, -7], [-4, 7]]) { hue(g, '#e0b070', 0.4).prism(both([[-4, 1.2], [-2.6, 2.8], [1.4, 2.4], [4, 0.4]]).map(([a, b]) => [a + x, b + z]), 0, 1.7, { bev: 0.3 }); hue(g, '#fff0d4', 1.1).ball(x - 0.4, 2.2, z, 1.7, 10, 6) } },
   /** an old ship frozen in: the frame of her house, a hatch or two, snow */
   hulk(g) { hull(g, [[-15, 3.6], [-13.6, 4.6], [9, 4.6], [15.5, 0.6]], 3, { paint: '#59606c', deck: '#7d8794' }); hue(g, '#6e7682', 0).box(-9.5, 3, 0, 5, 4.4, 6.6, { bev: 0.2 }).box(-9.8, 7.4, 0, 2.4, 3, 2.4); for (const x of [-2.6, 2.4, 7.2]) hue(g, '#2b3038', 0).box(x, 3.2, 0, 3.4, 0.4, 5, { bev: 0 }) },
 }
@@ -66,39 +80,43 @@ export const BOATS = {
   chaser: { long: 26, wide: 15, light: MINT, lamps: [[12.6, 2.4, 0, 2.6], [-4, 5, 0, 2.2]], jets: [[-12.6, 0, 2.4]], wake: [84, 8] },
   freighter: { long: 30, wide: 10, light: COLD, lamps: [[-11.6, 9.6, 0, 3.4], [13.8, 3, 0, 2.6]], jets: [[-15.6, -2.4, 1.7], [-15.6, 2.4, 1.7]], wake: [42, 13] },
   icebreaker: { long: 24, wide: 14, light: COLD, lamps: [[-0.4, 10, -2.4, 2.8], [-0.4, 10, 2.4, 2.8], [11, 4.4, 0, 3]], jets: [], wake: [62, 7], breaks: true },
-  fireboat: { long: 18, wide: 8, light: { lamp: '#e0fbff', drive: '#58d4ff', ice: '#38a6cc' }, lamps: [[-3.6, 10, 0, 3]], jets: [[-9.6, 0, 1.7]], wake: [30, 8], water: true },
+  fireboat: { long: 18, wide: 8, light: { lamp: '#e0fbff', drive: '#58d4ff', ice: '#6cc8ea' }, lamps: [[-3.6, 10, 0, 3]], jets: [[-9.6, 0, 1.7]], wake: [30, 8], water: true },
   torpedoboat: { long: 23, wide: 14, light: VIOLET, lamps: [[-7.4, 5, -3.6, 2.4], [-7.4, 5, 3.6, 2.4]], jets: [[-11.6, -5.4, 1.6], [-11.6, 5.4, 1.6]], wake: [34, 11] },
   minelayer: { long: 25, wide: 10, light: VIOLET, lamps: [[5, 6.6, 0, 3]], jets: [[-13, 0, 1.6]], wake: [30, 9] },
   mine: { long: 6, wide: 6, light: VIOLET, lamps: [[0, 3, 0, 3.4, 2.2]], jets: [], wake: null, still: true },
-  torpedo: { long: 10, wide: 3, light: { lamp: '#ffffff', drive: '#8fe0ff', ice: '#4aa6e0' }, lamps: [[4.6, 0.6, 0, 3.6]], jets: [[-5.6, 0, 1.9]], wake: [86, 3] },
+  torpedo: { long: 10, wide: 3, light: { lamp: '#ffffff', drive: '#8fe0ff', ice: '#6fc0f0' }, lamps: [[4.6, 0.6, 0, 3.6]], jets: [[-5.6, 0, 1.9]], wake: [86, 3] },
   tug: { long: 13, wide: 7, light: WARM, lamps: [[0.6, 5.6, 0, 3.6]], jets: [[-6.6, 0, 1.7]], wake: [22, 7] },
+  ferry: { long: 35, wide: 15, light: COLD, lamps: [[0, 10, -5, 3], [0, 10, 5, 3], [17, 2.4, 0, 2.4], [-17, 2.4, 0, 2.4]], jets: [], wake: null, chain: 120 },
+  depot: { long: 42, wide: 26, light: COLD, lamps: [[-17, 14.6, 0, 3.6], [19, 8, -9.6, 3], [19, 8, 9.6, 3], [15, 9.4, 0, 2.6]], jets: [], wake: null },
+  bombers: { long: 18, wide: 19, light: WARM, lamps: [[9, 1.4, 0, 2.2]], jets: [[1, 0, 1.4], [-8, -7, 1.4], [-8, 7, 1.4]], wake: [26, 10] },
   hulk: { long: 31, wide: 9, light: COLD, lamps: [], jets: [], wake: null, still: true, dead: true },
 }
 
 // ---------------------------------------------------------------- what a hull is drawn with
 const SUN = { value: new T.Vector3(0, 1, 0) }
 export const sunAt = (v) => SUN.value.copy(v)
-const V = (rim) => `varying vec3 vN, vP, vC; varying float vS; void main(){ vec3 p = position, n = normal; ${rim ? 'vec2 o = n.xz; p.xz += o/max(length(o), 0.35)*0.85; p.y -= 1.4;' : ''} vP = p; vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
+const V = (rim) => `varying vec3 vN, vP, vC; varying float vS, vY; void main(){ vec3 p = position, n = normal; ${rim ? 'vec2 o = n.xz; p.xz += o/max(length(o), 0.35)*0.85; p.y -= 1.4;' : ''} vP = p; vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
   #ifdef USE_INSTANCING
     p = (instanceMatrix*vec4(p, 1.0)).xyz; n = mat3(instanceMatrix)*n;
   #endif
   #ifdef USE_INSTANCING_COLOR
     vC *= instanceColor;
   #endif
-  vN = normalize(mat3(modelMatrix)*n); gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); }`
-const F = `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun, uWarm; uniform float uDark, uCut, uGone, uSnow, uRim, uFade; uniform vec2 uFrom;
+  vN = normalize(mat3(modelMatrix)*n); vec4 w = modelMatrix*vec4(p, 1.0); vY = w.y; gl_Position = projectionMatrix*viewMatrix*w; }`
+const F = `varying vec3 vN, vP, vC; varying float vS, vY; uniform vec3 uSun, uWarm, uTo; uniform float uDark, uCut, uGone, uSnow, uRim; uniform vec2 uFrom;
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
-  void main(){ if(uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0))) discard; vec3 edge = vec3(0.0);
+  void main(){ if(vY < -4.0 || uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // under the ice, or on the other side of the break
+    vec3 edge = vec3(0.0);
     if(uGone > 0.0){ float g = dot(vP.xz, uFrom)/18.0*0.5 + 0.5 + (hash(floor(vP.xz*0.9)) - 0.5)*0.5, k = uGone*1.7 - 0.35; if(g < k) discard; edge = vec3(1.0, 0.80, 0.48)*3.0*smoothstep(0.22, 0.0, g - k); }
     vec3 N = normalize(vN), al = mix(vC, vec3(0.80, 0.87, 0.95), uSnow*smoothstep(0.35, 0.8, N.y)*0.6); float l = max(dot(N, uSun), 0.0);
-    vec3 c = al*(vec3(1.0, 0.90, 0.80)*1.05*l + vec3(0.17, 0.23, 0.34)*(0.7 + 0.3*N.y)) + al*vS*(1.0 - uDark)*0.62; c += (al*0.8 + 0.25)*uWarm*(0.45 + 0.55*max(dot(N, normalize(vec3(uFrom.x, 0.9, uFrom.y))), 0.0)) + edge;
-    c *= uRim; c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), uFade); }`
-const skin = (rim) => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, transparent: false, uniforms: { uSun: SUN, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uSnow: { value: 0 }, uRim: { value: rim ? 0.05 : 1 }, uFade: { value: 1 }, uFrom: { value: new T.Vector2(1, 0) } }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F })
+    vec3 c = al*(vec3(1.0, 0.90, 0.80)*1.05*l + vec3(0.17, 0.23, 0.34)*(0.7 + 0.3*N.y)) + al*vS*(1.0 - uDark)*0.62; c += (al*0.8 + 0.25)*uWarm*(0.45 + 0.55*max(dot(N, uTo), 0.0)) + edge;
+    c *= uRim; c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0); }`
+const skin = (rim) => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, transparent: false, uniforms: { uSun: SUN, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uSnow: { value: 0 }, uRim: { value: rim ? 0.05 : 1 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from her */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards her */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F })
 const geo = (name) => shape(`boat ${name}`, SHAPES[name], 5)
 /** One ship: its hull twice, the second a little wider and black, so that it stands off the light it lies in. */
 export function body(name) {
   const g = new T.Group(), a = new T.Mesh(geo(name), skin(false)), b = new T.Mesh(geo(name), skin(true)); a.renderOrder = 1; g.add(b, a); g.skins = [a.material, b.material]
-  g.dress = (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.set(o[k]); else if (u.value.isVector2) u.value.set(...o[k]); else u.value = o[k] } }; return g
+  g.dress = (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }; return g
 }
 /** What is left of a ship: plates, n at most. */
 export function chips(n) { const m = new T.InstancedMesh(shape('boat chip', (g) => hue(g, '#ffffff', 0.12).prism([[0.6, -0.35], [0.4, 0.45], [-0.5, 0.3], [-0.6, -0.4]], -0.14, 0.14, { bev: 0.05, both: true })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.count = 0; return m }
