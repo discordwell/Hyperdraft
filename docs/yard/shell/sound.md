@@ -35,4 +35,8 @@ Then `node tools/audio/build.ts --game <id>`, `node tools/audio/report.ts --game
   told only by a `pose`, a `stamp` or a `hold` is silent.
 - **Tried on Pelagic** (`6ba2c6e96` with the shared commit `c6f21fc5f` picked onto it): these lines typecheck, the report
   passes, and 40 acts play in Chromium and in WebKit with sound and track. Its client suite then fails in that one test.
-- **More than nine:** write a `GameAudio` of the game's own, or spread `sharedAudio(…)` and answer `event` and `beat` first.
+- **More than nine:** draw them as patches in `games/<id>/audio/patches.ts`, and hand them to both sides, as Last Train
+  does. The report: `sharedTable(import.meta.dirname, TRACK, PATCHES)`. The page: spread `sharedAudio(…)`, give
+  `sounds: soundsFrom({ ...SHARED_PATCHES, ...PATCHES })`, and answer `event` and `beat` first. A sound that depends on
+  more than its one event (the third of a run, 200 ms late, the music down under it) is a `sound` beat in the game's cue
+  table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
