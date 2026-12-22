@@ -170,16 +170,18 @@ export class RecordingWorld implements AudioWorld {
     return Promise.resolve(new Buffer(2, Math.max(1, Math.round(rate * bed.seconds)), rate, { bed }) as unknown as AudioBuffer);
   }
 
-  /** Every media element the page made for a file bed, in order. */
+  /** Every media element the page made for a file bed, in order, and the file each was made for. */
   readonly elements: HTMLMediaElement[] = [];
+  readonly files: string[] = [];
 
   element(files: readonly string[]): HTMLMediaElement | null {
     const src = files[0];
     if (src === undefined) return null;
     let paused = true;
     let loads = 0;
-    const el = { src, loop: true, preload: "auto", currentTime: 0, get paused() { return paused; }, get loads() { return loads; }, play: () => ((paused = false), Promise.resolve()), pause: () => void (paused = true), load: () => void loads++ } as unknown as HTMLMediaElement;
+    const el = { src, loop: true, preload: "auto", currentTime: 0, get paused() { return paused; }, get loads() { return loads; }, play: () => ((paused = false), Promise.resolve()), pause: () => void (paused = true), load: () => void loads++, removeAttribute(name: "src") { el[name] = ""; } } as unknown as HTMLMediaElement;
     this.elements.push(el);
+    this.files.push(src);
     return el;
   }
 

@@ -20,9 +20,10 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { script } from "../facts.tsx";
 import { layerOf } from "../grid.tsx";
 import { kindId } from "../../mechanics/course/kinds.ts";
+import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
+import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
 import { HINTS } from "../hints.tsx";
 import { tutorial } from "../wiki.tsx";
@@ -52,6 +53,7 @@ import { game } from "../../content/index.ts";
 import { keepersHeld } from "../stats.tsx";
 import { act3FightId } from "../../content/act3/fights.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
+import { script } from "./scripted.ts";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
 /** A page's text with its tags taken out: a sentence the page draws through Words keeps its terms in spans of their own. */
@@ -83,12 +85,17 @@ const frame = (id: string): DelveState => {
   return structuredClone(f.save) as DelveState;
 };
 
-/** A store on `state`, and its page's markup on a phone's box of `size` (the box's context, as App gives it). */
-function onPhone(state: DelveState, size: Size, kind: InputKind = "mouse", then?: (store: Store<Shape>) => void): { readonly markup: string; readonly model: Model; readonly box: ReturnType<typeof phoneBox> } {
-  setInputKind(kind, undefined);
+/** The page's store on a state. */
+function storeOn(state: DelveState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  return store;
+}
+
+/** A store on `state` (a new one, or `store`, for a page drawn at many sizes), and its page's markup on a phone's box of `size` (the box's context, as App gives it). */
+function onPhone(state: DelveState, size: Size, kind: InputKind = "mouse", then?: (store: Store<Shape>) => void, store: Store<Shape> = storeOn(state)): { readonly markup: string; readonly model: Model; readonly box: ReturnType<typeof phoneBox> } {
+  setInputKind(kind, undefined);
   then?.(store);
   const box = phoneBox(size);
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
@@ -466,6 +473,25 @@ describe("the words for the hand that plays", () => {
 // delve-merge (2026-12-20): what the lane added while the phone form was built (the event page, the keepers' things on
 // the bar and on a reward), each given its phone arrangement: a finger's size, the text floors, nothing on hover alone.
 describe("the lane's new parts on a phone (delve-merge)", () => {
+  // Regression (the page looked at by hand at 750 by 340, 2026-12-22): it said "Keld raised Mattock to bluesilver." and
+  // drew no Mattock.
+  it("draws the card a night at the bunk went on, raised or burned, beside what became of it", () => {
+    for (const work of ["sit", "burn"] as const) {
+      let pick: NightCard | undefined;
+      const { markup, model } = onPhone(frame(FRAME.rest), { w: 750, h: 340 }, "touch", (store) => {
+        pick = nightsAt(store.obs())!.cards[work][0]!;
+        store.send({ kind: "act", key: pick.key });
+      });
+      const from = markup.indexOf(`data-night-done="${work}"`);
+      expect(from, work).toBeGreaterThan(0);
+      const done = innerDiv(markup, from);
+      const card = spentCard(model, model.obs!)!.card;
+      expect(card.tier, work).toBe(pick!.card.tier + (work === "sit" ? 1 : 0));
+      expect(tagsWith(done, { "data-card-zone": work === "sit" ? "sit" : "removed" }), work).toHaveLength(1);
+      expect(done.replace(/<[^>]*>/g, ""), work).toContain(spentWords(work, card));
+    }
+  });
+
   it("draws an event's page laid out for a phone: its keeper, name and picture, each choice a finger tall with its price at rest", () => {
     const s = frame(FRAME.bench);
     const ev = client.engine.observe(s).event;
@@ -1034,10 +1060,13 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
   // into the foot of the run bar's act and deck.
   it("stands every press of a foe's intent, the unread stamp's too, under the run bar, at its highest", () => {
     let stamps = 0;
-    for (const f of (staged ??= script(null).frames))
+    for (const f of (staged ??= script(null).frames)) {
+      // A foe stands on a fight's page alone.
+      const save = f.save as DelveState | null;
+      if (save?.inner.screen.screen !== "encounter") continue;
+      const store = storeOn(save);
       for (const s of PHONES) {
-        if (f.save === null) continue;
-        const { markup } = onPhone(f.save as DelveState, s);
+        const { markup } = onPhone(save, s, "mouse", undefined, store);
         for (const t of tagsWith(markup, { "data-head-of": null })) {
           const fig = figOf(t, "data-head-of");
           // Highest: a line of as many rows as it likes under it, where the intent stands in its line's room.
@@ -1051,6 +1080,7 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
           if (head.includes("data-intent-unread")) stamps++;
         }
       }
+    }
     expect(stamps).toBeGreaterThan(0);
   });
 

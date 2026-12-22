@@ -5,8 +5,8 @@
 // - `short` is the popout, one or two plain sentences. `page` says exactly how it works, one rule a sentence.
 // - Every number is read from the game's data (content/economy.ts, content/road.ts, mechanics/wick.ts), never typed.
 // - `makes` and `reads` are read from the cards, the relics and the foes (packages/wiki/src/roles.ts).
-// - No page here tells a surprise of the game's lead: what a boss becomes when it falls, what the dark water holds, or
-//   any foe of Act 2 or after. test/terms.test.ts holds the file to that.
+// - No page here tells a surprise of the game's lead: what a boss becomes when it falls, what an answer in the dark
+//   water gives, or any foe of Act 2 or after. test/terms.test.ts holds the file to that.
 // - The client reads this file, and so does Node: it imports no .tsx.
 
 import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";
@@ -22,7 +22,7 @@ import { road, wreck } from "../content/road.ts";
 import type { CardData, CountOf, Does, Happened, Rule } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
 import { reachOf } from "../mechanics/road.ts";
-import { WICK_TUNING, carryRule, flameOf, wickRule } from "../mechanics/wick.ts";
+import { WICK_TUNING, beaconRule, carryRule, flameOf, wickRule } from "../mechanics/wick.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** Every term's id. A status's is the status's own id: Flame's is `grit`. */
@@ -92,7 +92,7 @@ const DOES: Readonly<Partial<Record<Does, readonly RoleOf[]>>> = {
   catch: makes(T.catches), spend: makes(T.spend),
   burn: makes(T.burn), burnUpTo: makes(T.burn), burnHand: makes(T.burn), burnTop: makes(T.burn),
   firefly: makes(T.firefly), brighter: reads(T.firefly), shadow: makes(T.shadow),
-  cover: makes(T.light), putOut: reads(T.light), putOutOrHurt: reads(T.light),
+  cover: makes(T.light), putOut: reads(T.light),
   drop: reads(T.block), lose: reads(T.flame), raft: reads(T.block), wave: reads(T.block), calm: reads(T.block, T.stays),
   bleed: reads(T.bleeding), bleedAll: reads(T.bleeding),
   // Drift Net gives what you had, so neither names a way of its own to come by one.
@@ -263,6 +263,7 @@ const row = (r: Row): GameTerm => ({ ...r, page: [r.short, ...r.page], makes: ro
 export const rules: readonly AskRule[] = [
   { id: "wick.spark", title: "How the wick lights", text: wickRule },
   { id: "wick.carry", title: "How the lantern stays lit", text: carryRule },
+  { id: "wick.beacon", title: "What a beacon takes", text: beaconRule },
 ];
 
 export const terms: GameTerms = {
@@ -341,6 +342,7 @@ export const terms: GameTerms = {
         "If the last foe falls after your turn has ended, what counts is the energy you ended it with.",
         `A win that adds a light also shows more of the chart: ${word(reachOf(1))} rows ahead with one light, and one row more for each light after.`,
         "What it has shown on the chart stays shown when it goes out.",
+        `Win at a beacon with exactly 1 energy left and the beacon takes its lights, the new one too: ${WICK_TUNING.beacon} max health for each. You begin the next act with it dark.`,
         `${card("cover")} keeps it lit after any win.`,
         ...each(RELICS.fee, (it, n) => `${it} keeps it lit too, for ${n} gold.`),
         ...each(RELICS.neverLit, (it) => `The ${it} never lets it stay lit.`),
@@ -507,7 +509,7 @@ export const terms: GameTerms = {
         "What a Power or a relic puts on a foe is a mark on it, but no card has marked it then.",
         `These answer a card that marks a foe: ${readersOn("marked")}.`,
         `${card("drift")} moves your marks to a foe.`,
-        ...each(RELICS.gaff, (it) => `When a foe falls, the ${it} gives its marks to another.`),
+        ...each(RELICS.gaff, (it) => `When a foe falls, the ${it} gives twice its marks to another.`),
         ...each(RELICS.marksStay, (it, all) => (all ? `With the ${it} no mark wears off, on foes or on you.` : `With the ${it} no mark on a foe wears off. Your own still do.`)),
         "Every mark is gone when the fight ends.",
       ],
@@ -519,7 +521,7 @@ export const terms: GameTerms = {
       name: "loses its next move",
       kind: "keyword",
       forms: ["loses its next move", "[Nn]o foe moves(?: this turn)?", "Hesitates?"],
-      short: "The enemy skips its next move.",
+      short: "It loses its next move.",
       page: [
         "The move over its head is lost, not put off: next turn it shows the one after it.",
         "It still bleeds, and its Block still clears.",
@@ -669,7 +671,7 @@ export const terms: GameTerms = {
       forms: ["(?<=\\bcards?\\b[^.]*)happens? twice"],
       short: "The card does all it says two times. You pay for it once.",
       page: [
-        "It is one card played, and it burns once.",
+        "It is one card played, and it burns once. What it does when it burns happens twice.",
         "Twice is the most, however many things ask for it.",
         "The second time goes to the same foe. If that one has fallen, it goes to the foe with the most health.",
         "“With 1 energy left” is read again the second time.",
@@ -966,6 +968,7 @@ export const terms: GameTerms = {
       forms: ["[Dd]ark water"],
       short: "Something waits there. A lit lantern shows what it is before you sail to it.",
       page: [
+        "It holds a choice, or an ambush: a fight whose foes start with more Flame, and which pays more gold than another.",
         `A win that adds a light shows ${word(reachOf(1))} rows ahead with one light in your lantern, and one row more for each light after.`,
         "With your lantern dark, you find out when you get there.",
       ],
@@ -982,9 +985,9 @@ export const terms: GameTerms = {
         `There are ${word(game.content.acts.length)}, one at the end of each act. Light them all and you have won.`,
         `It pays ${pays("boss")} gold, one of ${word(eco.offerSize)} rare cards and one of ${word(eco.offerSize)} relics found nowhere else. The last one ends the run instead.`,
         `Before the next act you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
-        "Win it with exactly 1 energy left and your lantern is lit for the next act.",
+        `Win it with exactly 1 energy left and it takes every light in your lantern: ${WICK_TUNING.beacon} max health for each, and as much healed.`,
       ],
-      rules: ["wick.carry"],
+      rules: ["wick.beacon"],
       glyph: "last",
       canonical: "boss",
     }),

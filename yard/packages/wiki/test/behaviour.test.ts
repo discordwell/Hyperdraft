@@ -2,10 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
-import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey } from "@yard/core";
+import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey, wordsOf } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
-import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthMet, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
+import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
@@ -49,6 +49,10 @@ describe("enemy sentences", () => {
     expect(foeHealth(noir, torpedo)).toEqual({ regular: healthMet(noir, torpedo, "regular").join(" to "), hard: null, byDay: true });
     expect(foeHealth(noir, noir.content.enemies[BIG_SAL]!)).toEqual({ regular: expect.stringMatching(/^\d+ to \d+$/), hard: expect.stringMatching(/^\d+ to \d+$/), byDay: true });
     expect(foeHealth(noir, noir.content.enemies[RAGMAN]!)).toEqual({ regular: "220", hard: "242", byDay: false });
+    expect(healthBy(noir, torpedo)).toBe("How much depends on the case and the day you go in.");
+    // Mothlight, 2026-12-22: a foe that stands alone has more, whatever the day.
+    const cases = Object.fromEntries(Object.entries(noir.content.cases).map(([id, { grows: _g, ...c }]) => [id, c])) as typeof noir.content.cases;
+    expect(healthBy({ ...noir, words: { ...wordsOf(noir), encounter: "fight" }, content: { ...noir.content, cases } }, torpedo)).toBe("How much depends on the fight.");
   });
 
   // Regression (2026-12-22): the page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
@@ -193,6 +197,20 @@ describe("claims against simulated tracks", () => {
   it("a claim that was never seen does not pass", () => {
     const [opens] = describePattern(noir, pattern).claims;
     expect(checkClaim(opens!, []).ok).toBe(false);
+  });
+
+  // Regression (2026-12-22): Pelagic's hunters show the same turn without its bite when there is nothing to eat, a move
+  // the fight sets and the pattern never gives. Counted as the pattern's own, it failed true sentences of three foes.
+  it("a turn whose move the fight itself set is passed over, and the others still count", () => {
+    const dry = actionId("dry");
+    const b2 = describePattern(noir, { ...pattern, actions: [...pattern.actions, { id: dry, name: "Dry", effect: [] }] });
+    expect(b2.setByFight).toEqual([dry]);
+    const [opens, cycle] = b2.claims;
+    const check = (claim: Claim, t: Track) => checkClaim(claim, [t], new Map(), new Map(), b2.setByFight).ok;
+    expect(check(opens!, track(a, b))).toBe(true);
+    expect(check(cycle!, track(dry, dry, a, b))).toBe(true);
+    expect(check(cycle!, track(a, dry, b))).toBe(false);
+    expect(check(opens!, track(dry, b, a))).toBe(false);
   });
 
   // Regression: the Jungle's Scene swaps its opening arrival for Quiet, an action it also does on its own.

@@ -54,7 +54,7 @@ Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six st
 
 A finished deck plays fifteen cards in a turn. A foe asks something of that deck: which card first, how many, in what order, whom to finish. Eight ordinary foes and three hard ones an act, so two runs do not meet the same six. Each move is shown before it lands, and each question has an answer in every plan.
 
-The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins turn-1 fights should need three turns or more, and be hurt on the way. They do it by changing (what fell comes back as something else; a part that must go first), not with a wall of health alone and never with a limit on what you may do. Act 1's boss stays as it is.
+The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins turn-1 fights should need three turns or more, and be hurt on the way. They do it by changing (what fell comes back as something else; a part that must go first), not with a wall of health alone and never with a limit on what you may do. Act 1's bosses stay as hard as they are. The Buoy King rights himself once with 35 health unless he falls while you hold exactly 1 energy, so the act's end asks for the wick too.
 
 ## The look and the sound
 

@@ -23,6 +23,8 @@ export type TimingCtx = {
    * (`Replayer.setGoing`): `kill` is the pause of the blow its fall lands on, or null. Absent or null with no stage.
    */
   readonly going?: (who: string, how: "fall" | "flee", kill: number | null) => number | null;
+  /** What every length is multiplied by once laid (`speedFactor`, never 0), for a hold of the page's own time. Absent: 1. */
+  readonly factor?: number;
 };
 
 const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
@@ -90,7 +92,7 @@ export const beatTimings: { readonly [K in BeatKind]: (b: BeatOf<K>, c: TimingCt
   // Cards fly overlapping, one every 90 ms; those of a whole hand, twice as close.
   card: (b, c) => (c.level === "off" ? fixed(0) : b.quick === true ? { dur: 160, gap: 45 } : { dur: 200, gap: 90 }),
   cut: (_b, c) => fixed(c.level === "off" ? 0 : 300),
-  hold: (b) => fixed(Math.max(0, b.ms)),
+  hold: (b, c) => fixed(Math.max(0, b.ms) / (b.real === true ? (c.factor ?? 1) : 1)),
   // The game's own drawing moves with what comes next, unless the game holds for it; nothing waits for it at off.
   scenery: (b, c) => fixed(c.level === "off" ? 0 : Math.max(0, b.ms ?? 0)),
   own: (b) => fixed(Math.max(0, b.ms)),

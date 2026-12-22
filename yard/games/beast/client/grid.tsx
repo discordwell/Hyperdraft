@@ -190,7 +190,7 @@ function doesSays(o: Observation, does: "rest" | "study" | "fence", g: Game = ga
   if (does === "rest") return `sleep, and heal up to ${mulBps(o.run.maxHp, e.restHeal)}`;
   // While Ruth is held (story 6.4) he reads her book himself, as the Rest room's own choice says (views.tsx `offerWords`).
   if (does === "study") return ruthHeld(o) ? `you read Ruth's book, and make ${word(studyCount(o))} of your cards better` : `Ruth makes ${word(studyCount(o))} of your cards better`;
-  return "buy cards and trophies, or pay to take a card out";
+  return "buy a tray of two things, or pay to take a card out";
 }
 
 /**

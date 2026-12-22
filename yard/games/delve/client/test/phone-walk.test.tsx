@@ -12,11 +12,12 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { frames, script } from "../facts.tsx";
+import { frames } from "../facts.tsx";
 import client from "../index.tsx";
 import type { Layer } from "../peek.tsx";
 import { KEPT_LIVE, inertBeside } from "../peek.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 // The script plays every act to reach its frames, seconds a call: made once here, and each test takes its own copy of a save.
 let staged: ReturnType<typeof script>["frames"] | undefined;

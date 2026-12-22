@@ -39,6 +39,7 @@ import { PALETTE } from "./skin.tsx";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { drawnPicture } from "./skin/pictures.ts";
+import { unstanced } from "./skin/foe-acts.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
@@ -122,7 +123,7 @@ function finalOf(key: string): string | null {
   const role = fallenRoleOf(key);
   if (role !== null) return `fallen_${role}`;
   if (!key.startsWith("enemy/")) return null;
-  const id = key.slice("enemy/".length);
+  const id = unstanced(key)[0].slice("enemy/".length);
   const own = id.startsWith("beast_") ? (THING_ART as Readonly<Record<string, string>>)[id.slice("beast_".length)] : undefined;
   return own ?? id;
 }
@@ -769,14 +770,18 @@ function storyScale(h: number, share: number): number {
 
 type Scene = (typeof story.scenes)[number];
 
+/** What a picture's key ends in once its scene's fight is over. */
+const AFTER = /\.after$/;
+
 /**
  * The bible's scene a story picture's key draws: `scene/<key>` (a row's scene, content/map.ts), or an act's seam or the
  * ending by a panel's name (`panel/act2_close` is a2-close, `panel/act3_open` a3-open, `panel/day_one` a3-end), as the
- * acts may name them. Undefined: no scene (the intro's pictures, a key of no story).
+ * acts may name them. Undefined: no scene (the intro's pictures, a key of no story). `scene/<key>.after` is the same
+ * scene once its fight is over.
  */
 export function sceneOf(key: string): Scene | undefined {
   const seam = /^panel\/act(\d)_(open|close)$/.exec(key);
-  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "") : null;
+  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "").replace(AFTER, "") : null;
   return id === null ? undefined : story.scenes.find((x) => x.key === id);
 }
 
@@ -795,15 +800,17 @@ function heard(who: string, scene: string, whens: readonly string[]): boolean {
 /**
  * Who is in a story picture: the people the bible's scene of that key gives lines to before its fight (the lines the
  * run plays on its row, content/map.ts), its voice over the wall, and him. The scene's first line is one of them: O-5
- * said hers in `a2-mid` over speakers the picture did not have.
+ * said hers in `a2-mid` over speakers the picture did not have. Once the fight is over (`.after`), the people of the lines
+ * said then. Regression (2026-12-22): the guard he had just caged at the control room's door stood there still, with the
+ * thing hiding behind him.
  */
 function presentIn(key: string): { readonly people: readonly string[]; readonly voice: boolean } {
   const scene = sceneOf(key);
   const lines = [...(scene?.opening === undefined ? [] : [scene.opening]), ...(scene?.lines ?? [])];
   const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-  const before = after < 0 ? lines : lines.slice(0, after);
-  const by = new Set(before.map((l) => l.by as string));
-  const whens = (who: string): string[] => before.filter((l) => l.by === who).map((l) => l.when ?? "");
+  const now = after < 0 ? lines : AFTER.test(key) ? lines.slice(after) : lines.slice(0, after);
+  const by = new Set(now.map((l) => l.by as string));
+  const whens = (who: string): string[] => now.filter((l) => l.by === who).map((l) => l.when ?? "");
   const id = scene?.key ?? "";
   return { people: IN_SCENES.map((c) => c.who).filter((p) => by.has(p) && !heard(p, id, whens(p))), voice: [...by].some((p) => heard(p, id, whens(p))) };
 }
@@ -889,8 +896,11 @@ export const NINE_CROWD: readonly CrowdThing[] = [
   { id: "beast_hands", x: 0.93, left: true },
 ];
 
-/** The things a scene's room holds beside its people: the lockers' crowd, Cell Nine's. */
-const CROWDS: Readonly<Record<string, readonly CrowdThing[]>> = { "a1-mid": CROWD, "a1-late": NINE_CROWD };
+/** The second of her guards at the control room's door (story a2-late: "Two of her guards"), beside the one who speaks. */
+const LATE_GUARD: readonly CrowdThing[] = [{ id: "beast_guard", x: 0.47, left: true }];
+
+/** The things a scene's room holds beside its people, until its fight is over: the lockers' crowd, Cell Nine's, the second guard. */
+const CROWDS: Readonly<Record<string, readonly CrowdThing[]>> = { "a1-mid": CROWD, "a1-late": NINE_CROWD, "a2-late": LATE_GUARD };
 
 /**
  * A room's crowd, each a little back (`s * 0.8`): painted where the style kept the thing, else its drawing in code at
@@ -931,7 +941,7 @@ const STAGED: Readonly<Record<string, Staging>> = {
   // "Nobody puts Ruth in a cell but me."
   "a2-mid": { pose: "camattack", x: 0.28, others: [0.68] },
   // The office security stand before the thing they shield ("Get behind us!").
-  "a2-late": { pose: "host", x: 0.24, others: [0.58, 0.82] },
+  "a2-late": { pose: "host", x: 0.22, others: [0.62, 0.84] },
   "a2-close": { pose: "host", x: 0.22, others: [0.49, 0.8] },
   "a3-home": { pose: "host", x: 0.24, others: [0.58, 0.82], nearer: 1.25 },
   "a3-room": { pose: "camidle", x: 0.27 },
@@ -999,7 +1009,7 @@ function panel(key: string): Drawn {
       const horn = room === null ? HORN_ON_PLATE(size) : hornIn(room, size);
       out += loudspeaker(horn.x, horn.y, horn.s);
     }
-    out += crowd(id, place, w, h, s);
+    if (!AFTER.test(key)) out += crowd(id, place, w, h, s);
     // Beaten, small enough for a cage: the cage keeps its line, what lies under it has none.
     if (it === "caged") {
       const cw = h * 0.3;

@@ -15,6 +15,8 @@ export type Plan = {
   readonly on: readonly FigureId[];
   /** Whom each of its blows lands on, in the order they land. */
   readonly blows: readonly FigureId[];
+  /** A foe strikes back at her last blow. She goes on once that is seen. */
+  readonly answered?: true;
   /** The ore it digs off the face, 0 for a card that digs none now, and the ore's metal. */
   readonly digs: number;
   readonly metal: string | null;
@@ -31,6 +33,12 @@ export type Plan = {
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
 export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in b ? (b as ActBeat).plan : null);
 
-/** The scene with the middle of each block of the course, across the stage in its own pixels. */
-export type CourseScene = StageScene & { readonly spots: readonly number[] };
+/** A foe's last act: the beat its fall is played on, till its blow lands, with the blocks it runs over, from the card that felled it back to Wren. */
+export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly run: readonly number[] };
+export const runOf = (b: Beat): readonly number[] | null => (b.beat === "own" && "run" in b ? (b as LastBeat).run : null);
+
+/** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
+export type CourseScene = StageScene & { readonly spots: readonly number[]; readonly row: number; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean };
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
+export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
+export const rowOf = (s: StageScene): number => (s as Partial<CourseScene>).row ?? s.rect.h;

@@ -22,7 +22,7 @@
 // own door, which no move of his touches now, beside the card Slam the Door), and the Office Chair's Swivel replaces
 // "Ram", an SCP Wiki entry title (`titles.py check` on docs/yard/beast/research; LN12 (2)).
 
-import type { ActionDef, EnemyDef, HowDone, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
+import type { ActionDef, ActionId, EnemyDef, HowDone, NonEmpty, Op, TraitDef } from "../../../packages/core/src/index.ts";
 import { actionId } from "../../../packages/core/src/index.ts";
 import type { CageEnemyEv, ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -36,6 +36,12 @@ type Move = { readonly name: string; readonly how: HowDone; readonly hit: number
 /** A thing as the simulation writes it (`Foe`): nerve, push, class, its hits in order, and the boss's count. */
 export type Thing = {
   readonly name: string;
+  /** What it does where its room has it wait on turn one (`windUp`): the name of the turn it winds up, and of the blow after it. */
+  readonly winds?: readonly [name: string, blow: string];
+  /** It hides in a room, where it waits the turn out and then keeps its own order (`waitIds`). */
+  readonly waits?: true;
+  /** A room has it strike a turn after the thing before it, so it winds up for two turns (`windUpIds` `long`). */
+  readonly long?: true;
   readonly role: "regular" | "elite" | "boss";
   readonly nerve: number;
   readonly push: number;
@@ -48,11 +54,11 @@ const move = (name: string, how: HowDone, hit: number, times = 1, cage?: Move["c
 
 /** sim.py `FOES`, round 5: nerve and push at Act 1's size, the hits in order (16.1). */
 export const THINGS: Readonly<Record<ThingKey, Thing>> = {
-  moth: { name: "Hall Moth", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Batter", "fist", 4), move("Dive at the Light", "fist", 6)] },
+  moth: { name: "Hall Moth", role: "regular", nerve: 8, push: 4, cls: "safe", moves: [move("Batter", "fist", 4), move("Dive at the Light", "fist", 6)], winds: ["Circle the Light", "Drop from the Ceiling"] },
   // What it asks is in mechanics/cage/foes/chair.ts (2026-12-22).
-  chair: { name: "Office Chair", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Roll Into", "club", 5), move("Swivel", "club", 5)] },
-  guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)] },
-  hands: { name: "Drain Hands", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Grab", "reach", 3, 2), move("Pull Under", "reach", 7)] },
+  chair: { name: "Office Chair", role: "regular", nerve: 8, push: 3, cls: "safe", moves: [move("Roll Into", "club", 5), move("Swivel", "club", 5)], winds: ["Roll Back", "Roll Right Over You"], waits: true },
+  guard: { name: "Night Guard", role: "regular", nerve: 14, push: 5, cls: "euclid", moves: [move("Baton", "club", 6), move("Throw the Net", "reach", 9)], winds: ["Roll Up His Sleeves", "Baton and Net"] },
+  hands: { name: "Drain Hands", role: "regular", nerve: 10, push: 4, cls: "euclid", moves: [move("Grab", "reach", 3, 2), move("Pull Under", "reach", 7)], winds: ["Feel for You", "Grab and Pull"], long: true },
   rats: { name: "Rat Swarm", role: "regular", nerve: 19, push: 7, cls: "euclid", moves: [move("Swarm", "bite", 3, 3), move("Gnaw", "bite", 5)] },
   eyes: { name: "The Thing with a Thousand Eyes", role: "elite", nerve: 29, push: 11, cls: "keter", moves: [move("Stare", "reach", 8), move("Blink", "reach", 5), move("Glare", "reach", 11)] },
   monitor: { name: "The Hall Monitor", role: "elite", nerve: 34, push: 13, cls: "keter", moves: [move("Patrol", "fist", 11), move("Hall Pass", "fist", 6), move("Detention", "fist", 14)] },
@@ -75,6 +81,33 @@ function effectOf(m: Move): Op[] {
   return m.cage === undefined ? [hit] : [hit, { op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op];
 }
 
+// ---- how a thing opens where its room has it wait (2026-12-22) -------------------------------------------------------
+//
+// A blow on turn one that no play could have stopped feels bad, and a fight should still cost health, so the blows move
+// and do not go: a thing winds up, for nothing, with what comes next over its head for a whole turn, and then hits for its
+// first two moves at once. After two turns it has hit for what it always did. A room's slot has it open so
+// (content/act1/index.ts `slotsOf`), and its own order says nothing of it.
+
+/** What a move hits for in all. */
+export const hitOf = (m: Pick<Move, "hit" | "times">): number => m.hit * m.times;
+
+/** The ids of the turn a thing winds up and of the blow after it (`long`: of the turn it winds up before those), and of the turn a hider waits before its own order. */
+export const windUpIds = (key: string, long = false): readonly ActionId[] => [...(long ? ["long"] : []), "wind", "blow"].map((x) => actionId(`${PREFIX}${key}_${x}`));
+export const waitIds = (key: string): readonly ActionId[] => [actionId(`${PREFIX}${key}_wait`)];
+
+/** The turn a thing waits out before its own order, `next` said over it. */
+export const waitOf = (key: string, name: string, next: Pick<Move, "hit" | "times">): ActionDef => ({ id: waitIds(key)[0]!, name, effect: [{ op: "mech", id: CAGE, ev: "winds", n: hitOf(next) } as Op] });
+
+/** The moves a kind that winds up has beside its order: none for one that does not. */
+export function windUpOf(key: string, t: Pick<Thing, "winds" | "waits" | "long" | "moves">): readonly ActionDef[] {
+  const [first, second] = t.moves;
+  if (t.winds === undefined || first === undefined || second === undefined) return [];
+  const [wind, blow] = windUpIds(key);
+  const winds = (id: ActionId, n: number, ev: CageEnemyEv = "winds"): ActionDef => ({ id, name: t.winds![0], effect: [{ op: "mech", id: CAGE, ev, n } as Op] });
+  const both = hitOf(first) + hitOf(second);
+  return [winds(wind!, both), { id: blow!, name: t.winds[1], effect: [{ op: "attack", amount: both, times: 1 }], how: first.how }, ...(t.waits === true ? [waitOf(key, t.winds[0], first)] : []), ...(t.long === true ? [winds(windUpIds(key, true)[0]!, both, "windsLong")] : [])];
+}
+
 /** A list the table above never leaves empty, as the pattern's type wants it. */
 function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
   if (xs.length === 0) throw new Error(`${what} is empty`);
@@ -91,7 +124,7 @@ export const FIELDS: Readonly<Partial<Record<ThingKey, number>>> = { grey: 2 };
 /** The enemy definition a thing makes: `beast_<key>`, Act 1's, its moves cycling in the simulation's order. */
 export function thingDefOf(key: ThingKey): EnemyDef {
   const t = THINGS[key];
-  const actions = nonEmpty(
+  const order = nonEmpty(
     t.moves.map((m, i): ActionDef => ({ id: actionId(`${PREFIX}${key}_${i + 1}`), name: m.name, effect: effectOf(m), how: m.how })),
     `${key}'s moves`,
   );
@@ -105,7 +138,7 @@ export function thingDefOf(key: ThingKey): EnemyDef {
     acts: [1],
     role: t.role,
     hp: t.nerve,
-    pattern: { actions, opener: [], then: { kind: "cycle", order: nonEmpty(actions.map((a) => a.id), `${key}'s order`) }, swaps: [] },
+    pattern: { actions: [...order, ...windUpOf(key, t)] as unknown as NonEmpty<ActionDef>, opener: [], then: { kind: "cycle", order: nonEmpty(order.map((a) => a.id), `${key}'s order`) }, swaps: [] },
     triggers: [],
     mech: { [CAGE]: data },
     ...(traits.length === 0 ? {} : { traits }),

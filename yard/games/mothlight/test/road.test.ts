@@ -5,7 +5,7 @@ import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
 import { AMBUSH_FLAME, choices } from "../content/road.ts";
-import { answersAt, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
+import { answersAt, chartDrawn, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
 
@@ -49,6 +49,8 @@ it("draws a chart for every act that keeps its own rules", () => {
     const map = makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, on);
     expect(mapFaults(game, map), `run ${n}, act ${on}`).toEqual([]);
     expect(map.stops.filter(s => s.kind === "hard").length).toBeGreaterThanOrEqual(2);
+    // The last fork is between a cove and something else.
+    for (const s of map.stops.filter(x => x.row === 7 && x.to.length > 1)) expect(new Set(s.to.map(id => map.stops.find(x => x.id === id)!.kind)).size, `run ${n}, act ${on}, ${s.id}`).toBeGreaterThan(1);
   }
 });
 
@@ -72,8 +74,10 @@ it("starts an ambush's foes with the Flame its stop says", () => {
     const says = observe(game, fight).run.map!.stops.find(s => s.id === stop.id)!.says;
     if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
     const flames = fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0);
-    expect(says).toContain(`each foe starts with ${flames[0]} Flame`);
-    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on]]));
+    // On top of what a foe that stands alone starts with anyway.
+    const alone = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { flame: number } | undefined)?.flame ?? 0;
+    expect(says).toContain(`each foe starts with ${AMBUSH_FLAME[on]} more Flame`);
+    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + alone]));
   }
 });
 
@@ -117,6 +121,57 @@ it.each(choices.map(c => [c.name, c] as const))("%s: every answer does what its 
     expect(choiceHere(after.run, after.run.mech!["wick"]!)).toBeNull();
     expect(observe(game, after).legal.every(l => l.key.startsWith("travel:"))).toBe(true);
   }
+});
+
+it.each(choices.map(c => [c.name, c] as const))("%s: you may sail on, and nothing comes of it", (_, choice) => {
+  const { state } = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id);
+  const after = act(structuredClone(state), "mech:wick:on");
+  for (const of of ["hp", "maxHp", "gold", "deck", "relics"] as const) expect(after.run[of]).toEqual(state.run[of]);
+  expect(roadOf(after.run).omens).toEqual(roadOf(state.run).omens);
+  expect(observe(game, after).legal.every(l => l.key.startsWith("travel:"))).toBe(true);
+});
+
+/** A run standing before a choice, at a stop from which every stop of the next row is in reach, or not. */
+const before = (id: string, all: boolean, lit?: number) => {
+  const choice = choices.find(c => c.id === id)!;
+  return { choice, ...first(choice.act, (s, st) => choiceAt(st.run, s)?.id === id && (s.to.length === st.run.map!.stops.filter(x => x.row === s.row + 1).length) === all, lit) };
+};
+const viewOf = (state: GameState, stop: MapStop, id: string, answer: string) => answersAt(game, state.run, state.run.mech!["wick"]!, stop, choices.find(c => c.id === id)!).find(a => a.id === answer)!;
+
+it("an answer that does more than open the next row can be given where every stop is in reach already, and says and does only the rest", () => {
+  for (const [id, answer] of [["wake", "after"], ["moths", "fly"]] as const) {
+    const { state, stop } = before(id, true);
+    const view = viewOf(state, stop, id, answer);
+    expect(view.not, answer).toBeNull();
+    expect(view.lines.map(line => line.icon)).toEqual(["health", "better"]);
+    const after = act(structuredClone(state), `mech:wick:${answer}`);
+    expect(Object.values(after.run.deck).filter(c => c.tier > state.run.deck[c.uid]!.tier)).toHaveLength(1);
+  }
+  // Where nothing else would come of it, it cannot be given, and says why.
+  const swim = before("gap", true);
+  expect(viewOf(swim.state, swim.stop, "gap", "swim").not).toBe("You can reach every stop already");
+});
+
+it("a lantern with one light buys no card, relic, upgrade, gold or health for good", () => {
+  let asked = 0;
+  for (const choice of choices) for (const answer of choice.answers) {
+    const gone = answer.does.find(change => change.do === "lanternOut");
+    if (gone === undefined || gone.do !== "lanternOut" || answer.does.every(change => change.do === "lanternOut" || change.do === "health")) continue;
+    if (gone.goldEach !== undefined) continue;
+    asked++;
+    const one = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id, 1);
+    expect(viewOf(one.state, one.stop, choice.id, answer.id).not, `${choice.name}: ${answer.says}`).toBe("Yours has one light");
+    const three = first(choice.act, (s, st) => choiceAt(st.run, s)?.id === choice.id, 3);
+    expect(viewOf(three.state, three.stop, choice.id, answer.id).not, `${choice.name}: ${answer.says}`).toBeNull();
+  }
+  expect(asked).toBeGreaterThan(3);
+});
+
+it("draws the act's chart from the same number and the same ways before and after an answer opens the next row", () => {
+  const { state } = before("moths", false);
+  const after = act(structuredClone(state), "mech:wick:fly");
+  expect(after.run.map!.stops).not.toEqual(state.run.map!.stops);
+  expect(chartDrawn(after.run)).toEqual(chartDrawn(state.run));
 });
 
 it("an answer that waits in the next fights is there in each of them, and then no more", () => {

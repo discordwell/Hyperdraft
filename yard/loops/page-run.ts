@@ -20,7 +20,7 @@
 // for it once more after the run, by each way it has to end a turn (`answersAfterUndo`).
 //
 // The client must be built. It takes the machine's browser slot and a free port. Exits 0 (played), 1 (a finding), or
-// MACHINE_EXIT when no browser could be started.
+// MACHINE_EXIT when no browser could be started, or it went away in the middle of the run.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -44,6 +44,7 @@ import { ownGame } from "./own-walk.ts";
 import { enginePlayer } from "./player.ts";
 import { openRunStore } from "./run-store.ts";
 import { MACHINE_EXIT, loopGame, needClient } from "./steps.ts";
+import { readWiki } from "./wiki-open.ts";
 import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
 
 const SEEDS = 20;
@@ -147,7 +148,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const page = await ctx.newPage();
   const kept = await openRunStore();
   await page.route("**/runlog", async (route) => route.fulfill({ status: await kept.take(route.request().postData()) }));
-  const flat = own && (await drawsSlowly(browser));
+  const flat = await drawsSlowly(browser);
   if (flat) await page.addInitScript(no3d);
   if (plant === "refused-action") await page.addInitScript(plantRefusedAction);
   if (plant === "panel") await page.addInitScript(plantPanel);
@@ -331,6 +332,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     /** A fight whose turn the run ended, and which went on: where `answersAfterUndo` asks. */
     let turned: S | null = null;
+    const lacks = new Set<string>();
     const pickHere = lastPick(seed);
     while (n < CAP) {
       if (parted) {
@@ -362,14 +364,17 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           const seen = new Set([key.split(":")[0]!]);
           const legal = legalOf(e, s).filter((k) => k !== key);
           const others = [...legal.filter((k) => !seen.has(k.split(":")[0]!) && seen.add(k.split(":")[0]!)), ...legal].slice(0, OTHERS);
-          const missing = `${key} has no control (${no.said})`;
+          const chose = key;
+          const why = no.said;
           for (const other of others) {
             key = other;
             no = await act(other);
             if (no === null) break;
           }
-          if (no !== null) return await found("stuck", `no way on: ${missing}, nor has any of ${others.length} other actions offered`);
-          logged.push(`the page has no control for ${missing}`);
+          if (no !== null) return await found("stuck", `no way on: the page has no control for ${chose} (${why}), nor for any of ${others.length} other actions offered`);
+          // One kind of action once, however often it is chosen: its first key, and what was done for it.
+          const kind = chose.replace(/\d+/g, "#");
+          if (!lacks.has(kind)) lacks.add(kind), logged.push(`the rules offer ${chose} and the page has no control for it (${why}); ${key} was taken for it`);
         }
         const r = e.step(s, key);
         if (!r.ok) return await found("refused", `the engine refused ${key}, which it offered: ${r.reason}`);
@@ -434,7 +439,7 @@ async function main(argv: readonly string[]): Promise<number> {
   };
   const given = flag("--seed") === undefined ? null : Number(flag("--seed"));
   if (c.kind !== "shell") return write({ game: m.id, seed: 0, said: "its client is an app of its own, not drawn by the shell: its build is read and its page is not played", finding: null, logged: [] });
-  const dist = graphicsOf(m, c).dist;
+  const dist = flag("--site") ?? graphicsOf(m, c).dist;
   if (!existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
   const crash = (what: string): number => write({ game: m.id, seed: given ?? 0, said: "no run was played in the page", finding: { kind: "crash", where: "the client's engine, with no page", what }, logged: [] });
   const own = m.rules === "own";
@@ -463,9 +468,14 @@ async function main(argv: readonly string[]): Promise<number> {
         // Thirty of Harrow's pictures were missing on the site and no check had a word for it (2026-12-22).
         const absent = new Set<string>();
         const p = await play(browser, server.url, client, run.seed, run.newPick, flag("--plant") ?? null, own, absent);
+        if (!browser.isConnected()) {
+          console.error(`page-run: the browser itself went away after ${p.n} actions of the run (${p.finding?.what ?? "no word why"}): the page was not judged`);
+          return MACHINE_EXIT;
+        }
+        const wiki = existsSync(join(dist, "wiki/index.html")) ? await readWiki(browser, `${server.url}wiki/`) : null;
         const vain = [...absent].sort();
         const missing = vain.length === 0 ? [] : [`${vain.length} file${vain.length === 1 ? "" : "s"} the page asked for ${vain.length === 1 ? "is" : "are"} not in its build: ${vain.slice(0, NAMED).join(", ")}${vain.length > NAMED ? " and more" : ""}`];
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: [...p.logged, ...missing] });
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding, logged: [...p.logged, ...missing, ...(wiki?.faults ?? [])] });
       } finally {
         await browser.close();
       }

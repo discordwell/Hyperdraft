@@ -155,6 +155,17 @@ describe("the layout", () => {
     expect(fast.cues.map((c) => c.at)).toEqual(normal.cues.map((c) => c.at / 2));
     expect(lay(act("e1", "hero"), { speed: "instant" }).total).toBe(0);
   });
+
+  // Regression: at Fast a game's hold for its own control's move was half as long as the move, which goes by the page's
+  // clock, so what the move sets off was seen and heard before it.
+  it("keeps a hold of the page's own time as long at Fast, and halves any other", () => {
+    const total = (real: boolean, speed: "normal" | "fast" | "instant") => {
+      const cues: typeof fixtureCues = { ...fixtureCues, beats: () => [{ beat: "hold", ms: 185, ...(real ? { real } : {}) }] };
+      return layoutReplay<FxShape>(V, { shown: [{ e: "won" } as FxEvent], panels: [] }, { engine: fixtureEngine, cues, obs: V, timing: { level: "light", reach: () => 0 } }, speed).total;
+    };
+    expect([total(true, "normal"), total(true, "fast"), total(true, "instant")]).toEqual([185, 185, 0]);
+    expect([total(false, "normal"), total(false, "fast")]).toEqual([185, 92.5]);
+  });
 });
 
 describe("the replayer", () => {
@@ -176,7 +187,8 @@ describe("the replayer", () => {
     expect(r.busy()).toBe(true);
     expect(r.kind()).toBe("other");
     expect(got.map((d) => d.cue.t)).toEqual(["block", "event"]);
-    expect(r.progress()).toEqual({ replay: 1, t: 0, factor: 1 });
+    expect(r.progress()).toMatchObject({ replay: 1, t: 0, factor: 1 });
+    expect(r.progress()!.total).toBeGreaterThan(ACT_LEAD.medium);
     clock.advance(ACT_LEAD.medium);
     expect(got.some((d) => d.beats.some((b) => b.beat === "hit"))).toBe(true);
     expect(r.view().hp["hero"]).toBe(14);

@@ -50,8 +50,8 @@ const BOSS = goldBounds(game.content.economy.gold.boss);
 const within = (n: number, r: { readonly min: number; readonly max: number }): boolean => n >= r.min && n <= r.max;
 
 describe("a fight's tier pays prize money on top of its cells", () => {
-  // Rooms with no optional step, so nothing but the cells and the tier pays.
-  const plain = () => won("guards").paid;
+  // Rooms with no optional step, so nothing but the cells and the tier pays (Two Guards has one since 2026-12-22).
+  const plain = () => won("drain").paid;
 
   it("a Hard fight pays more than a plain fight with the same cells, and an act's boss more again", () => {
     const hard = won("eyes").paid;
@@ -93,7 +93,7 @@ describe("a fight's tier pays prize money on top of its cells", () => {
   // LN540 (2026-12-20; the owner: "Giving a flat 15 gold per fight and 30 for an elite fight is kinda meh; we should be like
   // spire and be a bit random"). Regression: a Hard fight paid 6 on top, every time.
   it("a Hard fight's pay on top is drawn a fight at a time from its range, the same fight paying the same", () => {
-    const plainAt = (day: number) => won("guards", day).paid;
+    const plainAt = (day: number) => won("drain", day).paid;
     const tops = Array.from({ length: 12 }, (_, i) => won("eyes", i + 1).paid - plainAt(i + 1));
     for (const t of tops) expect(within(t, ELITE), String(t)).toBe(true);
     expect(new Set(tops).size).toBeGreaterThan(1);

@@ -4,14 +4,19 @@
 import type { ActDef, ActNo, BossDef, CaseDef, CaseId, EnemyId, LeadDef } from "../../../packages/core/src/index.ts";
 import { caseId, leadId } from "../../../packages/core/src/index.ts";
 import { cast, enemies } from "./foes.ts";
+import type { Room } from "../mechanics/foes.ts";
 
 export { enemies };
 export const fights: CaseDef[] = [];
 export const leads: LeadDef[] = [];
 
-type Fight = { readonly tier: CaseDef["tier"]; readonly key: string; readonly title: string; readonly foes: readonly EnemyId[] };
-const of = (tier: CaseDef["tier"]) => (key: string, title: string, foes: readonly EnemyId[]): Fight => ({ tier, key, title, foes });
+/** `more`: how much more health its foes have here than elsewhere, in hundredths. A foe that stands alone meets a whole turn alone. */
+type Fight = { readonly tier: CaseDef["tier"]; readonly key: string; readonly title: string; readonly foes: readonly EnemyId[]; readonly more: number };
+const of = (tier: CaseDef["tier"]) => (key: string, title: string, foes: readonly EnemyId[], more = 0): Fight => ({ tier, key, title, foes, more });
 const plain = of("normal"), hard = of("elite"), boss = of("boss");
+
+/** Flame an ordinary foe starts with where it stands alone: a whole hand meets it, and it meets that hand alone. */
+const ALONE: Readonly<Partial<Record<ActNo, number>>> = { 2: 4, 3: 6 };
 
 /** A coast and its fights: the road (content/road.ts) deals them by act and tier, the heavier half of the plain ones later. */
 function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
@@ -19,11 +24,14 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
   for (const f of list) {
     const id = caseId(`moth_${act}_${f.key}`);
     cases.set(f, id);
+    const alone = f.tier === "normal" && f.foes.length === 1 ? (ALONE[act] ?? 0) : 0;
     fights.push({
       id, name: f.title, act, tier: f.tier, street: false,
       place: { plate: `bg/district/moth_${act}_coast`, mirror: false, ways: [] }, opening: null, people: [],
       enemies: f.foes.map((enemy) => ({ enemy, cast: null, ownStep: null })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
       onClose: [], followUps: [],
+      ...(alone === 0 ? {} : { mech: { foes: { flame: alone } satisfies Room } }),
+      ...(f.more === 0 ? {} : { grows: { days: [1, 1], healthBps: [10_000 + 100 * f.more, 10_000 + 100 * f.more] } }),
     });
   }
   const all = (tier: CaseDef["tier"]) => list.filter((f) => f.tier === tier).map((f) => cases.get(f)!) as [CaseId, ...CaseId[]];
@@ -59,39 +67,39 @@ export const acts = [
     hard("cellar", "Lamp Store", [a.snuffer]),
     boss("beacon", "Strike the Match", [a.king])),
   coast(2, "The Drowned Choir",
-    plain("shore", "The Drowned Choir", [b.barnacle]),
-    plain("porch", "The Porch", [b.gargoyle]),
-    plain("pier", "Fallen Arch", [b.barnacle, b.chime]),
-    plain("mast", "Weathercock", [b.gull]),
-    plain("pool", "Choir Stalls", [b.chorister, b.chorister, b.chorister]),
-    plain("font", "The Font", [b.leech, b.acolyte]),
+    plain("shore", "The Drowned Choir", [b.barnacle], 100),
+    plain("porch", "The Porch", [b.gargoyle], 110),
+    plain("pier", "Fallen Arch", [b.barnacle, b.chime], 40),
+    plain("mast", "Weathercock", [b.gull], 50),
+    plain("pool", "Choir Stalls", [b.chorister, b.chorister, b.chorister], 60),
+    plain("font", "The Font", [b.leech, b.acolyte], 30),
     plain("nave", "The Nave", [b.beadle, b.barnacle]),
     plain("crypt", "The Crypt", [b.effigy, b.chime]),
     plain("aisle", "Side Aisle", [b.acolyte, b.beadle]),
-    plain("jetty", "Bell Loft", [b.gull, b.chime]),
+    plain("jetty", "Bell Loft", [b.gull, b.chime], 50),
     plain("reef", "The Tombs", [b.effigy, b.gargoyle]),
-    plain("shoal", "The Shoal", [b.leech]),
-    hard("deep", "Organ Pit", [b.ray]),
-    hard("window", "West Window", [b.window]),
-    hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister]),
+    plain("shoal", "The Shoal", [b.leech], 80),
+    hard("deep", "Organ Pit", [b.ray], 40),
+    hard("window", "West Window", [b.window], 30),
+    hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister], 40),
     boss("beacon", "Wake the Choir", [b.mother]),
     boss("organ", "All the Stops", [b.organ])),
   coast(3, "Midnight Sound",
-    plain("shore", "Midnight Sound", [c.pearl]),
-    plain("lure", "One Small Light", [c.angler]),
-    plain("pier", "Last Pier", [c.pearl, c.moon]),
-    plain("mast", "Dead Mast", [c.heron]),
-    plain("pool", "Moon Pools", [c.moon, c.moon]),
+    plain("shore", "Midnight Sound", [c.pearl], 90),
+    plain("lure", "One Small Light", [c.angler], 70),
+    plain("pier", "Last Pier", [c.pearl, c.moon], 40),
+    plain("mast", "Dead Mast", [c.heron], 20),
+    plain("pool", "Moon Pools", [c.moon, c.moon], 20),
     plain("lights", "Two Lights", [c.angler, c.gloam]),
-    plain("trench", "The Trench", [c.urchin, c.lamprey]),
+    plain("trench", "The Trench", [c.urchin, c.lamprey], 20),
     plain("wreck", "The Wreck", [c.weight, c.urchin]),
     plain("kelp", "Black Kelp", [c.lamprey, c.gloam]),
-    plain("jetty", "Cold Mooring", [c.heron, c.moon]),
+    plain("jetty", "Cold Mooring", [c.heron, c.moon], 50),
     plain("reef", "Anchor Ground", [c.weight, c.heron]),
-    plain("shoal", "The Shoal", [c.gloam]),
-    hard("deep", "Noon Hole", [c.ray]),
-    hard("compass", "The Still Point", [c.dial]),
-    hard("wake", "The Wake", [c.mourner, c.moon]),
+    plain("shoal", "The Shoal", [c.gloam], 80),
+    hard("deep", "Noon Hole", [c.ray], 40),
+    hard("compass", "The Still Point", [c.dial], 40),
+    hard("wake", "The Wake", [c.mourner, c.moon], 30),
     boss("beacon", "Call Them Home", [c.eclipse]),
     boss("light", "The Light That Walks", [c.lighthouse])),
 ] as const;
