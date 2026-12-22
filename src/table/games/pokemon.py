@@ -24,6 +24,8 @@ TYPES = {"C": "Colorless", "R": "Fire", "W": "Water", "G": "Grass", "L": "Lightn
 KINDS = {"pokemon": "Pokémon", "item": "Item", "supporter": "Supporter", "stadium": "Stadium", "tool": "Tool",
          "energy": "Energy"}
 STAGES = ("Basic", "Stage 1", "Stage 2")
+CARDS_MOVED = {"find", "recover", "discard", "draw", "prize", "mulligan"}
+TOLD = {"flip", "damage", "counters", "poison", "burn", "recoil", "heal", "status", "shrug", "well", "ko"}
 MARKS = {"rest": "Can't attack", "held": "Can't retreat", "dearer": "Attacks and retreat cost 1 more"}
 
 
@@ -72,23 +74,43 @@ class Pokemon(TableGame):
     def library(self, game: Game, seat: str) -> list[str]:
         return [game.cards[c].name for c in game.seats[SEATS.index(seat)].deck]
 
+    def quiet(self, action: Action) -> bool:
+        """One of several cards still being picked: what they are picked for is the news."""
+        return action.kind == "part"
+
     def beats(self, before: Game, after: Game, action: Action, seat: str) -> list[dict[str, Any]]:
-        """What the core noted while it made the move; a card only the other side saw is a number."""
-        me = SEATS.index(seat)
-        out = []
-        for beat in after.beats:
-            b = dict(beat)
-            private = b.pop("private", None)
+        """What the board after the move does not show by itself: coins, blows, Knock Outs, Prize cards, and the cards
+        the other side shows or throws away. Cards moved together are one beat; ``on`` and ``by`` are Pokémon in play."""
+        me, out = SEATS.index(seat), []
+        for b in after.beats:
+            what = b["do"]
+            if what == "turn":
+                break  # the draw that begins a turn
+            beat = {"kind": what, **{k: v for k, v in b.items() if k not in ("do", "seat", "cards", "private")}}
             if "seat" in b:
-                whose = b["seat"]
-                b["seat"] = "you" if whose == me else "foe"
-                if private is not None and whose == me:
-                    b["cards"] = private
-            if "cards" in b:
-                b["names"] = [after.cards[c].name for c in b["cards"]]
-                b["arts"] = [picture(after.cards[c]) for c in b["cards"]]
-            out.append(b)
+                beat["seat"] = "you" if b["seat"] == me else "foe"
+            if what == "damage":
+                beat["type"] = TYPES[self._face(before, after, b["by"]).type]
+            elif what in CARDS_MOVED:
+                shown = b.get("private") if beat["seat"] == "you" else None
+                shown = shown or b.get("cards")
+                if beat["seat"] == "you" and what in ("find", "recover", "discard", "draw"):
+                    continue  # one's own hand shows it
+                beat |= {"n": b.get("n", len(shown or ())), "arts": [picture(after.cards[c]) for c in shown or ()],
+                         "names": [after.cards[c].name for c in shown or ()]}
+                if out and out[-1]["kind"] == what and out[-1]["seat"] == beat["seat"] and what != "mulligan":
+                    last = out[-1]
+                    out[-1] = {**last, **{k: last[k] + beat[k] for k in ("n", "arts", "names")}}
+                    continue
+            elif what not in TOLD:
+                continue
+            out.append(beat)
         return out
+
+    @staticmethod
+    def _face(before: Game, after: Game, mid: str) -> Card:
+        g = after if after.mon(mid) is not None else before
+        return g.face(g.mon(mid))
 
     def board(self, game: Game, seat: str) -> dict[str, Any]:
         g, me = game, SEATS.index(seat)
