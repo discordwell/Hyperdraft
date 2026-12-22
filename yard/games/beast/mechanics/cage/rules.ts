@@ -553,6 +553,7 @@ function door(s: CageState, port: CagePort, all: readonly number[], how: DoorHow
   }
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.own === ctx.t.hundred };
   s.cells.push(cell);
+  if (s.oneHand !== undefined) s.oneHand.pushed = Math.max(push, s.oneHand.pushed ?? 0);
   forget(s, who);
   if (s.opened !== undefined) s.opened = s.opened.filter((uid) => !who.includes(uid));
   // The door is told and the cage's state is whole before the chassis cages anyone: a door that takes the room's last

@@ -108,7 +108,7 @@ export type Piece = {
   readonly inTurn?: true;
   /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
   readonly calls?: readonly Foe[];
-  /** The room is one hand long, and which of the two it is (content/one-hand.ts). */
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
@@ -175,6 +175,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
+  // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.
+  { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["guard", "hands", "moth", "chair", "shoes"], people: [RUTH_BEHIND] },
   // A thousand crates: the moths in front, the shoes hiding in a crate behind them.
   { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
   // The hands on the mirror's frame, the moth on its glass.
