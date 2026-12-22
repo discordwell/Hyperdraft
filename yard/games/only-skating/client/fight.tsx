@@ -39,6 +39,7 @@ import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { RunBar } from "./bar.tsx";
 import type { LineChip } from "./line.tsx";
+import { LandingCount } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, featTerm, landings, lineFace, offWords, skateEnd } from "./line.tsx";
 import { godName } from "./offer.tsx";
 import type { FightLayout, FightMech, Keys, Kind, LineView, Said, Shape, SkateObs } from "./shape.tsx";
@@ -507,6 +508,7 @@ export function Fight(props: Props) {
         );
       })}
       {mech !== null && <Line line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} feat={featTerm(mech.line, o.run.act, placeIn(enc, o.run.act) === "last-park")} />}
+      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} />
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...at(saidRect(l, box)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={[saidLine(m.said, mech)]} />

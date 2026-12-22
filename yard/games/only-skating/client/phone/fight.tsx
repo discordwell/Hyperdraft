@@ -32,6 +32,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
 import { AIMED_LOOK, OWN_LAYER, choiceSays, costSays, lineChips, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
+import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, SkateMark, Sticker, landings, lineFace, offWords, skateEnd } from "../line.tsx";
 import type { FightLayout, Shape } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
@@ -308,6 +309,7 @@ export function PhoneFight(props: Props) {
         );
       })}
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
+      <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
       {(m.said != null || spokenLines(enc.stage.line).length > 0) && (
         <div {...(m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" })} style={{ ...at({ x: l.line.x, y: l.line.y + l.line.h + PHONE.gap, w: Math.min(box.size.w - 2 * PHONE.edge, Math.max(l.line.w, box.size.w * 0.5)), h: 1 }), display: "flex", justifyContent: "flex-start", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}

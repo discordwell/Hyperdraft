@@ -44,6 +44,7 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { story } from "../bible/story.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
+import { SumParts, figure, partsSaid } from "./sum.tsx";
 import type { End, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
 import { CONTROL, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
 
@@ -252,13 +253,15 @@ export const lineTimes = (v: Pick<LineView, "lands">): number => v.lands[0]?.lan
 /** The room "×1.5" takes beside the line's points. */
 const TIMES_W = 40;
 
-/** The multiplier beside the line's points: "×1.5", what it is behind the hover. */
-function Times(props: { readonly times: number }) {
-  const said = `${Number(props.times.toFixed(2))}`;
-  const tip = useTip({ title: `Spin: ×${said}`, line: `Your tricks' points are multiplied by ${said} when you land. Plain points add after.` }, { focusable: false });
+/** The multiplier beside the line's points, "×3.5", and under it what it is made of, in symbols; in words behind the hover. */
+function Times(props: { readonly line: LineView }) {
+  const said = figure(lineTimes(props.line));
+  const parts = props.line.lands[0]?.landing.parts ?? [];
+  const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} from plain cards add after.` : ""}` }, { focusable: false });
   return (
-    <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}`} className="display" style={{ fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
+    <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: "var(--fs-md)", whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       ×{said}
+      <SumParts parts={parts} glyph={15} style={{ position: "absolute", top: LINE_ROW_H - 9, left: "50%", transform: "translateX(-50%)", fontSize: "var(--fs-sm)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
   );
 }
@@ -423,7 +426,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
         {props.dealt ? (
           <>
             <Count glyph="line" n={points} valueOf={VALUE.line} title="The line" term={TERM.line} line={`What your cards add up to: ${v.points.tricks} from tricks, which spin multiplies, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.`} style={{ fontSize: "var(--fs-xl)" }} />
-            {lineTimes(v) !== 1 && <Times times={lineTimes(v)} />}
+            {lineTimes(v) !== 1 && <Times line={v} />}
           </>
         ) : (
           <span style={{ minWidth: "2em" }} />

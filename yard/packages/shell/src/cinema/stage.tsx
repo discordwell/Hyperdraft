@@ -9,6 +9,7 @@ export function makeStage(style:Cinema) {
   const latest = useRef(props);
   latest.current = props;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const flash = useRef<HTMLDivElement>(null);
   const [failed,fail] = useState(unavailable);
   const update = useRef<() => void>(() => {});
   const {rect,backdrop} = props.scene;
@@ -36,6 +37,8 @@ export function makeStage(style:Cinema) {
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       scene.size(current.scale,current.form ?? "desk");
+      // A blow built up to lights the whole stage and pushes it in for a moment.
+      let jolt = 0;
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
@@ -45,17 +48,21 @@ export function makeStage(style:Cinema) {
         const act = move && scene.plays(rig.who,move.name) ? move : null;
         const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
         const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
-        let hit = pose.flash ? 1 : 0, guard = 0;
+        let hit = pose.flash ? 1 : 0, guard = 0, force = 0;
         for (const effect of director.fx) {
           if (reduced || effect.who !== rig.who || stamp < effect.t0) continue;
           const power = (effect.t1-stamp)/(effect.t1-effect.t0);
-          if (effect.kind === "impact") hit = Math.max(hit,power);
+          if (effect.kind === "impact") {
+            hit = Math.max(hit,power);
+            force = Math.max(force,effect.force ?? 0);
+            jolt = Math.max(jolt,(effect.force ?? 0) * power);
+          }
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
         const size = rig.height * .92;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*.53+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act);
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,force);
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
@@ -63,7 +70,8 @@ export function makeStage(style:Cinema) {
         return {id:rig.who,pose:pose.pose,x:pose.x,y:pose.y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
           box:{x:pose.x-size*.5,y:pose.y-size,w:size,h:size}};
       });
-      scene.draw(time);
+      if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
+      scene.draw(time,jolt);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       const ids = director.present(stamp);
       if (presented !== ids.join("|")) { presented = ids.join("|"); current.onPresent(ids); }
@@ -107,6 +115,7 @@ export function makeStage(style:Cinema) {
   if (failed) return <StandardStage {...props} />;
   return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />
+    <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:"radial-gradient(ellipse at 62% 62%,#fff6da,#ffd98a88 45%,transparent 80%)"}} />
     <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />
   </div>;
 }

@@ -86,6 +86,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   hands: { svg: kind("hands"), title: "Hands" },
   flip: { svg: kind("flip"), title: "Flip" },
   // Any kind but the one named beside it: a wheel of the four inks.
+  trick: { svg: board(13), title: "Trick" },
   otherkind: { svg: KINDS.map((k, i) => `<path d="M12 4.5A7.5 7.5 0 0 1 19.5 12" fill="none" stroke="${KIND_INK[k]}" stroke-width="4.5" transform="rotate(${i * 90} 12 12)"/>`).join(""), title: "Any other kind" },
   plain: { svg: board(17) + pen("M12 3v7M9 7l3 3 3-3", 2), title: "Plain card" },
   // LN600: Grip is a count of its own beside the bar, a closed fist; no gods' light (it is no blessing).

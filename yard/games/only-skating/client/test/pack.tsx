@@ -58,7 +58,7 @@ export function plainCards(): CardKey[] {
 export function plantHand(s: GameState, keys: readonly CardKey[], energy = 9): GameState {
   const c = structuredClone(s);
   if (c.screen.screen !== "encounter") throw new Error("no fight to plant a hand in");
-  const deck = c.run.deck as unknown as Record<number, { uid: number; card: string; upgraded: boolean; tier: number }>;
+  const deck = c.run.deck as unknown as Record<number, { uid: number; card: string; upgraded: boolean; tier: number; origin: string }>;
   const taken = new Set<number>();
   const uids = keys.map((k) => {
     const have = Object.values(deck)
@@ -66,7 +66,7 @@ export function plantHand(s: GameState, keys: readonly CardKey[], energy = 9): G
       .map((x) => x.uid)
       .sort((a, b) => a - b)[0];
     const uid = have ?? Math.max(0, ...Object.values(deck).map((x) => x.uid)) + 1;
-    if (have === undefined) deck[uid] = { uid, card: cardId(k) as string, upgraded: false, tier: 0 };
+    if (have === undefined) deck[uid] = { uid, card: cardId(k) as string, upgraded: false, tier: 0, origin: `planted-${uid}` };
     taken.add(uid);
     return uid;
   });
