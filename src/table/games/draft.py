@@ -8,7 +8,7 @@ import random
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Result
-from src.ai.draft import registry
+from src.ai.draft import quick, registry
 from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, DraftPort, HandPort, new_game, read
 from src.ai.draft.words import Words
 from src.cards.cube.decks import DECKS
@@ -140,6 +140,9 @@ class DraftTable(TableGame):
 
     def lines(self, game: DraftGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         return registry.lines(game, seat, seconds, random.Random(seed))
+
+    def play_out(self, game: DraftGame, seat: str, seed: int) -> float:
+        return quick.play_out(game.g, SEAT_INDEX[seat], random.Random(seed))
 
 
 GAME = DraftTable()

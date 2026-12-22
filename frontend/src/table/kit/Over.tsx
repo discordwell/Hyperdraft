@@ -62,8 +62,8 @@ export function Held() {
 }
 
 /** A line that swells from its start and ends in a point; it follows the pointer until it has an end. */
-function Line({ from, to, follow = false, sure = false }: {
-  from: () => DOMRect | null; to: () => DOMRect | null; follow?: boolean; sure?: boolean;
+function Line({ from, to, follow = false, sure = false, good = false, quiet = false }: {
+  from: () => DOMRect | null; to: () => DOMRect | null; follow?: boolean; sure?: boolean; good?: boolean; quiet?: boolean;
 }) {
   const { pointer } = usePlay();
   const own = useRef<SVGSVGElement>(null);
@@ -103,29 +103,36 @@ function Line({ from, to, follow = false, sure = false }: {
     return () => cancelAnimationFrame(frame);
   }, [follow, pointer]);
   return (
-    <svg ref={own} className="t-line" data-sure={sure ? '' : undefined} aria-hidden>
+    <svg ref={own} className="t-line" data-sure={sure ? '' : undefined} data-good={good ? '' : undefined} data-quiet={quiet ? '' : undefined} aria-hidden>
       <path ref={path} />
       <circle ref={head} r={sure ? 9 : 5} />
     </svg>
   );
 }
 
+/** A lasting line between two things of the board: who blocks whom, what a spell on the way is aimed at. Draw it in the `Board`. */
+export function Arrow({ from, to, good }: { from: string; to: string; good?: boolean }) {
+  const { el } = usePlay();
+  const at = (id: string) => () => el(thing(id))?.getBoundingClientRect() ?? null;
+  return <Line quiet sure good={good} from={at(from)} to={at(to)} />;
+}
+
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
 export function Announce() {
   const { table, board, game, el } = usePlay();
-  const { coming, beat } = table;
+  const { coming, beats, beat } = table;
   const card = useRef<HTMLDivElement>(null);
   if (!coming) return null;
   const id = coming.source;
   const stands = id !== null && el(thing(id)) !== null;
   const face = id === null ? undefined : coming.board.cards[id] ?? board.cards[id];
   const { Face } = game;
-  const played = id !== null && !stands && !(coming.by === 'you' && !table.page?.watch);
+  const played = id !== null && (!stands || !!el(thing(id))?.closest('[data-hand]')); // from a hand, theirs or the one that is shown
   const spots = beat ? (beat.targets ?? []).map(thing)
     : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [`place:${coming.placement}`] : [])];
   const from = beat ? (beat.source ?? null) : id;
-  const origin = () => (from !== null && el(thing(from))) || card.current || el('foe');
-  const nth = beat ? coming.beats.indexOf(beat) : -1;
+  const lines = spots.filter((spot) => from === null || spot !== thing(from));
+  const origin = () => (from === id && card.current) || (from !== null && el(thing(from))) || card.current || el('foe');
   return (
     <>
       {played && (
@@ -133,10 +140,10 @@ export function Announce() {
           {face ? <Face id={id} card={face} size="large" /> : <CardBack />}
         </div>
       )}
-      {spots.map((spot) => (
-        <Line key={`${coming.n}.${nth}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null} />
+      {lines.map((spot) => (
+        <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null} />
       ))}
-      {beat?.words && <Said key={`${coming.n}.${nth}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
+      {beat?.words && <Said key={`${coming.n}.${beats.length}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
     </>
   );
 }

@@ -238,7 +238,9 @@ class Mind:
         a = g.ask
         if a.kind not in ("main", "respond"):
             return [("pick", o) for o in a.options]
-        return [PASS] + [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
+        moves = [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
+        lands = sorted((m for m in moves if m[0] == "land"), key=lambda m: missed(g, a.seat, m[1]))
+        return [PASS] + lands + [m for m in moves if m[0] != "land"]     # the first of two equal lines is played
 
     def attack_after(self, line: list[tuple]) -> list[tuple]:
         """The attack this line leads to, when it ends by going to combat."""
@@ -360,6 +362,17 @@ def sensible(g: D.Game, seat: int, moves: list[tuple]) -> list[tuple]:
     return out
 
 
+def missed(g: D.Game, seat: int, land: str) -> tuple[int, int]:
+    """Which land to play first, least first: the one whose colour the cards in hand still lack, then the one there is
+    least of."""
+    have = [c for i in g.bf if g.obj[i].ctl == seat and g.obj[i].card.land for c in g.obj[i].card.taps]
+    lack = 0
+    for c in g.obj[land].card.taps:
+        want = max((sum(pip == c for pip in g.obj[i].card.cost.pips) for i in g.hand[seat]), default=0)
+        lack = max(lack, want - have.count(c))
+    return -lack, min((have.count(c) for c in g.obj[land].card.taps), default=9)
+
+
 def land_first(g: D.Game, line: list[tuple]) -> list[tuple]:
     """The same turn with its land played before anything else, if it is in hand by now."""
     lands = [m for m in line if m[0] == "land" and m[1] in g.hand[g.ask.seat]]
@@ -425,10 +438,8 @@ class Player:
         return self.line.pop(0)
 
     def spare_land(self, g: D.Game) -> Optional[tuple]:
-        """A land in hand that could lie on the table goes there: the colour there is least of."""
-        lands = [m for m in D.moves(g) if m[0] == "land"]
-        have = [c for i in g.bf if g.obj[i].ctl == self.seat for c in g.obj[i].card.taps]
-        return min(lands, key=lambda m: min((have.count(c) for c in g.obj[m[1]].card.taps), default=9), default=None)
+        """A land in hand that could lie on the table goes there."""
+        return min((m for m in D.moves(g) if m[0] == "land"), key=lambda m: missed(g, self.seat, m[1]), default=None)
 
     def attack(self, g: D.Game, mind: Mind) -> tuple:
         able = D.can_attack(g, self.seat)
@@ -451,8 +462,8 @@ class Player:
 
 
 def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], float], seconds: float,
-               most: int = 3) -> list[list[tuple]]:
-    """The best few lines for a seat's open question that begin differently, best first; a line that goes to combat
+               most: int = 7) -> list[list[tuple]]:
+    """The best few lines for a seat's open question that do different things, best first; a line that goes to combat
     ends with its attack."""
     a = g.ask
     if a is None or a.seat != seat:
@@ -461,10 +472,17 @@ def best_lines(g: D.Game, seat: int, dice: random.Random, clock: Callable[[], fl
     if a.kind != "main":
         return [[player.move(g)]]
     mind = Mind(g, seat, LEVELS["hard"] | {"seconds": seconds}, dice, clock)
-    first = mind.plan()
-    out = [land_first(g, first)]
-    for _, line, _ in sorted(mind.lines, key=lambda e: -e[0]):
-        if len(out) < most and all(line[0] != other[0] for other in out):
-            out.append(line)
-    out = [line[:line.index(PASS) + 1] if PASS in line else line for line in out]
-    return [line + mind.attack_after(line) for line in out]
+    met: set[frozenset] = set()
+    out = []
+    for line in [land_first(g, mind.plan())] + [line for _, line, _ in sorted(mind.lines, key=lambda e: -e[0])]:
+        if PASS in line:
+            line = line[:line.index(PASS)]
+        does = frozenset(m for m in line if m[0] != "land")
+        if does in met:
+            continue
+        met.add(does)
+        attack = mind.attack_after(line + [PASS]) if g.step == "main1" else []
+        out.append(line + [PASS] + attack if attack or not line else line)
+        if len(out) >= most:
+            break
+    return out

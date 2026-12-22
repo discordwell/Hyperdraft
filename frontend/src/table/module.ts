@@ -1,6 +1,6 @@
 /** What a card game gives the frame: `games/<id>/index.tsx`, default export `defineGame({...})`. Loaded when its page opens. */
 import type { ComponentType, ReactNode } from 'react';
-import type { Board, Deck, Move, Page, Step } from './types';
+import type { Beat, Board, Deck, Move, Page, Step } from './types';
 import type { Table } from './useTable';
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -74,6 +74,9 @@ export interface GameModule<B extends Board = Board> {
   /** How a step reads, from its verb on: "plays Fireball on Leper Gnome". The frame puts the name before it, and turns the
    * verb for "You". Default: "Warrior: " and the step's label. */
   tell?: (step: Step<B>, before: B) => string;
+  /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
+   * Default: as it came. */
+  beat?: (beat: Beat, board: B, step: Step<B>) => Beat | null;
   /** Why the match ended, in words: "Your hero fell". Default: the server's words. */
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>) => string;
   /** What the strip and the banner call this turn. Default: "Turn 4". */

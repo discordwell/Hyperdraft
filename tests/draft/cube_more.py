@@ -256,14 +256,11 @@ def _():
     assert s.size("Kiln Fiend") == (4, 2)
 
 
-@card("Ripscale Predator")
+@card("Burning Sun's Avatar")
 def _():
-    s = Scene(mine=["Ripscale Predator"], theirs=["Vorstclaw", "Soul Warden"]).attack("Ripscale Predator")
-    predator, claw = s.id("Ripscale Predator", ("bf",)), s.id("Vorstclaw", ("bf",))
-    while s.g.ask.kind != "block":
-        D.apply(s.g, D.PASS)
-    assert D.check_blocks(s.g, ((claw, predator),))
-    assert not D.check_blocks(s.g, ((claw, predator), (s.id("Soul Warden", ("bf",)), predator)))
+    s = Scene(hand=["Burning Sun's Avatar"], theirs=["Seeker of the Way"], colours="R").cast("Burning Sun's Avatar").pick("Seeker of the Way")
+    assert s.life == (20, 17) and s.zone("Seeker of the Way") == "grave"
+    assert Scene(hand=["Burning Sun's Avatar"], colours="R").cast("Burning Sun's Avatar").pick(None).life == (20, 17)
 
 
 # ---------------------------------------------------------------- green
@@ -327,9 +324,12 @@ def _():
     assert s.use("Clue").size("Tireless Tracker") == (4, 3) and s.names("hand") == ["Plains"]
 
 
-@card("Vorstclaw")
+@card("Affectionate Indrik")
 def _():
-    assert Scene(mine=["Vorstclaw"]).size("Vorstclaw") == (7, 7)
+    s = Scene(hand=["Affectionate Indrik"], theirs=["Soul Warden", "Vorstclaw"], colours="G").cast("Affectionate Indrik").pick("Soul Warden")
+    assert s.zone("Soul Warden") == "grave" and s.obj("Affectionate Indrik").dmg == 1
+    s = Scene(hand=["Affectionate Indrik"], theirs=["Vorstclaw"], colours="G").cast("Affectionate Indrik").pick(None)
+    assert s.obj("Vorstclaw").dmg == 0
 
 
 # ---------------------------------------------------------------- two colours
