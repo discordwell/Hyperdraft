@@ -128,6 +128,42 @@ const COUNT_RISES: ModuleExample = {
   ],
 };
 
+// course.count (2026-12-22): Topple counts the walls it throws, and each hits for the health of them all.
+const TOPPLE_WALLS: ModuleExample = {
+  id: "topple-walls",
+  title: "Topple throws three walls of 15 health: three hits of 45, after its own 5, and no wall stands",
+  teaches: [],
+  setup: {
+    ...STILL,
+    deck: [card("WallA", "wall"), card("WallB", "wall"), card("WallC", "wall"), card("Topple", "topple"), ...braces(3)],
+    shuffles: [["WallA", "WallB", "WallC", "Topple", "BraceA", "BraceB", "BraceC"]],
+  },
+  script: [
+    { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{WallC}@2" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 570 }, { check: "observed", id: "course", at: "blocks.2.stands.health", is: 10 }] },
+    // Each wall gains its 5 as the Work reaches it, before Topple.
+    { act: { do: "endTurn", payload: "{Topple}@3" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 430 }, { check: "observed", id: "course", at: "blocks.0.stands", is: null }, { check: "observed", id: "course", at: "blocks.2.stands", is: null }] },
+  ],
+};
+
+// course.count (2026-12-22): Burst the Vein counts the ore as the Work ends, each for more than the one before.
+const BURST_ORE: ModuleExample = {
+  id: "burst-ore",
+  title: "Each ore adds more to Burst the Vein than the one before: it hits for 6 with two ore, and for 20 with four",
+  teaches: [],
+  setup: { ...base, case: fightId(7), deck: [card("Burst", "burst"), card("Shake", "shake"), card("Pick", "pick")], shuffles: [], picks: [], enemies: { Tor: 1 } },
+  script: [
+    { expect: [{ check: "enemyHp", enemy: "Tor", is: 123 }] },
+    // The Pick digs two on the face, after Burst the Vein's block.
+    { act: { do: "endTurn", payload: "{Burst}@0,{Pick}@3" } },
+    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 117 }] },
+    // Two more from the Pick and two that Shake Loose shakes loose, which hits for 5 itself.
+    { act: { do: "endTurn", payload: "{Burst}@0,{Shake}@1,{Pick}@3" } },
+    { expect: [{ check: "enemyHp", enemy: "Tor", is: 92 }] },
+  ],
+};
+
 // course.fold-strike, promise 28: under the Fold each wall gains the Fold's size (5) times the steps of the other walls
 // standing from the second, and hits the front foe for all it gains. Built under it, a wall hits at once for what it
 // will gain: 5 with one wall (nothing more), 10 with two (one step), 20 with three (three steps).
@@ -481,12 +517,12 @@ const RAVENOUS: ModuleExample = {
   },
   script: [
     { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 3 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 3 }] },
-    // Nothing on the course is no Shock, and the second Lake Eel opens on Bite, 11 and 3 more. Then the front one shows its Bite.
+    // Nothing on the course is no Shock, and the second Lake Eel opens on Coil. Then the front one shows its Bite, 11 and 3 more.
     { act: { do: "endTurn", payload: "" } },
-    { expect: [{ check: "hp", is: 56 }, { check: "intent", actor: "E1", is: "Bite 14" }] },
-    // The light settles them before they act: a Bite of 11, and a Shock of 4 along the Lampstone's one block.
+    { expect: [{ check: "hp", is: 70 }, { check: "intent", actor: "E1", is: "Bite 14" }] },
+    // The light settles them before they act: a Bite of 11, and a Shock of 4 and the Coil's 2 along the Lampstone's one block.
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
-    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 41 }] },
+    { expect: [{ check: "status", unit: "E1", status: RAVENOUS_STATUS, is: 0 }, { check: "status", unit: "E2", status: RAVENOUS_STATUS, is: 0 }, { check: "hp", is: 53 }] },
   ],
 };
 
@@ -572,6 +608,8 @@ export const SPIKE_EXAMPLES: readonly ModuleExample[] = [
   SPIKE_GROWS,
   DRIVE_HOME,
   COUNT_RISES,
+  TOPPLE_WALLS,
+  BURST_ORE,
   FOLD_STRIKE,
   FOLD_TWO,
   TEMPER_ROW,

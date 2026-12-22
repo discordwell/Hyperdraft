@@ -62,6 +62,10 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} eats ${at}'s light.`;
     case "stretch":
       return `${foe}'s shock runs ${at}${for_}.`;
+    case "drops":
+      return `${foe} drops on you${for_} as it falls.`;
+    case "runs":
+      return `${foe}'s last shock runs ${at}${for_}.`;
     case "calls":
       return "foe" in on && on.foe === s.foe ? `${foe} calls another in.` : `${foe} calls ${at}.`;
     case "raises":

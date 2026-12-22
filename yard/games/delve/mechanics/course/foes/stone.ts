@@ -12,9 +12,9 @@ const SPLITS = 3;
 export const stone: Foe = {
   says: () => "The first card to strike it each Work sticks in it and does nothing. Three stuck cards split it.",
   more: [
-    "Every hit of that card on it is stopped for this Work; its hits on other foes land, and so does all else it does. As the Work ends the card goes into the stone, and is out of the fight until the stone falls. The third card to stick splits it at once, and what fires after it strikes the next foe.",
+    "Every hit of that card on it is stopped for this Work; all else the card does still happens. As the Work ends the card goes into the stone, until the stone falls. The third to stick splits it at once, and what fires after it strikes the next foe.",
     "Only a card you lay sticks. What stands on the course strikes it freely, on the Work it is laid too, and so does a card that fires from your hand. A card that digs on the face does not strike. Burst the Vein strikes after the Work, so it sticks only if no card did before it.",
-    "When it falls, the cards in it are in your hand as your next turn starts. The third goes to your discard pile as usual. A card that is used up fills its place in the stone and is gone. Cracks bite it as they bite anything.",
+    "When it falls, the cards in it are in your hand as your next turn starts; the third goes to your discard pile. A card that is used up fills its place and is gone. Cracks bite it.",
   ],
   has: (me, thing) => {
     const n = me.n ?? 0;

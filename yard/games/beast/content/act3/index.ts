@@ -176,9 +176,10 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two dogs with it.
   { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], people: [RUTH_BEHIND] },
 
-  // Row 10: the last guard post, the queue at the gate: two at the front, then two more. 2026-12-22 (`LIGHTER`): four
-  // things and two waves in place of six and three.
-  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["gate_guard", "fence_walker"], then: [{ things: ["storm_arm", "crawler"], via: QUEUE }], people: [RUTH_BEHIND] },
+  // Row 10: the last guard post, the queue at the gate: two at the front, then a crawler. 2026-12-22 (`LIGHTER`): three
+  // things and two waves in place of six and three. The guard wants his bars up first and the walker wants 20 of them. With a
+  // storm drain arm beside the crawler, once the guard asked that, it cost 30 health and not 21 (9 to 12 Hard fights).
+  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["gate_guard", "fence_walker"], then: [{ things: ["crawler"], via: QUEUE }], people: [RUTH_BEHIND] },
 
   // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, a guard and a walker of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).

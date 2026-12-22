@@ -19,6 +19,7 @@ import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RUN_PAGES } from "./run.ts";
@@ -849,12 +850,13 @@ export const terms: GameTerms = {
       short: "What you dig from the seam. It goes to your pack when the fight is won, and the forge spends it to raise your cards.",
       page: [
         "Ore goes to the pack as the fight is won. A harder fight pays more, in its place's metal.",
+        "After a fight won, dig on takes a little more, and what its noise wakes waits with the act's boss.",
         "The forge spends it to raise your cards.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
       ],
-      rules: ["course.face", "course.harder-pay", "course.forge"],
+      rules: ["course.face", "course.harder-pay", "course.dig-on", "course.forge"],
     }),
     row({
       id: T.forge,
@@ -930,10 +932,12 @@ export const terms: GameTerms = {
       page: [
         "An arrival shows its intent at once, unless the place's dark hides it, and first acts in the foes' turn after the turn it came in.",
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",
-        "When the room is cleared, what the noise told and had not brought in never comes.",
+        "When the room is cleared, what the noise told and had not brought in goes on ahead and waits with the act's boss.",
+        `One waits with him: the first to go ahead, from a fight won or a dig on. Each after makes that one heavier instead: by a level for a fight won, by ${COURSE_TUNING.digOnLevels} for a dig on.`,
+        "In the boss's fight it steps in front of him at the start of turn 2.",
         "Brace the Door makes what was told come a turn later, and only once.",
       ],
-      rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.held-back"],
+      rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.waits", "noise.held-back"],
     }),
     row({
       id: T.level,
