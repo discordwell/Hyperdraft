@@ -524,6 +524,17 @@ describe('a match in the page', () => {
         await waitFor(() => expect(moves()).toEqual(['burn-rock']));
       });
 
+      // Touched low down, a card rose from under the finger, and the one beside it was pointed out (2026-12-22).
+      it('is the card that was touched, though it rises and the one beside it is nearer then', async () => {
+        const rock = await asked(), hand = screen.getByLabelText('Your hand');
+        rock.getBoundingClientRect = () => new DOMRect(10, 60, 90, 120);
+        screen.getByLabelText('Bolt').getBoundingClientRect = () => new DOMRect(-64, 100, 90, 120);
+        under(hand);
+        point('pointerdown', rock, 30, 200, 'touch');
+        point('pointerup', window, 30, 200, 'touch');
+        expect(screen.getByText('burn-rock')).toBeInTheDocument();
+      });
+
       it('is given by a touch on where it goes, which is lit', async () => {
         const rock = await asked(), fire = document.querySelector('[data-place=fire]')!;
         tapAt(fire, performance.now() + 900);

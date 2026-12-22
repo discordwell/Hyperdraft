@@ -484,7 +484,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     // What it shows may push the row along: a second touch where the first was means what that one aimed at, not what has slid there.
     const was = touch && s.hold && shownAt.current?.spot === s.aim ? shownAt.current : null;
     const again = was && s.asked.spots.has(was.spot) && Math.hypot(x - was.x, y - was.y) < STILL ? was.spot : null;
-    const spot = again ?? (!kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null);
+    // A card in the hand rises when it is pressed, and then the finger may be nearer to the one beside it: the one pressed is meant.
+    const itself = (kept || dataset(target, 'hand') !== null) && id !== null && s.asked.spots.has(thing(id)) ? thing(id) : null;
+    const spot = again ?? itself ?? (kept ? null : spotAt(x, y, touch));
     if (spot !== null) {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
