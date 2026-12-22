@@ -36,7 +36,7 @@
     "steam": "She has just fired, and her bays are full of steam. No card goes in this turn. Any card can go out as a Tug.",
     "asTug": "Goes out as a Tug: takes the hits for its bay.",
     "wake": "Her wake is open water. A foe that fires from it hits past any card. Only a Tug stops it.",
-    "leave": "Nobody big is left. The small ones fire once more and break off."
+    "leave": "Nobody big is left. After this turn the small ones break off."
   },
   "cards": {
     "charge": { "was": "Gun Deck", "name": "Charge", "text": "Counts 1.", "goes": "On an open bay", "piece": null },
