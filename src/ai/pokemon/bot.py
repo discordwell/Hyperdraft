@@ -61,9 +61,12 @@ class Bot:
         if self._kept and self._kept[0] in PORT.moves(game):
             return self._kept.pop(0)
         self._kept = []
-        return self._think(game, moves)
+        best = self.think(game, moves)[0]
+        self._kept = list(best[1:])
+        return best[0]
 
-    def _think(self, game: Game, moves: list[Move]) -> Move:
+    def think(self, game: Game, moves: list[Move]) -> list[tuple[Move, ...]]:
+        """Its lines, one for each first move, best first, each up to the first thing it turns up."""
         late = None
         if self.clock is not None:
             clock, until = self.clock, self.clock() + CEILING_S[self.level]
@@ -79,11 +82,12 @@ class Bot:
             floor = min(found.best.values(), default=0.0) - 0.05
             for move in moves:
                 totals[move] += found.best.get(move, floor)
-        best = max(moves, key=lambda m: totals[m])
-        line, sure = max((found.line[best] + (found.best[best],) for found in looks if best in found.line),
-                         key=lambda x: x[2], default=((best,), 1, 0.0))[:2]
-        self._kept = list(line[1:sure])
-        return best
+        lines = []
+        for move in sorted(moves, key=lambda m: -totals[m]):  # of moves worth the same, the first listed
+            line, sure = max(((*found.line[move], found.best[move]) for found in looks if move in found.line),
+                             key=lambda x: x[2], default=((move,), 1, 0.0))[:2]
+            lines.append(line[:sure])
+        return lines
 
     def _opening(self, game: Game, moves: list[Move]) -> Move:
         a = game.asked

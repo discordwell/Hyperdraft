@@ -76,10 +76,10 @@ def _paid_cards(g: Game, me: int, got: tuple, then: Callable, data: tuple) -> No
 
 
 def search(g: Game, me: int, name: str, what: str, test: Callable[[Card], bool], high: int, then: Callable,
-           *data: Any, label: str = "Take {}") -> None:
+           *data: Any, label: str = "Take {}", secret: bool = False) -> None:
     """Look through the deck for up to ``high`` cards that pass."""
     g.picks(me, "search", f"{name}: {what}", g.look_through(me, test), 0, high, then, *data, where="deck",
-            stop="No more", label=label, source=name, idle=high == 1)
+            stop="No more", label=label, source=name, idle=high == 1, secret=secret)
 
 
 def to_hand(g: Game, me: int, got: tuple, reveal: bool = True) -> None:
@@ -438,7 +438,7 @@ def _reigned(g: Game, me: int, pick: Optional[str], left: int, floor: int) -> No
 
 
 def quick_search(g: Game, me: int, mid: str, target: None) -> None:
-    search(g, me, "Quick Search", "take a card", lambda card: True, 1, to_hand, False)
+    search(g, me, "Quick Search", "take a card", lambda card: True, 1, to_hand, False, secret=True)
 
 
 def cursed_blast(damage: int) -> Callable:
@@ -546,7 +546,7 @@ def recon(g: Game, me: int, mid: str, target: None) -> None:
     top = g.top(me, 2)
     g.beat("look", seat=me, private=list(top), n=len(top))
     g.ask(me, "look", "Recon Directive: take one, the other goes to the bottom", g.names(top), _reconned, top, where="deck",
-          label="Take {}", look=top, source="Recon Directive")
+          label="Take {}", look=top, source="Recon Directive", secret=True)
 
 
 def _reconned(g: Game, me: int, pick: str, top: tuple) -> None:
@@ -559,7 +559,7 @@ def _reconned(g: Game, me: int, pick: str, top: tuple) -> None:
 
 
 def groove(g: Game, me: int, mid: str, target: None) -> None:
-    search(g, me, "Boom Boom Groove", "take a card", lambda card: True, 1, to_hand, False)
+    search(g, me, "Boom Boom Groove", "take a card", lambda card: True, 1, to_hand, False, secret=True)
 
 
 def groove_can(g: Game, me: int, m: Mon) -> Optional[str]:

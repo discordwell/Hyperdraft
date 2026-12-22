@@ -156,6 +156,7 @@ class Ask:
     floor: int = 0  # several alike picks in a row: a set need only be named in this order, from this option on
     idle: bool = False  # ``stop`` is allowed and never better than an option
     source: str = ""  # the card, attack or Ability that asks
+    secret: bool = False  # the other seat is not told what is chosen
 
 
 class Game:
@@ -612,6 +613,7 @@ def new_game(cards: dict[str, Card], decks: tuple[list[str], list[str]], seed: i
 
 def _deal(g: Game, seat: int, pick: Optional[str]) -> None:
     g.first = seat if pick == "first" else 1 - seat
+    g.shown = 3
     g.beat("first", seat=g.first)
     again = [0, 0]
     for i, s in enumerate(g.seats):
@@ -639,7 +641,7 @@ def _basic(card: Card) -> bool:
 def _place_active(g: Game, seat: int) -> None:
     s = g.seats[seat]
     g.ask(seat, "opening", "Choose your Active Pokémon.", g.names(c for c in s.hand if _basic(g.cards[c])), _active_placed,
-          where="hand", label="Start with {}")
+          where="hand", label="Start with {}", secret=True)
 
 
 def _active_placed(g: Game, seat: int, pick: str) -> None:
@@ -655,7 +657,7 @@ def _place_bench(g: Game, seat: int) -> None:
     basics = g.names(c for c in s.hand if _basic(g.cards[c]))
     if basics and g.room(seat) > 0:
         g.ask(seat, "opening_bench", "Put Pokémon on your Bench.", basics, _bench_placed, stop="Ready", where="hand",
-              label="Put {} on the Bench")
+              label="Put {} on the Bench", secret=True)
 
 
 def _bench_placed(g: Game, seat: int, pick: Optional[str]) -> None:
@@ -671,6 +673,7 @@ def _start(g: Game) -> None:
     for i, s in enumerate(g.seats):
         s.prizes = s.deck[:PRIZES]
         del s.deck[:PRIZES]
+    g.shown = 3
     g.beat("reveal")
     g.mover = 1 - g.first
     g.next((next_turn, ()))

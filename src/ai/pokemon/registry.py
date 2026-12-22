@@ -57,7 +57,7 @@ def deck_list(deck: str) -> list[str]:
 
 
 def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any) -> Match:
-    cards, piles = dealt_cards((deck_a, deck_b))
+    cards, piles = dealt_cards((deck_a, deck_b), seed)
     return Match(new_game(cards, piles, seed), {SEATS[0]: bot_a(SEATS[0]), SEATS[1]: bot_b(SEATS[1])})
 
 

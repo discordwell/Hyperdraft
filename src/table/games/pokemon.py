@@ -1,17 +1,22 @@
 """Pokémon on the table: the real, printed cards."""
 from __future__ import annotations
 
-from typing import Any, Optional
+import random
+from collections import Counter
+from typing import Any
 
+from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
 from src.ai.pokemon import registry
 from src.ai.pokemon.port import HAND, PORT, SEATS, face_down
+from src.ai.pokemon.search import options
 from src.cards.pokemon.printed.cards import CARDS
 from src.cards.pokemon.printed.decks import FACES, LINES
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Attack, Card, Game, Mon
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.telling import value
 
 TYPES = {"C": "Colorless", "R": "Fire", "W": "Water", "G": "Grass", "L": "Lightning", "P": "Psychic", "D": "Darkness",
          "F": "Fighting", "M": "Metal", "N": "Dragon"}
@@ -56,6 +61,15 @@ class Pokemon(TableGame):
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
+
+    def heard(self, game: Game, action: Action) -> str:
+        a = game.asked
+        if a is None or not a.secret or action.id == "stop":
+            return action.label
+        return "Puts a Pokémon face down" if game.phase == "setup" else f"{a.source}: takes a card"
+
+    def library(self, game: Game, seat: str) -> list[str]:
+        return [game.cards[c].name for c in game.seats[SEATS.index(seat)].deck]
 
     def beats(self, before: Game, after: Game, action: Action, seat: str) -> list[dict[str, Any]]:
         """What the core noted while it made the move; a card only the other side saw is a number."""
@@ -168,35 +182,70 @@ class Pokemon(TableGame):
             "ability_silenced": card.ability is not None and ability is None}
         return m.id
 
+    def lines(self, game: Game, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        bot, port = self.bot(seat, deck, "hard", seed), self.port
+        d = port.decision(game)
+        if d is None or d.seat != seat:
+            return []
+        out = []
+        for line in bot.think(game, options(game))[:3]:
+            world, moves = fork_for_seat(game, seat, port, random.Random(seed)), []
+            for move in line:
+                here = port.decision(world)
+                a = here and next((a for a in port.legal(world, here) if a.id == "|".join(move)), None)
+                if a is None or not port.apply(world, a).ok:
+                    break
+                moves.append(a)
+            out.append(tuple(moves))
+        return [moves for moves in out if moves]
+
     def tell(self, board: dict[str, Any]) -> str:
         """The position in a few lines."""
         cards = board["cards"]
 
-        def mon(cid: Optional[str]) -> str:
-            if cid is None:
-                return "none"
-            c = cards[cid]
-            energy = " ".join(e["type"] for e in c["energy"]) or "no Energy"
-            extra = "".join(f", {x}" for x in [*c["conditions"], *c["notes"], *([c["tool"]["name"]] if c["tool"] else [])])
-            return f"{c['name']} {c['hp_left']}/{c['hp']} HP, {energy}{extra}"
+        def named(cid: Any) -> str:
+            card = cards.get(cid) if isinstance(cid, str) else None
+            return value(card["name"]) if isinstance(card, dict) and "name" in card else "?"
+
+        def mon(cid: Any) -> str:
+            c = cards.get(cid) if isinstance(cid, str) else None
+            if not isinstance(c, dict) or "hp_left" not in c:
+                return "none" if cid is None else "?"
+            energy = "?" if not isinstance(c["energy"], list) else ", ".join(
+                f"{n} {kind}" for kind, n in Counter(value(e.get("type", "?")) for e in c["energy"]).items()) or "no"
+            more = [*(c["conditions"] if isinstance(c["conditions"], list) else ["?"]),
+                    *(c["notes"] if isinstance(c["notes"], list) else ["?"]), *([value(c["tool"].get("name", "?"))] if c["tool"] else [])]
+            return f"{value(c['name'])} {value(c['hp_left'])}/{value(c['hp'])} HP, {energy} Energy" + "".join(f", {x}" for x in more)
 
         def side(words: str, s: dict[str, Any]) -> list[str]:
-            bench = "; ".join(f"{i}: {mon(c)}" for i, c in enumerate(s["bench"], 1)) or "empty"
-            return [f"{words} Active: {mon(s['active'])}. Prize cards left: {s['prizes_left']}. Deck {s['deck']}, "
-                    f"hand {s['hand_size']}.", f"{words} Bench: {bench}."]
+            bench = "; ".join(f"{i}: {mon(c)}" for i, c in enumerate(s["bench"], 1)) if isinstance(s["bench"], list) else "?"
+            return [f"{words} Active: {mon(s['active'])}. {words} Prize cards left: {value(s['prizes_left'])}, deck "
+                    f"{value(s['deck'])}, hand {value(s['hand_size'])}.", f"{words} Bench: {bench or 'empty'}."]
 
-        whose = {"you": "Your turn", "foe": "Their turn", None: "Setting up"}[board["whose_turn"]]
-        lines = [f"Turn {board['turn']}. {whose}.", *side("Your", board["you"]), *side("Their", board["foe"])]
+        whose = {"you": "Your turn", "foe": "Their turn"}.get(board["whose_turn"], "Setting up")  # type: ignore[call-overload]
+        you, foe = board["you"], board["foe"]
+        lines = [f"Turn {value(board['turn'])}. {whose}.", *side("Your", you), *side("Their", foe)]
         if board["stadium"]:
-            lines.append(f"Stadium: {cards[board['stadium']]['name']}.")
-        lines.append("Your hand: " + (", ".join(cards[c]["name"] for c in board["you"]["hand"]) or "empty") + ".")
-        for words, s in (("Your", board["you"]), ("Their", board["foe"])):
-            for a in cards[s["active"]]["attacks"] if s["active"] else ():
+            lines.append(f"Stadium: {named(board['stadium'])}.")
+        if isinstance(you["hand"], list):
+            lines.append("Your hand: " + (", ".join(map(named, you["hand"])) or "empty") + ".")
+        done = [words for key, words in (("energy_attached_this_turn", "attached Energy"),
+                                         ("supporter_played_this_turn", "played a Supporter"),
+                                         ("stadium_played_this_turn", "played a Stadium"),
+                                         ("retreated_this_turn", "retreated")) if you[key] is True]
+        if done:
+            lines.append(f"This turn you have {', '.join(done)}.")
+        if isinstance(you["prize_cards_known"], list):
+            lines.append(f"Your Prize cards, as you know from looking through your deck: {', '.join(map(value, you['prize_cards_known']))}.")
+        for words, s in (("Your", you), ("Their", foe)):
+            card = cards.get(s["active"]) if isinstance(s["active"], str) else None
+            attacks = card.get("attacks") if isinstance(card, dict) else None
+            for a in attacks if isinstance(attacks, list) else ():
                 if "now" in a:
-                    paid = "ready" if a["paid"] else f"needs {a['short']} more Energy" if a["short"] else "needs other Energy"
-                    lines.append(f"{words} {a['name']}: {a['now_most']} to the other Active, {paid}.")
-        if board["ask"]:
-            lines.append(board["ask"]["words"])
+                    paid = "ready" if a["paid"] is True else f"needs {value(a['short'])} more Energy" if a["short"] else "needs other Energy"
+                    lines.append(f"{words} {value(a['name'])}: {value(a['now_most'])} damage to the other Active, {paid}.")
+        if isinstance(board["ask"], dict) and "words" in board["ask"]:
+            lines.append(value(board["ask"]["words"]))
         return "\n".join(lines)
 
 

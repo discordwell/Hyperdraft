@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 from typing import Any
 
@@ -33,12 +34,14 @@ CARDS: dict[str, Card] = {
     d["name"]: _card(n, d) for n, d in enumerate(json.loads(Path(__file__).with_name("cards.json").read_text()), 1)}
 
 
-def dealt_cards(decks: tuple[str, str]) -> tuple[dict[str, Card], tuple[list[str], list[str]]]:
-    """The cards of a match of these decks by id, and each seat's 60 ids: "a07" is a card of the first seat's."""
+def dealt_cards(decks: tuple[str, str], seed: int = 0) -> tuple[dict[str, Card], tuple[list[str], list[str]]]:
+    """The cards of a match of these decks by id, and each seat's 60 ids: "a07" is a card of the first seat's. Which
+    one is by lot, so an id says nothing of a card that lies face down."""
+    lot = random.Random(seed)
     cards: dict[str, Card] = {}
     piles: list[list[str]] = []
     for seat, deck in zip("ab", decks):
         pile = [f"{seat}{i:02}" for i in range(1, 61)]
-        cards.update(zip(pile, (CARDS[name] for name in deck_list(deck))))
+        cards.update(zip(pile, (CARDS[name] for name in lot.sample(deck_list(deck), 60))))
         piles.append(pile)
     return cards, (piles[0], piles[1])
