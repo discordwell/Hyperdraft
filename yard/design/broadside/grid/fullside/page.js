@@ -68,7 +68,9 @@ function runs(t, future) {
 /** Whom her Bombers wreck, or for whom they are too few, with one lifted at every foe it can go to, and while they fly: { f3: 'Bombers: 4, too few' }. */
 function strikes(t, future) {
   const sent = t.spots().filter((q) => cardOf(t, q.key) === 'bombers'), all = [...rules.bombs(future.state), ...sent.filter((p) => p.key !== t.over).map((p) => rules.bombs(t.state, p.key).find((q) => q.id === p.who?.id))].filter(Boolean)
-  return Object.fromEntries(all.map((q) => [q.id, t.root.classList.contains('phone') ? (q.n ? (q.wrecks ? `✕ ${q.n}` : `${q.n} < ${q.hull}`) : '–') : `Bombers${q.in ? '' : ' now'}: ${q.n ? `${q.n}${q.wrecks ? ' wreck it' : ', too few'}` : 'it is gone by then'}`]))
+  const phone = t.root.classList.contains('phone'), at1 = t.spots().filter((q) => ['empty', 'allboats'].includes(cardOf(t, q.key))).map((p) => ({ ...rules.strikes(t.state, p.key), name: cards[cardOf(t, p.key)].name }))
+  for (const q of at1) all.push(q)
+  return Object.fromEntries(all.map((q) => [q.id, phone ? (q.n ? (q.wrecks ? `✕ ${q.n}` : `${q.n} < ${q.hull}`) : '–') : `${q.name ?? `Bombers${q.in ? '' : ' now'}`}: ${q.n ? `${q.n}${q.wrecks ? ' wreck it' : ', too few'}` : 'it is gone by then'}`]))
 }
 
 /** What stands under a side's number: whom it wrecks if it fires now; if nobody, who is meant and why not. (The lead, 2026-12-22: "name who is meant, and say 'no gun faces the Fire Boat'".) */
@@ -96,7 +98,7 @@ function gun(t, g, struck, out) {
 /** A foe, in one mark above it, so that those behind each other are all read: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
 function foe(t, q, falls, bombs) {
   const n = q.wait, breaks = q.rams, [ahead, l] = from(t.seen.me, q.at), off = breaks && ahead > 0 && Math.abs(l) < 2, said = n === null ? (q.hides ? (breaks ? 'waits' : 'hides') : q.held ? 'held off' : '') : n === 0 ? 'now' : `in ${n}`
-  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${off ? '' : n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? (off ? 'glances off ' : 'hits ') : ''}${said}</span>` : ''}${bombs ? `<em>${bombs}</em>` : q.carries ? `<em>${cards[q.carries].name}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
+  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${off ? '' : n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? (off ? 'glances off ' : 'hits ') : ''}${said}</span>` : ''}${bombs ? `<em>${bombs}</em>` : q.carries.length ? `<em>${q.carries.map((k) => cards[k].name).join(', ')}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
 }
 /** Two marks that would lie on each other: the later one goes a little aside, or else a line up or down. (On a phone "8 hits in 2" covered the "4 in 2" beside it; at the bow the mark of the one behind lay on the Barge, 2026-12-22.) */
 function apart(t) {

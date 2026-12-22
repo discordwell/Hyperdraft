@@ -28,6 +28,26 @@ const LEE = 'Hides behind a Freighter on its side, and does not shoot from there
 export const PEOPLE = given.said
 export const WHERE = given.where.paragraphs.map(({ title, text }) => ({ title, text: text.replace('timer is 0', 'timer says now') }))
 export const LESSONS = given.lessons
+/** The road's more cards: names and texts are mine (2026-12-22) until the lead gives others; pic is a picture that is there already, until the artist has one. */
+const more = (name, tone, pic, text, goes = 'In an open gun', rest = {}) => ({ name, text, goes, tone, pic, ...rest })
+const MORE = {
+  allfive: more('All Five', RED, 'allHands', 'Counts 1, or 3 while all five guns of its side are loaded.'),
+  follow: more('Follow On', RED, 'echo', 'Counts 1. Costs no order on a side with three loaded guns.', undefined, { short: 'Follow' }),
+  runon: more('Straight Through', RED, 'doubleCharge', 'Counts 1. Its shot loses nothing in what it wrecks.', undefined, { short: 'Through' }),
+  reload: more('Quick Hands', RED, 'drill', 'Counts 1. When its side fires, those guns can be loaded again at once.', undefined, { short: 'Quick' }),
+  weight: more('Her Whole Weight', GOLD, 'longRoll', 'Counts as much as the rest of its side. Once a fight.', undefined, { short: 'Weight' }),
+  castoff: more('Cast Off', BLUE, 'volunteers', 'Costs no order. Small ships cost none this turn.', 'On her'),
+  convoy: more('Convoy', RED, 'escort', 'Counts 1, or 3 while two small ships are out.'),
+  spotter: more('Spotter', BLUE, 'spotter', 'Sits on a foe. For each small ship out, 1 less wrecks it. Comes home.', 'On a foe'),
+  empty: more('Empty Boat', BLUE, 'beacon', 'Nobody is aboard. Hits a foe for 3 at once, and 1 more for each small ship out. It is lost.', 'On a foe'),
+  allboats: more('All Boats', GOLD, 'bombers', 'Every small ship out hits one foe for 3, all together. Once a fight.', 'On a foe'),
+  plate: more('Old Plate', GREEN, 'shutter', 'Takes three hits. Counts 1, and 2 more for each hit it has taken.', undefined, { short: 'Plate' }),
+  putback: more('Back in Place', VIOLET, 'volunteers', 'The last card knocked out comes back to your hand, and costs no order.', 'On her'),
+  gap: more('Fill the Gap', RED, 'scattershot', 'Counts 1, or 3 in a gun where a card was knocked out.', undefined, { short: 'Gap' }),
+  word: more('Last Word', RED, 'returnFire', 'Counts 1. When it is knocked out, it fires for the number of its side.', undefined, { short: 'Word' }),
+  reckon: more('Reckoning', RED, 'alarmBell', 'Counts 1, and 3 more for each card knocked out last turn.'),
+  pays: more('Everybody Pays', VIOLET, 'trapdoor', 'This turn, whoever hits you is hit for 5. Once a fight.', 'On her'),
+}
 export const WORDS = {
   title: given.title, hull: 'districts', hullOne: 'district', size: true, first: given.first, offer: 'Two of one card, or none. You hold both when the next fight begins.', // the lead's words for Six Sides, 2026-12-22
  
@@ -44,6 +64,8 @@ export const WORDS = {
   // why a small ship or the Winch cannot go to a foe. It: { torpedo, rams: comes on and does not shoot, has: one is there already, beside: her }
   not: {
     bombers: (it) => (it.torpedo ? 'Not at a torpedo' : it.has ? 'Bombers are on their way there' : 'A gun of hers faces it'),
+    spotter: (it) => (it.torpedo ? 'Not at a torpedo' : it.has ? 'A Spotter is there already' : 'Any shot wrecks it as it is'),
+    empty: () => 'Not at a torpedo', allboats: (it) => (it.torpedo ? 'Not at a torpedo' : 'No small ship is out'),
     fighters: (it) => (it.rams ? 'It does not shoot' : 'Fighters are there already'),
     tow: (it) => (it.beside ? 'No room to pull it to' : 'Only a foe beside you'),
   },
@@ -58,6 +80,7 @@ export const WORDS = {
     grudge: card('grit', RED, { text: 'Counts 1 for each card knocked out this fight, up to 5, and 2 more for each Trapdoor.' }), trap: card('trapdoor', VIOLET, { short: 'Trap', text: 'Counts 0. Whoever knocks it out is hit for 5. Costs no order in a gun a foe stands before.' }),
     fighters: card('fighters', BLUE, { text: "Take a foe's next shot, or a torpedo of theirs. After a loss, the next cost 2 orders." }), bombers: card('bombers', BLUE, { goes: 'On one no gun faces', text: 'Next turn, hit a foe no gun faces for 4, and 2 more for each other small ship out. Come home.' }), tow: card('winch', VIOLET, { goes: 'Along her side', text: 'Costs no order. Pull a foe beside you one or two guns along, either way.' }),
     torpedo: card('torpedo', VIOLET, { text: 'Runs 3 spaces a turn. Hits what it meets for 1 more than the number of the side it left.', goes: 'From a ready side' }),
+    ...MORE,
     petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   }, {
     // Drilled: what multiplies is another, never only a number. core.mjs, DRILLED
@@ -65,9 +88,14 @@ export const WORDS = {
     shutter: ['Takes two hits.', 'Takes two whole shots.'],
     double: ['with a Held Breath on its side.', 'with a Held Breath on its side, until it fires.'],
     breath: ['Grows by 2 a turn,', 'Grows by 2 a turn, the first too,'],
-    lamp: [' Once a fight.', ''],
+    lamp: [' Once a fight.', ' As often as it is laid.'],
     grudge: ['knocked out this fight, up to 5,', 'knocked out and each district lost,'],
     trap: ['is hit for 5.', 'is hit for 5, and the foe nearest them.'],
+    allfive: ['all five guns', 'four guns'], follow: ['Counts 1.', 'Counts 1, this turn too.'], runon: ['Its shot loses nothing', 'No shot of its side loses anything'],
+    reload: ['again at once.', 'again at once, and you have one more order.'], weight: ['Once a fight.', 'As often as it is laid.'],
+    castoff: ['this turn.', 'this turn and the next.'], convoy: ['two small ships are out.', 'one small ship is out.'], spotter: ['Comes home.', 'Goes on to the next.'], empty: ['It is lost.', 'It comes home.'], allboats: ['Once a fight.', 'As often as it is played.'],
+    plate: ['it has taken.', 'its side has taken.'], putback: ['The last card knocked out comes back to your hand, and costs', 'The last two cards knocked out come back to your hand, and cost'], gap: ['in a gun where', 'in or beside a gun where'],
+    word: ['it fires for the number', 'all its side fires for the number'], reckon: ['last turn.', 'in the last two turns.'], pays: ['whoever hits you is hit for 5.', 'whoever hits you is hit for 5 first.'],
     barge: ['That gun cannot fire.', 'That gun fires past it.'],
     fighters: ['a torpedo of theirs. After a loss, the next cost 2 orders.', 'a torpedo of theirs, and come home.'],
     bombers: ['Next turn,', 'This turn,'],
