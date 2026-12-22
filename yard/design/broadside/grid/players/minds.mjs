@@ -41,7 +41,7 @@ export function plans(rules, state, n, rnd) {
 const lag = (seen) => Math.min(SIGHT, Math.max(1, ...(seen.me.orders ?? []).map((o) => o.in)));
 const hulls = (rules, s) => rules.see(s).foes.reduce((a, f) => a + f.hull, 0);
 
-/** Ends the turn, and `ends - 1` more without another order: what that did to them and to her, who hit her at each end, and where each left her. */
+/** Ends the turn, and `ends - 1` more without another order: what that did to her, who hit her at each end, and where each left her. */
 export function comes(rules, state, ends) {
   let s = state, taken = 0;
   const hits = [], cells = [];
@@ -53,7 +53,7 @@ export function comes(rules, state, ends) {
     s = r.state;
     cells.push(`${rules.see(s).me.cells}`);
   }
-  return { state: s, dealt: hulls(rules, state) - hulls(rules, s), taken, hits, cells };
+  return { state: s, taken, hits, cells };
 }
 
 /** What a position is worth, in hundredths of her hull: her hull, theirs, and a little for shields and loaded sides. Nothing about places. */
@@ -154,7 +154,7 @@ export function plan(rules, who, state, { theirs, rnd }) {
   // Eight plans, and what each has done by the end of the next turn.
   if (who === 'HIM') return { keys: choose(known, 8, after(2)) };
   if (who === 'NOW') return { keys: choose(rules.now(known), 24, after(1)) };
-  const start = middle(grid, rules.see(known).me.cells);
+  const start = middle(grid, rules.see(known).me.cells), afloat = hulls(rules, known);
   const score = {
     // The square that takes least, and of those the one that hits most. It waits one end more, to see what her new place takes.
     HIDE: ({ dealt, taken }) => dealt - 3 * taken,
@@ -171,7 +171,7 @@ export function plan(rules, who, state, { theirs, rnd }) {
       const r = comes(rules, s, lag(seen) + (who === 'HIDE' && (seen.me.orders ?? []).length > 0 ? 1 : 0));
       const over = rules.over(r.state), last = rules.see(r.state);
       // A loaded side is worth keeping for a shot that hits.
-      return over === 'won' ? 1e6 : over === 'lost' ? -1e6 : score({ ...r, seen: last }) + total(last.me.ready) / 2;
+      return over === 'won' ? 1e6 : over === 'lost' ? -1e6 : score({ taken: r.taken, dealt: afloat - hulls(rules, r.state), seen: last }) + total(last.me.ready) / 2;
     }),
   };
 }

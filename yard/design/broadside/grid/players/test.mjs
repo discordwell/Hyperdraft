@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sideOf, steps } from './board.mjs';
+import { fightOut } from './fight.mjs';
+import { PLAYERS } from './minds.mjs';
 import { promises } from './promises.mjs';
 import * as tiny from './tiny/rules.mjs';
 
@@ -21,6 +23,9 @@ assert.ok(fair.wins.THREE > 0.8, 'looking ahead wins the fair fight');
 for (const who of ['HIDE', 'TAIL', 'PARK', 'RUN', 'NOW']) assert.equal(says(fair, who), 'good', `${who} loses the fair fight`);
 assert.ok(hiding.wins.HIDE > 0.8, 'hiding wins the bad one');
 for (const who of ['HIDE', 'NOW']) assert.equal(says(hiding, who), 'LOOK', `the table says that ${who} wins the bad one`);
+
+// Everybody shoots when there is something to hit: a dull player that forgets its guns would make any toy look good.
+for (const who of PLAYERS) assert.ok([1, 2, 3].some((seed) => fightOut(tiny, who, seed, 'mixed', 'hard').sides > 0), `${who} fires its guns`);
 
 // The interface: the tiny fight keeps it, and each way to break it is named.
 assert.deepEqual(promises(tiny, 'hard').bad, []);

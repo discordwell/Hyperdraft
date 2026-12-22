@@ -4,7 +4,7 @@
 export const GRID = 'square';
 export const LINEUPS = [{ id: 'lancers', name: 'Two that kill along the line ahead' }, { id: 'rams', name: 'Two that ram' }, { id: 'mixed', name: 'One of each' }];
 export const NAMES = { guns: 'A full side', torpedo: 'Torpedo', corvette: 'Corvette', plating: 'Brace a side' };
-export const K = { size: [10, 10], wide: 1, long: 3, at: [4, 7], hull: 40, delay: 1, load: 2, crew: 2, torpedoes: 3, corvettes: 2, guns: 5, reach: 5, hits: 1, foes: 2 };
+export const K = { size: [10, 10], wide: 1, long: 3, at: [4, 7], hull: 40, delay: 1, load: 2, crew: 2, torpedoes: 3, corvettes: 2, guns: 5, reach: 5, hits: 1.25, foes: 2 };
 
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const SIDES = ['bow', 'starboard', 'stern', 'port'];
@@ -140,7 +140,7 @@ export function make(k) {
         if (!t || done.has(t)) continue;
         if (f.kind === 'lancer' && done.size > 0) break;
         done.add(t);
-        hit(s, ev, f.id, t, FOE[f.kind].hit * s.k.hits, d);
+        hit(s, ev, f.id, t, Math.round(FOE[f.kind].hit * s.k.hits), d);
         if (f.kind === 'ram' && t === s.me) hit(s, ev, f.id, f, 2, d);
       }
     }
