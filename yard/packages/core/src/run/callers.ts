@@ -18,7 +18,8 @@ import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { gainGold, giveRelic, healRun, openGifts, takeRelicAway } from "./rewards.ts";
 import { endDay } from "./days.ts";
 import { dealFindOf, kitHolds } from "./kit.ts";
-import { topTier } from "./off-duty.ts";
+import { raiseTier, topTier, upgradable } from "./off-duty.ts";
+import { lastOpenDay } from "./leads.ts";
 import { dropFavor, favorsOf } from "../engine/favors.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { relicText } from "../text/render.ts";
@@ -140,7 +141,7 @@ function pay(sim: Sim, id: string, p: CallerPrice): void {
 }
 
 /** What is given on the spot; what has to be picked is a choice to come. */
-function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[] {
+export function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[] {
   const run = sim.state.run;
   if ("gold" in g) gainGold(sim, g.gold);
   else if ("heal" in g) healRun(sim, g.heal === "all" ? run.maxHp - run.hp : g.heal);
@@ -150,6 +151,11 @@ function give(sim: Sim, id: string, g: CallerGift): readonly RewardRoll[] {
   else if ("sends" in g) run.sent = { act: run.act, enemy: g.sends };
   else if ("sets" in g) setFlag(sim, g.sets);
   else if ("relic" in g) giveRelic(sim, g.relic);
+  else if ("card" in g) {
+    const tier = g.up === true ? topTier(sim.game) : 0;
+    sim.log.emit({ e: "cardGained", card: createCard(run, g.card, tier, "run", gainPlace(sim.state)), def: g.card, tier, lifetime: "run" });
+  } else if ("betters" in g) for (const c of upgradable(sim.game, run).filter((x) => g.betters.includes(x.card))) raiseTier(sim, c.uid);
+  else if ("waits" in g) run.leads = run.leads.map((l) => ({ ...l, lastDay: lastOpenDay(sim.game, run, l.lastDay + g.waits) }));
   else if ("piece" in g) dealFindOf(sim, { id: "caller", tier: "normal", find: pieceFor(run, g.piece) }, gainGold);
   else if ("work" in g) return [{ choice: "deck", does: g.work, n: g.n ?? 1 }];
   else if ("leftBehind" in g) {
@@ -196,7 +202,7 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
   return (p.n ?? 1) === 1 ? `a dead card in your deck (${name})` : `${p.n} dead cards in your deck (${name})`;
 }
 
-function giftWords(game: Game, run: RunState | null, g: CallerGift): string {
+export function giftWords(game: Game, run: RunState | null, g: CallerGift): string {
   if ("cuts" in g) return `remove ${run === null ? "the oldest card in your deck and the newest" : and(oldAndNew(game, run).map((c) => a(cardDef(game.content, c.card).name)))}`;
   if ("gold" in g) return `${g.gold} gold`;
   if ("heal" in g) return g.heal === "all" ? "all your health back" : `heal ${g.heal}`;
@@ -211,6 +217,9 @@ function giftWords(game: Game, run: RunState | null, g: CallerGift): string {
   if ("work" in g) return (g.n ?? 1) === 1 ? WORK[g.work] : `${g.work} ${g.n} cards`;
   if ("cards" in g) return `1 of 3 ${g.cards === "rare" ? "rare " : ""}cards${g.better === true ? ", upgraded" : ""}`;
   if ("relics" in g) return `1 of ${g.relics} relics`;
+  if ("card" in g) return `${cardDef(game.content, g.card).name}${g.up === true ? ", upgraded" : ""}`;
+  if ("betters" in g) return `every ${g.betters.map((c) => cardDef(game.content, c).name).join(" and ")} you have, upgraded`;
+  if ("waits" in g) return `every lead that can wait stays open ${g.waits === 1 ? "a day" : `${g.waits} days`} longer`;
   if ("bossRelics" in g) return "1 of 3 boss relics";
   const one = g.favors.length === 1 ? game.content.favors?.[g.favors[0]]?.name : undefined;
   return `${one ?? "somebody"} owes you one`;
@@ -238,7 +247,7 @@ const HEALTH = 6;
 /** What healing `n` is worth today: no more than is missing, and twice that below half. */
 const healWorth = (run: RunState, n: number): number => HEALTH * Math.min(n, run.maxHp - run.hp) * (run.hp * 2 < run.maxHp ? 2 : 1);
 
-function giftWorth(game: Game, run: RunState, g: CallerGift): number {
+export function giftWorth(game: Game, run: RunState, g: CallerGift): number {
   if ("gold" in g) return g.gold;
   if ("heal" in g) return healWorth(run, g.heal === "all" ? run.maxHp : g.heal);
   if ("maxHp" in g) return HEALTH * g.maxHp;
@@ -253,6 +262,9 @@ function giftWorth(game: Game, run: RunState, g: CallerGift): number {
   if ("sets" in g) return g.worth ?? -48;
   if ("cards" in g) return (g.cards === "rare" ? 72 : 36) + (g.better === true ? 24 : 0);
   if ("relics" in g) return 54 + 6 * g.relics;
+  if ("card" in g) return 48 + 30 * RARITY[cardDef(game.content, g.card).rarity] + (g.up === true ? 18 : 0);
+  if ("betters" in g) return 36 * upgradable(game, run).filter((c) => g.betters.includes(c.card)).length;
+  if ("waits" in g) return 12 * run.leads.length;
   if ("bossRelics" in g) return 144;
   if ("exhibit" in g) return 30;
   return "sends" in g ? -84 : 54;

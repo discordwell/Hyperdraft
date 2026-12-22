@@ -200,18 +200,22 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
             {f.relics.map((r) => {
               const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
               const short = Math.max(0, r.price - gold);
+              // The boss relic he keeps back (content `FenceDef.counter`): the one thing in the shop nobody else sells.
+              const under = store.game.content.relics[r.relic]?.rarity === "boss";
+              const line = `${r.price} gold. ${short > 0 ? `You need ${short} more.` : under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : "A relic works for the rest of the run."}`;
               return (
                 <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined}>
                   {r.sold ? (
                     <Sold name={r.name} kind="relic" />
                   ) : (
-                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={short > 0 ? { page: `r:${r.relic}`, title: r.name, line: `${r.price} gold. You need ${short} more.` } : { page: `r:${r.relic}`, title: `Buy ${r.name}`, line: `${r.price} gold. A relic works for the rest of the run.` }}>
+                    <Ware actionKey={key} kind="relic" short={short} data={{ ware: r.relic }} tip={{ page: `r:${r.relic}`, title: short > 0 ? r.name : `Buy ${r.name}`, line }}>
                       {/* The relic stands on the counter with its paper tag, not in a box over the glass (hub look, defect 12). */}
                       <span className="relic-face relic-ware" data-relic-face="true">
                         <span className="emblem">
                           <Art assetKey={`relic/${r.relic}`} act={act} fit="contain" />
                         </span>
                         <span className="relic-tag on-paper">
+                          {under && <span className="under-counter">UNDER THE COUNTER</span>}
                           <span className="nm">{r.name}</span>
                           <span className="tx" data-words="rules">
                             <Words text={r.text} />

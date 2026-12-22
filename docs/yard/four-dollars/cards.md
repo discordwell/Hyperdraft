@@ -97,6 +97,21 @@ These were offered often and wanted never: each said what the card beside it sai
 | Jimmy | Deal 3 damage twice, and again for each Paired card in your hand. | The cards you spent last turn come back to your hand, Paired. | They cost nothing until you use them. | Paired decks: pitch today what you want to play tomorrow. | Pass the Hat, which counts pairs |
 | Called Shot | Scry 2. Deal 3 damage once for each card in your window. | Next turn, deal 18 damage. | Each of your next 2 turns. | Whoever can wait. What you put on him meanwhile counts, and if he is gone it finds the man with the most health. | The Hard Way, which hits now and leaves you open |
 
+**What the test players made of them.** Two hundred drafts on Hard with each pool, the fights left out: how often a card was taken when it was offered. The middle of the pool is 22 in 100.
+
+| Card | Before | After |
+|---|---|---|
+| Talk Him Down | 17 of 59 | 17 of 100 |
+| A Little Pressure | 14 of 75 | 28 of 123 |
+| Dig In | 2 of 24 | 20 of 48 |
+| Closing In | 1 of 24 | 20 of 39 |
+| Method | 0 of 14 | 11 of 32 |
+| See Through Him | 10 of 56 | 20 of 93 |
+| Jimmy | 7 of 57 | 21 of 108 |
+| Called Shot | 5 of 71 | 43 of 93 |
+
+Closing In is the one over half, by one card in 39. Talk Him Down and Jimmy are the two a little under the middle. Whole runs with their fights are too few to say anything: seven pairs, one won with the old pool and two with the new.
+
 ## What it does to a run
 
 The same 24 deals before and after, on Hard, against the same fights, with the quick test player. The blind player takes a card at random from every page; the one with the owner's habits drafts and picks his fights as his own runs did. The first three columns are runs out of 24.
@@ -112,7 +127,7 @@ Twenty-four deals can't tell a gain of two or three runs from luck. What they do
 - **Act 1 is about as hard.** It is about a tenth kinder to the careful player, and no kinder to the blind one.
 - **The changed cards get taken.** The careful player and the owner's habits took one of them 14 times in 100 when it was offered, and now 20. Of the 51, 21 were offered 8 times or more and never taken; now 13.
 - **Caught Red-Handed may be too good.** The test player takes it 7 times in 10.
-- **Thirteen are still never taken by the test player:** Canvass, Case Board, Cast a Wide Net, Deduce, Dig Up Dirt, Double Shift, Eyes Open, Knuckle Up, Night Shift, Rumor Mill, Snap Judgment, Sweat Him and Talk Him Down (which has another job since). It gives a look at the draw pile no value and only guesses at the new words, so a person's word counts for more here.
+- **Thirteen are still never taken by the test player:** Canvass, Case Board, Cast a Wide Net, Deduce, Dig Up Dirt, Double Shift, Eyes Open, Knuckle Up, Night Shift, Rumor Mill, Snap Judgment, Sweat Him and Talk Him Down (which has another job since, and is taken). It gives a look at the draw pile no value and only guesses at the new words, so a person's word counts for more here.
 
 ## How alike the cards are
 
