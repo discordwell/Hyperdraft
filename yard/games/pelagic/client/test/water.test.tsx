@@ -288,12 +288,11 @@ describe("the page with a fish picked up", () => {
         const html = htmlOf(store.getSnapshot().model, store);
         const now = orderOf(t.draft, id);
         for (const c of t.choices[id]!) {
-          // One that strikes or eats and guards besides is put at each in turn, and keeps what it had (turn.test.tsx `putAt`).
+          // One that strikes or eats and guards besides is put at each in turn, and keeps the one it had (turn.tsx `putAt`).
           if (c.order.kind !== "g" && c.order.guards !== undefined) continue;
-          const order = putAt(t, id, c.order);
-          const sends = KEY.order(id, order);
-          const drawn = html.includes(`data-action-key="${sends.replace(">", "&gt;")}"`);
-          expect(drawn, `${id} ${sends}`).toBe(c.key !== null && !sameOrder(order, now));
+          const put = putAt(t, id, c.order);
+          const drawn = html.includes(`data-action-key="${KEY.order(id, put).replace(">", "&gt;")}"`);
+          expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(put, now));
           if (drawn) offered++;
         }
         store.send({ kind: "local", msg: { t: "pick", follower: null } });

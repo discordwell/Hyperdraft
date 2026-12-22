@@ -364,15 +364,14 @@ export function outcomeOf(inner: GameState, draft: FallPayload): Outcome | null 
     stings: a.stings,
     eats: end?.eats ?? [],
     reaches: a.told.reduce((n, t) => n + (t.ev === FALL_EV.reaches ? t.n : 0), 0),
-    after: withDoubt(read, hidden, a.after),
+    after: withDoubt(read, hidden, new Set((fallOf(quiet(a.after))?.followers ?? []).filter((f) => !f.tapped).map((f) => f.id))),
   };
 }
 
-/** The figures' numbers with the dark strike's doubt on each it may change: a Beckon pulls any of hers that stands untapped, whatever it was put to, before another strike too. What sinks in the hunt's turn guarded, so it stood untapped. */
-function withDoubt(a: Omit<After, "hidden">, hidden: boolean, then: GameState): After {
+/** The figures' numbers with the dark strike's doubt on each it may change: a Beckon pulls an untapped follower whatever it was put to do, so each one left standing untapped (`awake`) wears it, a guard too; and so does one that sinks in the hunt's turn, which guarded: pulled before another strike it may live. */
+function withDoubt(a: Omit<After, "hidden">, hidden: boolean, awake: ReadonlySet<number>): After {
   if (!hidden) return { ...a, hidden };
-  const upright = new Set((fallOf(quiet(then))?.followers ?? []).flatMap((f) => (f.tapped ? [] : [f.id])));
-  return { ...a, hidden, followers: Object.fromEntries(Object.entries(a.followers).map(([id, x]) => [id, { ...x, doubt: x.dies === "hunt" || upright.has(Number(id)) }])) };
+  return { ...a, hidden, followers: Object.fromEntries(Object.entries(a.followers).map(([id, x]) => [id, { ...x, doubt: x.dies === "hunt" || awake.has(Number(id)) }])) };
 }
 
 const fishOf = (who: Who | undefined): number | null => (who !== undefined && "f" in who ? who.f : null);

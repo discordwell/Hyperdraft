@@ -161,8 +161,8 @@ export type After = {
   /** Each strike at Maren in the hunt's turn, in the order they come. */
   readonly hunt: readonly HuntStrike[];
   /**
-   * A strike of the hunt's is dark, so its turn may do more than these numbers say: to Maren, to a follower it may
-   * pull in front of it (`FollowerAfter.doubt`), and to the fall. A card drawn in the turn changes no number here, so it is no doubt.
+   * A strike of the hunt's is dark, so its turn may do more than these numbers say: to Maren, to an untapped follower
+   * it pulls in front of it (`FollowerAfter.doubt`), and to the fall. A card drawn in the turn changes no number here, so it is no doubt.
    */
   readonly hidden: boolean;
 };
@@ -182,7 +182,7 @@ export type FollowerAfter = {
   readonly takes: number;
   /** Where it dies: at the turn's end, in the hunt's turn, or not. */
   readonly dies: "end" | "hunt" | null;
-  /** A dark strike may pull it in front of itself (`After.hidden`; it stands untapped, and a Beckon takes one that guards another strike too): what it takes is a guess. */
+  /** A dark strike may pull it in front of itself (`After.hidden`; it stands untapped, guard or not): what it takes is a guess. */
   readonly doubt: boolean;
 };
 

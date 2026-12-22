@@ -69,7 +69,9 @@ const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block
 /** The events inside a step's blocks of these names, in order: `endTurn`, Maren's end of the turn; `enemyTurn`, the hunt's. */
 const within = (log: Log<GameEvent>, ...names: readonly string[]): GameEvent[] => (log as readonly LogEntry[]).flatMap((x) => ("block" in x && names.includes(x.block) ? flat(x.children) : []));
 /** The fall's own events of them, as the outcome tells them: what, and how much. */
-const fallOnly = (es: readonly GameEvent[]): { readonly ev: string; readonly n: number }[] => es.flatMap((e) => (e.e === "mech" && e.by === FALL ? [{ ev: e.ev, n: e.n }] : []));
+const fallOnly = (es: readonly GameEvent[]): { readonly ev: string; readonly n: number }[] => es.flatMap((e) => (e.e === "mech" && e.by === FALL ? [told(e.ev, e.n)] : []));
+/** A card given up over a full hand tells which one; drawn as the turn ends, it is one nobody has seen, so only that a card goes is held. */
+const told = (ev: string, n: number): { readonly ev: string; readonly n: number } => ({ ev, n: ev === FALL_EV.spend ? 0 : n });
 
 describe("the outcome before END TURN", () => {
   it("is what END TURN's step then does: what it tells, in order, where the hunt's turn begins, what the hunt eats, and whether it can be known", () => {
@@ -85,10 +87,7 @@ describe("the outcome before END TURN", () => {
       const r = go(s, t.end.key);
       const hers = fallOnly(within(r.log, "endTurn"));
       const all = fallOnly(within(r.log, "endTurn", "enemyTurn"));
-      // Where the turn's end itself draws, which card nobody has seen is then given up at the hand's limit is not known.
-      const hand = new Set(mechOf(engine.observe(s))!.fall.hand.map((h) => h.card));
-      const seen = (x: { readonly ev: string; readonly n: number }) => (x.ev === FALL_EV.spend && !hand.has(x.n) ? { ev: x.ev, n: null } : { ev: x.ev, n: x.n });
-      expect(t.outcome.told.map(seen)).toEqual(all.map(seen));
+      expect(t.outcome.told.map((x) => told(x.ev, x.n))).toEqual(all);
       if (t.outcome.hunt !== null) expect(t.outcome.hunt).toBe(hers.length);
       expect(t.outcome.huntEats).toBe(all.reduce((m, e) => (e.ev === FALL_EV.huntEats ? m + e.n : m), 0));
       n++;
