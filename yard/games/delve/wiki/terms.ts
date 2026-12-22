@@ -505,7 +505,7 @@ export const terms: GameTerms = {
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
       page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands its own block and the blocks you leave empty: next turn the card laid on one gains tiers."],
-      rules: ["course.width", "course.stands", "course.full", "course.sand"],
+      rules: ["course.width", "course.stands", "course.full", "course.sand", "course.stone"],
     }),
     row({
       id: T.width,

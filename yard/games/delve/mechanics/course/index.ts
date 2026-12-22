@@ -664,6 +664,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.hand-stays", text: "A card left in the hand goes to the discard pile as the turn ends, unless something says it stays. A card that stays is there next turn beside the turn's whole draw. Rubble never stays." },
   { id: "course.hand-fires", text: "A card that fires from the hand holds no block: nothing is next to it or to its right, and no foe snaps at its hits. It counts as fired and not as laid, and goes to the discard pile as the turn ends." },
   { id: "course.sand", text: "Sand lies on a block until next turn's Work is done. The card laid there gains the sand's tiers, and a wide card over two sanded blocks gains once, the more of the two." },
+  { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.

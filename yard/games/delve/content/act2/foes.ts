@@ -96,7 +96,8 @@ export const FOES_TWO = {
   // New, 2026-12-18 (A4, story 7.2, The Scaffold: "The Mason's crew is hauling stone up a scaffold"). The crew's
   // hod-carrier shores up the watch beside him (core's gainBlock gives Guard to itself, the foe to its left or a kind),
   // then tips his load of stone onto Wren's walls.
-  hod: { name: "Hod-carrier", hp: 40, night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter(9))] },
+  // 2026-12-22 (the foes' round): on both his moves he drops a stone on each block she left empty (course/foes/hod.ts).
+  hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [1, 0] },
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   climber: { name: "Ravine Climber", hp: 26, night: true, role: "regular", moves: [move("Grab", "reach", reach(6)), move("Claw", "bite", hit(5, 2))] },

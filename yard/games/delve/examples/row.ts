@@ -2,7 +2,7 @@
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
 // tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
-// a second shuffle's order), used-up, hand-stays, hand-fires, sand, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// a second shuffle's order), used-up, hand-stays, hand-fires, sand, stone, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -11,7 +11,7 @@
 // at random has each move it makes stated.
 
 import type { ActionId, DeckEntry, ExampleSetup, ModuleExample } from "../../../packages/core/src/index.ts";
-import { actionId } from "../../../packages/core/src/index.ts";
+import { actionId, caseId } from "../../../packages/core/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { RISE } from "../content/statuses.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -536,6 +536,20 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       { expect: [events("fired:1@0/Salt", "fired:1@1/BraceA", "sanded:3"), seen("blocks.0.sand", 2), seen("blocks.2.sand", 2), seen("blocks.3.sand", 2)] },
       work("{PickA}@1,{Mattock}@2"),
       { expect: [events("fired:1@1/PickA", "snapped:6", "fired:3@2/Mattock", "dug:4@2/Mattock")] },
+    ],
+  },
+
+  // ---- course.stone (2026-12-22) ------------------------------------------------------------------------------------
+  {
+    id: "stone",
+    title: "The Hod-carrier drops a stone on every block left empty: next turn a Mattock breaks two and digs, and a Brace breaks one and does not fire",
+    teaches: [],
+    setup: { ...fight(9, [card("PickA", "pick"), card("BraceA", "brace"), card("Mattock", "mattock", 2)], { enemies: { Watch: 1, Hod: 2 } }), case: caseId("delve_a2_scaffold") },
+    script: [
+      work("{PickA}@0"),
+      { expect: [seen("blocks.1.stone", true), seen("blocks.4.stone", true)] },
+      work("{BraceA}@1,{Mattock}@3"),
+      { expect: [events("sign:1@1", "sign:1/BraceA", "sign:1@3", "sign:1@4", "fired:2@3/Mattock", "dug:6@3/Mattock", "sign:1@0"), seen("blocks.0.stone", true), seen("blocks.2.stone", true)] },
     ],
   },
 

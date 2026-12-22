@@ -11,11 +11,12 @@ import { noiseTuning } from "../../noise/tuning.ts";
 import { cardName, foeName, stateOf } from "../port.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { hod } from "./hod.ts";
 import { bare } from "./stones.ts";
 import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
-export const FOES: { readonly [key: string]: Foe } = { eel };
+export const FOES: { readonly [key: string]: Foe } = { eel, hod };
 
 const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
