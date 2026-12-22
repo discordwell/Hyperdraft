@@ -140,7 +140,8 @@ class Words:
         ids = [i for i in P.selection(a.id) if isinstance(i, str)]
         if not mine and any(i in self.state.objects and not self.sees(i) for i in ids):
             return f"Choose {'a card' if len(ids) == 1 else f'{len(ids)} cards'}"
-        return self.choosing(a)
+        said = self.choosing(a)
+        return said if mine else re.sub(r"\byour\b", "their", said)
 
     def choosing(self, a: Action) -> str:
         """A whole answer to the open choice: the cards it names, or its source with what was said."""

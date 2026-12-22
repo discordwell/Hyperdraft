@@ -105,7 +105,8 @@ export function teller(game: GameModule, page: Omit<Page, 'steps'>): Teller {
     const who = <b className="t-who" data-who={step.by}>{name}</b>;
     if (!game.tell) return <>{who}: {step.label}</>;
     const said = game.tell(step, before);
-    return <>{who} {name === 'You' ? toYou(said) : said}</>;
+    if (/^· /.test(said)) return said.slice(2);
+    return said && <>{who} {name === 'You' ? toYou(said) : said}</>;
   };
 }
 
@@ -128,13 +129,16 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
   useEffect(() => {
     list.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
   }, [count, step]);
-  let turn: number | null = null;
+  let turn: string | null = null;
   return (
     <Sheet title="What happened" onClose={onClose} side className="t-log">
       <ol ref={list}>
         {seen.map((s) => {
           const at = steps[s.n - 1]?.board; // the turn it was made in
-          const head = at && at.turn !== turn ? (turn = at.turn, game.turnName?.(at) ?? `Turn ${at.turn}`) : null;
+          const said = s.kind === 'over' && page?.over ? `${resultOf(page.over, page)}. ${causeOf(game, page.over, s, page)}` : tell(s, at ?? s.board);
+          if (!said) return null;
+          const of = s.kind === 'turn' ? s.board : at, name = of && (game.turnName?.(of) ?? `Turn ${of.turn}`);
+          const head = name && name !== turn ? (turn = name) : null;
           return (
             <li key={s.n}>
               {head && <h3>{head}</h3>}
@@ -144,7 +148,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
                   table.revisit(s.n === steps.length - 1 ? null : s.n);
                   if (window.innerWidth < 700) onClose();
                 }}
-              >{s.kind === 'over' && page?.over ? `${resultOf(page.over, page)}. ${causeOf(game, page.over, s, page)}` : tell(s, at ?? s.board)}</button>
+              >{said}</button>
               {at && page && <Inside step={s} before={at} game={game} page={page} />}
             </li>
           );

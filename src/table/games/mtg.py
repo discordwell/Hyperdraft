@@ -55,6 +55,7 @@ from src.ai.mtg.words import Words, plain
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _mtg_board as view
 from src.table.games._ladder import deal_from
+from src.table.games._mtg_outcome import came_of
 from src.table.games._mtg_tell import tell
 
 _WORLD = "_core_world_seat"  # a copy the bots or a preview look into (``src/ai/core/fork.py``): nobody watches it
@@ -96,11 +97,16 @@ class _Watched:
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id in _LETS_GO else {}
+        since = len(game.state.event_log)
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
+                elif said[seat].startswith(("Choose ", "Done: ")):
+                    what = came_of(Words(g, seat), g.state.event_log[since:])
+                    if what:    # what several cards were chosen for says which they are
+                        said[seat] = f"{'Done' if a.kind == 'done' else said[seat]}: {what}"
                 elif seat not in own:
                     own[seat] = view.board(g, seat)
 

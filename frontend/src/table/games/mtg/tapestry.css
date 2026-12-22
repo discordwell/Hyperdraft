@@ -181,11 +181,14 @@
 .ty-offer .t-choice-head { font: 700 calc(var(--u) * 26)/1.15 Grenze, serif; text-align: center; text-wrap: balance; } .ty-offer .t-choice-row { gap: calc(var(--u) * 14); padding: calc(var(--u) * 12) calc(var(--u) * 10) calc(var(--u) * 8); }
 .t-table .ty-offer .t-choice-one { width: calc(var(--u) * min(172, 1240 / var(--n))); padding: 0; background: none; border-radius: 10px; } .ty-offer .t-choice-one > span { position: relative; width: 100%; }
 .ty-offer .t-choice-one[data-aimed] { box-shadow: 0 0 0 calc(var(--u) * 5) var(--gold); } .ty-offer [data-picked]::after { content: '✓'; position: absolute; right: calc(var(--u) * -8); top: calc(var(--u) * -10); width: calc(var(--u) * 40); border-radius: 50%; background: var(--up); color: #fff; box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--ink); font: 700 calc(var(--u) * 28)/calc(var(--u) * 40) Grenze, serif; text-align: center; }
+.ty-whose { position: absolute; right: -3%; bottom: 25%; padding: calc(var(--u) * 2) calc(var(--u) * 9); border-radius: 99px; background: #2c6b3f; color: #fff; font: 700 calc(var(--u) * 19)/1.15 Grenze, serif; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink); } .ty-whose[data-foe] { background: var(--down); }
 .t-table .ty-offer .mx-answers .t-button { border-radius: 0; background: #e2d3ae; color: var(--ink); font: 700 calc(var(--u) * 24)/1.1 Grenze, serif; box-shadow: 0 0 0 1.5px var(--ink); }
 
 /* ---- the opening hand */
 .ty[data-asked=mulligan] .ty-hand { bottom: calc(var(--u) * 226); --t-card-w: calc(var(--u) * 206); width: calc(var(--u) * 1560); }
 .ty[data-asked=mulligan] .mx-asked { top: auto; bottom: calc(var(--u) * 60); transform: translateX(-50%); background: none; box-shadow: none; }
+.ty[data-asked=mulligan] .mx-asked p { margin-bottom: calc(var(--u) * 12); color: var(--cream); font-size: calc(var(--u) * 30); text-align: center; text-shadow: 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 9px var(--ink); } .ty[data-asked=mulligan] .mx-asked > div { display: block; }
+.ty[data-asked=mulligan] .t-fate { display: none; } /* new cards are new cards: a question mark on each says no more */
 .mx-new-hand { display: grid; gap: calc(var(--u) * 3); } .mx-new-hand small { font: 600 .55em/1.1 Grenze, serif; opacity: .8; white-space: normal; }
 .ty[data-asked=mulligan] .mx-asked .t-button { min-height: calc(var(--u) * 62); padding: 0 calc(var(--u) * 26); font-size: calc(var(--u) * 32); }
 .ty[data-asked=mulligan] .ty-buttons, .ty[data-asked=mulligan] .ty-turn { display: none; }
@@ -254,10 +257,10 @@
   .ty-through[data-down] { bottom: calc(var(--u) * 18); } .ty-through[data-big][data-down] { bottom: calc(var(--u) * 26); }
   .ty .mx-asked { top: 40%; max-width: 94%; } .ty:not([data-asks=middle]) .mx-asked { top: auto; bottom: calc(var(--u) * 58); transform: translateX(-50%); } .ty[data-asks=above] .mx-asked { bottom: calc(var(--u) * 190); }
   .ty .mx-asked p { font-size: calc(var(--u) * 18); } .ty .mx-asked .t-button { font-size: calc(var(--u) * 18); }
-  .ty[data-asked=mulligan] .ty-hand { --t-card-w: calc(var(--u) * 90); width: 100%; bottom: calc(var(--u) * 196); } .ty[data-asked=mulligan] .mx-asked .t-button { min-height: calc(var(--u) * 52); font-size: calc(var(--u) * 23); }
+  .ty[data-asked=mulligan] .ty-hand { --t-card-w: calc(var(--u) * 90); width: 100%; bottom: calc(var(--u) * 196); } .ty[data-asked=mulligan] .mx-asked p { font-size: calc(var(--u) * 18.5); } .ty[data-asked=mulligan] .mx-asked .t-button { min-height: calc(var(--u) * 52); font-size: calc(var(--u) * 23); }
   /* On the pile it lies in. */
   .ty-offer { width: calc(100% - var(--u) * 16); padding: calc(var(--u) * 12) calc(var(--u) * 8); } .ty-offer .t-choice-head { font-size: calc(var(--u) * 19); } .ty-offer .t-choice-row { gap: calc(var(--u) * 9); max-height: 62dvh; }
-  .t-table .ty-offer .t-choice-one { width: calc(var(--u) * 82); }
+  .t-table .ty-offer .t-choice-one { width: calc(var(--u) * 82); } .ty-whose { font-size: calc(var(--u) * 14); }
   .ty .mx-again { left: auto; right: calc(var(--u) * 3); bottom: calc(var(--u) * 187); gap: calc(var(--u) * 4); } .ty .mx-again-card::before { left: calc(var(--u) * -9); right: auto; top: auto; bottom: calc(var(--u) * -6); } .ty .mx-again-card { width: calc(var(--u) * 38); }
   /* The opening hand lies in two rows, four and three. */
   .ty[data-asked=mulligan] .t-hand-card { --c: -1.5; --line: -1; --x: calc(var(--c) * var(--u) * 94); --turn: 0deg !important; transform: translate(calc(var(--c) * var(--u) * 94), calc(var(--line) * var(--u) * 134)) !important; }

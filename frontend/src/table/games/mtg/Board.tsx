@@ -352,10 +352,12 @@ function offers(board: MagicBoard, table: BoardProps<MagicBoard>['table']): Move
 function Ask() {
   const { board, table, card } = usePlay<MagicBoard>(), laid = offers(board, table);
   if (!laid.length) return <Asked />;
+  const lie = (who: Who) => new Set([...board[who].graveyard, ...board[who].exile]), yours = lie('you'), theirs = lie('foe');
+  const whose = (id: string) => (yours.has(id) ? <b className="ty-whose">Yours</b> : theirs.has(id) ? <b className="ty-whose" data-foe="">Theirs</b> : null);
   const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m));
   return (
     <div className="ty-offer" style={{ '--n': Math.min(laid.length, 7) } as CSSProperties}>
-      <Choice moves={laid} title={board.ask!.prompt}>{(m) => <span data-look={cardOf(m)} data-picked={m.kind === 'drop' ? '' : undefined}><Face id={cardOf(m)} card={card(cardOf(m))} size="hand" /></span>}</Choice>
+      <Choice moves={laid} title={board.ask!.prompt}>{(m) => <span data-look={cardOf(m)} data-picked={m.kind === 'drop' ? '' : undefined}><Face id={cardOf(m)} card={card(cardOf(m))} size="hand" />{whose(cardOf(m))}</span>}</Choice>
       {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m}>{m.targets.length ? m.label : /^None|nothing$/i.test(m.label) ? 'None' : m.label}</MoveButton>)}</div>}
     </div>
   );

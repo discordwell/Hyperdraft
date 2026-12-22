@@ -19,6 +19,7 @@ from src.engine.queries import (get_colors, get_power, get_subtypes, get_superty
 from src.engine.stack import StackItemType
 from src.engine.types import CardType, Event, EventType, ZoneType
 from src.table.game import Happening
+from src.table.games._mtg_outcome import came_of
 from src.table.ids import Counter, counted
 
 _TYPES = ("Kindred", "Enchantment", "Artifact", "Land", "Planeswalker", "Creature", "Instant", "Sorcery")  # as printed
@@ -226,6 +227,9 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     if d is None or d.seat != seat:
         return None
     ask: dict[str, Any] = {"kind": d.kind, "prompt": "", "source": None, "options": [], "picked": [], "least": 1, "most": 1}
+    if d.kind == "mulligan":
+        return {**ask, "prompt": "You begin, and draw no card on that turn." if game.turn_manager.turn_order[0] == seat
+                else "They begin. You draw a card on your first turn."}
     if d.kind not in ("choice", "target"):
         return ask
     words = Words(game, seat)
@@ -335,7 +339,7 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
     words, state = Words(game, seat), game.state
     foe = P._other(game, seat)
     active = "you" if state.active_player == seat else "foe"
-    name = words.name(source) if source else ""
+    name = words.name(source).removesuffix(" Token") if source else ""
     by, targets, beats = active, (), ()
     if kind == "stack":
         item = next((i for i in game.stack.items if i.id == facts["item"]), None)
@@ -346,7 +350,10 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
                        "trigger": ("trigger", f"{name}'s ability goes off")}[what]
     elif kind == "resolve":
         by = "you" if facts["by"] == seat else "foe"
-        label = f"{name} happens"
+        card_id = getattr(facts["item"], "card_id", None)
+        what = came_of(words, state.event_log[facts["since"]:], card_id)
+        stays = card_id is not None and state.objects[card_id].zone == ZoneType.BATTLEFIELD
+        label = (name if card_id else f"{name}'s ability") + (" comes into play" if stays else "" if what else " happens") + (f": {what}" if what else "")
     elif kind == "turn":
         source, label = None, "Your turn" if active == "you" else "Their turn"
     elif kind == "attack":
