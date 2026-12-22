@@ -1,33 +1,17 @@
-// The train's port over core (unit `module`): `TrainPort` (types.ts) on a fight, every write through a core verb so the
-// log, Block, settle and the L62 guard see it.
+// The train's port over core: `TrainPort` (types.ts) on a fight, every write through a core verb, so the log, Block, settle
+// and the L62 guard see it.
 //
-// - `foes`: the board's enemies in board order, each with its train data's `at` and `role`, and `names`: the flatcars
-//   its shown intent names (an attack flagged `car:rear`, `car:front`, `car:third` or `car:mine`, a `board:<car>` move,
-//   the hook, the Devil's reach, the Company Town's shell once its models stand at their most), read against the
-//   train's cars by foes.ts `flatcarNamed`, the reading the foe's word lands by, so a boarder is shown on the car he
-//   will board; empty while its intent is hidden (core `intentHidden`). The hook and the reach named no car before
-//   (T4 r1 verifier, finding 9), so Armour Plate's count left them out.
-// - `hand`: the hand in order; `card`: a uid's kind (its `CardData.key`, or "cinder") and tier (`run.deck[uid].tier`).
-// - `fittings`: the run's relics that are fittings (content/keys.ts `FITTING_KEYS`), by key.
-// - `hit`: core `dealHit` on the enemy, its source `{ src: "card", card, attack }`, the player the attacker, so Strength
-//   and the like apply; it returns the health the foe lost. A foe gone takes nothing (rule 70).
-// - `gainBlock`, `loseBlock`: core `addBlock` on the player, and Block lost with its `block` event. `draw`: core
-//   `drawCards`. `gainEnergy`, `spendEnergy`: the player's energy with its `energy` event. `loseHp`: core `loseHp` on
-//   the player, credited to the card.
-// - `couple`: from the hand to the exhausted pile (core `toExhausted`), where a coupled card stands for the fight (the
-//   module's `standing`); `toHand`: core `toHandOrDiscard`; `toDiscard`, `burn` (a Cinder from the hand, exhausted).
-// - `strength`: core `changeStacks` of the game's Strength on the enemy. `addFoe`: core `addEnemy` with
-//   `arrivalOrigin`, at the health given. `sendOff`: core `defeatEnemies(es, uids, "fled")`.
-// - `emit`: core `emitMech(es, "train", ev, n, say, about)`, `about.flatcar` given as core's `block` (from 0); `say`, for
-//   an event about a card, is words.ts `trainTell` with the card's name, so a line names the card (core's `tell` sees none).
-// - `foeHit`: a foe's hit on Daisy through core `dealHit`, the foe its source and its attacker, with the attack's words,
-//   so its Strength, the train's `beforeBlock` and Block meet it as any foe's hit; it returns the health she lost.
+// - `foes`: the board's foes in board order with their train data, and `names`: the flatcars a foe's shown intent names,
+//   read by foes.ts `flatcarNamed`, the reading its word lands by. None while the intent is hidden.
+// - `hit`: the player the attacker, the card its source, so Strength and Flagged count and the log credits the card.
+//   `foeHit`: the foe its source and attacker, so its Strength, the train's `beforeBlock` and Block meet it as any hit.
+// - `couple`: to the exhausted pile, where a coupled card stands for the fight (the module's `standing`).
+// - `strength` and `flag` are the statuses of the game's table that add to a unit's hits (`hitBonus`) and that make it take
+//   more (`takesMore`); a game with none has nothing to give.
+// - `emit`: `about.flatcar` goes to core as `block`, from 0; a line about a card names it at its tier, which core's own
+//   `tell` cannot.
 //
-// `ctxOf` is the train's context on a fight: its state, this port, the game's tuning, the card table and the foe table.
-// Every member the engine calls, the counts and the value build their context here, so each reads the same tables.
-//
-// The game's Strength is the status of its table that adds to each hit (core's `hitBonus`); a game with none has no
-// Strength for the Hangman to gain.
+// `ctxOf` is the train's context on a fight: every member the engine calls, the counts and the value build theirs here.
 
 import type { CardDef, CardUid, EncSim, EnemyState, EnemyUid, MechAbout } from "../../../../packages/core/src/index.ts";
 import {
@@ -58,6 +42,7 @@ import {
 import type { CarFlag, FoeView, HandCard, TrainCtx, TrainPort, TrainState } from "../types.ts";
 import { CAR_FLAGS, TRAIN, carsNamed } from "../types.ts";
 import { CINDER, FITTING_KEYS } from "../../content/keys.ts";
+import { ashTuning } from "../ash/tuning.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
 import { flatcarNamed } from "./foes.ts";
 import { trainTuning } from "./tuning.ts";
@@ -74,8 +59,8 @@ export function kindOf(def: CardDef): { readonly key: string; readonly cinder: b
 /** The train's state in this fight, or null before its `init` has made it. */
 export const trainIn = (es: EncSim): TrainState | null => (es.enc.mech?.[TRAIN] ?? null) as unknown as TrainState | null;
 
-/** The game's Strength: the first status of its table that adds to each hit, or null. */
-const strengthOf = (es: EncSim): string | null => statusTableOf(es.game).find((d) => d.behaviour === "hitBonus")?.id ?? null;
+/** The first status of the game's table that does this, or null: its Strength (`hitBonus`), its Flagged (`takesMore`). */
+const statusThat = (es: EncSim, behaviour: "hitBonus" | "takesMore"): string | null => statusTableOf(es.game).find((d) => d.behaviour === behaviour)?.id ?? null;
 
 /** Set while `foes` reads whether an intent is hidden: the module's `intentHidden` may read the port again. */
 let readingIntents = false;
@@ -104,7 +89,7 @@ function namesOf(es: EncSim, e: EnemyState, s: TrainState | null): number[] {
       } else if (op.op === "attack") {
         for (const flag of op.flags ?? []) if (CAR_FLAGS.includes(flag as CarFlag)) add(flatcarNamed(s, flag, e.uid));
       } else if (op.op === "mech" && op.id === TRAIN) {
-        if (op.ev.startsWith("board:") || op.ev === "hook" || op.ev === "pull") add(flatcarNamed(s, op.ev, e.uid));
+        if (op.ev.startsWith("board:") || op.ev.startsWith("light:") || op.ev === "hook" || op.ev === "pull") add(flatcarNamed(s, op.ev, e.uid));
         // The Company Town shells the rear car once its models stand at their most (foes.ts `town`).
         else if (op.ev === "town" && modelsStanding(es) >= trainTuning(es.game).townModels) add(flatcarNamed(s, "car:rear", e.uid));
       }
@@ -132,13 +117,18 @@ function aboutOf(about: { readonly card?: number; readonly flatcar?: number; rea
 
 /** The train's context on a fight: its state, the real port, the game's tuning, the card table and the foe table. */
 export function ctxOf(es: EncSim, s: TrainState): TrainCtx {
-  return { s, port: portOf(es), t: trainTuning(es.game), data: dataOf(es.game), foe: (key) => foeDataOf(es.game, enemyId(key)) };
+  return { s, port: portOf(es), t: trainTuning(es.game), ash: ashTuning(es.game), data: dataOf(es.game), foe: (key) => foeDataOf(es.game, enemyId(key), es.run.difficulty) };
 }
 
 /** The real port on a fight. */
 export function portOf(es: EncSim): TrainPort {
   const player = { unit: "player" } as const;
   const enemy = (uid: number) => ({ unit: "enemy", uid: uid as EnemyUid }) as const;
+  const stacks = (foe: number, behaviour: "hitBonus" | "takesMore", n: number) => {
+    const key = statusThat(es, behaviour);
+    if (key === null || n === 0 || enemyByUid(es, foe as EnemyUid) === null) return;
+    changeStacks(es, enemy(foe), key, n);
+  };
   const energy = (delta: number) => {
     if (delta === 0) return;
     es.enc.player.energy += delta;
@@ -151,7 +141,7 @@ export function portOf(es: EncSim): TrainPort {
         .filter((e) => e.hp > 0)
         .map((e) => {
           const d = foeDataOf(es.game, e.enemy);
-          return { uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, names: namesOf(es, e, s) };
+          return { uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, names: namesOf(es, e, s) };
         });
     },
     hand: (): readonly HandCard[] =>
@@ -188,11 +178,8 @@ export function portOf(es: EncSim): TrainPort {
     toHand: (uid) => toHandOrDiscard(es, uid as CardUid),
     toDiscard: (uid) => toDiscard(es, uid as CardUid),
     burn: (uid) => toExhausted(es, uid as CardUid),
-    strength: (foe, n) => {
-      const key = strengthOf(es);
-      if (key === null || n === 0 || enemyByUid(es, foe as EnemyUid) === null) return;
-      changeStacks(es, enemy(foe), key, n);
-    },
+    flag: (foe, n) => stacks(foe, "takesMore", n),
+    strength: (foe, n) => stacks(foe, "hitBonus", n),
     addFoe: (key, hp) => {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });

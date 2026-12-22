@@ -1,0 +1,145 @@
+// What a thing's body does as its own rule works (skin/foe-acts.ts; 2026-12-22): a row for every sign, seen by the time
+// the rule lands and over by itself, aimed at what the rule touches, and never held for. From yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/foe-acts.test.tsx
+
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import type { EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
+import type { Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
+import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { cueTiming } from "../../../../packages/shell/src/stage/timing.ts";
+import { game } from "../../content/index.ts";
+import type { SignKind } from "../../mechanics/types.ts";
+import type { FoeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
+import { cues } from "../beats.tsx";
+import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
+import { HERO, thingFigure } from "../shape.tsx";
+import { makeCast } from "../skin/cast.ts";
+import { ANSWERS, FOE_ACTS, FOE_LEAD, foeActOf } from "../skin/foe-acts.ts";
+
+const NAMES = [...Object.keys(FOE_ACTS), ANSWERS];
+/** Him, four of its own heights off to the left, twice as tall. */
+const HIM = { across: -4, up: 0, tall: 2 };
+
+const thing = makeCast("enemy/beast_third_chair");
+/** Where a thing's middle is, how it is turned and how big it is, `ms` into an act; its root is put back first, as the stage does every frame. */
+function stands(name: string, ms: number, to: Act["to"] = HIM): readonly number[] {
+  const { root, animate } = thing;
+  root.position.set(0, 0, 0);
+  root.rotation.set(0, 0, 0);
+  root.scale.set(1, 1, 1);
+  animate(0, 0, 0, { name, began: 1, at: ms / foeActOf(name)!.ms, to, blows: { landed: 0, of: 0, next: 0 } });
+  return [...root.position.toArray(), Math.sin(root.rotation.y), Math.cos(root.rotation.y), root.rotation.z, ...root.scale.toArray()];
+}
+const REST = [0, 0, 0, 0, 1, 0, 1, 1, 1];
+const off = (name: string, ms: number, to?: Act["to"]): number => Math.max(...stands(name, ms, to).map((x, i) => Math.abs(x - REST[i]!)));
+
+describe("a thing's own acts", () => {
+  it("start and end as it stands, and are seen by the time the rule lands", () => {
+    for (const name of NAMES) {
+      const { ms } = foeActOf(name)!;
+      expect([off(name, 0), off(name, ms)].map((x) => x < 0.02), name).toEqual([true, true]);
+      const body = Math.max(...[0.5, 0.75, 1, 1.15].map((k) => off(name, k * FOE_LEAD)));
+      expect(body, name).toBeGreaterThan(0.05);
+      expect(ms, name).toBeGreaterThan(FOE_LEAD);
+    }
+  });
+
+  it("keep its foot on the floor however it tips or grows", () => {
+    for (const name of ["forgets", "squeezed", "caps"]) {
+      const { root, animate } = makeCast("enemy/beast_a2_clerk");
+      animate(0, 0, 0, { name, began: 1, at: 0.2, to: null, blows: { landed: 0, of: 0, next: 0 } });
+      root.updateMatrixWorld(true);
+      expect(new THREE.Vector3(0, -0.5, 0).applyMatrix4(root.matrixWorld).y, name).toBeCloseTo(-0.5 + (foeActOf(name)!.at(0.2 * foeActOf(name)!.ms, null).up ?? 0), 3);
+    }
+  });
+
+  it("go to him where the rule hits him, and come home", () => {
+    for (const name of ["rams", "cuts"]) {
+      const [x] = stands(name, FOE_LEAD);
+      expect(x! < -2.8 && x! > -4, `${name} ${x}`).toBe(true);
+    }
+  });
+});
+
+// ---- as the replay plays them ------------------------------------------------------------------------------------------
+
+const STATUSES = statusTableOf(game);
+const obsOf = (s: FoeFight["s"]): BeastObs => ({ ...observe(game, s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+/** The cues of one press, as the replay lays them out at Normal speed. */
+function cuesOf(f: FoeFight, key: string, level: MotionLevel = "light"): readonly Laid<Shape>[] {
+  const l = legalAction(game, f.s, key);
+  if (l === null || l === undefined) throw new Error(`${key} is no legal action`);
+  const r = step(game, f.s, l.action);
+  if (!r.ok) throw new Error(`${key} was refused`);
+  const shown = playerEvents(r.events, observe(game, f.s), observe(game, r.state)) as readonly EventBlock[] as Log<BeastEvent>;
+  const fold = (v: ReturnType<typeof playerView>, e: BeastEvent) => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
+  return layoutReplay<Shape>(playerView(f.s), { shown, panels: [] }, { engine: { fold }, cues, obs: obsOf(r.state), before: obsOf(f.s), timing: { level, reach: () => 0 } }, "normal").cues;
+}
+const playKey = (f: FoeFight, i: number, at: number | null = null): string => observe(game, f.s).legal.find((l) => l.action.t === "play" && l.action.card === f.hand[i] && (at === null || l.action.target === f.things[at]))!.key;
+/** Each act of a rule in a replay: who does it, at whom, who answers, and that the page waits for it no longer than it may. */
+const acts = (laid: readonly Laid<Shape>[], kind: SignKind) =>
+  laid.flatMap((c) => {
+    const own = c.beats.find((b) => b.beat === "pose" && b.pose === kind);
+    if (own?.beat !== "pose") return [];
+    return [{ who: own.who, at: own.at, answers: c.beats.flatMap((b) => (b.beat === "pose" && b.pose === ANSWERS ? [b.who] : [])), waits: cueTiming(c.beats.filter((b) => b.beat !== "hit"), { level: "light", reach: () => 0 }).gap <= 400 }];
+  });
+
+describe("the rules as they are played", () => {
+  it("send the Third Chair at him as a door shuts without it, and then he is hit", () => {
+    const f = foeFight(["third_chair", { key: "moth", in: true }], ["duck"], { bars: 14, hard: true });
+    const laid = cuesOf(f, "endTurn:press");
+    expect(acts(laid, "rams")).toEqual([{ who: thingFigure(f.things[0]!), at: [HERO], answers: [], waits: true }]);
+    const ram = laid.findIndex((c) => c.beats.some((b) => b.beat === "pose" && b.pose === "rams"));
+    expect(laid.slice(ram + 1).find((c) => c.beats.some((b) => b.beat === "hit"))?.beats.find((b) => b.beat === "hit")).toMatchObject({ who: HERO, amount: 8 });
+    expect(acts(cuesOf(f, "endTurn:press", "off"), "rams")).toEqual([]);
+  });
+
+  it("send the Clerk to him for a card out of order, and for none in order", () => {
+    const f = foeFight(["clerk", "monitor"], ["surprise", "duck", "surprise"], { bars: 14 });
+    const g = playIn(f, 0, 1);
+    expect(acts(cuesOf(g, playKey(g, 1)), "cuts")).toEqual([{ who: thingFigure(f.things[0]!), at: [HERO], answers: [], waits: true }]);
+    expect(acts(cuesOf(g, playKey(g, 2, 1)), "cuts")).toEqual([]);
+  });
+
+  it("have the Typewriter type before its noise lands", () => {
+    const f = playIn(foeFight(["typewriter", "monitor"], ["encore"], { bars: 14 }), 0);
+    const laid = cuesOf(f, "endTurn:press");
+    expect(acts(laid, "types")).toEqual([{ who: thingFigure(f.things[0]!), at: [], answers: [], waits: true }]);
+    const typed = laid.findIndex((c) => c.beats.some((b) => b.beat === "pose" && b.pose === "types"));
+    expect(laid.slice(typed).some((c) => c.beats.some((b) => b.beat === "hit" && b.who === thingFigure(f.things[1]!)))).toBe(true);
+  });
+
+  it("roll the Office Chair on to the one that takes its spare Fright as it is hit, once, before it runs in", () => {
+    for (const [card, at] of [["jump_scare", 0], ["hello", null], ["surprise", 0]] as const) {
+      const f = foeFight([{ key: "chair", fright: 6 }, "monitor", "clerk"], [card], { bars: 14 });
+      const laid = cuesOf(f, playKey(f, 0, at));
+      const [chair, next] = [thingFigure(f.things[0]!), thingFigure(f.things[1]!)];
+      expect(acts(laid, "rolls"), card).toEqual([{ who: chair, at: [next], answers: [next], waits: true }]);
+      const cue = (test: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.findIndex((c) => c.beats.some(test));
+      expect(cue((b) => b.beat === "pose" && b.pose === "rolls"), card).toBe(cue((b) => b.beat === "hit" && b.who === chair));
+    }
+  });
+
+  it("send the Masked Man to the cell, whose own people answer, and only then let them out", () => {
+    const f = foeFight(["masked", { key: "specimen", in: true }], [], { bars: 20 });
+    const laid = cuesOf(f, "endTurn:press");
+    const cell = thingFigure(f.things[1]!);
+    expect(acts(laid, "burns")).toEqual([{ who: thingFigure(f.things[0]!), at: [cell], answers: [cell], waits: true }]);
+    const at = (test: (b: (typeof laid)[number]["beats"][number]) => boolean) => laid.findIndex((c) => c.beats.some(test));
+    expect(at((b) => b.beat === "arrive")).toBeGreaterThan(at((b) => b.beat === "pose" && b.pose === "burns"));
+  });
+
+  it("have the Gate Guard step before the one he aims at, and everything that hears the Kennel Dog start at its bark", () => {
+    const g = foeFight(["gate_guard", "monitor"], ["surprise"], { bars: 14 });
+    const [guard, aimed] = g.things.map(thingFigure);
+    expect(acts(cuesOf(g, playKey(g, 0, 1)), "stepsIn")).toEqual([{ who: guard, at: [aimed], answers: [aimed], waits: true }]);
+    const d = foeFight(["kennel_dog", "monitor", "clerk"], ["encore"], { bars: 14 });
+    const [dog, ...others] = d.things.map(thingFigure);
+    expect(acts(cuesOf(d, playKey(d, 0)), "barks")).toEqual([{ who: dog, at: [], answers: others, waits: true }]);
+  });
+});
