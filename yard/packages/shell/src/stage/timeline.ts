@@ -63,14 +63,14 @@ const pauseOf = (b: Extract<Beat, { readonly beat: "hit" }>): number => hitPause
 function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: LayoutDeps<G>): MutLaid<G> {
   // Each hit is the newest attack's with a hit owed to its victim (beats.ts `Strikes`): a hit the game left unweighted
   // takes its attack's weight, so a heavy blow holds its pause whoever wrote the cue table.
-  const struck: { readonly who: string; readonly last: boolean; readonly on: Extract<Beat, { readonly beat: "hit" }> }[] = [];
+  const struck: { readonly who: string; readonly stays: boolean; readonly last: boolean; readonly on: Extract<Beat, { readonly beat: "hit" }> }[] = [];
   const beats = d.cues.beats(cue, { view: s.view, obs: d.obs, before: d.before ?? null, level: d.timing.level }).map((b): Beat => {
     if (b.beat === "attack") s.strikes.attack(b);
     if (b.beat !== "hit") return b;
     const by = s.strikes.hit(b.who);
     if (by === null) return b;
     const on = b.by === null ? { ...b, by: by.weight } : b;
-    struck.push({ who: by.who, last: by.last, on });
+    struck.push({ who: by.who, stays: by.stays, last: by.last, on });
     return on;
   });
   const tm = cueTiming(beats, d.timing);
@@ -124,7 +124,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
     const going = d.timing.going?.(b.who, b.how, h !== undefined && Math.abs(h.at - at) < 1 ? h.pause : null) ?? null;
     if (going !== null) s.gone = Math.max(s.gone, at + going);
   }
-  // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home.
+  // The attack's cue lasts until its first blow lands; its last blow holds the next cue while its attacker goes home (one that `stays` is there).
   for (const b of struck) {
     s.landing.get(b.who)?.push({ who: b.on.over ?? b.on.who, at, dur: tm.dur, pause: pauseOf(b.on) });
     const attack = s.awaiting.get(b.who);
@@ -132,7 +132,7 @@ function lay<G extends GameShape>(s: LayoutState<G>, cue: Cue<EventOf<G>>, d: La
       attack.dur = at - attack.at;
       s.awaiting.delete(b.who);
     }
-    if (b.last) s.t = Math.max(s.t, at + tm.gap + returnMs(d.timing.level));
+    if (b.last) s.t = Math.max(s.t, at + tm.gap + (b.stays ? 0 : returnMs(d.timing.level)));
   }
   for (const b of beats) if (b.beat === "attack" && b.hits > 0) s.awaiting.set(b.who, laid);
   return laid;
@@ -392,7 +392,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       settleListeners.add(fn);
       return () => settleListeners.delete(fn);
     },
-    progress: (): ReplayProgress | null => (running && !waiting ? { replay: id, t, factor } : null),
+    progress: (): ReplayProgress | null => (running && !waiting ? { replay: id, t, factor, total } : null),
     setReach(fn): void {
       reach = fn;
     },

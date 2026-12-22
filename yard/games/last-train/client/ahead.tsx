@@ -470,14 +470,16 @@ export const chipsAt = (at: { readonly x: number; readonly y: number }, n: numbe
 /**
  * Where on its plate's top edge the sight stands, clear of what every foe means to do (`intents`, as they are drawn; on a
  * phone one stands by its neighbour's plate): at its right end, else its left (which the badge of a foe `inWay` has), else
- * over a corner, and last just past its right, where it may stand by a neighbour's plate.
+ * over a corner, else on the edge beside what is in the way, and last just past its right, where it may stand by a
+ * neighbour's plate.
  */
 export function sightX(plate: Rect, intents: readonly Rect[], inWay: boolean): number {
   const right = plate.x + plate.w;
   const y = plate.y - EDGE_UP;
   const clear = (x: number): boolean => x >= SIGHT / 2 && intents.every((i) => x + SIGHT / 2 <= i.x || x - SIGHT / 2 >= i.x + i.w || y - SIGHT / 2 >= i.y + i.h || y + SIGHT / 2 <= i.y);
   const [half, own] = [SIGHT / 2, !inWay];
-  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
+  const along = intents.map((i) => i.x - half).filter((x) => x > plate.x + EDGE_IN + SIGHT && x < right - half);
+  return [right - EDGE_IN, ...(own ? [plate.x + EDGE_IN] : []), right - half, ...(own ? [plate.x + half, plate.x] : []), ...along, right + half, right + half + 4].find(clear) ?? right - EDGE_IN;
 }
 /** `ghost`: the foe rested on, where a press would set it (`to`), or the one it would leave (`from`). */
 export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly ghost: "to" | "from" | null }) {

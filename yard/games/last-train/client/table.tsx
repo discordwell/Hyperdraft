@@ -131,7 +131,10 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   const fallen = m.fallen ?? [];
   const seat = (uid: number): number => { const f = fallen.find((x) => x.by === uid); return f === undefined ? uid : seat(f.uid); };
   const gone = fallen.filter((f) => !up.has(f.uid) && (f.by === undefined || !(up.has(f.by) || fallen.some((x) => x.uid === f.by)))).map((f) => ({ uid: f.uid, kind: f.kind, place: placeOf({ uid: f.uid as never, enemy: f.kind as never }, null), gone: true as const }));
-  const foes = fallen.length === 0 ? standing : [...standing, ...gone].sort((a, b) => seat(a.uid) - seat(b.uid));
+  // Before the first of them is folded in, the fight's own foes keep their places: the track, the train and Daisy's plate
+  // stand from the start where they will with them.
+  const coming = standing.length + fallen.length > 0 ? [] : (encounterOf(o)?.enemies ?? []).map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy), place: placeOf(e, m.view), gone: true as const }));
+  const foes = fallen.length === 0 ? [...standing, ...coming] : [...standing, ...gone].sort((a, b) => seat(a.uid) - seat(b.uid));
   const laden = Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => {
     const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
     return kind !== null && !hasOwnCar(kind) && Number(f) <= n ? [Number(f)] : [];
@@ -169,34 +172,24 @@ export function stageAim(l: Pick<TrainLayout, "bandTop" | "stage">): Rect {
 /**
  * Where a card is dropped on a foe, never over a flatcar's drop or another foe's, so every drop's middle lies in its
  * own box alone and a drag to it lands there: a foe aboard takes its car's column, from its intent down to the car's
- * roof it stands on (its car's own lay starts there, layout.tsx); a foe ahead its own share of the line past the cowcatcher, from its intent to under the rail
- * (foes ahead standing close split the room between them); a foe alongside its figure and its plate, from under the
- * rail down to its plate, foes alongside standing close splitting the room between them at the middle of their feet.
+ * roof it stands on (its car's own lay starts there, layout.tsx); a foe on the ground its figure and its plate, from under
+ * the rail down to its plate, foes standing close splitting the room between them at the middle of their feet.
  * Regression (early slice, verifier r2 finding 3): a foe alongside took only its plate's width, so a press on the
  * Heeler's body, wider than its plate, after picking a card up did nothing.
  */
-export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes" | "engine">, f: FoeSpot): Rect {
-  const top = f.intent.y - INTENT.h;
+export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes">, f: FoeSpot): Rect {
   if (f.place.at === "aboard") {
     const car = l.cars[f.place.flatcar - 1];
     const trainTop = car?.drop.y ?? f.feet.y;
-    const y = Math.min(top, trainTop - 24);
+    const y = Math.min(f.intent.y - INTENT.h, trainTop - 24);
     return { x: car?.drop.x ?? f.plate.x, y, w: car?.drop.w ?? f.plate.w, h: trainTop - 1 - y };
   }
-  if (f.place.at === "ahead") {
-    const ahead = l.foes.filter((x) => x.place.at === "ahead").sort((a, b) => a.feet.x - b.feet.x);
-    const i = ahead.indexOf(f);
-    const left = i <= 0 ? f.box.x : (ahead[i - 1]!.feet.x + f.feet.x) / 2;
-    const right = i === ahead.length - 1 ? Math.min(f.box.x + f.box.w, l.engine.box.x - 1) : (f.feet.x + ahead[i + 1]!.feet.x) / 2;
-    const bottom = l.rail + DROP_UNDER;
-    return { x: left, y: top, w: Math.max(8, right - left), h: bottom - top };
-  }
   // From under the flatcars' drop, whatever its intent (an intent under the row of plates, layout.tsx, stands over the
-  // figure): a foe alongside stands clear of the train (layout.tsx `feetAlongside`), so no flatcar's deck is under it.
+  // figure): a foe on the ground stands clear of the train (layout.tsx `feetAlongside`), so no flatcar's deck is under it.
   // Regressions: T7 r1 p1, first-timer 2, a Heeler's head stood over flatcar 1's wheels and a drop on it was laid on the
   // flatcar; T7 r2, looker-screen 1, its drop then reached up over the flatcars' deck, and a press there played at it.
   const y = l.rail + DROP_UNDER + 1;
-  const along = l.foes.filter((x) => x.place.at === "alongside").sort((a, b) => a.feet.x - b.feet.x);
+  const along = l.foes.filter((x) => x.place.at !== "aboard").sort((a, b) => a.feet.x - b.feet.x);
   const i = along.indexOf(f);
   const left = i <= 0 ? Math.min(f.box.x, f.plate.x) : (along[i - 1]!.feet.x + f.feet.x) / 2;
   const right = i === along.length - 1 ? Math.max(f.box.x + f.box.w, f.plate.x + f.plate.w) : (f.feet.x + along[i + 1]!.feet.x) / 2;

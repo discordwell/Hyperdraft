@@ -274,7 +274,10 @@ const CSS = `
 .lever .notch[data-poor] .price{color:${ink("bone")}}
 .lever .notch[data-poor] .price text{fill:${ink("bone")}}
 .lever[data-past~=end] .notch[data-notch=end] .face,.lever[data-past~=highball] .notch[data-notch=highball] .face,.lever[data-past~=wide] .notch[data-notch=wide] .face{fill:${ink("lemon")}}
-@media (prefers-reduced-motion:reduce){.lever .blaze>g{animation:none}}
+.lever .hurry path{fill:${ink("plum")};stroke:${ink("plum")};stroke-width:5;stroke-linejoin:round;animation:lever-hurry .8s infinite}
+.lever .hurry path:nth-child(2){animation-delay:.16s}
+@keyframes lever-hurry{0%,70%,100%{opacity:.35}20%,45%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.lever .blaze>g{animation:none}.lever .hurry path{animation:none}}
 `;
 
 /** The way the lit notch stands out along its own line. */
@@ -343,9 +346,18 @@ function Burns(props: { readonly n: number; readonly x: number; readonly y: numb
   );
 }
 
+/** Two arrows on End turn's face, one lit after the other: on, and faster. */
+const Hurry = () => (
+  <g className="hurry" data-hurry="">
+    <path d="M-170 -60L-138 -38L-170 -16Z" />
+    <path d="M-136 -60L-104 -38L-136 -16Z" />
+  </g>
+);
+
 /** What is written on a notch, in units. */
-function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean }) {
+function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean }) {
   const { face: f, phone } = props;
+  if (props.notch === "end" && props.hurry) return <Hurry />;
   const cinders = phone ? 0 : f.cinders;
   const price = phone ? 19 : 16;
   const small = phone ? 17 : 12.5;
@@ -447,6 +459,8 @@ export type LeverProps = {
   readonly onRest: (notch: Notch, on: boolean) => void;
   /** The notch a finger is held on, for its words; null as it lifts or slides off. */
   readonly onRead: (notch: Notch | null) => void;
+  /** It shows that a press hurries the turn on (taught.tsx `useHurry`): where the player last pressed, in its first words' place. */
+  readonly hurry?: boolean;
 };
 
 export function Lever(props: LeverProps) {
@@ -604,7 +618,7 @@ export function Lever(props: LeverProps) {
       <span aria-hidden="true" data-lever-takes="" style={over(HIT.casting, place)} />
       <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(phone || held ? {} : tip)} onPointerDown={(e) => (phone ? undefined : tip.onPointerDown(e), take(e))} onPointerMove={drag} onPointerUp={(e) => letGo(e, true)} onPointerCancel={(e) => letGo(e, false)} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {NOTCHES.map((n) => (
-        <NotchButton key={n} notch={n} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={(e) => press.current === null || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > MOVED || e.pointerType !== "mouse"} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, (strapped === "highball" ? ENDS.end : ENDS.highball) - 9), null)} />
+        <NotchButton key={n} notch={n} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={(e) => press.current === null || Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > MOVED || e.pointerType !== "mouse"} onRest={props.onRest} onRead={props.onRead} onKnock={() => play(knock(angle.current, (strapped === "highball" ? ENDS.end : ENDS.highball) - 9), null)} />
       ))}
       {svg(
         <>
@@ -624,7 +638,7 @@ const READS = 220;
 const HELD = 400;
 
 /** One notch: its face, its words and its button. */
-function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly place: LeverPlace; readonly hit: Hit; readonly lit: boolean; readonly live: boolean; readonly moved: (e: PointerEvent) => boolean; readonly onRest: (notch: Notch, on: boolean) => void; readonly onRead: (notch: Notch | null) => void; readonly onKnock: () => void }) {
+function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly place: LeverPlace; readonly hit: Hit; readonly lit: boolean; readonly live: boolean; readonly hurry: boolean; readonly moved: (e: PointerEvent) => boolean; readonly onRest: (notch: Notch, on: boolean) => void; readonly onRead: (notch: Notch | null) => void; readonly onKnock: () => void }) {
   const { notch, face: f, phone, live } = props;
   const { k } = props.place;
   const { box } = props.hit;
@@ -692,7 +706,7 @@ function NotchButton(props: { readonly notch: Notch; readonly face: NotchFace; r
               </>
             )}
             {!poor && <path className="gloss" d={gloss[notch]} />}
-            <Words notch={notch} face={f} phone={phone} />
+            <Words notch={notch} face={f} phone={phone} hurry={props.hurry} />
           </g>
         </svg>
       </ActionButton>

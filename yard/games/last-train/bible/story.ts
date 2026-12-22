@@ -630,6 +630,9 @@ export const story: Bible = {
     // LN276 (T2 referee finding 5): said at every Shop stop of Act 3, so it is true at each, not only the last.
     { path: "shop/act-3", text: "Cash only up here, dear. Nobody comes back down to pay.", story: true },
     { path: "water/line", text: "Water tower coming up. I'll swing the spout across, and you get a drink.", story: true },
+    // A Find: two fittings on a carriage somebody left. One may be taken (content/map.ts).
+    { path: "find/title", text: "Left on a siding", story: false },
+    { path: "find/line", text: "Nobody's coming back for these. I can bolt one on.", story: true },
     // A fight a run comes to a second time: its opening line is not said twice (client/said.ts). (A player's look,
     // 2026-12-21: "the one personal moment became a repeat.") A third time nobody says anything.
     { path: "again/a1-gate", text: "Another gate, and the same bull leaning on it.", story: true },

@@ -12,7 +12,7 @@
 // actions); the page keeps none of its own (B5.29-page-says).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ActionKey, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -59,15 +59,15 @@ import type { NotchFace } from "./lever.tsx";
 import { Lever } from "./lever.tsx";
 import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDetails, PhoneDone, PhoneHand, PhoneNotch, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
 import type { TabCard } from "./phone/band.tsx";
-import { PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
+import { PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, plateOver } from "./phone/fight.tsx";
 import { TAKE_BACK, freeFlatcarLine, heldTabLine, playHereLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
 import { answerOf, metBefore, openingOf } from "./said.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import type { Lesson, Points } from "./taught.tsx";
-import { Ticket, useTaught } from "./taught.tsx";
+import type { Lesson, Points, Spoken } from "./taught.tsx";
+import { Ticket, useHurry, useTaught } from "./taught.tsx";
 import { AIM_HERE, END_TURN_LINE, HEAT_LINE, HIGHBALL_LINE, LEVER_LESSON, LEVER_REMINDER, SIGHT_LESSON, WIDE_LINE, burnsLine, throwsLine } from "./words.tsx";
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
@@ -388,6 +388,27 @@ export const HELD_AT = "data-held-at";
 export const HELD_AT_RULE = `[${HELD_AT}] .plate [data-tip]:not([data-action-key]), [${HELD_AT}] .plate [data-tip]:not([data-action-key]) * { pointer-events: none; }`;
 const PLATE_HELD_AT: CSSProperties = { ...PLATE_LAYER, outline: "2px dashed var(--game-ring)", outlineOffset: 2 };
 
+/** Tells how tall what it holds is drawn, as it changes: a phone's plate takes a second line when its first is full. */
+function Measured(props: { readonly onHeight: (h: number) => void; readonly children: ReactNode }) {
+  const at = useRef<HTMLSpanElement | null>(null);
+  const tell = useRef(props.onHeight);
+  tell.current = props.onHeight;
+  useLayoutEffect(() => {
+    const el = at.current?.firstElementChild;
+    if (!(el instanceof HTMLElement)) return;
+    const read = () => tell.current(el.offsetHeight);
+    read();
+    const o = new ResizeObserver(read);
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  return (
+    <span ref={at} style={{ display: "contents" }}>
+      {props.children}
+    </span>
+  );
+}
+
 /** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
 const PEEK_LIFT = 44;
 
@@ -706,6 +727,8 @@ export function Fight(props: Props) {
   // What the pointer rests on, and the card held over a carriage (dragged there, or picked and pointed there): the turn
   // the page shows follows them (ahead.tsx `shownAhead`).
   const [rest, setRest] = useState<Rest | null>(null);
+  /** How tall each foe's plate is drawn, by its uid. */
+  const [tall, setTall] = useState<Readonly<Record<number, number>>>({});
   const [reads, setReads] = useState<Notch | null>(null);
   const [pointedLay, setPointedLay] = useState<number | null>(null);
   const [pointedPlay, setPointedPlay] = useState<ActionKey | null>(null);
@@ -713,6 +736,7 @@ export function Fight(props: Props) {
   const over = useSyncExternalStore(drags.subscribe, overOf, overOf);
   const present = useContext(PresenceContext);
   const taught = useTaught();
+  const hurry = useHurry(taught, m.shell.busy);
   const stood = useRef<readonly { readonly turn: number; readonly lessons: readonly Lesson[] }[]>([]);
   const o = pageObs(m);
   const enc = encounterOf(o);
@@ -851,16 +875,22 @@ export function Fight(props: Props) {
   const answer = v?.turn === 1 ? answerOf(caseId) : [];
   // A phone has room for one of them at a time: the boss's line while the train waits on it, then what is said back.
   const opening = m.saying !== undefined ? [m.saying] : v === null || sceneOver(m) !== null || v.turn > 1 || !v.enemies.some((e) => stands(e.uid as number)) ? [] : phone !== null && answer.length > 0 ? answer : [...openingOf(caseId, met), ...answer];
-  // Under her plate, and left of it as far as keeps it off the first foe alongside.
-  const comesTo = Math.min(...l.foes.filter((f) => f.place.at === "alongside").map((f) => f.box.x));
+  // Under her plate, and left of it as far as keeps it off the first foe right of her, never over one left of her; where
+  // that has no room, past the last foe, if the ground has.
+  const onGround = l.foes.filter((f) => f.place.at !== "aboard");
+  const comesFrom = Math.max(16, ...onGround.filter((f) => f.feet.x < l.hero.plate.x).map((f) => f.box.x + f.box.w + 8));
+  const comesTo = Math.min(...onGround.filter((f) => f.feet.x >= l.hero.plate.x).map((f) => f.box.x));
   const comesW = comesWidth(comes);
-  const comesAt = { x: Math.max(16, Math.min(l.hero.plate.x, comesTo - 8 - comesW)), y: l.hero.plate.y + l.hero.plate.h + 8, w: comesW };
+  const comesPast = Math.max(16, ...onGround.map((f) => f.box.x + f.box.w + 8));
+  const comesAt = { x: comesTo - 8 - comesW < comesFrom && comesPast + comesW <= l.stage.w - 16 ? comesPast : Math.max(comesFrom, Math.min(l.hero.plate.x, comesTo - 8 - comesW)), y: l.hero.plate.y + l.hero.plate.h + 8, w: comesW };
   const room: (Rect & { readonly px?: number; readonly lines?: readonly Said[] }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening, o.inner.run.relics.length) : captionRoom(l, comes.length === 0 ? [] : [{ ...comesAt, h: comesHeight(comes.length) }]);
   // What a foe says as it falls stays where it began to be said. Regression (a player's run, 2026-12-22): the Devil's last
   // line jumped across the screen as he left it, his place no longer being kept clear.
   if (m.saying === undefined) sayingAt.current = null;
   else if (room !== null && sayingAt.current?.text !== m.saying.text) sayingAt.current = { text: m.saying.text, at: room };
   const captionAt = m.saying === undefined ? room : (sayingAt.current?.at ?? room);
+  const onBar = captionAt !== null && captionAt.y < l.bar.h;
+  const undos = useSnap().shell.undoDepth;
   // Lines from the carriage rested on to what it hits, or from every carriage that hits the foe rested on.
   const lines = turn === null || phone !== null ? [] : workLines(turn, rests, cars, l);
   const lever = phone === null ? leverPlace(box.size) : phone.phone.lever;
@@ -884,8 +914,9 @@ export function Fight(props: Props) {
         }
         right={
           <>
-            {phone !== null && turn !== null && !(captionAt !== null && captionAt.y < l.bar.h) && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: 13 }} />}
-            {phone !== null && <UndoButton style={{ minWidth: PHONE.tap, minHeight: PHONE.tap }} />}
+            {/* A line said on the bar takes the room of both, for as long as there is nothing to undo. */}
+            {phone !== null && turn !== null && !onBar && <Details on={details} onToggle={() => send({ kind: "local", msg: { t: "details", on: !details } })} style={{ minHeight: PHONE.tap, padding: "0 8px", fontSize: 13 }} />}
+            {phone !== null && !(onBar && undos === 0) && <UndoButton style={{ minWidth: PHONE.tap, minHeight: PHONE.tap }} />}
             <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
             <Held o={o.inner} />
           </>
@@ -926,6 +957,7 @@ export function Fight(props: Props) {
         const never = neverActs(turn, f.uid);
         const falls = turn?.foes[String(f.uid)]?.falls != null;
         const struck = meant.get(f.uid)!;
+        const plateAt = phone === null ? f.plate : plateOver(f.plate, phone.phone.band, tall[f.uid] ?? f.plate.h);
         return (
           <div key={f.uid} {...(phone !== null && key !== null ? { [HELD_AT]: "" } : {})} onPointerEnter={() => resting({ on: "foe", uid: f.uid })(true)} onPointerLeave={() => resting({ on: "foe", uid: f.uid })(false)}>
             {falls && !m.shell.busy && stands(f.uid) && <FallsMark uid={f.uid} rect={f.box} />}
@@ -934,15 +966,17 @@ export function Fight(props: Props) {
               <Meant name={e.name} figure={plate.figure} intent={plate.intent} at={f.intent} u={phone === null ? 1 : PHONE.u} />
             </span>
             {never && <span aria-hidden="true" style={{ position: "absolute", left: struck.x - 4, top: struck.y + struck.h / 2 - 1, width: struck.w + 8, height: 4, borderRadius: 2, background: "var(--game-devil)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />}
-            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={f.plate} x={sightX(f.plate, [...meant.values()], WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
-            {WAY.has(String(e.enemy)) && <InTheWay plate={f.plate} line={WAY_RULE} press={phone === null ? SIGHT : PHONE.tap} />}
-            {!m.shell.busy && <BurntAfter uid={f.uid} plate={f.plate} a={turn} u={phone === null ? 1 : PHONE.u} />}
+            {(eyed || sighted === f.uid) && enc.enemies.length > 1 && stands(f.uid) && <Sight plate={plateAt} x={sightX(plateAt, [...meant.values()], WAY.has(String(e.enemy)))} line={AIM_RULE} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
+            {WAY.has(String(e.enemy)) && <InTheWay plate={plateAt} line={WAY_RULE} press={phone === null ? SIGHT : PHONE.tap} />}
+            {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {now?.foes[String(f.uid)] !== undefined && <NowHit n={now.foes[String(f.uid)]!.took} sure={now.foes[String(f.uid)]!.sure} over={f.box} />}
             {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}
             <span style={{ display: "contents" }} {...(sightKey === null ? {} : { onPointerEnter: () => setRest({ on: "foe", uid: f.uid, sight: true }), onPointerLeave: () => setRest({ on: "foe", uid: f.uid }), onClick: () => taught.tell("sight") })}>
-              <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={f.plate} actionKey={key ?? sightKey} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
+              <Measured onHeight={(h) => setTall((t) => (t[f.uid] === h ? t : { ...t, [f.uid]: h }))}>
+                <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip} ${AIM_HERE.mouse}` }} name={e.name} rect={plateAt} actionKey={key ?? sightKey} style={phone !== null && key !== null ? PLATE_HELD_AT : PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
+              </Measured>
             </span>
-            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length, phone === null ? undefined : PHONE.tap)} />}
+            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(plateAt, hook.length, phone === null ? undefined : PHONE.tap)} />}
           </div>
         );
       })}
@@ -1107,6 +1141,7 @@ export function Fight(props: Props) {
           lit={rest?.on === "lever" && rest.turn === enc.turn ? rest.notch : null}
           onRest={(notch, on) => resting({ on: "lever", notch, turn: enc.turn })(on)}
           onRead={setReads}
+          hurry={hurry}
         />
       )}
       {phone !== null && reads !== null && <PhoneNotch face={notches[reads]} />}
@@ -1198,7 +1233,7 @@ function Reminder(props: { readonly right: number; readonly bottom: number }) {
   );
 }
 
-type LessonAt = { readonly lesson: Lesson; readonly line: string; readonly rect: Rect; readonly points: Points };
+type LessonAt = { readonly lesson: Spoken; readonly line: string; readonly rect: Rect; readonly points: Points };
 
 /**
  * The lessons the page says now and where their lines stand: the lever's while Highball can be paid, beside its grip

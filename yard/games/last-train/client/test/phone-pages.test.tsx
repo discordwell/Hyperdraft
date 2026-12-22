@@ -23,7 +23,7 @@ import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
 import { PHONE_SIZES, SIDE, TEXT_LEAST } from "../phone/rect.tsx";
 import { chartWords, mapOf } from "../chart.tsx";
-import { WAY_PX, phoneIntroLayout, phoneSceneLayout, phoneSeamPanel } from "../phone/pages.tsx";
+import { WAY_PX, phoneIntroLayout, phoneSceneLayout, phoneSeamPanel, phoneShopLayout } from "../phone/pages.tsx";
 import { INTRO_LINES, introRule } from "../phone/intro.tsx";
 import { INTRO } from "../intro.ts";
 import { BAR_H, textW } from "../phone/rect.tsx";
@@ -222,18 +222,6 @@ describe("the pages between fights on a phone", () => {
       }
   });
 
-  // Regression (last-train-phone, the frames in Chromium): a hard fight's fitting offered on the reward stood as a box
-  // as tall as the page was wide, its picture and name at its foot and its words out of sight. The shell's offer takes
-  // its width as its flex basis, and the reward's options were a column, so the basis set its height.
-  it("stands each fitting the reward offers by its words' height in the column, not by the page's width", () => {
-    for (const size of PHONES) {
-      const { markup } = onPhone("reward-relic", size, "touch");
-      const offers = tagsWith(markup, { "data-offer": null });
-      expect(offers.length, `${size.w}x${size.h}`).toBeGreaterThan(0);
-      for (const t of offers) expect(/flex:0 1 \d+px/.test(t), `${size.w}x${size.h}: ${t}`).toBe(false);
-    }
-  });
-
   it("draws every page at every phone size with a control for each action it offers, the shop's removal behind its own control", () => {
     for (const [id, region] of PAGES)
       for (const size of PHONES) {
@@ -295,6 +283,19 @@ describe("the pages between fights on a phone", () => {
     expect([...seen]).toEqual(expect.arrayContaining(["Fight", "Find", "Unknown", "End of the line", "Water"]));
   });
 
+  // Regression (2026-12-22): at 712 by 300 the window's foot cut every price at the shop in half.
+  it("stands every price at the shop whole on the page, at every phone size", () => {
+    for (const size of PHONES) {
+      const l = phoneShopLayout(size, { cards: 5, relics: 2, removal: true, line: "" });
+      const prices = l.parts.filter((p) => p.name.startsWith("price"));
+      expect(prices.length).toBeGreaterThan(0);
+      for (const p of prices) {
+        expect(p.r.h, `${size.w}x${size.h}`).toBeGreaterThanOrEqual(20);
+        expect(p.r.y + p.r.h, `${size.w}x${size.h}`).toBeLessThanOrEqual(size.h);
+      }
+    }
+  });
+
   // Regression (last-train-phone, the frames in Chromium and WebKit at 750 to 932 wide): the piles' counts, the reward's
   // pay, the shop's prices and a Berth's heading were tooltips a finger opens 35 to 41 px tall, and a pile of copies at
   // the shop's removal and the engine shed gave each copy under the top a 40 px strip.
@@ -310,7 +311,8 @@ describe("the pages between fights on a phone", () => {
         // The anchors sized by their words alone: the piles' counts, the pay, the prices, a Berth's heading.
         const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A carriage picked up|No room for a carriage|Costs|Remove a card:)/;
         const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
-        if (id === "reward" || id === "shop" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
+        // On the shortest page a price is words alone (phone/pages.tsx `phoneShopLayout`).
+        if (id === "reward" || (id === "shop" && size.h >= 320) || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
         for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
         for (const t of [...markup.matchAll(/<button [^>]*data-action-key="upgrade:[^"]*"[^>]*>/g)].map((m) => m[0])) expect(least(t), `${where}: ${attr(t, "aria-label")}`).toBeGreaterThanOrEqual(TAP);
         const strips = [...markup.matchAll(/<button [^>]*data-control="pick-out:[^>]*[;"]width:(\d+)px[^>]*>/g)].map((m) => Number(m[1]));

@@ -503,7 +503,7 @@ export type TrainLayout = {
   readonly stage: Rect;
   /** Where the hand's band starts: `H - 214` (packet section 3). */
   readonly bandTop: number;
-  /** The rail's row, under every wheel: round(0.39 * H). */
+  /** The rail's row, under every wheel: round(0.39 * H), higher with foes ahead (layout.tsx `NEAR`). */
   readonly rail: number;
   /** The train's share of its largest size, 1 down: every vehicle shrinks by it together, a foe alongside never. */
   readonly scale: number;

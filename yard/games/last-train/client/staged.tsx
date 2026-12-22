@@ -15,7 +15,7 @@ import { SIZES } from "./sizes.tsx";
 
 /** One figure in front of a picture: its feet's middle and its height as shares of the picture, by its art. */
 export type Stood = {
-  /** The figure's art key as the fights draw it (`engine`, `player`, `enemy/company_town`), or one of the story's own (`stoker`, `villain`, `herd`, `ox`). */
+  /** The figure's art key as the fights draw it (`engine`, `player`, `enemy/company_town`), one of the story's own (`stoker`, `villain`, `herd`, `ox`), or a fitting's (`relic/bell`). */
   readonly art: string;
   readonly x: number;
   readonly feet: number;
@@ -32,14 +32,14 @@ export type Stood = {
 export type Staging = { readonly picture: string; readonly stood: readonly Stood[]; /** Where it is cut, for one with somebody high in it (`LOW`). */ readonly low?: number; /** The part of its width a narrow window keeps, 0 its left end to 1 its right (`FOCUS`). */ readonly focus?: number; /** A painted scene: shown whole, none of it cut, over itself dimmed where the window is another shape. */ readonly whole?: true };
 
 /** The pictures' width over height: a place (1672 by 941) and the cab (1672 by 836). */
-const PLACE = 1672 / 941;
+export const PLACE = 1672 / 941;
 const CAB = 1672 / 836;
 
 /** A figure's picture and the part of it the figure fills, as shares of the file: its measured alpha box (sizes.tsx). */
 function drawnAs(art: string): { readonly key: string; readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly aspect: number } {
   const id = art.startsWith("enemy/") ? art.slice("enemy/".length) : art;
-  const s = SIZES[`char.${id}.idle`];
-  const key = `char/${id}/idle`;
+  const key = id.startsWith("relic/") ? id : `char/${id}/idle`;
+  const s = SIZES[key.replaceAll("/", ".")];
   if (s === undefined) return { key, left: 0, top: 0, right: 1, bottom: 1, aspect: aspectOf(art) };
   const [l, t, r, b] = s.box;
   return { key, left: l / s.w, top: t / s.h, right: r / s.w, bottom: b / s.h, aspect: (r - l) / (b - t) };
@@ -47,12 +47,24 @@ function drawnAs(art: string): { readonly key: string; readonly left: number; re
 
 const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`;
 
-function Figure(props: { readonly f: Stood; readonly ratio: number }) {
-  const { f, ratio } = props;
-  const d = drawnAs(f.art);
-  const w = (f.h * d.aspect) / ratio;
+/** How wide a figure is for its height, its picture's empty edges left out. */
+export const aspectDrawn = (art: string): number => drawnAs(art).aspect;
+
+/** A figure's picture laid so that the figure in it fills the box this stands in. */
+export function Filled(props: { readonly art: string }) {
+  const d = drawnAs(props.art);
   const pw = d.right - d.left;
   const ph = d.bottom - d.top;
+  return (
+    <span style={{ position: "absolute", left: pct(-d.left / pw), top: pct(-d.top / ph), width: pct(1 / pw), height: pct(1 / ph) }}>
+      <Art artKey={d.key} w={400} h={400} fit="fill" alt="" />
+    </span>
+  );
+}
+
+function Figure(props: { readonly f: Stood; readonly ratio: number }) {
+  const { f, ratio } = props;
+  const w = (f.h * aspectDrawn(f.art)) / ratio;
   const box: CSSProperties = {
     position: "absolute",
     left: pct(f.x - w / 2),
@@ -62,12 +74,9 @@ function Figure(props: { readonly f: Stood; readonly ratio: number }) {
     ...(f.dusk === undefined ? {} : { filter: `brightness(${1 - f.dusk}) saturate(${1 - f.dusk / 2})` }),
     ...(f.turned === true ? { transform: "scaleX(-1)" } : f.tilt !== undefined ? { transform: `rotate(${f.tilt}deg)` } : {}),
   };
-  // The file laid so that the figure in it fills the figure's own box.
   return (
     <span data-stood={f.art} style={box}>
-      <span style={{ position: "absolute", left: pct(-d.left / pw), top: pct(-d.top / ph), width: pct(1 / pw), height: pct(1 / ph) }}>
-        <Art artKey={d.key} w={400} h={400} fit="fill" alt="" />
-      </span>
+      <Filled art={f.art} />
     </span>
   );
 }
@@ -121,7 +130,7 @@ export function Front(props: { readonly s: Staging }) {
 // ---- the stagings ------------------------------------------------------------------------------------------------------
 
 /** The rail's row on every act's place (style packet, section 3), as a share of the picture. */
-const RAIL = 0.39;
+export const RAIL = 0.39;
 /** A train's wheels on that rail: every train in a scene stands on it (a player's run, 2026-12-22: they stood in the grass, the only track behind them). */
 const ON_RAIL = RAIL + 0.004;
 /** Daisy on the engine's footplate, as the fights stand her (layout.tsx `DECK`, `COW`), for an engine `h` tall with its front at `x`. */
@@ -163,6 +172,9 @@ function trainWith(cars: readonly string[], at: { readonly x: number; readonly w
  * Regression (a player's run, 2026-12-22): she was a line of words over a page more than half empty.
  */
 export const shopStaging = (picture: string, cars: readonly string[]): Staging => ({ picture, low: 0.36, focus: 0.5, stood: [...trainWith(cars, { x: 0.03, w: 0.94, feet: ON_RAIL, h: 0.15 }), { art: "trader", x: 0.5, feet: 0.615, h: 0.25 }] });
+
+/** Where fittings lie: the run's train waits on the act's line, inside the part of the picture's width that `train` gives and `train.h` of it tall, over the siding they were left on (find.tsx). */
+export const findStaging = (picture: string, cars: readonly string[], low: number, train: { readonly h: number; readonly x: number; readonly w: number }): Staging => ({ picture, low, focus: 0.5, stood: trainWith(cars, { x: train.x + 0.04 * train.w, w: 0.92 * train.w, feet: ON_RAIL, h: train.h }) });
 
 /** The rail's row in the last page's field. */
 const FIELD_RAIL = 0.551;

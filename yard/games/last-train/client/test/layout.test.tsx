@@ -1,9 +1,9 @@
 // The fight's layout (layout.tsx `trainLayout`) holds the contract's invariants (contract.md section 6) at every size
 // of the grid, with 3 to 10 flatcars and 0 to 3 foes of each place, on the pictures' own aspects and on aspects past
-// them: every part inside the box; the train inside 16 px of each edge, after the room the foes ahead take; no plate
-// over another, over the band, over a chip or over the bar; no chip over another, over an intent or over the bar;
-// every drop at least 8 px each way, and a drag to its middle lands on it alone; every wheel on the rail at
-// round(0.39 H); every foe at one height and the Devil riding over it; no figure under the run bar; the tallest figure
+// them: every part inside the box; the train inside 16 px of each edge; no plate over another, over the band, over a
+// chip or over the bar; no chip over another, over an intent or over the bar; every drop at least 8 px each way, and a
+// drag to its middle lands on it alone; every wheel on the rail, at round(0.39 H) or higher with a foe ahead; every foe
+// on the ground at one height, those ahead at its left, and the Devil riding over it; no figure under the run bar; the tallest figure
 // at least half the figure band tall while a blow lands, as the shell's director moves the struck; the same layout for
 // the same box and input. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/layout.test.tsx --maxWorkers 2
@@ -105,7 +105,8 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
   for (const p of parts) if (!within(p.rect, W, H)) out.push(`${p.id} leaves the box: ${JSON.stringify(p.rect)}`);
   if (l.engine.box.x < EDGE - EPS) out.push(`the engine stands ${l.engine.box.x} from the left edge`);
   if (l.caboose.box.x + l.caboose.box.w > W - EDGE + EPS) out.push(`the caboose ends ${W - l.caboose.box.x - l.caboose.box.w} from the right edge`);
-  for (const f of l.foes) if (f.place.at === "ahead" && f.box.x + f.box.w > l.engine.box.x + EPS) out.push(`${f.id} ahead stands over the engine`);
+  const ahead = l.foes.filter((f) => f.place.at === "ahead");
+  for (const f of ahead) for (const g of l.foes) if (g.place.at === "alongside" && g.feet.x <= f.feet.x) out.push(`${f.id} ahead stands behind ${g.id}`);
   for (let i = 0; i < plates.length; i++) {
     const p = plates[i]!;
     for (const q of plates.slice(i + 1)) if (meet(p.rect, q.rect)) out.push(`${p.id}'s plate meets ${q.id}'s`);
@@ -127,7 +128,7 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
   // Early slice, verifier r4 finding 4: at 1024 by 768 a Heeler's intent stood over flatcar 2's car. A foe alongside's
   // intent never stands over the train.
   for (const f of l.foes)
-    if (f.place.at === "alongside") for (const v of [l.engine, l.caboose, ...l.cars]) if (meet(intentRect(f.intent), v.box)) out.push(`${f.id}'s intent stands over ${v.id}`);
+    if (f.place.at !== "aboard") for (const v of [l.engine, l.caboose, ...l.cars]) if (meet(intentRect(f.intent), v.box)) out.push(`${f.id}'s intent stands over ${v.id}`);
   for (const d of drops) {
     if (d.rect.w < 8 || d.rect.h < 8) out.push(`drop ${d.name} is ${d.rect.w} by ${d.rect.h}`);
     // The stage takes a card dropped where nothing else does: its open ground at the left, over the band.
@@ -140,18 +141,19 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
   const aim = stageAim(l);
   const aimLands = dropUnder(drops, aim.x + aim.w / 2, aim.y + aim.h / 2);
   if (aimLands === null || aimLands.startsWith("flatcar:")) out.push(`a drag to the stage's aim lands on ${aimLands}`);
-  const rail = Math.round(0.39 * H);
-  if (l.rail !== rail) out.push(`the rail is at ${l.rail}, not ${rail}`);
+  const rail = l.rail;
+  if (ahead.length === 0 ? rail !== Math.round(0.39 * H) : rail > Math.round(0.39 * H)) out.push(`the rail is at ${rail}, not ${Math.round(0.39 * H)}${ahead.length === 0 ? "" : " or over it"}`);
   for (const v of [l.engine, l.caboose, ...l.cars]) if (Math.abs(v.feet.y - rail) > EPS || Math.abs(v.box.y + v.box.h - rail) > EPS) out.push(`${v.id}'s wheels are off the rail`);
   for (const f of l.foes) if (f.height < FIGURE_LEAST * H - EPS) out.push(`${f.id} stands ${f.height} px, under half the figure band`);
   // One height for every foe, and the Devil riding breaks it (T6 referee finding 3).
   for (const f of l.foes) {
     const kind = f.art.slice("enemy/".length);
-    const want = FOE * H * (isRider(kind) ? RIDER : 1);
-    if (Math.abs(f.height - want) > EPS) out.push(`${f.id} (${kind}) stands ${f.height} px, not ${want}`);
+    const tall = f.place.at === "aboard" || ahead.length === 0 ? 1 : ahead[0]!.height / (FOE * H);
+    const want = tall * FOE * H * (isRider(kind) ? RIDER : 1);
+    if (Math.abs(f.height - want) > EPS || tall < 1 - 0.001) out.push(`${f.id} (${kind}) stands ${f.height} px, not ${want}`);
   }
-  for (const f of l.foes) if (f.place.at === "alongside" && Math.abs(f.feet.y - feetAlongside(l.rail, l.bandTop, f.height)) > EPS) out.push(`${f.id} alongside stands off the ground's row`);
-  for (const f of l.foes) if (f.place.at === "alongside" && f.feet.y < l.bandTop - FEET_OVER_BAND - EPS) out.push(`${f.id} alongside stands over the ground's row`);
+  for (const f of l.foes) if (f.place.at !== "aboard" && Math.abs(f.feet.y - feetAlongside(l.rail, l.bandTop, f.height)) > EPS) out.push(`${f.id} alongside stands off the ground's row`);
+  for (const f of l.foes) if (f.place.at !== "aboard" && f.feet.y < l.bandTop - FEET_OVER_BAND - EPS) out.push(`${f.id} alongside stands over the ground's row`);
   if (l.bandTop !== H - BAND) out.push(`the band starts at ${l.bandTop}`);
   const deck = l.engine.box;
   if (l.hero.feet.x < deck.x || l.hero.feet.x > deck.x + deck.w || l.hero.feet.y < deck.y || l.hero.feet.y > deck.y + deck.h) out.push("Daisy stands off the engine");
@@ -564,6 +566,31 @@ describe("a foe felled this fight", () => {
     const l = trainLayout(box, input, aspectOf);
     const model = l.foes.find((f) => f.uid === 4)!;
     expect(Math.abs(model.plate.x + model.plate.w / 2 - model.feet.x)).toBeLessThan(40);
+  });
+});
+
+// Regression (a player's look, 2026-12-22): the Town's second model came on from the left through the first, and stood with
+// its back to Daisy.
+describe("the Town's models on the line ahead", () => {
+  it("stand the first built furthest in, the next to its left, each facing Daisy", async () => {
+    const { facesOf } = await import("../scene.tsx");
+    const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };
+    const model = (uid: number) => ({ uid, kind: "town_model", place: { at: "ahead" } as FoePlace });
+    for (const { name, box } of boxes) {
+      const spot = (foes: Parameters<typeof trainLayout>[1]["foes"], uid: number) => trainLayout(box, { flatcars: 3, cars: {}, foes }, aspectOf).foes.find((f) => f.uid === uid)!;
+      const alone = spot([town, model(2)], 2).feet.x;
+      expect(spot([town, model(2), model(3)], 2).feet.x, `${name}: the first keeps its place`).toBeCloseTo(alone, 1);
+      expect(spot([town, model(2), model(3)], 3).feet.x, `${name}: the second comes up on its left`).toBeLessThan(alone);
+    }
+    // Daisy's plate hangs between the two, over neither one's arms, in a window tall enough for them to stand over a foe's own height.
+    for (const kinds of [["town_model", "town_model"], ["slag_ladle", "slag_ladle"]])
+      for (const [w, h] of [[1728, 934], [1440, 900], [1920, 1080]] as const) {
+        const l = trainLayout({ size: { w, h } } as Parameters<typeof trainLayout>[0], { flatcars: 4, cars: {}, foes: kinds.map((kind, i) => ({ uid: i + 1, kind, place: { at: "ahead" } })) }, aspectOf);
+        for (const f of l.foes) expect(f.box.y, `${w}x${h} ${f.art}`).toBeGreaterThanOrEqual(l.hero.plate.y + l.hero.plate.h - 1);
+      }
+    expect(facesOf({ place: { at: "ahead" }, feet: { x: 100, y: 0 } }, 300)).toBe("right");
+    expect(facesOf({ place: { at: "ahead" }, feet: { x: 500, y: 0 } }, 300)).toBe("left");
+    expect(facesOf({ place: { at: "alongside" }, feet: { x: 100, y: 0 } }, 300)).toBe("left");
   });
 });
 

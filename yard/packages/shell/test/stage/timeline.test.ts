@@ -96,6 +96,13 @@ describe("the layout", () => {
     expect(next.at).toBe(hits[1]!.at + window + RETURN_MS);
   });
 
+  // Regression (a player's look, 2026-12-22): a turn waited out a stamp's 460 ms for a status that went off, with nothing to see.
+  it("holds a turn for a status's stamp, and not for one that goes down", () => {
+    const status = (delta: number) => cueTiming([{ beat: "status", who: "e1", glyph: "x", delta }], { level: "light", reach: () => 0 }).dur;
+    expect(status(1)).toBe(STAMP.land + STAMP.hold + STAMP.drop);
+    expect(status(-1)).toBeLessThan(120);
+  });
+
   it("times a heavy blow's pause and a boss's fall longer only while the stage moves", () => {
     const heavy = (level: "off" | "light") => lay(act("e2", "hero", { amount: 6 }), { level }).cues.find((c) => c.beats.some((b) => b.beat === "hit"))!.dur;
     expect(heavy("light")).toBe(220 + windowPause(6, "heavy"));
@@ -187,7 +194,7 @@ describe("the replayer", () => {
     expect(r.busy()).toBe(true);
     expect(r.kind()).toBe("other");
     expect(got.map((d) => d.cue.t)).toEqual(["block", "event"]);
-    expect(r.progress()).toEqual({ replay: 1, t: 0, factor: 1 });
+    expect(r.progress()).toEqual({ replay: 1, t: 0, factor: 1, total: lay(log).total });
     clock.advance(ACT_LEAD.medium);
     expect(got.some((d) => d.beats.some((b) => b.beat === "hit"))).toBe(true);
     expect(r.view().hp["hero"]).toBe(14);

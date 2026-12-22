@@ -20,7 +20,7 @@ import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -42,6 +42,8 @@ import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf, metBefore } from "./said.ts";
 import { startPage } from "./start.tsx";
+import type { Found } from "./find.tsx";
+import { FindPlace, findLayout } from "./find.tsx";
 import { Front, actStaging, atRest, painted, shopStaging, stagingOf } from "./staged.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
@@ -85,11 +87,11 @@ export function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipW
   );
 }
 
-/** A price: the scrip glyph and the number, said of the action that pays it (B5.29-page-says). */
-export function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly dim?: boolean; readonly style?: CSSProperties }) {
+/** A price: the scrip glyph and the number, said of the action that pays it (B5.29-page-says). `still`: words alone, no tooltip. */
+export function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly still?: boolean; readonly dim?: boolean; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <span {...tip} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", ...(props.dim === true ? { color: "var(--game-ink-steel)" } : {}), ...props.style }}>
+    <span {...(props.still === true ? {} : tip)} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", ...(props.dim === true ? { color: "var(--game-ink-steel)" } : {}), ...props.style }}>
       <Glyph name="gold" size={18} />
       <span>{props.n}</span>
     </span>
@@ -180,9 +182,10 @@ const BERTH_FOOT = 14;
 
 /**
  * On a card of the deck that rides in a Berth: the Berth's picture and its carriage, over the card's foot, so two copies
- * of a card are told apart where one of them is worked on or sold (a player's look, 2026-12-21).
+ * of a card are told apart where one of them is worked on or sold (a player's look, 2026-12-21). `short`: the picture
+ * and the carriage's number alone.
  */
-export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly at?: { readonly right: number; readonly bottom: number } }) {
+export function BerthMark(props: { readonly flatcar: number; readonly name: string; readonly short?: boolean; readonly at?: { readonly right?: number; readonly left?: number; readonly bottom: number } }) {
   const fitting = Object.entries(BERTHS).find(([, n]) => n === props.flatcar)?.[0];
   const tip = useTip({ title: `Rides on carriage ${props.flatcar}`, line: `${props.name} is there in every fight, coupled free from the first turn.` });
   if (fitting === undefined) return null;
@@ -191,7 +194,7 @@ export function BerthMark(props: { readonly flatcar: number; readonly name: stri
       <span style={{ width: 20, height: 20, borderRadius: "50%", overflow: "hidden", flex: "none" }}>
         <Art artKey={`relic/${fitting}`} w={20} h={20} fit="cover" alt="" />
       </span>
-      CARRIAGE {props.flatcar}
+      {props.short === true ? props.flatcar : `CARRIAGE ${props.flatcar}`}
     </span>
   );
 }
@@ -335,13 +338,60 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
   );
 }
 
-/** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits. */
 /**
  * How tall the strip is where the train goes on running over the reward (strip.tsx; the stage's, scene.tsx): none with a
- * Berth's cards or its card set under it.
+ * Berth's cards or its card set under it, nor where fittings are found, whose page is a place of its own (find.tsx).
  */
 export function rewardStrip(m: Props["model"]): number {
-  return berthOf(m).length > 0 || m.berthed !== undefined ? 0 : STRIP.high;
+  return berthOf(m).length > 0 || m.berthed !== undefined || fittingsOf(m) !== null ? 0 : STRIP.high;
+}
+
+/** The fittings offered on the reward's page, each with the action that takes it; null where a card is offered, or nothing. */
+export function fittingsOf(m: Model): readonly Found[] | null {
+  const screen = pageObs(m)?.inner.screen;
+  if (screen?.view !== "reward" || screen.choice.choice === "card") return null;
+  return screen.choice.options.map((r) => ({
+    relic: r.relic as unknown as string,
+    name: r.name,
+    text: r.text,
+    key: m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeRelic" && l.action.action.relic === r.relic)?.key ?? null,
+    take: { title: `Take ${r.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` },
+  }));
+}
+
+/** What is said over fittings no fight paid (find.tsx). */
+export const FIND_SAID = { title: bible("find/title"), by: castName("stoker"), line: bible("find/line") } as const;
+
+/** The room the page's words take over the place where fittings are found: a fight's heading and what it paid, or the Find's title and line. */
+export const FIND_HEAD = { haul: 142, find: 96 } as const;
+/** How far under those words their dark ground fades into the sky: every act's sky is bright behind the last of them. */
+const FIND_DUSK = 48;
+/** The width LEAVE keeps at the foot, beside the carriage. */
+export const FIND_ASIDE = 118;
+
+/** Where fittings are found, on a desk: the page's words over the place, the fittings on their carriage, LEAVE in the corner. */
+function Find(props: Props & { readonly found: readonly Found[]; readonly leave: ActionKey | null; readonly below: number; readonly children: ReactNode }) {
+  const { box } = props;
+  const { left, right } = box.bleed ?? { left: 0, right: 0 };
+  const head = props.model.won == null ? FIND_HEAD.find : FIND_HEAD.haul;
+  const o = pageObs(props.model);
+  const l = findLayout({ w: box.size.w, h: box.size.h - BAR_H - props.below, bleed: Math.max(left, right), n: props.found.length, head, aside: props.leave === null ? 0 : FIND_ASIDE, phone: false });
+  return (
+    <>
+      <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: props.below }}>
+        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} cars={trainNow(o)} found={props.found} finder={props.model.won == null} phone={false} />
+        <div className="col" style={{ position: "absolute", left: -left, right: -right, top: 0, height: head + FIND_DUSK, alignItems: "center", gap: 8, padding: "12px 16px 0", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
+          {props.children}
+        </div>
+        {props.leave !== null && (
+          <Plain actionKey={props.leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave" style={{ position: "absolute", right: 16, bottom: 16 }}>
+            LEAVE
+          </Plain>
+        )}
+      </div>
+      <TrainBar model={props.model} send={props.send} />
+    </>
+  );
 }
 
 /** The page's own ground from `top` down, out to the window's sides; `ends`: and beside the bar over it. */
@@ -357,12 +407,13 @@ export function UnderStrip(props: { readonly box: Props["box"]; readonly top: nu
   );
 }
 
+/** After a fight: a card of three, or the fittings a hard fight or a boss pays, and a Berth's card where one waits; and a Find's fittings. */
 export function Reward(props: Props) {
   const m = props.model;
   const o = pageObs(m)?.inner;
   if (o === undefined || o.screen.view !== "reward") return <Page {...props} region="reward">{null}</Page>;
   const choice = o.screen.choice;
-  const keyOf = (t: string, id: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && ((l.action.action as { card?: string; relic?: string }).card ?? (l.action.action as { relic?: string }).relic) === id)?.key ?? null;
+  const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
   const skip = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")?.key ?? null;
   const leave = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "leaveRelic")?.key ?? null;
   const berth = berthOf(m);
@@ -371,38 +422,46 @@ export function Reward(props: Props) {
   const card = rewardCard(props.box, room);
   const won = m.won ?? null;
   const strip = props.box.form === "phone" ? 0 : rewardStrip(m);
+  const berths = berth.length > 0 ? <BerthRow berth={berth} o={o} lay={lay} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />;
+  const found = fittingsOf(m);
+  if (found !== null)
+    return (
+      <>
+        <Find {...props} found={found} leave={leave} below={room}>
+          {won !== null ? (
+            <Haul won={won} o={o} />
+          ) : (
+            <>
+              <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", lineHeight: 1.1 }}>
+                {FIND_SAID.title}
+              </h2>
+              <Lines lines={[{ by: FIND_SAID.by, text: FIND_SAID.line }]} />
+            </>
+          )}
+        </Find>
+        {berths}
+      </>
+    );
+  if (choice.choice !== "card") return null;
   return (
     <>
     {strip > 0 && <UnderStrip box={props.box} top={BAR_H + strip} />}
     <Page {...props} region="reward" style={{ bottom: room, ...(strip > 0 ? { top: BAR_H + strip } : {}) }}>
       {won !== null && <Haul won={won} o={o} />}
-      {choice.choice === "card" ? (
-        <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
-          {choice.options.map((f, i) => (
-            <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf("takeCard", f.card)} zone={ZONE.reward} w={card.w} h={card.h} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
-          ))}
-        </div>
-      ) : (
-        <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
-          {choice.options.map((r) => (
-            <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keyOf("takeRelic", r.relic)} width={offerWidth(choice.options.length)} take={{ title: `Take ${r.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} moveOn="relic" />
-          ))}
-        </div>
-      )}
+      <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
+        {choice.options.map((f, i) => (
+          <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={card.w} h={card.h} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
+        ))}
+      </div>
       <div className="row" style={{ justifyContent: "center", gap: 10 }}>
         {skip !== null && (
           <Plain actionKey={skip} tip={{ title: "Skip", line: "Take no card, and go on." }} moveOn="skip">
             SKIP
           </Plain>
         )}
-        {leave !== null && (
-          <Plain actionKey={leave} tip={{ title: "Leave it", line: `Take no ${RELIC}, and go on.` }} moveOn="leave">
-            LEAVE
-          </Plain>
-        )}
       </div>
     </Page>
-    {berth.length > 0 ? <BerthRow berth={berth} o={o} lay={lay} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />}
+    {berths}
     </>
   );
 }
@@ -523,7 +582,9 @@ export function Shop(props: Props) {
         })}
       </div>
       {/* A card taken off Daisy's hands: one control with its price (LN539), which opens her deck. */}
-      {removal !== null && <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} />}
+      <div style={{ height: REMOVE_H, display: "flex", flex: "none" }}>
+        {removal !== null ? <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} /> : s.removalUsed ? <RemovalDone /> : <RemovalDim price={s.removalPrice} gold={o.run.gold} />}
+      </div>
       {pitch && (
         <div data-region="shop-pitch" aria-hidden="true" style={{ position: "relative", alignSelf: "stretch", flex: "1 1 0", minHeight: 0, marginTop: 2, marginBottom: -12, marginLeft: -16 - (props.box.bleed?.left ?? 0), marginRight: -16 - (props.box.bleed?.right ?? 0), borderTop: "var(--stroke-hair) solid var(--line)" }}>
           <Front s={shopStaging(backdropOf(o.run.act), trainNow(pageObs(m)))} />
@@ -602,13 +663,13 @@ function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; re
   const bare = phone && !at.large;
   const tip = useTip({ title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, { focusable: false });
   const spine = at.inSight < at.w;
-  // The card picked on a phone needs its height for its words: the one marked in the deck beside it says its carriage.
-  const berth = spine || (phone && at.large) ? undefined : props.berth;
+  const berth = spine ? undefined : props.berth;
   const foot = berth === undefined || phone ? 0 : OUT_FOOT;
   return (
     <span {...(!at.large && key !== null ? tip : {})} style={{ position: "relative", display: "block", marginBottom: at.large ? 0 : foot }}>
       <Card face={bare ? { ...face, text: NO_WORDS } : face} w={at.w} h={at.large ? at.h - foot : OUT_FACE[phone ? "phone" : "desk"].h} zone={at.zone} selected={at.selected} pick tips={!spine} spine={spine} inSight={at.inSight} kindWord={false} />
-      {berth !== undefined && <BerthMark flatcar={berth} name={face.title} at={phone ? { right: -4, bottom: 6 } : { right: 6, bottom: 2 - OUT_FOOT }} />}
+      {/* The card picked on a phone needs its whole height for its words: its mark is short, off the corner of its frame. */}
+      {berth !== undefined && <BerthMark flatcar={berth} name={face.title} short={phone && at.large} at={!phone ? { right: 6, bottom: 2 - OUT_FOOT } : at.large ? { left: -14, bottom: -10 } : { right: -4, bottom: 6 }} />}
     </span>
   );
 }
@@ -640,6 +701,30 @@ export function RemoveCard(props: { readonly price: number; readonly on: readonl
   );
 }
 
+/** The removal's row on a desk. It keeps its place whether she takes a card or not. Regression (a player's look, 2026-12-22): it went once the scrip ran short, and the land, the train and the shopkeeper under it jumped up 58 px. */
+const REMOVE_H = 44;
+/** The removal's words and price, in the control's own shape. */
+const REMOVAL_SHAPE: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, flex: "none", boxSizing: "border-box", padding: "0 14px", borderRadius: "var(--radius)" };
+
+/** The removal while the scrip does not reach, or nothing in the deck can go: dim, no control, as what else she sells is. */
+export function RemovalDim(props: { readonly price: number; readonly gold: number; readonly style?: CSSProperties }) {
+  const short = props.gold < props.price;
+  const tip = useTip({ title: `Removing a card costs ${props.price}`, line: short ? `You have ${props.gold}.` : "Nothing in your deck can go." });
+  return (
+    <span {...tip} role="img" aria-label={`Removing a card costs ${props.price}`} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", ...props.style }}>
+      <Glyph name="junk" size={20} />
+      <span>REMOVE A CARD</span>
+      <Scrip n={props.price} />
+    </span>
+  );
+}
+
+/** The removal once she has taken a card: its place, empty, as a card's already sold is. */
+function RemovalDone() {
+  const tip = useTip({ title: "Card removed", line: "She takes one off your hands a visit." });
+  return <span {...tip} role="img" aria-label="Card removed" style={{ ...REMOVAL_SHAPE, width: 280, border: "2px dashed var(--line)", opacity: 0.5 }} />;
+}
+
 /** A place on her crate already sold: an empty outline, no control. */
 export function SoldSlot(props: { readonly w: number; readonly h: number }) {
   const tip = useTip({ title: "Sold", line: "Bought already." });
@@ -651,10 +736,10 @@ export function SoldSlot(props: { readonly w: number; readonly h: number }) {
  * tooltip. Regression (early slice, verifier r1 finding 8): it drew its name alone and its tooltip said only "150 scrip.
  * You have 129.", so Asbestos Gloves, which the Cinder card names, could not be looked up.
  */
-export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number }) {
+export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number; /** The least it stands tall: the cards beside it, on a phone. */ readonly least?: number }) {
   const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
   return (
-    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
+    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
       <span style={{ width: 80, height: 80 }}>
         <Art artKey={`relic/${props.relic}`} w={80} h={80} fit="contain" />
       </span>
@@ -831,7 +916,7 @@ export function trainBuilt(m: Model): readonly string[] {
 }
 
 /** The train as it stands between fights: each Berth's car coupled, every other carriage bare. */
-function trainNow(o: LtObs | null): readonly string[] {
+export function trainNow(o: LtObs | null): readonly string[] {
   return Array.from({ length: Math.max(3, o?.flatcars ?? 3) }, (_, i) => {
     const uid = o?.berths?.find((b) => b.flatcar === i + 1)?.card;
     const kind = o == null || uid === undefined ? null : cardKind(o.inner, uid);

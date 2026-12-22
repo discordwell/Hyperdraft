@@ -504,6 +504,8 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
   };
 }
 
+/** The machines that run on rails, beside those who stand on a trolley. */
+const ON_RAILS: ReadonlySet<string> = new Set(["enemy/hangman", "enemy/hook_car", "enemy/slag_ladle", "enemy/town_model", "enemy/company_town"]);
 /** A track of its own under those who roll beside the train; `lay` answers the row it lies on, 0 while there is none. */
 function sideTrack(track: ReturnType<typeof strip>) {
   let alpha = 0;
@@ -512,7 +514,7 @@ function sideTrack(track: ReturnType<typeof strip>) {
     let under = Number.POSITIVE_INFINITY;
     for (const f of g.standing) {
       const gait = cachedGait(f.art);
-      const rails = gait === "trolley" || f.art === "enemy/hangman" || f.art === "enemy/hook_car";
+      const rails = gait === "trolley" || ON_RAILS.has(f.art);
       if (rails && f.y > g.rail + 40) under = Math.min(under, f.y);
     }
     const wanted = Number.isFinite(under);
