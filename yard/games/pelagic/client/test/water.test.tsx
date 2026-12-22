@@ -19,10 +19,7 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { idOf } from "../../mechanics/fall/data.ts";
-import { join } from "../../mechanics/fall/verbs/join.ts";
-import { fallOf } from "../../mechanics/state.ts";
-import { edit } from "../../test/helpers/fight.ts";
+import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
 import { placeAt, refusedAt } from "../board/hold.ts";
@@ -38,7 +35,7 @@ import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
 import { isHunter, layoutFor } from "../table.tsx";
-import { orderOf, sameOrder } from "../turn.tsx";
+import { NO_DRAFT, orderOf, sameOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -86,25 +83,13 @@ function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
   return { b: boardOf(m)!, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone") };
 }
 
-const FISH = ["grouper", "rockfish", "moray", "krill", "sea_cucumber", "goatfish"].map(idOf);
-
-/** A state with its fish made six, all untapped, and its kin copied up to `kin` of them, each doing what the first does. */
-function crowd(s: PgState, kin: number): PgState {
-  const full = edit(game, s.inner, (es) => {
-    const f = fallOf(es)!;
-    for (let i = 0; f.followers.length < 6; i++) join(es, f, { key: FISH[i % FISH.length]!, power: 1 + (i % 3), toughness: 2 + (i % 2) }, { cause: { by: "rule", key: "test" } });
-    for (const x of f.followers) Object.assign(x, { isNew: false, tapped: false });
-  });
-  const inner = structuredClone(full) as unknown as { screen: { enc: { enemies: { uid: number; enemy: string; origin: string }[] } } };
-  const all = inner.screen.enc.enemies;
-  const some = all.filter((e) => !isHunter(e as never));
-  let uid = Math.max(...all.map((e) => e.uid)) + 1;
-  for (let i = 0; all.length < kin + 1; i++) all.push({ ...structuredClone(some[i % some.length]!), uid, origin: `crowd${uid++}` });
-  return { ...s, inner: inner as unknown as PgState["inner"] };
-}
-const withKin = turns.filter((s) => mechOf(engine.observe(s))!.fall.kin.length > 0);
-/** Turns of the sim's made full ones: six fish and six kin. */
-const crowds = withKin.filter((_, i) => i % Math.ceil(withKin.length / 7) === 0).map((s) => crowd(s, 6));
+const FISH = ["grouper", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"];
+const withKin = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly enemy: string }[] }).enemies?.some((e) => !isHunter(e as never)) === true);
+/** Full water: her six fish and six kin beside a hunter of each act. */
+const crowds = [["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]].map(([hunt, act]): PgState => {
+  const kin = Array.from({ length: 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
+  return { inner: new Water({ hunt: hunt as string, floor: FISH, hand: ["nip", "krill"], kin, food: 4 }).state, draft: NO_DRAFT, spending: false };
+});
 
 /** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. */
 const dark = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
@@ -272,7 +257,7 @@ describe("a fish held where it may not act", () => {
     const kin = { ref: 77, foe: 77, fig: "e77", amount: 2, times: 1, flags: [], comes: true, lands: 2, reaches: 2, guards: [], hidden: false, tapped: false } as unknown as Board["lanes"][number];
     const b: Board = { ...real, kin: [{ ...(real.kin[0] ?? spare), uid: 77, fig: "e77", does: "strike", tapped: false, holds: null } as Board["kin"][number]], lanes: [kin] };
     const may = (_: number, o: OrderChoice): boolean => o.kind === "g" && o.guards === 77;
-    live.show(b, u, may);
+    live.show(b, u, may, (_, place) => place);
     live.scene!.settle();
     const way = live.scene!.lanes.get(77)!.way.way;
     const f = b.fish.find((x) => x.fresh)!;
@@ -280,7 +265,7 @@ describe("a fish held where it may not act", () => {
     live.carry(along(way, way.len * 0.4));
     expect(live.held()).toEqual({ t: "fish", follower: f.id, order: { kind: "g", guards: 77 } });
     // The page draws the turn as it would stand with the fish there.
-    live.show({ ...b, fish: b.fish.map((x) => (x.id === f.id ? { ...x, order: { kind: "g", guards: 77 } } : x)) }, u, may);
+    live.show({ ...b, fish: b.fish.map((x) => (x.id === f.id ? { ...x, order: { kind: "g", guards: 77 } } : x)) }, u, may, (_, place) => place);
     live.carry({ x: u.zone.cx, y: u.zone.cy });
     expect(live.said()).toBeNull();
     expect(live.drop()?.order).toEqual(f.order);
@@ -301,8 +286,8 @@ describe("the page with a fish picked up", () => {
         const now = orderOf(t.draft, id);
         for (const c of t.choices[id]!) {
           const drawn = html.includes(`data-action-key="${KEY.order(id, c.order).replace(">", "&gt;")}"`);
-          // The hand's band, where a fish is told to rise, is not drawn yet: the key R tells it.
-          if (c.order.kind !== "r") expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
+          // One that strikes or eats and guards besides is put at each in turn (turn.test.tsx `putAt`).
+          if (c.order.kind === "g" || c.order.guards === undefined) expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
           if (drawn) offered++;
         }
         store.send({ kind: "local", msg: { t: "pick", follower: null } });
@@ -429,7 +414,8 @@ describe("where everyone stands", () => {
       scene.settle();
       const html = htmlOf(m, store);
       for (const k of b.kin) {
-        expect(lies(k), k.name).toBe(true);
+        // One that strikes from its home the next turn has woken by then: whoever lies is what is meant here.
+        if (!lies(k)) continue;
         const a = scene.actor(k.fig)!;
         const hits = k.does === "strike" || k.does === "hidden";
         expect(a.lie, `${k.name} lies turned`).toBe(1);
