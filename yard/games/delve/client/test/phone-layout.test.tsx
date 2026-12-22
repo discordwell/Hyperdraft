@@ -115,7 +115,7 @@ function broken(page: Page): string[] {
 }
 
 const keep = (page: Page, what: string): void => expect(broken(page), `${what} at ${at(page.size)}`).toEqual([]);
-const BAR = { rested: true, keepsakes: 5, keepers: true, ore: 3 } as const;
+const BAR = { rested: true, keepsakes: 5, keepers: true, ore: 3, deal: true } as const;
 
 // ---- the fight ---------------------------------------------------------------------------------------------------
 
@@ -291,10 +291,11 @@ describe("the pages on a phone", () => {
     for (const s of SIZES)
       for (const ore of [0, 1, 2, 3, 4])
         for (const rested of [false, true])
-          for (const keepers of [false, true]) {
-            const bar = phoneBar(s, { rested, keepsakes: 12, keepers, ore });
-            keep(bar, `the bar, ${ore} metals`);
-          }
+          for (const keepers of [false, true])
+            for (const deal of [false, true]) {
+              const bar = phoneBar(s, { rested, keepsakes: 12, keepers, ore, deal });
+              keep(bar, `the bar, ${ore} metals${deal ? ", a deal" : ""}`);
+            }
   });
 
   it("draws the act's map across with every stop a finger's size, and the run page whole", () => {
