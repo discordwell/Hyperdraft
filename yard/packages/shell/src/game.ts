@@ -1117,7 +1117,11 @@ export type ShellTokens = {
 };
 
 export type FontSet = {
-  readonly faces: Readonly<Record<"display" | "body" | "mono", string>>;
+  /**
+   * `card`: the face a card's rules are printed in, wherever the card stands. Absent, they take the letters of what they
+   * stand in, so one card has the display face in a page's button (a hand, a reward) and the body's in a deck's list.
+   */
+  readonly faces: Readonly<Record<"display" | "body" | "mono", string>> & { readonly card?: string };
   /** Every face loaded before the first layout: a layout measured on a fallback face moves when the face lands. */
   load(fonts: FontFaceSet): Promise<void>;
 };
