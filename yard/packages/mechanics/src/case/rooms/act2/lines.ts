@@ -2,7 +2,7 @@
 // turn's light up. Some of those left ringing are remembered.
 
 import type { EncSim, FlagId } from "@yard/core";
-import { setFlag } from "@yard/core";
+import { openBeatIndex, openNextBeat, setFlag } from "@yard/core";
 import { checkVictory } from "../../steps.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
@@ -17,11 +17,14 @@ export const linesRule: RoomRule = {
   id: "lines",
   hooks: {
     turnEnd: (es) => {
-      for (const line of lit(es)) {
+      const was = openBeatIndex(es.enc.progress.beats);
+      const dead = lit(es);
+      for (const line of dead) {
         line.filled = line.over = true;
         const flag = dataOf(es).rings[line.key];
         if (flag !== undefined) setFlag(es, flag);
       }
+      if (dead.length > 0) openNextBeat(es, was, dead.map((x) => x.key));
       checkVictory(es);
     },
   },

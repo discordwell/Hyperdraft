@@ -2,7 +2,7 @@
 // 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
+import type { ActDef, CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveDef, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
@@ -85,10 +85,14 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   return { ...moved, beats: [first!, ...rest] };
 }
 
-/** The case with what you carry against whoever is still to come: nobody does, or the first of them does so many turns later (ops.ts `arrivals`). */
+/** Whether a step of the case is to beat somebody this wave brings: without him it could never be closed. */
+const wanted = (def: CaseDef, w: WaveDef): boolean =>
+  caseSteps(def).some((s) => s.goals.some((g) => g.goal === "defeat" && w.enemies.some((e) => (typeof g.enemy === "string" ? e.enemy === g.enemy : e.cast?.cast === "fixed" && e.cast.name === g.enemy.cast))));
+
+/** The case with what you carry against whoever is still to come: nobody does but a man the case is about, or the first of them does so many turns later (ops.ts `arrivals`). */
 function heldOff(game: Game, run: RunState, def: CaseDef): CaseDef {
   if (def.waves.length === 0) return def;
-  if (nobodyComes(game, run)) return { ...def, waves: [] };
+  if (nobodyComes(game, run)) return { ...def, waves: def.waves.filter((w) => wanted(def, w)) };
   const later = runStatics(game, run, "arrivals").reduce((n, s) => n + (s.first === "never" ? 0 : s.first.later), 0);
   const first = def.waves.findIndex((w) => w.turn !== null);
   return later === 0 || first === -1 ? def : { ...def, waves: def.waves.map((w, i) => (i === first ? { ...w, turn: shiftedTurn(w.turn, later) } : w)) };

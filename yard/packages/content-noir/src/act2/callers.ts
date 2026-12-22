@@ -7,8 +7,7 @@ import { HANGOVER } from "../cards/junk.ts";
 import { allEnemies, apply, damage, fill } from "../dsl.ts";
 import { TONIC_BOTTLE } from "../exhibits.ts";
 import { CAPTAIN_TOOMEY, EMIL_OSTROW, JUDGE_BIRDSALL, LOCAL_12, LT_STRAND, MRS_ABERNATHY } from "../favors.ts";
-import { TORPEDO } from "./enemies.ts";
-import { SPECIAL } from "./fights/both-sides.ts";
+import { FLATFOOT, TORPEDO } from "./enemies.ts";
 import { DROWNED_MEN } from "./flags.ts";
 
 const STATEMENT = cardId("signed_statement");
@@ -18,7 +17,7 @@ const STONES = 25;
 const PAPERS = 3;
 const FAME = 1;
 
-const telephone = given("the_first_call", "The First Call of the Day", "In {next} there's one more man, a Special, and it pays twice the gold.", { triggers: [starts([oneMore(SPECIAL)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: 1 });
+const telephone = given("the_first_call", "The First Call of the Day", "In {next} there's one more man, a cop on the take, and it pays twice the gold.", { triggers: [starts([oneMore(FLATFOOT)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: 1 });
 const coat = given("somebody_elses_coat", "Somebody Else's Coat", "Its owner is at {next}: one more man, a Torpedo.", { triggers: [starts([oneMore(TORPEDO)])] }, { fights: 1 });
 const local = given("the_local_goes_in_first", "The Local Goes In First", `As {next} start, everybody there loses ${STONES} health.`, { triggers: [starts([damage(STONES, { target: allEnemies })])] }, { fights: 2, against: "boss" });
 const doctor = given("the_doctors_hard_feelings", "The Doctor's Hard Feelings", "In {next} there's one more man, a Torpedo.", { triggers: [starts([oneMore(TORPEDO)])] }, { fights: 1, against: "elite" });

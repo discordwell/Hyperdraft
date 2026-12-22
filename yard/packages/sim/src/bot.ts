@@ -5,7 +5,7 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FindDef, FlagId, Game, GameEvent, GameState, RunState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, mechSitsOut, newRun, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
+import { capped, caseDef, contentHash, createLog, encSim, endTurnPlan, faceOf, finishEncounter, foldEvents, initialRun, legalActions, mechSitsOut, newRun, nobodyComes, observe, payloadsOf, projectView, SCHEMA, seed, startEncounter, statusTableOf, step } from "@yard/core";
 import type { Coverage } from "./coverage.ts";
 import { recordStart, recordStep } from "./coverage.ts";
 import { listsMoves } from "./moves.ts";
@@ -279,7 +279,8 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
  * Rule 180 (encounter v2, 2026-12-04): in a case with enemies an enemy turn
  * never starts on an empty board, since a cleared room brings the next wave,
  * passes the case, or brings an elite's or boss's last wave back; where beating everybody closes nothing (CaseDef
- * `shut`) the fight goes on in the empty room. Counts the
+ * `shut`), or where they come on their turn and not before (WaveDef `onItsTurn`), or something you carry keeps them away,
+ * the fight goes on in the empty room. Counts the
  * board from `before` through the step's events up to the enemy turn's block, those lying beaten who will get up (core
  * engine/down.ts) with it.
  */
@@ -287,7 +288,7 @@ function emptyEnemyTurn(game: Game, before: GameState, events: readonly LogEntry
   if (before.screen.screen !== "encounter") return null;
   const enc = before.screen.enc;
   const def = game.content.cases[enc.caseId];
-  if (def === undefined || def.shut === true || (def.enemies.length === 0 && def.waves.length === 0)) return null;
+  if (def === undefined || def.shut === true || def.waves.some((w) => w.onItsTurn === true) || nobodyComes(game, before.run) || (def.enemies.length === 0 && def.waves.length === 0)) return null;
   let board = enc.enemies.length + (enc.down?.length ?? 0);
   const walk = (entries: readonly LogEntry[]): boolean => {
     for (const entry of entries) {

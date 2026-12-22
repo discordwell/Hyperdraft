@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, observe } from "@yard/core";
+import { cardUid, foldEvents, observe, projectView, step } from "@yard/core";
 import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 
 const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
@@ -407,6 +407,12 @@ describe("The Night Exchange", () => {
     expect(rang(end(noir, t))).toEqual(["crown_hill_rang_for_the_midpoint"]);
   });
 
+  it("tells the page which lines went dead", () => {
+    const r = step(noir, s, { t: "endTurn", payload: "" });
+    if (!r.ok) throw new Error(r.rejected.reason);
+    expect(foldEvents(projectView(s), r.events)).toEqual(projectView(r.state));
+  });
+
   it("is five turns long, whatever you answer", () => {
     let t = s;
     for (let i = 0; i < 4; i++) t = end(noir, t);
@@ -505,6 +511,12 @@ describe("Coyle's Furnace", () => {
     for (let i = 0; i < 5; i++) { asks.push(shape(t)); t = end(noir, t); }
     expect(asks.map((a) => /0\/(\d+)/.exec(a)![1])).toEqual(["4", "5", "6", "7", "7"]);
     expect(shape(pitch(t, "snoop"))).toContain("1/7");
+  });
+
+  it("still brings Coyle where something you carry keeps new men away, for he is a step of it", () => {
+    let t = edit(start(noir, { case: "the_deacons_furnace", deck: Array<string>(12).fill("jab"), relics: ["a_quiet_week"] }), (x) => { x.run.hp = x.run.maxHp = 999; });
+    for (let i = 0; i < 6 && !here(t).some((e) => e.includes("coyle")); i++) t = end(noir, t);
+    expect(here(t).some((e) => e.includes("coyle"))).toBe(true);
   });
 });
 
