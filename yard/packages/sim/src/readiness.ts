@@ -1,8 +1,12 @@
 // Readiness: what a deck, as it stands at the start of an act, loses in trial fights against what comes after the act: the
 // last act's boss and the next act's first hard fight (trials.ts, role "ready"). One number: the mean share of the full
-// health lost, a lost fight counted as all of it. Lower is better. And the rule by which it was tested as a measure that
-// cards could be chosen by (player-agents unit U0-5's second test): whether it puts two ways of drafting in the order
-// their wins do, and two runs of one way too.
+// health lost, a lost fight counted as all of it. Lower is better.
+//
+// Below it, the rule by which it was tested as a measure that cards could be chosen by, and what came of it on 22 December
+// 2026 (three games, five ways of drafting, 60 seeds): NO. It put 23 of 25 clear pairs of ways in the order of their wins
+// and told a won run of one way from a lost one in 64 of 100 pairs. But it set two the other way round, one of them with an
+// interval clear of 0 (read on two seeds), and the rule allows none such. So no player drafts by it. Two weaknesses it showed: where nearly every deck loses these fights the
+// number is the same for all, and at a late start only the best runs of a weak way are left to be compared.
 
 import type { Game, GameState } from "@yard/core";
 import type { DeckScoreJob, FightRead } from "./deck-score.ts";
