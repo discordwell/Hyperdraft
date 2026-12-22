@@ -112,7 +112,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   if (data.queue === true) {
     const last = (data.calls ?? []).map((id) => aName(enemyOf(game, id)?.name ?? id));
     room.push(
-      `Every Hard fight you went past this run, in any act, sends its first thing here, at its own act's size. ${letIn(game)}`,
+      `Every Hard fight you went past this run, in any act, sends its first thing here. It comes at its own act's size. ${letIn(game)}`,
       ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, with all of their nerve.`]),
     );
   }
