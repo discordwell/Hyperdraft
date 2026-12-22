@@ -63,6 +63,7 @@ class _Node:
     done: tuple = ()        # what was done, in any order
     eye: Any = None
     drew: tuple = ()        # which steps of the line turned up a card
+    asked: tuple = ()       # and which asked for a choice on the way
 
 
 class Bot:
@@ -158,7 +159,19 @@ class Bot:
         self.coming += tuple(replace(u, can_attack=False, can_block=True) for u in snapshot.units if u.id == step.source)
         return True
 
-    def _search(self, world: Any, eye: W.Eye) -> _Node:
+    def ways(self, game: Any, most: int) -> list[tuple[Action, ...]]:
+        """The best ways to play its main phase that begin differently, best first, each as far as its first draw or
+        choice."""
+        tried: list[_Node] = []
+        self._search(self._world(game), W.Eye.of(game, self.seat), tried)
+        first: dict[str, _Node] = {}
+        for node in sorted(tried, key=lambda n: -n.value):
+            first.setdefault(node.line[0][1].id, node)
+        return [tuple(a for _, a in node.line[:min(node.drew + node.asked, default=len(node.line)) + 1])
+                for node in list(first.values())[:most]]
+
+    def _search(self, world: Any, eye: W.Eye, tried: Optional[list] = None) -> _Node:
+        """The best line from here; every other it looked at goes into ``tried``."""
         root = best = _Node(world, self._value(world, eye), eye=eye)
         front, seen = [root], {()}
         for _ in range(self.tier.depth):
@@ -177,12 +190,16 @@ class Bot:
                     held = _hand(child, self.seat)
                     if not P.PORT.apply(child, action).ok:
                         continue
+                    d, at = P.PORT.decision(child), (len(node.line),)
+                    asks = d is not None and d.kind in ("choice", "target")
                     child, eye_now = self._settle(child, node.eye)
                     drew = any(c not in eye_now.known for c in _hand(child, self.seat) if c not in held)
                     grown.append(_Node(child, self._value(child, eye_now), (*node.line, (shape, action)), done, eye_now,
-                                       (*node.drew, len(node.line)) if drew else node.drew))
+                                       node.drew + at if drew else node.drew, node.asked + at if asks else node.asked))
             if not grown:
                 break
+            if tried is not None:
+                tried += grown
             grown.sort(key=lambda n: -n.value)
             front = grown[:self.tier.width]
             if front[0].value > best.value + WORTHWHILE:

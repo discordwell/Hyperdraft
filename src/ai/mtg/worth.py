@@ -106,6 +106,7 @@ def note(name: str) -> Note:
 
 
 def life_value(life: int) -> float:
+    life = max(life, -20)       # dead is dead, however hard the blow
     return LIFE_SCALE * (1.0 - math.exp(-life / LIFE_DECAY)) + LIFE_LINEAR * life
 
 

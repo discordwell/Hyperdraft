@@ -11611,7 +11611,7 @@ def make_room_setup(
             obj,
             cost=door2_cost,
             effect_fn=_door2_effect,
-            description=f"Unlock {door2_name}",
+            description=f"{door2_cost}: Unlock {door2_name}",
             sorcery_speed=True,
             once_per_turn=False,
         )
