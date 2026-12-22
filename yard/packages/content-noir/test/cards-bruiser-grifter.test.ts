@@ -100,16 +100,16 @@ const table: Row[] = [
     upgraded: "Apply 4 Bleeding. Deal 4 damage, plus 4 for each Bleeding on the target.",
   },
   { id: "the_long_con", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips", "key"], text: "At the start of your turn, apply 4 Bleeding to all enemies.", upgraded: "Costs 0. At the start of your turn, apply 4 Bleeding to all enemies." },
-  { id: "everybody_freeze", rarity: "rare", cost: 1, type: "skill", symbols: ["lips", "book"], text: "Change every enemy's intent to Hesitate. Exhaust.", upgraded: "Costs 0. Change every enemy's intent to Hesitate. Exhaust." },
+  { id: "everybody_freeze", rarity: "rare", cost: 1, type: "skill", symbols: ["lips", "book"], text: "Make every enemy Hesitate. Exhaust.", upgraded: "Costs 0. Make every enemy Hesitate. Exhaust." },
   // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
   { id: "stare_down", rarity: "common", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply Shaken equal to your Grit.", upgraded: "Apply Shaken to all enemies equal to your Grit." },
   { id: "lead_with_your_chin", rarity: "common", cost: 0, type: "skill", symbols: ["boot"], text: "Gain 3 Grit. Gain 2 Exposed.", upgraded: "Gain 3 Grit. Gain 2 Exposed. Apply 2 Exposed to all enemies." },
   { id: "stiff_arm", rarity: "common", cost: 1, type: "attack", symbols: ["key"], text: "Deal damage equal to your Block.", upgraded: "Gain 4 Block. Deal damage equal to your Block." },
-  { id: "short_fuse", rarity: "uncommon", cost: 2, type: "habit", symbols: ["boot"], text: "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies.", upgraded: "Gain 2 Grit. Whenever you gain Grit, deal 6 damage to all enemies. Whenever an enemy is defeated or flees on your turn, gain 1 Grit." },
-  { id: "working_stiff", rarity: "uncommon", cost: 1, type: "habit", symbols: ["boot", "key"], text: "Whenever you spend a boot card, gain 2 Grit.", upgraded: "Gain 2 Grit. Whenever you spend a boot card, gain 2 Grit. Whenever the Floor gives you a wild, gain 2 Grit." },
+  { id: "short_fuse", rarity: "uncommon", cost: 2, type: "habit", symbols: ["boot"], text: "Gain 2 Grit. Each time you gain any Grit, deal 6 damage to all enemies.", upgraded: "Gain 2 Grit. Each time you gain any Grit, deal 2 damage to all enemies for each Grit you have." },
+  { id: "working_stiff", rarity: "uncommon", cost: 1, type: "habit", symbols: ["boot", "key"], text: "Whenever you spend a boot card, gain 2 Grit.", upgraded: "Gain 2 Grit. Whenever you spend a boot card, gain 2 Grit. Whenever you spend 2 or more cards and none fits, gain 2 Grit." },
   { id: "make_an_example", rarity: "uncommon", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 11 damage. If this defeats the target, apply 2 Shaken to all enemies.", upgraded: "Deal 11 damage. If this defeats the target, apply 2 Shaken and 2 Exposed to all enemies." },
   { id: "rope_a_dope", rarity: "uncommon", cost: 1, type: "skill", symbols: ["boot", "key"], text: "Gain 10 Block. Next turn, gain 3 Grit.", upgraded: "Gain 10 Block. Apply 2 Shaken to all enemies. Next turn, gain 3 Grit." },
-  { id: "pile_on", rarity: "uncommon", cost: 1, type: "attack", symbols: ["boot", "lips"], text: "Deal 4 damage once, plus once for each Exposed on the target.", upgraded: "Apply 1 Exposed. Deal 4 damage once, plus once for each Exposed on the target." },
+  { id: "pile_on", rarity: "uncommon", cost: 1, type: "attack", symbols: ["boot", "lips"], text: "Deal 4 damage, and again for each Exposed on the target.", upgraded: "Apply 1 Exposed. Deal 4 damage, and again for each Exposed on the target." },
   { id: "mop_the_floor", rarity: "uncommon", cost: 1, type: "habit", symbols: ["wild"], text: "Whenever an enemy is defeated or flees on your turn, deal 5 damage to all enemies.", upgraded: "Deal 5 damage to all enemies. Whenever an enemy is defeated or flees on your turn, deal 5 damage to all enemies." },
   { id: "one_for_the_road", rarity: "uncommon", cost: 0, type: "attack", symbols: ["boot", "lips"], text: "Deal 7 damage. Gain 1 Grit. Drink.", upgraded: "Deal 7 damage twice. Gain 1 Grit. Drink." },
   { id: "last_man_standing", rarity: "rare", cost: 2, type: "habit", symbols: ["boot", "key"], text: "At the end of your turn, deal damage to all enemies equal to your Block.", upgraded: "Gain 10 Block. At the end of your turn, deal damage to all enemies equal to your Block." },
@@ -118,15 +118,15 @@ const table: Row[] = [
   { id: "bad_alibi", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 2 Exposed. Draw 1 card.", upgraded: "Apply 2 Exposed to all enemies. Draw 2 cards." },
   { id: "spill_it", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Draw 1 card, plus 1 for each different status on the target.", upgraded: "Apply 1 Shaken. Draw 1 card, plus 1 for each different status on the target." },
   { id: "a_little_pressure", rarity: "common", cost: 1, type: "skill", symbols: ["lips", "key"], text: "Apply 2 Bleeding. Spent: apply 1 Shaken to all enemies.", upgraded: "Apply 4 Bleeding. Spent: apply 1 Shaken and 1 Exposed to all enemies." },
-  { id: "word_gets_around", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips"], text: "Whenever you apply Exposed to an enemy, apply 4 Bleeding to it.", upgraded: "Apply 2 Exposed to all enemies. Whenever you apply Exposed to an enemy, apply 4 Bleeding to it." },
-  { id: "lose_his_nerve", rarity: "uncommon", cost: 1, type: "skill", symbols: ["wild"], text: "Apply 2 Shaken. If the target has 3 or more Shaken, change its intent to Hesitate. Exhaust.", upgraded: "Apply 2 Shaken to all enemies. If the target has 3 or more Shaken, change its intent to Hesitate. Exhaust." },
+  { id: "word_gets_around", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips"], text: "Each time you apply any Exposed to an enemy, apply 4 Bleeding to it.", upgraded: "Apply 2 Exposed to all enemies. Each time you apply any Exposed to an enemy, apply 4 Bleeding to it." },
+  { id: "lose_his_nerve", rarity: "uncommon", cost: 1, type: "skill", symbols: ["wild"], text: "Apply 2 Shaken. If the target has 3 or more Shaken, make it Hesitate. Exhaust.", upgraded: "Apply 2 Shaken to all enemies. If the target has 3 or more Shaken, make it Hesitate. Exhaust." },
   { id: "bleed_him_dry", rarity: "uncommon", cost: 1, type: "skill", symbols: ["boot", "book"], text: "Apply 2 Bleeding, plus 2 for each different status on the target.", upgraded: "Apply 2 Bleeding, plus 2 for each different status on the target. Spent: apply 2 Bleeding to all enemies." },
   { id: "buy_him_a_drink", rarity: "uncommon", cost: 0, type: "skill", symbols: ["lips", "wild"], text: "Apply 2 Shaken and 2 Exposed. Drink.", upgraded: "Apply 2 Shaken and 2 Exposed to all enemies. Drink." },
-  { id: "lean_on_him", rarity: "uncommon", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply 1 Shaken and Exposed equal to the target's Shaken.", upgraded: "Apply 1 Shaken and Exposed equal to the target's Shaken. Spent: apply 1 Exposed to all enemies." },
+  { id: "lean_on_him", rarity: "uncommon", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply 1 Shaken. Apply Exposed equal to the target's Shaken.", upgraded: "Apply 1 Shaken. Apply Exposed equal to the target's Shaken. Spent: apply 1 Exposed to all enemies." },
   { id: "the_dirt_on_him", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips", "book"], text: "Apply 2 Shaken. Whenever you get a Hunch, apply 2 Exposed to all enemies.", upgraded: "Apply 2 Shaken to all enemies. Whenever you get a Hunch, apply 2 Exposed and 4 Bleeding to all enemies." },
   { id: "fast_talk", rarity: "uncommon", cost: 1, type: "skill", symbols: ["key"], text: "Apply 1 Shaken to all enemies. Your spend limit is 1 higher this turn.", upgraded: "Apply 1 Shaken and 1 Exposed to all enemies. Your spend limit is 1 higher this turn." },
   { id: "long_memory", rarity: "rare", cost: 1, type: "habit", symbols: ["lens", "lips"], text: "Exposed and Shaken on enemies do not drop.", upgraded: "Apply 2 Exposed and 2 Shaken to all enemies. Exposed and Shaken on enemies do not drop." },
-  { id: "curtains", rarity: "rare", cost: 1, type: "attack", symbols: ["lips"], text: "Deal damage equal to the target's Bleeding 3 times. Exhaust.", upgraded: "Deal damage equal to the target's Bleeding 3 times." },
+  { id: "curtains", rarity: "rare", cost: 1, type: "attack", symbols: ["lips"], text: "Deal damage equal to the target's Bleeding, 3 times. Exhaust.", upgraded: "Deal damage equal to the target's Bleeding, 3 times." },
 ];
 
 /** This file's cards; part 1's samples are checked in content-plan.test.ts. */
@@ -353,20 +353,17 @@ describe("Bruiser, the doubled pool", () => {
     expect([hp(after, 1), me(after).block]).toEqual([200 - n, b + (u ? 4 : 0)]);
   });
 
-  it.each([false, true])("Hothead (upgraded %s) costs 2, and its own 2 Grit deals 6 to every enemy, the Habit in play first (rule 5)", (u) => {
+  it.each([[false, 194], [true, 196]])("Hothead (upgraded %s) costs 2, and its own 2 Grit leaves every enemy at %i, the Habit in play first (rule 5)", (u, left) => {
     const s = play(G, begin("bg_arena", [at("short_fuse", u)]), 1);
-    expect([where(s, 1), me(s).energy, me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual(["habits", 1, 2, 194, 194]);
+    expect([where(s, 1), me(s).energy, me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual(["habits", 1, 2, left, left]);
   });
   it("Hothead: each gain of Grit, however small, is 6 to every enemy: Spit on Your Hands spent gains 1 at the turn's end", () => {
     const s = end(G, play(G, begin("bg_arena", ["short_fuse", "spit_on_your_hands"]), 1), [2]);
     expect([me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual([3, 188, 188]);
   });
-  it("Hothead upgraded: a kill on your turn gains 1 Grit, which deals 6 again, as far as the board goes", () => {
-    const base = play(G, begin("bg_dummies", ["short_fuse"]), 1);
-    const up = play(G, begin("bg_dummies", [at("short_fuse", true)]), 1);
-    // The 6 kills both 5-HP Dummies; upgraded, each kill gains 1 Grit and deals 6 more to the Post.
-    expect([enc(base).enemies.map((e) => e.enemy), hp(base, 3), me(base).statuses.grit]).toEqual([[POST], 194, 2]);
-    expect([enc(up).enemies.map((e) => e.enemy), hp(up, 3), me(up).statuses.grit]).toEqual([[POST], 182, 4]);
+  it("Hothead upgraded: each gain hits every enemy for 2 a Grit, counted after the gain", () => {
+    const s = end(G, play(G, begin("bg_arena", [at("short_fuse", true), "spit_on_your_hands"]), 1), [2]);
+    expect([me(s).statuses.grit, hp(s, 1), hp(s, 2)]).toEqual([3, 190, 190]);
   });
 
   it.each([false, true])("Working Stiff (upgraded %s): each boot card spent gains 2 Grit, a wild card counting (rule 2); a key card gains none", (u) => {

@@ -435,9 +435,9 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
     expect(triggers.filter((t) => triggerFeedsItself(t.trigger)).map((t) => t.where)).toEqual([]);
   });
 
-  it("V28 catches a trigger on your Grit that gains Grit, under F4's words: 'Whenever you gain Grit, gain 1 Grit.'", () => {
+  it("V28 catches a trigger on your Grit that gains Grit, under F4's words: 'Each time you gain any Grit, gain 1 Grit.'", () => {
     const loop: Trigger = { on: "statusApplied", to: "player", status: "grit", when: null, effect: [{ op: "gainGrit", n: 1 }] };
-    expect(triggerText({ game: noir, combat: null }, loop)).toBe("Whenever you gain Grit, gain 1 Grit.");
+    expect(triggerText({ game: noir, combat: null }, loop)).toBe("Each time you gain any Grit, gain 1 Grit.");
     expect(triggerFeedsItself(loop)).toBe(true);
     expect(triggerFeedsItself({ ...loop, effect: [{ op: "block", amount: 3 }] })).toBe(false);
   });

@@ -16,7 +16,7 @@ import { designPoint } from "./drag.ts";
 import { fxOf } from "./fx/fx.ts";
 import { handPlaces } from "./hand-places.ts";
 import { HandCard } from "./HandCard.tsx";
-import { wantedOf } from "./Holds.tsx";
+import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useVeil } from "./veil.ts";
 import type { EncounterModel } from "./model.ts";
@@ -65,7 +65,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
     ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10 });
   }
   // Cuffed to somebody (mechanics case/rooms/act1/cuffed.ts): a link from each card to the one it pulls along as it is played.
-  const wanted = wantedOf(m);
+  const tags = handTags(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const links = m.hand.flatMap((h, i): { readonly x: number; readonly y: number }[] => {
     const ra = rects.get(h.uid);
@@ -88,7 +88,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
         // Tip-Off's ON TOP buttons overlapped, and a press on one's middle landed on the next card's).
         const next = m.hand[i + 1] === undefined ? undefined : rects.get(m.hand[i + 1]!.uid);
         const shown = next === undefined || next.x <= r.x ? r.w : Math.min(r.w, next.x - r.x);
-        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(wanted?.card === h.uid ? { wantedBy: wanted.by } : {})} />;
+        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {links.map((l, i) => (
         <span key={i} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: l.x - LINK / 2, y: l.y - LINK / 2, w: LINK, h: LINK }, { zIndex: 14 })}>

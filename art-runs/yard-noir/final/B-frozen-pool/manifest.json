@@ -1863,6 +1863,24 @@
     0.0731
    ]
   },
+  "the_wrong_one": {
+   "height": 0.4789,
+   "canvas": [
+    947,
+    996
+   ],
+   "baseline": 992,
+   "anchor": 496,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4431,
+    0.1768,
+    0.0852
+   ]
+  },
   "torpedo": {
    "height": 0.42,
    "canvas": [

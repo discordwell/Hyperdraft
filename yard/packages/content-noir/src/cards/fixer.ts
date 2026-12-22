@@ -90,8 +90,8 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("marked_bill"), name: "Marked Bill", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["key", "wild"],
-    base: { ...face(0, [ifPaired([gainEnergy(1)])], ["pocket", "exhaust"]), spent: [{ op: "delay", effect: [draw(1)] }] },
-    upgraded: { ...face(0, [ifPaired([gainEnergy(2)])], ["pocket", "exhaust"]), spent: [{ op: "delay", effect: [draw(1)] }] },
+    base: face(0, [ifPaired([gainEnergy(2)])], ["pocket", "exhaust"]),
+    upgraded: face(0, [gainEnergy(2)], ["pocket", "exhaust"]),
   },
   {
     id: cardId("master_plan"), name: "Master Plan", rarity: "rare", archetype: "fixer", type: "habit", symbols: ["key", "key"],

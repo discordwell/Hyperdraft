@@ -98,6 +98,7 @@ bust.striker.webp -filter -diff -merge
 bust.sweets_malloy.webp -filter -diff -merge
 bust.tax_clerk.webp -filter -diff -merge
 bust.the_conductor.webp -filter -diff -merge
+bust.the_wrong_one.webp -filter -diff -merge
 bust.valentine_orr.webp -filter -diff -merge
 bust.victor.webp -filter -diff -merge
 bust.well_wisher.webp -filter -diff -merge
@@ -171,6 +172,7 @@ char.sweets_malloy.idle.webp -filter -diff -merge
 char.tax_clerk.idle.webp -filter -diff -merge
 char.the_conductor.attack.webp -filter -diff -merge
 char.the_conductor.idle.webp -filter -diff -merge
+char.the_wrong_one.idle.webp -filter -diff -merge
 char.valentine_orr.idle.webp -filter -diff -merge
 char.victor.idle.webp -filter -diff -merge
 char.well_wisher.attack.webp -filter -diff -merge
