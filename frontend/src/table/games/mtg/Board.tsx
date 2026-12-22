@@ -418,7 +418,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <div className="ty-woven">
           <Ground l={l} dyes={dyes} />
           <Place name="home" className="ty-home" style={{ top: u(l.phone ? l.lane.short[1] : l.lane.short[1] - 40) }} />
-          <Place name="front" className="ty-front" style={{ top: u(l.phone ? l.row.foe.y - 20 : 200), height: u((l.phone ? l.lane.short[1] - l.row.foe.y : l.lane.short[1] - 220) + 0) }} />
+          <Place name="front" className="ty-front" style={{ top: 0, height: u(l.lane.short[1]) }} />
           {SIDES.map((who) => <Lands key={who} who={who} l={l} dyes={dyes[who]} />)}
           {fight && <Banners l={l} fight={fight} shown={shown ?? fight} short={mode === 'short'} />}
           <Life who="foe" l={l} name={foeName} after={after('foe')} unsure={mode === 'short' && fight!.could.some((c) => fight!.lanes.some((lane) => lane.attacker === c.attacker))} />

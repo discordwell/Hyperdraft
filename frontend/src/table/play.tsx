@@ -287,8 +287,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setLooking(null);
     setNotes(null);
     // A finger is shown first what its tap would do, where that can only be one thing.
-    const spots = [...live.current.questionOf(next).spots.keys()];
-    setAim(how !== 'tap' ? null : spots.includes(TABLE) ? TABLE : spots.length === 1 && !spots[0].startsWith('thing:') ? spots[0] : null);
+    const { spots } = live.current.questionOf(next), place = [...spots.keys()].find((spot) => !spot.startsWith('thing:'));
+    setAim(how !== 'tap' || place === undefined ? null : spots.has(TABLE) ? TABLE : new Set([...spots.values()].flat()).size === 1 ? place : null);
   }, []);
 
   /** A point that is still the held thing's own: on itself, or hardly away from where it was taken up. No place is given there. */
@@ -380,7 +380,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const spot = !kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null;
     if (spot !== null) {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
-      const second = s.hold && !touch ? true : (s.hold ? s.aim : s.mark) === spot;
+      const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
+      const second = (s.hold && !touch) || shown === spot || (shown !== null && same(s.asked.spots.get(shown), s.asked.spots.get(spot)));
       const marks = !s.hold && s.asked.spots.get(spot)!.every(marksOnly);
       if (marks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
       else if (s.hold || at > askedAt.current) { // one on its way before the question was seen is no answer to it

@@ -497,6 +497,15 @@ describe('a match in the page', () => {
       press(table(), type, 200, 80);
       await waitFor(() => expect(moves()).toEqual(['rock']));
     });
+
+    // A creature sent to attack wanted a third touch (2026-12-22): its place was not known for the open board it had been shown on.
+    it('lifted by a touch, it goes to the only place there is by the next', async () => {
+      first = page([step(0, board())], { moves: [move('go', { source: 'rock', placement: 'field' })] });
+      await sit('Rock');
+      press(screen.getByLabelText('Rock'), 'touch', 30, 300);
+      press(screen.getByLabelText('Your field'), 'touch', 200, 80);
+      await waitFor(() => expect(moves()).toEqual(['go']));
+    });
   });
 
   it('a card let go on its own ghost, where it is shown to go, is played', async () => {
