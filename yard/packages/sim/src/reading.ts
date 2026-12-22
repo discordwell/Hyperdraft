@@ -31,7 +31,7 @@ import type { Count } from "./how-sure.ts";
 import { beyond, fisher, groupBy, holm, midranks, rankTest, sureOf } from "./how-sure.ts";
 import { mix, unit } from "./model.ts";
 import type { BySeed, Fights, Met, SeedRun, Signs, Since } from "./reading-since.ts";
-import { alike, bySeed, cameOf, ended, fightsOf, fightsWon, joined, metJoined, metOf, signsOf, sinceOf, tenth, won } from "./reading-since.ts";
+import { alike, asThisKit, bySeed, cameOf, ended, fightsOf, fightsWon, joined, metJoined, metOf, signsOf, sinceOf, tenth, won } from "./reading-since.ts";
 
 export type { Count } from "./how-sure.ts";
 export { fisher, groupBy, holm, rankTest, room, signFlip, sureOf } from "./how-sure.ts";
@@ -560,18 +560,20 @@ export function factsOf(r: Read): Facts {
   const [plain, met] = [bySeed(as("plain")), metOf(as("plain"))];
   /** What the page of the build before kept, where that is the page there is. */
   const page = r.before !== null && r.last?.commit === r.before.commit ? r.last : null;
-  const seen = new Set((page?.seeds ?? []).flatMap((s) => s.runs.map((x) => `${s.who} ${s.quick} ${s.kit} ${x[0]}`)));
+  const replayed = bySeed(then(r.played));
+  const kept = asThisKit(page?.seeds ?? [], page?.seeds ?? [], replayed);
+  const seen = new Set(kept.flatMap((s) => s.runs.map((x) => `${s.who} ${s.quick} ${s.kit} ${x[0]}`)));
   const fresh = then(r.played).filter((p) => !seen.has(`${p.arm.who} ${p.arm.quick} ${p.row.kit} ${p.row.seed}`));
   // Of the runs of one seed by one player, those of this reading come after the page's and stand for them.
-  const since = drew ? sinceOf(bySeed(as("drawn")), bySeed(then(r.played)), quick) : sinceOf(plain, joined([...(page?.seeds ?? []), ...bySeed(then(r.played))]), quick);
+  const since = drew ? sinceOf(bySeed(as("drawn")), replayed, quick) : sinceOf(plain, joined([...kept, ...replayed]), quick);
   const inForm = (ms: readonly Met[]): Met[] => ms.filter((m) => m.quick === quick);
-  const [metNow, metThen] = drew ? [metOf(as("drawn")), metOf(then(r.played))] : [inForm(met), metJoined([...inForm(page?.met ?? []).filter((m) => met.some((x) => x.kit === m.kit)), ...inForm(metOf(fresh))])];
+  const [metNow, metThen] = drew ? [metOf(as("drawn")), metOf(then(r.played))] : [inForm(met), metJoined([...inForm(asThisKit(page?.met ?? [], page?.seeds ?? [], replayed)).filter((m) => met.some((x) => x.kit === m.kit)), ...inForm(metOf(fresh))])];
   const own = inForm(met).find((m) => m.who === "strongest") ?? inForm(met)[0];
   const signs = own === undefined ? null : signsOf(own, metThen.find((m) => !drew && m.who === own.who) ?? page?.met?.find((m) => m.who === own.who) ?? null);
   const known = r.before?.known ?? null;
   const was = known ?? (r.before === null || (before.length === 0 && since === null) ? null : { commit: r.before.commit, built: r.before.built, players: before, broke: brokenOf(then(r.played), then(r.failed)).reduce((s, b) => s + b.runs, 0), drawn: drew ? facts("drawn") : null });
   const partName = r.partName ?? ((id: string): string => id);
-  const twin = page === null || drew ? null : alike(plain, joined([...(page.seeds ?? []), ...bySeed(then(r.played))]), true);
+  const twin = page === null || drew ? null : alike(plain, joined([...kept, ...replayed]), true);
   const now: Facts = {
     v: 2,
     same: null,

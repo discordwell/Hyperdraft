@@ -130,6 +130,20 @@ export function alike(now: readonly BySeed[], then: readonly BySeed[], over = fa
   return { same: runs >= ALIKE.runs || (runs >= ALIKE.deep && deep) || (over && runs >= ALIKE.least) ? true : null, runs };
 }
 
+/**
+ * What an earlier page kept of its runs (`kept`, or what they met), by the kit it counts as. A newer kit mends what an
+ * older one did wrong, and that touches few runs or none: where the first runs of a player are played again on that
+ * page's build by this reading's kit (`replayed`) and are alike, by the rule for two builds that play the same, the rest
+ * of its runs there count as this kit's.
+ */
+export function asThisKit<T extends Pick<BySeed, "who" | "quick" | "kit">>(xs: readonly T[], kept: readonly BySeed[], replayed: readonly BySeed[]): T[] {
+  return xs.map((x) => {
+    const its = (sets: readonly BySeed[]): BySeed[] => sets.filter((s) => s.who === x.who && s.quick === x.quick);
+    const [own] = its(replayed);
+    return own !== undefined && own.kit !== x.kit && alike([own], its(kept).filter((s) => s.kit === x.kit)).same === true ? { ...x, kit: own.kit } : x;
+  });
+}
+
 /** Sets of runs of one player as one set each, a later run of a seed in place of an earlier. */
 export function joined(sets: readonly BySeed[]): BySeed[] {
   return [...groupBy(sets, (s) => `${s.who} ${s.quick} ${s.kit}`).values()].map((ss) => ({ ...ss[0]!, runs: [...new Map(ss.flatMap((s) => s.runs).map((r) => [r[0], r])).values()] }));

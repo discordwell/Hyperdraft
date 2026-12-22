@@ -151,7 +151,7 @@ export type Ask = {
   readonly alike: { readonly is: "ask"; readonly quick: boolean; readonly both: boolean } | { readonly is: "same" } | { readonly is: "no" };
   /** The build before this one is to be played too: there is one, and what is known of it is not enough. */
   readonly before: boolean;
-  /** How many of that build's runs by a player in a form are there already, from its own page. They began at the first seed. */
+  /** How many of that build's runs by a player in a form are there already, from its own page. They began at the first seed. None, until some played again show that those of an older kit count too. */
   readonly known: (who: Who, quick: boolean) => number;
   /** Where the page of the build before stands: the runs of the player's own choice of deck that it kept. */
   readonly own?: readonly BySeed[];
@@ -192,7 +192,8 @@ export function next(a: Ask): Chunk | "pilot" | "design" | null {
   const given = (arm: Arm["arm"], who?: Who, quick?: boolean): Chunk[] => a.given.filter((c) => c.arm.arm === arm && (who === undefined || c.arm.who === who) && (quick === undefined || c.arm.quick === quick));
   const count = (cs: readonly Chunk[]): number => cs.reduce((s, c) => s + c.runs, 0);
   const rows = (arm: Arm["arm"], who?: Who, quick?: boolean): KitRow[] => a.played.filter((p) => p.arm.arm === arm && (who === undefined || p.arm.who === who) && (quick === undefined || p.arm.quick === quick)).map((p) => p.row);
-  const asIs = (arm: "plain" | "before", who: Who, quick: boolean): number => count(given(arm, who, quick)) + (arm === "before" ? a.known(who, quick) : 0);
+  /** The seeds that are covered, from the first on: those of the build before by its page too. */
+  const asIs = (arm: "plain" | "before", who: Who, quick: boolean): number => Math.max(arm === "before" ? a.known(who, quick) : 0, ...given(arm, who, quick).map((c) => c.from + c.runs));
   const asItIs = (arm: "plain" | "before", who: Who, quick: boolean, most: number): Chunk => {
     const from = asIs(arm, who, quick);
     const like = [...rows("plain", who, quick), ...rows("before", who, quick)];

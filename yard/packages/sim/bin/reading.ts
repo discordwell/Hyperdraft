@@ -30,7 +30,7 @@ import type { Before, BySeed, DeckKind, Facts, Failed, Pilot, Played, Who } from
 import { alike, enoughDecks, factsOf, gaveUp, kitOf, knownFrom, pilotOf } from "../src/reading.ts";
 import type { Ask, Chunk, Design } from "../src/reading-plan.ts";
 import { SHAPE, deckKinds, design, flagsOf, next } from "../src/reading-plan.ts";
-import { bySeed, joined } from "../src/reading-since.ts";
+import { asThisKit, bySeed, joined } from "../src/reading-since.ts";
 import { page } from "../src/reading-words.ts";
 import { brought, hostedEarlier, judgedOtherwise } from "../src/readings-watch.ts";
 
@@ -168,9 +168,10 @@ if (last !== null && last.commit !== commit) {
 }
 /** That page, where it is the one of the build before and can be set beside this one's. */
 const pageBefore = last !== null && last.v === 2 && last.commit === before && !otherList ? last : null;
-/** The runs that page kept: none need be played again that the same player played in the same form. */
+/** The runs that page kept: none need be played again that the same player played in the same form, by a kit that does the same. */
 const lastSeeds: readonly BySeed[] = pageBefore?.seeds ?? [];
-const knownRuns = (who: Who, quick: boolean): number => lastSeeds.find((s) => s.who === who && s.quick === quick && s.kit === kitOf(allPlayed()))?.runs.length ?? 0;
+const replayed = (): BySeed[] => bySeed(allPlayed().filter((p) => p.arm.arm === "before"));
+const knownRuns = (who: Who, quick: boolean): number => asThisKit(lastSeeds, lastSeeds, replayed()).find((s) => s.who === who && s.quick === quick && s.kit === kitOf(allPlayed()))?.runs.length ?? 0;
 /** What it says, if the players of this one made it. */
 const known = (): Before | null => (pageBefore === null || pilot === null ? null : knownFrom(pageBefore, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
 /** Why the build before cannot be played by these players; then nothing is said of what changed. */
@@ -222,7 +223,7 @@ function sameAsBefore(): Ask["alike"] {
   const [most] = lastSeeds.filter((s) => s.who === "strongest").sort((x, y) => y.runs.length - x.runs.length);
   const both = most === undefined;
   if (both && (beforeCannot !== null || pilot?.runs === 0)) return { is: "no" };
-  const { same } = alike(bySeed(allPlayed().filter((p) => p.arm.arm === "plain")), joined([...lastSeeds, ...bySeed(allPlayed().filter((p) => p.arm.arm === "before"))]));
+  const { same } = alike(bySeed(allPlayed().filter((p) => p.arm.arm === "plain")), joined([...lastSeeds, ...replayed()]));
   return same === null ? { is: "ask", quick: most?.quick ?? true, both } : { is: same ? "same" : "no" };
 }
 /** The kinds of deck left to play where that page stands: none, if it has them. */

@@ -324,6 +324,20 @@ describe("what the last change did", () => {
     expect(lines(read(now, { ...by, before: { ...THEN, known } }))[0]).toMatch(/^Nothing moved enough to call since .*: the strongest test player won 27 of 40 runs, and 34 of 40 then; /);
   });
 
+  it("a page kept by an older kit counts whole once a few of its runs, played again by this one, come out alike, and only by those few where one does not", () => {
+    const [then, now] = [ran("strongest", false, 60, (s) => s < 40, (s) => (s < 40 ? 14 : 6)), ran("strongest", false, 60, (s) => s < 20, (s) => (s < 20 ? 14 : 6))];
+    const old = onFile(read(then));
+    const newer = (ps: readonly Played[]): Played[] => ps.map((p) => ({ ...p, row: { ...p.row, kit: "k2" } }));
+    const again = (n: number, other = -1): Played[] => newer(then.slice(0, n)).map((p, i) => ({ arm: { ...PLAIN, arm: "before" }, row: { ...p.row, ...(i === other ? { deck: ["else"] } : {}) } }));
+    const f = (replayed: readonly Played[]): Facts => read([...newer(now), ...replayed], { before: { ...THEN, commit: old.commit }, last: old });
+    expect(lines(f(again(10)))[0]).toMatch(/^Harder than .*, sure: of 60 runs played on both with the same seeds, 20 were won only there and none only here/);
+    expect(f(again(10)).fights!.tolls[0]!.then).toMatchObject({ runs: 60 });
+    // One run that the newer kit plays otherwise, and the rest of the page's tell nothing of what this kit would do.
+    expect(f(again(10, 7)).before!.since!.like[0]!.now.runs).toBe(10);
+    expect(f(again(10, 7)).fights!.tolls[0]!.then).toMatchObject({ runs: 10 });
+    expect(f(again(4)).before!.since!.like[0]!.now.runs).toBe(4);
+  });
+
   it("a page before that was made with the player in its other form: like is set beside like, and the two pages' counts are said to be of two players", () => {
     // Then: the player whole, 17 of 38. Now: its quick form, 9 of 77, and a few of the old build's seeds by that same form.
     const old = onFile(read([...ran("strongest", false, 38, (s) => s % 9 < 4 && s < 37, (s) => 13 + (s % 7)), ...ran("strongest", true, 19, (s) => s % 4 === 0, (s) => 12 + (s % 6))]));
@@ -646,6 +660,10 @@ describe("which runs are played", () => {
     expect(ask(30, 0)).toMatchObject({ arm: { arm: "before", quick: true }, from: 30 });
     expect(ask(0, 38)).toMatchObject({ arm: { arm: "before", quick: true }, from: 0 });
     expect(ask(70, 0)).toMatchObject({ arm: { arm: "plain" } });
+    // Where the page's runs count only once some were played again, the next to play is the first that neither has.
+    given.push({ file: "b", arm: { ...PLAIN, arm: "before", quick: true }, seeds: "confirm", from: 0, runs: 10 });
+    expect(ask(0, 0)).toMatchObject({ arm: { arm: "before", quick: true }, from: 10 });
+    expect(ask(17, 0)).toMatchObject({ arm: { arm: "before", quick: true }, from: 17 });
   });
 
   it("after twenty runs of each player, the kinds of deck come before more of them", () => {
