@@ -12,9 +12,10 @@
 // and the Stonemason's Gloves were in the fight and not on the card.
 
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, runTurnEnd } from "../../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import { courseOf, dataFn, rowView } from "./data.ts";
 import { lightsLit } from "./ops/counts.ts";
+import { guardKept } from "./ops/row.ts";
 import { watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
 
@@ -174,4 +175,28 @@ export function forecast(game: Game, state: GameState, payload: string): Fire[] 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
   const seen = preview(game, state, payload);
   return seen === null ? null : { events: seen.events, after: seen.after };
+}
+
+/** What the foes' turn after the Work does to them, and what it leaves Wren: each hit it deals a foe, in order, and the Guard she starts her next turn with. */
+export type FoesTurn = { readonly hits: readonly { readonly foe: number; readonly amount: number }[]; readonly guard: number };
+
+/**
+ * The foes' turn after the row's Work (2026-12-22: Buttress hits back in it, and a Standing Stone keeps half the Guard it
+ * leaves), as core plays it on a copy (`forecastTurn`, the run Incoming's numbers come from). `after` is the fight as the
+ * Work leaves it. A hidden move does nothing there, as in Incoming.
+ */
+export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
+  const hits: { foe: number; amount: number }[] = [];
+  const left = encSim({ game, state: after, log: createLog(false) });
+  if (left.enc.outcome !== null) return { hits, guard: 0 };
+  let guard = left.enc.player.block;
+  forecastTurn(encSim({ game, state, log: createLog(false) }), {
+    payload,
+    listen: (e, enemyTurn) => {
+      if (!enemyTurn) return;
+      if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount });
+      if (e.e === "block" && e.unit.unit === "player") guard = e.after;
+    },
+  });
+  return { hits, guard: guardKept(courseOf(left), dataFn(game), guard) };
 }

@@ -28,7 +28,7 @@ export const COUNTS_LINES: Lines<"tierPer" | "countDouble" | "guardPer" | "guard
   },
   // Mirror Stone: each light counts twice.
   countDouble: (op) => `${g(countGlyph(op.count))}×2`,
-  // Brace the Door "{guard}5×{fight}"; laid, the Guard it gives.
+  // "{guard}5×{fight}"; laid, the Guard it gives.
   guardPer: (op, tier, t, counted) => {
     const m = sizeAt(t, op.size, tier);
     return counted === undefined ? `${g("guard")}${m}×${g(countGlyph(op.count))}` : `${g("guard")}${m * counted}`;
@@ -74,13 +74,15 @@ export function countGlyph(count: Count): GlyphName {
 
 /**
  * What a card counts as, on its face (`feeds`, S10 `feedsAs`, S14 `footing`), for table.tsx `faceLine` to draw beside its
- * ops (the integrator joins it; ops/counts.ts `fieldWords` says the same): Waymark "{cairn}", Heaped Cairn "{cairn}×2",
- * Set the Foot "{cairn}→→" (a Cairn for the cards to its right). A wall wears its own mark. Empty for a card with none.
+ * ops: Waymark "{cairn}", Heaped Cairn "{cairn}×2", a wall that counts as a Cairn "{cairn}", Set the Foot
+ * "{stands}={cairn}→→" (everything that stands, a Cairn for the cards to its right). A wall wears its own mark. Empty for
+ * a card with none.
  */
 export function fieldLine(d: CourseCardData, own: number): string {
   const parts: string[] = [];
   const as = stepsAt(d.feedsAs ?? 1, own);
-  if (d.feeds !== undefined && d.wall === undefined) parts.push(`${g(countGlyph(d.feeds))}${as === 1 ? "" : `×${as}`}`);
-  if (d.footing !== undefined) parts.push(`${g(countGlyph(d.footing satisfies FeedKind))}${RIGHT}`);
+  if (d.feeds === "cairn" || (d.feeds !== undefined && d.wall === undefined)) parts.push(`${g(countGlyph(d.feeds))}${as === 1 ? "" : `×${as}`}`);
+  if (d.alsoCairn === true) parts.push(g("cairn"));
+  if (d.footing !== undefined) parts.push(`${g("stands")}=${g(countGlyph(d.footing satisfies FeedKind))}${RIGHT}`);
   return parts.join(" ");
 }

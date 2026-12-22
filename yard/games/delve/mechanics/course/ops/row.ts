@@ -8,8 +8,9 @@
 //     happen once the Work is done. The Work calls `againAfterWork` when `WorkScratch.again` is set, so each of those ops
 //     sets it and notes what it wants in `AFTER`, keyed by the Work's scratch; Long Shift's fire is one of them.
 //   - `RowMarks` on the course's fight state (types.ts `CourseState` has no field for them yet): Sand the Blocks'
-//     `salted`, Get Behind the Wall's `reach` and Dig In's `guard`, each until the next turn starts. The course reads
-//     them where the foes act (index.ts `rime`, `beforeBlock`) and clears them as Wren's turn starts (`rowTurnStart`).
+//     `salted` and Get Behind the Wall's `reach`, each until the next turn starts. The course reads them where the foes
+//     act (index.ts `rime`, `beforeBlock`) and clears them as Wren's turn starts (`rowTurnStart`).
+//   - The cards a counting stone has counted, in its own number (`Built.n`), and which stones have counted this Work.
 //   - `free` on the course's run state (forge.ts `ForgeRun`, part P-rules's): Keld's Commission's free raises, written
 //     here by the port's `forgeFree` through forge.ts `withFree`; the forge spends them and the run's close carries them.
 //
@@ -18,28 +19,27 @@
 
 import type { CardUid, EncSim, EffectSource } from "../../../../../packages/core/src/index.ts";
 import { emitMech, healPlayer, moveEnemy, toDrawTop, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
-import type { CourseOp, CourseRun, CourseState, OpOf, OreByMetal, Size, Who } from "../../types.ts";
+import type { CourseCardData, CourseOp, CourseRun, CourseState, OpOf, OreByMetal, Size, Who } from "../../types.ts";
 import { COURSE } from "../../types.ts";
-import { SCALES } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
 import { FOE_HP } from "../value.ts";
 import type { Reading } from "../value.ts";
 import { work } from "../work.ts";
 import type { Say } from "../words.ts";
-import { countWords } from "./counts.ts";
+import { countWords, onCourse } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, WorkCtx, WorkScratch } from "./family.ts";
 
-type RowOp = "again" | "acrossGap" | "drawNext" | "drawPer" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "guardStays" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk";
+type RowOp = "again" | "acrossGap" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk";
 
 // ---- what this family keeps -----------------------------------------------------------------------------------------
 
 /**
  * The marks the row's ops leave on the course's fight state, each until Wren's next turn starts (`rowTurnStart`):
- * `salted`, no block freezes (Sand the Blocks); `reach`, foes' hits that reach past walls meet them (Get Behind the
- * Wall); `guard`, Wren's Guard does not fall as her turn starts (Dig In; ask A3-guard-stays). Plain JSON in the save.
+ * `salted`, no block freezes (Sand the Blocks); `reach`, every foe's hit meets the walls before Wren's Guard, one that
+ * reaches past walls too (Get Behind the Wall). Plain JSON in the save.
  */
-export type RowMarks = { readonly salted?: true; readonly reach?: true; readonly guard?: true };
+export type RowMarks = { readonly salted?: true; readonly reach?: true };
 
 type Marked = CourseState & { row?: RowMarks };
 
@@ -58,11 +58,16 @@ export function rowTurnStart(c: CourseState): void {
 /** No block freezes now (Sand the Blocks): index.ts `rime` freezes nothing while it holds. */
 export const saltedNow = (c: CourseState): boolean => rowMarks(c).salted === true;
 
-/** A foe's hit that reaches past walls meets them now (Get Behind the Wall): index.ts `beforeBlock` reads it. */
-export const reachMeetsWalls = (c: CourseState): boolean => rowMarks(c).reach === true;
+/** Every foe's hit meets the walls before Wren's Guard now, one that reaches past walls too (Get Behind the Wall): index.ts `beforeBlock` reads it. */
+export const behindWalls = (c: CourseState): boolean => rowMarks(c).reach === true;
 
-/** Wren's Guard stays as her next turn starts (Dig In): the chassis reads it once ask A3-guard-stays lands. */
-export const guardKept = (c: CourseState): boolean => rowMarks(c).guard === true;
+/**
+ * What stays of `guard` as Wren's next turn starts: half of it, rounded down, while a Standing Stone stands, however many
+ * do, so it grows by a sum and never by a product (2026-12-22); else none. The course's `keepsBlock` reads it as the
+ * turn starts, and the fight's page before the Work is pressed.
+ */
+export const guardKept = (c: CourseState, data: (card: string) => CourseCardData, guard: number): number =>
+  c.built.some((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "halfGuard")) ? Math.floor(guard / 2) : 0;
 
 /** What one Work's row ops want done once it is over (`againAfterWork`): `again` holds the tiers higher of each fire more. */
 type After = { readonly again: number[]; readonly back: number[]; keep: number };
@@ -84,6 +89,9 @@ function after(x: WorkCtx): After {
 /** By the Work's scratch, the foes each card's `hits` felled in it, by the card's uid, not yet paid for by `oreOnFall`. */
 const FELLED = new WeakMap<WorkScratch, Map<number, number>>();
 
+/** By the Work's scratch, the counting stones that have counted its cards: a stone fired twice counts each card once. */
+const COUNTED = new WeakMap<WorkScratch, Set<number>>();
+
 /**
  * By the course's fight state, the cards laid in the Work now ending, for the real port's `keep`, which reads the hand
  * and must leave the cards laid there (a laid move stays in the hand until the turn's end). Set just before the after-Work
@@ -97,6 +105,7 @@ const LAID = new WeakMap<object, ReadonlySet<number>>();
 const WHO: Readonly<Record<Who, string>> = { front: "the front foe", farthest: "the farthest foe", every: "every foe", lit: "every lit foe", night: "every night thing", arrived: "every foe that came in this fight" };
 const timesWord = (k: number): string => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
 const cards = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
+const nth = (k: number): string => ["", "one", "second", "third", "fourth", "fifth", "sixth"][k] ?? `${k}th`;
 
 /** How many hits a `hits` op makes at a tier. */
 const timesAt = (op: OpOf<"hits">, s: { readonly n: (s: Size) => number }): number => (typeof op.times === "number" ? op.times : s.n(op.times));
@@ -200,18 +209,27 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `draw ${cards(s.n(o.n))} more next turn`,
   ),
 
-  // S34 Counting Stones: by the count as it fires, so a Cairn built to its left this Work counts.
-  drawPer: op<"drawPer">(
-    { count: is.counted, per: is.whole },
+  // Counting Stones (2026-12-22): the cards laid to its right, left to right, each once however often the stone or the
+  // card fires; its number is the cards counted since the last that fired more, so it carries from Work to Work.
+  countLaid: op<"countLaid">(
+    { every: is.count, times: is.whole },
     (o, x) => {
-      const n = stepsAt(o.per, x.s.tier) * x.count(o.count, { built: x.self, end: x.end });
-      if (n <= 0) return;
-      x.port.drawNext(n);
-      x.port.emit("drew", n, about(x));
+      const self = x.self;
+      const done = COUNTED.get(x.w) ?? new Set<number>();
+      if (self === null || done.has(self.uid)) return;
+      COUNTED.set(x.w, done.add(self.uid));
+      const times = stepsAt(o.times, x.s.tier);
+      for (const l of x.row.filter((r) => r.at > x.end).sort((a, b) => a.at - b.at)) {
+        self.n += 1;
+        if (self.n < o.every) continue;
+        self.n = 0;
+        x.w.extra[l.at]! += times - 1;
+        x.port.emit("counted", times, about(x));
+      }
     },
-    (o, s) => `draw ${cards(s.n(o.per))} more next turn for each ${countWords(o.count)}`,
-    () => 0,
-    (o) => (o.count === "own" ? [] : [SCALES[o.count]]),
+    (o, s) => `it counts the cards you lay to its right: every ${nth(o.every)} fires ${timesWord(s.n(o.times))}`,
+    // A place's hit for each time more, at a hand of about three cards laid to its right a Work.
+    (o, _n, thing, r) => (FOE_HP * r.b.m * (stepsAt(o.times, thing.tier) - 1) * Math.min(3, Math.max(0, r.c.len - thing.at - 1))) / o.every,
   ),
 
   // S34 Set Aside: once the Work is over, the first cards left in the hand that were not laid stay for next turn.
@@ -292,18 +310,26 @@ export const ROW_OPS: Family<RowOp> = {
     () => "every frozen block thaws, and no block freezes before your next Work",
   ),
 
-  // S41 Dig In: Wren's Guard stays to her next turn, through the course's `keepsBlock` (ask A3-guard-stays, answered).
-  guardStays: op<"guardStays">(
+  // Standing Stone (2026-12-22): its fire does nothing; `guardKept` reads it as Wren's next turn starts. The Guard kept is
+  // Wren's own by then, which the leaf reads as it stands.
+  halfGuard: op<"halfGuard">(
     {},
-    (_op, x) => x.port.guardStays(),
-    () => "your Guard stays to your next turn",
+    () => undefined,
+    () => "half your Guard stays to your next turn",
   ),
 
-  // S41 Get Behind the Wall: until Wren's next turn, a hit that reaches past walls meets them as any hit does.
+  // Dig In (2026-12-22): the Guard Wren holds as it fires, what the cards to its left gave this Work with it.
+  doubleGuard: op<"doubleGuard">(
+    {},
+    (_op, x) => x.port.guard(x.port.wrenGuard()),
+    () => "your Guard doubles",
+  ),
+
+  // S41 Get Behind the Wall: until Wren's next turn, every hit meets the walls first, one that reaches past walls too.
   reachToWalls: op<"reachToWalls">(
     {},
     (_op, x) => x.port.reachToWalls(),
-    () => "until your next turn, hits that reach past walls meet your walls",
+    () => "until your next turn, every hit meets your walls before your Guard, even one that reaches past walls",
   ),
 
   // S45 Lucky Find: for each foe this card's `hits` felled in this fire, ore of the seam's metal goes to the pack beside
@@ -395,9 +421,9 @@ function drawLater(es: EncSim, n: number): void {
   if (n > 0) es.enc.delayed.push({ effect: [{ op: "draw", n }], source: BY, turn: es.enc.turn + 1 });
 }
 
-/** A card of the hand goes on top of the draw pile with one more draw next turn: it is in next turn's hand beside the turn's own draw. */
-function holdForNextTurn(es: EncSim, card: CardUid): boolean {
-  if (zoneOf(es.enc, card) !== "hand") return false;
+/** A card of the hand, or of the zone `from`, goes on top of the draw pile with one more draw next turn: it is in next turn's hand beside the turn's own draw. */
+function holdForNextTurn(es: EncSim, card: CardUid, from: ReturnType<typeof zoneOf> = "hand"): boolean {
+  if (zoneOf(es.enc, card) !== from) return false;
   toDrawTop(es, card);
   return true;
 }
@@ -413,7 +439,7 @@ const isJunk = (es: EncSim, card: CardUid): boolean => es.game.content.cards[es.
 const byMetal = (ore: OreByMetal): [string, number][] => Object.entries(ore).sort(([a], [b]) => Number(a) - Number(b));
 
 /** The real port's row and run verbs (port.ts joins them), over core's verbs on `es`. */
-export const rowPort = (es: EncSim): PortSlice<"drawNext" | "keep" | "returnNext" | "pull" | "mend" | "exhaustJunk" | "ore" | "spendOre" | "guardStays" | "reachToWalls"> => ({
+export const rowPort = (es: EncSim): PortSlice<"drawNext" | "keep" | "returnNext" | "backNext" | "pull" | "mend" | "exhaustJunk" | "ore" | "spendOre" | "reachToWalls"> => ({
   drawNext: (n) => drawLater(es, n),
   // The first cards of the hand that were not laid this Work and are not junk, left to right.
   keep: (n) => {
@@ -429,6 +455,10 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "keep" | "returnNext
   },
   returnNext: (card) => {
     if (holdForNextTurn(es, card as CardUid)) drawLater(es, 1);
+  },
+  // Rebuild (2026-12-22): a thing that broke or was thrown down is in the discard pile (ops/walls.ts `falls`).
+  backNext: (card) => {
+    if (holdForNextTurn(es, card as CardUid, "discard")) drawLater(es, 1);
   },
   // A3 r2 (the critics B1 and R8; ask A3-move-foe answered, LN359): core's `moveEnemy` puts the foe at the front.
   pull: (foe) => moveEnemy(es, foe as EncSim["enc"]["enemies"][number]["uid"], 0),
@@ -457,10 +487,6 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "keep" | "returnNext
     }
     setCourseRun(es, { ...r, ore });
     return true;
-  },
-  guardStays: () => {
-    const c = courseState(es);
-    if (c !== null) mark(c, { guard: true });
   },
   reachToWalls: () => {
     const c = courseState(es);

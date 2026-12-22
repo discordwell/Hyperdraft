@@ -6,8 +6,8 @@
 //     beside it; `feedsAs` counts a thing as that many of the kind it feeds (Heaped Cairn 2);
 //   - S12: each `countDouble` standing doubles its kind's count, and a second one doubles it again (Mirror Stone; the
 //     referee's finding 9 asked whether it does: it does, so a second copy is never a dead block, R3, L125);
-//   - S14: a move with `footing` counts as one of its kind standing for the Work it is laid in, for the cards to its
-//     right (Set the Foot), before the doubling;
+//   - S14: a move with `footing` counts as one of its kind for the Work it is laid in, and so does everything standing on
+//     the course that is none of it, for the cards to its right (Set the Foot; 2026-12-22), before the doubling;
 //   - `edges` is the edges laid this Work that Temper counts (edges.ts `countedEdge`, as `temperBar` decides; A4 r2,
 //     LN456: no card marks an edge), the one rule Temper's and Edge on Edge's counts share;
 //   - `oreDug` and `oreBeyond` are the dig family's books (dig.ts `oreDugOf`, `oreBeyondOf`: LN167 R5's ore beyond the
@@ -30,7 +30,6 @@ import { is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 import { oreBeyondOf, oreDugOf } from "./dig.ts";
 import { countedEdge } from "./edges.ts";
-import { atPoint, heldInWork } from "../keepsakes.ts";
 
 /** The rise of a count (round 5): k(k+1)/2, so 0, 1, 3, 6, 10 for k = 0..4; nothing for a count under one. */
 export function rise(k: number): number {
@@ -59,11 +58,17 @@ export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op 
  */
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
 
-/** How many of `kind` a card counts as at its own metal, `own`, while it stands (S10): the lights it is; its `feedsAs` (absent 1) for the kind it feeds; one for a wall. */
+/** Whether a card is a wall the Fold counts, Topple throws down and a Fold standing has hit as it is built: every wall but a Fold. */
+export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.some((op) => op.op === "foldMend");
+
+/**
+ * How many of `kind` a card counts as at its own metal, `own`, while it stands (S10): the lights it is; its `feedsAs`
+ * (absent 1) for the kind it feeds; one for a wall, and one Cairn for a wall under Dovetail Gauge (`alsoCairn`).
+ */
 export function feedWeight(d: CourseCardData, kind: FeedKind, own: Tier): number {
   if (kind === "light") return lightsOf(d, own);
   if (d.feeds === kind) return stepsAt(d.feedsAs ?? 1, own);
-  return kind === "wall" && isWall(d) ? 1 : 0;
+  return (kind === "wall" ? isWall(d) : d.alsoCairn === true) ? 1 : 0;
 }
 
 /** Where a thing counts toward `kind`: a Cairn or a wall on the course and not flat; a light there or beside it (S10). */
@@ -126,13 +131,15 @@ export const FED_WORDS: Readonly<Record<FeedKind, readonly [string, string]>> = 
 /** The thing that reads a count in a Work: what it stands as (for `own`) and its last block (a footing counts to its right). */
 export type Reader = { readonly built: Built | null; readonly end: number };
 
-/** S14: the footings of `kind` laid this Work to the left of the reader; every one laid this Work when no reader is named. */
+/**
+ * S14: what the footings of `kind` laid this Work to the left of the reader (every one laid, when no reader is named) add
+ * to the count: one each, and one for each thing standing on the course that counts for none of the kind (Set the Foot;
+ * 2026-12-22). A second footing makes nothing count twice.
+ */
 function footings(x: WorkCtx, kind: FeedKind, self?: Reader): number {
-  // The integrator (2026-12-12; P-keepsakes's join): each footing weighed by the keepsakes held (Dovetail Gauge: two).
-  const held = heldInWork(x.r);
-  return x.row
-    .filter((l) => l.data.footing === kind && (self === undefined || l.at + l.width - 1 < self.end))
-    .reduce((n, l) => n + (held.length === 0 ? 1 : atPoint("footing", { held, c: x.c, n: 1, data: l.data })), 0);
+  const feet = x.row.filter((l) => l.data.footing === kind && (self === undefined || l.at + l.width - 1 < self.end)).length;
+  if (feet === 0) return 0;
+  return feet + x.c.built.filter((b) => onCourse(b) && feedWeight(x.r.data(b.card), kind, b.tier) === 0).length;
 }
 
 // ---- L28's kinds: a Cairn, a wall, an edge, a light and a Cracks card ------------------------------------------------
@@ -167,8 +174,8 @@ function givesCracks(d: CourseCardData): boolean {
 /** The kinds of L28 a card is. */
 export function varietyOf(d: CourseCardData): Variety[] {
   const out: Variety[] = [];
-  if (d.feeds === "cairn" || d.footing === "cairn") out.push("cairn");
-  if (d.wall !== undefined || d.feeds === "wall" || d.footing === "wall") out.push("wall");
+  if (d.feeds === "cairn" || d.footing === "cairn" || d.alsoCairn === true) out.push("cairn");
+  if (isWall(d) || d.footing === "wall") out.push("wall");
   if (d.kind === "edge") out.push("edge");
   if (isLight(d) || d.footing === "light") out.push("light");
   if (givesCracks(d)) out.push("cracks");

@@ -188,8 +188,8 @@ describe("F8: the keepsakes that change a card change its face, and Mossy Cairn'
     expect([face("fold", []).includes("with two other walls"), face("fold", ["masonplumb"]).includes("with one other wall,")]).toEqual([true, true]);
   });
 
-  it("Dovetail Gauge: Set the Foot's face says it counts as two Cairns", () => {
-    expect([face("foot", []).includes("as a Cairn standing"), face("foot", ["dovetail"]).includes("as two Cairns standing")]).toEqual([true, true]);
+  it("Dovetail Gauge: a wall's face says it counts as a Cairn", () => {
+    expect([face("wall", []).includes("as a Cairn"), face("wall", ["dovetail"]).includes("as a Cairn")]).toEqual([false, true]);
   });
 
   it("the run's observation reads the deck's faces with the keepsakes held", () => {

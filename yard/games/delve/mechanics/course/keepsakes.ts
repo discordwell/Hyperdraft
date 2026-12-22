@@ -22,13 +22,14 @@ import type { CardId, CardUid, EncSim, Game, RelicId, RunState, StatusKey } from
 import { applyStatus, createCard, emitMech, gainPlace, loseHp, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { KeepsakeKey } from "../../content/pool/skeleton.ts";
 import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, WallData, WorkPort, WorkRules } from "../types.ts";
+import { fedCount, isWall } from "./ops/counts.ts";
 import { countedEdge } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
 import { temperTiers } from "./standing.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { noiseOre } from "../noise/index.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
-import { sizeAt, stepsAt } from "./tiers.ts";
+import { sizeAt } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
 
 // ---- the numbers ----------------------------------------------------------------------------------------------------
@@ -69,7 +70,7 @@ export const KEEP = {
   echostone: { tiers: 1 },
   // A4 r2 (2026-12-18; LN449, LN456): the Picks fire a tier higher, where they were worked.
   stamp: { tiers: 1 },
-  dovetail: { counts: 2 },
+  dovetail: {},
   box: { tiers: 1 },
   masongloves: { rise: 1 },
   oldapron: { times: 2 },
@@ -125,7 +126,6 @@ export type KeepsakePoint =
   | "reveal"
   | "status"
   | "face"
-  | "footing"
   | "foldFrom"
   | "count"
   | "temper";
@@ -154,9 +154,8 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   reveal: "a foe whose move is hidden, with es: n is 0, given back 1 when it shows (Pocket Mirror: on each fight's first turn)",
   status: "a status put on a foe: n is 0, given back unchanged (Every Colour of Stone is core's statusApplied trigger, content/keepsakes/core.ts)",
   face: "the thing on the last block, `data` its course data: n is 1 when it covers the face, given back 0 when the face stays open (Mossy Cairn: a Cairn)",
-  footing: "a footing laid this Work, `data` its course data: n is what it counts as (1), given back as what it counts as (Dovetail Gauge: a Cairn's footing 2)",
   foldFrom: "Raise the Fold's count, `data` its course data: n is the wall it pays from (its op's `from`, 2), given back as the wall it pays from (Mason's Plumb: the first)",
-  count: "a count read: n is the count, given back unchanged (Dovetail Gauge reads `footing`, Mason's Plumb `foldFrom`, Stonemason's Gloves `hit`)",
+  count: "a count read: n is the count, given back unchanged (Dovetail Gauge is in the walls' data, `keptData`; Mason's Plumb reads `foldFrom`, Stonemason's Gloves `hit`)",
   temper: "an edge a Temper lifts this Work: n is the times it fires, given back with more (Bellows Chain: once more, and each fire more rings through `port`)",
 };
 
@@ -188,7 +187,6 @@ export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
   reveal: "course/index.ts intentHidden (P-rules)",
   status: "none needed",
   face: "course/work.ts, the Work's face: face: () => openFace(c, r) in place of faceOf(c) (P-roads)",
-  footing: "course/ops/counts.ts footings, with held: heldInWork(x.r) (P-counts)",
   foldFrom: "the Work's rules' data: withHeld (keptData), as course/index.ts and forecast.ts make the rules (P-rules)",
   count: "none needed",
   temper: "course/work.ts, once a Work after its row is laid out: atWorkStart(x) (P-roads)",
@@ -207,11 +205,14 @@ export function withHeld(r: WorkRules, held: readonly string[]): WorkRules & { r
 
 /**
  * A card's course data as the keepsakes held change it, `card` its id: a Fold's count from the wall `foldFrom` gives
- * (Mason's Plumb); a card that digs digs as `digs` leaves it (Keld's Stamp's Picks: no dig).
+ * (Mason's Plumb); a card that digs digs as `digs` leaves it (Keld's Stamp's Picks: no dig); a wall that is no Cairn by
+ * its own words counts as one too (Dovetail Gauge, 2026-12-22), for every reader of the Cairns (ops/counts.ts
+ * `feedWeight`).
  */
 export function keptData(held: readonly string[], d: CourseCardData, card?: string): CourseCardData {
   let out = d;
   if (out.ops.some((op) => op.op === "foldMend")) out = { ...out, ops: out.ops.map((op) => (op.op === "foldMend" ? { ...op, from: atPoint("foldFrom", { held, c: null, n: op.from }) } : op)) };
+  if (isWall(out) && out.feeds !== "cairn" && held.includes(keepsakeId("dovetail"))) out = { ...out, alsoCairn: true };
   // A3 r2 fixer (the referee's F8; L52): under Mossy Cairn a Cairn that stands digs as a Pick does, so one on the last
   // block, which leaves the face open, digs it at every Work. Before it the face was left open where no card could be
   // laid, and the keepsake's words promised nothing a player could use.
@@ -360,13 +361,11 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
     case "foeHit":
       return has("hardhat") && x.c?.place === "fell" ? 0 : x.n;
     case "hit":
-      return x.n + (has("masongloves") && x.c !== null && game !== undefined ? KEEP.masongloves.rise * cairnsStanding(game, x.c) : 0);
+      return x.n + (has("masongloves") && x.c !== null && game !== undefined ? KEEP.masongloves.rise * cairnsStanding(game, x.c, held) : 0);
     case "reveal":
       return has("pocketmirror") && x.es !== undefined && x.es.enc.turn <= KEEP.pocketmirror.turns ? 1 : x.n;
     case "face":
       return has("mossy") && x.data?.feeds === "cairn" ? 0 : x.n;
-    case "footing":
-      return has("dovetail") && x.data?.footing === "cairn" ? x.n * KEEP.dovetail.counts : x.n;
     case "foldFrom":
       return has("masonplumb") ? Math.min(x.n, KEEP.masonplumb.from) : x.n;
     case "temper": {
@@ -409,15 +408,9 @@ function courseOf(game: Game, card: string): Partial<CourseCardData> | null {
 
 const kindOf = (game: Game, card: string): string | undefined => courseOf(game, card)?.kind;
 
-/** The Cairns standing on the course (S10's weight, `feedsAs`), not flat and not beside it. */
-function cairnsStanding(game: Game, c: CourseState): number {
-  let n = 0;
-  for (const b of c.built) {
-    const d = courseOf(game, b.card);
-    if (b.at >= 0 && !b.flat && d?.feeds === "cairn") n += stepsAt(d.feedsAs ?? 1, b.tier);
-  }
-  return n;
-}
+/** The Cairns standing on the course, as every card counts them (ops/counts.ts `fedCount`), under the keepsakes held. */
+const cairnsStanding = (game: Game, c: CourseState, held: readonly string[]): number =>
+  fedCount(c, (card) => keptData(held, { kind: "stands", ops: [], ...courseOf(game, card) }, card), "cairn");
 
 /** The times the dark has heard Wren this fight: through the Work's port, or the noise's state. */
 function marksOf(x: KeepsakeCtx): number {
@@ -603,7 +596,8 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   splitting: `As your turn starts, every foe with Cracks loses its Cracks in health. A Work that lays a Cracks card rings ${times(KEEP.splitting.rings)}.`,
   echostone: `Every card fires ${tiers(KEEP.echostone.tiers)} higher for each time the dark has heard you this fight.`,
   stamp: `Your Picks fire ${tiers(KEEP.stamp.tiers)} higher and no longer dig.`,
-  dovetail: `Set the Foot counts as ${said(KEEP.dovetail.counts)} Cairns.`,
+  // 2026-12-22 (the cards round): it had Set the Foot count as two Cairns.
+  dovetail: "Every wall counts as a Cairn too.",
   box: `Every card fires ${tiers(KEEP.box.tiers)} higher for each different status on the front foe.`,
   masongloves: `Your hits deal ${KEEP.masongloves.rise} more for each Cairn standing.`,
   oldapron: `The forge can raise a card past the metal of the ore you pay, at ${halves(2 * KEEP.oldapron.times)} the price.`,

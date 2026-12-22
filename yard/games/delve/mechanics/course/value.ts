@@ -22,7 +22,8 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight } from "./data.ts";
 import { counted, foldSteps, temperTiers } from "./standing.ts";
-import { countAtLeaf, fedCount, isLight, lightStands, onCourse, rise } from "./ops/counts.ts";
+import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise } from "./ops/counts.ts";
+import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
@@ -472,7 +473,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   const ore = orePrice(es.game, es.run, c.place, t);
   const going = es.enc.outcome === null;
   // A written wave still to come, as foes already in the room, while the fight goes on.
-  const data = (card: string): CourseCardData => cardData(es.game, card) ?? { kind: "move", ops: [] };
+  const data = (card: string): CourseCardData => keptData(es.run.relics, cardData(es.game, card) ?? { kind: "move", ops: [] }, card);
   const paid = oreShare * ore * orePaid(c, t) - (going ? leaf.waveTerm * wavesToCome(es) : 0) + poolTerms(es, c, t, oreShare * ore, data, leaf);
   // What stands is worth what it yields past the leaf, only while the fight goes on.
   if (!going || es.enc.enemies.length === 0 || c.built.length === 0) return paid;
@@ -527,7 +528,7 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
     const best = inDeck.reduce<(typeof inDeck)[number] | null>((a, x) => (a === null || x.tier > a.tier ? x : a), null);
     const op = best === null ? undefined : foldOf(data(best.card));
     if (best !== null && op !== undefined) {
-      const walls = c.built.filter((w) => onCourse(w) && data(w.card).feeds === op.count);
+      const walls = c.built.filter((w) => onCourse(w) && isOtherWall(data(w.card)));
       if (walls.length > 0) {
         const more = foldSteps(op, c, data, t) * magnitudeAt(t, best.tier);
         const add = walls.reduce((a, w) => a + mendOf(r, w), 0) + more * (walls.length + 1);
@@ -576,10 +577,12 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   for (const thing of c.built) {
     if (thing.flat) continue;
     const d = data(thing.card);
-    const kind = d.feeds;
-    if (kind !== undefined && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)];
+    for (const kind of ["cairn", "wall"] as const) {
+      const counts = kind === "wall" ? isOtherWall(d) : feedWeight(d, kind, thing.tier) > 0;
+      if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)];
+    }
     const fed = foldOf(d);
-    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, (cd) => cd.feeds === fed.count)) {
+    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall)) {
       road += 2 * leaf.roadBonus.mason;
       foldPaid = t.foldCopies !== "add";
     }

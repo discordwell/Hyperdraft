@@ -10,7 +10,7 @@ import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mec
 import { cardOnScreen, changeStacks, emitMech, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
-import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, metalOf, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
@@ -20,9 +20,9 @@ import { isLight, isLit, lightsLit } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
-import { guardKept, reachMeetsWalls, rowTurnStart, saltedNow } from "./ops/row.ts";
+import { behindWalls, guardKept, rowTurnStart, saltedNow } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { unbattered } from "./ops/walls.ts";
+import { falls, hitBacks, unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -149,19 +149,22 @@ function rime(es: EncSim, c: CourseState, frost: number): number {
 
 /**
  * A hit strikes the walls (2.5, 2.8): the standing wall nearest the foes first; a battering hit strikes them `times` as
- * hard. A wall at no health lies flat and keeps its block, or under `wallFlat` "leaves" leaves the course (a spike that
- * is a wall always keeps its block). Returns what passes them, and each wall struck, told once the hit has landed
+ * hard. `past`, a hit that reaches past walls, meets only those a Gatepost stands left of. A wall at no health lies flat
+ * and keeps its block, or under `wallFlat` "leaves" leaves the course (a spike that is a wall always keeps its block). Returns what passes them, and each wall struck, told once the hit has landed
  * (`tellStruck`); the walls' health and blocks change now, so the hit's next blow meets them as they are.
  */
-function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, t: CourseTuning, by: EnemyUid): { readonly pass: number; readonly struck: readonly WallStruck[] } {
+function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, past: boolean, t: CourseTuning, by: EnemyUid): { readonly pass: number; readonly struck: readonly WallStruck[] } {
   let pass = amount;
   const struck: WallStruck[] = [];
   const data = dataFn(es.game);
   const walls = c.built.filter((b) => b.at >= 0 && !b.flat && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
   for (const w of walls) {
     if (pass <= 0) break;
-    // A3 r1 S19: a Gatepost to its left has a batter hit strike this wall as a plain one (ops/walls.ts `unbattered`).
-    const times = batter > 1 && unbattered(c, data, w.at) ? 1 : batter;
+    // A3 r1 S19: a Gatepost to its left has a batter hit strike this wall as a plain one, and a hit that reaches past
+    // walls meet it (ops/walls.ts `unbattered`).
+    const posted = unbattered(c, data, w.at);
+    if (past && !posted) continue;
+    const times = posted ? 1 : batter;
     const took = Math.min(w.health, pass * times);
     w.health -= took;
     pass -= Math.ceil(took / times);
@@ -177,7 +180,7 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number,
 }
 
 /** A wall a foe's hit struck, told after the hit: what it took, the status it gave the foe, and whether it lies flat or leaves. */
-function tellStruck(es: EncSim, w: WallStruck): void {
+function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {
   const about = { card: w.uid, block: w.at };
   // A battered wall says why it took more than the hit line's share for the walls (T5 r4 looker-screen S28: "takes 24"
   // beside "12 taken by your walls").
@@ -188,7 +191,7 @@ function tellStruck(es: EncSim, w: WallStruck): void {
   if (w.fell === "broke") {
     // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
     emitAbout(es, "broke", 1, about);
-    toDiscard(es, w.uid as CardUid);
+    falls(c, dataFn(es.game), coursePort(es), { uid: w.uid, card: es.run.deck[w.uid as CardUid]!.card });
   } else if (w.fell === "flat") emitAbout(es, "flat", 1, about);
 }
 
@@ -236,14 +239,15 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   const by = hit.source.src === "enemy" ? hit.source.enemy : null;
   // Keepsake point `foeHit` (Hard Hat): 1 while an unlit foe's hit on the meadow passes Guard, 0 once it meets it.
   const unseen = by !== null && c.place === "fell" && t.fellDark === "strike" && !foeLit(es, c, by) && atPoint("foeHit", { es, c, n: 1 }) > 0;
-  // A reach hit passes the walls, unless Get Behind the Wall holds this turn (ops/row.ts `reachMeetsWalls`).
-  if (by === null || (hit.flags.includes("reach") && !reachMeetsWalls(c))) {
+  if (by === null) {
     owe([]);
     return { pass: hit.amount, block: !unseen };
   }
+  // Get Behind the Wall holds this turn (ops/row.ts `behindWalls`): walls before Guard, for a hit that reaches past them too.
+  const behind = behindWalls(c);
   // Guard first (F2's other way): it takes its share before the walls see the rest.
-  const guarded = t.wallsFirst || unseen ? 0 : Math.min(es.enc.player.block, hit.amount);
-  const { pass, struck } = strikeWalls(es, c, hit.amount - guarded, hit.flags.includes("batter") ? t.batter : 1, t, by);
+  const guarded = t.wallsFirst || behind || unseen ? 0 : Math.min(es.enc.player.block, hit.amount);
+  const { pass, struck } = strikeWalls(es, c, hit.amount - guarded, hit.flags.includes("batter") ? t.batter : 1, hit.flags.includes("reach") && !behind, t, by);
   owe(struck);
   return { pass: guarded + pass, block: !unseen };
 }
@@ -259,7 +263,12 @@ function afterHit(es: EncSim, s: Json): void {
   if (due === undefined) return;
   delete c.due;
   for (const n of due.rimed) emitMech(es, COURSE, "rimed", n);
-  for (const w of due.walls) tellStruck(es, w);
+  for (const w of due.walls) tellStruck(es, c, w);
+  // Buttress (2026-12-22): the hit is hit back once, however many walls it went through, a wall's last hit too. A foe
+  // felled so does no more: core's attack stops at the hit under way.
+  const by = due.walls[0]?.by;
+  if (by === undefined) return;
+  for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) coursePort(es).hit(back.card, by, back.amount);
 }
 
 /** The course as a fight opens (6.1's `init`, after the first shuffle). */
@@ -364,7 +373,7 @@ function example(es: EncSim, c: CourseState): string | null {
   const named = (uid: number) => {
     const inst = es.run.deck[uid as CardUid]!;
     // Core's card name as the action list says it, its tier by the game's word (X4c's signature: the game and the card).
-    return cardOnScreen(es.game, es.game.content.cards[inst.card]!, inst.tier, uid as CardUid);
+    return cardOnScreen(es.game, es.game.content.cards[inst.card]!, metalOf(es, inst.uid), uid as CardUid);
   };
   return rowName(row, named);
 }
@@ -459,6 +468,7 @@ function observe(es: EncSim, s: Json): Json {
     lights: lightsLit(c, r.data),
     // A4 r2 fixer (2026-12-19; LN449, LN450): the tiers a card keeps for the fight, so its face in the hand shows them.
     kept: Object.fromEntries(Object.entries(c.kept ?? {}).filter(([, n]) => n > 0)),
+    raised: { ...c.raised },
     foes: es.enc.enemies.map((e) => ({
       uid: e.uid,
       name: es.game.content.enemies[e.enemy]?.name ?? e.enemy,
@@ -660,15 +670,15 @@ export const course: Mechanic = {
   // What the close above pays beyond the ore dug, said as data for the harness's reading of a fight's pay (LN118,
   // 2026-12-11, the maintainer; ask T7-pay-module): read off the same `harderPay`.
   pays: harderPays,
-  // A3 r2 (the critics B1 and R8; ask A3-guard-stays answered): Dig In's mark keeps Wren's Guard through her next turn's
-  // start. Core reads it before the modules' turn start, and the course's turn start clears the mark.
-  keepsBlock: (es, s) => (guardKept(st(s)) ? es.enc.player.block : 0),
+  // A Standing Stone keeps half of Wren's Guard as her turn starts (2026-12-22; ask A3-guard-stays): core reads it before
+  // the modules' turn start.
+  keepsBlock: (es, s) => guardKept(st(s), dataFn(es.game), es.enc.player.block),
   hooks: {
     turnStart: (es, s) => {
       const c = st(s);
       const t = courseTuning(es.game);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
-      // The row's marks (Sand the Blocks, Get Behind the Wall, Dig In) hold until Wren's next turn starts.
+      // The row's marks (Sand the Blocks, Get Behind the Wall) hold until Wren's next turn starts.
       rowTurnStart(c);
       shy(es, c, t);
       ravenous(es, c, t);

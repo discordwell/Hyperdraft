@@ -7,13 +7,15 @@ import { digAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
 import { g } from "./line.tsx";
 
-export const DIG_LINES: Lines<"faceAt" | "digAll" | "seamAdd" | "oreExtra" | "oreAgain"> = {
+export const DIG_LINES: Lines<"faceAt" | "digAll" | "seamAdd" | "digSeam" | "oreExtra" | "oreAgain"> = {
   // Follow the Vein: the next card digs as if on the face.
   faceAt: () => `${g("seam")}→`,
   // Hammer and Gad: the seam's every ore.
   digAll: () => `${g("seam")}all`,
   // Dowsing: the seam gains d x D ore.
   seamAdd: (op, tier, t) => `+${op.d * digAt(t, tier)}${g("seam")}`,
+  // Claim Cairn: it digs d x D ore wherever it stands.
+  digSeam: (op, tier, t) => `${g("seam")}${op.d * digAt(t, tier)}`,
   // Ore Cart: each seam ore dug puts n more in the pack.
   oreExtra: (op) => `${g("seam")}${g("ore")}+${op.n}`,
   // Mother Lode: each seam ore dug counts n times more.

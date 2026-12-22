@@ -17,7 +17,7 @@ import { POOL } from "../../content/pool/skeleton.ts";
 import { freeOf } from "../../mechanics/course/forge.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { ROW_OPS, guardKept, reachMeetsWalls, rowMarks, rowPort, rowTurnStart, saltedNow } from "../../mechanics/course/ops/row.ts";
+import { ROW_OPS, behindWalls, rowMarks, rowPort, rowTurnStart, saltedNow } from "../../mechanics/course/ops/row.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseRun, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
@@ -41,12 +41,12 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
     expect(callsOf(f.calls, "fired").filter((c) => c.card === 2).map((c) => c.tier)).toEqual([STONE + 1, STONE + 1]);
   });
 
-  it("S34 drawNext, drawPer, keep and returnNext reach the hand through the port", () => {
+  it("S34 drawNext, keep and returnNext reach the hand through the port", () => {
     const { f } = workOnce(
-      [laid(2, move("wind", { op: "drawNext", n: 2 }), 1), laid(3, move("count", { op: "drawPer", count: "cairn", per: 1 }), 2), laid(4, move("aside", { op: "keep", n: 2 }), 3)],
+      [laid(2, move("wind", { op: "drawNext", n: 2 }), 1), laid(4, move("aside", { op: "keep", n: 2 }), 3)],
       { place: "salt", cards: [cairn], course: { built: [built(1, cairn, 0)] } },
     );
-    expect([verbs(f, "drawNext"), verbs(f, "keep")]).toEqual([[[2], [1]], [[2]]]);
+    expect([verbs(f, "drawNext"), verbs(f, "keep")]).toEqual([[[2]], [[2]]]);
     const back = workOnce([laid(1, move("barrow", { op: "returnNext", at: "next" }), 0), laid(2, edge, 1)], { foes: [{ hp: 999 }] });
     expect(verbs(back.f, "returnNext")).toEqual([[2]]);
   });
@@ -66,9 +66,9 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
     expect([c.rime.n, eventsOf(f.calls, "thawed")]).toEqual([0, [2]]);
   });
 
-  it("S41 guardStays and reachToWalls reach the fight through the port", () => {
-    const { f } = workOnce([laid(1, move("digin", { op: "guard", size: size(1) }, { op: "guardStays" }), 0), laid(2, move("behind", { op: "reachToWalls" }), 1)]);
-    expect([verbs(f, "guardStays"), verbs(f, "reachToWalls")]).toEqual([[[]], [[]]]);
+  it("S41 reachToWalls reaches the fight through the port", () => {
+    const { f } = workOnce([laid(2, move("behind", { op: "reachToWalls" }), 1)]);
+    expect(verbs(f, "reachToWalls")).toEqual([[]]);
   });
 
   // The contract seat wrote this with a plain `hit` before `oreOnFall`. A fell is read off the hits family row makes
@@ -245,14 +245,13 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
     expect([total, spent, after, refused, port.ore()]).toEqual([3, true, { "2": 0, "3": 1 }, false, 1]);
   });
 
-  it("guardStays and reachToWalls mark the course until Wren's next turn", () => {
+  it("reachToWalls marks the course until Wren's next turn", () => {
     const s = cloneState(fightWith("tor", FILL));
     const { port, c } = real(s);
-    port.guardStays();
     port.reachToWalls();
-    const marked = [guardKept(c), reachMeetsWalls(c)];
+    const marked = behindWalls(c);
     rowTurnStart(c);
-    expect([marked, guardKept(c), reachMeetsWalls(c)]).toEqual([[true, true], false, false]);
+    expect([marked, behindWalls(c)]).toEqual([true, false]);
   });
 
   // A3 r2 (the critics B1 and R8; ask A3-move-foe answered, LN359): Hook through the real port, on core's moveEnemy.
@@ -266,16 +265,6 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
     expect(es.enc.enemies.map((e) => e.uid)).toEqual([far, ...before.slice(0, -1)]);
   });
 
-  // A3 r2 (ask A3-guard-stays answered): Dig In laid keeps Wren's Guard through her next turn's start, and not past it.
-  it("Dig In laid: Wren's Guard is still there as her next turn starts, and gone the turn after", () => {
-    const s = dealt("tor", ["digin", ...FILL], ["digin"]);
-    const digin = inHand(s, "digin")[0]!;
-    const once = work(s, `${digin}@0`).state;
-    const kept = read(once).enc.player.block;
-    const twice = work(once, "").state;
-    const plain = work(s, "").state;
-    expect([kept > 0, read(plain).enc.player.block, read(twice).enc.player.block]).toEqual([true, 0, 0]);
-  });
 });
 
 // ---- the course reads the row's marks where the foes act (mechanics/course/index.ts, part P-rules's) -----------------
@@ -291,7 +280,7 @@ describe("P-neutral: the course reads the row's marks where the foes act", () =>
     expect([courseIn(plain).rime.n > 0, courseIn(salted).rime.n]).toEqual([true, 0]);
   });
 
-  it("Get Behind the Wall: a hit that reaches past walls meets a wall standing (index.ts `beforeBlock` reads reachMeetsWalls)", () => {
+  it("Get Behind the Wall: a hit that reaches past walls meets a wall standing (index.ts `beforeBlock` reads behindWalls)", () => {
     const deck: KindKey[] = ["getbehind", "wall", ...FILL];
     const start = dealt("salt", deck, ["getbehind"]);
     const behind = inHand(start, "getbehind")[0]!;

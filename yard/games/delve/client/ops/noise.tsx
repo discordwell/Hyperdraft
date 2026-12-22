@@ -3,18 +3,21 @@
 //   - repeat (Deep Echo): the next card fires once more for each of its count: "{twice}+1×{count} →", or, laid, the fires
 //     the Work as laid gives it ("{twice}+2 →");
 //   - noise: the noise it makes as it fires, "+3{noise}", at the pack's ring (a line is given no game, as a card's words);
-//   - hush (Hush): the noise it takes off, "−3{noise}".
+//   - hush (Hush): the noise it takes off, "−3{noise}";
+//   - braceDoor (Brace the Door): Guard for each foe standing and each told, "{guard}8×{fight}{arrive}".
 
 import { NOISE_TUNING, noiseNumber } from "../../mechanics/noise/tuning.ts";
 import { countGlyph } from "./counts.tsx";
+import { sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";
 import { g } from "./line.tsx";
 
 /** The next block, as the course's own lines mark it (table.tsx `NEXT`). */
 const NEXT = "→";
 
-export const NOISE_LINES: Lines<"repeat" | "noise" | "hush"> = {
+export const NOISE_LINES: Lines<"repeat" | "noise" | "hush" | "braceDoor"> = {
   repeat: (op, _tier, _t, counted) => `${g("twice")}+${counted === undefined ? `1×${g(countGlyph(op.count))}` : counted} ${NEXT}`,
   noise: (op) => `+${noiseNumber((op.n * NOISE_TUNING.ring) / NOISE_TUNING.unit)}${g("noise")}`,
   hush: (op) => `−${op.n}${g("noise")}`,
+  braceDoor: (op, tier, t) => `${g("guard")}${sizeAt(t, op.size, tier)}×${g("fight")}${g("arrive")}`,
 };

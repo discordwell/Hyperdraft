@@ -181,7 +181,7 @@ const moreTimes = (n: number): string => (n === 1 ? "once more" : n === 2 ? "twi
 /** Ore as the card says it ("3 ore"). */
 const ore = (n: number): string => `${n} ore`;
 
-export const DIG_OPS: Family<"faceAt" | "digAll" | "seamAdd" | "oreExtra" | "oreAgain"> = {
+export const DIG_OPS: Family<"faceAt" | "digAll" | "digSeam" | "seamAdd" | "oreExtra" | "oreAgain"> = {
   // S25, Follow the Vein: the next card digs as if it were on the face, and that ore is beyond the seam's own (`take`). A
   // card there that does not dig finds nothing.
   faceAt: {
@@ -206,6 +206,15 @@ export const DIG_OPS: Family<"faceAt" | "digAll" | "seamAdd" | "oreExtra" | "ore
     fire: (_op, x) => take(x, x.c.seam.ore, true),
     words: () => "dig all the ore left in the seam, whatever its metal. It counts as ore beyond the seam's own",
     worth: () => 0,
+    scales: () => [],
+  },
+  // Claim Cairn (2026-12-22): it digs from wherever it stands, covered face or open, at every Work; heard as any dig is.
+  digSeam: {
+    part: "P-lode",
+    fields: { d: is.count },
+    fire: (op, x) => take(x, Math.min(op.d * digAt(x.r.t, x.tier), x.c.seam.ore), false),
+    words: (op, s) => `at every Work it digs ${ore(op.d * digAt(s.t, s.tier))} from the seam, even with the face covered`,
+    worth: (op, _n, thing, r) => Math.min(op.d * digAt(r.t, thing.tier), r.c.seam.ore) * r.b.ore,
     scales: () => [],
   },
   // S27, Dowsing: the seam gains `d` times D ore at the card's tier, and the face opens again on a seam dug out.

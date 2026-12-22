@@ -58,7 +58,7 @@ export const LAMPLIGHT_KINDS = {
   // A6 r1 builder (2026-12-21; LN749, census.no-dud): the card after it gains two tiers, not one; LN468's lit walls stand
   // as the owner gave them. Taking no card, the reference with it added fought 1.78 more fights a run than with it as it
   // was [+1.22, +2.35] (dev[0..120)); as it was it read at a never-played card's level, and a draw added read no better.
-  niche: { name: "Lamp Niche", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "lampWalls" }, { op: "tier", at: "next", n: 2 }] } },
+  niche: { name: "Lamp Niche", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "lampWalls", size: s(1) }] } },
   // Every light counts twice while it stands; it is no light itself. A second Mirror Stone doubles again (R3: copies add;
   // the referee's finding 9): family `counts` builds the doubling.
   mirror: { name: "Mirror Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", ops: [{ op: "countDouble", count: "light" }, LIFT_NEXT] } },

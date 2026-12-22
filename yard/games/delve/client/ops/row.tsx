@@ -27,21 +27,23 @@ function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
   }
 }
 
-export const ROW_LINES: Lines<"again" | "acrossGap" | "drawNext" | "drawPer" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "guardStays" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk"> = {
+export const ROW_LINES: Lines<"again" | "acrossGap" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk"> = {
   // Everything standing fires once more once the Work is done.
   again: (op) => `${AFTER}${g("stands")}${g("work")}${(op.up ?? 0) === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
   // An empty block, then the card past it fires twice, a tier up for each empty block.
   acrossGap: () => `${g("idle")}${NEXT}${g("twice")} ${g("tier")}+1/${g("idle")}`,
   drawNext: (op) => `+${op.n}${g("draw")}`,
-  // Laid, what it draws by the count as the Work reads it.
-  drawPer: (op, _tier, _t, counted) => (counted === undefined ? `+${op.per}${g("draw")}×${g(countGlyph(op.count))}` : `+${counted * op.per}${g("draw")}`),
+  // Every fourth card laid to its right fires so many times.
+  countLaid: (op) => `${op.every}${g("card")}→${g("twice")}×${op.times} →→`,
   keep: (op) => `${AFTER}${op.n}${g("card")}`,
   returnNext: () => `${AFTER}${g("card")} ${NEXT}`,
   hits: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${typeof op.times === "number" ? op.times : sizeAt(t, op.times, tier)}${WHO[op.who]}`,
   pull: () => `${g("far")}${NEXT}${g("front")}`,
   thaw: () => `${g("frozen")}0`,
-  guardStays: () => `${AFTER}${g("guard")}`,
-  reachToWalls: () => `${g("reach")}${g("wall")}`,
+  halfGuard: () => `${AFTER}${g("guard")}½`,
+  doubleGuard: () => `${g("guard")}×2`,
+  // A hit meets the walls, then Guard.
+  reachToWalls: () => `${g("wall")}${NEXT}${g("guard")}`,
   oreOnFall: (op) => `${g("void")}+${op.n}${g("ore")}`,
   forgeFree: () => `${g("forge")}0${g("ore")}`,
   spendOre: (op, tier, t) => `-${op.n}${g("ore")}: ${op.then.map((x) => thenLine(x, tier, t)).join(" ")}`,

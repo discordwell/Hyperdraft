@@ -54,8 +54,8 @@ export const is = {
   steps: isSteps,
   /** A whole number from 1, the same at every tier, or its steps. */
   whole: ((v) => is.count(v) || isSteps(v)) as FieldTest,
-  /** A Size: `{ m, plus }`, both numbers, nothing else. */
-  size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus")) as FieldTest,
+  /** A Size: `{ m, plus }` and at most `d`, numbers, nothing else. */
+  size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.entries(v).every(([k, n]) => k === "m" || k === "plus" || (k === "d" && typeof n === "number"))) as FieldTest,
   who: oneOf<Who>(["front", "farthest", "every", "lit", "night", "arrived"]),
   where: oneOf<Where>(["next", "right"]),
   counted: oneOf<Count>(COUNTS),
@@ -100,9 +100,9 @@ export type WorkScratch = {
   readonly spread: boolean[];
   /**
    * A4 r3 (LN468): a wall built there later this Work holds the light of this card (`lampWalls`, the Lamp Niche to its
-   * left), by its uid; null for none. The Work's `build` reads it.
+   * left), by its uid, and gains `each` health for each light lit then; null for none. The Work reads it as it builds.
    */
-  readonly lampAt: (number | null)[];
+  readonly lampAt: ({ readonly card: number; readonly each: number } | null)[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
   /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */
@@ -247,7 +247,7 @@ export const QUIET_POOL_PORT: PoolPort = {
   lose: () => undefined,
   strip: () => 0,
   wrenGuard: () => 0,
-  fromDiscard: () => null,
+  backNext: () => undefined,
   reveal: () => undefined,
   drawNext: () => undefined,
   keep: () => undefined,
@@ -257,9 +257,10 @@ export const QUIET_POOL_PORT: PoolPort = {
   exhaustJunk: () => 0,
   ore: () => 0,
   spendOre: () => false,
-  guardStays: () => undefined,
   reachToWalls: () => undefined,
   marks: () => 0,
   hush: () => undefined,
+  called: () => ({ n: 0, fresh: 0 }),
+  holdBack: () => undefined,
   arrived: () => [],
 };
