@@ -1,7 +1,7 @@
 // T5 r8 p0 fixer (2026-12-21): regression tests for the gate's fights.every-fight-ends (LN154, B5.29-fights-end). Each
 // fails without its fix.
 //
-// The gate read the first-time player's lost Walking Cathedral (seed 1000101) as a soft lock: "Hands, which the player
+// The gate read the first-time player's lost Walking Cathedral (seed 1000101 then) as a soft lock: "Hands, which the player
 // raised every turn (to 1), was back where it started by the next turn". The strongest player landed every turn, and
 // every other turn the Cathedral's Stained Glass laid 10 Block, which took a landing of one Hands trick whole. The
 // landing empties the bar with the line (state.ts `freshLine`), so the kind was back at none by rule, not by anything a
@@ -44,15 +44,16 @@ describe("a landing that the foe's Block takes whole is not her work undone", ()
   });
 });
 
-describe("the gate's first-time player at seed 1000101", () => {
+describe("the gate's first-time player, in the fights it loses", () => {
+  // At 1004721 it loses the Unbending, which read as a soft lock with `empties` taken out of the four kinds, as the
+  // Cathedral at 1000101 did before the player drafted by another table (2026-12-22). At the others it loses the Cathedral.
+  const SEEDS = [1004721, 1000199, 1000290];
   // The gate's measuring player (fights.every-fight-ends: the ladder's search rung) and one five times as wide.
   const spec = parseFlags(["--game", "only-skating", "--bot", "p4", "--policy", "prior", "--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1", "--distinct", "1", "--max-steps", "50000", "--hard"]).spec;
 
-  it("its lost Walking Cathedral is a lost position: no fight it loses is one no play wins from", () => {
-    const r = firstTimerTraps(game, makeBot(game, { bot: "first" }), makeBot(game, spec), makeBot(game, widerSpec(spec, 5)), [1000101], "hard", 100, 5);
-    const walker = r.traps.filter((t) => t.case === "a1_walker");
-    expect(walker.length).toBeGreaterThan(0);
-    expect(walker.map((t) => t.fault)).not.toContain("soft-lock");
+  it("a landing spent by rule is not work undone: a fight no play wins from is a lost position, not a soft lock", () => {
+    const r = firstTimerTraps(game, makeBot(game, { bot: "first" }), makeBot(game, spec), makeBot(game, widerSpec(spec, 5)), SEEDS, "hard", 100, 5);
+    expect(r.traps.map((t) => t.fault)).toContain("lost");
     expect(r.traps.filter((t) => t.fault === "soft-lock").map((t) => t.says)).toEqual([]);
   }, 60_000);
 });
