@@ -103,8 +103,8 @@ export const BIG_TURN = { fright: 190, bars: 60, elite: 150 } as const;
 
 /** Each kind, draft numbers (A6 tunes them). Nerve is the enemy's `hp`; push is what it pushes the bars with in the cage. */
 export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
-  // The guards with nets: a shot of the net gun, then bolt cutters through the bars. 7, 10 a turn alone.
-  security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), cuts("Bolt Cutters", "club", 10, 3)] },
+  // The guards with nets: a shot of the net gun, then a swing of the bolt cutters. 7, 10. The net is in mechanics/cage/foes/security.ts.
+  security: { name: "Office Security", role: "regular", nerve: 21, push: 8, cls: "euclid", moves: [hit("Net Gun", "gun", 7), hit("Bolt Cutters", "club", 10)] },
   // The clerks hiding in drawers and at their desks: two paper cuts, then the stapler. 6, 6.
   clerk: { name: "Clerk", role: "regular", nerve: 12, push: 4, cls: "safe", moves: [hit("Paper Cut", "knife", 3, 2), hit("Throw the Stapler", "club", 6)] },
   // A typewriter typing by itself: three keys, then the carriage. 6, 8. It types every card he plays (2026-12-22): his
