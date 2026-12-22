@@ -28,7 +28,7 @@ import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
-import { cageOps, trophiesOf } from "./data.ts";
+import { cageOps, queueOf, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { boutsNow, doorBars } from "./ops/build.ts";
 import { guestTip } from "./ops/crowd.ts";
@@ -944,14 +944,18 @@ export const MARKS: Readonly<Record<"spooked" | "prize" | "hiding" | "hidingCage
 
 /**
  * What waits behind the Doorman's doors, on his plate in both his forms (the Hard tuning, 2026-12-22): the things of the
- * Hard rooms the run walked past, then the yard's own, in line, so a player sees them before he is let into his second form.
+ * Hard rooms the run walked past (the first `walked` of the line), then the yard's own, in line, so a player sees them
+ * before he is let into his second form.
  */
-export const doorsMark = (waiting: readonly string[]): ThingMark => ({
+export const doorsMark = (waiting: readonly string[], walked: number): ThingMark => ({
   id: "doors",
   name: "Behind his doors",
-  tip: `Once he is unlocked he lets in, one at a time, ${nameList(waiting)}.`,
+  tip: `Once he is unlocked he lets in, one at a time, ${walked === 0 ? nameList(waiting) : `${nameList(waiting.slice(0, walked))}, ${WORN}${walked < waiting.length ? `, then ${nameList(waiting.slice(walked))}` : ""}`}.`,
   n: waiting.length,
 });
+
+/** What waiting did to a thing the run walked past (types.ts `CaseData.waited`; the front gate's is three quarters). */
+export const WORN = "mostly frightened already";
 
 /** A nerve in parts (cage/parts.ts): what your cards can still take of it this turn. */
 export const partsMark = (parts: number, left: number): ThingMark => ({
@@ -1104,6 +1108,7 @@ export function cageView(
   waiting: readonly string[] = [],
   doorman: number | null = null,
   runs = 1,
+  walked = 0,
 ): CageView {
   const [runNow, runNext] = hand.has("runNow") ? pickRunners(s, port, runs) : [];
   const lines = things.map((th): CageThing => {
@@ -1116,7 +1121,7 @@ export function cageView(
     const hiding = forgot > 0 ? { ...MARKS.hiding, tip: `${MARKS.hiding.tip} On a turn you aim no card at it, it forgets you at its move: ${forgot} of its Fright is gone.` } : MARKS.hiding;
     if (th.hides && !s.found.includes(th.uid)) marks.push(inCage(s, th.uid) ? MARKS.hidingCaged : hiding);
     if (th.parts !== undefined && !inCage(s, th.uid)) marks.push(partsMark(th.parts, partLeft(s, th)));
-    if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting));
+    if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting, walked));
     return {
       uid: th.uid,
       name: names.get(th.uid) ?? `thing ${th.uid}`,
@@ -1201,10 +1206,12 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const port = cagePort(es, null);
   const things = port.things();
   const names = new Map(things.map((th) => [th.uid, thingName(es, th.uid)]));
-  const waiting = (s.waiting ?? []).map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
+  const line = s.waiting ?? [];
+  const past = queueOf(es.game, es.run.flags);
+  const waiting = line.map((e) => (es.game.content.enemies[e as never] as EnemyDef | undefined)?.name ?? e);
   const hand = es.enc.piles.hand.map((h) => h.uid);
   const now = Object.fromEntries(hand.map((uid) => [String(uid), cageAmounts(es, uid)] as const).filter(([, a]) => a.length > 0));
-  const view = cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es));
+  const view = cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length);
   return { ...view, ...(Object.keys(now).length > 0 ? { now } : {}) } as unknown as Json;
 }
 
