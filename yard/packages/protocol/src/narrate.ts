@@ -353,7 +353,7 @@ function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: str
 }
 
 /**
- * The hits, marks, arrivals and deaths a module tells itself, by their place in the step. A module that hands the whole of its event on
+ * The hits, marks, arrivals, deaths and healings a module tells itself, by their place in the step. A module that hands the whole of its event on
  * (core `MechAbout.own`: who, by what, how much) says what it did to a foe, or what a foe did, right after the chassis did
  * it: "Nip: the hunter takes 2." The chassis's own line for the same is then not said beside it.
  */
@@ -362,6 +362,9 @@ function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
   let since = 0;
   for (const [i, e] of events.entries()) {
     if (e.e !== "mech" || e.about?.own === undefined) continue;
+    // Health the module gave back, and says why: "Sailor's Ledger: you heal 1, to 51."
+    const healed = events[i - 1];
+    if (healed?.e === "hp" && healed.cause === "heal" && healed.unit.unit === "player" && healed.delta === e.n && e.told?.includes(` ${e.n}`) === true) out.add(i - 1);
     const foe = e.about.foe;
     if (foe !== undefined && e.told !== undefined && e.told !== "")
       for (let j = since; j < i; j++) {

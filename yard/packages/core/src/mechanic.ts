@@ -45,6 +45,8 @@ export type MechAbout = {
   readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
   /** The whole of the event as the module holds it, for its own readers alone (its screen, its text, its log). */
   readonly own?: Json;
+  /** It comes so whatever cards nobody has seen are drawn before it, so what an action would do can say it past them. */
+  readonly sure?: true;
 };
 
 /**
@@ -56,8 +58,11 @@ export type MechEvent = { readonly by: MechanicId; readonly ev: string; readonly
 /** One hit on the player at the step before Block (ask T3-contract 1). `flags` are the words on the attack (`batter`). */
 export type IncomingHit = { readonly amount: number; readonly attack: boolean; readonly flags: readonly string[]; readonly source: EffectSource };
 
-/** What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past Block. */
-export type HitAnswer = { readonly pass: number; readonly block: boolean };
+/**
+ * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
+ * Block. `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
+ */
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly amount?: number };
 
 /** One way to play a card of the hand: the foe it is aimed at, and the module's own text for the rest ("" for nothing). */
 export type PlayWay = { readonly target: EnemyUid | null; readonly how: string };
@@ -637,9 +642,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * What a face costs and is, in the game's words, for a game whose cost is no energy number (X4b): pelagic's
    * "1 Glow, 1/1 follower". Every face the observation shows carries it (`CardFaceView.head`) and the text game prints
    * it beside the name; null, or no member, leaves the energy cost alone. (Pelagic T4 fixer, 2026-12-19: the text game
-   * showed a card's cost only once it could not be paid.)
+   * showed a card's cost only once it could not be paid.) `now`: the hand it is read in, so a card that costs less or has
+   * grown there says what it is as she would play it; absent, the card as printed.
    */
-  readonly cardHead?: (game: Game, card: CardDef, tier: number) => string | null;
+  readonly cardHead?: (game: Game, card: CardDef, tier: number, now?: CardNow) => string | null;
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
@@ -1003,14 +1009,16 @@ export function mechRefusal(es: EncSim, card: CardUid, face: CardFace): string |
 export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let pass = hit.amount;
   let block = true;
+  let { amount } = hit;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
     const a = guarded(es, m, "beforeBlock", () => step(es, mechState(es, m), { ...hit, amount: pass }));
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
+    amount = a.amount ?? amount;
   }
-  return { pass, block };
+  return { pass, block, amount };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. */
@@ -1294,9 +1302,9 @@ export function mechCardText(game: Game, card: CardDef, tier: number, held?: rea
 }
 
 /** A face's cost and kind in the game's words (Mechanic.cardHead), the defining module's first, or null. */
-export function mechCardHead(game: Game, card: CardDef, tier: number): string | null {
+export function mechCardHead(game: Game, card: CardDef, tier: number, now?: CardNow): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.cardHead?.(game, card, tier) ?? risk?.cardHead?.(game, card, tier) ?? null;
+  return defining.cardHead?.(game, card, tier, now) ?? risk?.cardHead?.(game, card, tier, now) ?? null;
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */

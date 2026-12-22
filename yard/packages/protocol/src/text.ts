@@ -242,10 +242,13 @@ function percent(bps: number): string {
   return `${bps / 100}%`;
 }
 
-/** The reason most of the hand's cards cannot be played, when two or more share it; null otherwise. */
+/**
+ * The reason most of the hand's cards cannot be played, when two or more share it; null otherwise. What a card is short of
+ * ("4 mana short") is that card's own and never heads the hand: over a hand of several costs it read as short for all.
+ */
 function sharedReason(whys: readonly (string | null)[]): string | null {
   const counts = new Map<string, number>();
-  for (const w of whys) if (w !== null) counts.set(w, (counts.get(w) ?? 0) + 1);
+  for (const w of whys) if (w !== null && !/\bshort\b/.test(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
   const [best] = [...counts].sort((a, b) => b[1] - a[1]);
   return best === undefined || best[1] < 2 ? null : best[0];
 }
