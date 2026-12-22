@@ -181,6 +181,26 @@ describe("a card with a target", () => {
     });
   }
 
+  // Regression (LN4015, 2026-12-22): a card with no target took no press, so a click on it did nothing and it could only
+  // be dragged; the page showed no place for it.
+  it("picks up a card with no target by a press, and plays it by a press on the stage, which is there only while it is held", () => {
+    const s = frameOf("fight");
+    const { legal, plain, aimed } = read(s);
+    const key = playsOf(legal, plain!)[0]!.key;
+    const tag = controlOf(pageOf(s), plain!);
+    expect(tag).toContain(' data-control="aim"');
+    expect(tag).not.toContain(" disabled");
+    const place = (m: string) => tagsWith(m, "data-control").filter((t) => t.value === "play-here");
+    expect(place(pageOf(s))).toEqual([]);
+    const m = pageOf(s, (store) => store.send({ kind: "local", msg: { t: "aim", card: plain! } }));
+    expect(place(m)).toHaveLength(1);
+    expect(place(m)[0]!.tag).toContain(`data-action-key="${key}"`);
+    expect(place(pageOf(s, (store) => store.send({ kind: "local", msg: { t: "aim", card: aimed } })))).toEqual([]);
+    // The picked card says what to do next, and nothing says it at rest.
+    expect(m).toContain("Click where it goes.");
+    expect(pageOf(s)).not.toContain("where it goes.");
+  });
+
   it("plays a card with one target to be for wherever on the stage it is dropped, and one with several only on its target", () => {
     for (const [what, id] of Object.entries(fights)) {
       const { mine } = read(frameOf(id));

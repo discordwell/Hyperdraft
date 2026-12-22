@@ -4,6 +4,7 @@
 
 import type { Rarity, Skin } from "../game.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
+import { HAND_KEYS_CSS } from "./hand-keys.ts";
 import { TOUCH_CSS } from "./touch.ts";
 
 export const RARITIES: readonly Rarity[] = ["starter", "common", "uncommon", "rare", "special"];
@@ -188,6 +189,7 @@ body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-ru
   background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--line);
 }
 ${KEYCAP_CSS}
+${HAND_KEYS_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 /* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
 html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }

@@ -310,11 +310,24 @@ export class Store<G extends GameShape> {
   // -------------------------------------------------------------------------
   // The one input path
 
+  /** Set while a number key presses a card of the hand (`onlyPicking`). */
+  private picking = false;
+
+  /** Runs `press`, a number key's press of a card, with every action held back: a number picks a card and never spends one (ui/hand-keys.ts). */
+  onlyPicking(press: () => void): void {
+    this.picking = true;
+    try {
+      press();
+    } finally {
+      this.picking = false;
+    }
+  }
+
   /** Every press a view makes. `act` returns the refusal reason, "skipped" or "inert", or null when it was taken. */
   send = (input: Input<MsgOf<G>>): string | null => {
     switch (input.kind) {
       case "act":
-        return this.press(input.key);
+        return this.picking ? "a number key only picks a card" : this.press(input.key);
       case "local":
         this.local = this.game.slice.update(this.local, input.msg, this.obs());
         this.saveKept();
@@ -472,11 +485,19 @@ export class Store<G extends GameShape> {
   cancel(): void {
     // Escape over the run's introduction skips the rest of it, as SKIP does.
     if (this.introOpen) return this.closeIntro();
-    const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
-    else if (held !== null) this.local = held;
+    else if (this.letGo()) return;
     else if (this.replayer.busy()) this.replayer.finish();
     this.emit();
+  }
+
+  /** Lets go of what a view holds (a card picked up), as Escape does, and of nothing else. False when nothing was held. */
+  letGo(): boolean {
+    const held = this.game.slice.cancel?.(this.local) ?? null;
+    if (held === null) return false;
+    this.local = held;
+    this.emit();
+    return true;
   }
 
   /** The kind of page the presented snapshot draws (app/App.tsx `pageKindOf`'s route), or null off a run's pages. */

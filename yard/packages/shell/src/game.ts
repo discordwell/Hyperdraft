@@ -384,7 +384,10 @@ export type Views<G extends GameShape> = {
   over(model: ModelOf<G>): { readonly name: string; readonly view: View<G> } | null;
   /** What the stage stands now, or null for a page with no stage. */
   stage(model: ModelOf<G>, box: DesignBox): StageScene | null;
-  /** A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z undoes. */
+  /**
+   * A key the game takes; true when taken. The shell's own keys come first: Space skips, Escape cancels, Ctrl+Z and
+   * Command+Z undo. A number the game does not take picks a card of the hand (ui/hand-keys.ts).
+   */
   keys(e: KeyboardEvent, model: ModelOf<G>, send: Send<G>): boolean;
 };
 

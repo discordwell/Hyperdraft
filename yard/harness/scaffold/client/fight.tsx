@@ -1,10 +1,11 @@
 // The fight's table (packages/shell/src/game.ts `Views.fight`), drawn over the stage the shell draws from `stage`
 // (views.tsx): the run bar, a plate under each figure with its statuses, each enemy's intent over its head, the hand
-// along the bottom, the energy, the piles and END TURN. A card with no target is dragged onto the stage, or played by
-// Enter once focused. A card with a target is dragged onto its target, or onto the stage when one target is all it can
-// be for; or picked up by a press, however many targets stand, and then its target pressed (its plate or its figure);
-// with one target Enter plays it at once. While such a card is held, by a drag or a press, every target it can be
-// played on is ringed. Words at rest are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips. A
+// along the bottom, the energy, the piles and END TURN. A card is played by a full drag, or picked up by a press and
+// then put where it goes by a press there; a press on the card again puts it back, and no press on a card ever plays it
+// (LN4015, the owner, 2026-12-12: "I need to drag it fully to make it clear that I want to play"). A card with no target
+// goes on the stage; a card with one on its target (its plate or its figure), or by a drag on the stage too when one
+// target is all it can be for. While a card is held, by a drag or a press, everywhere it can go is ringed, and a picked
+// one says so in a line. Enter plays a focused card that has one play. Words at rest are few (the owner, BRIEF 5.4): numbers and glyphs, their words in tooltips. A
 // game with dress (dress.tsx) stands the fight in its window, dresses the bar, says its line over the stage and draws
 // END TURN beside its own drawing.
 
@@ -19,6 +20,7 @@ import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { PlayHere, PlayRing, WhereItGoes } from "../../../packages/shell/src/ui/PlayHere.tsx";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -43,13 +45,13 @@ export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly
   return legal.flatMap((l) => (l.action.t === "play" && l.action.card === uid ? [{ key: l.key, target: l.action.target }] : []));
 }
 
-/** Whether a card's plays are each at a target: a press picks it up, and its target is pressed next. */
+/** Whether a card's plays are each at a target. */
 export const aims = (plays: readonly { readonly target: number | null }[]): boolean => plays.length > 0 && plays.every((x) => x.target !== null);
 
-/**
- * A card with a target, when one target is all it can be for: its one play there, which Enter makes at once on the card
- * focused and a drop anywhere on the stage makes; null with several targets to pick from (Enter picks it up) or none.
- */
+/** A card's one play, which Enter makes at once on the card focused; null with several targets to pick from (Enter picks it up) or none. */
+export const solePlay = (plays: readonly { readonly key: ActionKey }[]): ActionKey | null => (plays.length === 1 ? plays[0]!.key : null);
+
+/** A card with a target, when one target is all it can be for: its one play there, which a drop anywhere on the stage makes; null otherwise. */
 export function soleTargetPlay(plays: readonly { readonly key: ActionKey; readonly target: number | null }[]): ActionKey | null {
   return plays.length === 1 && plays[0]!.target !== null ? plays[0]!.key : null;
 }
@@ -151,12 +153,14 @@ export function Held(props: { readonly o: Observation }) {
 }
 
 /**
- * A card with a target, picked up by a press and then played on its target, with the tooltip that says so (ask
- * T7-tip-every-control: it was the one control of the hand with none). With one target to be for (`one`, its play
- * there), Enter plays it at once: its button takes the keys alone, and its slot in the hand takes a pointer's press.
+ * A card of the hand, picked up by a press and then played where it goes, with the tooltip that says so (ask
+ * T7-tip-every-control: it was the one control of the hand with none). With one play (`one`), Enter makes it at once:
+ * its button takes the keys alone, and its slot in the hand takes a pointer's press. `goes`: a card with no target goes
+ * on the stage. Regression (LN4015, 2026-12-22): a card with no target took no press at all, so it could only be dragged.
  */
-function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip({ title: props.card.name, line: props.plays === 0 ? "It can't be played now." : props.aimed ? "Now pick its target, or press it again to put it back." : "Drag it onto its target, or pick it up and then pick its target." });
+function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly one: ActionKey | null; readonly goes: "target" | "stage"; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const place = props.goes === "stage" ? "the stage" : "its target";
+  const tip = useTip({ title: props.card.name, line: props.plays === 0 ? "It can't be played now." : props.aimed ? `Now press ${place}, or press the card again to put it back.` : `Drag it onto ${place}, or press it and then ${place}.` });
   if (props.one !== null)
     return (
       <ActionButton keyboardOnly actionKey={props.one} control="aim" tip={tip} style={props.style} attrs={props.aimed ? { ...props.attrs, "data-selected": "true" } : props.attrs}>
@@ -214,7 +218,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const aim = m.aim;
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);
   const aimName = aim === null ? "" : (presentedHand(m)?.hand.find((x) => x.uid === aim)?.name ?? "the card");
-  // The card held now, by a drag or picked up by a press: every target it can be played on is ringed while it is.
+  const aimStage = aimKeys.find((k) => k.target === null)?.key ?? null;
+  // The card held now, by a drag or picked up by a press: everywhere it can be played is ringed while it is.
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
   const end = endTurnKey(m.legal);
@@ -222,10 +227,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
   const held = presentedHand(m)!;
   const act = (key: ActionKey) => send({ kind: "act", key });
-  // A card is played by a deliberate drop (on its target, or on the stage) or by Enter once focused, never by a press or
-  // a touch alone (the shell's hand, gfx/input/hand.spec.ts): a press picks up a card with a target, one or more.
+  // A card is played by a deliberate drop, by a press where it goes once it is picked up, or by Enter once focused, never
+  // by a press or a touch on the card (LN4015; the shell's hand, gfx/input/hand.spec.ts): a press picks it up or puts it back.
   const pick = (uid: number) => {
-    if (aims(playsOf(m.legal, uid))) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+    if (playsOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
@@ -256,6 +261,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const peekUid = peek ?? aim;
   const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
+  // Where the picked card stands, for its line: lifted where its whole face is over a fanned row.
+  const picked = aim === null ? undefined : slots[held.hand.findIndex((x) => x.uid === aim)];
+  const aimSlot = picked === undefined ? null : { ...picked, y: picked.y - (peeked?.card.uid === aim ? PEEK_LIFT : 0) };
   // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
@@ -277,6 +285,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       {/* The stage takes a card dropped on no one: a play with no target. */}
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
+      {aimStage !== null ? <PlayHere card={aimName} actionKey={aimStage} rect={l.stage} /> : heldFor.some((k) => k.target === null) && <PlayRing rect={l.stage} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
@@ -323,24 +332,20 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone="hand" playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={choice === null ? costSays(h, plays, enc) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
             const fan = { "data-fan": "hand" };
-            const one = soleTargetPlay(plays);
+            const one = solePlay(plays);
             const control =
               choice !== null ? (
                 <ActionButton actionKey={chosen} style={style} attrs={fan}>
                   {face}
                 </ActionButton>
-              ) : plays.length === 1 && plays[0]!.target === null ? (
-                <ActionButton keyboardOnly actionKey={plays[0]!.key} style={style} attrs={fan}>
-                  {face}
-                </ActionButton>
               ) : (
-                <AimButton card={h} plays={plays.length} one={one} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} one={one} goes={plays.some((p) => p.target === null) ? "stage" : "target"} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
                 </AimButton>
               );
             // A fanned card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a
-            // finger sees the card; no touch plays it (a drop does, or Enter once focused). A pointer's press on a card
-            // with one target to be for picks it up here, its button taking the keys alone.
+            // finger sees the card; no touch on it plays it. A pointer's press on a card with one play picks it up here,
+            // its button taking the keys alone.
             return (
               <div
                 key={h.uid}
@@ -368,6 +373,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             );
           })}
           {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} />}
+          {aimSlot !== null && <WhereItGoes card={aimSlot} room={l.hand.w} />}
         </div>
         {choice !== null && <ChoicePrompt choice={choice} />}
         <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
