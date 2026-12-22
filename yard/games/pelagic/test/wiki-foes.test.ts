@@ -179,7 +179,7 @@ describe("a hunter's page", () => {
       }
       const said = linesOf(key, "Who comes").join(" ");
       const turns = [...(said.includes("from the start") ? [1] : []), ...[...said.matchAll(/turns? ([\d, and]+)/g)].flatMap(([, list]) => list!.match(/\d+/g)!.map(Number))].flatMap((turn) => {
-        const [, first, more] = /^(A|Two|Three|Four) .*?(?:(one|two) more|\.)/.exec(said) ?? [];
+        const [, first, more] = /^(A|Two|Three|Four) .*?(?:(one|two|three) more|\.)/.exec(said) ?? [];
         return Array(NUMBER[(turn === come[0] ? first : more)!.toLowerCase()] ?? 0).fill(turn) as number[];
       });
       expect([key, ...turns]).toEqual([key, ...come]);

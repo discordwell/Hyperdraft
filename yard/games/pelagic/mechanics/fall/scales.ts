@@ -75,7 +75,8 @@ const once = (cs: readonly Count[]): Count[] => cs.filter((c, i) => cs.findIndex
 
 /** Every count these lines read, in a condition or an amount; `hears`: only the lines whose event this keeps, by its words ("joins", "joins other"). */
 export function countsRead(game: Game, rule: readonly string[], hears: (when: string) => boolean = () => true): readonly Count[] {
-  return once(rule.map(partsOf).filter((p) => hears(p.head)).flatMap((p) => readIn(game, p.head, `${p.does} ${p.cond}`)));
+  // The fall says its own number where it lies.
+  return once(rule.map(partsOf).filter((p) => hears(p.head)).flatMap((p) => readIn(game, p.head, `${p.does} ${p.cond}`))).filter((c) => c !== COUNTS["food"]);
 }
 
 /** What a line grows with that no count holds: the power of the one it reads, how many she names for it, what its event brings. */

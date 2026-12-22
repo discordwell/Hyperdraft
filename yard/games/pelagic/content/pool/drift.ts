@@ -77,7 +77,7 @@ export const DRIFT: Cards = {
   }),
 
   "swimming-cucumber": follower({
-    name: "Swimming Cucumber", animal: "swimming cucumber", rarity: "common", step: 2, builds: ["bones", "rise"],
+    name: "Swimming Cucumber", animal: "swimming cucumber", rarity: "common", step: 2, builds: ["bones", "rise", "vent"],
     cost: cost(0, "drift"), body: [2, 1],
     plain: {
       text: "When it sinks, it goes on top of your deck.",
@@ -362,7 +362,7 @@ export const DRIFT: Cards = {
   }),
 
   "flapjack-octopus": follower({
-    name: "Flapjack Octopus", animal: "flapjack octopus", rarity: "uncommon", step: 2, builds: ["rise", "ink", "vent"],
+    name: "Flapjack Octopus", animal: "flapjack octopus", rarity: "uncommon", step: 2, builds: ["rise", "ink"],
     cost: cost(1, "drift"), body: [1, 2],
     plain: {
       text: "When it joins, you can lay one more source this turn.",

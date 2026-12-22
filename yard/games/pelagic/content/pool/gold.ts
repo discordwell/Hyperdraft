@@ -35,7 +35,7 @@ export const GOLD: Cards = {
   }),
 
   "sea-spider": follower({
-    name: "Sea Spider", animal: "sea spider", rarity: "common", step: 2, builds: ["bones", "gulp"], starts: true,
+    name: "Sea Spider", animal: "sea spider", rarity: "common", step: 2, builds: ["bones", "gulp", "vent"], starts: true,
     cost: cost(1, "drift", "heat"), body: [2, 3],
     plain: {
       text: "Act: sink another follower. This grows by its toughness.",
@@ -195,7 +195,7 @@ export const GOLD: Cards = {
   }),
 
   "barrel-shrimp": follower({
-    name: "Barrel Shrimp", animal: "barrel shrimp", rarity: "uncommon", step: 2, builds: ["bones", "shoal"], starts: true,
+    name: "Barrel Shrimp", animal: "barrel shrimp", rarity: "uncommon", step: 2, builds: ["bones", "shoal", "vent"], starts: true,
     cost: cost(0, "drift", "heat"), body: [1, 2],
     plain: {
       text: "When it joins, sink another follower. From then on, a fry joins as each of your turns starts.",
@@ -241,7 +241,7 @@ export const GOLD: Cards = {
   }),
 
   "immortal-jelly": follower({
-    name: "Immortal Jelly", animal: "immortal jelly", rarity: "uncommon", step: 2, builds: ["bones", "rise"],
+    name: "Immortal Jelly", animal: "immortal jelly", rarity: "uncommon", step: 2, builds: ["bones", "rise", "vent"],
     cost: cost(1, "drift", "heat"), body: [2, 2],
     plain: {
       text: "The first time it sinks each turn, it joins again.",

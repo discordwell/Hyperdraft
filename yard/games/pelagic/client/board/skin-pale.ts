@@ -13,7 +13,7 @@ import { placeOn, small } from "./saddle.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER, bubble, shut } from "./skin-paint.ts";
-import { fishSize, ghostsAt, guardSpot } from "./stand.ts";
+import { atTheTop, fishSize, ghostsAt, guardSpot } from "./stand.ts";
 
 /** An animal that is not there yet: its own drawing, the water showing through it. */
 export function pale(g: G, x: { readonly art: string; readonly at: Pt; readonly h: number; readonly f: 1 | -1; readonly rot?: number }, act: Act, alpha: number): void {
@@ -52,6 +52,7 @@ export type Edge = { readonly turns: readonly (Pt & { readonly turn: number; rea
 /** Where the kin still to come wait: one under another down the water's right edge, each turn's under its number, the soonest first. */
 export function edgeOf(b: Pick<Board, "comes" | "hunter">, m: Measure): Edge {
   const { comes } = b;
+  if (atTheTop(b.hunter)) return skyOf(comes, m);
   const turns: (Pt & { turn: number; kin: Coming["kin"] })[] = [];
   const kin: Waits[] = [];
   const size = (letter(m, 16, 11.5) / m.k) * 1.42;
@@ -74,6 +75,19 @@ export function edgeOf(b: Pick<Board, "comes" | "hunter">, m: Measure): Edge {
     y += 4;
   }
   return { turns, kin };
+}
+
+/** Where birds still to come hang: side by side at the top of the water before their flock, the soonest nearest it, each with its turn under it. */
+function skyOf(comes: Board["comes"], m: Measure): Edge {
+  const size = (letter(m, 16, 11.5) / m.k) * 1.42;
+  const kin = comes.flatMap((c) => c.kin.map((k) => ({ k, turn: c.turn })));
+  const pitch = Math.min(78, Math.max(62, size * 1.3));
+  const at = kin.map(({ k, turn }, i): Waits => {
+    const s = sizeOf(k.art, "kin");
+    const h = Math.min(92, s.h);
+    return { x: m.hunter.x - (m.phone ? 188 : 176) - i * pitch, y: h * 0.5 - 22, art: k.art, name: k.name, h, turn };
+  });
+  return { turns: comes.map((c) => ({ x: at.find((q) => q.turn === c.turn)!.x, y: 92 - 22 + size / 2, turn: c.turn, kin: c.kin })), kin: at };
 }
 
 /** One that strikes or eats and guards besides (a Grouper, once she plays a trick) stands at the first, and a line runs from it to the strike it guards. */
