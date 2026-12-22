@@ -7,7 +7,7 @@ from typing import Any
 from src.ai.core import bench
 from src.ai.core.bench import Caps, RandomLegal
 from src.ai.core.seeds import bot_rng
-from src.ai.kindling.bot import LEVELS, Bot
+from src.ai.kindling.bot import HARD, REGULAR, Bot
 from src.ai.kindling.port import PORT, SEATS, KindlingGame, new_game
 from src.cards.kindling import BOOK, DECKS
 
@@ -16,8 +16,8 @@ CAPS = Caps(turns=100, decisions=1500)
 
 BOTS: dict[str, bench.Factory] = {
     "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
-    "regular": lambda seed, deck: lambda seat: Bot(seat, LEVELS["regular"], bot_rng(seed)),
-    "hard": lambda seed, deck: lambda seat: Bot(seat, LEVELS["hard"], bot_rng(seed)),
+    "regular": lambda seed, deck: lambda seat: Bot(seat, REGULAR, bot_rng(seed)),
+    "hard": lambda seed, deck: lambda seat: Bot(seat, HARD, bot_rng(seed)),
 }
 
 

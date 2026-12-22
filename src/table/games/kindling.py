@@ -6,7 +6,7 @@ from typing import Any, Iterable, Optional
 from src.ai.core.port import Action
 from src.ai.core.seeds import bot_rng
 from src.ai.kindling import registry
-from src.ai.kindling.port import PORT, SIDE, KindlingGame, heard
+from src.ai.kindling.port import PORT, SIDE, KindlingGame, heard, move_id
 from src.ai.kindling.quick import play_on
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
@@ -15,6 +15,7 @@ from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
+LINES = 10  # for an AI at the table to choose from
 KIND = {C.KIN: "creature", C.CHARM: "charm", C.PLACE: "place"}
 
 
@@ -231,14 +232,17 @@ class Kindling(TableGame):
         return play_on(game.st, SIDE[seat], bot_rng(seed))
 
     def lines(self, game: KindlingGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        said, listed = [], self.bot(seat, deck, "hard", seed).lines(game)
-        for line in listed:
+        bot = self.bot(seat, deck, "hard", seed)
+        said = []
+        for line, _ in bot.weigh(game.st, bot.lines(game.st), bot.clock() + seconds)[:LINES]:
             world, moves = game.copied(), []
             PORT.redeal(world, seat, bot_rng(seed))
-            for move in line:
-                move = next(a for a in PORT.legal(world, PORT.decision(world)) if a.id == move.id)
-                moves.append(move)
-                PORT.apply(world, move)
+            for move in map(move_id, line):
+                action = next((a for a in PORT.legal(world, PORT.decision(world)) if a.id == move), None)
+                if action is None:
+                    break
+                moves.append(action)
+                PORT.apply(world, action)
             said.append(tuple(moves))
         return said
 
