@@ -6,6 +6,8 @@
 //                                                      run, and keeps in BOARDS the run as each fight of Acts 2 and 3 starts
 //   node tools/level/bench.ts play ROW BOARDS CASES N [K/OF]   plays each case on N boards of its own kind of fight and
 //                                                      act (all: every case of Acts 2 and 3; act2, act3), part K of OF
+//   node tools/level/bench.ts state BOARDS CASE K      the case as it begins on its K-th board, for the page to open
+//                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand
 //   node tools/level/bench.ts sum FILE...              one line a case, softest first; --kinds: one a kind of fight
 //   node tools/level/bench.ts page BEFORE,... AFTER,...   the table of docs/yard/four-dollars/level.md
 //
@@ -124,6 +126,16 @@ function casesOf(what: string): string[] {
 const print = (o: unknown): void => console.log(JSON.stringify(o));
 const boardsIn = (file: string): Board[] => readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Board);
 
+/** The boards a case is met with: those of its kind and act, a day's order across the runs, so that every N of them spread over the act. */
+function boardsOf(all: readonly Board[], id: string): Board[] {
+  const c = id === HOUSE ? null : caseDef(noir.content, id as CaseId);
+  const act = c?.act ?? 3; const kind = c === null ? "boss" : kindOf(id);
+  const near = all.filter((b) => b.act === act && b.kind === kind);
+  // Where no run met one of its kind, the ordinary days beside it.
+  const own = near.length > 0 ? near : all.filter((b) => b.act === act && b.kind === "ordinary" && (kind === "opening" ? b.day <= 2 : kind === "late" ? b.day >= 9 : true));
+  return own.sort((a, b) => a.day - b.day || a.s - b.s);
+}
+
 const [mode, ...rest] = process.argv.slice(2);
 if (mode === "take") {
   const [row, from, n, file] = rest as [string, string, string, string];
@@ -150,13 +162,7 @@ if (mode === "take") {
   const [k, of] = part.split("/").map(Number) as [number, number];
   const bot = player(row); const all = boardsIn(file);
   casesOf(what).flatMap((id) => {
-    const c = id === HOUSE ? null : caseDef(noir.content, id as CaseId);
-    const act = c?.act ?? 3; const kind = c === null ? "boss" : kindOf(id);
-    const near = all.filter((b) => b.act === act && b.kind === kind);
-    // Where no run met one of its kind, the ordinary days beside it.
-    const own = near.length > 0 ? near : all.filter((b) => b.act === act && b.kind === "ordinary" && (kind === "opening" ? b.day <= 2 : kind === "late" ? b.day >= 9 : true));
-    // A day's order across the runs, so that every N boards spread over the act, and each case has other ones than the next.
-    own.sort((a, b) => a.day - b.day || a.s - b.s);
+    const own = boardsOf(all, id);
     const take = Math.min(Number(n), own.length); const from = hash(id) % own.length;
     return Array.from({ length: take }, (_, i) => ({ id, b: own[(from + Math.floor((i * own.length) / take)) % own.length]! }));
   }).filter((_, i) => i % of === k).forEach(({ id, b }) => {
@@ -164,6 +170,10 @@ if (mode === "take") {
     const [, line] = fight(begun(b, id === HOUSE ? houseOf(b) : id), bot, b.s);
     print({ row, ...line });
   });
+} else if (mode === "state") {
+  const [file, id, k] = rest as [string, string, string];
+  const own = boardsOf(boardsIn(file), id); const b = own[Number(k) % own.length]!;
+  print(begun(b, id === HOUSE ? houseOf(b) : id));
 } else if (mode === "sum") {
   const kinds = rest.includes("--kinds");
   const lines = rest.filter((x) => !x.startsWith("--")).flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Line & { row: string; end?: string }));
