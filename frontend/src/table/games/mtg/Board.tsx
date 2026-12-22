@@ -9,7 +9,7 @@ import type { Move, Who } from '../../types';
 import type { BoardProps } from '../../module';
 import { Arrow, Choice, Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { fatesOf } from '../../kit/compare';
-import { Asked, Buried, Uses, drawn, has, type Card, type Combat, type MagicBoard } from '../../magic';
+import { Asked, Buried, Uses, drawn, has, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { Blow } from './Blow';
 import { doesOf } from './blows';
 import { Cord } from './Cord';
@@ -305,7 +305,7 @@ function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] 
             style={{ zIndex: 20 - i, transform: `translate(${u(first + i * step - 80)}, ${u(spot.y - 109)}) scale(${k.toFixed(3)}) rotate(${[-1.5, 1.2, 2.6, 3.5][Math.min(3, i)]}deg)` }}>
             <Face id={it.id} card={c} size="unit" />
             <span className="ty-nth">{i + 1}</span>
-            {it.kind !== 'spell' && <span className="ty-ability">{it.text}</span>}
+            {it.kind !== 'spell' && <span className="ty-ability">{withSigns(it.text)}</span>}
             {(does !== 'aim' || n) && <span className="ty-bead"><DoesSign of={does} />{n}</span>}
           </Thing>
         );
