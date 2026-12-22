@@ -22,5 +22,11 @@ def number(name, moment, n):
 
 def served(): pass
 
+def admiral1(): swap("wolfpack", WOLF_ADMIRAL=1, HAMMERHEAD=2)
+def nopack(): alter("WOLF_ADMIRAL", keys=K.WOLF_ADMIRAL.keys - {"pack"})
+def den(): swap("silent", COLD_LAYER=2, LISTENING_POST=3, MAGNETIC_MINE=1, OPERATIONAL_BRIEF=1)
+def cold(): swap("silent", COLD_LAYER=2, MAGNETIC_MINE=1)
+def bath(): swap("deep", BATHYSCAPHE=3, TWIN_SCREWS=1)
+
 def lay(name):
     for part in name.split("+"): globals()[part]()

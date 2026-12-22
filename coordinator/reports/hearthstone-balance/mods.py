@@ -187,3 +187,5 @@ MODS['cf5'] = ('Hunter', lambda: put('red_hunter', hp=5)); MODS['as2'] = ('Hunte
 MODS['r3'] = ('Rogue', lambda: swap('Rogue', strike_force=-1, ash_gleaner=1))
 MODS['td7'] = ('Shaman', lambda: put('tide_dragon', cost=7))
 MODS['td'] = ('Shaman', lambda: None)
+MODS['w8'] = ('Warrior', lambda: swap('Warrior', forge_maiden=-1, old_river=1))
+MODS['w9'] = ('Warrior', lambda: swap('Warrior', iron_wall=-1, cellar_scorpion=1))

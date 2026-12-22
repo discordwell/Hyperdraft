@@ -1,0 +1,95 @@
+# ── what the bot asks ────────────────────────────────────────────────────────
+
+class Eyes:
+    """The turn of the seat to act, as that seat sees it: its own win, and what the other side has in sight once the turn ends."""
+
+    def __init__(self, g: Game, late: Optional[Callable[[], bool]] = None):
+        self.me, self.late = g.seat, late
+        self.world, self.traps = veiled(g, self.me)
+        self.looked = 0  # positions, over all that was asked
+        self.theirs = Search(1 - self.me, self.traps, 0, late)
+
+    def winning(self, nodes: int) -> Optional[Line]:
+        """A line that surely wins in this turn, up to the first point from which it goes on in more than one way. None: there is
+        none, or it was not found."""
+        search = Search(self.me, self.traps, nodes, self.late)
+        start = search.sight(self.world)
+        line = search.line(start)
+        self.looked += nodes - max(0, search.nodes)
+        if line is None:
+            return None
+        search.nodes = nodes
+        return search.bare(start, line)
+
+    def dies(self, g: Game, nodes: int) -> bool:
+        """Whether the other side surely wins in its next turn with what lies open if this turn ends in ``g``."""
+        n = g.clone()
+        n.do(END)
+        self.looked += 1
+        if n.over:
+            return n.winner != self.me
+        search = self.theirs
+        search.nodes = nodes
+        found = search.line(search.sight(n)) is not None
+        self.looked += nodes - max(0, search.nodes)
+        return found
+
+    def holds(self, line: Line, nodes: int) -> bool:
+        """Whether the other side has no such win after ``line``. One that turns something up first may still find a way out then."""
+        g, ended = self.world, False
+        for m in line:
+            if m == END:
+                ended = True
+                break
+            n = g.clone()
+            try:
+                n.do(m)
+            except Illegal:
+                break
+            if n.over:
+                return n.winner == self.me
+            g = n
+        while g.ask is not None:
+            g = g.clone()
+            g.do(g.legal()[0])
+            if g.over:
+                return g.winner == self.me
+        return not self.dies(g, nodes) or not ended and bool(self.ways_out(g, nodes, 1))
+
+    def ways_out(self, start: Game, nodes: int, most: int) -> list[Line]:
+        """Up to ``most`` ways to end the turn from ``start`` so that the other side has no such win; the least danger is looked at first."""
+        their, until = self.theirs, self.looked + nodes
+        waiting: list[tuple[float, int, Game, Line]] = [(0.0, 0, start, ())]
+        met, n, found = {look(start)}, 0, []
+        while waiting and self.looked < until and len(found) < most:
+            _, _, here, line = heappop(waiting)
+            if here.ask is None and line and not self.dies(here, max(1, min(nodes // 4, until - self.looked))):
+                found.append((*line, END))
+            for m in ways(here):
+                then = here.clone()
+                then.do(m)
+                self.looked += 1
+                if then.over:
+                    continue
+                seen = look(then)
+                if seen in met:
+                    continue
+                met.add(seen)
+                danger = 0.0
+                if then.ask is None:
+                    ended = then.clone()
+                    ended.do(END)
+                    self.looked += 1
+                    if not ended.over:
+                        danger = -float(their.far(ended))
+                    elif ended.winner != self.me:
+                        danger = 99.0
+                n += 1
+                heappush(waiting, (danger + 0.3 * len(line), n, then, (*line, m)))
+            if self.late is not None and self.late():
+                break
+        return found
+
+
+def winning(g: Game, nodes: int, late: Optional[Callable[[], bool]] = None) -> Optional[Line]:
+    return Eyes(g, late).winning(nodes)

@@ -1,7 +1,7 @@
 import asyncio, httpx, time, sys, subprocess, re
 B="http://127.0.0.1:8207"
 def rss():
-    pid=subprocess.run("pgrep -f 'uvicorn.*8207' | head -1",shell=True,capture_output=True,text=True).stdout.strip()
+    pid=subprocess.run("pgrep -f 'look2.short.py' | head -1",shell=True,capture_output=True,text=True).stdout.strip()
     return pid, subprocess.run(f"grep VmRSS /proc/{pid}/status",shell=True,capture_output=True,text=True).stdout.strip()
 async def main():
     async with httpx.AsyncClient(base_url=B+"/api",timeout=300,limits=httpx.Limits(max_connections=200)) as c:
