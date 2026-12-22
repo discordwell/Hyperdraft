@@ -74,6 +74,8 @@ const SHAPES = {
     g.rim = false; hue(g, '#234a80', 0.1).box(0, -0.9, 0, 41, 1.1, 12.4, { bev: 0 }); g.rim = g.thin; hue(g, '#7fb8f0', 0.9, 0.3).box(0, 0.2, 0, 40, 0.06, 11, { bev: 0 }); house(g, -19.8, 4.6, 0.9, 1, 15)
     for (const [x, z, l] of [[-9, -2.4, 16], [9, -2.2, 15], [0.5, 2.6, 18]]) { hue(g, '#1c3b66', 0, 0.3).prism(both(lines(l, 2.4)).map(([u, w]) => [u + x, w + z]), 0.3, 1.8, { bev: 0.1 }); hue(g, '#eef5fd', 0.4, 0.9).box(x - l * 0.38, 1.8, z, 0.8, 1.4, 1.9, { bev: 0 }) }
   },
+  /** hers: a boat for two, open water or ice, thirty of them to a hangar. Only on the cards: from the board's height nobody would see it */
+  fighter(g) { hull(g, lines(9, 1.7, 0.5, 0.7), 0.7, { paint: '#c0803c', deck: '#ffe2b6', win: 0 }); hue(g, '#fff6e2', 0.9).prism(both([[-1.6, 0.42], [0.4, 0.42], [1.6, 0.1]]), 0.78, 1.25, { bev: 0.1 }); hue(g, '#7a3a2a', 0).box(-3.2, 0.78, 0, 1.2, 0.4, 0.9, { bev: 0.05 }) },
   /** hers: three that go together, each most of all what it carries */
   bombers(g) { for (const [x, z] of [[4.4, 0], [-3.4, -4.2], [-3.4, 4.2]]) { g.rim = false; hue(g, '#a86f38', 0.2, 0.4).prism(both(lines(11, 1.9)).map(([a, b]) => [a + x, b + z]), -0.7, 0.9, { bev: 0.12 }); g.rim = g.thin; hue(g, '#fff0d4', 0.4, 0.9).box(x - 4.4, 0.9, z, 0.6, 1.1, 1.6, { bev: 0 }); for (let i = 0; i < 4; i++) hue(g, '#fff0d4', 0.9).ball(x - 2.6 + i * 1.45, 1.2, z, 0.52, 7, 4) } },
   /** an old ship frozen in: her house without a light, open hatches, snow */
@@ -98,6 +100,7 @@ export const BOATS = {
   tug: { long: 13, wide: 3.2, light: WARM, lamps: [[1.7, 3.1, 0, 0.9], ...rail(13, 3.2, 1.35, 7)], jets: [[-6.8, 0, 0.8]], wake: [26, 2.1] },
   ferry: { long: 36, wide: 6.8, light: COLD, lamps: [[0, 4, 0, 0.9], [18, 1.1, 0, 0.8], [-18, 1.1, 0, 0.8], ...rail(36, 6.8, 1.35, 15, -0.42, 0.42)], jets: [], wake: null, chain: 120 },
   depot: { long: 42, wide: 17.4, light: COLD, lamps: [[-19.9, 6.6, 0, 1], ...rail(42, 17.4, 4.8, 15, -0.47, 0.49)], jets: [], wake: null },
+  fighter: { long: 9, wide: 1.7, light: WARM, lamps: [[3.6, 0.9, 0, 0.7]], jets: [[-4.6, 0, 1.1]], wake: [46, 1.5] },
   bombers: { long: 20, wide: 10.4, light: WARM, lamps: [[9.6, 1.3, 0, 0.8], [1.6, 1.3, -4.2, 0.8], [1.6, 1.3, 4.2, 0.8]], jets: [[-1.2, 0, 0.6], [-9, -4.2, 0.6], [-9, 4.2, 0.6]], wake: [30, 6] },
   hulk: { long: 31, wide: 4.4, light: COLD, lamps: [], jets: [], wake: null, still: true, dead: true },
 }
