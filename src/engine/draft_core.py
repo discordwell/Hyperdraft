@@ -78,11 +78,12 @@ def _ordinary(cls: type) -> type:
 
 @_ordinary
 class Spec:
-    """What may be aimed at: ``ok(g, ctl, src, obj)`` over ``where`` ("bf", "grave", "stack"), players, or both."""
+    """What may be aimed at: ``ok(g, ctl, src, obj)`` over ``where`` ("bf", "grave", "stack"), players, or both.
+    ``players``: True for either of them, "foe" for the opponent alone."""
 
     __slots__ = ("ok", "where", "players", "optional", "label", "good")
 
-    def __init__(self, ok: Optional[Callable] = None, where: str = "bf", players: bool = False, optional: Any = False,
+    def __init__(self, ok: Optional[Callable] = None, where: str = "bf", players: Any = False, optional: Any = False,
                  label: str = "a target", good: bool = False):
         self.ok, self.where, self.players, self.optional = ok, where, players, optional
         self.label, self.good = label, good  # ``good``: one wants it on one's own side
@@ -220,7 +221,7 @@ def card_named(name: str) -> Card:
     return CARDS[name]
 
 
-_ASKERS = frozenset({"choose", "may", "scry", "discard", "sacrifice", "pick", "cast_free", "search_basic", "unless_paid"})
+_ASKERS = frozenset({"choose", "may", "scry", "discard", "sacrifice", "pick", "cast_free", "search_basic", "unless_paid", "back", "blink"})
 
 
 def may_ask(fn: Optional[Callable]) -> bool:
@@ -282,11 +283,12 @@ class Seen:
 
 
 _ITEM = ("id", "kind", "src", "card", "ctl", "do", "specs", "tg", "ev", "x", "kick", "mode", "how", "asks", "label",
-         "seen", "main", "data")
+         "seen", "main", "data", "takes")
 
 
 class Item:
-    """A spell or ability on the stack. Never changed once it is there."""
+    """A spell or ability on the stack. Never changed once it is there. ``takes``: a permanent of its controller's that
+    it will take off the table, who may still use it before that (evoke, Ragavan)."""
 
     __slots__ = _ITEM
     id: Any
@@ -307,6 +309,7 @@ class Item:
     seen: Any
     main: Any
     data: Any
+    takes: Any
 
     def __init__(self, **given: Any):
         for slot in _ITEM:
@@ -704,7 +707,7 @@ def _due(g: Game, when: str) -> None:
         at, whose, do, data, card, label = entry
         if at == when and (when != "upkeep" or whose == g.active):
             g.pending.append(Item(kind="trigger", card=card, ctl=whose, do=do, specs=(), tg=(), ev={}, data=data,
-                                  asks=may_ask(do), label=label, x=0))
+                                  asks=may_ask(do), label=label, x=0, takes=data if when == "end of combat" else None))
         else:
             keep.append(entry)
     g.delayed = tuple(keep)
@@ -744,13 +747,15 @@ def put_card(g: Game, oid: str, zone: str, *, bottom: bool = False, shown: bool 
     return new
 
 
-def leave(g: Game, oid: str, zone: str, *, bottom: bool = False, why: str = "", batch: Optional[list] = None) -> None:
-    """A permanent leaves the battlefield. ``batch`` is who was there to see it when several leave at once."""
+def leave(g: Game, oid: str, zone: str, *, bottom: bool = False, why: str = "", batch: Optional[list] = None,
+          were: Optional[dict[str, Seen]] = None) -> None:
+    """A permanent leaves the battlefield. ``batch`` is who was there to see it when several leave at once, ``were`` how
+    big they all were then."""
     o = g.obj[oid]
     if o.zone != "bf":
         return
     watching = batch if batch is not None else [g.obj[i] for i in g.bf]
-    v = view(g).get(oid)
+    v = (view(g) if were is None else were).get(oid)
     e = {"o": o, "p": v.p if v else 0, "t": v.t if v else 0, "kw": v.kw if v else frozenset(), "ctl": o.ctl,
          "creature": v is not None, "to": zone, "why": why, "attached": [w for w in watching if w.att == oid]}
     if oid in g.att:
@@ -780,10 +785,9 @@ def leave(g: Game, oid: str, zone: str, *, bottom: bool = False, why: str = "", 
 
 def leave_all(g: Game, oids: list[str], zone: str, why: str = "") -> None:
     """Several permanents leave together: each sees the others go."""
-    view(g)
-    batch = [g.obj[i] for i in g.bf]
+    were, batch = view(g), [g.obj[i] for i in g.bf]
     for oid in oids:
-        leave(g, oid, zone, why=why, batch=batch)
+        leave(g, oid, zone, why=why, batch=batch, were=were)
 
 
 def _undying(c: "Ctx") -> None:
@@ -846,10 +850,10 @@ def enter(g: Game, oid: str, ctl: int, *, tapped: bool = False, plus: int = 0, x
     if attacking and g.step in ("attack", "attacked", "blocks", "blocked", "damage"):
         g.att.append(oid)
         g.blk.setdefault(oid, [])
-    emit(g, "enters", {"o": o, "id": oid, "ctl": ctl})
-    if "evoked" in marks:
+    if "evoked" in marks:       # under what it does as it enters, so that comes first
         g.pending.append(Item(kind="trigger", src=oid, card=o.card, ctl=ctl, do=_evoked, specs=(), tg=(), ev={}, x=0,
-                              asks=False, label="Evoke", seen=o))
+                              asks=False, label="Evoke", seen=o, takes=oid))
+    emit(g, "enters", {"o": o, "id": oid, "ctl": ctl})
     return o
 
 
@@ -957,7 +961,7 @@ def destroy(g: Game, oids: Iterable[str], regenerate: bool = True) -> int:
     dying = []
     for oid in oids:
         o = on_bf(g, oid)
-        if o is None or has(g, oid, "indestructible"):
+        if o is None or "indestructible" in o.ekw or has(g, oid, "indestructible"):
             continue
         if o.regen and regenerate:
             o.regen -= 1
@@ -1000,7 +1004,7 @@ def hurt(g: Game, src: Obj, words: frozenset, ref: str, n: int, *, combat: bool 
 def legal_targets(g: Game, spec: Spec, seat: int, src: Optional[Obj], card: Card) -> list[str]:
     out: list[str] = []
     if spec.players:
-        out += [PLAYERS[1 - seat], PLAYERS[seat]]
+        out += [PLAYERS[1 - seat]] if spec.players == "foe" else [PLAYERS[1 - seat], PLAYERS[seat]]
         if spec.ok is None:
             return out
     if spec.where == "bf":
@@ -1212,7 +1216,15 @@ class Ctx:
         return self.back(self.exile(ref), ctl)
 
     def enter(self, oid: str, ctl: Optional[int] = None, **how: Any) -> Obj:
-        return enter(self.g, oid, self.ctl if ctl is None else ctl, c=self, **how)
+        """It comes onto the battlefield. An Aura that was not cast goes on a creature its controller chooses, and where
+        there is none it stays where it is."""
+        seat, card = self.ctl if ctl is None else ctl, self.g.obj[oid].card
+        if card.aura is not None and how.get("att") is None:
+            hosts = legal_targets(self.g, card.aura, seat, None, card)
+            how["att"] = self.choose(hosts, f"{card.name} goes on", source=oid, seat=seat)
+            if how["att"] is None:
+                return self.g.obj[oid]
+        return enter(self.g, oid, seat, c=self, **how)
 
     def token(self, name: str, n: int = 1, *, ctl: Optional[int] = None, **how: Any) -> list[str]:
         return [token(self.g, name, self.ctl if ctl is None else ctl, **how) for _ in range(n)]
@@ -1275,7 +1287,7 @@ class Ctx:
 
     def cast_free(self, oid: str) -> None:
         """You may cast this card without paying: which way, or not at all."""
-        ways = [m for m in _casts(self.g, self.ctl, oid, "free", [], kick=False)]
+        ways = _casts(self.g, self.ctl, oid, "free", _purse(self.g, self.ctl))
         way = self.choose(ways + [None], f"Cast {self.g.obj[oid].card.name} free?", kind="choice", source=oid) if ways else None
         if way is not None:
             _announce(self.g, way, self)
@@ -1298,7 +1310,7 @@ def sorcery_time(g: Game, seat: int) -> bool:
     return seat == g.active and g.step in ("main1", "main2") and not g.stack
 
 
-def _casts(g: Game, seat: int, oid: str, how: str, purse: list, kick: bool = True) -> list[tuple]:
+def _casts(g: Game, seat: int, oid: str, how: str, purse: list) -> list[tuple]:
     """Every complete way to cast this card now, mana allowing."""
     o = g.obj[oid]
     card = o.card
@@ -1320,7 +1332,7 @@ def _casts(g: Game, seat: int, oid: str, how: str, purse: list, kick: bool = Tru
     if not xs:
         return []
     kicks = [False]
-    if kick and card.kicker is not None and can_pay(g, seat, cost.plus(card.kicker), purse) and (
+    if card.kicker is not None and can_pay(g, seat, cost.plus(card.kicker), purse) and (
             card.kick_can is None or card.kick_can(g, seat)):
         kicks.append(True)
     out = []
@@ -1547,7 +1559,7 @@ def _announce(g: Game, move: tuple, c: Ctx) -> None:
         card.kick_pay(c)
     if card.pay is not None:
         card.pay(c)
-    main = sorcery_time(g, seat)
+    main = seat == g.active and g.step in ("main1", "main2")
     g.free = tuple(f for f in g.free if f[0] != o.id)
     _drop(g, o)
     new = g.obj[o.id] = Obj(o.id, card, o.owner, "stack", o.stamp + 1)
@@ -1745,6 +1757,8 @@ def _place_trigger(g: Game) -> None:
     it = it.replace(id=new_id(g, "s"))
     g.stack.append(it)
     note(g, "trigger", it.src, it.label)
+    if it.card.makes == "exert" and any(it.tg) and (src := on_bf(g, it.src, it.seen.stamp)) is not None:
+        src.marks |= {"stays tapped"}       # whatever becomes of its target
     tell(g, "trigger", it.src, by=it.ctl, item=it.id, name=it.card.name)
     _aimed(g, it)
 
@@ -1756,6 +1770,11 @@ def _trigger_target(g: Game, ask: Ask, option: Optional[str]) -> None:
     g.pending[k] = it.replace(tg=it.tg + (option,) * more)
 
 
+def _takes_mine(g: Game, it: Item) -> bool:
+    """Whether this is about to take a permanent of its own controller's off the table."""
+    return on_bf(g, it.takes, it.seen.stamp if it.seen is not None else None) is not None
+
+
 def _window(g: Game, name: str) -> bool:
     """Ask each player who has something for this moment. False when nobody (more) does."""
     for seat in (g.active, 1 - g.active):
@@ -1765,7 +1784,7 @@ def _window(g: Game, name: str) -> bool:
             g.passed |= 1 << seat       # a look ahead: the other side does not answer
             tell(g, "unasked", seat=seat, window=name)
             continue
-        if name == "stack" and g.stack[-1].ctl == seat:
+        if name == "stack" and g.stack[-1].ctl == seat and not _takes_mine(g, g.stack[-1]):
             g.passed |= 1 << seat
             continue
         if worth_asking(g, seat, name):

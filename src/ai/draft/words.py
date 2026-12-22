@@ -100,7 +100,7 @@ class Words:
         elif how == "evoke":
             words += " for its evoke cost"
         elif how == "free":
-            words = f"Cast {card.name} free"
+            words = words.replace(self.yours(oid), f"{card.name} free", 1)
         if len(card.modes) > 1:
             words += f" ({card.modes[m].label.lower()})"
         return words + self.aimed(refs)
@@ -112,6 +112,8 @@ class Words:
         if g.stack:
             top = g.stack[-1]
             what = top.card.name
+            if top.takes in g.obj and top.ctl == self.seat:
+                return f"Let {self.name(top.takes)} go"
             return f"Let {what} happen" if top.kind == "spell" else f"Let {what}'s ability happen"
         return {"attack": "No answer to the attack", "blocks": "On to the damage", "end": "Let their turn end"}.get(
             a.window if a is not None else "", "Go on")

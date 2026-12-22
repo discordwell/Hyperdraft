@@ -46,7 +46,7 @@ def _return(c):
 
 
 rule("Charming Prince", etb(_prince, aim(
-    lambda g, s, src, o: is_creature(o) and o.owner == s and o.ctl == s and (src is None or o.id != src.id),
+    lambda g, s, src, o: is_creature(o) and o.owner == s and (src is None or o.id != src.id),     # also one they have taken
     "A creature of yours leaves until the end step", good=True, optional="Scry or life instead")))
 rule("Flickerwisp", etb(lambda c: c.later("end", _return, (c.exile(c.t()), None)),
                         aim(lambda g, s, src, o: src is None or o.id != src.id, "Another target permanent")))
