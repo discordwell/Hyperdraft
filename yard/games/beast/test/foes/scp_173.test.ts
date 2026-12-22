@@ -15,7 +15,7 @@ describe("SCP-173", () => {
     const f = foeFight([SNAP], HAND);
     expect(lineOf(f, 0).foe?.says).toContain("aim your last card of the turn at it, or it moves");
     const [looked, away, again] = [after(f, [0, 0]), after(f, [0, 0], [1]), after(f, [0, 0], [1], [2, 0])];
-    expect([f, looked, away, again].map((g) => [moveOf(g, 0), lineOf(g, 0).foe?.watched === true])).toEqual([["Snap 14", false], ["Hesitate", true], ["Snap 14", false], ["Hesitate", true]]);
+    expect([f, looked, away, again].map((g) => [moveOf(g, 0), lineOf(g, 0).foe?.lostBy === "watched"])).toEqual([["Snap 14", false], ["Hesitate", true], ["Snap 14", false], ["Hesitate", true]]);
     // Duck is 5 Block.
     expect([f, looked, away, again].map(lost)).toEqual([14, 0, 14 - 5, 0]);
   });
@@ -37,6 +37,6 @@ describe("SCP-173", () => {
     const f = foeFight(["scp_173"], HAND, { pile: HAND });
     const steps = (g: FoeFight): number => lineOf(g, 0).foe?.steps ?? 0;
     const [moved, held] = [asShown(f).after, asShown(after(f, [0, 0])).after];
-    expect([moved, held].map((g) => [moveOf(g, 0), steps(g), lineOf(g, 0).foe?.watched === true])).toEqual([["Scrape Closer 6", 1, false], ["Scrape Closer 6", 0, false]]);
+    expect([moved, held].map((g) => [moveOf(g, 0), steps(g), lineOf(g, 0).foe?.lostBy === "watched"])).toEqual([["Scrape Closer 6", 1, false], ["Scrape Closer 6", 0, false]]);
   });
 });

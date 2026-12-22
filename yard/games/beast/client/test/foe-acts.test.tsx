@@ -20,7 +20,7 @@ import { game } from "../../content/index.ts";
 import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
 import type { SignKind } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
+import { foeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts";
 import { cues } from "../beats.tsx";
 import type { BeastEvent, BeastObs, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
@@ -132,6 +132,12 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(stance(foeFight(["rats", { key: "monitor", in: true }], ["duck"]))).toEqual([null, null]);
     const statue = foeFight(["scp_173", "clerk"], ["surprise", "duck"], { bars: 0 });
     expect([statue, playIn(statue, 0, 0), playIn(playIn(statue, 0, 0), 1)].map((g) => stance(g)[0])).toEqual([null, "watched", null]);
+    // SCP-096 sits with its back to him until a card is aimed at it.
+    const shy = foeFight(["scp_096", "clerk"], ["surprise", "hello"], { bars: 0 });
+    expect([shy, playIn(shy, 1), playIn(shy, 0, 1), playIn(shy, 0, 0)].map((g) => stance(g)[0])).toEqual(["sobs", "sobs", "sobs", "seen"]);
+    // SCP-035 lies there once whoever wore it is in.
+    const worn = foeFight(["scp_035", { key: "monitor", fright: lineOf(foeFight(["monitor"]), 0).nerve - 1 }], ["surprise", "duck"], { bars: 0 });
+    expect([worn, playIn(worn, 0, 1)].map((g) => stance(g)[0])).toEqual([null, "fell"]);
     const dial = foeFight(["scp_914"], ["surprise"]);
     expect([stance(dial), stance(playIn(dial, 0, 0))]).toEqual([["ajar"], ["gapes"]]);
   });
@@ -202,13 +208,26 @@ describe("how a thing stands while its rule holds it so", () => {
     };
     const rooms = ONE_HAND.flat().map((id) => [id as string, roomOf(id)] as const);
 
-    it.each(rooms)("%s: each sleeps, none stands ready, and the one a card frightens is up on that beat", (_, f) => {
+    it.each(rooms)("%s: each sleeps, none stands ready, and the one a card frightens is up on the beat its Fright lands", (_, f) => {
       const m = modelOf(f), all = f.things.map(() => "sleeps");
       expect([stance(f, m), ready(f, m)]).toEqual([all, all.map(() => null)]);
-      const enc = m.view!.encounter!;
-      const lands = { ...m, view: { ...m.view!, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === 0 ? { ...e, hp: e.hp - 1 } : e)) } } };
-      expect(stance(f, lands).map((so) => so === "sleeps")).toEqual(all.map((_, i) => i > 0));
-      expect(ready(f, lands)).toEqual(all.map(() => null));
+      // The last in the row, too much for one card: it is awake, and the noise wakes none of the rest.
+      const last = f.things.at(-1)!;
+      const plays = observe(game, f.s).legal.flatMap((l) => {
+        const r = l.action.t === "play" && (l.key as string).endsWith(`:e${last}`) ? step(game, f.s, l.action) : null;
+        return r === null || !r.ok ? [] : [modelOf({ s: r.state })];
+      });
+      const after = plays.find((x) => stance(f, x).at(-1) !== "sleeps");
+      if (after === undefined) throw new Error("no card of this hand frightens the last thing");
+      expect(stance(f, after).map((so) => so === "sleeps")).toEqual(all.map((_, i) => i < all.length - 1));
+      expect(ready(f, after)[0]).toBe(null);
+      // The step played on the page: until its Fright lands the thing sleeps, though the step's own end is known.
+      const replaying = { ...after, shown: m.obs, view: m.view };
+      expect(stance(f, replaying)).toEqual(all);
+      const enc = m.view!.encounter!, left = after.view!.encounter!.enemies.at(-1)!.hp;
+      const lands = { ...replaying, view: { ...m.view!, encounter: { ...enc, enemies: enc.enemies.map((e, i) => (i === all.length - 1 ? { ...e, hp: left } : e)) } } };
+      const asleep = (x: typeof m): readonly boolean[] => stance(f, x).map((so) => so === "sleeps");
+      expect([asleep(lands), ready(f, lands)]).toEqual([asleep(after), ready(f, after)]);
     });
 
     it("has every eye shut, and open again on the frame it wakes", () => {

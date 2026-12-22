@@ -24,7 +24,7 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, STARSTRUCK, fightId, thingId } from "../../content/keys.ts";
-import { ruleOf } from "../../mechanics/cage/foes/index.ts";
+import { putsOf, ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
@@ -997,7 +997,7 @@ describe("a thing whose own rule stops or changes its move", () => {
     expect(intentOf(lost, false, game, [], "prize")!.chips[0]!.tip).toBe("It holds a prize, so it loses its next move.");
   });
 
-  it("shows a card held what aiming it there does to the next move: SCP-173's lost and back, SCP-096's two harder", () => {
+  it("shows a card held what aiming it there does to the next move: SCP-173's lost and back, SCP-096's run at him", () => {
     const f = foeFight(["scp_173", "moth"], ["surprise", "duck"]);
     const [aimed, duck] = [`play:${f.hand[0]}:e${f.things[0]}`, `play:${f.hand[1]}`];
     const previews = (g: FoeFight) => engine.observe(g.s as BeastState).turn!.previews;
@@ -1008,23 +1008,18 @@ describe("a thing whose own rule stops or changes its move", () => {
     const shy = encOf(crying).enemies[0]!.uid as unknown as number;
     const o = engine.observe(crying);
     const hits = (i: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null | undefined): number[] => (i?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.perHit!] : []));
-    const now = o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as unknown as number) === shy)! : null;
-    expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual(hits(now!.intent).map((n) => n + 2));
+    expect(hits(o.turn!.previews[`play:${cardIn(crying, "surprise")}:e${shy}`]!.things[String(shy)]!.move?.intent)).toEqual([12]);
   });
 
-  // Regression (the same order): SCP-096's hits grew with each card aimed at it, and no word on the page said why.
-  it("says why SCP-096's hits grow, on its count and on its hit, and each SCP's hover says its rule", () => {
-    const s = fightOf("room_096", EXAMPLE_DECK, ["surprise", "hello", "duck"]);
-    const shy = encOf(s).enemies[0]!.uid as unknown as number;
-    const { markup } = render(play(s, "surprise", shy));
-    expect(markup.split("Each card you aim at it adds 2.").length - 1).toBeGreaterThanOrEqual(2);
+  it("says why O-5's hits grow, and each SCP's rule on its hover", () => {
     expect(countedWhy("beast_a2_director")).toBe("Each move of hers that gets past your Block adds 2.");
     // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
-    for (const [key, room, rule] of [["scp_096", "room_096", "each card you aim at it makes its hits 2 harder."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {
+    for (const [key, room, rule] of [["scp_096", "room_096", "Once you aim a card at it, it runs at you for 12 every turn."], ["scp_173", "room_173", "aim your last card of the turn at it, or it moves."]] as const) {
       const on = engine.observe(fightOf(room, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
       expect(figureLine("loose", on).split(rule).length - 1).toBe(1);
       expect(traitsLine(thingId(key as ThingKey))).toBeNull();
-      expect(ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
+      // One that puts a move in says the first of its rule with its moves there.
+      expect(putsOf(thingId(key as ThingKey))?.says ?? ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
     }
   });
 });
