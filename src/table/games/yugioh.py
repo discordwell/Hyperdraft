@@ -121,7 +121,8 @@ class Yugioh(TableGame):
                 return None
             now: dict[str, Any] = {"up": b.up, "since": b.born, "holds": b.on or None, "count": b.mark}
             if not b.up:
-                now |= {"down": True, "live": b.born < d.turn, "let_pass": [[kind, size] for kind, size in b.seen]}
+                now |= {"down": True, "live": b.born < d.turn, "let_pass": [[kind, size] for kind, size in b.seen if kind != Y.NOT],
+                        "ruled_out": [what for kind, what in b.seen if kind == Y.NOT]}
                 if side != me and b.id not in d.known:
                     cards[b.id] = {"hidden": True, "kind": "back", **now}
                     return b.id
@@ -263,6 +264,8 @@ def _card_told(cards: dict[str, Any], cid: Any) -> str:
                 f"{PASSED.get(p[0], p[0])}{f' of {say(p[1])}' if p[1] else ''}" if isinstance(p, list) else "?" for p in passed))
     if c.get("used_up") is True:
         said.append("used up")
+    if out := _known(c.get("ruled_out"), list):
+        said.append(f"guessed at: it does not answer {say(out)}")
     if c.get("answers"):
         said.append("answers " + say(c["answers"]))
     return ", ".join(said)

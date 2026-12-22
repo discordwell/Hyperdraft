@@ -6,6 +6,7 @@ import random
 import pytest
 
 from src.ai.core.fork import fork_for_seat
+from src.ai.yugioh import bot
 from src.ai.yugioh.port import HAND, PORT, SEATS, new_game
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
@@ -114,6 +115,8 @@ def test_a_guess_at_a_card_that_let_something_pass():
     s.do("guess", "their Mirror Force", "summon")
     assert s.at("their Mirror Force") == "their field" and "their Mirror Force" not in s.d.known and s.life[0] == 8000 - Y.GUESS_COST
     assert not s.moves("guess") and s.can("attack", "Spear Dragon")  # the battle goes on
+    s.do("end").do("end")
+    assert {m[2][0] for m in s.moves("guess", "their Mirror Force")} == {"attack", "neither"}  # what is known now is not asked
     s = watched("Mirror Force").do("guess", "their Mirror Force", "attack")
     assert s.at("their Mirror Force") == "grave" and s.life[0] == 8000
     s = watched("Trade-In", "Mirror Force").do("guess", "their Trade-In", "neither")
@@ -132,3 +135,14 @@ def test_a_look_ahead_shows_the_attack_through():
     assert not seen["sure"] and seen["board"]["foe"]["life"] == 7100
     seen = match.preview("attack:Luster Dragon:their Kuriboh")
     assert not seen["sure"] and seen["board"]["you"]["life"] in (8000, {"unsure": True})
+
+
+def test_a_bot_does_not_throw_its_monster_away_to_end_the_turn_sooner():
+    """Ending the turn was looked at a turn longer than playing on, so Cannon Soldier shot itself on turn 1."""
+    traps = ["Ring of Destruction", "Just Desserts", "Nightmare Wheel"]
+    s = Scene(mine=["Cannon Soldier"], backs=traps, hand=["Stealth Bird"], deck=DECKS["burn"].main[:30],
+              their_hand=["Luster Dragon", "Masked Dragon", "Masked Dragon", "Armed Dragon LV7", "Lightning Vortex"],
+              their_deck=DECKS["dragon"].main[:30], turn=1, plain=False)
+    s.d.summoned = True
+    assert s.can("use", "Cannon Soldier", "Cannon Soldier")
+    assert [bot.think(s.d, 0, random.Random(n), bot.HARD)[0] for n in range(3)] == ["end"] * 3
