@@ -2,178 +2,189 @@
 Server-side Pokemon mode adapter.
 
 Encapsulates the Pokemon game loop, human-action handling, action dispatch,
-action logging, and Pokemon-specific card serialization.
+the game log's lines (written from the engine's events by ``pkm_log``), and
+Pokemon-specific card serialization.
 """
 
 from __future__ import annotations
 
 import asyncio
-import time
 from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter
+from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, log_entry, zone_entry
+from .pkm_log import pokemon_line, turn_at
+from src.engine.pokemon_legal_actions import DISCARD_FIELD
+from src.engine.types import ZoneType
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
     from src.server.models import CardData, PlayerActionRequest
 
 
+def _seat_difficulty(session: "GameSession", seat: str, default: str) -> str:
+    """The seat's own profile difficulty, else the session's, else ``default``."""
+    profile = session.ai_profiles_by_player.get(seat) or {}
+    difficulty = profile.get("difficulty") or session.ai_difficulty or default
+    if hasattr(difficulty, "value"):
+        difficulty = difficulty.value
+    return str(difficulty).strip().lower()
+
+
+class PokemonSeatBots:
+    """The turn manager's ``pokemon_ai_handler``: one bot per seat.
+
+    The turn manager asks the handler for a bot seat's turn, and every choice
+    put to a bot seat (``src/engine/pokemon_choices.py``) reaches it through
+    ``make_choice``; each call goes to that seat's bot. A seat with no bot
+    raises: every caller asks only for a seat in ``turn_manager.ai_players``.
+    """
+
+    def __init__(self, bots: dict[str, Any]):
+        self.bots = bots
+
+    async def take_turn(self, player_id, state, game):
+        return await self.bots[player_id].take_turn(player_id, state, game)
+
+    def make_choice(self, player_id, choice, state):
+        return self.bots[player_id].make_choice(player_id, choice, state)
+
+
+# The zones the rules and the cards read as lists of ids.
+_RULE_ZONES = frozenset({ZoneType.HAND, ZoneType.ACTIVE_SPOT, ZoneType.BENCH, ZoneType.STADIUM_ZONE,
+                         ZoneType.LIBRARY, ZoneType.GRAVEYARD})
+
+
+def _request_for(game_state: Any, payload: dict) -> dict:
+    """The ``/action`` request that makes the engine move ``payload`` (the inverse of ``handle_action``)."""
+    kind = payload["action_type"]
+    request: dict = {"action_type": kind, "card_id": None, "source_id": None, "targets": []}
+    if kind in ("PKM_PLAY_BASIC", "PKM_PLAY_ITEM", "PKM_PLAY_SUPPORTER", "PKM_PLAY_STADIUM"):
+        request.update(action_type="PKM_PLAY_CARD", card_id=payload.get("card_id"))
+    elif kind == "PKM_EVOLVE":
+        request.update(card_id=payload.get("card_id"), source_id=payload.get("target_id"))
+    elif kind == "PKM_ATTACH_ENERGY":
+        request.update(card_id=payload.get("energy_id"),
+                       targets=[[payload["target_id"]]] if payload.get("target_id") else [])
+    elif kind in ("PKM_ATTACK", "PKM_RETREAT"):
+        target = str(payload.get("attack_index", 0)) if kind == "PKM_ATTACK" else payload.get("bench_pokemon_id")
+        request["targets"] = [[target] if target else []]
+        if payload.get(DISCARD_FIELD):
+            request["targets"].append(list(payload[DISCARD_FIELD]))
+    elif kind == "PKM_USE_ABILITY":
+        request["source_id"] = payload.get("pokemon_id")
+    elif kind == "PKM_USE_STADIUM":
+        stadium = game_state.zones.get("stadium_zone")
+        card = zone_entry(game_state, stadium.objects[0]) if stadium and stadium.objects else None
+        request.update(action_type="PKM_USE_ABILITY", source_id=card.id if card is not None else None)
+    return request
+
+
 class PokemonModeAdapter(ModeAdapter):
     """Pokemon adapter."""
+
+    action_prefix = "PKM"
+    timeout_action = "PKM_END_TURN"
+    end_turn_actions = frozenset({"PKM_END_TURN"})
 
     async def setup_game(self, session: "GameSession") -> None:
         from src.ai.pokemon_adapter import PokemonAIAdapter
 
-        if session.ai_profiles_by_player:
-            first_profile = next(iter(session.ai_profiles_by_player.values()))
-            difficulty = first_profile.get(
-                "difficulty",
-                session.ai_difficulty or PokemonAIAdapter.DEFAULT_DIFFICULTY,
-            )
-        else:
-            difficulty = session.ai_difficulty or PokemonAIAdapter.DEFAULT_DIFFICULTY
-        if hasattr(difficulty, "value"):
-            difficulty = difficulty.value
-        difficulty = str(difficulty).strip().lower()
-
-        ai_adapter = PokemonAIAdapter(difficulty=difficulty)
-        session.game.turn_manager.set_ai_handler(ai_adapter)
-
         # Detach ultra-AI seats so the Pokemon turn manager routes their turn
-        # through human_action_handler (i.e. blocks waiting on /action).
+        # through human_action_handler (i.e. blocks waiting on /action); they
+        # get no heuristic bot.
         session.detach_ultra_from_engine_ai_sets()
+
+        turn_manager = session.game.turn_manager
+        turn_manager.set_ai_handler(PokemonSeatBots({
+            seat: PokemonAIAdapter(
+                difficulty=_seat_difficulty(session, seat, PokemonAIAdapter.DEFAULT_DIFFICULTY))
+            for seat in turn_manager.ai_players
+        }))
 
         # Wire human action handler for Pokemon mode with humans OR ultra AIs.
         if session.human_players or session.has_ultra_ai:
             session.game.turn_manager.human_action_handler = (
                 lambda pid, gs: self.get_human_action(session, pid, gs)
             )
+            turn_manager.human_choice_handler = (
+                lambda pid, gs: self.get_human_choice(session, pid)
+            )
 
-        # Setup game (shuffle, draw 7, mulligans, prizes, coin flip)
+        # A person chooses their opening Active and Bench. An Ultra seat opens
+        # as before (first Basic Active, the rest benched), as Depths asks
+        # only people to defend: it is not asked while it is not its turn.
+        turn_manager.opening_choice_seats = set(session.human_players)
+
+        # Setup game (shuffle, draw 7, mulligans, opening, prizes, coin flip)
         await session.game.turn_manager.setup_game()
 
-    async def run_game_loop(self, session: "GameSession") -> None:
+    async def get_human_choice(self, session: "GameSession", player_id: str) -> None:
+        """Wait until ``player_id`` answers the engine's pending choice.
+
+        Registered as the turn manager's ``human_choice_handler``. The move
+        that led here (a Trainer played, an End Turn whose next turn knocked
+        out the Active) is done, so its request is released, and the
+        ``/choice`` route answers the wait through ``session.handle_choice``.
+        After ``HUMAN_ACTION_TIMEOUT_S`` the choice gets its default answer. A
+        game that ends meanwhile (``finish_match`` cancels the wait) returns
+        at once.
         """
-        Pokemon game loop.
+        from src.engine.pokemon_choices import default_answer
 
-        run_turn() blocks during human turns (via future) and auto-executes
-        AI turns, so we just keep calling it in a loop.
-        """
-        while not session.is_finished:
-            await session.game.turn_manager.run_turn()
-
-            # Pokemon's turn manager bypasses the MTG priority system, so
-            # `on_action_processed` never fires and the only per-action
-            # frames come from handle_action when the LLM/human submits an
-            # action through the API. When an ultra-AI subprocess dies or
-            # the agent goes idle, `get_human_action` returns its
-            # PKM_END_TURN timeout dict directly without going through
-            # handle_action — turns keep advancing but no frames are
-            # recorded, leaving the replay archive with only the initial
-            # frame from start_game(). Mirror bot_game.py's per-turn frame
-            # safety net here so /match/ ultra replays still capture the
-            # turn-by-turn progression even when the LLM falls silent.
-            if session.record_actions_for_replay:
-                active = session.game.get_active_player()
-                turn_mgr = session.game.turn_manager
-                turn_number = getattr(turn_mgr, "turn_number", 0)
-                session._record_frame(action={
-                    "kind": "turn_complete",
-                    "player_id": active,
-                    "player_name": session.player_names.get(active, active or ""),
-                    "action_type": "PKM_TURN_COMPLETE",
-                    "turn": turn_number,
-                })
-
-            if session.game.is_game_over():
-                session.is_finished = True
-                session.winner_id = session.game.get_winner()
-                if session.on_state_change:
-                    for pid in session.player_ids:
-                        state = session.get_client_state(pid)
-                        await session.on_state_change(pid, state.model_dump())
-                break
-
-            # Broadcast updated state after each turn
-            if session.on_state_change:
-                for pid in session.player_ids:
-                    state = session.get_client_state(pid)
-                    await session.on_state_change(pid, state.model_dump())
-
-    async def get_human_action(
-        self, session: "GameSession", player_id: str, game_state: Any
-    ) -> dict:
-        """
-        Callback for PokemonTurnManager.human_action_handler.
-
-        Blocks (via asyncio.Future) until the client submits a Pokemon action.
-        """
-        # Log turn start when human is prompted for action
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
-        player_name = session.player_names.get(player_id, "Player")
-        # Only log if this is a new turn (avoid double-logging)
-        if (
-            not session._game_log
-            or session._game_log[-1].turn != turn
-            or session._game_log[-1].event_type != "turn_start"
-        ):
-            self.add_log(session, f"Turn {turn} - {player_name}'s turn.", "turn_start", player_id)
-
+        choice = session.game.get_pending_choice_for_player(player_id)
+        if choice is None:
+            return
         if session._action_processed_event:
             session._action_processed_event.set()
             session._action_processed_event = None
 
-        loop = asyncio.get_event_loop()
-        session._pending_action_future = loop.create_future()
-        session._pending_player_id = player_id
-        session._action_processed_event = asyncio.Event()
-
-        # Notify the client they need to act
-        if session.on_state_change:
-            for pid in session.player_ids:
-                state = session.get_client_state(pid)
-                await session.on_state_change(pid, state.model_dump())
-
+        future = asyncio.get_event_loop().create_future()
+        session._pending_choice_future = future
+        session._pending_choice_player_id = player_id
+        session._pending_choice_id = choice.id
+        await broadcast_state(session)
         try:
-            action = await asyncio.wait_for(session._pending_action_future, timeout=300.0)
-            # Reset the dead-LLM streak whenever the seat actually acts.
-            session._pkm_consecutive_timeouts = 0
-            return action
+            await asyncio.wait_for(future, timeout=HUMAN_ACTION_TIMEOUT_S)
         except asyncio.TimeoutError:
-            # Bot-vs-bot ultra: if the ultra-agent subprocess has died (auth
-            # failure, watchdog idle-kill, OOM) the action handler never
-            # fires and we fall through to this branch on every turn,
-            # auto-ending each one via PKM_END_TURN. Without the
-            # has_lost-on-stalemate guard below, the engine would churn for
-            # 300 s/turn until a deckout fires — multiple hours after the
-            # operator-visible spectator wall-time cap. Track consecutive
-            # timeouts across both seats and short-circuit the match once
-            # we're confident no agent will act again.
-            session._pkm_consecutive_timeouts = (
-                getattr(session, "_pkm_consecutive_timeouts", 0) + 1
-            )
-            if session._pkm_consecutive_timeouts >= 3:
-                # Both seats have timed out 3 times in a row; nobody is
-                # acting. Mark the match finished so run_game_loop exits
-                # cleanly on the next iteration. winner_id stays unset
-                # (effectively a draw / abandoned match) so the archive
-                # still records what little frame data we have.
-                session.is_finished = True
-            return {"action_type": "PKM_END_TURN"}
+            if session.game.state.pending_choice is choice:
+                session.game.submit_choice(choice.id, player_id, default_answer(choice))
+        except asyncio.CancelledError:
+            # The game loop's own cancellation goes on; a wait finish_match
+            # cancelled ends here.
+            task = asyncio.current_task()
+            if task is not None and task.cancelling():
+                raise
+        finally:
+            if session._pending_choice_future is future:
+                session._pending_choice_future = None
+                session._pending_choice_player_id = None
+                session._pending_choice_id = None
 
     async def handle_action(
         self,
         session: "GameSession",
         request: "PlayerActionRequest",
     ) -> tuple[bool, str]:
-        """Handle a Pokemon-specific player action."""
+        """Handle a Pokemon-specific player action.
+
+        A move sent while the player owes their own open choice is refused with
+        that choice's prompt, before the engine is asked. ``targets[0]`` holds a
+        move's target (the attack's index, the retreat's Benched Pokemon, an
+        Energy's holder); ``targets[1]`` the Energy an attack or a retreat
+        discards (``discard_energy_ids``). A ``PKM_USE_ABILITY`` whose source is
+        the Stadium in play is the Stadium's use.
+        """
+        choice = session.game.get_pending_choice_for_player(request.player_id)
+        if choice is not None:
+            return False, f"Choose first: {choice.prompt}"
         active_player = session.game.get_active_player()
         if request.player_id != active_player:
             return False, "Not your turn"
 
         target_id = request.targets[0][0] if request.targets and request.targets[0] else None
+        discards = list(request.targets[1]) if request.targets and len(request.targets) > 1 and request.targets[1] else None
 
         # Build Pokemon action dict matching pokemon_turn.py expectations
         action_dict: dict = {"action_type": request.action_type}
@@ -196,7 +207,7 @@ class PokemonModeAdapter(ModeAdapter):
                     action_dict = {"action_type": "PKM_PLAY_BASIC", "card_id": card_id}
                 else:
                     action_dict = {"action_type": "PKM_EVOLVE", "card_id": card_id, "target_id": target_id}
-            elif CardType.ITEM in types:
+            elif CardType.ITEM in types or CardType.POKEMON_TOOL in types:
                 action_dict = {"action_type": "PKM_PLAY_ITEM", "card_id": card_id}
             elif CardType.SUPPORTER in types:
                 action_dict = {"action_type": "PKM_PLAY_SUPPORTER", "card_id": card_id}
@@ -220,12 +231,16 @@ class PokemonModeAdapter(ModeAdapter):
                 "action_type": "PKM_ATTACK",
                 "attack_index": attack_index,
             }
+            if discards:
+                action_dict[DISCARD_FIELD] = discards
 
         elif request.action_type == "PKM_RETREAT":
             action_dict = {
                 "action_type": "PKM_RETREAT",
                 "bench_pokemon_id": target_id,
             }
+            if discards:
+                action_dict[DISCARD_FIELD] = discards
 
         elif request.action_type == "PKM_EVOLVE":
             action_dict = {
@@ -235,168 +250,49 @@ class PokemonModeAdapter(ModeAdapter):
             }
 
         elif request.action_type == "PKM_USE_ABILITY":
-            action_dict = {
-                "action_type": "PKM_USE_ABILITY",
-                "pokemon_id": request.source_id,
-            }
+            stadium = session.game.state.zones.get("stadium_zone")
+            if stadium is not None and request.source_id and request.source_id in stadium.objects:
+                action_dict = {"action_type": "PKM_USE_STADIUM"}
+            else:
+                action_dict = {
+                    "action_type": "PKM_USE_ABILITY",
+                    "pokemon_id": request.source_id,
+                }
 
         elif request.action_type == "PKM_END_TURN":
             action_dict = {"action_type": "PKM_END_TURN"}
 
-        # Log the action for the game log
-        self.log_action(session, request, action_dict)
+        return await self.submit_human_action(session, request, action_dict)
 
-        # Resolve the pending future
-        if (
-            session._pending_action_future
-            and not session._pending_action_future.done()
-            and session._pending_player_id == request.player_id
-        ):
+    # --- Game log -----------------------------------------------------------
 
-            is_end_turn = request.action_type == "PKM_END_TURN"
-            pending_future = session._pending_action_future
-            processed_event = session._action_processed_event
-
-            session._pending_action_future.set_result(action_dict)
-            session._record_frame(action=request.model_dump())
-
-            timeout = 30.0 if is_end_turn else 5.0
-
-            if processed_event:
-                try:
-                    await asyncio.wait_for(processed_event.wait(), timeout=timeout)
-                except asyncio.TimeoutError:
-                    pass
-
-            if session._pending_action_future is pending_future:
-                session._pending_action_future = None
-                session._pending_player_id = None
-            if session._action_processed_event is processed_event:
-                session._action_processed_event = None
-
-            # Check for KOs after attack resolves
-            if request.action_type == "PKM_ATTACK":
-                self._check_and_log_kos(session)
-
-            await asyncio.sleep(0.05)
-            return True, "Action accepted"
-
-        return False, "No pending action expected"
-
-    # --- Logging helpers --------------------------------------------------
-
-    def log_action(
-        self,
-        session: "GameSession",
-        request: "PlayerActionRequest",
-        action_dict: dict,
-    ) -> None:
-        """Generate a log entry for a Pokemon action."""
-        player_name = session.player_names.get(request.player_id, "Player")
-        action = request.action_type
-
-        if action == "PKM_END_TURN":
-            self.add_log(session, f"{player_name} ended their turn.", "turn_end", request.player_id)
-        elif action == "PKM_ATTACK":
-            attack_idx = action_dict.get("attack_index", 0)
-            active_key = f"active_spot_{request.player_id}"
-            active_zone = session.game.state.zones.get(active_key)
-            atk_name = "?"
-            atk_dmg = ""
-            if active_zone and active_zone.objects:
-                active_obj = session.game.state.objects.get(active_zone.objects[0])
-                if active_obj and active_obj.card_def:
-                    attacks = getattr(active_obj.card_def, "attacks", []) or []
-                    if attack_idx < len(attacks):
-                        atk_name = attacks[attack_idx].get("name", "?")
-                        dmg = attacks[attack_idx].get("damage", 0)
-                        if dmg:
-                            atk_dmg = f" for {dmg}"
-                    pokemon_name = active_obj.name
-                    self.add_log(
-                        session,
-                        f"{pokemon_name} attacked with {atk_name}{atk_dmg}!",
-                        "attack",
-                        request.player_id,
-                    )
-                    return
-            self.add_log(session, f"{player_name} attacked with {atk_name}!", "attack", request.player_id)
-        elif action == "PKM_PLAY_CARD":
-            card_obj = session.game.state.objects.get(request.card_id or "")
-            card_name = card_obj.name if card_obj else "?"
-            sub = action_dict.get("action_type", "")
-            if sub == "PKM_PLAY_BASIC":
-                self.add_log(session, f"{player_name} played {card_name} to bench.", "play_basic", request.player_id)
-            elif sub in ("PKM_PLAY_ITEM", "PKM_PLAY_SUPPORTER", "PKM_PLAY_STADIUM"):
-                self.add_log(session, f"{player_name} played {card_name}.", "trainer", request.player_id)
-            elif sub == "PKM_EVOLVE":
-                self.add_log(session, f"{player_name} evolved into {card_name}.", "evolution", request.player_id)
-            elif sub == "PKM_ATTACH_ENERGY":
-                self.add_log(session, f"{player_name} attached {card_name}.", "energy", request.player_id)
-            else:
-                self.add_log(session, f"{player_name} played {card_name}.", "play", request.player_id)
-        elif action == "PKM_ATTACH_ENERGY":
-            card_obj = session.game.state.objects.get(request.card_id or "")
-            target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-            target_obj = session.game.state.objects.get(target_id or "") if target_id else None
-            card_name = card_obj.name if card_obj else "Energy"
-            target_name = target_obj.name if target_obj else "?"
-            self.add_log(session, f"{player_name} attached {card_name} to {target_name}.", "energy", request.player_id)
-        elif action == "PKM_RETREAT":
-            target_id = request.targets[0][0] if request.targets and request.targets[0] else None
-            target_obj = session.game.state.objects.get(target_id or "") if target_id else None
-            target_name = target_obj.name if target_obj else "?"
-            self.add_log(session, f"{player_name} retreated, promoting {target_name}.", "retreat", request.player_id)
-        elif action == "PKM_EVOLVE":
-            card_obj = session.game.state.objects.get(request.card_id or "")
-            card_name = card_obj.name if card_obj else "?"
-            self.add_log(session, f"{player_name} evolved into {card_name}!", "evolution", request.player_id)
-        elif action == "PKM_USE_ABILITY":
-            source_obj = session.game.state.objects.get(request.source_id or "")
-            ability_name = "?"
-            if source_obj and source_obj.card_def:
-                ability = getattr(source_obj.card_def, "ability", None)
-                if ability:
-                    ability_name = ability.get("name", "?")
-            self.add_log(session, f"{player_name} used {ability_name}.", "ability", request.player_id)
-
-    def _check_and_log_kos(self, session: "GameSession") -> None:
-        """Check for Pokemon with lethal damage and log KO entries."""
-        for pid in session.game.state.players:
-            active_zone = session.game.state.zones.get(f"active_spot_{pid}")
-            if active_zone:
-                for obj_id in active_zone.objects:
-                    obj = session.game.state.objects.get(obj_id)
-                    if obj and obj.state:
-                        hp = getattr(obj.card_def, "hp", 0) if obj.card_def else 0
-                        dmg = getattr(obj.state, "damage_counters", 0) * 10
-                        if hp > 0 and dmg >= hp:
-                            self.add_log(session, f"{obj.name} was knocked out!", "ko", pid)
-
-    def add_log(
-        self,
-        session: "GameSession",
-        text: str,
-        event_type: str,
-        player: Optional[str] = None,
-    ) -> None:
-        """Add an entry to the Pokemon game log."""
-        turn = session.game.turn_manager.turn_number if hasattr(session.game.turn_manager, "turn_number") else 0
-        session._game_log.append(
-            GameLogEntry(
-                turn=turn,
-                text=text,
-                event_type=event_type,
-                player=player,
-                timestamp=time.time(),
-            )
-        )
+    def log_line(self, session: "GameSession", event: Any) -> Optional[GameLogEntry]:
+        """The line for one engine event (``pkm_log.pokemon_line``), stamped
+        with the turn it happened in: the session reads the log when it next
+        builds a state, after the bot's whole turn."""
+        log = session.game.state.event_log
+        index = session._event_log_cursor - 1  # _drain_event_log has moved past this event
+        if not (0 <= index < len(log) and log[index] is event):
+            index = next((k for k in range(len(log) - 1, -1, -1) if log[k] is event), None)
+            if index is None:
+                return None
+        line = pokemon_line(session.game.state, session.player_names, log, index)
+        if line is None:
+            return None
+        entry = log_entry(session, line.text, line.event_type, line.player, icon=line.icon, card_ids=line.card_ids)
+        entry.turn = turn_at(log, index)[0]
+        return entry
 
     # --- Serialization ----------------------------------------------------
 
     def serialize_card(self, session: "GameSession", obj: Any, **kwargs: Any) -> "CardData":
-        """Serialize a Pokemon game object to CardData with Pokemon-specific fields."""
+        """Serialize a Pokemon game object to CardData with Pokemon-specific fields.
+
+        ``types`` and ``subtypes`` are sorted: the session lists them in set order, which moves with
+        PYTHONHASHSEED (a Trainer is TRAINER and ITEM), and a client state must not."""
         card_data = session._serialize_card(obj)
+        card_data.types = sorted(card_data.types)
+        card_data.subtypes = sorted(card_data.subtypes)
 
         # Add Pokemon-specific fields from card definition
         card_def = obj.card_def
@@ -427,7 +323,9 @@ class PokemonModeAdapter(ModeAdapter):
             ability = getattr(card_def, "ability", None)
             if ability:
                 card_data.ability_name = ability.get("name")
-                card_data.ability_text = ability.get("text")
+                # A Stadium's use is its card's text (Artazon): sent once, as the text.
+                if ability.get("text") != getattr(card_def, "text", None):
+                    card_data.ability_text = ability.get("text")
 
         # Add runtime state from ObjectState
         state = obj.state if obj.state else None
@@ -454,3 +352,83 @@ class PokemonModeAdapter(ModeAdapter):
                     card_data.attached_tool_name = tool_obj.name
 
         return card_data
+
+    # --- Client state -----------------------------------------------------
+
+    def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """Active spots, benches, the Stadium, and the hand with Pokemon fields."""
+        active_pokemon: dict = {}
+        bench: dict = {}
+        for pid in game_state.players:
+            active_zone = game_state.zones.get(f"active_spot_{pid}")
+            if active_zone and active_zone.objects:
+                obj = zone_entry(game_state, active_zone.objects[0])
+                active_pokemon[pid] = self.serialize_card(session, obj) if obj else None
+            else:
+                active_pokemon[pid] = None
+
+            bench[pid] = []
+            bench_zone = game_state.zones.get(f"bench_{pid}")
+            if bench_zone:
+                for entry in bench_zone.objects:
+                    obj = zone_entry(game_state, entry)
+                    if obj:
+                        bench[pid].append(self.serialize_card(session, obj))
+
+        stadium_card = None
+        stadium_zone = game_state.zones.get("stadium_zone")
+        if stadium_zone and stadium_zone.objects:
+            obj = zone_entry(game_state, stadium_zone.objects[0])
+            stadium_card = self.serialize_card(session, obj) if obj else None
+
+        hand = []
+        if viewer_id:
+            hand = [self.serialize_card(session, obj) for obj in session.game.get_hand(viewer_id)]
+
+        return {
+            "active_pokemon": active_pokemon,
+            "bench": bench,
+            "stadium_card": stadium_card,
+            "hand": hand,
+            "mode_state": {
+                "actions": self._offers(session, game_state, viewer_id),
+                "choice_cards": self._choice_cards(session, game_state, viewer_id),
+            },
+        }
+
+    def _offers(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> list[dict]:
+        """``offered_pokemon_actions`` for the viewer while the decision is theirs (their turn, no choice
+        open, the game on), each with the ``request`` that sends it; else none."""
+        from src.engine.pokemon_legal_actions import offered_pokemon_actions
+
+        if (not viewer_id or session.is_finished or game_state.pending_choice is not None
+                or session.game.get_active_player() != viewer_id or session.game.is_game_over()):
+            return []
+        # The rules and the cards read a zone as a list of ids, the engine's own shape. A zone holding an
+        # object instead is one the serializer tolerates (zone_entry, the recorder's zone edges) and the
+        # rules cannot read: such a state has no offers.
+        if any(not isinstance(entry, str) for zone in game_state.zones.values()
+               if zone.type in _RULE_ZONES for entry in zone.objects):
+            return []
+        offers = offered_pokemon_actions(session.game, viewer_id)
+        for offer in offers:
+            offer["request"] = _request_for(game_state, offer["payload"])
+        return offers
+
+    def _choice_cards(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """For the viewer's own open choice, each option that is a card, by option id, as ``serialize_card``
+        makes it: a card in the deck a search offers, a discard, a Pokémon; a Rare Candy pair as its Stage 2.
+        The searching seat may see what it searches; any other viewer gets nothing."""
+        choice = game_state.pending_choice
+        if not viewer_id or choice is None or choice.player != viewer_id:
+            return {}
+        cards: dict[str, Any] = {}
+        for option in choice.options or []:
+            option_id = option.get("id") if isinstance(option, dict) else option
+            if not isinstance(option_id, str):
+                continue
+            card_id = option_id.rsplit("/", 1)[-1]  # "<basic>/<stage 2>": the card it evolves into
+            obj = game_state.objects.get(card_id)
+            if obj is not None and obj.card_def is not None:
+                cards[option_id] = self.serialize_card(session, obj)
+        return cards

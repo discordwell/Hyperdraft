@@ -31,3 +31,6 @@ export const book: Book = {
 
 /** The rules of a run of this game. */
 export const run = storied(runOf(book), book, { lines: LINES, rare: RARE, always: ALWAYS, bosses: BOSS_LINES, last: LAST_FIGHT, kinds: FOES });
+
+/** The game as its manifest names it: what it holds and the rules of a run. Both are its own, not core's: a tool that reads core's content reads nothing here. */
+export const game = { content: book, rules: run };

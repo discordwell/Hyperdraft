@@ -25,6 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
+from . import faults
 from .types import (
     CardType,
     Event,
@@ -122,12 +123,7 @@ def create_emblem(
     # the emblem id (not the PW id) and its ``duration`` is forced to
     # ``"forever"`` so neither the planeswalker leaving play nor end-of-turn
     # cleanup will sweep it.
-    interceptors: list[Interceptor] = []
-    try:
-        interceptors = static_effects_fn(emblem, state) or []
-    except Exception:
-        interceptors = []
-
+    interceptors: list[Interceptor] = faults.effect(state, source_id, "emblem", static_effects_fn, emblem, state)
     for interceptor in interceptors:
         # Ensure the interceptor is properly tagged. Cards may forget to set
         # source/controller; default them to the emblem.
@@ -138,10 +134,7 @@ def create_emblem(
         # Force forever so cleanup_departed_interceptors / EOT sweeps skip it.
         interceptor.duration = "forever"
         # Stamp a fresh timestamp so layer ordering reflects creation time.
-        try:
-            interceptor.timestamp = state.next_timestamp()
-        except Exception:
-            interceptor.timestamp = 0
+        interceptor.timestamp = state.next_timestamp()
 
         state.interceptors[interceptor.id] = interceptor
         emblem.interceptor_ids.append(interceptor.id)
@@ -198,97 +191,21 @@ def _obj_can_be_targeted_by_emblem(obj, emblem_controller: str, state: GameState
     return True
 
 
-def _default_any_target(emblem: "Emblem", state: GameState) -> Optional[str]:
-    """Pick a sensible default "any target" for emblems that fire in
-    auto-resolve mode (tests, AI fallback when no priority window is open).
-
-    Strategy (in order):
-      1. The first opponent (player id) found in turn order — players
-         with hexproof (e.g. Leyline of Sanctity) are skipped.
-      2. The first creature/planeswalker controlled by an opponent on the
-         battlefield, skipping any with hexproof / shroud.
-      3. ``None`` (caller should fizzle quietly per CR 608.2b).
-    """
-    controller = emblem.controller
-    # Prefer the active opponent in player order. Players are normally
-    # untargetable only via emblem-style hexproof which we don't model
-    # at the player level today; future: check player.hexproof.
-    for pid in state.players:
-        if pid == controller:
-            continue
-        # Player-level hexproof is not yet modeled by the engine
-        # (no Player.has_hexproof flag), but the targeting layer skips
-        # them via _player_can_be_targeted. We return the player id and
-        # let downstream legality re-checks fizzle if needed.
-        return pid
-    # Fall back to any opposing battlefield permanent that doesn't have
-    # hexproof or shroud.
-    for obj in state.objects.values():
-        if obj.zone != ZoneType.BATTLEFIELD:
-            continue
-        if obj.controller == controller:
-            continue
-        types = obj.characteristics.types
-        if CardType.CREATURE not in types and CardType.PLANESWALKER not in types:
-            continue
-        if not _obj_can_be_targeted_by_emblem(obj, controller, state):
-            continue
-        return obj.id
-    return None
-
-
 def make_emblem_damage_target_react(
     emblem: "Emblem",
     *,
     event_filter: EmblemEventFilter,
     amount: int,
     description: str = "",
-    default_target_fn: Optional[Callable[["Emblem", GameState], Optional[str]]] = None,
 ) -> Interceptor:
-    """Build a triggered-ability interceptor for an emblem that deals ``amount``
-    damage to "any target" whenever the underlying ``event_filter`` matches.
-
-    This is the canonical pattern for emblems like Ral, Crackling Wit's
-    ult ("Whenever you cast an instant or sorcery spell, this emblem deals
-    4 damage to any target.") under the W22 triggered-ability framework:
-
-    * The returned interceptor is marked ``is_triggered_ability=True``, so the
-      pipeline enqueues a :class:`TriggeredStackItem` rather than firing
-      ``handler`` inline (CR 603.2 / 603.3).
-    * On stack resolution the trigger's ``effect_fn`` runs and either:
-
-      - **Auto-resolve mode** (``state.options.auto_resolve_triggers=True``,
-        the default for tests): selects a default target via
-        ``default_target_fn`` (or :func:`_default_any_target`) and emits a
-        plain :class:`Event` of type :data:`EventType.DAMAGE`. This keeps
-        existing tests deterministic while we wire real targeting.
-      - **Interactive mode**: emits a :data:`EventType.TARGET_REQUIRED`
-        event so the targeting handler opens a ``PendingChoice`` of
-        ``target_filter='any'`` (creatures / planeswalkers / players) for
-        the emblem's controller. When the player submits, the targeting
-        handler synthesises the corresponding ``DAMAGE`` event.
-
-    Args:
-        emblem: the :class:`Emblem` that owns this trigger.
-        event_filter: ``(event, state, emblem) -> bool`` — return True when
-            the trigger should fire (e.g. "instant or sorcery cast by
-            ``emblem.controller``").
-        amount: damage amount.
-        description: optional description used by the
-            :class:`TriggeredStackItem` for logging / UI.
-        default_target_fn: optional override for auto-resolve mode's
-            default target picker. Defaults to :func:`_default_any_target`.
-
-    Returns:
-        a fully wired :class:`Interceptor` ready to be returned from a
-        ``static_effects_fn``.
+    """An emblem's triggered ability that deals ``amount`` damage to any target whenever ``event_filter(event,
+    state, emblem)`` holds (Ral, Crackling Wit). As it resolves it asks its controller for the target.
     """
-    pick_default = default_target_fn or _default_any_target
-
     def _filter(event: Event, state: GameState) -> bool:
         try:
             return bool(event_filter(event, state, emblem))
         except Exception:
+            faults.tripped(state, emblem.id, "emblem")
             return False
 
     def _enumerate_any_targets(state: GameState) -> list[str]:
@@ -320,32 +237,6 @@ def make_emblem_damage_target_react(
         return options
 
     def _resolve_effect(event: Event, state: GameState) -> list[Event]:
-        """Trigger resolution body (called by W22's stack/auto-drain path)."""
-        # Decide: auto-resolve (pick default target) vs interactive (open
-        # a PendingChoice for the controller).
-        opts = getattr(state, "options", None)
-        auto = bool(getattr(opts, "auto_resolve_triggers", True)) if opts is not None else True
-
-        if auto:
-            target = pick_default(emblem, state)
-            if target is None:
-                return []
-            return [Event(
-                type=EventType.DAMAGE,
-                payload={
-                    'target': target,
-                    'amount': int(amount),
-                    'source': emblem.id,
-                    'is_combat': False,
-                },
-                source=emblem.id,
-                controller=emblem.controller,
-            )]
-
-        # Interactive: build a target_with_callback PendingChoice for "any
-        # target". When the player submits, the callback emits the DAMAGE
-        # event with the chosen target. Submission events flow back to
-        # callers via ``Game.submit_choice``.
         legal = _enumerate_any_targets(state)
         if not legal:
             # No legal targets — trigger fizzles (CR 608.2b).
@@ -397,27 +288,15 @@ def make_emblem_damage_target_react(
         # The DAMAGE event will be emitted by the choice callback.
         return []
 
-    def _handler(event: Event, state: GameState) -> InterceptorResult:
-        # Defensive fallback path: the pipeline only calls ``handler`` for
-        # plain REACT interceptors. With ``is_triggered_ability=True`` the
-        # pipeline reads ``effect_fn`` instead — but if a future caller
-        # accidentally drops the marker we still fire correctly.
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=_resolve_effect(event, state),
-        )
-
     interceptor = Interceptor(
         id=new_id(),
         source=emblem.id,
         controller=emblem.controller,
         priority=InterceptorPriority.REACT,
         filter=_filter,
-        handler=_handler,
+        handler=None,
         duration='forever',
     )
-    # W22 hooks: the pipeline consults these when ``is_triggered_ability``
-    # is set, queueing a TriggeredStackItem rather than firing inline.
     interceptor.is_triggered_ability = True
     interceptor.effect_fn = _resolve_effect
     interceptor.description = description or f'Emblem deals {int(amount)} damage to any target'

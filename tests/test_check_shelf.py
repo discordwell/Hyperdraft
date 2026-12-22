@@ -9,6 +9,7 @@ that the ask route is there in front of the games' files.
 """
 
 import json
+import shutil
 import socket
 import subprocess
 import sys
@@ -22,19 +23,14 @@ from fastapi import FastAPI
 
 from src.server.roguelike import mount_roguelikes
 
+from roguelike_shelf import folder, put
+
 ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts" / "roguelike" / "check-shelf.py"
 
 
-def _build(root: Path, gid: str) -> dict:
-    game = root / gid
-    (game / "assets").mkdir(parents=True)
-    (game / "index.html").write_text('<script src="./assets/index.js"></script>')
-    (game / "assets" / "index.js").write_text("1")
-    (game / "save-format.json").write_text(json.dumps({"key": f"yard.{gid}.save", "v": 1, "schema": 1, "contentHash": "h"}))
-    (game / "audio").mkdir()
-    (game / "audio" / "index.json").write_text('{"beds": {"a": 1}}')
-    return {"id": gid, "game": gid, "title": gid, "saveKey": f"yard.{gid}.save", "runlogFormat": 1, "formerly": [], "art": None, "wiki": False}
+def _build(root: Path, gid: str, files: dict | None = None) -> None:
+    put(root, gid, {"audio/index.json": '{"beds": {"a": 1}}', **(files or {})})
 
 
 class _Store:
@@ -98,13 +94,13 @@ def _serve(root: Path, runlog: str, ask: str = "first") -> tuple[uvicorn.Server,
     return server, f"http://127.0.0.1:{port}"
 
 
-def _check(base: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(CHECK), base], capture_output=True, text=True, timeout=60)
+def _check(base: str, *ids: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(CHECK), base, *ids], capture_output=True, text=True, timeout=60)
 
 
 def test_checks_every_game_the_server_lists_and_the_run_log_round_trip(tmp_path):
-    games = [_build(tmp_path, "alpha"), _build(tmp_path, "beta")]
-    (tmp_path / "games.json").write_text(json.dumps({"games": games}))
+    _build(tmp_path, "alpha")
+    _build(tmp_path, "beta")
     store = _Store()
     server, base = _serve(tmp_path, store.url)
     try:
@@ -123,8 +119,9 @@ def test_checks_every_game_the_server_lists_and_the_run_log_round_trip(tmp_path)
 
 
 def test_fails_when_a_listed_game_is_not_served(tmp_path):
-    games = [_build(tmp_path, "alpha"), {**_build(tmp_path / "elsewhere", "beta")}]
-    (tmp_path / "games.json").write_text(json.dumps({"games": games}))
+    _build(tmp_path, "alpha")
+    _build(tmp_path, "beta")
+    shutil.rmtree(tmp_path / "beta")
     store = _Store()
     server, base = _serve(tmp_path, store.url)
     try:
@@ -136,8 +133,24 @@ def test_fails_when_a_listed_game_is_not_served(tmp_path):
     assert "FAIL beta:" in r.stdout
 
 
+# The deploy says which games were live before it: a site that came up without its published folder lists none, and each
+# game it does list is fine.
+def test_fails_when_a_game_that_was_live_is_not_listed(tmp_path):
+    _build(tmp_path, "alpha")
+    store = _Store()
+    server, base = _serve(tmp_path, store.url)
+    try:
+        assert _check(base, "alpha").returncode == 0
+        r = _check(base, "alpha", "beta")
+    finally:
+        server.should_exit = True
+        store.server.shutdown()
+    assert r.returncode == 1
+    assert "FAIL beta was live and is not on the shelf now" in r.stdout
+
+
 def test_fails_when_runs_are_not_recorded(tmp_path):
-    (tmp_path / "games.json").write_text(json.dumps({"games": [_build(tmp_path, "alpha")]}))
+    _build(tmp_path, "alpha")
     server, base = _serve(tmp_path, "http://127.0.0.1:9")
     try:
         r = _check(base)
@@ -150,7 +163,7 @@ def test_fails_when_runs_are_not_recorded(tmp_path):
 # The ask route answers beside each game's page; registered after the games' file mounts it would never run, since
 # those answer a POST 405. The probe needs no key and asks no model.
 def test_fails_when_the_ask_route_is_behind_the_games_files(tmp_path):
-    (tmp_path / "games.json").write_text(json.dumps({"games": [_build(tmp_path, "alpha")]}))
+    _build(tmp_path, "alpha")
     store = _Store()
     server, base = _serve(tmp_path, store.url, ask="late")
     try:
@@ -165,7 +178,7 @@ def test_fails_when_the_ask_route_is_behind_the_games_files(tmp_path):
 # deploy.sh pipes this check from the deploying checkout, not from the ref it deployed: a deploy of code from before
 # the ask from a newer checkout failed on the ask after the new site was up. A server with no ask is told, not failed.
 def test_a_server_from_before_the_ask_is_told_not_failed(tmp_path):
-    (tmp_path / "games.json").write_text(json.dumps({"games": [_build(tmp_path, "alpha")]}))
+    _build(tmp_path, "alpha")
     store = _Store()
     server, base = _serve(tmp_path, store.url, ask="none")
     try:
@@ -177,14 +190,12 @@ def test_a_server_from_before_the_ask_is_told_not_failed(tmp_path):
     assert "WARN ask route: this server has none (its code is older than this check)" in r.stdout
 
 
-# The shelf links a game's rules wiki when the list says it has one (games-json.mjs reads it from the build). A listed
+# The shelf links a game's rules wiki when the list says it has one (published.py reads it from the build). A listed
 # wiki the server does not serve would be a link to a 404, so the deploy fails on it.
 def test_fails_when_a_listed_wiki_is_not_served(tmp_path):
-    alpha = {**_build(tmp_path, "alpha"), "wiki": True}
-    beta = {**_build(tmp_path, "beta"), "wiki": True}
-    (tmp_path / "beta" / "wiki").mkdir()
-    (tmp_path / "beta" / "wiki" / "index.html").write_text("wiki")
-    (tmp_path / "games.json").write_text(json.dumps({"games": [alpha, beta]}))
+    for gid in ("alpha", "beta"):
+        _build(tmp_path, gid, {"wiki/index.html": "wiki"})
+    (folder(tmp_path, "alpha") / "wiki" / "index.html").unlink()
     store = _Store()
     server, base = _serve(tmp_path, store.url)
     try:

@@ -98,45 +98,12 @@ def make_limit_break_ability(source_obj: GameObject, life_threshold: int,
     )
 
 
-def make_job_synergy(source_obj: GameObject, job: str, power_bonus: int, toughness_bonus: int) -> list[Interceptor]:
-    """
-    Job - Other creatures with the same Job subtype get +X/+Y.
-    """
-    return make_static_pt_boost(source_obj, power_bonus, toughness_bonus,
-                                 other_creatures_with_subtype(source_obj, job))
-
-
 def make_summon_etb(source_obj: GameObject, effect_fn: Callable[[Event, GameState], list[Event]]) -> Interceptor:
     """
     Summon - When this creature enters the battlefield, trigger a powerful effect.
     Wrapper for make_etb_trigger with Summon flavor.
     """
     return make_etb_trigger(source_obj, effect_fn)
-
-
-def job_filter(source: GameObject, job: str) -> Callable[[GameObject, GameState], bool]:
-    """Filter for creatures with a specific Job subtype."""
-    return creatures_with_subtype(source, job)
-
-
-def soldier_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for SOLDIER creatures you control."""
-    return creatures_with_subtype(source, "SOLDIER")
-
-
-def mage_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Mage creatures you control."""
-    return creatures_with_subtype(source, "Mage")
-
-
-def dragoon_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Dragoon creatures you control."""
-    return creatures_with_subtype(source, "Dragoon")
-
-
-def summoner_filter(source: GameObject) -> Callable[[GameObject, GameState], bool]:
-    """Filter for Summoner creatures you control."""
-    return creatures_with_subtype(source, "Summoner")
 
 
 # =============================================================================

@@ -31,7 +31,7 @@ from src.cards.hearthstone.mage import SORCERERS_APPRENTICE
 from src.cards.hearthstone.classic import FIREBALL, FROSTBOLT, ARCANE_INTELLECT
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

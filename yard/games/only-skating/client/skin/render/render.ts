@@ -9,14 +9,14 @@
 //
 // Run from yard/. The default out is art-runs/yard-only-skating/style/vigil/render under the checkout's root; a
 // figure, place, card, relic or panel goes to final/, a composed screen to screens/ (its figure mask to
-// screens/masks/), a scene to scenes/. The log of every shot (time taken, console errors) is render-log.json there.
+// screens/masks/), a scene to scenes/, the Theatre on the client's layout to theatre/ (render/theatre.ts; never kept). The log of every shot (time taken, console errors) is render-log.json there.
 
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-type Kind = "figure" | "place" | "card" | "relic" | "panel" | "screen" | "scene";
+type Kind = "figure" | "place" | "card" | "relic" | "panel" | "screen" | "scene" | "theatre" | "strip";
 type Shot = { readonly id: string; readonly file: string; readonly kind: Kind; readonly width: number; readonly height: number; readonly transparent: boolean; readonly mask: boolean };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -44,7 +44,7 @@ const SOFTWARE: readonly string[] = (() => {
   return JSON.parse(m[1]!) as string[];
 })();
 
-const FOLDER: Readonly<Record<Kind, string>> = { figure: "final", place: "final", card: "final", relic: "final", panel: "final", screen: "screens", scene: "scenes" };
+const FOLDER: Readonly<Record<Kind, string>> = { figure: "final", place: "final", card: "final", relic: "final", panel: "final", screen: "screens", scene: "scenes", theatre: "theatre", strip: "strip" };
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, ".gitignore"), "# Working renders stay on disk and are not committed (LN526); the kept ones are copied out by keep.py.\n*\n");
@@ -63,8 +63,11 @@ const server = await vite.createServer({
   cacheDir: CACHE,
   clearScreen: false,
   // three is the shell's; the yard's own type is the client package's (`import "@fontsource/league-gothic/index.css"`).
-  resolve: { alias: [{ find: /^three$/, replacement: join(three, "build/three.module.js") }, { find: /^three\/addons\/(.*)$/, replacement: `${three}/examples/jsm/$1` }, { find: /^three\/(.*)$/, replacement: `${three}/$1` }, { find: /^@fontsource\/(.*)$/, replacement: join(YARD, "packages/client/node_modules/@fontsource/$1") }] },
-  optimizeDeps: { noDiscovery: true, include: [] },
+  // React, React DOM and Pixi are the shell's, which its 3D stage route imports (render/theatre.ts reads the Theatre through
+  // it); React is CommonJS, so it is bundled once before the page loads.
+  resolve: { alias: [{ find: /^three$/, replacement: join(three, "build/three.module.js") }, { find: /^three\/addons\/(.*)$/, replacement: `${three}/examples/jsm/$1` }, { find: /^three\/(.*)$/, replacement: `${three}/$1` }, { find: /^@fontsource\/(.*)$/, replacement: join(YARD, "packages/client/node_modules/@fontsource/$1") }, { find: /^(react|react-dom|pixi\.js)(\/.*)?$/, replacement: `${join(YARD, "packages/shell/node_modules")}/$1$2` }] },
+  optimizeDeps: { noDiscovery: true, include: ["react", "react/jsx-runtime", "react/jsx-dev-runtime", "react-dom", "react-dom/client", "pixi.js"] },
+  esbuild: { jsx: "automatic" },
   server: { host: "127.0.0.1", port: 0, strictPort: false, hmr: false, watch: null, fs: { allow: [YARD, TREATMENT] } },
 });
 await server.listen();

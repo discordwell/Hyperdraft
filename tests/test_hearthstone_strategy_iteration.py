@@ -1,11 +1,14 @@
 """Focused Hearthstone strategy iteration tests."""
 
+import asyncio
+
 from src.ai.hearthstone_adapter import HearthstoneAIAdapter
 from src.cards.hearthstone.basic import BLOODFEN_RAPTOR, CHILLWIND_YETI, THE_COIN
 from src.cards.hearthstone.hero_powers import HERO_POWERS
 from src.cards.hearthstone.heroes import HEROES
 from src.engine.game import Game
-from src.engine.types import CardDefinition, CardType, Characteristics, Event, EventType, ZoneType
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, declare
+from src.engine.types import CardDefinition, CardType, Characteristics, ZoneType
 
 
 def _new_hs_game(hero1: str = "Mage", hero2: str = "Warrior"):
@@ -56,36 +59,29 @@ def test_hard_ai_uses_coin_to_unlock_much_better_curve_play():
 
 def test_fireblast_kills_one_health_threat_before_defaulting_face():
     game, p1, p2 = _new_hs_game("Mage", "Warrior")
+    ai = HearthstoneAIAdapter(difficulty="hard")
     p1.mana_crystals_available = 2
     p2.life = 30
     _summon_minion(game, p2, "Low Threat", 1, 1)
     threat = _summon_minion(game, p2, "Knife Juggler", 3, 1)
 
-    events = game.pipeline.emit(Event(
-        type=EventType.HERO_POWER_ACTIVATE,
-        payload={"hero_power_id": p1.hero_power_id, "player": p1.id},
-        source=p1.hero_power_id,
-    ))
+    asyncio.run(ai._use_hero_power(p1.id, game.state, game))
 
-    damage_events = [event for event in events if event.type == EventType.DAMAGE]
-    assert damage_events
-    assert damage_events[-1].payload["target"] == threat.id
+    assert threat.zone == ZoneType.GRAVEYARD
+    assert p2.life == 30
 
 
 def test_lesser_heal_restores_damaged_friendly_minion_when_hero_full():
     game, p1, _p2 = _new_hs_game("Priest", "Warrior")
+    ai = HearthstoneAIAdapter(difficulty="hard")
     p1.mana_crystals_available = 2
     p1.life = p1.max_life
     minion = _summon_minion(game, p1, "Injured Blademaster", 4, 7)
     minion.state.damage = 3
 
-    events = game.pipeline.emit(Event(
-        type=EventType.HERO_POWER_ACTIVATE,
-        payload={"hero_power_id": p1.hero_power_id, "player": p1.id},
-        source=p1.hero_power_id,
-    ))
+    events = asyncio.run(ai._use_hero_power(p1.id, game.state, game))
 
-    assert any(event.type == EventType.LIFE_CHANGE for event in events)
+    assert events
     assert minion.state.damage == 1
 
 
@@ -127,8 +123,8 @@ def test_minion_only_damage_spell_does_not_create_fake_face_lethal():
         mana_cost="{2}",
         characteristics=Characteristics(types={CardType.SPELL}, mana_cost="{2}"),
         text="Deal 3 damage to a minion.",
-        requires_target=True,
     )
+    declare(wrath_def, PlaySpec(target=TargetSpec()))
     wrath = game.create_object(
         name=wrath_def.name,
         owner_id=p1.id,
