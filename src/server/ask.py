@@ -22,7 +22,7 @@ It is a public site, so:
   production) because every deploy restarts the server and the cap is the day's budget, not a container's.
 - Answers are kept in memory, least recently used first out, by game, the file's ``build``, the kind, the question
   as normalised and the state; a repeated question makes no model call. A question the model answers is one of the
-  day's count, for its two calls, and one more when it is asked a second time.
+  day's count and one of its visitor's hour, for its two calls, and one more of each when it is asked a second time.
 - Nothing of a question, a state or an answer is logged, nor any source, nor the key. The key is handed to the SDK
   here and never read by it from the environment: the container's ``claude`` subprocesses inherit that environment,
   and ``ANTHROPIC_API_KEY`` there would move them onto API billing.
@@ -906,7 +906,8 @@ class Asker:
             raise Refused(429, "limit", _to_midnight(now))
         # The request is made before anything is spent: a fault in making it costs the visitor and the day nothing.
         request = request_for(wiki, s, question, kind, state)
-        wait = self._spend(self._visitor(forwarded_for), now)
+        visitor = self._visitor(forwarded_for)
+        wait = self._spend(visitor, now)
         if wait is not None:
             raise Refused(429, "limit", wait)
         self.calls += 1
@@ -914,7 +915,7 @@ class Asker:
         done: asyncio.Future = asyncio.get_running_loop().create_future()
         self.inflight[key] = done
         try:
-            answer = await self._ask(wiki, request, question, state)
+            answer = await self._ask(wiki, request, question, state, visitor)
             done.set_result(answer)
         except BaseException as e:
             # A cancelled leader (a cut connection) leaves its followers a plain no-answer.
@@ -952,7 +953,7 @@ class Asker:
         # A page from before it sent an act names none, and is sent the file's open pages alone.
         return q.strip(), kind, state, _act(data.get("act"))
 
-    async def _ask(self, wiki: Wiki, request: dict, question: str, state: dict | None) -> bytes:
+    async def _ask(self, wiki: Wiki, request: dict, question: str, state: dict | None, visitor: str) -> bytes:
         """The answer's body: the model's answer, then a check of each of its sentences against the same pages, and
         only the sentences the check finds the pages say. An answer whose opening fell to the check is asked for once
         more (``_again``); no sentence left of either is no answer. Every call together has one deadline, TIMEOUT +
@@ -972,20 +973,21 @@ class Asker:
             log.warning("ask %s: %s", wiki.game, e)
             raise Refused(503, "no-answer") from None
         if not got.opens:
-            got = await self._again(self.client, wiki, request, question, state, until) or got
+            got = await self._again(self.client, wiki, request, question, state, visitor, until) or got
         if not got.text:
             log.warning("ask %s: the check found no sentence of the answer that the pages say", wiki.game)
             raise Refused(503, "no-answer")
         kept = list(dict.fromkeys(p for p in got.pages if isinstance(p, str) and p in wiki.ids))[:5]
         return _body({"ok": True, "answer": got.text, "pages": kept, "held": got.held, "from": "model"})
 
-    async def _again(self, client: anthropic.AsyncAnthropic, wiki: Wiki, request: dict, question: str, state: dict | None, until: float) -> Answer | None:
+    async def _again(self, client: anthropic.AsyncAnthropic, wiki: Wiki, request: dict, question: str, state: dict | None, visitor: str, until: float) -> Answer | None:
         """A second answer to a question whose first lost the sentence it opens with, alone or with all the others, or
         None when that one is no better: it lost its opening too, or did not come before ``until``. An answer opens with
         what was asked, so what is left without it is a side remark: "what does grit do" was answered "Grit adds nothing to a Skill." alone in
-        one ask of five (the reading of Harrow's answers; kit, 2026-12-22). It is one more of the day's count and
-        nothing of the visitor's."""
-        if self.calls >= self.settings.per_day:
+        one ask of five (the reading of Harrow's answers; kit, 2026-12-22). It is one more of the day's count and one
+        more of the visitor's hour, and is not asked for where either has none left: taken from the day alone, one
+        address whose every answer lost its opening could use the whole site's day up (cardgames, 2026-12-22)."""
+        if self.calls >= self.settings.per_day or self._spend(visitor, _now()) is not None:
             return None
         self.calls += 1
         self._write_day()

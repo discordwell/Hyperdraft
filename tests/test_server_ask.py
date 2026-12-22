@@ -210,16 +210,17 @@ def test_an_answer_that_loses_its_opening_is_asked_for_once_more(tmp_path, model
     model.check = lambda body: _checked(*["unsaid" if "hurt" in c else "true" for c in _claims(body)])
     _game(tmp_path)
     day = tmp_path / "storage" / "yard-ask-day.json"
-    with _app(tmp_path, model, per_visitor=1, day_file=day) as client:
+    with _app(tmp_path, model, per_visitor=2, day_file=day) as client:
         r = _post(client, q="what do Cracks do")
         assert (r.status_code, r.json()["answer"], r.json()["pages"]) == (200, "As its turn starts, a foe loses 1 health for each point of Cracks.", ["t:cracks"])
         assert _post(client, q="What do Cracks do?").json() == r.json()
-    # The same request twice, two of the day's count, and one question of the visitor's (whose bucket held one).
-    assert len(model.seen) == 2 and model.seen[0]["body"] == model.seen[1]["body"]
-    assert json.loads(day.read_text())["calls"] == 2
+        # The same request twice: two of the day's count, and two of the visitor's hour, whose bucket held two.
+        assert len(model.seen) == 2 and model.seen[0]["body"] == model.seen[1]["body"]
+        assert json.loads(day.read_text())["calls"] == 2
+        assert _post(client, q="what does Wedge do").status_code == 429
 
 
-@pytest.mark.parametrize("second", ["loses-its-own", "none-said", "overloaded", "too-late", "no-more-today"])
+@pytest.mark.parametrize("second", ["loses-its-own", "none-said", "overloaded", "too-late", "no-more-today", "no-more-of-his"])
 def test_what_is_left_of_an_answer_stands_when_a_second_is_no_better(tmp_path, monkeypatch, second):
     monkeypatch.setattr(ask, "TIMEOUT", 0.6)
     monkeypatch.setattr(ask, "SPARE", 0.4)
@@ -230,14 +231,14 @@ def test_what_is_left_of_an_answer_stands_when_a_second_is_no_better(tmp_path, m
     m.check = lambda body: _checked(*["unsaid" if "hurt" in c else "true" for c in _claims(body)])
     _game(tmp_path)
     try:
-        with _app(tmp_path, m, per_day=1 if second == "no-more-today" else 9) as client:
+        with _app(tmp_path, m, per_day=1 if second == "no-more-today" else 9, per_visitor=1 if second == "no-more-of-his" else 9) as client:
             start = time.monotonic()
             r = _post(client, q="what do Cracks do")
             took = time.monotonic() - start
     finally:
         m.close()
     assert (r.status_code, r.json().get("answer")) == (200, "Guard does not stop them.") and took < 3, took
-    assert len(m.seen) == (1 if second == "no-more-today" else 2)
+    assert len(m.seen) == (1 if second.startswith("no-more") else 2)
 
 
 # A page's text ends with what players call the thing, which finds the page ("Other words for it: armor, shield."). An
