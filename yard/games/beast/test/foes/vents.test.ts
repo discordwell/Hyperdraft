@@ -18,7 +18,7 @@ describe("the One from the Vents", () => {
   });
 
   it("a card counts once however often it hits, a noise alone counts, and one that frightens nothing does not", () => {
-    const f = foeFight(["vents", "security"], [...SCARES, "put_up_bars"]);
+    const f = foeFight(["vents", "monitor"], [...SCARES, "put_up_bars"]);
     expect(own(playIn(f, 3, 0))).toBe(14);
     expect(own(playIn(f, 4))).toBe(14);
     // Aimed at another, its noise reaches this one.
@@ -27,7 +27,7 @@ describe("the One from the Vents", () => {
   });
 
   it("the card that runs it in counts, and so does a noise it hears in the cage", () => {
-    const f = foeFight([{ key: "vents", fright: 36 }, "security"], SCARES, { hard: true });
+    const f = foeFight([{ key: "vents", fright: 36 }, "monitor"], SCARES, { hard: true });
     const inside = playIn(f, 0, 0);
     expect(cageIn(inside.s, inside.game).inCage).toEqual([f.things[0]]);
     expect(own(inside)).toBe(15);
@@ -44,14 +44,14 @@ describe("the One from the Vents", () => {
   });
 
   it("a burst puts it back to its own push", () => {
-    const f = playIn(foeFight([{ key: "vents", fright: 36 }, "security"], SCARES), 0, 0);
+    const f = playIn(foeFight([{ key: "vents", fright: 36 }, "monitor"], SCARES), 0, 0);
     const turn = asShown(f);
     expect(turn.does).toBe("burst");
     expect(own(turn.after)).toBe(12);
   });
 
   it("the door is judged on what it has gathered: three small scares ask six more bars than one of their size", () => {
-    const row = (fright: number): readonly ThingPut[] => [{ key: "vents", fright }, "security"];
+    const row = (fright: number): readonly ThingPut[] => [{ key: "vents", fright }, "monitor"];
     const many = [0, 1, 2].reduce((f, i) => playIn(f, i, 0), foeFight(row(22), SCARES, { bars: 17 }));
     expect([lineOf(many, 0).panic, viewOf(many).push, asShown(many).does]).toEqual([0, 18, "burst"]);
     const one = playIn(foeFight(row(34), SCARES, { bars: 17 }), 0, 0);

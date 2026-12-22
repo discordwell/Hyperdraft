@@ -47,6 +47,7 @@ import { INTRO } from "./intro.ts";
 import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
+import { heldNow } from "./table.tsx";
 import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
 
@@ -170,7 +171,7 @@ export const facts: FactsTable<Shape> = {
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
     // Those a thing took lie there too, and its line says them (mechanics/cage/foes; 2026-12-22).
     const back = e.standing?.length ?? 0;
-    const boxed = back - (cageOf(o)?.things.reduce((n, x) => n + (x.foe?.holds?.length ?? 0), 0) ?? 0);
+    const boxed = back - heldNow(o).length;
     const toPlay = playsLeft(gameAt(o), e);
     Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - back, [VALUE.box]: boxed });
     // While the game waits on a choice from the hand, no card can be played and the page counts none: a count of 0 there
@@ -221,7 +222,9 @@ export const facts: FactsTable<Shape> = {
     // While the hand waits on a choice the turn is null, and which of the discard pile are out cannot be told: none is placed.
     if (o.turn !== null) for (const c of e.discard) at[WHERE.card(uidOf(c.uid))] = out.has(uidOf(c.uid)) ? "played" : "discard";
     const boxed = new Set((e.standing ?? []).map(uidOf));
-    for (const c of e.exhausted) at[WHERE.card(uidOf(c.uid))] = boxed.has(uidOf(c.uid)) ? "box" : "exhausted";
+    // One a thing took lies in no pile the page draws: that thing's line names it.
+    const held = new Set(heldNow(o));
+    for (const c of e.exhausted) if (!held.has(uidOf(c.uid))) at[WHERE.card(uidOf(c.uid))] = boxed.has(uidOf(c.uid)) ? "box" : "exhausted";
     // The cards a look shows while it waits (the shell's shared look, ui/Sort.tsx): each leaves the look on its answer.
     if (e.pending?.choice === "scryPlace") for (const c of [...e.pending.window, ...e.pending.revealed]) at[WHERE.card(uidOf(c.uid))] = "look";
     const inside = inCageNow(o);
