@@ -95,27 +95,28 @@ export const BOATS = {
 // ---------------------------------------------------------------- what a hull is drawn with
 const SUN = { value: new T.Vector3(0, 1, 0) }
 export const sunAt = (v) => SUN.value.copy(v)
-const V = (rim) => `varying vec3 vN, vP, vC; varying float vS; void main(){ vec3 p = position, n = normal; ${rim ? 'vec2 o = n.xz; p.xz += o/max(length(o), 0.35)*0.85; p.y -= 1.4;' : ''} vP = p; vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
+const V = (rim) => `varying vec3 vN, vP, vC; varying float vS, vY; void main(){ vec3 p = position, n = normal; ${rim ? 'vec2 o = n.xz; p.xz += o/max(length(o), 0.35)*0.85; p.y -= 1.4;' : ''} vP = p; vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
   #ifdef USE_INSTANCING
     p = (instanceMatrix*vec4(p, 1.0)).xyz; n = mat3(instanceMatrix)*n;
   #endif
   #ifdef USE_INSTANCING_COLOR
     vC *= instanceColor;
   #endif
-  vN = normalize(mat3(modelMatrix)*n); gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); }`
-const F = `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun, uWarm; uniform float uDark, uCut, uGone, uSnow, uRim, uFade; uniform vec2 uFrom;
+  vN = normalize(mat3(modelMatrix)*n); vec4 w = modelMatrix*vec4(p, 1.0); vY = w.y; gl_Position = projectionMatrix*viewMatrix*w; }`
+const F = `varying vec3 vN, vP, vC; varying float vS, vY; uniform vec3 uSun, uWarm, uTo; uniform float uDark, uCut, uGone, uSnow, uRim; uniform vec2 uFrom;
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
-  void main(){ if(uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0))) discard; vec3 edge = vec3(0.0);
+  void main(){ if(vY < -4.0 || uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // under the ice, or on the other side of the break
+    vec3 edge = vec3(0.0);
     if(uGone > 0.0){ float g = dot(vP.xz, uFrom)/18.0*0.5 + 0.5 + (hash(floor(vP.xz*0.9)) - 0.5)*0.5, k = uGone*1.7 - 0.35; if(g < k) discard; edge = vec3(1.0, 0.80, 0.48)*3.0*smoothstep(0.22, 0.0, g - k); }
     vec3 N = normalize(vN), al = mix(vC, vec3(0.80, 0.87, 0.95), uSnow*smoothstep(0.35, 0.8, N.y)*0.6); float l = max(dot(N, uSun), 0.0);
-    vec3 c = al*(vec3(1.0, 0.90, 0.80)*1.05*l + vec3(0.17, 0.23, 0.34)*(0.7 + 0.3*N.y)) + al*vS*(1.0 - uDark)*0.62; c += (al*0.8 + 0.25)*uWarm*(0.45 + 0.55*max(dot(N, normalize(vec3(uFrom.x, 0.9, uFrom.y))), 0.0)) + edge;
-    c *= uRim; c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), uFade); }`
-const skin = (rim) => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, transparent: false, uniforms: { uSun: SUN, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uSnow: { value: 0 }, uRim: { value: rim ? 0.05 : 1 }, uFade: { value: 1 }, uFrom: { value: new T.Vector2(1, 0) } }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F })
+    vec3 c = al*(vec3(1.0, 0.90, 0.80)*1.05*l + vec3(0.17, 0.23, 0.34)*(0.7 + 0.3*N.y)) + al*vS*(1.0 - uDark)*0.62; c += (al*0.8 + 0.25)*uWarm*(0.45 + 0.55*max(dot(N, uTo), 0.0)) + edge;
+    c *= uRim; c = 1.0 - exp(-c*1.35); gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0/2.2)), 1.0); }`
+const skin = (rim) => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, transparent: false, uniforms: { uSun: SUN, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uCut: { value: 0 }, uGone: { value: 0 }, uSnow: { value: 0 }, uRim: { value: rim ? 0.05 : 1 }, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from her */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards her */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F })
 const geo = (name) => shape(`boat ${name}`, SHAPES[name], 5)
 /** One ship: its hull twice, the second a little wider and black, so that it stands off the light it lies in. */
 export function body(name) {
   const g = new T.Group(), a = new T.Mesh(geo(name), skin(false)), b = new T.Mesh(geo(name), skin(true)); a.renderOrder = 1; g.add(b, a); g.skins = [a.material, b.material]
-  g.dress = (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.set(o[k]); else if (u.value.isVector2) u.value.set(...o[k]); else u.value = o[k] } }; return g
+  g.dress = (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }; return g
 }
 /** What is left of a ship: plates, n at most. */
 export function chips(n) { const m = new T.InstancedMesh(shape('boat chip', (g) => hue(g, '#ffffff', 0.12).prism([[0.6, -0.35], [0.4, 0.45], [-0.5, 0.3], [-0.6, -0.4]], -0.14, 0.14, { bev: 0.05, both: true })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.count = 0; return m }

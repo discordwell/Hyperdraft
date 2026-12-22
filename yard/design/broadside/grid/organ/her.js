@@ -59,11 +59,11 @@ const whole = (hurt) => clamp(Math.ceil(LIGHTS * (1 - hurt) - 1e-6), 0, LIGHTS)
 function burn(p, n) { p.at0.lights = n; while (p.dark.length > LIGHTS - n) p.dark.pop(); for (const i of [5, 11, 0, 6, 4, 10, 1, 7, 3, 9, 2, 8]) if (p.dark.length < LIGHTS - n && !p.dark.includes(i)) p.dark.push(i) }
 /** the district nearest to a place on her that still has its light */
 const nearest = (p, x, z) => LANTERNS.map((l, i) => [Math.hypot(l.x - x, l.z - z), i]).filter(([, i]) => !p.dark.includes(i)).sort((a, b) => a[0] - b[0])[0]?.[1]
-/** Something lands on her. It is told beside whatever she is doing, for she may be going or turning. */
-export function struck(p, at, { harm = true, part = 1 / LIGHTS } = {}) {
+/** Something lands on her. It is told beside whatever she is doing, for she may be going or turning. over: it is what she runs over, and she does not notice: only the light goes out */
+export function struck(p, at, { harm = true, part = 1 / LIGHTS, over = false } = {}) {
   const [x, z] = own(p, at), gone = []; if (harm) p.at0.hurt += part
   for (let n = p.at0.lights - whole(p.at0.hurt); n > 0; n--) { const k = nearest(p, x, z); if (k == null) break; p.dark.push(k); gone.push(k); p.at0.lights-- }
-  if (gone.length) voice.out(Math.sign(z)); else voice.knock(Math.sign(z)); p.blows.push({ gone, x, z, t0: clock, k: harm ? 1 : 0.5 })
+  if (gone.length) voice.out(Math.sign(z)); else voice.knock(Math.sign(z)); p.blows.push({ gone, x, z, t0: clock, k: over ? 0 : harm ? 1 : 0.5 })
 }
 
 // ---------------------------------------------------------------- the motions: each gives { len, f(t), end }
@@ -119,7 +119,7 @@ function live(p, dt) {
 function shine(p) {
   const at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), w = at(LAMP[0], LAMP[1], 0); light.glow(w, 46, WARM, 0.75 * p.lamp, { halo: 0.7, core: 0 }); light.glow(w, 15, '#ffe2b4', Math.min(1, p.lamp))
   LANTERNS.forEach((l, i) => { const k = p.lit[i] * p.house[l.z > 0 ? 0 : 1]; light.glow(at(l.x, l.y, l.z), 17, WARM, 0.55 * k, { halo: 0.8, core: 0 }); light.glow(at(l.x, l.y, l.z), 8, '#ffe6bd', k) })
-  for (const b of p.blows) { const m = at(b.x, 24, b.z), k = b.k * Math.max(0, 1 - (clock - b.t0) / 0.5) ** 2; light.glow(m, 44, '#ffffff', k * 0.9); light.glow(m, 90, '#8fb4ff', k * 0.5, { core: 0 }) }
+  for (const b of p.blows) { const m = at(b.x, 24, b.z), k = b.k * Math.max(0, 1 - (clock - b.t0) / 0.5) ** 2; light.glow(m, 26, '#ffffff', k * 0.9); light.glow(m, 48, '#8fb4ff', k * 0.45, { core: 0 }) }
   let used = 0; for (let k = 0; k < SHOTS; k++) { const e = p.fired[k], age = e ? clock - e.t0 : -1, on = age >= 0 && age < 14; U.uShot.value[k] = on ? age : -1; if (on) used = k + 1; if (!e || age > 0.9) continue
     const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); e.guns.forEach((g, i) => { const s = age - (i % 5) * 0.028; if (s < 0) return; const m = at(g.x + g.dir[0] * g.L * 0.5, g.y, g.z + g.dir[1] * g.L * 0.5), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 6); light.streak(m.clone().addScaledVector(d, 8 + 30 * (1 - f)), m, 5, HOT, f * 1.3, 1.7); light.glow(m, 20, WARM, f * 0.8, { core: 0 }); light.glow(m, 8, '#fff0d8', f)
       if (i % 2) return; const q = s / 0.24, off = m.clone().sub(a); off.addScaledVector(d, -off.dot(d)); if (q < 1.5) { const far = b.clone().addScaledVector(d, 20).add(off), from = m.clone().lerp(far, clamp(q - 0.45)), to = m.clone().lerp(far, clamp(q)); light.streak(from, to, 2.2, '#ffe0b0', 1, 0.2) } }) }
