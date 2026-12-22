@@ -310,7 +310,7 @@ export type KeepsakeCtx = {
   /** The cards laid this Work (`workEnd`). */
   readonly row?: readonly LaidCard[];
   /** What the Work reads of the fight, where the point is read in a Work with no `es`: the marks, the front foe, rings. */
-  readonly port?: Pick<WorkPort, "marks" | "statuses" | "foes" | "emit">;
+  readonly port?: Pick<WorkPort, "marks" | "statuses" | "foes" | "foesAsk" | "emit">;
 };
 
 /** The keepsakes a point's context holds. */
@@ -432,10 +432,10 @@ function marksOf(x: KeepsakeCtx): number {
 /** The different statuses on the front foe: through the Work's port, or the fight. */
 function frontStatuses(x: KeepsakeCtx): number {
   if (x.port !== undefined) {
-    const front = x.port.foes()[0];
+    const front = (x.port.foesAsk?.line("front", -1, -1) ?? x.port.foes())[0];
     return front === undefined ? 0 : x.port.statuses(front);
   }
-  const front = x.es?.enc.enemies[0];
+  const front = x.es?.enc.enemies.find((e) => x.c?.foes?.[e.uid]?.hangs !== true);
   return front === undefined ? 0 : Object.values(front.statuses as Readonly<Record<string, number>>).filter((s) => s > 0).length;
 }
 

@@ -878,7 +878,9 @@ const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in 
  * for each of three wolves, and the foes had no numbers).
  */
 function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
-  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null];
+  // 2026-12-22: the block a foe's question stands on, and the one it goes to.
+  const at = f.at === undefined ? null : `at block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
 }
 
