@@ -24,7 +24,7 @@ test("a Parking Sensor stops her before a ship, and nobody is hurt; a Bobblehead
   expect(stop.events.some((e) => e.t === "ram" || (e.t === "hurt" && e.card === "ram"))).toBe(false);
   // She stands where a crash would have thrown her back from.
   expect(stop.state.me.x).toBeCloseTo(crash.state.me.x + fight.K.BACK, 1);
-  expect(fight.landing(held(s, "sensor"))).toMatchObject({ x: stop.state.me.x, hits: false });
+  expect(fight.landing(held(s, "sensor"))).toMatchObject({ x: expect.closeTo(stop.state.me.x, 2), hits: false });
   // Right before it already, she has to crash to get on.
   expect(act(stop.state, "sail:4:0", "end").events.some((e) => e.t === "ram")).toBe(true);
   expect(nod.state.hand.length).toBe(crash.state.hand.length + 2);

@@ -5,7 +5,7 @@ const DRAW = 0.46 // she draws level with a ship, and holds there
 
 const lengthOf = (p) => { let l = 0; for (let i = 3; i < p.length; i += 3) l += Math.hypot(p[i] - p[i - 3], p[i + 1] - p[i - 2]); return l }
 /** Hits that no horn of yours made: a ship run into, two that crash, a thing on the road. */
-const DULL = new Set(['ram', 'crash', 'mine', 'fire', 'spark'])
+const DULL = new Set(['ram', 'crash', 'mine', 'fire', 'spark', 'tank'])
 
 /**
  * Every event with the second it lands (`z`), and the second its horn is blown (`q`) when one is. `me`: your own drive, when she sets off, how she runs (`prog`: a
@@ -56,7 +56,7 @@ export function timeline(all) {
       else if (e.t === 'miss') e.z = e.q = T
       else if (e.t === 'dies' || e.t === 'yields') e.z = (last ? last.z : T) + 0.24
       else if (e.t === 'hurt' && l.some((c) => c.t === 'crash' && c.from === e.from)) e.z = T
-      else if (['port', 'starboard', 'bow', 'round'].includes(e.side) && !e.wake && !DULL.has(e.card) && (e.t === 'hit' || e.t === 'hurt' || e.t === 'cover' || e.t === 'smoked')) honk(e, T)
+      else if (['port', 'starboard', 'bow', 'stern', 'round'].includes(e.side) && !e.wake && !DULL.has(e.card) && (e.t === 'hit' || e.t === 'hurt' || e.t === 'cover' || e.t === 'smoked')) honk(e, T)
       else e.z = T + (e.card === 'crash' ? 0.12 : 0)
       knock(e)
       if (e.t === 'hit') last = e

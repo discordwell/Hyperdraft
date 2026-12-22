@@ -9,8 +9,8 @@ export type Load = { readonly c: string; g?: number; w?: number; old?: 1; /** It
 /** One gun of a driver. `touch`: what it does by driving into you; `round`: to everything near it, once it stands. */
 export type Gun = { readonly side: Side | "touch" | "round"; readonly reach?: number; readonly hit: number };
 
-/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. `on`: nor does it: it goes straight on and never looks. Both run into what is in the way. */
-export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow" | "on";
+/** How a driver chooses its course: what it wants of where it ends, and how it goes there. `follow`: it chooses none, and drives wherever you end. `lead`: just before you, on your way. `plow`: through the place where you stand, as early as it can. `copy`: nor does it: it drives the course you drive, from where it is. `on`: nor does it: it goes straight on. These three never look where they go, and run into what is in the way. */
+export type Wish = "point" | "pass" | "cut" | "curl" | "park" | "follow" | "copy" | "on" | "lead" | "plow";
 
 /** A driver, as data. */
 export type Kind = {
@@ -38,6 +38,12 @@ export type Kind = {
   readonly shuts?: true;
   /** A part that is left behind when what tows it is wrecked. */
   readonly load?: true;
+  /** It hits nobody: what it runs into it shoves along for the rest of its drive. So much each space costs you that is left when you can go no farther. */
+  readonly plow?: number;
+  /** Wrecked, it blows up when whoever is driving has stopped, and hits everything within so far of it. */
+  readonly blows?: { readonly reach: number; readonly hit: number };
+  /** Whoever it hits brakes: it drives no farther than the slowest the turn after. */
+  readonly brakes?: true;
   /** It drives in lanes: it changes them without turning, and where the road ends it drives off and comes in again at the other end. */
   readonly lanes?: true;
 };
@@ -106,7 +112,7 @@ export type Fight = {
   rng: number;
   hp: number;
   max: number;
-  me: { x: number; y: number; h: number; len: number };
+  me: { x: number; y: number; h: number; len: number; /** The turn in which you have to go slow. */ slow?: number };
   /** The course drawn: length, bend, and how far she swings at its end. */
   plan: { len: number; turn: number; swing: number };
   /** What went to the wheel this turn; `n` counts the cards. */
@@ -179,7 +185,7 @@ export type Ev = {
   readonly close?: boolean;
   /** It aims at you, so it is hit double. */
   readonly aims?: boolean;
-  /** Of the examiner's item: whether it was done, or can no longer be. */
+  /** Of the examiner's item: whether it was done, or can no longer be. Of one that leaves: whether for good. */
   readonly done?: boolean;
   readonly tar?: boolean;
   readonly again?: 1;

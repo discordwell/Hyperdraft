@@ -198,6 +198,7 @@ export const ROADSIDE_WORDS: RoadsideWords = {
 /** What each driver does. "You" is the student; it hits its friends just as hard. */
 export const DRIVER_WORDS: DriverWords = {
   ahead: (reach, hit) => `Honks ahead at everything in line within ${reach}, for ${hit}`,
+  back: (reach, hit, brakes) => `Honks out of its back at everything in line within ${reach}, for ${hit}${brakes ? `, and steps on the brakes. If that hits you, you can drive no more than ${K.SLOW} next turn` : ""}`,
   sides: (reach, hit) => `Honks both ways at every ship it passes within ${reach}, for ${hit}`,
   oneSide: (reach, hit) => `Honks at every ship it passes within ${reach}, for ${hit}: from its left side one turn, from its right side the next`,
   everyOther: () => "Its sides are open every other turn",
@@ -209,7 +210,10 @@ export const DRIVER_WORDS: DriverWords = {
   straight: () => "Never turns",
   heavy: () => "Too heavy to shove, and a crash hurts it half as much",
   left: () => "Is left behind when the ship in front is wrecked",
-  lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end",
+  lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end, unless it is the last one left",
+  blows: (reach, hit) => `Wrecked, it blows up as soon as whoever is driving has stopped, and hits everything within ${reach} for ${hit}, drivers too`,
+  plows: (hit) => `Hits nobody. What is in its way it shoves along for the rest of its drive, ships, wrecks and you. You lose ${hit} for each space left when you can be shoved no farther`,
+  copies: (most) => `Drives the way you drive: as far, up to ${most}, and with the same bend. It looks only at you, and what gets in its way it crashes into. That takes ${K.CRASH} off both for each space it had left`,
   on: (hit) => `Never looks up. It goes straight on and crashes into the first thing in its lane, for ${hit}. It takes ${K.CRASH} for each space it had left`,
 };
 
