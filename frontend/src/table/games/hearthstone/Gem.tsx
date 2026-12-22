@@ -78,11 +78,14 @@ export interface GemProps {
   quiet?: boolean;
   /** What it was printed as: more shines, less is dull. */
   printed?: number;
+  /** What it would be, where the board after the move does not say it: a minion that falls is a card with its printed numbers again. */
+  falls?: boolean;
 }
 
-export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed }: GemProps) {
+export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, falls }: GemProps) {
   const { board, preview, bind } = usePlay();
-  const now = of ? valueAt(board, of) : n, change = (of && preview?.change(of)) || null;
+  const now = of ? valueAt(board, of) : n, will = (of && preview?.change(of)) || null;
+  const change = !falls ? will : kind === 'health' ? { to: 0, by: -Number(now) } : null;
   if (now === undefined && !change) return null;
   if (quiet && !now && !change) return null;
   const shown = change ? change.to : now, size = Number(shown);
