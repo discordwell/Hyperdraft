@@ -2,10 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
-import { actionId, enemiesOfCase, enemyId, stepKey } from "@yard/core";
+import { actionId, enemiesOfCase, enemyId, enemyMaxHp, stepKey } from "@yard/core";
 import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
 import type { Behaviour, Claim } from "../src/behaviour.ts";
-import { aboutPercent, describeEnemy, describePattern, foeOrder, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
+import { aboutPercent, describeEnemy, describePattern, foeHealthByDay, foeOrder, healthByDay, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
 import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
@@ -30,8 +30,25 @@ describe("enemy sentences", () => {
 
   it("say what a case's own swap does and which step makes it (the owner's late notes, 2026-12-06, item 10: Mayor Hale's \"Harrow Endures, Alone\" was named and never said)", () => {
     // Act 3's Hale went with the Spur (Her Mark 4c, C10); the Choir's Stop the singing swaps the Choristers' move. Hymnal
-    // 11 since Her Mark 5's whole run (Act 3's hits a quarter more).
-    expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 11 replaces Hold the Note for the rest of the fight.");
+    // 14 on this tuning.
+    expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 14 replaces Hold the Note for the rest of the fight.");
+  });
+
+  // Regression (2026-12-22): a page said "HP 22" of an enemy whose plate in the fight said 33: Act 2's people have more
+  // each day, and an elite of Act 1 has less on an early one.
+  it("say what health a foe has by the day, where the day changes it, and nothing where it does not", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      for (const e of Object.values(noir.content.enemies)) {
+        const cases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(e.id));
+        const met = new Set(cases.flatMap((c) => Array.from({ length: 12 }, (_, i) => enemyMaxHp(noir, { difficulty, day: i + 1 }, e, c))));
+        expect(healthByDay(noir, e, difficulty), e.id).toEqual(met.size < 2 ? null : [Math.min(...met), Math.max(...met)]);
+      }
+    }
+    const torpedo = noir.content.enemies[enemyId("torpedo")]!;
+    const [least, most] = healthByDay(noir, torpedo, "regular")!;
+    expect(foeHealthByDay(noir, torpedo)).toBe(`How much depends on the case and the day you go in: ${least} to ${most}.`);
+    expect(foeHealthByDay(noir, noir.content.enemies[BIG_SAL]!)).toMatch(/^How much depends on the case and the day you go in: \d+ to \d+, or \d+ to \d+ on Hard\.$/);
+    expect(foeHealthByDay(noir, noir.content.enemies[RAGMAN]!)).toBeNull();
   });
 
   // Regression (2026-12-22): the page gave Regular's hits alone, so a player on Hard read a number no foe hit for.

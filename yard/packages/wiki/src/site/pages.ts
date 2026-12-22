@@ -9,7 +9,7 @@ import type { CardId, EnemyDef, FavorDef } from "@yard/core";
 import { RACK, andList, cardDef, cardTextAt, caseSlots, hasEnergyPool, mechFoeBody, orList, pluralOf, relicWord, wordsOf } from "@yard/core";
 import { firstMet } from "../ask.ts";
 import type { Part, Sentence } from "../behaviour.ts";
-import { besides, plainSentence, traitLines } from "../behaviour.ts";
+import { besides, foeHealthByDay, plainSentence, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
 import { hasSteps, healthSaid, kitKinds, onMap, roleSaid, tierSaid } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
@@ -583,6 +583,7 @@ function enemyPage(model: Model, e: EnemyFacts): string {
   const from = enemyPath(e);
   const d = e.def;
   const own = placed(model.own.enemyParts?.(d.id) ?? []);
+  const byDay = mechFoeBody(model.game, d.id) === null ? foeHealthByDay(model.game, d) : null;
   const does =
     own.moves.length > 0
       ? `${partsOf(model, from, own.moves)}${sentencesHtml(model, from, besides(model.game, d))}`
@@ -594,7 +595,8 @@ ${sentencesHtml(model, from, e.behaviour.sentences)}`;
 <dt>Role</dt><dd>${esc(roleSaid(model.game, d.role))}</dd>
 ${mechFoeBody(model.game, d.id) !== null ? `<dt>Body</dt><dd>${esc(mechFoeBody(model.game, d.id)!)}</dd>` : `<dt>${healthHead(model)}</dt><dd>${e.hpRegular}${hardText(model, e) === String(e.hpRegular) ? "" : `; on Hard ${esc(hardText(model, e))}`}</dd>`}
 </dl>
-${own.moves.length > 0 ? "" : `<h2>Intents</h2>
+${byDay === null ? "" : `<p class="small">${esc(byDay)}</p>
+`}${own.moves.length > 0 ? "" : `<h2>Intents</h2>
 ${intentRows(model, from, e)}
 <p class="muted small">${model.own.lines.intents(cite(model, from))}${a(from, "glossary.html#intents", "Intent icon key")}</p>
 `}${drawnAs(model, from, e)}

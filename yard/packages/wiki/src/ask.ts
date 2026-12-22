@@ -10,7 +10,7 @@
 
 import type { EnemyDef, Game, WikiData } from "@yard/core";
 import { enemyMaxHp, initialRun, mechFoeBody, modulesOf, relicText, rulesOf, seed } from "@yard/core";
-import { foeOrder, foeRules } from "./behaviour.ts";
+import { foeHealthByDay, foeOrder, foeRules } from "./behaviour.ts";
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
@@ -60,8 +60,10 @@ function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
   const move = (m: ReturnType<typeof foeMoves>[number]): string => `${m.name}: ${moveDoes(m.name, m.text)}.${m.hard === null ? "" : ` On Hard: ${moveDoes(m.name, m.hard)}.`}`;
   const { first, moves, after } = placed(own.parts?.(d.id) ?? []);
   const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
+  const byDay = mechFoeBody(game, d.id) === null ? foeHealthByDay(game, d) : null;
   return [
     `${mechFoeBody(game, d.id) ?? `${health} ${d.hp}${hardHp === d.hp ? "" : `, ${hardHp} on Hard`}`}.`,
+    ...(byDay === null ? [] : [byDay]),
     ...lines(first),
     ...(moves.length > 0 ? lines(moves) : [foeOrder(game, d, own.called), ...foeMoves(game, d).map(move)]),
     ...foeRules(game, d),
