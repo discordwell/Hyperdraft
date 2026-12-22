@@ -681,7 +681,7 @@ export const ART = {
   post: "bg/cells/post",
   home: "bg/block/home",
   intro: (n: 1 | 2 | 3) => `panel/intro_${n}`,
-  close: (act: number) => `panel/act${act}_close`,
+  close: (act: number) => `scene/a${act}-close`,
   lost: "panel/loss",
   /** A fallen person, lying (LN208): stood in by the nearest picture the game has until the 3D redo paints them (LN193). */
   fallen: (role: FallenRole) => `fallen/${role}`,
