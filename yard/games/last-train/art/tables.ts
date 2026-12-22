@@ -27,6 +27,11 @@ import { tablesFromData } from "../../../tools/art/catalog.ts";
 import type { ArtTables, Picture, Skip } from "../../../tools/art/jobs.ts";
 import { SIZE, cap, cardPicture, isSkip, relicPicture, sentence } from "../../../tools/art/jobs.ts";
 import { personBust } from "../../../tools/art/people.ts";
+import type { GrownFigure, Like } from "./grown.ts";
+import { readGrown } from "./grown.ts";
+
+/** The grown game's cards, foes, riders and fittings, in the words their pictures were painted from (take-in.ts). */
+const GROWN = readGrown();
 
 const WORLD = "a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train";
 const LEFT = "three-quarter view facing screen-left";
@@ -398,6 +403,7 @@ const CARS: Readonly<Record<string, Car>> = {
     "azure",
     "the domed lid flung right up and back on its hinge, and one great tongue of pale blue flame with a lemon heart roaring up out of the bowl and bending forward over its rim toward screen-left; the horned fork swinging on its hook",
   ),
+  ...Object.fromEntries(Object.entries(GROWN.cards).map(([id, c]) => [`car_${id}`, enamelled(`${c.name}'s car`, c.car, c.paint, c.work)])),
 };
 
 const ENGINE_LOOK =
@@ -451,6 +457,11 @@ const MACHINES: Readonly<Record<string, Machine>> = {
     },
   },
 };
+
+/** The idle's share of the hero's, which sets a grown figure's pixels (not the size it is drawn at), by what it was painted beside. */
+const PIXELS: Readonly<Record<Like, number>> = { machine: 1.3, train: 1.1, imp: 1.6, devil: 1.7, horseman: 1.5, animal: 1.2, cow: 1.1, cows: 1.1 };
+/** A foe or a rider of the grown game. The words that frame it are the kit's (the painter's README), so these are what it is, not its whole prompt. */
+const grownFigure = (f: GrownFigure) => ({ name: f.name, kind: f.who, look: f.look, from: "idle" as const, ...(f.wide === true ? { wide: true } : {}), height: PIXELS[f.like], poses: f.poses });
 
 /** What the story's scenes share: who is in them as the packet paints them, and where a wide window cuts them. */
 const STORY = {
@@ -613,6 +624,7 @@ export const art: GameArt = {
         hit: "struck from screen-left: thrown back onto its haunches, head twisted away and jaws shut, legs splayed, tail tucked; exact profile facing screen-left",
       },
     },
+    ...Object.fromEntries([...Object.entries(GROWN.foes), ...Object.entries(GROWN.riders)].map(([id, f]) => [id, grownFigure(f)])),
     // The engine and each car are figures of the stage: the shell stands each by its feet and its height, so a car
     // coupling on, firing and leaving are the stage's own beats. Their pictures are made below (`vehicles`), in a
     // vehicle's own words; these rows give the finals their facing and their pixels, and the handoff their words.
@@ -1040,7 +1052,12 @@ export function artTables(ctx: TableCtx): ArtTables {
   const cards = Object.entries(CARD_WORDS)
     .filter(([id]) => id in ctx.content.cards)
     .map(([id, subject]) => cardPicture({ key: `card/${id}`, file: `card.${id}`, subject, game: art.game }, ctx.recipe));
-  const own = [...vehicles(ctx), ...rider(ctx, "devil"), ...rider(ctx, "devil_rider"), ...cards, clinkerBust(ctx)];
+  // Ahead of the content too: a picture may come before its card.
+  const grown = [
+    ...Object.entries(GROWN.cards).map(([id, c]) => cardPicture({ key: `card/${id}`, file: `card.${id}`, subject: c.card, game: art.game }, ctx.recipe)),
+    ...Object.entries(GROWN.fittings).map(([id, f]) => relicPicture({ key: `relic/${id}`, file: `relic.${id}`, subject: f.object }, ctx.recipe)),
+  ];
+  const own = [...vehicles(ctx), ...rider(ctx, "devil"), ...rider(ctx, "devil_rider"), ...cards, ...grown, clinkerBust(ctx)];
   const mine = new Map(own.map((p) => [p.key, p]));
   // Every place is painted into `painted/`, where `compose/plates.py` puts its horizon on the rail's row and its roadbed.
   const plated = (p: Picture | Skip): Picture | Skip => (!isSkip(p) && p.kind === "place" ? { ...p, out: `painted/${p.file}.png` } : p);

@@ -3,7 +3,7 @@ import { Container, GlProgram, ImageSource, Mesh, MeshGeometry, Rectangle, Shade
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { gaitOf } from "./ride.ts";
+import { onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 
 const urls = import.meta.glob<string>("../../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
@@ -164,14 +164,13 @@ function hash(n: number): number {
 
 const DEPTH = 1.3;
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
-const gaitCache = new Map<string, ReturnType<typeof gaitOf>>();
+const railed = new Map<string, boolean>();
 
-function cachedGait(art: string): ReturnType<typeof gaitOf> {
-  const cached = gaitCache.get(art);
-  if (cached !== undefined) return cached;
-  const gait = gaitOf(art);
-  gaitCache.set(art, gait);
-  return gait;
+/** `onRails`, kept: it is asked of every foe every frame. */
+function cachedRails(art: string): boolean {
+  let on = railed.get(art);
+  if (on === undefined) railed.set(art, (on = onRails(art)));
+  return on;
 }
 
 function stones(layer: Container, frames: Record<string, Texture>) {
@@ -511,9 +510,7 @@ function sideTrack(track: ReturnType<typeof strip>) {
   return (g: Going): number => {
     let under = Number.POSITIVE_INFINITY;
     for (const f of g.standing) {
-      const gait = cachedGait(f.art);
-      const rails = gait === "trolley" || f.art === "enemy/hangman" || f.art === "enemy/hook_car";
-      if (rails && f.y > g.rail + 40) under = Math.min(under, f.y);
+      if (cachedRails(f.art) && f.y > g.rail + 40) under = Math.min(under, f.y);
     }
     const wanted = Number.isFinite(under);
     // It lies still under wheels that dip at its joints, and goes on by as it fades when the last has gone.

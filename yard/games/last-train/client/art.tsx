@@ -108,7 +108,13 @@ export function figureUrl(key: string, pose: string): string | null {
   return p === null ? null : (FINALS[`char.${id}.${p}`] ?? null);
 }
 
-/** The pose a figure's picture for a pose is of. Null: it has no picture. */
+/** The pose a figure's picture for a pose is of, by its key. Null: it has no picture. */
+export function drawnPose(key: string, pose: string): string | null {
+  const id = paintedId(key);
+  return id === null ? null : id === ART.flat ? "idle" : poseOf(id, pose);
+}
+
+/** `drawnPose` of a painted id. */
 function poseOf(id: string, pose: string): string | null {
   const has = (p: string) => FINALS[`char.${id}.${p}`] !== undefined;
   if (has(pose)) return pose;
