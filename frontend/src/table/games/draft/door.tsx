@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Level } from '../../types';
+import { YourRecord } from '../../YourRecord';
 import { Cloth, PeopleDefs, Person } from './car';
 import { draft, kept, runOf } from './run/api';
 import { Window } from './run/Window';
@@ -46,6 +47,7 @@ export function DoorTop() {
             {LEVELS.map(([l, word]) => <button key={l} type="button" role="radio" aria-checked={l === level} className="t-button" onClick={() => setLevel(l)}>{word}</button>)}
           </div>
         </div>
+        <YourRecord game="draft" />
         {state === 'failed' && <p role="alert">The draft did not open. Try again.</p>}
       </div>
     </section>

@@ -1,5 +1,5 @@
 /** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { DRAFT, playOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
@@ -68,6 +68,10 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   };
   const { Picture, DoorTop } = game;
   const [ready, setReady] = useState(!DoorTop || guest !== null);
+  const seats = useRef<HTMLElement>(null);
+  useEffect(() => { // the ready decks open under the game's own way in
+    if (DoorTop && ready) seats.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [DoorTop, ready]);
   const goOn = left && (
     <Link className="t-button t-continue" to={playOf(left.id)}><b>Continue</b> <span>{left.you} v {left.foe}, turn {left.turn}</span></Link>
   );
@@ -92,7 +96,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
           </div>
         </div>
       )}
-      {ready && <><section className="t-door-seats">
+      {ready && <><section className="t-door-seats" ref={seats}>
         <Seat title={guest === 'you' ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} yours />
         <span className="t-door-v" aria-hidden>v</span>
         <Seat title="Against" decks={served.decks} chosen={foe} onPick={(d) => pick('foe', d)} game={game} />
