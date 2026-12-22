@@ -46,7 +46,8 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
             won = rules.sure(game, seat, ask.search, seed + n)
             lines = [won] if won else rules.lines(game, seat, deck, ask.search, seed + n)
             fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries) if len(lines) > 1 and ask.tries else [Weighed(line) for line in lines]
-            fared = look_twice(rules, game, seat, fared, seed + n, deals=8)
+            if rules.at_risk(game, seat):
+                fared = look_twice(rules, game, seat, fared, seed + n, deals=8)
         if not fared:  # it has nothing to say: the bot's own way out is to end the turn
             return able[-1]
         line = fared[0].line

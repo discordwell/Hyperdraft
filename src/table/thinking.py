@@ -30,7 +30,7 @@ WORSE = 0.1  # a line whose chance is so much below the best one's is asked abou
 FEWEST = 6  # deals before a line may drop out
 SURE = 100  # deals after which a line may be called clearly ahead, in a game that says how many are ``enough``
 SEARCHING, PLAYING = 0.3, 0.85  # the shares of the time after which the search and the playing out stop
-AGAIN = 0.3  # the share, before that, in which the best lines are looked at once more by a game that can refute them
+WINNING, AGAIN = 0.15, 0.2  # of the first share, what goes to a win for sure; of the second, what goes to the best lines once more
 
 Line = tuple[Action, ...]
 
@@ -153,7 +153,7 @@ def look_twice(rules: TableGame, game: Any, seat: str, fared: list[Weighed], see
                 break
             got.append(rules.refuted(game, seat, w.line, seed + n))
             clock.ended()
-        if len(got) < len(first) or n > 3 and all(w.looked == 0 for w in first):
+        if len(got) < len(first):
             break
         for w, struck in zip(first, got):
             w.looked, w.struck = w.looked + (struck is not None), w.struck + bool(struck)
@@ -162,19 +162,22 @@ def look_twice(rules: TableGame, game: Any, seat: str, fared: list[Weighed], see
 
 def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed: int, own: Sequence[Line] = ()) -> list[Weighed]:
     """The lines worth a look for ``seat``, best first, ``own`` among them, in most of ``seconds``."""
-    until = time.monotonic() + seconds * PLAYING
-    if won := rules.sure(game, seat, seconds * SEARCHING, seed):
+    began = time.monotonic()
+    until = began + seconds * PLAYING
+    if won := rules.sure(game, seat, seconds * WINNING, seed):
         return [Weighed(won, sure=True), *weigh(rules, game, seat, [line for line in own if line != won], seed, until=until, keep=own)]
     if searched := rules.searched(game, seat, until, seed):
         by = {move.id: Weighed((move,), tries, won, squares) for move, tries, won, squares in searched}
         asked = [replace(by[line[0].id], line=tuple(line)) for line in own if line and line[0].id in by]
         ours = [w for w in by.values() if w.line not in [a.line for a in asked]]
         return sorted(asked + ours, key=lambda w: -w.tries)  # a search looks most at what it likes best
-    lines = list(own) + [line for line in rules.lines(game, seat, deck, seconds * SEARCHING, seed) if line not in own]
+    left = began + seconds * SEARCHING - time.monotonic()
+    lines = list(own) + [line for line in rules.lines(game, seat, deck, left, seed) if line not in own]
     if not lines:
         return []
-    early = until - seconds * AGAIN if type(rules).refuted is not TableGame.refuted else until
-    return look_twice(rules, game, seat, weigh(rules, game, seat, lines, seed, until=early, keep=own), seed, own=own, until=until)
+    if not rules.at_risk(game, seat):
+        return weigh(rules, game, seat, lines, seed, until=until, keep=own)
+    return look_twice(rules, game, seat, weigh(rules, game, seat, lines, seed, until=until - seconds * AGAIN, keep=own), seed, own=own, until=until)
 
 
 def _done(line: Line) -> frozenset:

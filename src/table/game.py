@@ -216,9 +216,13 @@ class TableGame:
         self.play_line(world, seat, line)
         return self.play_out(world, seat, seed)
 
+    def at_risk(self, game: Any, seat: str) -> bool:
+        """Whether the other side might win in its very next turn: then ``refuted`` is asked about the best lines."""
+        return False
+
     def refuted(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
         """Whether the other side wins at once after ``line`` in the deal ``seed`` makes, though playing on did not see it: for a game
-        with a search for such a win, too slow for every try. None: playing on saw it too, or the game has no such search."""
+        with a search for such a win, too slow for every try. None: playing on saw it too."""
         return None
 
     def play_line(self, game: Any, seat: str, line: Sequence[Action]) -> bool:
