@@ -23,6 +23,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   const sc = makeScene(canvas, { kinds, phone }), her = words.hull ?? 'hull', some = (n) => `${n} ${n === 1 ? words.hullOne ?? her.replace(/s$/, '') : her}`
   const choice = { lineup: rules.LINEUPS[0].id, deck: decks[0], hard: 'hard', seed: options.seed ?? 1, grid: options.grid ?? toy.GRID, ship: SHIP }
   let S = null, V = null, F = null, now = {}, past = [], legal = [], standing = [] // the state, what is seen of it, what will come, what the sides would do, what can be undone
+  let swings = false // while she swings nothing is shown of what comes after, nor what the pointer rests on
   let film = 0, busy = false, hull = 0, drag = null, lifted = null, focus = null, peek = null, loud = false, heard = false, said = 0, guide = null, during = 1 // during: the turn in which the last thing was done
   let D = [], gaze = null, hot = null, loads = null // on a board with six sides: the futures the wheel can choose from, the one looked at, the side pointed at, and what lies on her deck while a turn plays
 
@@ -32,7 +33,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = null
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false
-    V = rules.see(S); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, rules.OPEN); else sc.field(rules.GRID, w, h); layout(); refresh(); sc.settle(bodies(V)); draw()
+    V = rules.see(S); const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, rules.OPEN); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); sc.settle(bodies(V)); draw()
   }
   /** What stands now: read once after every change. */
   function refresh() {
@@ -52,7 +53,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     if (end) past = []; else past.push({ S, text: name(a) })
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
     S = state; lifted = null; focus = null
-    if (end) { busy = true; hull = V.me.hull; loads = V.me.sides?.map((q) => ({ ...q, on: [...q.on] })) }
+    if (end) { busy = true; swings = false; hull = V.me.hull; loads = V.me.sides?.map((q) => ({ ...q, on: [...q.on] })) }
     refresh(); if (!busy && !events.some((e) => e.t === 'gun')) sc.arm(V.me) // what is laid in a gun is seen at once; what fires is open when it has fired
     const shown = show(events, before, end); draw(); if (guide && !led) guide.pressed(key, shown); return shown
   }
@@ -64,11 +65,12 @@ export function mountTable(root, toy, words = {}, options = {}) {
     last = last.then(() => (live() ? sc.run(acts(events, before), land, live) : null)).then(() => { if (!live()) return; if (end || !busy) finish(end) })
     return last
   }
-  function finish(end) { if (end) { busy = false; loads = null } if (busy) return; sc.settle(bodies(V)); hull = V.me.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S) && !guide) result() }
+  function finish(end) { if (end) { busy = swings = false; loads = null } if (busy) return; sc.settle(bodies(V)); hull = V.me.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S) && !guide) result() }
   /** One press shows the end of whatever is happening. */
   function skip() { if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); finish(true); return true }
   function undo() { const p = past.pop(); if (!p) return; S = p.S; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V)); draw() }
   function land(what, d) {
+    if (what === 'act') { const was = swings; swings = d.do === 'turn' && d.id === 'me'; if (swings !== was) draw() }
     if (options.land?.(what, d, api)) return // a toy that shows it in its own way
     if (what === 'act') return
     if (what === 'side' && loads) { const q = loads.find((l) => l.side === d.side); if (q) q.on = q.on.filter((c) => c.fresh); deck() }
@@ -89,7 +91,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   // ------------------------------------------------ what is painted on the cells
   const mid = (cells) => { let x = 0, z = 0; for (const c of cells) { const [a, b] = sc.flat(c); x += a; z += b } return [x / cells.length, z / cells.length] }
   const bow = (b) => { const f = sc.face(b.face), [cx, cz] = sc.flat(b.at), far = Math.max(...b.cells.map((c) => { const [x, z] = sc.flat(c); return (x - cx) * Math.cos(f) + (z - cz) * Math.sin(f) })); return [cx + Math.cos(f) * far, cz + Math.sin(f) * far, f] }
-  const astern = (x, z, t) => [x - Math.cos(t) * sc.S * 0.85, z - Math.sin(t) * sc.S * 0.85]
+  const astern = (x, z, t) => { const a = rules.TURNS ? sc.face(V.me.face) + Math.PI : t, d = rules.TURNS ? 1.05 : 0.85; return [x - Math.cos(a) * sc.S * d, z - Math.sin(a) * sc.S * d] } // where the picture turns with her, beside the arrow: behind it stand the marks of her guns
   const outline = (p, cells, color, k, { w = 2.4, dash = 0, wash = 0, y } = {}) => { if (wash) for (const c of cells) p.poly(sc.poly(c), color, wash, y); for (const { cell, face } of sc.rim(cells)) p.line(sc.edge(cell, face), w, color, k, { dash, y }) }
   const tag = (pos, h, html, cls) => { const e = el('div', `tag ${cls}`, html, tags); e.pos = pos; e.h = h; place(e); return e }
   const place = (e) => { const [x, y] = sc.px(e.pos, e.h); e.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` }
@@ -116,7 +118,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function draw() {
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted))
     if (V.me.sides) { if (busy) { say.innerHTML = ''; root.classList.add('plays'); deck() } else drawSix(); low.done(); high.done(); return }
-    if (busy && !drag && !lifted && !peek) { options.marks?.(api, null); low.done(); high.done(); return }
+    if (busy && !drag && !lifted && (!peek || swings)) { options.marks?.(api, null); low.done(); high.done(); return }
     const f = peek?.F ?? F, one = (id) => (focus && !focus.startsWith('part:') && focus !== id ? 0.3 : 1)
     if (f?.turns.length) { // an order that ends the fight has no turn after it
       const [a, b] = f.turns, start = new Map(bodies(f.seen).map((q) => [q.id, q])), after = new Map(bodies(a.after).map((q) => [q.id, q])), later = b && new Map(bodies(b.after).map((q) => [q.id, q]))
@@ -329,7 +331,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, rules.OPEN ? (phone ? [126, 28, w - 60, h - 88] : [456, 62, w - 70, h - 176]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
   let t0 = 0; const frame = (t) => { requestAnimationFrame(frame); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; if (S && sc.tick(dt)) for (const e of tags.children) place(e) }
-  const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get guided() { return !!guide }, choice, scene: sc, spots, root, tag, fly, outline }
+  const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest) }
   begin(options.state ?? was?.S); requestAnimationFrame(frame); return api
 }
