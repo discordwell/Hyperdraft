@@ -23,6 +23,8 @@ export interface PartProps<R extends Run = Run> {
 }
 
 const LOOK_MS = 2000;
+/** What a remark's `at` counts here: picks and matches. An old one is not said again at every visit. */
+const stepsOf = (run: Run): number => run.picks.made + (run.phase === 'pick' ? 0 : run.matches.length);
 
 export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
   const go = useNavigate();
@@ -95,8 +97,8 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
           : run.phase === 'spoils' ? <Spoils run={run} does={does} show={show} />
             : run.phase === 'over' ? <Over run={run} />
               : <Build run={run} does={does} show={show} />}
-      {guest?.name && <Said guest={guest} watch />}
-      {guest && guest.name === null && <Connect words={drafterWords(guest.code)} onLeave={() => go(doorOf('draft'))} />}
+      {guest?.name && guest.said && guest.said.at + 1 >= stepsOf(run!) && <Said guest={guest} watch />}
+      {guest && guest.name === null && <Connect words={drafterWords(guest.code!)} onLeave={() => go(doorOf('draft'))} />}
     </>
   );
 }

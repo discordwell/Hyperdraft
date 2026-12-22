@@ -388,6 +388,17 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual(['take-imp']));
     });
 
+    // On a phone a card of Magic's hand that was one too many took back the one chosen beside it (2026-12-22).
+    it('nor another than the one touched, when that one cannot be had now', async () => {
+      first = page([step(0, board())], { moves: [move('back-imp', { kind: 'mark', targets: ['imp'] }), move('rock', { kind: 'mark', targets: ['rock'], why_not: 'Only 1' })] });
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      await waitFor(() => expect(screen.getByLabelText('Imp').dataset.can).toBe('spot'));
+      screen.getByLabelText('Imp').getBoundingClientRect = () => new DOMRect(40, 180, 60, 80);
+      press(screen.getByLabelText('Rock'), 'touch');
+      expect(await screen.findByText('Only 1')).toBeTruthy();
+      expect(moves()).toEqual([]);
+    });
+
     it('nor by a tap that was on its way when the question came up, nor by two quick ones on a slow page', async () => {
       const tapAt = (el: Element, at: number) => {
         under(el);
@@ -890,6 +901,12 @@ describe('a match in the page', () => {
     for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
     expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
     expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
+  });
+
+  it('says over the board that the match goes on under cards that have changed', async () => {
+    first = page([step(0, board()), step(1, board(), { by: null, kind: 'still', label: 'The game was updated' })]);
+    await sit();
+    expect(screen.getByText('The game was updated. Your turn')).toBeInTheDocument();
   });
 
   it.each([

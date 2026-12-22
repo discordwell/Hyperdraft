@@ -97,7 +97,8 @@ export interface Guest extends Visitor {
 
 /** A person's own AI in a seat of theirs, at a match or at a draft. */
 export interface Visitor {
-  code: string;
+  /** What opens the seat; told until somebody sits in it. */
+  code: string | null;
   name: string | null;
   /** Heard from in the last two minutes. */
   here: boolean;

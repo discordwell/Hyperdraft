@@ -325,6 +325,14 @@ def test_a_shot_that_may_be_guarded_does_not_promise_its_damage():
     assert "unless" not in fire.label and "unless" not in heard(s, fire)
 
 
+def test_a_boat_held_over_what_it_cannot_fire_at_hears_why():
+    s = sea({"Wolf Cub": SURFACE}, {"Triton": DEEP, "Deep Lurker": MID})
+    s.find(s.boats["Triton"])
+    game = DepthsGame(s)
+    why = {a.targets[0]: a.disabled_reason for a in PORT.legal(game, PORT.decision(game)) if a.source == "Wolf Cub" and a.targets}
+    assert "far" in why["Triton"] and "see" in why["Deep Lurker"]
+
+
 def test_no_guards_this_turn_ends_with_the_turn():
     s = sea(hand=("Saturation Strike",))
     C.do(s, Move("play", "Saturation Strike"))
