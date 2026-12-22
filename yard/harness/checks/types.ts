@@ -23,24 +23,42 @@ export type Rung = On["player"];
 export type CheckClass = "gate" | "band" | "advisory";
 
 /**
- * What a failure that holds a stage leaves undone (BRIEF 5.47, LN385): a person cannot build, start or play the game
- * through, or the failure must never reach the public repository or a player.
- * - loop: a loop is red (the typecheck, the tests, the build);
- * - fight-ends: a fight cannot end; way-on: a board has no way on; run-ends: a run cannot be finished or won at all;
- * - screen-loads: a screen does not load; control: a control a player needs cannot be reached or read at all;
- * - secret: a secret or a machine path in a record; maker: another maker's name, art or likeness; licence: a licence
- *   the game does not hold; pin: a release pin moved without the owner.
+ * What a person cannot get past, and the only findings that hold a stage's work back (the owner, 2026-12-21, BRIEF
+ * 5.89: a gate advises and never blocks, "unless there's, like a bug where half way through it just crashes so it's
+ * unplayable"). A lost fight, a red test, a word, a band or a missing picture is advice.
  */
-export type HoldsFor = "loop" | "fight-ends" | "way-on" | "run-ends" | "screen-loads" | "control" | "secret" | "maker" | "licence" | "pin";
+export const UNPLAYABLE = {
+  "no-build": "the game does not build",
+  "no-start": "a new run does not start",
+  crash: "the rules or a page throw",
+  refused: "the game refuses an action it offers",
+  stuck: "a state or a page with no way on",
+  "no-end": "a run that cannot end",
+} as const;
+export type Unplayable = keyof typeof UNPLAYABLE;
 
 /**
- * Whether a failure of a check holds its stage (LN385), with why in a few words. One that does not hold gets at most one
- * fix round and is then carried to the stage that owns it. `only`: the fault codes whose failure holds, for a check that
- * reads a holding thing beside others; a failure with none of them is carried.
+ * Which side of that line a check's failures fall on, with why in a few words.
+ * - unplayable: `codes` names each fault code that means it, and its kind. Every other fault of the check is advice, a
+ *   check that threw or read too little among them, so a fault of the harness holds no stage.
+ * - private: what must never reach the public repository.
+ * - advice: everything else. `beforeHosting`: a failure to settle before the game is hosted, any of them or those with
+ *   these codes. It holds no landing; the line that says a build is ready to host names it while it is open.
  */
-export type Holds =
-  | { readonly stage: true; readonly for: HoldsFor; readonly why: string; readonly only?: readonly string[] }
-  | { readonly stage: false; readonly why: string };
+export type Side =
+  | { readonly is: "unplayable"; readonly codes: Readonly<Record<string, Unplayable>>; readonly why: string }
+  | { readonly is: "private"; readonly why: string }
+  | { readonly is: "advice"; readonly why: string; readonly beforeHosting?: true | readonly string[] };
+
+/** What one failure of a check is, once its side is read against its fault codes (registry.ts `sideOf`). */
+export type Falls = "unplayable" | "private" | "before hosting" | "advice";
+
+/**
+ * The long measures a check reads, in the order a reading makes them: the player's reading first.
+ */
+export const MEASURES = ["player-cause", "strength", "strength-tiers", "pool-seen", "growth", "boss", "fight-ends"] as const;
+export type MeasureId = (typeof MEASURES)[number];
+
 export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
 
 /**
@@ -119,8 +137,12 @@ export type Check = {
   readonly level: CheckLevel;
   /** advisory: a census, a list and nothing else (3.2). */
   readonly cls: CheckClass;
-  /** Whether its failure holds a stage (LN385), whatever its class. */
-  readonly holds: Holds;
+  /** Which side of the line its failures fall on. Its class says how a finding is read and ordered, and holds nothing. */
+  readonly side: Side;
+  /** The certificate of the players (4.4): what a getting-good stage works for, and what opens the reference level (2.7). */
+  readonly certificate?: true;
+  /** The long measures it reads, and makes in line when they are not the tree's (harness/jobs/gate.ts makes them first). */
+  readonly measures?: readonly MeasureId[];
   readonly stages: readonly StageId[];
   readonly on?: CheckOn;
   /** Its band, in targets.ts; never a literal here. */

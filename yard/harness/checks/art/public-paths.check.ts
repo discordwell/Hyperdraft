@@ -59,7 +59,7 @@ const check: Check = {
   rows: [],
   level: "data",
   cls: "gate",
-  holds: { stage: true, for: "secret", why: "a machine path in a public record" },
+  side: { is: "private", why: "a machine path in a public record" },
   stages: ["T6", "G1", "G3", "F1"],
   plants: ["art.provenance-home-path"],
   needs: "the JSON files under the game's art run and `yard/games/<game>/art`: each path in them from the repository's root, the home folder as ~ (`python3 yard/tools/art/paths.py fix <folder>` mends those written before).",

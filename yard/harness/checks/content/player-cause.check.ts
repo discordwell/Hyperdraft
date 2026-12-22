@@ -18,7 +18,8 @@ const check: Check = {
   gameRows: true,
   level: "lab",
   cls: "advisory",
-  holds: { stage: false, why: "a census" },
+  side: { is: "advice", why: "a census" },
+  measures: ["player-cause"],
   stages: ["T5", "A2", "A3", "A6", "F3"],
   plants: ["content.player-is-cause"],
   async run(game, ctx): Promise<Verdict> {

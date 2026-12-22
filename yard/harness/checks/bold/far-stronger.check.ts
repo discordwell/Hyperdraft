@@ -35,7 +35,8 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "advisory",
-  holds: { stage: false, why: "a reading of card strength" },
+  side: { is: "advice", why: "a reading of card strength" },
+  measures: ["strength", "strength-tiers"],
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "lab", difficulty: "hard", acts: [1, 3] },
   target: "strength.far-stronger",
@@ -44,8 +45,8 @@ const check: Check = {
   needs: "The strength measure's result for the content and engine the gate reads (`pnpm discover:strength --game <game>`, which reads every card a player can hold, the starter's included), and its reading at the tiers a run reaches where cards rise past the starter's tier (`pnpm discover:tiers --game <game>`); the gate makes each when it is missing or stale. A card an owner's kept row holds as built goes in the plan's `kept` with the row's id, and it is listed apart.",
   async run(game, ctx): Promise<Verdict> {
     let r = await readStrength(game, ctx, ROW);
-    // Inside `advance` no measure is made in line (harness unit HY, gap 1a): the gate's measures job made it, or the
-    // check reads nothing and holds its stage (lab-result.ts notMadeInLine).
+    // Inside `advance` no measure is made in line (harness unit HY, gap 1a): the reading's measures job made it, or the
+    // check is not read (lab-result.ts notMadeInLine).
     const { inlineMeasureBarred } = await import("../../run/verdict.ts");
     const { notMadeInLine } = await import("../content/lab-result.ts");
     const notMade: Fault[] = [];

@@ -6,41 +6,22 @@
 // reads its measure as the tree's own and makes nothing. The chunks are T5's job's own (T5.job.ts), so a gate and T5's
 // job write the same files where the checks read them.
 //
-//   node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> [--stamp] [--full] -- <check id>...
-// prints the job spec (harness/cmd/job.ts JobSpec, plain JSON) for the measures those checks read, or `null` when they
-// read none. Run in the lane's yard/, so the game's own manifest and ladder name the measuring player.
+//   node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> [--stamp] [--full] -- <measure>...
+// prints the job spec (harness/cmd/job.ts JobSpec, plain JSON) that makes those measures, or `null` when the game has
+// none of them to make. Run in the lane's yard/, so the game's own manifest and ladder name the measuring player.
 
 import { readManifest } from "../../packages/core/node/manifest.ts";
+import { type Check, MEASURES, type MeasureId } from "../checks/types.ts";
 import { LIMITS } from "../targets.ts";
 import { type ToolChunk, causeChunk, endsChunk, labChunks, strengthChunk, tiersChunk } from "./T5.job.ts";
 import { measuringRung } from "./ladder.ts";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export type MeasureId = "strength" | "strength-tiers" | "player-cause" | "pool-seen" | "growth" | "boss" | "fight-ends";
-
-/** The order the measures run in: the player's reading first. */
-export const MEASURE_ORDER: readonly MeasureId[] = ["player-cause", "strength", "strength-tiers", "pool-seen", "growth", "boss", "fight-ends"];
-
-/**
- * The measures each gate check reads, and makes in line when they are not the tree's: read from the checks' own calls
- * (readOrMake, readOrMakeTrust, makeStrength, makeTiers, makeEnds). A check not listed makes none.
- */
-export const GATE_MEASURES: Readonly<Record<string, readonly MeasureId[]>> = {
-  "bold.far-stronger": ["strength", "strength-tiers"],
-  "players.wins-through": ["growth"],
-  "content.player-cause": ["player-cause"],
-  "balance.growth-pays": ["player-cause", "growth"],
-  "content.boss-threatens": ["player-cause", "boss"],
-  "fights.every-fight-ends": ["fight-ends"],
-  "balance.pool-seen": ["pool-seen"],
-  "content.pool-seen-census": ["pool-seen"],
-};
-
-/** The measures a gate of these checks reads, in the order they run. */
-export function measuresFor(checks: readonly string[]): readonly MeasureId[] {
-  const wanted = new Set(checks.flatMap((c) => GATE_MEASURES[c] ?? []));
-  return MEASURE_ORDER.filter((m) => wanted.has(m));
+/** The measures these checks read (`Check.measures`), in the order they run. */
+export function measuresFor(checks: readonly Pick<Check, "measures">[]): readonly MeasureId[] {
+  const wanted = new Set(checks.flatMap((c) => c.measures ?? []));
+  return MEASURES.filter((m) => wanted.has(m));
 }
 
 type Chunk = ToolChunk;
@@ -110,12 +91,13 @@ async function main(argv: readonly string[]): Promise<number> {
   const stage = at("--stage");
   const dash = argv.indexOf("--");
   if (game === undefined || runs === undefined || stage === undefined || dash < 0) {
-    console.error("usage: node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> [--stamp] [--full] -- <check id>...");
+    console.error("usage: node harness/jobs/gate.ts --game <id> --runs <runs folder> --stage <id> [--stamp] [--full] -- <measure>...");
     return 2;
   }
   // `--full` (before the `--`): the stage's first full measure (advance.ts `measuresFirst`, run/measured.ts asking).
   const before = argv.slice(0, dash);
-  const spec = gateJobSpec(game, runs, stage, measuresFor(argv.slice(dash + 1)), before.includes("--full"));
+  const asked = new Set(argv.slice(dash + 1));
+  const spec = gateJobSpec(game, runs, stage, MEASURES.filter((m) => asked.has(m)), before.includes("--full"));
   // `--stamp` (before the `--`): the spec with the name of what its measures rest on, for the job's key (advance.ts
   // `measuresFirst`). A game that does not load gives the spec alone, and the job is keyed by the lane's head.
   if (spec !== null && before.includes("--stamp")) {
