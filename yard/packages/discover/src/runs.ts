@@ -2,6 +2,7 @@
 // action between fights always or never taken, and the line the tool found against the reference.
 
 import type { Difficulty, Game } from "@yard/core";
+import { bossCases } from "@yard/core";
 import type { Lab } from "./arms.ts";
 import { upgrades } from "./arms.ts";
 import type { Config, Finding } from "./discover.ts";
@@ -58,7 +59,7 @@ export function gauntletFrom(records: readonly RunRecord[], difficulty: Difficul
 export function bossesOf(game: Game, act: number): string[] {
   const def = game.content.acts.find((a) => a.act === act);
   if (def === undefined) return [];
-  return [...new Set([...def.boss.variants.map((v) => v.case as string), def.boss.fallback as string])].sort();
+  return [...new Set(bossCases(def.boss) as readonly string[])].sort();
 }
 
 /**

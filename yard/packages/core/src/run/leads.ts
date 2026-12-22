@@ -2,7 +2,7 @@
 
 import type { CaseId, FlagId, LeadId } from "../ids.ts";
 import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, GoldRange, LeadDef } from "../content.ts";
-import { goldRange } from "../content.ts";
+import { bossCases, goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
@@ -274,9 +274,8 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
   for (const act of content.acts) {
     const bossAhead = act.act > run.act || (act.act === run.act && day <= lastDay);
     if (!bossAhead) continue;
-    const bossCases = [...act.boss.variants.map((v) => v.case), act.boss.fallback];
     for (const v of act.boss.variants) if (v.when.some((c) => c.cond === "flag" && c.flag === flag)) out.push(caseDef(content, v.case));
-    for (const c of bossCases) if (caseReads(game, caseDef(content, c)).has(flag)) out.push(caseDef(content, c));
+    for (const c of bossCases(act.boss)) if (caseReads(game, caseDef(content, c)).has(flag)) out.push(caseDef(content, c));
   }
   return [...new Set(out)];
 }

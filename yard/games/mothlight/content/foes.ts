@@ -1,0 +1,146 @@
+// Everyone who waits on the crossing: their health, their moves and the one rule each has about you (mechanics/foes.ts).
+// Numbers are Hard's. Regular is one small step below, in health and in hits.
+
+import type { ActNo, ActionDef, ActionId, EnemyDef, EnemyId, Json, Op } from "../../../packages/core/src/index.ts";
+import { actionId, enemyId } from "../../../packages/core/src/index.ts";
+import type { Rise, Trait } from "../mechanics/foes.ts";
+import { traitDef } from "../mechanics/foes.ts";
+import { cardKey } from "./cards.ts";
+
+export const enemies: EnemyDef[] = [];
+
+const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
+const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
+const shield = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "leftOfSelf" } });
+const flame = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "self" } });
+const rally = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "allEnemies" } });
+const on = (status: "shaken" | "exposed" | "bleeding", stacks = 2): Op => ({ op: "applyStatus", status, stacks, target: { sel: "player" } });
+const shadow: Op = { op: "addJunk", card: cardKey("shadow"), to: "drawTop" };
+const steal: Op = { op: "mech", id: "foes", ev: "steal", n: 1 };
+const sleep: Op = { op: "mech", id: "foes", ev: "sleep", n: 1 };
+
+type Move = readonly [name: string, ...effect: Op[]];
+/** What it does after anything else, and what it does after an attack. */
+type Either = { readonly after: Move; readonly attack: Move };
+/** The rules that read the foe's own moves are named alone here, and `foe` finds the moves. */
+type Rule = Exclude<Trait, { readonly is: "cornered" | "asleep" | "answers" }> | { readonly is: "cornered" } | { readonly is: "asleep" } | { readonly is: "answers" };
+
+function foe(act: ActNo, key: string, name: string, role: "regular" | "elite" | "boss", hp: number, rules: readonly Rule[], ...moves: readonly (Move | Either)[]): EnemyId {
+  const id = enemyId(`moth_${act}_${key}`);
+  const actions = [] as unknown as [ActionDef, ...ActionDef[]];
+  const softer = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? { ...op, amount: op.amount - Math.floor((act - 1) / op.times) } : op);
+  const move = ([label, ...effect]: Move): ActionId => {
+    const made = actionId(`${id}_${actions.length}`);
+    actions.push({ id: made, name: label, effect: effect.map(softer), hardEffect: effect });
+    return made;
+  };
+  const attack: Record<ActionId, ActionId> = {};
+  const twice: Record<ActionId, ActionId> = {};
+  const order = moves.map((m) => {
+    if (!("after" in m)) return move(m);
+    const base = move(m.after);
+    attack[base] = move(m.attack);
+    return base;
+  }) as [ActionId, ...ActionId[]];
+  const traits = rules.map((r): Trait => {
+    if (r.is === "answers") return { is: "answers", attack };
+    if (r.is === "asleep") return { is: "asleep", action: move(["Asleep", sleep]) };
+    if (r.is !== "cornered") return r;
+    moves.forEach((m, i) => {
+      const [label, ...effect] = "after" in m ? m.after : m;
+      twice[order[i]!] = move([label, ...effect.map((op) => (op.op === "attack" ? { ...op, times: 2 * (op.times as number) } : op))]);
+    });
+    return { is: "cornered", twice };
+  });
+  enemies.push({
+    id, name, acts: [act], role, triggers: [],
+    hp: Math.round(hp * 0.85),
+    // The economy gives an elite and a boss 1.9 times their Hard health (economy.ts eliteBossHp).
+    hardBaseHp: role === "regular" ? hp : Math.floor(hp / 1.9),
+    pattern: { actions, opener: [], swaps: [], then: { kind: "cycle", order } },
+    ...(traits.length === 0 ? {} : { mech: { foes: traits as unknown as Json }, traits: traits.map((t) => traitDef(t, name)) }),
+  });
+  return id;
+}
+
+const returns = (says: string, ...then: readonly Rise[]): Rule => ({ is: "returns", then, says });
+
+// ---- Act 1, Glass Harbour: one plain question each ----
+
+const harbour = {
+  bottlecap: foe(1, "crab", "Bottlecap", "regular", 49, [], ["Pincer", hit(7)], ["Tuck in", block(4), hit(4)], ["Scuttle", hit(4, 2)]),
+  dewbell: foe(1, "jelly", "Dewbell", "regular", 27, [], ["Pulse", hit(4)], ["Sting", on("bleeding"), hit(2)]),
+  thief: foe(1, "gull", "Bread Thief", "regular", 54, [{ is: "thief" }], ["Screech", on("exposed"), hit(3)], ["Snatch", steal, hit(5)], ["Dive", hit(12)]),
+  bollard: foe(1, "post", "Bollard", "regular", 40, [{ is: "guard" }], ["Lean", hit(4)], ["Stand fast", block(6), hit(3)]),
+  clam: foe(1, "clam", "Penny Clam", "regular", 40, [{ is: "shut", n: 2 }], ["Snap", hit(9)], ["Spit", hit(3, 2)]),
+  sprat: foe(1, "sprat", "Sprat", "regular", 13, [{ is: "shoal", n: 1 }], ["Nip", hit(2)], ["Dart", hit(3)]),
+  bellows: foe(1, "puff", "Bellows", "regular", 42, [{ is: "swells", n: 2 }], ["Blow", hit(5)], ["Gulp", block(5), hit(4)]),
+  seal: foe(1, "seal", "Harbour Seal", "regular", 60, [{ is: "flinches", n: 16 }], ["Slap", hit(8)], ["Belly flop", hit(13)], ["Bark", on("shaken", 1), hit(5)]),
+  ray: foe(1, "ray", "Velvet Ray", "elite", 101, [], ["Undertow", hit(10), on("shaken")], ["Breach", hit(6, 2)], ["Sink", block(9), hit(7)]),
+  port: foe(1, "port", "Port", "elite", 50, [{ is: "twin", n: 18 }], ["Red glare", hit(8)], ["Swing", hit(5), block(5)]),
+  starboard: foe(1, "star", "Starboard", "elite", 50, [{ is: "twin", n: 18 }], ["Green glare", hit(3, 2)], ["Swing", hit(9)]),
+  snuffer: foe(1, "snuff", "Old Snuffer", "elite", 98, [{ is: "drinks", n: 3 }], ["Pinch", hit(8)], ["Smother", block(8), hit(5)], ["Snuff", hit(11)]),
+  king: foe(1, "boss", "The Buoy King", "boss", 168, [], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
+};
+
+// ---- Act 2, the Drowned Choir: a shell, a hide, and foes who listen to what you play ----
+
+const choir = {
+  barnacle: foe(2, "crab", "Barnacle", "regular", 76, [{ is: "crust", n: 7 }], ["Pincer", hit(13)], ["Tuck in", block(8), hit(7)], ["Scuttle", hit(7, 2)]),
+  chime: foe(2, "jelly", "Blue Chime", "regular", 58, [], ["Peal", hit(7), shield(11)], ["Sting", on("bleeding"), hit(7)]),
+  gull: foe(2, "gull", "Choir Gull", "regular", 112, [{ is: "answers" }],
+    { after: ["Updraft", flame(3), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
+  acolyte: foe(2, "wax", "Wax Acolyte", "regular", 84, [{ is: "fears" }], ["Snuff", hit(20)], ["Drip", hit(8, 2)]),
+  leech: foe(2, "leech", "Font Leech", "regular", 80, [{ is: "drinks", n: 4 }], ["Sip", hit(9)], ["Gulp", block(6), hit(7)]),
+  beadle: foe(2, "beadle", "Beadle", "regular", 92, [{ is: "counts", every: 5, hit: 9 }], ["Tut", on("shaken", 1), hit(8)], ["Rap", hit(14)]),
+  gargoyle: foe(2, "stone", "Gargoyle", "regular", 74, [{ is: "hide", n: 4 }], ["Grind", hit(15)], ["Perch", block(9), hit(6)]),
+  effigy: foe(2, "effigy", "Effigy", "regular", 118, [{ is: "asleep" }], ["Topple", hit(24)], ["Grope", hit(9, 2)]),
+  chorister: foe(2, "chorister", "Chorister", "regular", 36, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1)]),
+  ray: foe(2, "ray", "Organ Ray", "elite", 172, [{ is: "tolls", n: 2 }], ["Undertow", hit(14), on("shaken")], ["Breach", hit(8, 2)], ["Bass note", on("exposed"), block(12)]),
+  pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(9)], ["Glint", hit(6), on("bleeding")]),
+  precentor: foe(2, "cantor", "Precentor", "elite", 128, [{ is: "leads" }], ["Give the note", rally(2), hit(5)], ["Beat time", hit(12)]),
+};
+const window = foe(2, "window", "Rose Window", "elite", 156, [{ is: "splits", into: choir.pane }], ["Glare", hit(18)], ["Lead lines", block(10), hit(11)]);
+const bell = foe(2, "bell", "The Great Bell", "boss", 150, [{ is: "swells", n: 2 }], ["Toll", hit(16)], ["Boom", hit(8, 2)], ["Hum", block(12), hit(10)]);
+const mother = foe(2, "boss", "Mother of Bells", "boss", 140, [
+  { is: "answers" }, returns("When it falls her choir rises. When they fall, the Great Bell.", [choir.chorister, choir.chorister, choir.chorister], [bell])],
+  { after: ["Refrain", hit(7, 2)], attack: ["Toll", hit(17)] }, { after: ["Undersong", block(12), hit(9)], attack: ["Final chord", hit(22)] });
+const organist = foe(2, "organist", "The Organist", "boss", 140, [{ is: "dial" }], ["Bass", hit(22)], ["Rest", block(14)], ["Trill", hit(5, 3)]);
+const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Blast", hit(5)], ["Wheeze", hit(3), on("shaken", 1)]);
+const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
+  { is: "counts", every: 5, hit: 8 }, returns("When it falls its pipes swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
+  ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), hit(12)]);
+
+// ---- Act 3, Midnight Sound: the same questions with more at stake ----
+
+const sound = {
+  droplet: foe(3, "drop", "Droplet", "regular", 24, [], ["Drip", hit(8)], ["Burst", hit(11)]),
+  pearl: foe(3, "crab", "Black Pearl", "regular", 132, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(19)], ["Black nacre", block(16), shadow], ["Scuttle", hit(9, 2)]),
+  heron: foe(3, "gull", "Night Heron", "regular", 168, [{ is: "cornered" }], ["Snatch", shadow, hit(11)], ["Stab", hit(16)], ["Bank", block(8), hit(13)]),
+  angler: foe(3, "angler", "Angler", "regular", 150, [{ is: "drinks", n: 6 }], ["Lure", hit(12)], ["Bite", hit(18)]),
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "fears" }], ["Close in", hit(30)], ["Smother", on("bleeding"), hit(22)]),
+  urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(18)], ["Bristle", block(12), hit(10)]),
+  weight: foe(3, "weight", "Deadweight", "regular", 205, [{ is: "flinches", n: 45 }], ["Haul up", block(14)], ["Drop", hit(38)]),
+  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends" }], ["Latch", hit(17)], ["Gnaw", hit(7, 3)]),
+  ray: foe(3, "ray", "Noon Eater", "elite", 255, [{ is: "eats", n: 3 }], ["Undertow", hit(22), on("shaken")], ["Breach", hit(11, 2)], ["Swallow the sun", flame(3), hit(15)]),
+  dial: foe(3, "dial", "Star Dial", "elite", 262, [{ is: "dial" }], ["North", hit(34)], ["East", block(18), hit(10)], ["South", hit(8, 3)], ["West", on("exposed"), shadow]),
+  mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(10)], ["Lament", hit(18)], ["Wail", hit(8, 2)]),
+};
+const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(9)], ["Falling stars", hit(5, 3)]);
+const last = foe(3, "last", "The Last Dark", "boss", 190, [{ is: "fears" }], ["Nightfall", hit(38)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
+const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
+const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);
+const eclipse = foe(3, "boss", "The Last Eclipse", "boss", 205, [
+  returns("When it falls: the Diamond Ring if you still hold energy, Totality if you hold none. Then the Last Dark.", { held: [ring], spent: [total] }, [last])],
+  ["Black tide", hit(20), on("bleeding")], ["Penumbra", hit(9, 3), shadow], ["Waxing dark", flame(2), block(15), hit(12)]);
+const lit = foe(3, "lit", "The Dead Light, Lit", "boss", 190, [{ is: "drinks", n: 8 }], ["Beam", hit(28)], ["Sweep", hit(14, 2)]);
+const keeper = foe(3, "keeper", "The Keeper", "boss", 180, [{ is: "cornered" }], ["Bare claw", hit(17)], ["Scrabble", hit(9, 2)]);
+const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
+  { is: "crust", n: 10 }, returns("When it falls the Keeper leaves the shell. When the Keeper falls, the light comes on.", [keeper], [lit])],
+  ["Slam", hit(24)], ["Grind", hit(10, 2), shadow], ["Dig in", block(16), hit(14)]);
+
+export const cast = {
+  1: harbour,
+  2: { ...choir, window, mother, organ },
+  3: { ...sound, moon, eclipse, lighthouse },
+} as const;

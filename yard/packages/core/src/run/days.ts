@@ -5,7 +5,7 @@ import type { CaseId, LeadId } from "../ids.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { rollIndex } from "../rng.ts";
+import { rollBelow, rollIndex } from "../rng.ts";
 import { deckCards, leadDef } from "../engine/lookup.ts";
 import { runCondition, setFlag } from "./flags.ts";
 import {
@@ -49,7 +49,8 @@ export function bossCase(game: Game, run: RunState): CaseId {
   const topUp = topUpPieces(game, run);
   const read = topUp.length === 0 ? run : { ...run, kit: [...(run.kit ?? []), ...topUp] };
   const variant = boss.variants.find((v) => v.when.every((c) => runCondition(read, c)));
-  return variant === undefined ? boss.fallback : variant.case;
+  if (variant !== undefined) return variant.case;
+  return boss.others === undefined ? boss.fallback : [boss.fallback, ...boss.others][rollBelow(run.seed, rngKeys.boss(run.act), 0, boss.others.length + 1)]!;
 }
 
 /**

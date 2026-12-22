@@ -79,6 +79,8 @@ export const rngKeys = {
   prize: (act: ActNo, stop: string, what: "relics" | "card" | "cards") => key(`prize/a${act}/${stop}/${what}`),
   /** The order an act's map deals the cases of a kind of stop (run/map.ts). */
   mapCases: (act: ActNo, kind: string) => key(`mapCases/a${act}/${kind}`),
+  /** Which of an act's bosses the run ends the act on, where its boss names others (`BossDef.others`). */
+  boss: (act: ActNo) => key(`boss/a${act}`),
   /** Rule 111: the street case walked on a day with nothing else to do. */
   street: (act: ActNo, day: number) => key(`street/a${act}/${day}`),
   /** Rule 146: a cast name chosen from closed cases. */
