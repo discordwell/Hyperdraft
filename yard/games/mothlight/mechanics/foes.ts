@@ -459,9 +459,11 @@ const mechanic: Mechanic<Fight & Json> = {
     for (const e of es.enc.enemies) if (traitOf(es, e, "thief")) n -= 3 * (s.took[e.uid]?.length ?? 0);
     return n;
   },
-  coming(es, s) {
+  /** A fallen twin gets up as the turn ends, unless the other falls first. */
+  coming: (_es, s) => s.down.length,
+  onFall(es, s) {
     const later = es.enc.enemies.flatMap((e) => traitsOf(es, e.enemy).map((t) => (t.is === "returns" ? t.then.length : t.is === "falls" ? t.count : t.is === "rights" && !s.righted.includes(e.enemy) ? 1 : 0))).reduce((n, x) => n + x, 0);
-    return later + s.next.length + s.down.length;
+    return later + s.next.length;
   },
   observe: (es, s): Json => ({ foes: Object.fromEntries(es.enc.enemies.map((e) => [e.uid, marksOf(es, s, e)])) }) as unknown as Json,
   narrate: (view) => Object.entries((view as unknown as FoesView).foes).flatMap(([uid, marks]) => (marks.length === 0 ? [] : [`#${uid}: ${marks.map((m) => `${m.title}${m.n === null ? "" : ` ${m.n}`}`).join(", ")}`])),
