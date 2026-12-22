@@ -42,7 +42,7 @@ describe("the parts at work", () => {
 
   it("The Strongbox: a landing deals 1 more for each 5 coin", () => {
     const land = (parts: readonly PartKey[], gold: number): number => {
-      const s = edit(game, at(parts, ["ollie"], { gold }), (es) => void (es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp = 500));
+      const s = edit(game, at(parts, ["ollie"], { gold }), (es) => void (es.enc.enemies[0]!.hp = 500));
       const p = play(game, s, one(s, "ollie")).state;
       return 500 - read(game, endTurn(game, p, `land:${firstFoe(p)}`).state).enc.enemies[0]!.hp;
     };

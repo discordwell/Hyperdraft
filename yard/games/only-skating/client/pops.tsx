@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import type { GameEvent, Observation } from "../../../packages/core/src/index.ts";
 import type { Delivered } from "../../../packages/shell/src/game.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import type { PartKey } from "../content/keys.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { ART } from "./shape.tsx";
@@ -64,5 +65,21 @@ export function PartHeld(props: { readonly part: Observation["run"]["relics"][nu
       <ThingHeld thing={{ picture: ART.part(part.relic), name: part.name, text: part.text }} />
       {lit !== undefined && <span key={lit.k} data-lit="" aria-hidden="true" style={{ position: "absolute", inset: -3, borderRadius: "50%", border: "3px solid var(--hot)", boxShadow: "0 0 10px 2px var(--hot)", opacity: 0, animation: `skate-held ${POP_MS}ms ease-out`, pointerEvents: "none" }} />}
     </span>
+  );
+}
+
+/**
+ * A part of hers that rules the page she is on (a reward taken whole, a fix that takes the copies along), said at its top:
+ * its picture and what it does here. Nothing where she does not hold it.
+ */
+export function PartNote(props: { readonly part: PartKey; readonly relics: Observation["run"]["relics"]; readonly phone?: boolean }) {
+  const held = props.relics.find((r) => r.relic === (props.part as string));
+  if (held === undefined) return null;
+  const size = props.phone === true ? 28 : 44;
+  return (
+    <div data-part-note={props.part} style={{ display: "inline-flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: held.text }} size={size} />
+      <b style={{ fontSize: props.phone === true ? 13 : 18 }}>{held.text}</b>
+    </div>
   );
 }
