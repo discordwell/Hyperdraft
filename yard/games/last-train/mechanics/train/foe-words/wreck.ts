@@ -5,6 +5,7 @@ import type { TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
 import { foeOwn } from "../foes.ts";
 import { happens } from "../hear.ts";
+import { reaches } from "../holds.ts";
 import { leave, newChain } from "../run.ts";
 import { loadedCars } from "../who.ts";
 import { boardsAt, foesCar } from "./cars.ts";
@@ -23,9 +24,9 @@ function tip(ctx: TrainCtx, { by }: Said): void {
 const overTheCut = (ctx: TrainCtx): number | null => (ctx.s.turn.highballed > 0 ? null : foesCar(ctx, "rear", null));
 
 /**
- * It kicks the carriage it stands on off the train and steps onto the nearest ahead no other foe stands on. With none
- * ahead of it, or no carriage left, it throws the brake; standing on none, it climbs onto the back one. A carriage that
- * can't be destroyed stays, and so does the foe on it.
+ * It kicks the carriage it stands on off the train and steps onto the nearest ahead it can board: one no other foe stands
+ * on, and that can be boarded (`safe`). With none ahead of it, or no carriage left, it throws the brake; standing on none,
+ * it climbs onto the back one. A carriage that can't be destroyed stays, and so does the foe on it.
  */
 function kick(ctx: TrainCtx, { n, by }: Said): void {
   if (by === null) return;
@@ -38,7 +39,7 @@ function kick(ctx: TrainCtx, { n, by }: Said): void {
   if (on === null) return FIRST_WORDS.board.does(ctx, { n: 0, by, car: "rear" });
   if (leave(ctx, on, "discard", undefined, "kick") === null) return;
   // What its loss set off can fell the foe, and destroy the carriage ahead.
-  const next = ahead(ctx, on).find((f) => s.boarders[at(f)] === undefined);
+  const next = ahead(ctx, on).find((f) => s.boarders[at(f)] === undefined && !reaches(ctx, "safe", f));
   if (next === undefined || foeOwn(ctx, by) === null) return;
   s.boarders[at(next)] = by;
   port.emit("board", 0, { flatcar: next, foe: by });

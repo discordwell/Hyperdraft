@@ -557,8 +557,9 @@ describe("the load in company", () => {
     const nearly = endsAsSaid(breeds, herd(breeds, f, { 1: 40 })).state;
     // 40 more, and then 19 of the 80 there were room for: 59 heard as they climbed.
     expect([cowsIn(breeds, nearly), blockIn(breeds, nearly)]).toEqual([[[99, 0, 0], 80 - 19], 59]);
-    // What is there is counted still, and none climbs: once more in the next pass, a foe's Drag holding the back carriage.
-    expect([trainIn(nearly, breeds).drag, cowsIn(breeds, endsAsSaid(breeds, nearly).state)]).toEqual([1, [[99, 0, 0], 61 + 99]]);
+    // What is there is counted still, and none climbs: once in the next pass, for the foe lays Drag and the back carriage sits out.
+    const { state } = endsAsSaid(breeds, nearly);
+    expect([trainIn(state, breeds).drag, cowsIn(breeds, state)]).toEqual([1, [[99, 0, 0], 61 + 99]]);
   });
 
   it("one that is gone while it acts gathers no cow aboard itself: they wait in the cab, and count for nothing there", () => {
