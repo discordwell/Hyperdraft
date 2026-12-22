@@ -283,7 +283,9 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   const dist = graphicsOf(m, c).dist;
   if (v.at === undefined && !existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
+  const asked = Date.now();
   return withBrowser(`touch of ${m.id}`, async (env) => {
+    const waited = Math.round((Date.now() - asked) / 1000);
     Object.assign(process.env, env);
     const server = v.at === undefined ? await serve(0, dist) : null;
     try {
@@ -296,7 +298,8 @@ export async function main(argv: readonly string[]): Promise<number> {
       }
       try {
         const look = `pnpm yard look --game ${m.id}${v.at === undefined ? "" : ` --at ${v.at}`}${v.tree === undefined ? "" : ` --tree ${v.tree}`}`;
-        const r = await (m.rules === "own" ? touchOwn : touch)(browser, { m, url: v.at ?? server!.url, tree: v.tree ?? null, cards: v.card ?? [], asks: v.asks, minutes: Number(v.minutes), look, plant: v.plant === undefined ? null : (v.plant as keyof typeof PLANTS) });
+        const got = await (m.rules === "own" ? touchOwn : touch)(browser, { m, url: v.at ?? server!.url, tree: v.tree ?? null, cards: v.card ?? [], asks: v.asks, minutes: Number(v.minutes), look, plant: v.plant === undefined ? null : (v.plant as keyof typeof PLANTS) });
+        const r: Touched = waited < 5 ? got : { ...got, said: `${got.said}; after ${waited} s of waiting for another's browser to close` };
         if (v.out !== undefined) {
           mkdirSync(dirname(resolve(v.out)), { recursive: true });
           writeFileSync(resolve(v.out), `${JSON.stringify(r, null, 1)}\n`);
