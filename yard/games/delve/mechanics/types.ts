@@ -160,8 +160,8 @@ export type TodayOp =
    * Hit foes once for a count times `per` (Burst the Vein: the ore dug; a spike: its own number). A3 r1 S15b: `per` is a
    * number or a Size read at the card's tier (Burst the Vein and Lamp in the Eyes M a count), and any `Count`. `after`: it
    * hits, and counts, after this Work (Burst the Vein: the digger on the face fires last). `climbs`: each of the count
-   * adds `per` more than the one before it, still in one hit (Burst the Vein; standing.ts `perCount`). `burns`: the ore of
-   * its Work goes up in the hit and is paid no more (Burst the Vein; ops/dig.ts `burnOre`).
+   * adds `per` more than the one before it, still in one hit (Burst the Vein; standing.ts `perCount`). `burns`: half the ore
+   * of its Work goes up in the hit and is paid no more (Burst the Vein; ops/dig.ts `burnOre`).
    */
   | { readonly op: "hitPer"; readonly who: Who; readonly count: Count; readonly per: number | Size; readonly after?: true; readonly climbs?: true; readonly burns?: true }
   /** Wren gains Guard. */

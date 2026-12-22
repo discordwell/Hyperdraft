@@ -857,7 +857,7 @@ export const terms: GameTerms = {
         "The forge spends it to raise your cards.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
-        "Ore dug or shaken loose in a Work with Burst the Vein goes up in its blast, and none of it goes to the pack.",
+        "Half the ore dug or shaken loose in a Work with Burst the Vein, rounded up, goes up in its blast and never reaches the pack.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
         ...namedLine("ore", "ore"),
       ],

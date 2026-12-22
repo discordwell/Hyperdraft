@@ -309,7 +309,7 @@ export function coverSays(o: DelveObs, dataOf: (uid: number) => CourseCardData |
 }
 
 /** What becomes of a Work's ore under Burst the Vein (2026-12-22). */
-const blastWords = (by: string): string => `It goes up in ${by}'s blast.`;
+const blastWords = (by: string): string => `Half this Work's ore, rounded up, goes up in ${by}'s blast. The rest is yours when you win the fight.`;
 
 /** The words of the ore a card shakes loose as it fires, `blast` the card whose blast takes it (table.tsx `blastName`). */
 export const looseWords = (name: string, n: number, blast: string | null = null): TipWords => ({ title: "Ore shaken loose", line: `${name} shakes ${n} ore loose. ${blast === null ? "It's yours when you win the fight." : blastWords(blast)}` });
