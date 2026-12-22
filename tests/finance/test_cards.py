@@ -153,6 +153,15 @@ def test_too_big_to_fail():
     assert capital(f)[0] == 30
 
 
+def test_too_big_to_fail_pays_what_falls_due():
+    f = table(["Too Big to Fail", ("Unicorn", TOO_BIG), ("Hare", 2)], hand=["Forced Sale", "Forced Sale"])
+    assert f.due(0) == 2
+    do(f, "play", "Forced Sale", "Unicorn")
+    assert capital(f)[0] == 30
+    do(f, "play", "Forced Sale", "Hare")
+    assert capital(f)[0] == 28
+
+
 def test_buyout():
     f = table(theirs=[("Grizzly", 1)], hand=["Buyout"])
     do(f, "play", "Buyout", "Grizzly")

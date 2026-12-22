@@ -505,6 +505,15 @@ def play_on(w: World, seat: int, turns: int = 60) -> float:
     return _chance(value(w, seat)) if w.over is None else 0.5 if w.over == 2 else float(w.over == seat)
 
 
+def answered(w: World, seat: int, turns: int = 5) -> float:
+    """``play_on``, but the other side's next turn is the better ``answer``: it puts up the Wall that ``quick`` forgets."""
+    while w.over is None and w.me == seat:
+        quick(w)
+    if w.over is None:
+        answer(w)
+    return play_on(w, seat, turns)
+
+
 def _become(w: World, other: World) -> None:
     for name in C.WORLD:
         setattr(w, name, getattr(other, name))

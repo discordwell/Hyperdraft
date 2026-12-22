@@ -6,7 +6,7 @@ Unicorn is the engine: 5 Cash for a Trader with 8 Credit. On a day at Rate 0 it 
 
 ## What to keep
 
-Bull Calf and Stag before all others, then Dove, Day Trader, one Golden Calf. Send back Groundhog and a bare Umbrella.
+Bull Calf and Stag before all others, then Dove, Day Trader, one Golden Calf. Send back Groundhog and Umbrella: hands that kept them won fewer.
 
 ## Lines
 
@@ -28,8 +28,8 @@ A tape with 3 and 2 next to each other is no time to borrow for tempo. Hold the 
 
 ## Against the other decks
 
-- Bear Raid: your hardest match, they win two of three. What falls due when your Traders die costs you more than their attacks. Owe little until the turn you mean to win, and never on a Trader that stands bare in front of Black Swan mana, 5 Cash.
-- Old Money: even. Win before the Elephants: once one was played they won three of four. A Landlord makes your free days cost 1.
+- Bear Raid: even. Watch for Black Swan at 5 Cash: where she came they won three of four. Until Too Big to Fail lies there with 8 Debt, what falls due for your dead costs as much as their attacks.
+- Old Money: even. Win before the Elephants: where one was played they won three of four. A Landlord makes your free days cost 1.
 - Vulture Fund: a little better for you. Swing wide and early; Hyena and Default are how they come back.
-- Quick Money: even, and short. Your Bailout and Buyout decide it, their blockers do not.
-- The Deep End: they lie in wait for borrowers. Borrow 1 on your least Trader first, to spring the Tripwire, and play a cheap Trader before a dear one.
+- Quick Money: even, and short. Buyout on the Trader they have built up is your best turn.
+- The Deep End: they lie in wait for borrowers. Borrow 1 on your least Trader first, to spring the Tripwire, kill the Loan Shark, and play a cheap Trader before a dear one.

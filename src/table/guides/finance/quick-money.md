@@ -4,7 +4,7 @@ Damage from the first turn, and every order makes the next attacker better. You 
 
 ## What to keep
 
-Hummingbird, Ticker, Lone Wolf, and one of Overdraft, Bluff, Hot Tip. Send back Cheetah, Pump and Dump and a second Umbrella.
+Hummingbird, Ticker, Lone Wolf, and one of Overdraft, Bluff, Hot Tip. Send back Cheetah, Pump and Dump and Umbrella: they are for later.
 
 ## Lines
 
@@ -30,8 +30,8 @@ A Hummingbird has 1 Health. Three Debt on it are lost to the first Short Sale, s
 
 ## Against the other decks
 
-- Bull Run: even, and the shortest match there is. Overdraft on the first turns counts double here.
-- Bear Raid: even. Grizzly is the one you cannot get round: Bluff him, and win before he comes.
-- Old Money: even. Go first and fast: with an Elephant or a Monopoly on the floor you are late.
-- Vulture Fund: a good match. After Hours on whoever slips past.
-- The Deep End: a little better for you. Your own bill costs you more than their attacks, so borrow only for a turn that takes something. Bluff opens the way.
+- Bull Run: even, and the shortest match there is. An Overdraft in the first three turns helps most.
+- Bear Raid: even. Grizzly is the one you cannot get round: win before he comes, or Bluff him.
+- Old Money: even. Be fast: with an Elephant or a Monopoly on the floor you are late.
+- Vulture Fund: a good match. After Hours on whoever has just struck decides it.
+- The Deep End: a good match. Your own bill costs you more than their attacks, so borrow only for a turn that takes something. Bluff opens the way.

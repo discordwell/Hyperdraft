@@ -94,7 +94,7 @@ export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mo
   return {
     crowd: all > 2,
     mobs: ids.map((id, i) => ({ id, at: places.mob(who, n, i + back, all) })),
-    player: out ? (back ? places.mob(who, n, 0, all) : places.out(who, n, mined)) : null,
+    player: out ? (back ? places.mob(who, n, 0, all) : places.out(who, n, mined, ids.length)) : null,
   };
 }
 

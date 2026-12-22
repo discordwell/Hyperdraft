@@ -195,7 +195,8 @@ _order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, se
 
 
 TOO_BIG = 8
-_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0.", BULL,
+_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0 and none of it falls due.", BULL,
+         bails=lambda f, me, debt: debt >= TOO_BIG,
          rate=lambda f, me, seat: -99 if seat == me.seat and f.seats[seat].debt >= TOO_BIG else 0)
 
 
@@ -668,8 +669,8 @@ DECKS: dict[str, dict[str, int]] = {
     "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
                   "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 2, "Bear Market": 2, "Foreclose": 2,
                   "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 2, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+    "Old Money": {"Squirrel": 2, "Hedgehog": 1, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
+                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
                   "Forced Sale": 2, "Crash": 2},
     "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
                      "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
@@ -679,7 +680,7 @@ DECKS: dict[str, dict[str, int]] = {
                     "Umbrella": 2},
     "The Deep End": {"Pilot Fish": 2, "Anglerfish": 2, "Jellyfish": 2, "Loan Shark": 2, "Pike": 2, "Crocodile": 2, "Whale": 2,
                      "Dark Pool": 2, "Piranhas": 2, "Riptide": 2, "Tripwire": 2, "Undertow": 2, "Poison Pill": 2,
-                     "Foreclose": 2, "Audit": 1, "Short Sale": 1},
+                     "Foreclose": 1, "Forced Sale": 1, "Audit": 1, "Short Sale": 1},
 }
 
 

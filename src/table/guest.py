@@ -8,7 +8,7 @@ from __future__ import annotations
 import secrets
 import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from math import comb
 from pathlib import Path
 from typing import Any, Optional
@@ -52,20 +52,46 @@ class Guest:
     def here(self) -> bool:
         return time.time() - self.heard < HERE_S
 
+    def shown(self) -> dict[str, Any]:
+        """What its person's page is told. The code is for whoever brings the AI: once it sits, a link to watch opens nothing."""
+        return {"code": None if self.name else self.code, "name": self.name, "here": self.here, "said": self.said}
+
     def kept(self) -> dict[str, Any]:
         return {"code": self.code, "name": self.name, "notes": self.notes, "read": self.read}
 
+    @classmethod
+    def of(cls, kept: dict[str, Any]) -> "Guest":
+        """As it was ``kept``, by whichever build."""
+        known = {f.name for f in fields(cls)}
+        return cls(**{name: value for name, value in kept.items() if name in known})
+
+
+def chapters(game: str, page: str) -> dict[str, str]:
+    """One page of a game's handbook: heading -> text."""
+    path, parts = GUIDES / game / f"{page}.md", {}
+    if path.is_file():
+        for part in ("\n" + path.read_text()).split("\n## ")[1:]:
+            heading, _, body = part.partition("\n")
+            parts[heading.strip()] = body.strip()
+    return parts
+
 
 def guide(game: str, deck: str) -> dict[str, str]:
-    """The handbook for playing ``deck``: heading -> text, from the game's page and then the deck's."""
-    parts: dict[str, str] = {}
-    for page in ("game", telling.slug(deck)):
-        path = GUIDES / game / f"{page}.md"
-        if path.is_file():
-            for part in ("\n" + path.read_text()).split("\n## ")[1:]:
-                heading, _, body = part.partition("\n")
-                parts[heading.strip()] = body.strip()
-    return parts
+    """The handbook for playing ``deck``: the game's page and then the deck's."""
+    return {**chapters(game, "game"), **chapters(game, telling.slug(deck))}
+
+
+def looked_up(parts: dict[str, str], cards: dict[str, str], part: str) -> str:
+    """A part of a handbook by its heading, or a card's text by its name; without either, the headings."""
+    want = part.strip().lower()
+    if want:
+        hits = [f"## {h}\n{text}" for h, text in parts.items() if want in h.lower()]
+        hits += [f"{name}: {text}" for name, text in cards.items() if want in name.lower()]
+        hits += [f"In \"{h}\": {line.strip('- ')}" for h, text in parts.items() for line in text.splitlines()
+                 if want in line.lower()][:6] if not hits else []
+        if hits:
+            return "\n\n".join(hits)
+    return ("Nothing here is called that. " if want else "") + "The handbook has: " + ("; ".join(parts) or "nothing yet") + "."
 
 
 class Seat:
@@ -92,6 +118,15 @@ class Seat:
     def _deck_name(self, deck_id: str) -> str:
         return next((d.name for d in self.match.rules.decks() if d.id == deck_id), deck_id)
 
+    def _guide(self) -> dict[str, str]:
+        """A deck out of a draft holds what the packs held: the page of a ready deck in its colours speaks of other cards."""
+        return chapters(self.match.setup.game, "game") if self.drafted else guide(self.match.setup.game, self.deck)
+
+    @property
+    def drafted(self) -> Optional[list[str]]:
+        """Its list, if it was drafted."""
+        return self.match.setup.options["lists"][self.match.setup.guest] if self.match.setup.options.get("run") else None
+
     def worth_thinking(self) -> bool:
         """Whether there is something to choose here."""
         return sum(not m.disabled_reason for m in self.match.legal(self.seat)) > 1
@@ -101,12 +136,14 @@ class Seat:
         self.guest.name = clean(name, 40) or "An AI"
         self.guest.told.clear()
         self.guest.read = 0
-        parts = guide(self.match.setup.game, self.deck)
+        parts = self._guide()
         first = [h for h in parts if h.lower() in ("the game", "the plan", "what to keep")]
         rest = [h for h in parts if h not in first]
         other = "a person" if self.match.setup.you is not None else "our own bot"
         said = [f"You sit at {self.match.rules.name}. You play {self._deck_name(self.deck)}; across from you is {other} "
                 f"with {self._deck_name(self.other_deck)}."]
+        if self.drafted:
+            said.append("Your deck: " + ", ".join(f"{n} {name}" if n > 1 else name for name, n in Counter(self.drafted).items()) + ".")
         said += [f"## {h}\n{parts[h]}" for h in first]
         if rest:
             said.append("`handbook` has more: " + "; ".join(rest) + ".")
@@ -154,18 +191,9 @@ class Seat:
 
     def handbook(self, part: str = "") -> str:
         """A part of the deck's handbook by its heading, or a card's text by its name; without either, the headings."""
-        parts = guide(self.match.setup.game, self.deck)
-        want = part.strip().lower()
-        if want:
-            hits = [f"## {h}\n{text}" for h, text in parts.items() if want in h.lower()]
-            cards = {c["name"]: c.get("text") or "It has no text." for c in self.match.board(seat=self.seat)["cards"].values()
-                     if isinstance(c.get("name"), str)}
-            hits += [f"{name}: {text}" for name, text in cards.items() if want in name.lower()]
-            hits += [f"In \"{h}\": {line.strip('- ')}" for h, text in parts.items() for line in text.splitlines()
-                     if want in line.lower()][:6] if not hits else []
-            if hits:
-                return "\n\n".join(hits)
-        return ("Nothing here is called that. " if want else "") + "The handbook has: " + ("; ".join(parts) or "nothing yet") + "."
+        cards = {c["name"]: c.get("text") or "It has no text." for c in self.match.board(seat=self.seat)["cards"].values()
+                 if isinstance(c.get("name"), str)}
+        return looked_up(self._guide(), cards, part)
 
     def hidden(self) -> str:
         """The other side's cards nobody has seen, with the chance that at least one copy is in hand."""
@@ -178,6 +206,9 @@ class Seat:
         total = sum(left.values())
         if not total or not held:
             return "They hold no card you cannot name."
+
+        if self.drafted:
+            return f"They hold {held} cards you have not seen, out of a deck they drafted: nobody but them knows its list."
 
         def chance(copies: int) -> int:
             return round(100 * (1 - comb(total - copies, min(held, total)) / comb(total, min(held, total))))

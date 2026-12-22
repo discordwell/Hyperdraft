@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action
 from src.ai.minecraft import registry
-from src.ai.minecraft.bot import Bot, play_on
+from src.ai.minecraft.bot import Bot, answered
 from src.ai.minecraft.port import PORT, ROW, SEATS, MinecraftGame, act_id, materials
 from src.cards.minecraft.world import DECKS, KEYWORDS
 from src.engine import minecraft_core as C
@@ -37,12 +37,16 @@ def full_text(spec: C.Card) -> str:
 
 class Minecraft(TableGame):
     id, name, port = "minecraft", "Minecraft", PORT
+    passing = {"World.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, NAMES[key][0], NAMES[key][1]) for key in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "miner"
+
+    def printed(self) -> dict[str, Any]:
+        return C.CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -152,7 +156,7 @@ class Minecraft(TableGame):
     # ── what an AI at the table asks of our search ──────────────────────────
 
     def play_out(self, game: MinecraftGame, seat: str, seed: int) -> float:
-        return play_on(game.world, SEATS.index(seat))
+        return answered(game.world, SEATS.index(seat))
 
     def lines(self, game: MinecraftGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         found = Bot(seat, "hard", random.Random(seed)).lines(game.world, seconds, time.monotonic)

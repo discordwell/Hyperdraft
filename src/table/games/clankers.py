@@ -25,12 +25,16 @@ def picture(name: str) -> str:
 
 class Clankers(TableGame):
     id, name, port, hand = "clankers", "Clankers", PORT, HAND
+    passing = {"State.log": []}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
 
     def first_match(self) -> tuple[str, str]:
         return "forge", "bulwark"
+
+    def printed(self) -> dict[str, Any]:
+        return C.catalog()
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -192,8 +196,9 @@ class Clankers(TableGame):
         return out
 
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
-        """How the match ends for ``seat`` when a quick player goes on for both: 1.0, 0.5 or 0.0."""
-        return play_on(game.state, SEATS.index(seat), random.Random(seed))
+        """The chance of ``seat`` once a quick player has gone on for both for as long as Hard looks ahead. To the end of the
+        match it told the better line less often."""
+        return play_on(game.state, SEATS.index(seat), random.Random(seed), game.state.turn + HARD.ahead)
 
 
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
