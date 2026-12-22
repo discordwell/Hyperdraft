@@ -7,9 +7,9 @@
 // frame is empty and nothing pops in (BRIEF 5.13), and where it will not come, the DOM fallback draws the fight.
 //
 // A game's own stage (`StageTable.renderer`, game.ts `Theatre`: a 3D stage) draws only where it may (cinema/available.ts:
-// WebGL2, no `?nowebgl`), is given each cue's beats without the game's event it was made from, and gives way to the 2D
-// stage when it throws or will not come (cinema/later.tsx), so the 2D stage is always there to fall back on and the
-// screen checks read it.
+// WebGL2, no `?nowebgl`; or anywhere, where it says it draws flat: `StageTable.drawsFlat`), is given each cue's beats without
+// the game's event it was made from, and gives way to the 2D stage when it throws or will not come (cinema/later.tsx), so the
+// 2D stage is always there to fall back on and the screen checks read it.
 
 import type { ErrorInfo, ReactNode } from "react";
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -37,7 +37,7 @@ export function stagePart(table: StageTable): Later<unknown> | null {
 export function Stage(props: StageProps) {
   const Theatre = props.table.renderer;
   // Read once a stage: WebGL2 does not come or go while a page stands.
-  const [able] = useState(() => Theatre !== undefined && !unavailable());
+  const [able] = useState(() => Theatre !== undefined && (props.table.drawsFlat === true ? typeof location !== "undefined" : !unavailable()));
   const drawable = !useLostPart(Theatre?.part ?? null) && able;
   const replay = useMemo(() => beatsOnly(props.replay), [props.replay]);
   return (

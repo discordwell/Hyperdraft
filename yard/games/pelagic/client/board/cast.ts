@@ -11,8 +11,8 @@ import { svg } from "../../skin/sea.ts";
 import type { Measure } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
-/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `light` 0 to 1, `pale` 0 to 1. */
-export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly sy: number; readonly motion: Motion; readonly light: number; readonly pale: number };
+/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1. */
+export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number };
 
 export type Cast = {
   size(w: number, h: number, ratio: number): void;
@@ -70,15 +70,21 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         if (a === undefined) {
           const model = makeCast(x.art, act, torn);
           const group = new T.Group();
+          // It rolls on its own length first, then turns in the water.
+          group.rotation.order = "ZYX";
           group.add(model.root);
           a = { art: x.art, group, model, flip: subjectOf(x.art)?.flip === false ? 1 : -1 };
           made.set(x.id, a);
         }
         const k = x.h * unit;
-        // The model faces as its key says; turning about, it narrows and opens the other way.
+        // The model faces as its key says; turning about, it comes round toward the eye, head first (it stands a little
+        // toward the eye already, so it needs less than the quarter turn).
         a.group.position.set((x.x - m.W / 2) * unit, (m.H / 2 - x.y) * unit, 0);
-        a.group.scale.set(k * x.f * a.flip, k * x.sy, k);
-        a.group.rotation.z = -x.rot;
+        // Rolling over it shows its back, round as it is, and comes up mirrored: the far side of it is never drawn.
+        const over = x.roll > 0.5;
+        const way = x.f < 0 ? -1 : 1;
+        a.group.scale.set(k * way * a.flip, over ? -k : k, k);
+        a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
         a.model.hold(x.motion, x.light, x.pale);
         // Each over the one before it, whole: no fin of one runs through another.
         renderer.clearDepth();
@@ -126,7 +132,7 @@ function sheet(art: string, act: Act, ink: string | undefined): Sheet | null {
 }
 
 /** An animal's flat drawing at a place, in the pen's own units. */
-export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x" | "y" | "h" | "rot" | "f" | "sy">, act: Act, alpha: number, ink?: string): void {
+export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x" | "y" | "h" | "rot" | "f" | "roll">, act: Act, alpha: number, ink?: string): void {
   const s = sheet(x.art, act, ink);
   if (s === null || alpha < 0.02) return;
   const w = (x.h * s.w) / s.h;
@@ -134,7 +140,7 @@ export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x
   g.globalAlpha *= alpha;
   g.translate(x.x, x.y);
   g.rotate(x.rot);
-  g.scale(x.f, x.sy);
+  g.scale(x.f, Math.cos(Math.PI * x.roll));
   g.drawImage(s.img, -w / 2, -x.h / 2, w, x.h);
   g.restore();
 }
