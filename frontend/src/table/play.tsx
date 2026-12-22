@@ -397,6 +397,11 @@ export function PlayProvider({ game, table, children, strip, over }: {
         return;
       }
     }
+    const no = id !== null && !s.hold && !s.asked.spots.has(thing(id)) ? refusedAt(s.moves, NOTHING, id) : null;
+    if (no) { // an answer that cannot be given now, and not the one beside it that a finger also reaches
+      note(no, thing(id!));
+      return;
+    }
     const spot = !kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null;
     if (spot !== null) {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.

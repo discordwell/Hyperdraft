@@ -19,6 +19,7 @@ from typing import Any, Callable, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from src.server.openings import counted
 from src.server.quiet import quiet_s, touched
 from src.table import store
 from src.table.game import GAME_IDS, LEVELS, Setup, table_game
@@ -57,6 +58,11 @@ class Seated:
         """Let the bot play while it is its move, one step at a time, off the event loop."""
         if self.match.bot_to_move and (self.driver is None or self.driver.done()):
             self.driver = asyncio.create_task(self._drive())
+
+    async def go_on(self) -> None:
+        """Somebody has moved: tell it, and let the bot answer."""
+        self.tell()
+        self.drive()
 
     @property
     def thinking(self) -> bool:
@@ -125,11 +131,12 @@ async def _open(match_id: str) -> Optional[Seated]:
     if kept is None:
         return None
     match, guest = kept
-    seated = Seated(match, Guest(**guest) if guest else None)
+    seated = Seated(match, Guest.of(guest) if guest else None)
     await seated.save()  # as today's rules have it, before anybody is told
     _seated[match_id] = seated
     seated.drive()
     _forget_idle()
+    store.sweep_now_and_then()
     return seated
 
 
@@ -175,9 +182,7 @@ def _guest(seated: Seated) -> Optional[dict[str, Any]]:
     """The AI's seat as the page shows it: which side, the code that opens it, its name once it has sat down."""
     if seated.guest is None:
         return None
-    guest = seated.guest.guest
-    return {"side": "you" if seated.guest.seat == seated.match.you else "foe", "code": guest.code, "name": guest.name,
-            "here": guest.here, "said": guest.said}
+    return {"side": "you" if seated.guest.seat == seated.match.you else "foe", **seated.guest.guest.shown()}
 
 
 def _decks_of(match: Match) -> dict[str, Any]:
@@ -226,7 +231,7 @@ async def games() -> dict[str, Any]:
     return {"games": listed}
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(counted)])
 async def open_match(ask: Open) -> dict[str, Any]:
     return _page(await seat(ask), -1)
 
@@ -258,12 +263,12 @@ async def seat(ask: Open, options: Optional[dict[str, Any]] = None) -> Seated:
     return await deal(setup)
 
 
-async def deal(setup: Setup) -> Seated:
-    """Open the match of a whole setup (a draft's match brings its own lists)."""
+async def deal(setup: Setup, guest: Optional[Guest] = None) -> Seated:
+    """Open the match of a whole setup (a draft's match brings its own lists, and the guest who drafted them)."""
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
-    await asyncio.to_thread(store.sweep_now_and_then)
-    seated = _seated[match.id] = Seated(match, None if setup.guest is None else Guest(new_code()))
+    store.sweep_now_and_then()
+    seated = _seated[match.id] = Seated(match, None if setup.guest is None else guest or Guest(new_code()))
     await seated.save()
     seated.drive()
     return seated
@@ -344,10 +349,13 @@ async def undo(match_id: str, ask: At) -> dict[str, Any]:
         return {**_page(seated, ask.at), "refused": refused, "late": late}
 
 
-@router.post("/{match_id}/again")
+@router.post("/{match_id}/again", dependencies=[Depends(counted)])
 async def again(match_id: str) -> dict[str, Any]:
     """A rematch: the same decks, level and options, dealt anew."""
-    was = await asyncio.to_thread(store.setup_of, match_id)
+    try:
+        was = await asyncio.to_thread(store.setup_of, match_id)
+    except Stale:
+        was = None
     if was is None:
         raise HTTPException(status_code=404, detail="This match is over and gone.")
     if run := was.options.get("run"):  # its decks belong to a draft, which deals its matches itself

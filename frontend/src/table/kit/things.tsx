@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
-import { endMoveOf, endWordOf, thing } from './acting';
+import { endMoveOf, endWordOf, marksOnly, thing } from './acting';
 import { UNKNOWN, valueAt, type Value } from './compare';
 import { Skull, Question, Back } from './icons';
 
@@ -168,6 +168,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
   const { rest, make, bind, aimed, pointer } = play;
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
+  const asks = twice && !marksOnly(move);
   const born = useRef(0);
   const came = useRef({ x: 0, y: 0 }); // where the pointer lay when this button took its place there
   const cameUnder = useRef<{ x: number; y: number } | null>(null); // the same, until it has been moved
@@ -212,7 +213,7 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       onClick={(e) => {
         if (e.detail > 0 && performance.now() - born.current < NEW_MS && Math.hypot(e.clientX - came.current.x, e.clientY - came.current.y) < NEAR) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
-        else if (twice && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
+        else if (asks && !ready && e.detail > 0 && (touched.current || twice === 'card')) {
           rest(move);
           setReady(true);
         } else make(move);
