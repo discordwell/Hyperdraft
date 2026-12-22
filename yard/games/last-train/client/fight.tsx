@@ -40,9 +40,11 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EnemyView, Observation } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { ashTuning, cindersThrown } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { rulesAt } from "../mechanics/train/words.ts";
+import type { Act } from "../mechanics/types.ts";
 import type { Held as HeldOver, Rest } from "./ahead.tsx";
 import { COMES, CarriageWork, Comes, Sight, WorkLines, comesHeight, comesOf, countAfter, neverActs, shownAhead, workLine, workOf } from "./ahead.tsx";
 import { aspectOf, hasOwnCar } from "./art.tsx";
@@ -211,12 +213,18 @@ export function whereTip(act: number, day: number, fight: string): { readonly ti
   return { title: `Day ${day} of ${DAYS}${place === "" ? "" : `, ${place}`}`, line: `Today: ${fight}. The end of the line is day ${DAYS}.` };
 }
 
-/** Whether a card's played face, at its tier, is a highball from the hand (Open Her Up's "Highball now"). */
-export function playsHighball(card: string, tier: number): boolean {
+/** A card's played face at its tier. */
+function playedFace(card: string, tier: number): readonly Act[] {
   const kind = (KINDS as Readonly<Record<string, (typeof KINDS)[keyof typeof KINDS] | undefined>>)[card];
-  const face = kind?.played[Math.min(tier, kind.played.length - 1)] ?? [];
-  return face.some((a) => a.do === "highball");
+  return kind?.played[Math.min(tier, kind.played.length - 1)] ?? [];
 }
+
+/** Whether a card's played face, at its tier, is a highball from the hand (Open Her Up's "Highball now"). */
+export const playsHighball = (card: string, tier: number): boolean => playedFace(card, tier).some((a) => a.do === "highball");
+
+/** The Cinders a card's own highball throws with `ran` carriages in it: none from a face that says so. */
+export const handCinders = (card: string, tier: number, ran: number, arrestor: boolean): number =>
+  playedFace(card, tier).some((a) => a.do === "highball" && a.clean !== true) ? cindersThrown(ran, ashTuning(game), arrestor) : 0;
 
 /**
  * What a hand card says when pointed at: how it is played (a drag onto its foe, or up onto the open ground for a card
@@ -227,7 +235,7 @@ export function playsHighball(card: string, tier: number): boolean {
  * nothing said so; T7 r1 p1, first-timer 3, a card with one play ignored a press with one foe and was picked up by it
  * with two.
  */
-export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly over?: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean }): string {
+export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly over?: number; readonly highball: boolean; readonly cinders?: number; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean }): string {
   // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
   const couples = p.dead === true ? "it couples on when you end the turn as a dead carriage. It activates nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and activates by itself every turn.";
   // Regression (the kit, 2026-12-22): with Swing Coupling and no carriage empty, the tooltip sent the card to "an empty
@@ -236,8 +244,9 @@ export function handLine(p: { readonly plays: number; readonly target: string | 
   const onlyOver = over > 0 && over === p.lays;
   const place = onlyOver ? "a loaded carriage" : "an empty carriage";
   const laid = onlyOver ? `the old card comes back to your hand, and this one couples on at once${p.dead === true ? ". It activates nothing." : ", then activates when you end the turn and every turn after."}` : over > 0 ? `${couples} On a loaded carriage it couples on at once, and the old card comes back to your hand.` : couples;
-  // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinder each car it runs throws.
-  const cars = p.coupled === 0 ? "nothing: no card is coupled yet" : `the ${p.coupled === 1 ? "carriage" : `${p.coupled} carriages`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
+  // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinders its highball throws.
+  const thrown = p.cinders ?? 0;
+  const cars = p.coupled === 0 ? "nothing: no card is coupled yet" : `the ${p.coupled === 1 ? "carriage" : `${p.coupled} carriages`} coupled now, and throws ${thrown === 0 ? "no Cinder" : thrown === 1 ? "1 Cinder" : `${thrown} Cinders`} onto your next draw`;
   const highball = p.highball ? ` Its highball runs ${cars}. Cards ${over > 0 ? "laid on an empty carriage" : "laid this turn"} couple on after it, when you end the turn.` : "";
   // A finger's words name a tap (phone/words.tsx); a mouse's and the keys' are the desk's as they were.
   if (p.touch === true) return touchHandLine({ ...p, place, any: over > 0 && !onlyOver }, laid, highball);
@@ -802,6 +811,7 @@ export function Fight(props: Props) {
     return ts.length === 0 ? null : ts.length === 1 ? (foes.get(ts[0]!)?.name ?? "the foe") : "a foe";
   };
   const coupledNow = cars.filter((f) => f.coupled !== null).length;
+  const arrestor = o.inner.run.relics.some((r) => String(r.relic) === "spark_arrestor");
   const heldAt = over !== null ? flatcarOfDrop(over[1]) : pointedLay;
   const heldCard = over !== null ? over[0] : aim;
   const heldPlay = over !== null ? playDropped(m.legal, over[0], over[1], aboard, phone !== null) : aimPlays.some((p) => p.key === pointedPlay) ? pointedPlay : null;
@@ -831,10 +841,8 @@ export function Fight(props: Props) {
   // first turn. A foe that falls with something to say says it over everything else.
   const caseId = enc.case.id as string;
   const met = metBefore(o.inner, enc.case.name);
-  // The first the carriages will hit as the turn stands: the turn's own first, which a foe that climbs aboard or off
-  // before then changes. Regression (played, 2026-12-21): the sight stood on a Rustler about to jump off the train while the
-  // dog's plate said the hit was his.
-  const sighted = turn?.cars.find((w) => w.deals.length > 0)?.deals[0]?.foe ?? fight?.aim ?? null;
+  // The foe the sight stands on: where the player set it, else the weakest the train can reach (mechanics/train/aim.ts).
+  const sighted = fight?.aim ?? null;
   const stands = (uid: number): boolean => present === null || present.has(FIG.foe(uid));
   const answer = v?.turn === 1 ? answerOf(caseId) : [];
   // A phone has room for one of them at a time: the boss's line while the train waits on it, then what is said back.
@@ -1010,7 +1018,7 @@ export function Fight(props: Props) {
                   {face}
                 </ActionButton>
               ) : (
-                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, over: lays.filter((x) => x.over === true).length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, over: lays.filter((x) => x.over === true).length, highball: playsHighball(String(h.card), h.tier), cinders: handCinders(String(h.card), h.tier, coupledNow, arrestor), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
                 </AimButton>
               );

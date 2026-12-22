@@ -459,7 +459,10 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     const { model } = onPhone("fight-aboard", PHONES[1]!, "touch");
     const plays = model.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, ...l.action.action }] : []));
     expect(plays.length).toBeGreaterThan(0);
+    const screen = pageObs(model)!.inner.screen;
+    const strong = new Set((screen.view === "encounter" ? screen.enemies : []).flatMap((e) => ((e.statuses["grit" as never] ?? 0) > 0 ? [e.uid] : [])));
     const card = plays[0]!.card as unknown as number;
+    expect(plays.some((p) => (p.card as unknown as number) === card && strong.has(p.target!)), "a foe with Strength to play it at").toBe(true);
     const aim = (s: Parameters<NonNullable<Parameters<typeof drawnAt>[4]>>[0]) => s.send({ kind: "local", msg: { t: "aim", card } });
     for (const size of PHONES) {
       const { markup } = onPhone("fight-aboard", size, "touch", aim);
@@ -480,7 +483,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         const inside = markup.slice(at, end < 0 ? undefined : end);
         expect(inside, where).toContain(`data-action-key="${p.key}"`);
         const explainers = [...inside.matchAll(/<[a-z]+ [^>]*data-tip="([^"]*)"[^>]*>/g)].filter((m) => !m[0].includes("data-action-key")).map((m) => m[1]);
-        expect(explainers, where).toContain("Strength");
+        expect(explainers.includes("Strength"), where).toBe(strong.has(p.target!));
       }
       // Put down, the plate explains again: no rule, no mark.
       const rest = onPhone("fight-aboard", size, "touch").markup;

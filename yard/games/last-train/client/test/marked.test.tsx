@@ -60,6 +60,7 @@ describe("the carriages the foes will go for", () => {
     expect(m.obs!.fight!.aimed).toEqual([1]);
     expect(stageScene(m, box)?.marked).toEqual([FIG.car(1)]);
     const screen = m.obs!.inner.screen;
-    expect(screen.view === "encounter" ? screen.block : null).toBe(4);
+    // 2, and 3 for the one carriage they go for.
+    expect(screen.view === "encounter" ? screen.block : null).toBe(5);
   });
 });
