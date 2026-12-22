@@ -41,7 +41,9 @@ export function options(s, helms = ['ahead', 'left', 'right'], only, blind) {
     for (const [o, how] of turns) { const c = M.clone(z); if ((o !== 'ahead' || how) && !M.wheel(c, o, how)) continue;
       if (only === 'at once' && S2.some(S => !h.includes(S) && couldHit(c, S))) continue;
       if (!h.every(S => M.fire(c, S))) continue; if (c.over) { out.push({ s: c, fire: h, order: how || o }); continue; }
-      const H = hot(c), N = blind ? nowOnly(c) : ahead(c); for (const w of WAYS) { const b = M.clone(c); layBy(b, w, H, N); out.push({ s: b, fire: h, order: how || o }); } } }
+      const H = hot(c), N = blind ? nowOnly(c) : ahead(c); for (const w of WAYS) { const b = M.clone(c); layBy(b, w, H, N); out.push({ s: b, fire: h, order: how || o });
+        // What lies in the Bellows is ready at once, so a side may fire after it is laid. (Until 2026-12-22 12:40 no player saw that, and the part counted for nothing.)
+        if (b.parts[1] === 'magazine') for (const S of S2) if (!h.includes(S) && b.guns[S][1]?.ready && !c.guns[S][1] && couldHit(b, S)) { const d = M.clone(b); if (M.fire(d, S)) out.push({ s: d, fire: [...h, S], order: how || o }); } } } }
   return out; }
 const foeHull = s => foes(s).reduce((a, p) => a + (p.needs + 1) - (p.bombers ? 2 : 0), 0) + s.late.reduce((a, e) => a + M.FOES[e.kind].needs + 1, 0);
 export function worth(s) { if (s.over === 'won') return 1000 + s.hull * 10; if (s.over) return -1000; let v = s.hull * (s.hard ? 4 : 1.6) - foeHull(s) * 2.6; for (const S of S2) { const n = M.count(s, S); v += Math.min(n, 9) * n * .22; } return v - s.out.length * 1.1 + s.pieces.filter(p => p.side === 'mine').length * .6; }
