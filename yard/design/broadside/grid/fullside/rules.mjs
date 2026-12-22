@@ -1,0 +1,96 @@
+// Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
+import { CARDS, FAR, GUNS, NEAR, OUT, SIZE, START, bodyOf, cell, cellsOf, clone, count, end, fire, gunCell, lay, listen, newFight, shuffle, value, wheel, zone } from './core.mjs'
+
+export const GRID = 'square'
+export const LINEUPS = [
+  { id: 'quay', name: 'Off the quay', about: 'Three that stay beside her.', foes: [[0, 'toll', 1, -4], [0, 'fireboat', 0, 4], [3, 'toll', -1, -4]] },
+  { id: 'ice', name: 'Two icebreakers', about: 'Can an empty side be full in three turns?', foes: [[0, 'breaker', 0, -6], [0, 'toll', 1, 4], [2, 'pilot', -5, -1], [4, 'fireboat', 0, 4], [5, 'breaker', 0, 6]] },
+  { id: 'night', name: 'Torpedoes at night', about: 'The boat, the torpedo, or whoever stands between?', foes: [[0, 'torpedoer', 0, 6], [0, 'fireboat', 0, -4], [2, 'toll', 2, 5], [3, 'torpedoer', 0, -6], [4, 'pilot', -5, 1], [5, 'toll', 0, 4]] },
+]
+const more = (...cards) => [...START.slice(1), ...cards]
+export const DECKS = {
+  first: START,
+  great: more('double', 'double', 'breath', 'breath', 'tow'),
+  boats: more('lamp', 'lamp', 'fighters', 'fighters', 'bombers', 'bombers'),
+  anvil: more('grudge', 'grudge', 'trap', 'trap', 'torpedo'),
+}
+export const PARTS = { great: ['battery', null, 'passage'], boats: [null, null, null, null, 'deck'], anvil: [null, 'magazine', null, 'anchor'] }
+const PIECE = { battery: 'twin', passage: 'plating', deck: 'hangar', magazine: 'turret', anchor: 'anchor', fires: 'thruster' }
+export const NAMES = { shell: 'Shell', shutter: 'Shutter', barge: 'Barge', double: 'Double Charge', breath: 'Held Breath', lamp: 'Signal Lamp', grudge: 'Old Grudge', trap: 'Powder Trap', fighters: 'Fighters', bombers: 'Bombers', torpedo: 'Torpedo', tow: 'Tow' }
+const SIDE = { L: 'port', R: 'starboard' }, OF = { port: 'L', starboard: 'R' }, HULL = { hard: 12, regular: 18 }
+
+export const start = (seed, lineup, difficulty = 'hard', deck = 'first') => newFight(seed, LINEUPS.find((l) => l.id === lineup).foes, { deck: DECKS[deck], parts: PARTS[deck], hull: HULL[difficulty] })
+export const over = (s) => s.over
+export const now = (s) => ({ ...clone(s), delay: 1 })
+export const guess = (from, seed) => { const s = clone(from); s.seed = Math.imul(seed, 2654435761) >>> 0; s.deck = shuffle(s, s.deck.sort()); return s }
+
+/** Where each card goes: [what stands in the key, where the table shows it]. */
+const free = (s, f, l) => !s.pieces.some((p) => cellsOf(p).some(([a, b]) => a === f && b === l))
+const guns = (f) => ['L', 'R'].flatMap((S) => GUNS.map((g) => f(S, g))).filter(Boolean)
+const there = (s, f) => s.pieces.filter((p) => p.side === 'foe').map(f).filter(Boolean)
+const PLACES = {
+  gun: (s) => guns((S, g) => !s.guns[S][g] && !s.open[S + g] && s.parts[g] !== 'deck' && [S + g, { own: gunCell(s, S, g) }]),
+  barge: (s) => guns((S, g) => free(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]),
+  torpedo: (s) => [...guns((S, g) => free(s, 2 - g, 2 * OUT[S]) && [S + g, { cell: cell(s, 2 - g, 2 * OUT[S]) }]), ...[0, 1, 2].flatMap((g) => [['front', 4], ['back', -4]].filter(([, f]) => free(s, f, g - 1)).map(([S, f]) => [S + g, { cell: cell(s, f, g - 1) }]))],
+  fighters: (s) => there(s, (p) => !p.fighters && [`#${p.id}`, { id: bodyOf(s, p).id }]),
+  bombers: (s) => there(s, (p) => { const t = clone(s); t.hand = [{ uid: 'x', id: 'bombers' }]; t.orders = 1; return quiet(() => lay(t, 0, 'L', 0, p.id)) && [`#${p.id}`, { id: bodyOf(s, p).id }] }),
+  tow: (s) => {
+    const to = new Map()
+    for (const p of s.pieces) if (p.side === 'foe' && (zone(p) === 'L' || zone(p) === 'R')) for (const g of [-1, 1, -2, 2]) { const t = clone(s); t.hand = [{ uid: 'x', id: 'tow' }]; t.orders = 1; const c = String(cell(s, p.f + g, p.l)); if (!to.has(c) && quiet(() => lay(t, 0, 'L', g, p.id))) to.set(c, [`#${p.id}:${g}`, { cell: cell(s, p.f + g, p.l) }]) }
+    return [...to.values()]
+  },
+}
+function quiet(f) { listen(null); return f() }
+
+export function legal(s) {
+  const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
+  if (s.over) return keys
+  for (const S of ['L', 'R']) if (s.guns[S].some((c) => c?.ready)) keys.push({ key: `fire:${SIDE[S]}`, kind: 'fire', text: `Fire ${SIDE[S]}`, n: count(s, S), to: { side: SIDE[S] } })
+  if (s.orders < 1) return keys
+  if (!s.helm && !s.now) {
+    keys.push({ key: 'wheel:-1', kind: 'helm', text: 'Wheel to port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: 'Wheel to starboard', to: { wheel: 1 } })
+    if (s.parts.includes('anchor') && !s.anchored) keys.push({ key: 'anchor:-1', kind: 'helm', text: 'Anchor to port' }, { key: 'anchor:1', kind: 'helm', text: 'Anchor to starboard' })
+    if (s.parts.includes('fires')) keys.push({ key: 'fires', kind: 'helm', text: 'Second fire' })
+  }
+  const places = {}
+  for (const c of s.hand) { const kind = CARDS[c.id].ship || CARDS[c.id].now ? c.id : 'gun'; for (const [k, to] of (places[kind] ??= PLACES[kind](s))) keys.push({ key: `card:${c.uid}:${k}`, kind: 'card', text: NAMES[c.id], card: c.uid, to, undo: `${NAMES[c.id]}, ${where(s, k)}` }) }
+  return keys
+}
+
+const where = (s, k) => (k[0] === '#' ? { toll: 'Toll Boat', fireboat: 'Fire Boat', pilot: 'Pilot', breaker: 'Icebreaker', torpedoer: 'Torpedo Boat', torpedo: 'torpedo' }[s.pieces.find((p) => p.id === parseInt(k.slice(1)))?.kind] : k.startsWith('front') ? 'ahead' : k.startsWith('back') ? 'astern' : `${SIDE[k[0]]} gun ${Number(k[1]) + 1}`)
+
+export function step(from, key) {
+  const s = clone(from), events = [], [what, a, b, c] = key.split(':')
+  listen(events)
+  if (what === 'end') end(s)
+  else if (what === 'fire') { const S = OF[a], n = count(s, S); if (!fire(s, S)) throw new Error(`cannot ${key}`); events.push({ t: 'order', is: 'done', what: 'fire', side: a, n }) }
+  else if (what === 'wheel' ? !wheel(s, Number(a)) : what === 'anchor' ? !wheel(s, Number(a), 'anchor') : what === 'fires' ? !wheel(s, 0, 'fires') : what === 'card' ? !play(s, a, b, c) : true) throw new Error(`cannot ${key}`)
+  listen(null)
+  return { state: s, events }
+}
+function play(s, uid, place, along) {
+  const i = s.hand.findIndex((q) => q.uid === uid), id = place.startsWith('#') ? Number(place.slice(1)) : undefined
+  return id === undefined ? lay(s, i, place.slice(0, -1), Number(place.at(-1))) : lay(s, i, 'L', Number(along ?? 0), id)
+}
+
+export function see(s) {
+  const mine = [], theirs = [], small = []
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, wait: p.kind === 'breaker' && p.wait === 9 ? null : p.wait, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(b) }
+  const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
+  for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
+  const orders = []
+  if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
+  if (s.now) orders.push({ text: s.now.by ? `she swings to ${s.now.by < 0 ? 'port' : 'starboard'} on her anchor` : 'all beside her fall back two guns', in: 1 })
+  return {
+    turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand, piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
+    me: {
+      id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
+      power: { port: count(s, 'L'), starboard: count(s, 'R') }, ready: { port: count(s, 'L'), starboard: count(s, 'R') }, orders,
+      guns: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], id: c.card, n: value(s, c), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], id: null, open: !!s.open[S + g] } }),
+      parts: s.parts.map((p, g) => p && { on: [2 - g, 0], piece: PIECE[p], id: p }).filter(Boolean),
+    },
+    foes: theirs, small: [...mine, ...small],
+    comes: s.late.filter((e) => e.t <= s.turn + 1).map((e) => ({ kind: e.kind, in: e.t - s.turn + 1 })),
+  }
+}
+export { FAR, NEAR }
