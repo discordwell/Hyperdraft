@@ -19,21 +19,27 @@ import { PART_KEYS, part } from "../content/keys.ts";
 import { partKey } from "../mechanics/line/parts.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 
-/** One part over the runs that held it: the runs and fights it was held in, those it did something in, and how often it did. */
-type Held = { runs: number; ranIn: number; won: number; fights: number; firedIn: number; fires: number };
+/** One part over the runs that held it: the runs and fights it was held in, those it did something in, how often it did, and how much in all (what its pop says). */
+type Held = { runs: number; ranIn: number; won: number; fights: number; firedIn: number; fires: number; much: number };
 type Read = { runs: number; won: number; act: number[]; seconds: number; parts: Record<string, Held> };
 
 const flat = (es: readonly LogEntry[]): GameEvent[] => es.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
 const tiers = (s: GameState): number => Object.values(s.run.deck).reduce((n, c) => n + c.tier, 0);
 const cards = (s: GameState): number => Object.keys(s.run.deck).length;
 
-/** What a step did by a part whose rule is the run's own: the copies fixed along, the cards taken together, a card out for one passed. */
+const stopOf = (s: GameState) => s.run.map?.stops.find((x) => x.id === s.run.map?.at);
+
+/** What a step did by a part whose rule is the run's own: the copies fixed along, the cards taken together, a card out for one passed, a stop no path goes to, a Rest's second fix, a page of cards with one kind never on it. */
 function byRule({ before, after }: StepSeen): Partial<Record<PartKey, number>> {
   const screen = before.screen.screen;
   const out: Partial<Record<PartKey, number>> = {};
   if (screen === "study") out.stencil = Math.max(0, tiers(after) - tiers(before) - 1);
   if (screen === "reward" && cards(after) - cards(before) > 1) out.shopping_cart = 1;
   if (screen === "study" && cards(after) < cards(before)) out.dumpster_key = 1;
+  const [from, to] = [stopOf(before), stopOf(after)];
+  if (from !== undefined && to !== undefined && to.row === from.row + 1 && !from.to.includes(to.id)) out.bolt_cutters = 1;
+  if (before.screen.screen === "study" && before.screen.left === 1 && tiers(after) > tiers(before) && from?.kind === "rest") out.all_nighter = 1;
+  if (screen !== "reward" && after.screen.screen === "reward" && after.screen.queue.some((q) => q.choice === "card")) out.no_skating_sign = 1;
   return out;
 }
 
@@ -49,7 +55,7 @@ function measure(game: Game, args: readonly string[], deal: number): Read {
   const flags = parseFlags(["--game", "only-skating", ...args]);
   const g = applyOverrides(game, flags.overrides);
   const bot = makeBot(g, flags.spec);
-  const read: Read = { runs: 0, won: 0, act: [0, 0, 0, 0, 0], seconds: 0, parts: Object.fromEntries(PART_KEYS.map((k) => [k, { runs: 0, ranIn: 0, won: 0, fights: 0, firedIn: 0, fires: 0 }])) };
+  const read: Read = { runs: 0, won: 0, act: [0, 0, 0, 0, 0], seconds: 0, parts: Object.fromEntries(PART_KEYS.map((k) => [k, { runs: 0, ranIn: 0, won: 0, fights: 0, firedIn: 0, fires: 0, much: 0 }])) };
   seedsOf(flags.pool, flags.runs, flags.from).forEach((seed, i) => {
     const held = new Set<PartKey>();
     const fired = new Set<PartKey>();
@@ -57,6 +63,7 @@ function measure(game: Game, args: readonly string[], deal: number): Read {
     const did = (k: PartKey, n: number): void => {
       if (n <= 0) return;
       read.parts[k]!.fires += 1;
+      read.parts[k]!.much += n;
       fired.add(k);
       inFight.add(k);
     };
@@ -70,7 +77,7 @@ function measure(game: Game, args: readonly string[], deal: number): Read {
         if (e.e !== "mech" || e.by !== LINE || e.ev !== LINE_EV.fired) continue;
         const relic = e.about?.relic;
         const k = relic === undefined ? null : partKey(relic);
-        if (k !== null) did(k, 1);
+        if (k !== null) did(k, e.n);
       }
       if (seen.before.screen.screen === "encounter" && seen.after.screen.screen !== "encounter") {
         for (const r of seen.before.run.relics) {
@@ -102,11 +109,11 @@ function table(files: readonly string[]): void {
   const sum = (f: (r: Read) => number): number => all.reduce((n, r) => n + f(r), 0);
   const runs = sum((r) => r.runs);
   console.log(`${runs} runs, ${sum((r) => r.won)} won; the rest ended in act ${[1, 2, 3, 4].map((a) => `${a}: ${sum((r) => r.act[a] ?? 0)}`).join(", ")}; ${(sum((r) => r.seconds) / runs).toFixed(0)} s a run`);
-  console.log("part                  runs  seen in  fights  seen in  times  a fight  won");
+  console.log("part                  runs  seen in  fights  seen in  times  a fight  each  won");
   for (const k of PART_KEYS) {
     const of = (f: keyof Held): number => sum((r) => r.parts[k]?.[f] ?? 0);
     const fights = of("fights");
-    console.log(`${k.padEnd(20)} ${String(of("runs")).padStart(5)} ${String(of("ranIn")).padStart(8)} ${String(fights).padStart(7)} ${`${fights === 0 ? 0 : Math.round((100 * of("firedIn")) / fights)}%`.padStart(8)} ${String(of("fires")).padStart(6)} ${(fights === 0 ? 0 : of("fires") / fights).toFixed(1).padStart(8)} ${String(of("won")).padStart(4)}`);
+    console.log(`${k.padEnd(20)} ${String(of("runs")).padStart(5)} ${String(of("ranIn")).padStart(8)} ${String(fights).padStart(7)} ${`${fights === 0 ? 0 : Math.round((100 * of("firedIn")) / fights)}%`.padStart(8)} ${String(of("fires")).padStart(6)} ${(fights === 0 ? 0 : of("fires") / fights).toFixed(1).padStart(8)} ${(of("fires") === 0 ? 0 : of("much") / of("fires")).toFixed(1).padStart(5)} ${String(of("won")).padStart(4)}`);
   }
 }
 
