@@ -8,8 +8,8 @@
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
 // along the floor from Wren toward the foes, the Work at its far end; the hand under it, between its piles.
 
-import type { CardFaceView, EncounterView, EnemyView, IntentView, MovesView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
-import { gameForRun } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EncounterView, EnemyView, IntentView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
+import { actionDef, enemyMaxHp, gameForRun } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/director.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { NAME_PX } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -40,7 +40,7 @@ import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphNa
 import { GUARD_LINE, HERO, KEY, foeFigure, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { CourseScene } from "./plan.ts";
-import { phoneFightLayout } from "./phone/fight.tsx";
+import { chipsApart, phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -328,17 +328,17 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // toward the light, all of them narrower the more there are (T7 r1 fixer, 2026-12-09, the verifier's finding 3: sized
   // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe). Each stands short
   // of the window's edge by the slide a figure takes as it leaves the picture, so one that leaves never passes the edge;
-  // each later one stands half a figure in from the one before, so two read as two; and each one's chip stands a chip
-  // higher than the one before, so no chip lies over another (T7 r3 fixer, 2026-12-09, looker-screen 1: a told wolf
+  // each later one stands half a figure in from the one before, so two read as two; and each one's chip stands clear of
+  // the others' (`chipsApart`), so no chip lies over another (T7 r3 fixer, 2026-12-09, looker-screen 1: a told wolf
   // leaving drifted past the window's edge; looker-first-timer F5: two told wolves 24 px apart merged into one shape
   // with eight legs, their 45 px chips one over the other).
   const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
   const toldW = told <= 1 ? inner : inner / (1 + TOLD_STEP * (told - 1));
   const waiting = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
-    const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
-    return { ...p, intent: { x: p.intent.x, y: p.intent.y - i * (TOLD_CHIP_H + 4) } };
+    return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
   });
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4);
   // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right. The hand stands
   // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
   const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
@@ -351,7 +351,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     ground,
     bandTop,
     figures,
-    told: waiting,
+    told: waiting.map((p, i) => ({ ...p, intent: { x: p.intent.x, y: chipsY[i]! } })),
     rim,
     course,
     beside,
@@ -504,8 +504,11 @@ export type Waiting = {
   readonly id: FigureId;
   readonly enemy: string;
   readonly name: string;
-  /** Its health, for an arrival told (the noise's weight); null for a wave's foe, whose health its plate shows once in. */
-  readonly hp: number | null;
+  /**
+   * The health it comes in with. A wave's foe had none here until 2026-12-22, and a player who had not seen the bare sign
+   * over it met a second wave with "nothing had said the fight has one".
+   */
+  readonly hp: number;
   readonly rise: number;
   /** The noise's own words for when it comes in, or a wave's: at the end of the foes' turn. */
   readonly soonest: number;
@@ -527,6 +530,12 @@ export function wavesComing(enc: EncounterView): { readonly arrivals: readonly {
   if (tell.length > 0) return { arrivals: tell, when: "wave" };
   const c = enc.ifCleared;
   return { arrivals: c !== null && (c.then === "next" || c.then === "again") ? c.comes : [], when: "cleared" };
+}
+
+/** The health a kind of foe comes in with at the run's difficulty, as the engine deals it (core `enemyMaxHp`). */
+export function dealtHealth(o: Observation, enemy: string): number {
+  const g = playedGame(o);
+  return enemyMaxHp(g, { difficulty: o.run.difficulty } as RunState, g.content.enemies[enemy as keyof typeof g.content.enemies]!);
 }
 
 /** A foe of a wave waiting past the light, by its place among the wave's foes (from 0). */
@@ -576,7 +585,7 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const coming = wavesComing(enc);
-  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: null, rise: 0, soonest: 0, latest: 0, from: coming.when, carried: false }));
+  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, soonest: 0, latest: 0, from: coming.when, carried: false }));
   // The act's noise carried in tells one arrival at the fight's first turn, at the level the fight opened at; one this
   // fight's own noise woke comes a mark or more above it (noise/index.ts `levelOf`; T7 r5 fixer, 2026-12-09,
   // looker-rules 5: the Great Tor's own dig told a second wolf, and both chips said the earlier fights' noise sent it).
@@ -907,7 +916,7 @@ function nextChips(i: IntentView): IntentChip[] {
 export function markName(glyph: GlyphName): string {
   return MARK_NAMES[glyph] ?? glyph;
 }
-const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps" };
+const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps", reach: "Reach" };
 
 /** A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. */
 export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } };
@@ -965,7 +974,7 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
  * On the Fell an unlit foe's mark stands beside its unread stamp and says only a wall stops its hits; a night thing in
  * the dark there says what the light laid in the row does to it (`light`, the forecast's).
  */
-export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false): Mark[] {
+export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH): Mark[] {
   if (f === undefined) return [];
   const unlit = (hat ? UNLIT_HAT : UNLIT)[place];
   const out: Mark[] = [];
@@ -977,7 +986,67 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: "When a card you lay hits it while no wall stands, it hits back at once." } });
+  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
   return out;
+}
+
+/** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
+export type Reaching = { readonly name: string; readonly whole: boolean };
+
+/** A foe's moves that pass walls, and whether the course as laid holds them to the walls this turn (Get Behind the Wall). */
+export type Reach = { readonly moves: readonly Reaching[]; readonly held: boolean };
+const NO_REACH: Reach = { moves: [], held: false };
+
+/**
+ * The moves of a kind of foe that pass walls, at the run's difficulty, read from the pack: a foe's next move may be
+ * hidden, and that it can pass a wall must not be. Regression (a player's notes on a Hard run, 2026-12-22): the
+ * Lamp-thief's Snatch took 27 health past three walls, its move hidden, while each wall said a hit strikes it first.
+ */
+export function reachingMoves(o: Observation, enemy: string): readonly Reaching[] {
+  const g = playedGame(o);
+  const p = g.content.enemies[enemy as keyof typeof g.content.enemies]?.pattern;
+  if (p === undefined) return [];
+  return p.actions.flatMap((a) => {
+    const hits = attacksIn(actionDef(p, a.id, o.run.difficulty).effect);
+    const past = hits.filter((h) => h.flags?.includes("reach") === true).length;
+    return past === 0 ? [] : [{ name: a.name.replace(/^The /, ""), whole: past === hits.length }];
+  });
+}
+
+const attacksIn = (ops: readonly Op[]): readonly Extract<Op, { op: "attack" }>[] => ops.flatMap((op) => (op.op === "attack" ? [op] : op.op === "if" ? [...attacksIn(op.then), ...attacksIn(op.else ?? [])] : []));
+
+/** Whether a card on the course as laid makes the walls meet every hit this turn (Get Behind the Wall). */
+export function reachHeld(o: DelveObs): boolean {
+  const played = playedGame(o.inner);
+  return o.row.some((l) => {
+    const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === l.uid)?.card;
+    return card !== undefined && cardData(played, card)?.ops.some((x) => x.op === "reachToWalls") === true;
+  });
+}
+
+/** Moves that pass walls, as a sentence's subject: "its Snatch", "part of the King's Great Blow, Stand in the Dark and Call a Miner". */
+const reachNames = (moves: readonly Reaching[], whose: string): readonly string[] => moves.map((x, k) => `${x.whole ? "" : "part of "}${k === 0 ? `${whose} ` : x.whole ? "" : "its "}${x.name}`);
+
+/** What a foe's mark says of its moves that pass walls. `unseen`: it strikes from the meadow's dark, past Guard too. */
+function reachLine(reach: Reach, unseen: boolean): string {
+  const one = reach.moves.length === 1;
+  const said = listed(reachNames(reach.moves, "its"));
+  const pass = `${said.charAt(0).toUpperCase()}${said.slice(1)} ${one ? "reaches" : "reach"} past your walls`;
+  if (reach.held) return `${pass}, but a card on your course makes them take it this turn.`;
+  return unseen ? `${pass}, and from the dark past your Guard too.` : `${pass}. Your Guard still takes ${one ? "it" : "them"} first.`;
+}
+
+/**
+ * What a standing wall says of the foes standing whose moves pass it, or null with none, or while a card on the course
+ * holds those moves to the walls: "But the Lamp-thief's Snatch reaches past it."
+ */
+export function pastWalls(o: DelveObs): string | null {
+  const e = encounterOf(o.inner);
+  if (e === null || reachHeld(o)) return null;
+  const g = playedGame(o.inner);
+  const kinds = [...new Set(e.enemies.map((x) => x.enemy as string))];
+  const names = kinds.flatMap((k) => reachNames(reachingMoves(o.inner, k), `the ${(g.content.enemies[k as keyof typeof g.content.enemies]?.name ?? k).replace(/^The /, "")}'s`));
+  return names.length === 0 ? null : `But ${listed(names)} ${names.length === 1 ? "reaches" : "reach"} past it.`;
 }
 
 /**

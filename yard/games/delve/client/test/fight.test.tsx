@@ -30,7 +30,7 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
-import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextOf, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
 import { script } from "../facts.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
@@ -702,6 +702,21 @@ describe("what waits past the light", () => {
       }
     });
 
+  // Regression (a player's notes on a Hard run, 2026-12-22): a Mender of the second wave stood behind the wolf the noise
+  // woke, and the wolf's chip, lifted by its place, lay on the Mender's.
+  for (const { name, box } of boxes)
+    it(`keeps a tall figure's chip clear of a short one's in front of it, at ${name}`, () => {
+      const kinds = ["delve_tender", "delve_wolf"].map((k) => figureAspect(look.figureArt(k)));
+      for (const told of [kinds, [...kinds].reverse()]) {
+        const l = fightLayout(box, [1, 2], 2, 4, 8, { foes: [wolf, wolf], told });
+        const [a, b] = l.told.map((f) => ({ x: f.intent.x - 60, y: f.intent.y - TOLD_CHIP_H, w: 120, h: TOLD_CHIP_H }));
+        expect(meet(a!, b!)).toBe(false);
+        // Each stands at its own figure's head, or over the chip that stands there.
+        for (const f of l.told) expect(f.intent.y).toBeLessThanOrEqual(f.feet.y - f.height);
+        expect(Math.max(...l.told.map((f) => f.intent.y + f.height - f.feet.y))).toBeGreaterThanOrEqual(-10);
+      }
+    });
+
   // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
   // nothing on the screen to say so, beside a wolf the dig had told.
   it("holds the foes of a wave the fight's tell says come in at this turn's end", () => {
@@ -736,7 +751,7 @@ describe("a waiting figure's words", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): on a row that wins the fight, a told arrival's chip still said it comes in
   // next turn or the turn after; a won fight cancels it (2.10).
   it("says a row that ends the fight cancels what waits", () => {
-    for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const, hp: null }, { ...wolf, id: "wave0", from: "cleared" as const, hp: null }]) {
+    for (const w of [wolf, { ...wolf, carried: true }, { ...wolf, id: "wave0", from: "wave" as const }, { ...wolf, id: "wave0", from: "cleared" as const }]) {
       expect(waitingWords(w, true)).toBe("The course as laid ends the fight, so it never comes in.");
       expect(waitingWords(w, false)).toMatch(/gets here|comes in/);
     }
@@ -762,7 +777,7 @@ describe("Names on a foe's plate", () => {
           const line = statusLine(plate);
           const next = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number)) ?? null;
           const after = next === null ? null : { hp: next.hp, block: next.block, down: next.down, lost: next.lost, hit: next.hit, back: next.back };
-          const items = foeLineItems(statusChips(e.statuses), marksOf(course?.foes.find((x) => x.uid === (e.uid as unknown as number)), place), after, true);
+          const items = foeLineItems(statusChips(e.statuses), marksOf(course?.foes.find((x) => x.uid === (e.uid as unknown as number)), place, null, false, { moves: reachingMoves(o.inner, e.enemy), held: false }), after, true);
           const u = lineScale(items, line, true);
           // Laid left to right in rows, each row a chip and a name under it: the rows stand inside the line.
           const widths = items.map((f) => f(u));
