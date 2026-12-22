@@ -137,7 +137,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   hub: trainHub,
   hooks: {
     turnStart: (es, s) => {
-      s.turn = freshTurn();
+      s.turn = { ...freshTurn(), thrown: s.turn.thrown };
       settleFoes(ctxOf(es, s));
     },
     afterDraw: (es, s) => {

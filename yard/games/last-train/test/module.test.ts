@@ -379,6 +379,18 @@ describe("nothing the train gives as the turn ends is lost", () => {
     expect(read(two).enc.player.energy).toBe(fixture.content.economy.energy + 1 + 1);
     expect(trainIn(two).next).toEqual({ draw: 0, energy: 0 });
   });
+
+  // Regression: a carriage set off in the foes' turn threw its Cinders after the ash had been told the turn's, and the
+  // next turn's start forgot them, so Blowdown gave its energy for nothing.
+  it("nor is what it costs: a Cinder thrown in the foes' turn is billed with the next turn's", () => {
+    // The Heeler takes Dead Man's Switch off the back, and it sets off the Blowdown.
+    const s = coupled(fightOf("second", ["blowdown", "dead_mans_switch", "brace", "brace", "brace"]), ["blowdown", "dead_mans_switch"]);
+    const two = endTurn(s).state;
+    expect(Object.keys(trainIn(two).cars)).toEqual(["1"]);
+    expect(read(two).enc.player.energy).toBe(fixture.content.economy.energy + 1 + 1);
+    const cinders = (g: GameState) => Object.values(g.run.deck).filter((c) => c.card === CINDER).length;
+    expect([cinders(two), cinders(endTurn(two).state)]).toEqual([0, 2]);
+  });
 });
 
 describe("a hit her Block stops, through the engine", () => {

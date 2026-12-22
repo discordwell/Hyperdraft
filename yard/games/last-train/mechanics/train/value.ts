@@ -487,9 +487,11 @@ function hitsOf(es: EncSim, e: EncSim["enc"]["enemies"][number]): { readonly sho
   const landed = (n: number): number => computeHit(n, e.statuses as unknown as StatusStacks, es.enc.player.statuses as unknown as StatusStacks, true, factors, table);
   const of = (effect: readonly Op[]): number => effect.reduce((n, op) => (op.op === "attack" && typeof op.amount === "number" ? n + landed(op.amount) * (typeof op.times === "number" ? op.times : 1) : n), 0);
   const actions = def.pattern.actions;
-  const typical = actions.reduce((n, a) => n + of(a.effect), 0) / actions.length;
+  const does = (a: (typeof actions)[number]): readonly Op[] => (es.run.difficulty === "hard" ? (a.hardEffect ?? a.effect) : a.effect);
+  const typical = actions.reduce((n, a) => n + of(does(a)), 0) / actions.length;
   const intent = e.intent;
-  const shown = intent === null || intent.hesitate ? 0 : of(actions.find((a) => a.id === intent.action)?.effect ?? []);
+  const next = intent === null || intent.hesitate ? undefined : actions.find((a) => a.id === intent.action);
+  const shown = next === undefined ? 0 : of(does(next));
   return { shown, typical };
 }
 
