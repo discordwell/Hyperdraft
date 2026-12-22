@@ -73,6 +73,7 @@ RUN pip install --no-cache-dir -r requirements-server.txt
 COPY . .
 
 COPY --from=cores /compiled/ ./
+RUN python scripts/compile_cores.py --try
 
 # Replace any host-built frontend/dist with the stage-1 fresh build.
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist

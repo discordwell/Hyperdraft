@@ -68,7 +68,8 @@ uniform vec2 TS,D;uniform vec4 CR,HO[HOLES],SR[PLACES];uniform float WY,SP[PLACE
 float inside(vec2 q,vec4 r,float s){vec2 a=smoothstep(r.xy-s,r.xy+s,q)*(1.-smoothstep(r.zw-s,r.zw+s,q));return a.x*a.y;}` : ''}
 void main(){
  vec2 p=(vec2(gl_FragCoord.x,Z.y-gl_FragCoord.y)-V.xy)/V.z;          // in the units of the plan
- vec2 e0=.6/SIZE*PW,m=abs(mod(p+P0-PW,2.*PW)-PW);m=clamp(m,e0,PW-e0);  // past the picture's edge it is mirrored
+ vec2 B=PW-P0-SIZE,lo=max(-p,0.),hi=max(p-SIZE,0.),e0=.6/SIZE*PW;  // past the plan its border goes on, to and fro
+ vec2 m=clamp(clamp(p,vec2(0),SIZE)-(P0-abs(mod(lo,2.*P0)-P0))+(B-abs(mod(hi,2.*B)-B))+P0,e0,PW-e0);
  vec2 b=vec2(m.x/PW.x,m.y/(PW.y*TT));
  vec3 ge=texture(G,b).rgb,al=paint(b),s;
  ${f ? `

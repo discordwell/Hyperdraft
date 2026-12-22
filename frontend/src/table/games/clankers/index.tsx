@@ -5,7 +5,7 @@ import { beat } from './beat';
 import { Board } from './Board';
 import { Face } from './Face';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
-import TERMS from './terms.json';
+import SAID from './said.json';
 import { shopOf, type Clankers, type Robot } from './types';
 import './clankers.css';
 
@@ -55,16 +55,18 @@ export default defineGame<Clankers>({
   Face,
   Picture: DoorHall,
   DeckFace,
-  terms: TERMS,
+  terms: SAID.terms,
   about: (card) => ({
     text: card.text,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
+  reminder: 'What you weld on last is hit first',
+  calmDeck: true,
   intro: [
-    { title: 'Weld on more, and it hits harder', text: 'Drag a gun onto a robot: it works at once. But what you weld on last is outermost, and a hit takes it off first.', picture: <WeldScreen /> },
-    { title: 'What is left of a hit goes on', text: 'It breaks what stands in the way and flies on into the workshop. Bring theirs from 40 to 0. What comes off lies in the yard, for whoever takes it first.', picture: <HitScreen /> },
+    { title: 'What you weld on last is shot off first', text: 'Each part adds its power and body at once. A hit goes from the outside in.', picture: <WeldScreen /> },
+    { title: 'What is left of a hit goes on', text: `It goes on into the workshop. Bring theirs from ${SAID.numbers.workshop} to 0. What came off lies in the yard: ${SAID.numbers.yard} compute, and either side may weld it on.`, picture: <HitScreen /> },
   ],
   tell,
   beat,
@@ -75,5 +77,9 @@ export default defineGame<Clankers>({
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through',
   })[move.kind] ?? move.label,
+  cause: (over, _last, _page, whose) => {
+    const shop = `${whose(over.won ? 'foe' : 'you').replace('Your', 'your')} workshop`;
+    return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
+  },
   dies: (from, to) => /robots/.test(from) && to === null,
 });

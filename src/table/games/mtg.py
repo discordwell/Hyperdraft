@@ -48,7 +48,7 @@ from src.ai.core.uncollected import uncollected
 from src.ai.mtg import port as P
 from src.ai.mtg import quick
 from src.ai.mtg import registry
-from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, sit
+from src.ai.mtg.hand import PLACING, HandPort, open_choice, person, placed, sit
 from src.ai.mtg.stops import step_name
 from src.ai.mtg.words import Words, plain
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
@@ -188,6 +188,9 @@ class MagicTable(TableGame):
             return self._lines(game, seat, deck, seconds, seed)
 
     def _lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        me = person(game, seat)
+        if me is not None and me["divide"]:     # our bots leave the order of their damage to the rules
+            return [(a,) for a in self.hand.legal(game, self.hand.decision(game)) if a.kind == "first"]
         bot, world = self.bot(seat, deck, "hard", seed), fork_for_seat(game, seat, self.port, random.Random(seed))
         until, made = time.monotonic() + seconds / 2, []
         while time.monotonic() < until and (d := self.port.decision(world)) is not None and d.seat == seat:
@@ -195,7 +198,7 @@ class MagicTable(TableGame):
             made.append(("several" if several else d.kind, bot.decide(world, d, self.port)))
             if made[-1][1].chance or not self.port.apply(world, made[-1][1]).ok:
                 break
-        found = [_by_hand(made, dict(person(game, seat)["placed"]))]
+        found = [_by_hand(made, dict(placed(game, seat)))]
         d = P.PORT.decision(game)
         if d is not None and d.kind in ("main", "attack"):
             if d.kind == "main":
