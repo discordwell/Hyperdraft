@@ -54,13 +54,15 @@ export const KEEP = {
   hobnails: { cards: 1 },
   colours: { undermined: 1 },
   // Read by the course at its points.
-  hardhat: {},
+  // 2026-12-22: as much as Ravenous adds to a hit, so with a Hard Hat the caves' dark adds nothing.
+  hardhat: { less: 3 },
   // 2026-12-22 (the cards round): the first card left in the hand stays; rime is Sand the Blocks's to answer.
   saltpouch: { cards: 1 },
   strap: { loose: 1 },
   oresack: { ore: 2 },
   file: { less: 1 },
-  apron: { share: 2 },
+  // 2026-12-22: half of a snap, as every snap of the pack is 6; a hit that reaches past walls loses as much.
+  apron: { less: 3 },
   pocketmirror: { turns: 1 },
   plumb: { tiers: 1 },
   mossy: {},
@@ -123,7 +125,7 @@ export type KeepsakePoint =
   | "snap"
   | "stay"
   | "foeHit"
-  | "ravenous"
+  | "foeSize"
   | "hit"
   | "reveal"
   | "status"
@@ -149,10 +151,10 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   forge: "a raise at the forge of `card` (with es, or `run` and `game`): n is its price in ore, given back as what it costs (Heavy Hammer half again, then Keld's File 1 less for an edge, never under 1)",
   past: "a raise at the forge past the metal of the ore paid (with es, or `run`): n is 0 (refused), given back as the times the price it costs (Keld's Old Apron: 2), 0 still refused",
   bench: "Keld's bench: n is the cards it makes a visit, given back unchanged (the bench is core's prize stop: Keld's Tongs and Keld's Good Stone wait on it, content/keepsakes/index.ts WAITING)",
-  snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: half, rounded down)",
+  snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: less)",
   stay: "a Work is done and the fight goes on: n is 0, given back as how many of the first cards left in the hand stay there for next turn (Salt Pouch: 1)",
   foeHit: "a foe's hit on Wren, `c` the course: n is 1 when it passes Guard from the meadow's dark, given back 0 when it meets Guard (Hard Hat)",
-  ravenous: "a night thing in the caves' dark: n is the Ravenous it has, given back 0 (Hard Hat)",
+  foeSize: "a foe's attack as it lands now: n is each hit's number before Rise and the rest, less for a foe in the dark (Hard Hat) and for an attack that reaches past walls (Leather Apron)",
   hit: "a card's hit on a foe, with es and c: n is what it deals before the foe's statuses, given back with more (Stonemason's Gloves: 1 for each Cairn standing)",
   reveal: "a foe whose move is hidden, with es: n is 0, given back 1 when it shows (Pocket Mirror: on each fight's first turn)",
   status: "a status put on a foe: n is 0, given back unchanged (Every Colour of Stone is core's statusApplied trigger, content/keepsakes/core.ts)",
@@ -186,7 +188,7 @@ export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
   snap: "course/port.ts snap (P-rules)",
   stay: "course/index.ts turnEnd, after workEnd (P-rules)",
   foeHit: "course/index.ts beforeBlock (P-rules)",
-  ravenous: "course/index.ts ravenous (P-rules)",
+  foeSize: "course/index.ts foeAttack (P-rules)",
   hit: "course/port.ts hit (P-rules)",
   reveal: "course/index.ts intentHidden (P-rules)",
   status: "none needed",
@@ -309,6 +311,9 @@ export type KeepsakeCtx = {
   readonly block?: number;
   /** The cards laid this Work (`workEnd`). */
   readonly row?: readonly LaidCard[];
+  /** Whether the foe the point is about stands in the dark, and whether its attack reaches past walls (`foeSize`). */
+  readonly unlit?: boolean;
+  readonly past?: boolean;
   /** What the Work reads of the fight, where the point is read in a Work with no `es`: the marks, the front foe, rings. */
   readonly port?: Pick<WorkPort, "marks" | "statuses" | "foes" | "foesAsk" | "emit">;
 };
@@ -364,12 +369,13 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
     case "past":
       return has("oldapron") ? Math.max(x.n, KEEP.oldapron.times) : x.n;
     case "snap":
-      return has("apron") ? Math.floor(x.n / KEEP.apron.share) : x.n;
+      return has("apron") ? Math.max(0, x.n - KEEP.apron.less) : x.n;
     case "stay":
       return has("saltpouch") ? x.n + KEEP.saltpouch.cards : x.n;
     case "foeHit":
-    case "ravenous":
       return has("hardhat") ? 0 : x.n;
+    case "foeSize":
+      return Math.max(0, x.n - (has("hardhat") && x.unlit === true ? KEEP.hardhat.less : 0) - (has("apron") && x.past === true ? KEEP.apron.less : 0));
     case "hit":
       return x.n + (has("masongloves") && x.c !== null && game !== undefined ? KEEP.masongloves.rise * cairnsStanding(game, x.c, held) : 0);
     case "reveal":
@@ -596,13 +602,15 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   coin: `Each fight you win pays ${KEEP.coin.gold} gold more.`,
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
   colours: `Each time a foe gains Cracks or Blinded and holds both, it gains Undermined ${KEEP.colours.undermined}.`,
-  hardhat: "Hits from foes in the dark meet your Guard, and no night thing is Ravenous.",
+  // 2026-12-22: it was the meadow's alone, then every place's but the Old Country's; it works wherever a foe stands in the dark.
+  hardhat: `Hits from foes in the dark deal ${KEEP.hardhat.less} less and meet your Guard.`,
   saltpouch: `After each Work, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
   // A3 r2 (the true-text C5): its loose ore rings as Struck Lode's does.
   strap: `Each dig on the face also shakes ${KEEP.strap.loose} ore loose, which makes 1 noise.`,
   oresack: `A fight won with nothing arrived pays ${KEEP.oresack.ore} ore more.`,
   file: `Forging an edge costs ${KEEP.file.less} ore less.`,
-  apron: `A snap deals ${KEEP.apron.share === 2 ? "half" : `a ${KEEP.apron.share}th`}, rounded down.`,
+  // 2026-12-22: only Act 1's foes snap, so it is the hits no wall meets, which every act has.
+  apron: `Snaps and hits that reach past your walls deal ${KEEP.apron.less} less.`,
   pocketmirror: "On each fight's first turn, every foe's move shows.",
   plumb: `The card on block 1 fires ${tiers(KEEP.plumb.tiers)} higher.`,
   mossy: "A Cairn standing on the last block leaves the face open, and digs the seam at every Work as a Pick does.",

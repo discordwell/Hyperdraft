@@ -23,7 +23,7 @@ import { canDig } from "../mechanics/course/ops/dig.ts";
 import { tierPerTiers } from "../mechanics/course/ops/counts.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, tierName, timesWord } from "../mechanics/course/words.ts";
-import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
+import { KEEP, faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
 import { digAt, idleAt, magnitudeAt, settled, sizeAt, stepsAt } from "../mechanics/course/tiers.ts";
@@ -1025,11 +1025,11 @@ const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: str
   hall: { title: "In the dim starlight", line: "The starlight is too dim to see what it will do, until a light stands." },
 };
 
-/** The same with a Hard Hat (2026-12-22): Guard meets the meadow's dark, and no night thing is Ravenous. The Old Country's dark only hides. */
+/** The same with a Hard Hat (2026-12-22): each hit from the dark deals less in every place, and Guard meets the meadow's. */
 const UNLIT_HAT: typeof UNLIT = {
-  ...UNLIT,
-  fell: { title: "In the dark", line: "You can't see what it will do. With your Hard Hat, your Guard meets its hits. A light you set down lights it." },
-  salt: { title: "In the dark", line: "With your Hard Hat, a night thing in the dark is not Ravenous." },
+  fell: { title: UNLIT.fell.title, line: `You can't see what it will do. With your Hard Hat, its hits deal ${KEEP.hardhat.less} less and your Guard meets them. A light you set down lights it.` },
+  salt: { title: UNLIT.salt.title, line: `A night thing in the dark is Ravenous, so its hits deal more. With your Hard Hat, every hit from the dark deals ${KEEP.hardhat.less} less.` },
+  hall: { title: UNLIT.hall.title, line: `${UNLIT.hall.line} With your Hard Hat, its hits deal ${KEEP.hardhat.less} less until then.` },
 };
 
 /** What a night thing is, by place (synthesis 2.11). */

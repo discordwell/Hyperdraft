@@ -6,7 +6,7 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
@@ -17,6 +17,7 @@ import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
+import { offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
@@ -136,14 +137,21 @@ function countFallen(es: EncSim, c: CourseState): void {
 function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
   if (c.place !== "salt" || !statusTableOf(es.game).some((d) => d.id === RAVENOUS)) return;
   const all = lit(c, dataFn(es.game));
-  // Keepsake point `ravenous` (Hard Hat): the stacks the dark gives a night thing.
-  const stacks = atPoint("ravenous", { es, c, n: t.ravenous });
   for (const e of es.enc.enemies) {
-    const want = !all && isNight(es.game, e.enemy) ? stacks : 0;
+    const want = !all && isNight(es.game, e.enemy) ? t.ravenous : 0;
     const have = (e.statuses as Readonly<Record<string, number>>)[RAVENOUS] ?? 0;
     if (want !== have) changeStacks(es, { unit: "enemy", uid: e.uid }, RAVENOUS, want - have);
   }
 }
+
+/** A foe's attack as it lands now: as its own rule sizes it (course/foes `blow`), then as keepsake point `foeSize` leaves each hit (Hard Hat, Leather Apron). */
+const foeAttack: NonNullable<FoeRules["attack"]> = (es, s, foe, as) => {
+  const c = st(s);
+  const own = FOE_RULES.attack!(es, s, foe, as);
+  const { amount, times } = own ?? as;
+  const left = atPoint("foeSize", { es, c, n: amount, unlit: !foeLit(es, c, foe), past: as.flags.includes("reach") && !behindWalls(c) });
+  return left === amount ? own : { amount: left, times };
+};
 
 /**
  * Rime (2.8): the rightmost `n` free blocks freeze through Wren's next turn. Two rimes in one foes' turn add up (sim.ts
@@ -523,7 +531,7 @@ function observe(es: EncSim, s: Json): Json {
       front: e.uid === frontOf(es),
       lit: foeLit(es, c, e.uid),
       night: isNight(es.game, e.enemy),
-      snaps: snapsOf(es.game, e.enemy),
+      snaps: atPoint("snap", { es, c, n: snapsOf(es.game, e.enemy) }),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
       ...askOf(c, e.uid),
       ...((says) => (says === null ? {} : { says }))(saysOf(e.enemy, es.run.difficulty === "hard")),
@@ -866,7 +874,9 @@ export const course: Mechanic = {
   tierWord: tierName,
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
-  foes: FOE_RULES,
+  foes: { ...FOE_RULES, attack: foeAttack },
+  // 2026-12-22, from play: no keepsake is offered that can do nothing from here on (offers.ts).
+  offersRelic: offersKeepsake,
   enemyOp: {
     apply: (es, s, ev, n) => {
       if (ev === "rime") rime(es, st(s), n);

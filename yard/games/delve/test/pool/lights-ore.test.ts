@@ -3,10 +3,11 @@
 // wood to a tier past roots-metal, on a fight of test/helpers/pack-fight.ts.
 
 import { describe, expect, it } from "vitest";
-import { RAVENOUS } from "../../content/statuses.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { digAt, LIFT, sizeAt, stepsAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+import { KEEP } from "../../mechanics/course/keepsakes.ts";
+import { PLACES } from "../../mechanics/types.ts";
 import { fight, HP } from "../helpers/pack-fight.ts";
 import type { Card, Fight, Foe } from "../helpers/pack-fight.ts";
 
@@ -176,15 +177,33 @@ describe("Tailings Heap: after this Work, a wall of M for each ore dug this figh
   });
 });
 
-describe("Hard Hat: hits from foes in the dark meet Guard, and no night thing is Ravenous", () => {
+describe("Hard Hat: hits from foes in the dark deal 3 less and meet Guard, in every act", () => {
   const relics = ["delve_hardhat"];
   it("in the meadow, Guard meets the hit of a foe in the dark", () => {
     const lost = (held: readonly string[]) => HP - fight(["brace"], { foes: [{}, { hit: 6 }], relics: held }).work("0@0").hp;
     expect([lost([]), lost(relics)]).toEqual([6, 0]);
   });
-  it("in the salt, a night thing in the dark has no Ravenous, and with no hat it has", () => {
-    const foes: readonly Foe[] = [{ night: true, hit: 1 }, { night: true, hit: 1 }];
-    const ravenous = (held: readonly string[]) => [0, 1].map((i) => fight(["brace"], { place: "salt", foes, relics: held }).stacks(RAVENOUS, i));
-    expect([ravenous([]).every((n) => n > 0), ravenous(relics)]).toEqual([true, [0, 0]]);
+  // Regression (from play, 2026-12-22): the Foreman, Act 2's hard fight, offered it, and it worked on the meadow alone.
+  it("in each place a hit from the dark deals 3 less than with no hat, and a lit foe's deals as much", () => {
+    for (const place of PLACES) {
+      const lost = (held: readonly string[], row: string) => HP - fight(["pick", "lamp"], { place, foes: [{ hit: 10 }, { hit: 10 }], relics: held }).work(row).hp;
+      // The meadow's front foe stands in the light of Wren's lamp.
+      const dark = place === "fell" ? 1 : 2;
+      expect([place, lost([], "0@0") - lost(relics, "0@0")]).toEqual([place, dark * KEEP.hardhat.less]);
+      expect([place, lost([], "1@0") - lost(relics, "1@0")]).toEqual([place, 0]);
+    }
+  });
+  it("is the hit the foe's intent shows", () => {
+    const shown = (held: readonly string[]) => fight(["pick"], { place: "salt", foes: [{ hit: 10 }], relics: held }).work("0@0").screen.enemies[0]!.intent?.parts.map((p) => (p.part === "hit" ? p.perHit : null));
+    expect([shown([]), shown(relics)]).toEqual([[10], [10 - KEEP.hardhat.less]]);
+  });
+});
+
+describe("Leather Apron: hits that reach past walls deal 3 less, in every act (only Act 1's foes snap)", () => {
+  it("takes 3 off a hit that reaches, and nothing off one a wall can meet", () => {
+    for (const place of PLACES) {
+      const lost = (held: readonly string[], reach: boolean) => HP - fight(["pick", "lamp"], { place, foes: [{ hit: 10, ...(reach ? { reach: true as const } : {}) }], relics: held }).work("1@0").hp;
+      expect([place, lost([], true) - lost(["delve_apron"], true), lost([], false) - lost(["delve_apron"], false)]).toEqual([place, KEEP.apron.less, 0]);
+    }
   });
 });
