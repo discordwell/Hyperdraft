@@ -2,7 +2,7 @@
 // unit, 2026-12-17). Regressions named by the example units: the text game's end-of-turn line said what a hold costs in
 // health and not that its cell takes every bar (examples-door, forecast-hold), and the dare's line said a forfeit lost
 // in the middle of the turn lands next turn where the held door would clear the room and leave it owed at the next
-// fight (examples-dare). Played on the pack's The Mirror: a dare of two, a door of one in the middle of the turn that
+// fight (examples-dare). Played on the pack's Two Guards (2026-12-22: The Mirror's moth now follows the first thing in): a dare of two, a door of one in the middle of the turn that
 // loses it, and the last thing run into a cage its bars are short of. A3 r1: the dare is Double Dare, which puts up no
 // bars (Last to Leave's 14 bars, the pool's number, held the cage).
 
@@ -11,7 +11,6 @@ import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../packages
 import { buildExampleState, cloneState, createLog, encSim, observeMech, step, wordsOf } from "../../../packages/core/src/index.ts";
 import { labelsOf } from "../../../packages/core/src/examples/checks.ts";
 import { game } from "../content/index.ts";
-import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -24,23 +23,23 @@ const card = (label: string, k: KindKey): DeckEntry => ({ label, card: kindId(k)
 const FORFEIT = dareTuning(game).forfeit;
 
 const setup: ExampleSetup = {
-  case: pieceCaseId({ key: "mirror" }),
+  case: fightId("guards"),
   difficulty: "regular",
   hp: 70,
   gold: 0,
   relics: [],
   flags: [],
   picks: [],
-  enemies: { M1: 1, M2: 2 },
+  enemies: { G1: 1, G2: 2 },
   deck: [card("LtL", "double_dare"), card("JumpA", "jump_scare"), card("Hundred", "hundred_days"), card("JumpB", "jump_scare"), card("Bars", "put_up_bars")],
   shuffles: [["LtL", "JumpA", "Hundred", "JumpB", "Bars"]],
 };
 
-/** The fight after Double Dare, Jump Scare on M1, A Hundred Days (a door of one: the dare is lost), Jump Scare on M2 and Put Up Bars, short of its push. */
+/** The fight after Double Dare, Jump Scare on G1, A Hundred Days (a door of one: the dare is lost), Jump Scare on G2 and Put Up Bars, short of its push. */
 function shortWithHold(): GameState {
   const labels = labelsOf(setup);
   let s = buildExampleState(game, setup);
-  for (const [label, target] of [["LtL", null], ["JumpA", "M1"], ["Hundred", null], ["JumpB", "M2"], ["Bars", null]] as const) {
+  for (const [label, target] of [["LtL", null], ["JumpA", "G1"], ["Hundred", null], ["JumpB", "G2"], ["Bars", null]] as const) {
     const r = step(game, s, { t: "play", card: labels.cards.get(label)!, target: target === null ? null : labels.enemies.get(target)! });
     if (!r.ok) throw new Error(`${label} was refused`);
     s = r.state;
@@ -117,10 +116,10 @@ describe("what the screen says before the end of the turn, at the edges of the t
   });
 
   it("a held door over a cage with no bars up says nothing of the bars", () => {
-    // The Mirror: Jump Scare runs M1 in (12, then its own Loud 3: panic 7), so it pushes 11 against no bars.
+    // Two Guards: Jump Scare runs G1 in (12, then its own Loud 3: panic 1), so it pushes 6 against no bars.
     const labels = labelsOf(setup);
-    const r = step(game, buildExampleState(game, setup), { t: "play", card: labels.cards.get("JumpA")!, target: labels.enemies.get("M1")! });
+    const r = step(game, buildExampleState(game, setup), { t: "play", card: labels.cards.get("JumpA")!, target: labels.enemies.get("G1")! });
     if (!r.ok) throw new Error("Jump Scare was refused");
-    expect(said(r.state, CAGE).find((l) => l.includes("End of turn"))).toBe("  End of turn: hold the door (take 22), or the cage bursts: 1 gets out at half its nerve, Cornered.");
+    expect(said(r.state, CAGE).find((l) => l.includes("End of turn"))).toBe("  End of turn: hold the door (take 12), or the cage bursts: 1 gets out at half its nerve, Cornered.");
   });
 });

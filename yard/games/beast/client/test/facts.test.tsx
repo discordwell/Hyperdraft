@@ -350,7 +350,9 @@ describe("synthesis 11's room and deck on the real module, as the frames show it
     const c = cageOf("example-1-in");
     const inside = c.things.filter((x) => x.inCage);
     expect(inside.length).toBeGreaterThan(0);
-    for (const x of inside) expect([x.fright >= x.nerve, x.panic], `thing ${x.uid}`).toEqual([true, x.fright - x.nerve]);
+    // The moths fly in right behind it, with whatever Fright they have (2026-12-22).
+    expect(inside.some((x) => x.fright >= x.nerve)).toBe(true);
+    for (const x of inside) expect(x.panic, `thing ${x.uid}`).toBe(Math.max(0, x.fright - x.nerve));
     expect([c.door.heads, c.push, c.door.short]).toEqual([inside.length, inside.reduce((n, x) => n + x.push, 0), Math.max(0, inside.reduce((n, x) => n + x.push, 0) - c.bars)]);
     // The door says what the press would do, and a hold is priced only on a short cage.
     expect(c.door.press).toBe(c.door.short > 0 ? "burst" : "shut");
@@ -544,8 +546,8 @@ describe("the facts", () => {
       expect(facts.staging!(o), f.id).toEqual({ actor: "the Beast", on: [...new Set(e.enemies.map((x) => game.content.enemies[x.enemy]!.name))], by: [] });
     }
     expect(facts.staging!(obsOf("reward"))).toBeNull();
-    // A thing in the cage is no card's target, so it is not acted on.
-    expect(facts.staging!(obsOf("cells"))?.on).toEqual(["Hall Moth"]);
+    // A thing in the cage is no card's target, so it is not acted on: the first fight's one moth, and the worked example's.
+    expect(facts.staging!(obsOf("cells"))?.on).toEqual([]);
     const loose = (obsOf("example-1-in").screen as Fight).enemies.filter((x) => !cageOf("example-1-in").things.find((t) => t.uid === (x.uid as number))!.inCage);
     expect(facts.staging!(obsOf("example-1-in"))?.on).toEqual([...new Set(loose.map((x) => game.content.enemies[x.enemy]!.name))]);
   });
