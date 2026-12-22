@@ -124,3 +124,18 @@
 - Commons again on b1482fb57 (table 23): Sinking -2.2 / -8.0, Hatchetfish -2.1 / -6.9, Undertow +1.2 / -2.1, Tripod Fish +2.2 / -3.1.
 - The third link (pelagic/main) has b1482fb57. pelagic/screen has steps 4 and 5 ON (STEPS_IN 2 to 5): merge it before measuring them.
 - w2 now: job5 = ~/results/unc-a2.jsonl (uncommons of steps 2 and 3 for starter cards, Act 2, seeds 8001 on), tries-gulp.jsonl, tries-ink.jsonl (lifts of Stir the Silt, Punch, Grab, Light Up, Change Colour, Jet). drafts1 dropped (old cards).
+
+## 16:46
+- MY BOT DID NOT RISE: 44 rises in the 24 forced Rise runs. riser.ts: made to like each rise by 3 more, 80 random Rise decks cost 2.0 +-1.1 less (6 more: 1.1 +-1.5). Option in the build: --tuning mech.fall.likes.rise=3 (beeb4ed6f). mknudge.sh builds the tree the nudges run in.
+- False Bottom (said before: "For the rest of the fight, when a follower joins, the hunter takes 1." / practised "... for each that joined this turn."): now also grows her biggest follower by 1 (069547872). Two copies in Rise decks: -9.1 +-2.1, with the rising bot -8.2 +-2.0. "Biggest grows 1 for each that joined this turn" -11.0 / -10.6; damage for each -3.1. Sea Lily growing herself -19: too much, left alone.
+- Uncommons for starter cards, 204 fights only (/tmp/unc.jsonl, +-2.5): worst Same Again +6.4, Cannonball +4.8, Barreleye +4.0, Snapping Shrimp +3.5; best Herring Ball, Coelacanth, Orange Roughy, Bone Worm about -10.
+- Being tried in decks of their own build (two copies): Punch "grows 1, then strikes now" -4.9 +-2.7; Grab at any foe -3.5 +-2.8 (tried as the biggest striking now); Stir the Silt one food more -3.8 +-2.0; Light Up drawing a card -10.5 +-4.1; Change Colour drawing a card -7.6 +-3.3; Jet 4 damage -8.3 +-3.2.
+- Whole suites and measures on w2 only (the lead, 16:42); here single test files with --maxWorkers=2. Land on pelagic/screen by 17:10.
+
+## 16:50 four commons with another sentence (58a7cc5b3)
+What they said before, plain / practised, and what the tries showed (two copies in random Act 2 decks of their build, paired, health a fight):
+- Light Up: "This turn, all followers have +1 power for each trick you have played, this one too." / "... for each card ...". Now also "Draw a card." -10.6 +-2.9 (41 pairs); one more power -2.1 +-1.8; cheaper by 1 +0.1.
+- Change Colour: "Gain 1 mana of any colour, or 2 if you inked this turn." / "Gain 1 mana of any colour. When you ink, this comes back to your hand." Now "Gain 1 mana of any colour. If you inked this turn, gain 1 more and draw a card." / "... or 2 if you inked this turn. When you ink, this comes back". A card always: -10.5 +-3.0 on one set of seeds and -1.3 +-3.8 on another; the card after ink alone -3.3 +-2.5. I took the second: a free card that always replaces itself goes into every deck. 2 mana always: -0.3.
+- Jet: 3 damage before, 4 now (both tiers). -4.9 +-1.8; at 1 Heat in place of 1 and 1 Heat -3.8 +-2.4.
+- Stir the Silt: "Drop 1 food for each card you have played this turn, this one too." / "... played or drawn ...". Now also "Your biggest follower gulps 2." -3.4 +-2.1; one food more and gulps 3 -6.5 +-3.0; one food more alone +0.9 +-1.1 (the -3.8 of the first set did not come again).
+Settle and Hot Light: being tried on w2 (tries-settle, tries-vent).
