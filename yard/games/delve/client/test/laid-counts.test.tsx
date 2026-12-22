@@ -85,6 +85,35 @@ describe("a laid card shows what it counts in the Work as laid", () => {
   });
 });
 
+// Regression (played 2026-12-22): Pay Dirt laid with one ore in the pack and four dug in the fight showed no words, no hit
+// and no mark, fired, and did nothing.
+describe("a laid Pay Dirt says whether the pack can pay", () => {
+  const holding = (n: number) => (_: CourseState, s: GameState) => {
+    s.run.mech = { ...s.run.mech, [COURSE]: { ...(s.run.mech?.[COURSE] as object), ore: { "2": n } } } as never;
+  };
+  it("with too little ore it keeps its words, wears the idle mark, and says why; the turn's end says it too", () => {
+    const x = laid([["paydirt", 0]], (c, s) => {
+      holding(1)(c, s);
+      c.dug = 4;
+    });
+    expect(x.text(0).replaceAll("\u00a0", " ")).toContain("-2{glyph:ore}: {glyph:hit}25 all");
+    const idle = x.o.turn!.idle;
+    expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "short", held: 1 }]);
+    expect(idleWords(idle[0]!, KINDS.paydirt.course).line).toBe("It spends 2 ore and your pack holds 1, so it does nothing. Ore dug this fight reaches your pack once you win.");
+    const said = flat(preview(game, x.s, payloadOf(x.row))!.events).flatMap((e) => (e.e === "mech" && e.ev === "short" ? [e.n] : []));
+    expect(said).toEqual([1]);
+  });
+  it("with enough it shows what it spends and the hits it deals; a second one the first left too little says so", () => {
+    const x = laid([["paydirt", 0], ["paydirt", 1]], holding(3));
+    expect(x.text(0).replaceAll("\u00a0", " ")).toContain("-2{glyph:ore}: {glyph:hit}25 all");
+    expect(x.o.turn!.idle).toEqual([{ at: 1, uid: x.row[1]!.uid, why: "short", held: 1 }]);
+  });
+  it("fired twice, once paid: it is not said to change nothing", () => {
+    const x = laid([["swing", 0], ["paydirt", 1]], holding(3));
+    expect(x.o.turn!.idle).toEqual([]);
+  });
+});
+
 describe("Glowworm Jar beside the course wears the lights it is", () => {
   it("one, and one more for each foe fallen", () => {
     const x = laid([["glowworm", 0]]);

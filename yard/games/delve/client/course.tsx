@@ -491,6 +491,7 @@ export const IDLE_WORDS: Readonly<Record<Idle["why"], TipWords>> = {
   unfired: { title: "Never fires", line: "The fight is over before its turn to fire comes, so this card does nothing." },
   // T7 r6 fixer, 2026-12-09 (looker-first-timer F4): Burst the Vein laid with no ore dug.
   empty: { title: "Changes nothing", line: "There is nothing for it to count, so it does nothing." },
+  short: { title: "Changes nothing", line: "Your pack holds too little ore for it to spend, so it does nothing. Ore dug this fight reaches your pack once you win." },
 };
 
 /** What a card that only counts says when the Work as laid gives it nothing to count, by the count (`IDLE_WORDS.empty` for any other). */
@@ -508,6 +509,10 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   if (idle.why === "empty") {
     const count = data?.ops.flatMap((x) => ("count" in x ? [x.count] : []))[0];
     return { title: IDLE_WORDS.empty.title, line: (count === undefined ? undefined : EMPTY_LINES[count]) ?? IDLE_WORDS.empty.line };
+  }
+  if (idle.why === "short") {
+    const costs = data?.ops.flatMap((x) => (x.op === "spendOre" ? [x.n] : []))[0];
+    return costs === undefined ? IDLE_WORDS.short : { title: IDLE_WORDS.short.title, line: `It spends ${costs} ore and your pack holds ${idle.held}, so it does nothing. Ore dug this fight reaches your pack once you win.` };
   }
   if (idle.why !== "alone" || idle.right === 0) return IDLE_WORDS[idle.why];
   const has = (op: CourseOp["op"]) => data?.ops.some((x) => x.op === op) === true;

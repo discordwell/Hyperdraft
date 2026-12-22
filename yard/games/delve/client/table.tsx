@@ -1404,7 +1404,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // preview's own turn end), in the place of its first op that hits; an op that hits and deals nothing this Work (a
   // digger on the face, a foe already down) shows none. A wall or thing that strikes with no op of its own (a wall under
   // the Fold) shows its hits after its ops.
-  const hits = dealt === undefined ? null : dealtLine(dealt, data.ops);
+  const hits = dealt === undefined ? null : dealtLine(dealt, data.ops.flatMap((op) => (op.op === "spendOre" ? op.then : [op])));
   let shown = hits === null;
   // 2026-12-22: the same for the Guard its ops give (Brace before a Pick, Dowsing), so what a card laid beside it adds shows.
   const guard = guards === undefined ? null : runs(guards.map((n) => `${n}`)).map((x) => `${g("guard")}${x}`).join(" ");
@@ -1422,6 +1422,11 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     } else if (guard !== null && GIVES_GUARD.has(op.op)) {
       if (!guarded && guard !== "") parts.push(guard);
       guarded = true;
+    } else if (op.op === "spendOre" && hits !== null) {
+      // 2026-12-22 (played: Pay Dirt laid with too little ore showed its width and its tier and nothing else): what it
+      // spends stays on the face, before the hits it deals, or before its own words when the pack cannot pay.
+      parts.push(hits === "" ? line : `-${op.n}${g("ore")}: ${hits}`);
+      shown = true;
     } else if (hits === null || !line.includes(g("hit"))) parts.push(line);
     else if (!shown) {
       shown = true;

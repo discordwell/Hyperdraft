@@ -551,6 +551,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return n === 1 ? "You draw a card more next turn." : `You draw ${n} cards more next turn.`;
     case "spent":
       return `${n} ore is spent.`;
+    case "short":
+      return `Your pack holds ${n} ore, too little to spend: the card does nothing.`;
     case "healed":
       return `You mend ${n}.`;
     case "revealed":
@@ -632,6 +634,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return a.block === undefined ? `${card} moves off the course and stands beside it.` : `${card} leaves block ${a.block + 1} and stands beside the course.`;
     case "nothing":
       return `${card}${at}: nothing is in the next block for it to change.`;
+    case "short":
+      return `${card}${at} does nothing: your pack holds ${n} ore, too little for it to spend. Ore dug this fight reaches your pack once you win.`;
     // A card that changes the cards to its right, with none there (T5 r4 looker-screen S27); a Temper with cards to its
     // right and no edge among them names the edges (T5 r6 F3: it said nothing was there).
     case "alone":

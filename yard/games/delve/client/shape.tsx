@@ -239,11 +239,12 @@ export type Outcome = {
  * `alone`: its word for the blocks to its right found no card it changes, and `right` counts the cards that are there
  * (0 when none; the course's `alone` event's n, ask T5-alone-line), so the page says "nothing to its right" only when
  * nothing is. `unfired`: a laid card that never fires, the fight over before its turn. `empty`: laid where it can do
- * nothing at all.
+ * nothing at all. `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
  */
 export type Idle =
   | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" }
-  | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number };
+  | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
+  | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number };
 
 /**
  * A thing that stands beside the course and holds no block (the course view's `beside`; standing.ts `goesBeside`: a

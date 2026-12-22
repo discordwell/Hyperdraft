@@ -816,6 +816,7 @@ export const terms: GameTerms = {
       page: [
         "Ore goes to the pack as the fight is won. A harder fight pays more, in its place's metal.",
         "The forge spends it to raise your cards.",
+        "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
         "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
         "Ore dug beyond the seam's own counts the ore dug past what the seam held, and the ore a card's words say counts as beyond it.",
       ],

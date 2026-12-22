@@ -784,6 +784,7 @@ export const COURSE_EVENTS = {
   thawed: "frozen blocks thawed (n: how many)",
   drew: "Wren draws more next turn (n: how many)",
   spent: "ore was spent from the pack (n: the ore)",
+  short: "the pack held too little ore for what a card spends, so it did nothing (n: the ore the pack held; about: the card and its block)",
   healed: "Wren mended (n: the health)",
   revealed: "every foe's next move shows this turn (n: the foes)",
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
